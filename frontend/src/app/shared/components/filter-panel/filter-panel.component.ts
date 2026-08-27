@@ -20,7 +20,7 @@ export interface FilterConfig {
   imports: [CommonModule, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="filter-panel" style="background-color: var(--bg-surface-hover); border: 1px solid var(--primary-light); padding: 20px;">
+    <div class="filter-panel">
       <ng-container *ngFor="let filter of filters">
         <div class="filter-group">
           <label class="filter-label" [for]="'filter-' + filter.key">{{ filter.label }}</label>
@@ -28,7 +28,7 @@ export interface FilterConfig {
             <input
               type="text"
               class="input"
-              style="min-width: 180px; padding: 6px 12px;"
+              style="width: 180px;"
               [id]="'filter-' + filter.key"
               [(ngModel)]="pendingValues[filter.key]"
               [placeholder]="'Enter ' + filter.label + '...'" />
@@ -36,7 +36,7 @@ export interface FilterConfig {
           <ng-template #selectTpl>
             <select
               class="filter-select"
-              style="min-width: 180px;"
+              style="width: 180px;"
               [id]="'filter-' + filter.key"
               [(ngModel)]="pendingValues[filter.key]">
               <option value="">All {{ filter.label }}s</option>
@@ -46,7 +46,7 @@ export interface FilterConfig {
         </div>
       </ng-container>
       
-      <div style="display: flex; gap: 12px; margin-left: auto;">
+      <div style="display: flex; gap: 8px; margin-left: auto;">
         <button class="btn btn-ghost" (click)="clearAll()">
           Clear
         </button>
@@ -55,6 +55,7 @@ export interface FilterConfig {
         </button>
       </div>
     </div>
+
   `,
 })
 export class FilterPanelComponent implements OnChanges {

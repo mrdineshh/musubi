@@ -14,16 +14,7 @@ import { ToastService } from '../../core/services/toast.service';
       <div class="login-card">
         <div class="login-header">
           <div class="login-logo">
-            <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
-              <rect width="48" height="48" rx="12" fill="url(#login-lg)"/>
-              <path d="M14 24 L24 14 L34 24 L24 34 Z" stroke="white" stroke-width="2.5" fill="none" stroke-linejoin="round"/>
-              <circle cx="24" cy="24" r="4" fill="white"/>
-              <defs>
-                <linearGradient id="login-lg" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
-                  <stop stop-color="#6366f1"/><stop offset="1" stop-color="#8b5cf6"/>
-                </linearGradient>
-              </defs>
-            </svg>
+            <img src="/login_page_logo.png" alt="Econz CRM Logo" style="max-height: 48px; object-fit: contain;">
           </div>
           <h1 class="login-title">Welcome to Econz CRM</h1>
           <p class="login-subtitle">Sign in to manage your pipeline</p>

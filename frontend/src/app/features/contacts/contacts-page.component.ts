@@ -21,6 +21,24 @@ import { ContactFormComponent } from './components/contact-form/contact-form.com
 
 type ViewState = 'list' | 'create' | 'edit';
 
+function getLifecycleBadgeClass(stage?: string): string {
+  if (!stage) return 'badge-gray';
+  switch (stage.toLowerCase()) {
+    case 'lead':
+      return 'badge-blue';
+    case 'marketing qualified lead':
+    case 'sales qualified lead':
+      return 'badge-other';
+    case 'opportunity':
+      return 'badge-amber';
+    case 'customer':
+      return 'badge-green';
+    case 'other':
+    default:
+      return 'badge-gray';
+  }
+}
+
 @Component({
   selector: 'crm-contacts-page',
   standalone: true,
@@ -32,6 +50,7 @@ type ViewState = 'list' | 'create' | 'edit';
     ContactFormComponent
   ],
   template: `
+
     <div class="page-header">
       <div>
         <h1 class="page-title">Contacts</h1>
@@ -50,8 +69,8 @@ type ViewState = 'list' | 'create' | 'edit';
     </div>
 
     <!-- Toolbar -->
-    <div class="toolbar-container" *ngIf="viewState() === 'list'" style="display: flex; flex-direction: column; gap: 16px; margin-bottom: 24px;">
-      <div style="display: flex; gap: 16px; align-items: center;">
+    <div class="toolbar-container" *ngIf="viewState() === 'list'">
+      <div class="crm-toolbar">
         <crm-search-bar [value]="search()" (search)="onSearch($event)"></crm-search-bar>
         
         <button class="btn btn-ghost" (click)="showFilters.set(!showFilters())">
@@ -60,8 +79,8 @@ type ViewState = 'list' | 'create' | 'edit';
         </button>
 
         <div style="margin-left: auto; display: flex; align-items: center; gap: 8px;">
-          <span style="font-size: 13px; color: var(--text-secondary);">Sort by:</span>
-          <select class="filter-select" [ngModel]="sortColumn() + ',' + sortDirection()" (ngModelChange)="onSortChange($event)">
+          <span style="font-size: 13.5px; color: var(--text-secondary); font-weight: 500;">Sort by:</span>
+          <select class="filter-select" style="height: 38px; min-width: 180px;" [ngModel]="sortColumn() + ',' + sortDirection()" (ngModelChange)="onSortChange($event)">
             <option value="createdAt,desc">Created Date (Newest)</option>
             <option value="createdAt,asc">Created Date (Oldest)</option>
             <option value="updatedAt,desc">Last Modified (Newest)</option>
@@ -77,6 +96,7 @@ type ViewState = 'list' | 'create' | 'edit';
         (apply)="onApplyFilters($event)">
       </crm-filter-panel>
     </div>
+
 
     <!-- Main Content -->
     <div class="page-content" [ngSwitch]="viewState()">
@@ -219,12 +239,27 @@ export class ContactsPageComponent implements OnInit {
   columns: TableColumn[] = [
     { key: 'firstName', label: 'First Name' },
     { key: 'lastName', label: 'Last Name' },
-    { key: 'email', label: 'Email' },
+    { 
+      key: 'email', 
+      label: 'Email',
+      render: (row: any) => {
+        if (!row.email) return '—';
+        return `<a href="mailto:${row.email}">${row.email}</a>`;
+      }
+    },
     { key: 'phone', label: 'Phone' },
     { key: 'mobilePhone', label: 'Mobile Phone' },
     { key: 'jobTitle', label: 'Job Title' },
     { key: 'companyName', label: 'Company' },
-    { key: 'lifecycleStage', label: 'Lifecycle Stage' },
+    { 
+      key: 'lifecycleStage', 
+      label: 'Lifecycle Stage',
+      render: (row: any) => {
+        const val = row.lifecycleStage || '—';
+        const badgeCls = getLifecycleBadgeClass(val);
+        return `<span class="status-badge ${badgeCls}">${val}</span>`;
+      }
+    },
     { key: 'address', label: 'Address' },
     { key: 'city', label: 'City' },
     { key: 'stateRegion', label: 'State/Region' },

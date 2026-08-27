@@ -24,19 +24,6 @@ import { LoadingStateComponent, ErrorStateComponent } from '../../shared/compone
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 8px;"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
         Back to Deals
       </a>
-      
-      <div style="display: flex; justify-content: space-between; align-items: flex-start;">
-        <div>
-          <h1 class="page-title">{{ deal()?.dealName || 'Loading...' }}</h1>
-          <p class="page-subtitle" *ngIf="deal()?.amount">
-            {{ deal()?.amount | currency:deal()?.currency }} <span *ngIf="deal()?.dealStage">•</span> {{ deal()?.dealStage }}
-          </p>
-        </div>
-        <div class="page-actions" *ngIf="deal()">
-          <button class="btn btn-ghost" (click)="openEdit()">Edit</button>
-          <button class="btn btn-danger" (click)="confirmDelete()">Delete</button>
-        </div>
-      </div>
     </div>
 
     <crm-loading-state *ngIf="loading()"></crm-loading-state>
@@ -44,111 +31,210 @@ import { LoadingStateComponent, ErrorStateComponent } from '../../shared/compone
 
     <div class="page-content" *ngIf="deal() && !loading()">
       
-      <!-- Deal Information Card -->
-      <div class="card" style="margin-bottom: 24px; padding: 24px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-md);">
-        <h3 style="margin-bottom: 16px; font-size: 16px; border-bottom: 1px solid var(--border); padding-bottom: 8px;">Deal Information</h3>
-        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px;">
-          <div class="detail-item">
-            <span class="detail-label" style="display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 4px;">Deal Name</span>
-            <span class="detail-value" style="display: block; font-size: 14px;">{{ deal()?.dealName || '—' }}</span>
+      <!-- Record Header -->
+      <div class="record-header-wrapper">
+        <div class="record-avatar-container" style="background-color: #fffbeb; color: #f59e0b; border-color: #fde68a;">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+        </div>
+        <div class="record-header-main">
+          <div class="record-title-row">
+            <h1 class="record-title">{{ deal()?.dealName || 'Loading...' }}</h1>
           </div>
-          <div class="detail-item">
-            <span class="detail-label" style="display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 4px;">Amount</span>
-            <span class="detail-value" style="display: block; font-size: 14px;">{{ deal()?.amount ? (deal()?.amount | currency:deal()?.currency) : '—' }}</span>
+          <div class="record-subtitle" *ngIf="company()?.companyName">
+            <a [routerLink]="['/companies', company()?.id]">{{ company()?.companyName }}</a>
           </div>
-          <div class="detail-item">
-            <span class="detail-label" style="display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 4px;">Pipeline</span>
-            <span class="detail-value" style="display: block; font-size: 14px;">{{ deal()?.pipeline || '—' }}</span>
+          <div class="record-badges">
+            <span class="status-badge" [ngClass]="getStageBadgeClass(deal()?.dealStage)" *ngIf="deal()?.dealStage">{{ deal()?.dealStage }}</span>
+            <span class="status-badge badge-gray" *ngIf="deal()?.dealType">{{ deal()?.dealType }}</span>
           </div>
-          <div class="detail-item">
-            <span class="detail-label" style="display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 4px;">Deal Stage</span>
-            <span class="detail-value" style="display: block; font-size: 14px;">{{ deal()?.dealStage || '—' }}</span>
+        </div>
+        <div class="record-actions">
+          <button class="btn btn-ghost" (click)="openEdit()">
+            <svg class="btn-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+            Edit
+          </button>
+          <button class="btn btn-danger" (click)="confirmDelete()">
+            <svg class="btn-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+            Delete
+          </button>
+          <button class="btn btn-icon btn-ghost">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="5" r="1"></circle><circle cx="12" cy="19" r="1"></circle></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Metrics Grid -->
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-icon metric-icon-green">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
           </div>
-          <div class="detail-item">
-            <span class="detail-label" style="display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 4px;">Close Date</span>
-            <span class="detail-value" style="display: block; font-size: 14px;">{{ deal()?.closeDate ? (deal()?.closeDate | date) : '—' }}</span>
+          <div class="metric-content">
+            <div class="metric-label">Amount</div>
+            <div class="metric-value">{{ deal()?.amount ? (deal()?.amount | currency:deal()?.currency:'symbol':'1.0-0') : '—' }}</div>
           </div>
-          <div class="detail-item">
-            <span class="detail-label" style="display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 4px;">Deal Type</span>
-            <span class="detail-value" style="display: block; font-size: 14px;">{{ deal()?.dealType || '—' }}</span>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon metric-icon-amber">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
           </div>
-          <div class="detail-item" style="grid-column: 1 / -1;">
-            <span class="detail-label" style="display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 4px;">Description</span>
-            <span class="detail-value" style="display: block; font-size: 14px; white-space: pre-wrap;">{{ deal()?.description || '—' }}</span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label" style="display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 4px;">Created By</span>
-            <span class="detail-value" style="display: block; font-size: 14px;">{{ deal()?.createdByName || '—' }}</span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label" style="display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 4px;">Created Date</span>
-            <span class="detail-value" style="display: block; font-size: 14px;">{{ deal()?.createdAt | date:'medium' }}</span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label" style="display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 4px;">Modified By</span>
-            <span class="detail-value" style="display: block; font-size: 14px;">{{ deal()?.updatedByName || '—' }}</span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label" style="display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 4px;">Last Modified Date</span>
-            <span class="detail-value" style="display: block; font-size: 14px;">{{ deal()?.updatedAt | date:'medium' }}</span>
+          <div class="metric-content">
+            <div class="metric-label">Close Date</div>
+            <div class="metric-value">{{ deal()?.closeDate ? (deal()?.closeDate | date:'mediumDate') : '—' }}</div>
           </div>
         </div>
       </div>
 
-      <!-- Related Company -->
-      <div class="card" style="margin-bottom: 24px; padding: 24px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-md);">
-        <h3 style="margin-bottom: 16px; font-size: 16px; border-bottom: 1px solid var(--border); padding-bottom: 8px;">Related Company</h3>
+      <!-- 2-Column Layout -->
+      <div class="record-layout">
         
-        <div *ngIf="!company()" style="padding: 16px; color: var(--text-secondary); text-align: center; border: 1px dashed var(--border); border-radius: var(--radius-sm);">
-          No company associated with this deal.
+        <!-- Left Column -->
+        <div class="record-main">
+          
+          <div class="record-section">
+            <h3 class="record-section-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+              Deal Overview
+            </h3>
+            <div class="detail-grid">
+              <div class="detail-item">
+                <span class="detail-label">Deal Stage</span>
+                <span class="detail-value">
+                  <span class="status-badge" [ngClass]="getStageBadgeClass(deal()?.dealStage)" *ngIf="deal()?.dealStage">
+                    {{ deal()?.dealStage }}
+                  </span>
+                  <span *ngIf="!deal()?.dealStage">—</span>
+                </span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Pipeline</span>
+                <span class="detail-value">{{ deal()?.pipeline || '—' }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Deal Type</span>
+                <span class="detail-value">{{ deal()?.dealType || '—' }}</span>
+              </div>
+              <div class="detail-item detail-item--full">
+                <span class="detail-label">Description</span>
+                <span class="detail-value" style="white-space: pre-wrap;">{{ deal()?.description || '—' }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="record-section">
+            <h3 class="record-section-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+              Financial Information
+            </h3>
+            <div class="detail-grid">
+              <div class="detail-item">
+                <span class="detail-label">Amount</span>
+                <span class="detail-value">{{ deal()?.amount ? (deal()?.amount | currency:deal()?.currency) : '—' }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Close Date</span>
+                <span class="detail-value">{{ deal()?.closeDate ? (deal()?.closeDate | date:'mediumDate') : '—' }}</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="record-section">
+            <h3 class="record-section-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+              Company & Contacts
+            </h3>
+            <div class="detail-grid">
+              <div class="detail-item">
+                <span class="detail-label">Associated Company</span>
+                <span class="detail-value">
+                  <a *ngIf="company()" [routerLink]="['/companies', company()?.id]">{{ company()?.companyName }}</a>
+                  <span *ngIf="!company()">—</span>
+                </span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Number of Contacts</span>
+                <span class="detail-value">{{ contacts().length }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="record-section">
+            <h3 class="record-section-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+              System Information
+            </h3>
+            <div class="detail-grid">
+              <div class="detail-item">
+                <span class="detail-label">Created By</span>
+                <span class="detail-value">{{ deal()?.createdByName || '—' }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Created Date</span>
+                <span class="detail-value">{{ deal()?.createdAt | date:'medium' }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Modified By</span>
+                <span class="detail-value">{{ deal()?.updatedByName || '—' }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Last Modified Date</span>
+                <span class="detail-value">{{ deal()?.updatedAt | date:'medium' }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mock Activity Section -->
+          <div class="activity-tabs" style="margin-top: 16px;">
+            <div class="activity-tab active">Activity</div>
+            <div class="activity-tab">Notes</div>
+            <div class="activity-tab">Emails</div>
+            <div class="activity-tab">Calls</div>
+            <div class="activity-tab">Tasks</div>
+          </div>
+          <div style="padding: 24px; text-align: center; color: var(--text-muted); font-size: 14px; border: 1px dashed var(--border); border-radius: var(--radius-md);">
+            No recent activity.
+          </div>
+
         </div>
         
-        <table class="data-table" *ngIf="company()">
-          <thead>
-            <tr>
-              <th>Company Name</th>
-              <th>Domain</th>
-              <th>Industry</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr [routerLink]="['/companies', company()?.id]" style="cursor: pointer;" class="clickable-row">
-              <td>{{ company()?.companyName }}</td>
-              <td>{{ company()?.domain || '—' }}</td>
-              <td>{{ company()?.industry || '—' }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+        <!-- Right Column -->
+        <div class="record-sidebar">
+          
+          <div class="record-section" style="padding: 16px;">
+            <div class="related-list-header">
+              <h3 class="record-section-title" style="margin: 0;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                Related Contacts
+              </h3>
+            </div>
+            
+            <div *ngIf="contacts().length === 0" style="padding: 24px 16px; color: var(--text-secondary); text-align: center;">
+              No contacts associated.
+            </div>
+            
+            <div class="related-list" *ngIf="contacts().length > 0">
+              <a class="related-item" *ngFor="let contact of contacts()" [routerLink]="['/contacts', contact.id]">
+                <div class="related-item-content">
+                  <div class="related-item-avatar avatar-contact">
+                    {{ getInitials(contact.firstName, contact.lastName) }}
+                  </div>
+                  <div class="related-item-details">
+                    <div class="related-item-title">{{ contact.firstName }} {{ contact.lastName }}</div>
+                    <div class="related-item-subtitle">{{ contact.email || '—' }}</div>
+                  </div>
+                </div>
+                <div class="related-item-right">
+                  <div class="related-item-extra">
+                    {{ contact.jobTitle || '—' }}
+                  </div>
+                  <svg class="related-item-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </div>
+              </a>
+            </div>
+          </div>
 
-      <!-- Related Contacts -->
-      <div class="card" style="margin-bottom: 24px; padding: 24px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-md);">
-        <h3 style="margin-bottom: 16px; font-size: 16px; border-bottom: 1px solid var(--border); padding-bottom: 8px;">Related Contacts</h3>
-        
-        <div *ngIf="contacts().length === 0" style="padding: 16px; color: var(--text-secondary); text-align: center; border: 1px dashed var(--border); border-radius: var(--radius-sm);">
-          No contacts associated with this deal.
         </div>
-        
-        <table class="data-table" *ngIf="contacts().length > 0">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Email</th>
-              <th>Phone</th>
-              <th>Job Title</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let contact of contacts()" [routerLink]="['/contacts', contact.id]" style="cursor: pointer;" class="clickable-row">
-              <td>{{ contact.firstName }} {{ contact.lastName }}</td>
-              <td>{{ contact.email || '—' }}</td>
-              <td>{{ contact.phone || contact.mobilePhone || '—' }}</td>
-              <td>{{ contact.jobTitle || '—' }}</td>
-            </tr>
-          </tbody>
-        </table>
       </div>
-
     </div>
 
     <!-- Edit Modal -->
@@ -180,13 +266,7 @@ import { LoadingStateComponent, ErrorStateComponent } from '../../shared/compone
       (confirm)="deleteDeal()"
       (cancel)="cancelDelete()">
     </crm-confirmation-dialog>
-  `,
-  styles: [`
-    .clickable-row:hover { background: var(--bg-surface-hover); }
-    .data-table { width: 100%; border-collapse: collapse; }
-    .data-table th, .data-table td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 13px; }
-    .data-table th { color: var(--text-secondary); font-weight: 500; }
-  `]
+  `
 })
 export class DealDetailPageComponent implements OnInit {
   private route = inject(ActivatedRoute);
@@ -214,6 +294,30 @@ export class DealDetailPageComponent implements OnInit {
         this.loadData();
       }
     });
+  }
+
+  getStageBadgeClass(stage?: string): string {
+    if (!stage) return 'badge-gray';
+    switch (stage.toLowerCase()) {
+      case 'lead':
+      case 'qualified':
+        return 'badge-blue';
+      case 'proposal':
+      case 'negotiation':
+        return 'badge-amber';
+      case 'closed won':
+        return 'badge-green';
+      case 'closed lost':
+        return 'badge-red';
+      default:
+        return 'badge-gray';
+    }
+  }
+
+  getInitials(firstName?: string, lastName?: string): string {
+    const first = firstName ? firstName.charAt(0).toUpperCase() : '';
+    const last = lastName ? lastName.charAt(0).toUpperCase() : '';
+    return (first + last) || '?';
   }
 
   loadData() {
@@ -297,3 +401,4 @@ export class DealDetailPageComponent implements OnInit {
     });
   }
 }
+

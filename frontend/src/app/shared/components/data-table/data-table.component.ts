@@ -38,9 +38,11 @@ export interface TableColumn<T = unknown> {
               [class.clickable]="rowClickable"
               (click)="rowClickable && rowClick.emit(row)">
             <td *ngFor="let col of columns">
-              {{ col.render ? col.render(row) : getCellValue(row, col.key) }}
+              <span *ngIf="col.render" [innerHTML]="col.render(row)"></span>
+              <span *ngIf="!col.render">{{ getCellValue(row, col.key) }}</span>
             </td>
             <td class="col-actions" *ngIf="showActions">
+
               <button class="btn-icon btn-edit" (click)="$event.stopPropagation(); editClick.emit(row)" title="Edit">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>

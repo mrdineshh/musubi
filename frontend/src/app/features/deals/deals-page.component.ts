@@ -21,6 +21,29 @@ import { DealFormComponent } from './components/deal-form/deal-form.component';
 
 type ViewState = 'list' | 'create' | 'edit';
 
+function getStageBadgeClass(stage?: string): string {
+  if (!stage) return 'badge-gray';
+  switch (stage.toLowerCase()) {
+    case 'lead':
+    case 'qualified':
+    case 'qualified to buy':
+    case 'appointment scheduled':
+    case 'presentation scheduled':
+      return 'badge-blue';
+    case 'proposal':
+    case 'negotiation':
+    case 'decision maker bought-in':
+    case 'contract sent':
+      return 'badge-amber';
+    case 'closed won':
+      return 'badge-green';
+    case 'closed lost':
+      return 'badge-red';
+    default:
+      return 'badge-gray';
+  }
+}
+
 @Component({
   selector: 'crm-deals-page',
   standalone: true,
@@ -33,6 +56,7 @@ type ViewState = 'list' | 'create' | 'edit';
   ],
   providers: [CurrencyPipe],
   template: `
+
     <div class="page-header">
       <div>
         <h1 class="page-title">Deals</h1>
@@ -51,8 +75,8 @@ type ViewState = 'list' | 'create' | 'edit';
     </div>
 
     <!-- Toolbar -->
-    <div class="toolbar-container" *ngIf="viewState() === 'list'" style="display: flex; flex-direction: column; gap: 16px; margin-bottom: 24px;">
-      <div style="display: flex; gap: 16px; align-items: center;">
+    <div class="toolbar-container" *ngIf="viewState() === 'list'">
+      <div class="crm-toolbar">
         <crm-search-bar [value]="search()" (search)="onSearch($event)"></crm-search-bar>
         
         <button class="btn btn-ghost" (click)="showFilters.set(!showFilters())">
@@ -61,8 +85,8 @@ type ViewState = 'list' | 'create' | 'edit';
         </button>
 
         <div style="margin-left: auto; display: flex; align-items: center; gap: 8px;">
-          <span style="font-size: 13px; color: var(--text-secondary);">Sort by:</span>
-          <select class="filter-select" [ngModel]="sortColumn() + ',' + sortDirection()" (ngModelChange)="onSortChange($event)">
+          <span style="font-size: 13.5px; color: var(--text-secondary); font-weight: 500;">Sort by:</span>
+          <select class="filter-select" style="height: 38px; min-width: 180px;" [ngModel]="sortColumn() + ',' + sortDirection()" (ngModelChange)="onSortChange($event)">
             <option value="createdAt,desc">Created Date (Newest)</option>
             <option value="createdAt,asc">Created Date (Oldest)</option>
             <option value="updatedAt,desc">Last Modified (Newest)</option>
@@ -78,6 +102,7 @@ type ViewState = 'list' | 'create' | 'edit';
         (apply)="onApplyFilters($event)">
       </crm-filter-panel>
     </div>
+
 
     <!-- Main Content -->
     <div class="page-content" [ngSwitch]="viewState()">
@@ -231,7 +256,15 @@ export class DealsPageComponent implements OnInit {
     { key: 'dealName', label: 'Deal Name' },
     { key: 'formattedAmount', label: 'Amount' },
     { key: 'pipeline', label: 'Pipeline' },
-    { key: 'dealStage', label: 'Deal Stage' },
+    { 
+      key: 'dealStage', 
+      label: 'Deal Stage',
+      render: (row: any) => {
+        const val = row.dealStage || '—';
+        const badgeCls = getStageBadgeClass(val);
+        return `<span class="status-badge ${badgeCls}">${val}</span>`;
+      }
+    },
     { key: 'closeDate', label: 'Close Date', type: 'date' },
     { key: 'dealOwnerId', label: 'Deal Owner' },
     { key: 'dealType', label: 'Deal Type' },
