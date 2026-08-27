@@ -1,0 +1,79 @@
+package com.econz.crm.deal.dto;
+
+import com.econz.crm.deal.Deal;
+import lombok.Builder;
+import lombok.Data;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+
+@Data
+@Builder
+public class DealResponse {
+
+    private UUID id;
+    private String dealName;
+    private BigDecimal amount;
+    private String pipeline;
+    private String dealStage;
+    private LocalDate closeDate;
+    private UUID dealOwnerId;
+    private String dealOwnerName;
+    private String dealType;
+    private BigDecimal forecastAmount;
+    private String currency;
+    private String description;
+    private UUID companyId;
+    private String companyName;
+    private List<ContactSummary> contacts;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+    private UUID createdById;
+    private String createdByName;
+    private UUID updatedById;
+    private String updatedByName;
+
+    public static DealResponse from(Deal d) {
+        List<ContactSummary> contacts = d.getDealContacts().stream()
+                .map(dc -> new ContactSummary(
+                        dc.getContact().getId(),
+                        dc.getContact().getFirstName(),
+                        dc.getContact().getLastName(),
+                        dc.getContact().getEmail()
+                ))
+                .toList();
+
+        return DealResponse.builder()
+                .id(d.getId())
+                .dealName(d.getDealName())
+                .amount(d.getAmount())
+                .pipeline(d.getPipeline())
+                .dealStage(d.getDealStage())
+                .closeDate(d.getCloseDate())
+                .dealOwnerId(d.getDealOwner() != null ? d.getDealOwner().getId() : null)
+                .dealOwnerName(d.getDealOwner() != null ? d.getDealOwner().getName() : null)
+                .dealType(d.getDealType())
+                .forecastAmount(d.getForecastAmount())
+                .currency(d.getCurrency())
+                .description(d.getDescription())
+                .companyId(d.getCompany() != null ? d.getCompany().getId() : null)
+                .companyName(d.getCompany() != null ? d.getCompany().getCompanyName() : null)
+                .contacts(contacts)
+                .createdAt(d.getCreatedAt())
+                .updatedAt(d.getUpdatedAt())
+                .createdById(d.getCreatedBy() != null ? d.getCreatedBy().getId() : null)
+                .createdByName(d.getCreatedBy() != null ? d.getCreatedBy().getDisplayName() : null)
+                .updatedById(d.getUpdatedBy() != null ? d.getUpdatedBy().getId() : null)
+                .updatedByName(d.getUpdatedBy() != null ? d.getUpdatedBy().getDisplayName() : null)
+                .build();
+    }
+
+    /**
+     * Lightweight contact summary embedded in the deal response.
+     * Avoids a separate API call to get deal's contact names.
+     */
+    public record ContactSummary(UUID id, String firstName, String lastName, String email) {}
+}

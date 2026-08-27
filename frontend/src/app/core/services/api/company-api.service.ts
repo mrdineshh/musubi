@@ -1,0 +1,90 @@
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import { ApiClientService, ApiResponse, PagedApiResponse, QueryParams } from './api-client.service';
+
+export interface Company {
+  id: string;
+  companyName: string;
+  domain?: string;
+  website?: string;
+  industry?: string;
+  numberOfEmployees?: number;
+  annualRevenue?: number;
+  phone?: string;
+  address?: string;
+  city?: string;
+  stateRegion?: string;
+  countryRegion?: string;
+  postalCode?: string;
+  companyType?: string;
+  lifecycleStage?: string;
+  description?: string;
+  linkedinCompanyPage?: string;
+  lastContacted?: string;
+  createdAt: string;
+  updatedAt: string;
+  createdByName?: string;
+  updatedByName?: string;
+}
+
+export interface CompanyCreateRequest {
+  companyName: string;
+  domain?: string;
+  website?: string;
+  industry?: string;
+  numberOfEmployees?: number;
+  annualRevenue?: number;
+  phone?: string;
+  address?: string;
+  city?: string;
+  stateRegion?: string;
+  countryRegion?: string;
+  postalCode?: string;
+  companyType?: string;
+  lifecycleStage?: string;
+  description?: string;
+  linkedinCompanyPage?: string;
+}
+
+export interface CompanyFilters extends QueryParams {
+  industry?: string;
+  companyType?: string;
+  lifecycleStage?: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class CompanyApiService {
+  private api = inject(ApiClientService);
+
+  list(params?: CompanyFilters): Observable<PagedApiResponse<Company>> {
+    return this.api.get<PagedApiResponse<Company>>('/companies', params);
+  }
+
+  get(id: string): Observable<ApiResponse<Company>> {
+    return this.api.get<ApiResponse<Company>>(`/companies/${id}`);
+  }
+
+  create(body: CompanyCreateRequest): Observable<ApiResponse<Company>> {
+    return this.api.post<ApiResponse<Company>>('/companies', body);
+  }
+
+  update(id: string, body: Partial<CompanyCreateRequest>): Observable<ApiResponse<Company>> {
+    return this.api.patch<ApiResponse<Company>>(`/companies/${id}`, body);
+  }
+
+  delete(id: string): Observable<void> {
+    return this.api.delete<void>(`/companies/${id}`);
+  }
+
+  getContacts(id: string): Observable<ApiResponse<unknown[]>> {
+    return this.api.get<ApiResponse<unknown[]>>(`/companies/${id}/contacts`);
+  }
+
+  getDeals(id: string): Observable<ApiResponse<unknown[]>> {
+    return this.api.get<ApiResponse<unknown[]>>(`/companies/${id}/deals`);
+  }
+
+  export(params?: CompanyFilters): Observable<Blob> {
+    return this.api.getBlob('/companies/export', params);
+  }
+}

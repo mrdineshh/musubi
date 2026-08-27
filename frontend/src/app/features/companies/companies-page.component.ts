@@ -1,0 +1,433 @@
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
+import { CompanyApiService, Company, CompanyCreateRequest } from '../../core/services/api/company-api.service';
+import { ToastService } from '../../core/services/toast.service';
+import { STANDARD_INDUSTRY_OPTIONS } from '../../shared/constants/industry-options';
+
+// Shared Components
+import { DataTableComponent, TableColumn } from '../../shared/components/data-table/data-table.component';
+import { SearchBarComponent } from '../../shared/components/search-bar/search-bar.component';
+import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
+import { ConfirmationDialogComponent } from '../../shared/components/confirmation-dialog/confirmation-dialog.component';
+import { LoadingStateComponent, EmptyStateComponent, ErrorStateComponent } from '../../shared/components/states/states.component';
+
+import { FilterPanelComponent, FilterConfig } from '../../shared/components/filter-panel/filter-panel.component';
+
+import { CompanyFormComponent } from './components/company-form/company-form.component';
+
+type ViewState = 'list' | 'create' | 'edit';
+
+@Component({
+  selector: 'crm-companies-page',
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    DataTableComponent, SearchBarComponent, PaginationComponent, ConfirmationDialogComponent,
+    LoadingStateComponent, EmptyStateComponent, ErrorStateComponent, FilterPanelComponent,
+    CompanyFormComponent
+  ],
+  template: `
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Companies</h1>
+        <p class="page-subtitle">Manage your accounts and organizations</p>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-ghost" (click)="export()">
+          <svg class="btn-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          Export
+        </button>
+        <button class="btn btn-primary" (click)="openCreate()">
+          <svg class="btn-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          New Company
+        </button>
+      </div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar-container" *ngIf="viewState() === 'list'" style="display: flex; flex-direction: column; gap: 16px; margin-bottom: 24px;">
+      <div style="display: flex; gap: 16px; align-items: center;">
+        <crm-search-bar [value]="search()" (search)="onSearch($event)"></crm-search-bar>
+        
+        <button class="btn btn-ghost" (click)="showFilters.set(!showFilters())">
+          <svg class="btn-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+          Filters
+        </button>
+
+        <div style="margin-left: auto; display: flex; align-items: center; gap: 8px;">
+          <span style="font-size: 13px; color: var(--text-secondary);">Sort by:</span>
+          <select class="filter-select" [ngModel]="sortColumn() + ',' + sortDirection()" (ngModelChange)="onSortChange($event)">
+            <option value="createdAt,desc">Created Date (Newest)</option>
+            <option value="createdAt,asc">Created Date (Oldest)</option>
+            <option value="updatedAt,desc">Last Modified (Newest)</option>
+            <option value="updatedAt,asc">Last Modified (Oldest)</option>
+          </select>
+        </div>
+      </div>
+      
+      <crm-filter-panel 
+        *ngIf="showFilters()"
+        [filters]="filterConfigs" 
+        [values]="filterValues()"
+        (apply)="onApplyFilters($event)">
+      </crm-filter-panel>
+    </div>
+
+    <!-- Main Content -->
+    <div class="page-content" [ngSwitch]="viewState()">
+      
+      <!-- List View -->
+      <ng-container *ngSwitchCase="'list'">
+        <crm-loading-state *ngIf="loading() && !companies().length"></crm-loading-state>
+        
+        <crm-error-state *ngIf="error()" [message]="error()!" (retry)="loadData()"></crm-error-state>
+
+        <ng-container *ngIf="!loading() && !error() && companies().length === 0">
+          <crm-empty-state 
+            title="No companies found" 
+            message="Get started by creating a new company or adjusting your search filters."
+            actionLabel="Create Company"
+            (action)="openCreate()">
+          </crm-empty-state>
+        </ng-container>
+
+        <ng-container *ngIf="companies().length > 0">
+          <crm-data-table
+            [rows]="companies()"
+            [columns]="columns"
+            [sortKey]="sortColumn()"
+            [sortDir]="sortDirection()"
+            (sortChange)="onTableSort($event.key, $event.dir)"
+            (rowClick)="openDetails($any($event))"
+            (editClick)="openEdit($any($event))"
+            (deleteClick)="confirmDelete($any($event))">
+          </crm-data-table>
+
+          <crm-pagination
+            [page]="page()"
+            [size]="size()"
+            [totalElements]="totalElements()"
+            [totalPages]="totalPages()"
+            (pageChange)="onPageChange($event)">
+          </crm-pagination>
+        </ng-container>
+      </ng-container>
+
+      <!-- Create/Edit View (Rendered as inline or pseudo-modal) -->
+      <div *ngSwitchCase="'create'" class="modal-backdrop">
+        <div class="modal-box">
+          <div class="details-header">
+            <h2 class="details-title">Create Company</h2>
+            <button class="btn btn-icon" (click)="closeModals()">×</button>
+          </div>
+          <div style="padding: 24px;">
+            <crm-company-form 
+              [submitting]="submitting()"
+              (save)="createCompany($event)" 
+              (cancel)="closeModals()">
+            </crm-company-form>
+          </div>
+        </div>
+      </div>
+
+      <div *ngSwitchCase="'edit'" class="modal-backdrop">
+        <div class="modal-box">
+          <div class="details-header">
+            <h2 class="details-title">Edit Company</h2>
+            <button class="btn btn-icon" (click)="closeModals()">×</button>
+          </div>
+          <div style="padding: 24px;">
+            <crm-company-form 
+              [initialData]="selectedCompany()"
+              [submitting]="submitting()"
+              (save)="updateCompany($event)" 
+              (cancel)="closeModals()">
+            </crm-company-form>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Delete Confirmation -->
+    <crm-confirmation-dialog
+      *ngIf="showDeleteConfirm()"
+      title="Delete Company"
+      message="Are you sure you want to delete {{ companyToDelete?.companyName }}? This action cannot be undone."
+      confirmText="Delete"
+      confirmTheme="danger"
+      [loading]="submitting()"
+      (confirm)="deleteCompany()"
+      (cancel)="cancelDelete()">
+    </crm-confirmation-dialog>
+  `,
+  styles: [`
+    .page-actions { display: flex; gap: 12px; }
+    .btn-icon-svg { margin-right: 8px; }
+  `]
+})
+export class CompaniesPageComponent implements OnInit {
+  private api = inject(CompanyApiService);
+  private toast = inject(ToastService);
+  private router = inject(Router);
+
+  // State
+  companies = signal<Company[]>([]);
+  totalElements = signal(0);
+  totalPages = signal(0);
+  
+  // Params
+  page = signal(0);
+  size = signal(25);
+  search = signal('');
+  sortColumn = signal('createdAt');
+  sortDirection = signal<'asc' | 'desc'>('desc');
+
+  // UI State
+  loading = signal(false);
+  error = signal<string | null>(null);
+  submitting = signal(false);
+  viewState = signal<ViewState>('list');
+  selectedCompany = signal<Company | undefined>(undefined);
+  
+  // Delete State
+  showDeleteConfirm = signal(false);
+  companyToDelete?: Company;
+
+  // Filter State
+  showFilters = signal(false);
+  filterValues = signal<Record<string, string>>({});
+  
+  filterConfigs: FilterConfig[] = [
+    { key: 'industry', label: 'Industry', type: 'select', options: STANDARD_INDUSTRY_OPTIONS.map(ind => ({ label: ind, value: ind })) },
+    { key: 'companyType', label: 'Type', type: 'select', options: [
+      { label: 'Prospect', value: 'Prospect' },
+      { label: 'Partner', value: 'Partner' },
+      { label: 'Reseller', value: 'Reseller' },
+      { label: 'Vendor', value: 'Vendor' },
+      { label: 'Other', value: 'Other' }
+    ]},
+    { key: 'lifecycleStage', label: 'Lifecycle Stage', type: 'select', options: [
+      { label: 'Lead', value: 'Lead' },
+      { label: 'Opportunity', value: 'Opportunity' },
+      { label: 'Customer', value: 'Customer' },
+      { label: 'Evangelist', value: 'Evangelist' },
+      { label: 'Other', value: 'Other' }
+    ]}
+  ];
+
+  columns: TableColumn[] = [
+    { key: 'companyName', label: 'Company Name' },
+    { key: 'domain', label: 'Domain' },
+    { key: 'website', label: 'Website' },
+    { key: 'industry', label: 'Industry' },
+    { key: 'numberOfEmployees', label: 'Employees' },
+    { key: 'annualRevenue', label: 'Annual Revenue' },
+    { key: 'phone', label: 'Phone' },
+    { key: 'address', label: 'Address' },
+    { key: 'city', label: 'City' },
+    { key: 'stateRegion', label: 'State/Region' },
+    { key: 'countryRegion', label: 'Country/Region' },
+    { key: 'postalCode', label: 'Postal Code' },
+    { key: 'companyType', label: 'Type' },
+    { key: 'lifecycleStage', label: 'Lifecycle Stage' },
+    { key: 'description', label: 'Description' },
+    { key: 'linkedinCompanyPage', label: 'LinkedIn' },
+    { key: 'lastContacted', label: 'Last Contacted', type: 'date' },
+    { key: 'createdByName', label: 'Created By', sortable: false },
+    { key: 'createdAt', label: 'Created Date', sortable: true, type: 'date' },
+    { key: 'updatedByName', label: 'Modified By', sortable: false },
+    { key: 'updatedAt', label: 'Last Modified Date', sortable: true, type: 'date' },
+    { key: 'id', label: 'Company ID' }
+  ];
+
+  ngOnInit() {
+    this.loadData();
+  }
+
+  loadData() {
+    this.loading.set(true);
+    this.error.set(null);
+    
+    this.api.list({
+      page: this.page(),
+      size: this.size(),
+      search: this.search(),
+      sort: this.sortColumn() + ',' + this.sortDirection(),
+      ...this.filterValues()
+    }).subscribe({
+      next: (res) => {
+        const mapped = res.data.content.map(c => ({
+          ...c,
+          createdByName: c.createdByName || '—',
+          updatedByName: c.updatedByName || '—'
+        }));
+        this.companies.set(mapped as Company[]);
+        this.totalElements.set(res.data.totalElements);
+        this.totalPages.set(res.data.totalPages);
+        this.loading.set(false);
+      },
+      error: (err: HttpErrorResponse) => {
+        console.error('Failed to load companies:', err);
+        this.error.set('Failed to load companies. Please try again.');
+        this.loading.set(false);
+      }
+    });
+  }
+
+  onSearch(term: string) {
+    this.search.set(term);
+    this.page.set(0);
+    this.loadData();
+  }
+
+  onApplyFilters(filters: Record<string, string>) {
+    this.filterValues.set(filters);
+    this.page.set(0);
+    this.loadData();
+  }
+
+  onSortChange(value: string) {
+    const [col, dir] = value.split(',');
+    this.sortColumn.set(col);
+    this.sortDirection.set(dir as 'asc' | 'desc');
+    this.page.set(0);
+    this.loadData();
+  }
+
+  onTableSort(column: string, direction: 'asc' | 'desc') {
+    this.sortColumn.set(column);
+    this.sortDirection.set(direction);
+    this.page.set(0);
+    this.loadData();
+  }
+
+  onPageChange(page: number) {
+    this.page.set(page);
+    this.loadData();
+  }
+
+  onSizeChange(size: number) {
+    this.size.set(size);
+    this.page.set(0);
+    this.loadData();
+  }
+
+  // Actions
+  openCreate() {
+    this.selectedCompany.set(undefined);
+    this.viewState.set('create');
+  }
+
+  openEdit(company: Company) {
+    this.selectedCompany.set(company);
+    this.viewState.set('edit');
+  }
+
+  openDetails(company: Company) {
+    this.router.navigate(['/companies', company.id]);
+  }
+
+  closeModals() {
+    this.viewState.set('list');
+    this.selectedCompany.set(undefined);
+  }
+
+  createCompany(data: CompanyCreateRequest) {
+    this.submitting.set(true);
+    this.api.create(data).subscribe({
+      next: () => {
+        this.toast.success('Company created successfully');
+        this.submitting.set(false);
+        this.closeModals();
+        this.loadData();
+      },
+      error: (err: HttpErrorResponse) => {
+        const errMsg = err.error?.error?.message || err.error?.message || 'Failed to create company';
+        this.toast.error(errMsg);
+        this.submitting.set(false);
+      }
+    });
+  }
+
+  updateCompany(data: Partial<CompanyCreateRequest>) {
+    const company = this.selectedCompany();
+    if (!company) return;
+
+    this.submitting.set(true);
+    // Diff to only send changed fields could be implemented here, but sending all valid fields is fine for PATCH in this generic implementation unless explicitly restricted.
+    this.api.update(company.id, data).subscribe({
+      next: () => {
+        this.toast.success('Company updated successfully');
+        this.submitting.set(false);
+        this.closeModals();
+        this.loadData();
+      },
+      error: (err: HttpErrorResponse) => {
+        const errMsg = err.error?.error?.message || err.error?.message || 'Failed to update company';
+        this.toast.error(errMsg);
+        this.submitting.set(false);
+      }
+    });
+  }
+
+  confirmDelete(company: Company) {
+    this.companyToDelete = company;
+    this.showDeleteConfirm.set(true);
+  }
+
+  cancelDelete() {
+    this.companyToDelete = undefined;
+    this.showDeleteConfirm.set(false);
+  }
+
+  deleteCompany() {
+    if (!this.companyToDelete) return;
+    
+    this.submitting.set(true);
+    this.api.delete(this.companyToDelete.id).subscribe({
+      next: () => {
+        this.toast.success('Company deleted successfully');
+        this.submitting.set(false);
+        this.showDeleteConfirm.set(false);
+        this.companyToDelete = undefined;
+        // If viewing details of the deleted company, close it
+        if (this.viewState() === 'edit') {
+          this.closeModals();
+        }
+        this.loadData();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.submitting.set(false);
+        this.showDeleteConfirm.set(false);
+        if (err.status === 409) {
+          this.toast.error('Cannot delete company. It has associated contacts or deals.');
+        } else {
+          const errMsg = err.error?.error?.message || err.error?.message || 'Failed to delete company';
+          this.toast.error(errMsg);
+        }
+      }
+    });
+  }
+
+  export() {
+    this.api.export().subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'companies-export-' + new Date().toISOString().split('T')[0] + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+        this.toast.success('Export started');
+      },
+      error: () => this.toast.error('Failed to export companies')
+    });
+  }
+}

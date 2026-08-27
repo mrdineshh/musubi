@@ -1,0 +1,480 @@
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { CommonModule, CurrencyPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
+import { DealApiService, Deal, DealCreateRequest } from '../../core/services/api/deal-api.service';
+import { ToastService } from '../../core/services/toast.service';
+import { CompanyApiService } from '../../core/services/api/company-api.service';
+
+// Shared Components
+import { DataTableComponent, TableColumn } from '../../shared/components/data-table/data-table.component';
+import { SearchBarComponent } from '../../shared/components/search-bar/search-bar.component';
+import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
+import { ConfirmationDialogComponent } from '../../shared/components/confirmation-dialog/confirmation-dialog.component';
+import { LoadingStateComponent, EmptyStateComponent, ErrorStateComponent } from '../../shared/components/states/states.component';
+
+import { FilterPanelComponent, FilterConfig } from '../../shared/components/filter-panel/filter-panel.component';
+
+import { DealFormComponent } from './components/deal-form/deal-form.component';
+
+type ViewState = 'list' | 'create' | 'edit';
+
+@Component({
+  selector: 'crm-deals-page',
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    DataTableComponent, SearchBarComponent, PaginationComponent, ConfirmationDialogComponent,
+    LoadingStateComponent, EmptyStateComponent, ErrorStateComponent, FilterPanelComponent,
+    DealFormComponent
+  ],
+  providers: [CurrencyPipe],
+  template: `
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Deals</h1>
+        <p class="page-subtitle">Track opportunities and revenue</p>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-ghost" (click)="export()">
+          <svg class="btn-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          Export
+        </button>
+        <button class="btn btn-primary" (click)="openCreate()">
+          <svg class="btn-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          New Deal
+        </button>
+      </div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar-container" *ngIf="viewState() === 'list'" style="display: flex; flex-direction: column; gap: 16px; margin-bottom: 24px;">
+      <div style="display: flex; gap: 16px; align-items: center;">
+        <crm-search-bar [value]="search()" (search)="onSearch($event)"></crm-search-bar>
+        
+        <button class="btn btn-ghost" (click)="showFilters.set(!showFilters())">
+          <svg class="btn-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+          Filters
+        </button>
+
+        <div style="margin-left: auto; display: flex; align-items: center; gap: 8px;">
+          <span style="font-size: 13px; color: var(--text-secondary);">Sort by:</span>
+          <select class="filter-select" [ngModel]="sortColumn() + ',' + sortDirection()" (ngModelChange)="onSortChange($event)">
+            <option value="createdAt,desc">Created Date (Newest)</option>
+            <option value="createdAt,asc">Created Date (Oldest)</option>
+            <option value="updatedAt,desc">Last Modified (Newest)</option>
+            <option value="updatedAt,asc">Last Modified (Oldest)</option>
+          </select>
+        </div>
+      </div>
+      
+      <crm-filter-panel 
+        *ngIf="showFilters()"
+        [filters]="filterConfigs" 
+        [values]="filterValues()"
+        (apply)="onApplyFilters($event)">
+      </crm-filter-panel>
+    </div>
+
+    <!-- Main Content -->
+    <div class="page-content" [ngSwitch]="viewState()">
+      
+      <!-- List View -->
+      <ng-container *ngSwitchCase="'list'">
+        <crm-loading-state *ngIf="loading() && !deals().length"></crm-loading-state>
+        
+        <crm-error-state *ngIf="error()" [message]="error()!" (retry)="loadData()"></crm-error-state>
+
+        <ng-container *ngIf="!loading() && !error() && deals().length === 0">
+          <crm-empty-state 
+            title="No deals found" 
+            message="Create a new deal to start tracking revenue."
+            actionLabel="Add Deal"
+            (action)="openCreate()">
+          </crm-empty-state>
+        </ng-container>
+
+        <ng-container *ngIf="deals().length > 0">
+          <crm-data-table
+            [rows]="tableData()"
+            [columns]="columns"
+            [sortKey]="sortColumn()"
+            [sortDir]="sortDirection()"
+            (sortChange)="onTableSort($event.key, $event.dir)"
+            (rowClick)="openDetailsById($any($event).id)"
+            (editClick)="openEditById($any($event).id)"
+            (deleteClick)="confirmDeleteById($any($event).id)">
+          </crm-data-table>
+
+          <crm-pagination
+            [page]="page()"
+            [size]="size()"
+            [totalElements]="totalElements()"
+            [totalPages]="totalPages()"
+            (pageChange)="onPageChange($event)">
+          </crm-pagination>
+        </ng-container>
+      </ng-container>
+
+      <!-- Create/Edit View -->
+      <div *ngSwitchCase="'create'" class="modal-backdrop">
+        <div class="modal-box" style="max-height: 90vh; display: flex; flex-direction: column;">
+          <div class="details-header" style="flex-shrink: 0;">
+            <h2 class="details-title">Create Deal</h2>
+            <button class="btn btn-icon" (click)="closeModals()">×</button>
+          </div>
+          <div style="padding: 24px; overflow-y: auto;">
+            <crm-deal-form 
+              [submitting]="submitting()"
+              (save)="createDeal($event)" 
+              (cancel)="closeModals()">
+            </crm-deal-form>
+          </div>
+        </div>
+      </div>
+
+      <div *ngSwitchCase="'edit'" class="modal-backdrop">
+        <div class="modal-box" style="max-height: 90vh; display: flex; flex-direction: column;">
+          <div class="details-header" style="flex-shrink: 0;">
+            <h2 class="details-title">Edit Deal</h2>
+            <button class="btn btn-icon" (click)="closeModals()">×</button>
+          </div>
+          <div style="padding: 24px; overflow-y: auto;">
+            <crm-deal-form 
+              [initialData]="selectedDeal()"
+              [submitting]="submitting()"
+              (save)="updateDeal($event)" 
+              (cancel)="closeModals()">
+            </crm-deal-form>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Delete Confirmation -->
+    <crm-confirmation-dialog
+      *ngIf="showDeleteConfirm()"
+      title="Delete Deal"
+      message="Are you sure you want to delete '{{ dealToDelete?.dealName }}'? This will permanently delete the deal and its contact associations. Contacts themselves will not be deleted."
+      confirmText="Delete"
+      confirmTheme="danger"
+      [loading]="submitting()"
+      (confirm)="deleteDeal()"
+      (cancel)="cancelDelete()">
+    </crm-confirmation-dialog>
+  `,
+  styles: [`
+    .page-actions { display: flex; gap: 12px; }
+    .btn-icon-svg { margin-right: 8px; }
+  `]
+})
+export class DealsPageComponent implements OnInit {
+  private api = inject(DealApiService);
+  private companyApi = inject(CompanyApiService);
+  private toast = inject(ToastService);
+  private router = inject(Router);
+  private currencyPipe = inject(CurrencyPipe);
+
+  // State
+  deals = signal<Deal[]>([]);
+  tableData = signal<any[]>([]);
+  totalElements = signal(0);
+  totalPages = signal(0);
+  
+  // Params
+  page = signal(0);
+  size = signal(25);
+  search = signal('');
+  sortColumn = signal('createdAt');
+  sortDirection = signal<'asc' | 'desc'>('desc');
+
+  // UI State
+  loading = signal(false);
+  error = signal<string | null>(null);
+  submitting = signal(false);
+  viewState = signal<ViewState>('list');
+  selectedDeal = signal<Deal | undefined>(undefined);
+  
+  // Delete State
+  showDeleteConfirm = signal(false);
+  dealToDelete?: Deal;
+
+  // Filter State
+  showFilters = signal(false);
+  filterValues = signal<Record<string, string>>({});
+  
+  filterConfigs: FilterConfig[] = [
+    { key: 'companyId', label: 'Company', type: 'select', options: [] },
+    { key: 'pipeline', label: 'Pipeline', type: 'select', options: [
+      { label: 'Sales Pipeline', value: 'Sales Pipeline' }
+    ]},
+    { key: 'dealStage', label: 'Deal Stage', type: 'select', options: [
+      { label: 'Appointment Scheduled', value: 'Appointment Scheduled' },
+      { label: 'Qualified to Buy', value: 'Qualified to Buy' },
+      { label: 'Presentation Scheduled', value: 'Presentation Scheduled' },
+      { label: 'Decision Maker Bought-In', value: 'Decision Maker Bought-In' },
+      { label: 'Contract Sent', value: 'Contract Sent' },
+      { label: 'Closed Won', value: 'Closed Won' },
+      { label: 'Closed Lost', value: 'Closed Lost' }
+    ]},
+    { key: 'dealType', label: 'Deal Type', type: 'select', options: [
+      { label: 'New Business', value: 'New Business' },
+      { label: 'Existing Business', value: 'Existing Business' }
+    ]}
+  ];
+
+  columns: TableColumn[] = [
+    { key: 'dealName', label: 'Deal Name' },
+    { key: 'formattedAmount', label: 'Amount' },
+    { key: 'pipeline', label: 'Pipeline' },
+    { key: 'dealStage', label: 'Deal Stage' },
+    { key: 'closeDate', label: 'Close Date', type: 'date' },
+    { key: 'dealOwnerId', label: 'Deal Owner' },
+    { key: 'dealType', label: 'Deal Type' },
+    { key: 'forecastAmount', label: 'Forecast Amount' },
+    { key: 'currency', label: 'Currency' },
+    { key: 'description', label: 'Description' },
+    { key: 'companyName', label: 'Company' },
+    { key: 'contactNames', label: 'Contacts' },
+    { key: 'createdByName', label: 'Created By', sortable: false },
+    { key: 'createdAt', label: 'Created Date', sortable: true, type: 'date' },
+    { key: 'updatedByName', label: 'Modified By', sortable: false },
+    { key: 'updatedAt', label: 'Last Modified Date', sortable: true, type: 'date' },
+    { key: 'id', label: 'Deal ID' }
+  ];
+
+  ngOnInit() {
+    this.loadFiltersData();
+    this.loadData();
+  }
+
+  async loadFiltersData() {
+    try {
+      let allCompanies: any[] = [];
+      let page = 0;
+      let totalPages = 1;
+
+      while (page < totalPages) {
+        const res = await firstValueFrom(this.companyApi.list({ size: 100, page }));
+        allCompanies = allCompanies.concat(res.data.content);
+        totalPages = res.data.totalPages;
+        page++;
+      }
+
+      const companyOptions = allCompanies
+        .map(c => ({ label: c.companyName, value: c.id }))
+        .sort((a, b) => a.label.localeCompare(b.label));
+
+      this.filterConfigs = this.filterConfigs.map(f => {
+        if (f.key === 'companyId') {
+          return { ...f, options: companyOptions };
+        }
+        return f;
+      });
+    } catch (err) {
+      console.error('Failed to load companies for filter', err);
+    }
+  }
+
+  loadData() {
+    this.loading.set(true);
+    this.error.set(null);
+    
+    this.api.list({
+      page: this.page(),
+      size: this.size(),
+      search: this.search(),
+      sort: this.sortColumn() + ',' + this.sortDirection(),
+      ...this.filterValues()
+    }).subscribe({
+      next: (res) => {
+        this.deals.set(res.data.content);
+        
+        const flatData = res.data.content.map(d => ({
+          ...d,
+          companyName: d.companyName || (d as any).company?.companyName || '—',
+          formattedAmount: this.currencyPipe.transform(d.amount, d.currency || 'USD'),
+          contactNames: (d.contacts || []).map(c => `${c.firstName} ${c.lastName}`).join(', ') || '—',
+          createdByName: d.createdByName || '—',
+          updatedByName: d.updatedByName || '—'
+        }));
+        this.tableData.set(flatData);
+
+        this.totalElements.set(res.data.totalElements);
+        this.totalPages.set(res.data.totalPages);
+        this.loading.set(false);
+      },
+      error: (err: HttpErrorResponse) => {
+        console.error('Failed to load deals:', err);
+        this.error.set('Failed to load deals. Please try again.');
+        this.loading.set(false);
+      }
+    });
+  }
+
+  onSearch(term: string) {
+    this.search.set(term);
+    this.page.set(0);
+    this.loadData();
+  }
+
+  onApplyFilters(filters: Record<string, string>) {
+    this.filterValues.set(filters);
+    this.page.set(0);
+    this.loadData();
+  }
+
+  onSortChange(value: string) {
+    const [col, dir] = value.split(',');
+    this.sortColumn.set(col);
+    this.sortDirection.set(dir as 'asc' | 'desc');
+    this.page.set(0);
+    this.loadData();
+  }
+
+  onTableSort(column: string, direction: 'asc' | 'desc') {
+    this.sortColumn.set(column);
+    this.sortDirection.set(direction);
+    this.page.set(0);
+    this.loadData();
+  }
+
+  onPageChange(page: number) {
+    this.page.set(page);
+    this.loadData();
+  }
+
+  onSizeChange(size: number) {
+    this.size.set(size);
+    this.page.set(0);
+    this.loadData();
+  }
+
+  // Actions
+  openCreate() {
+    this.selectedDeal.set(undefined);
+    this.viewState.set('create');
+  }
+
+  openEditById(id: string) {
+    const deal = this.deals().find(c => c.id === id);
+    if (deal) this.openEdit(deal);
+  }
+
+  openDetailsById(id: string) {
+    const deal = this.deals().find(c => c.id === id);
+    if (deal) this.openDetails(deal);
+  }
+
+  openEdit(deal: Deal) {
+    this.selectedDeal.set(deal);
+    this.viewState.set('edit');
+  }
+
+  openDetails(deal: Deal) {
+    this.router.navigate(['/deals', deal.id]);
+  }
+
+  closeModals() {
+    this.viewState.set('list');
+    this.selectedDeal.set(undefined);
+  }
+
+  createDeal(data: DealCreateRequest) {
+    this.submitting.set(true);
+    this.api.create(data).subscribe({
+      next: () => {
+        this.toast.success('Deal created successfully');
+        this.submitting.set(false);
+        this.closeModals();
+        this.loadData();
+      },
+      error: (err: HttpErrorResponse) => {
+        const errMsg = err.error?.error?.message || err.error?.message || 'Failed to create deal';
+        this.toast.error(errMsg);
+        this.submitting.set(false);
+      }
+    });
+  }
+
+  updateDeal(data: Partial<DealCreateRequest>) {
+    const deal = this.selectedDeal();
+    if (!deal) return;
+
+    this.submitting.set(true);
+    this.api.update(deal.id, data).subscribe({
+      next: () => {
+        this.toast.success('Deal updated successfully');
+        this.submitting.set(false);
+        this.closeModals();
+        this.loadData();
+      },
+      error: (err: HttpErrorResponse) => {
+        const errMsg = err.error?.error?.message || err.error?.message || 'Failed to update deal';
+        this.toast.error(errMsg);
+        this.submitting.set(false);
+      }
+    });
+  }
+
+  confirmDeleteById(id: string) {
+    const deal = this.deals().find(c => c.id === id);
+    if (deal) this.confirmDelete(deal);
+  }
+
+  confirmDelete(deal: Deal) {
+    this.dealToDelete = deal;
+    this.showDeleteConfirm.set(true);
+  }
+
+  cancelDelete() {
+    this.dealToDelete = undefined;
+    this.showDeleteConfirm.set(false);
+  }
+
+  deleteDeal() {
+    if (!this.dealToDelete) return;
+    
+    this.submitting.set(true);
+    this.api.delete(this.dealToDelete.id).subscribe({
+      next: () => {
+        this.toast.success('Deal deleted successfully');
+        this.submitting.set(false);
+        this.showDeleteConfirm.set(false);
+        this.dealToDelete = undefined;
+        // If viewing details of the deleted deal, close it
+        if (this.viewState() === 'edit') {
+          this.closeModals();
+        }
+        this.loadData();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.submitting.set(false);
+        this.showDeleteConfirm.set(false);
+        const errMsg = err.error?.error?.message || err.error?.message || 'Failed to delete deal';
+        this.toast.error(errMsg);
+      }
+    });
+  }
+
+  export() {
+    this.api.export().subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'deals-export-' + new Date().toISOString().split('T')[0] + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+        this.toast.success('Export started');
+      },
+      error: () => this.toast.error('Failed to export deals')
+    });
+  }
+}

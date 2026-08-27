@@ -1,0 +1,87 @@
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import { ApiClientService, ApiResponse, PagedApiResponse, QueryParams } from './api-client.service';
+
+export interface Deal {
+  id: string;
+  dealName: string;
+  amount?: number;
+  pipeline?: string;
+  dealStage?: string;
+  closeDate?: string;
+  dealOwnerId?: string;
+  dealType?: string;
+  forecastAmount?: number;
+  currency?: string;
+  description?: string;
+  companyId: string;
+  companyName?: string;
+  company?: { id: string; companyName: string };
+  contactIds?: string[];
+  contacts?: { id: string; firstName: string; lastName: string; email?: string; jobTitle?: string }[];
+  createdAt: string;
+  updatedAt: string;
+  createdByName?: string;
+  updatedByName?: string;
+}
+
+export interface DealCreateRequest {
+  dealName: string;
+  companyId: string;
+  contactIds: string[];
+  amount?: number;
+  pipeline?: string;
+  dealStage?: string;
+  closeDate?: string;
+  dealOwnerId?: string;
+  dealType?: string;
+  forecastAmount?: number;
+  currency?: string;
+  description?: string;
+}
+
+export interface DealFilters extends QueryParams {
+  companyId?: string;
+  contactId?: string;
+  pipeline?: string;
+  dealStage?: string;
+  dealType?: string;
+  ownerId?: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class DealApiService {
+  private api = inject(ApiClientService);
+
+  list(params?: DealFilters): Observable<PagedApiResponse<Deal>> {
+    return this.api.get<PagedApiResponse<Deal>>('/deals', params);
+  }
+
+  get(id: string): Observable<ApiResponse<Deal>> {
+    return this.api.get<ApiResponse<Deal>>(`/deals/${id}`);
+  }
+
+  create(body: DealCreateRequest): Observable<ApiResponse<Deal>> {
+    return this.api.post<ApiResponse<Deal>>('/deals', body);
+  }
+
+  update(id: string, body: Partial<DealCreateRequest>): Observable<ApiResponse<Deal>> {
+    return this.api.patch<ApiResponse<Deal>>(`/deals/${id}`, body);
+  }
+
+  delete(id: string): Observable<void> {
+    return this.api.delete<void>(`/deals/${id}`);
+  }
+
+  getCompany(id: string): Observable<ApiResponse<unknown>> {
+    return this.api.get<ApiResponse<unknown>>(`/deals/${id}/company`);
+  }
+
+  getContacts(id: string): Observable<ApiResponse<unknown[]>> {
+    return this.api.get<ApiResponse<unknown[]>>(`/deals/${id}/contacts`);
+  }
+
+  export(params?: DealFilters): Observable<Blob> {
+    return this.api.getBlob('/deals/export', params);
+  }
+}

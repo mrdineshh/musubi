@@ -1,0 +1,63 @@
+package com.econz.crm.contact.dto;
+
+import com.econz.crm.contact.Contact;
+import lombok.Builder;
+import lombok.Data;
+
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+@Data
+@Builder
+public class ContactResponse {
+
+    private UUID id;
+    private String firstName;
+    private String lastName;
+    private String email;
+    private String phone;
+    private String mobilePhone;
+    private String jobTitle;
+    private UUID companyId;
+    private String companyName;
+    private String lifecycleStage;
+    private String address;
+    private String city;
+    private String stateRegion;
+    private String country;
+    private String postalCode;
+    private String timeZone;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+    private UUID createdById;
+    private String createdByName;
+    private UUID updatedById;
+    private String updatedByName;
+
+    public static ContactResponse from(Contact c) {
+        return ContactResponse.builder()
+                .id(c.getId())
+                .firstName(c.getFirstName())
+                .lastName(c.getLastName())
+                .email(c.getEmail())
+                .phone(c.getPhone())
+                .mobilePhone(c.getMobilePhone())
+                .jobTitle(c.getJobTitle())
+                .companyId(c.getCompany() != null ? c.getCompany().getId() : null)
+                .companyName(c.getCompany() != null ? c.getCompany().getCompanyName() : null)
+                .lifecycleStage(c.getLifecycleStage())
+                .address(c.getAddress())
+                .city(c.getCity())
+                .stateRegion(c.getStateRegion())
+                .country(c.getCountry())
+                .postalCode(c.getPostalCode())
+                .timeZone(c.getTimeZone())
+                .createdAt(c.getCreatedAt())
+                .updatedAt(c.getUpdatedAt())
+                .createdById(c.getCreatedBy() != null ? c.getCreatedBy().getId() : null)
+                .createdByName(c.getCreatedBy() != null ? c.getCreatedBy().getDisplayName() : null)
+                .updatedById(c.getUpdatedBy() != null ? c.getUpdatedBy().getId() : null)
+                .updatedByName(c.getUpdatedBy() != null ? c.getUpdatedBy().getDisplayName() : null)
+                .build();
+    }
+}

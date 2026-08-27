@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: econz-crm
+
+  datasource:
+    url: jdbc:postgresql:///econz_crm?cloudSqlInstance=testing-pardhesh:asia-south1:econz-crm&socketFactory=com.google.cloud.sql.postgres.SocketFactory
+    username: postgres
+    password: Econz@2026
+    driver-class-name: org.postgresql.Driver
+
+  sql:
+    init:
+      mode: never
+
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+
+server:
+  port: 8080
+
+firebase:
+  project-id: testing-pardhesh
+
+logging:
+  level:
+    com.econz.crm: DEBUG
+    org.springframework.web: INFO

@@ -1,0 +1,474 @@
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
+import { ContactApiService, Contact, ContactCreateRequest } from '../../core/services/api/contact-api.service';
+import { ToastService } from '../../core/services/toast.service';
+import { CompanyApiService } from '../../core/services/api/company-api.service';
+
+// Shared Components
+import { DataTableComponent, TableColumn } from '../../shared/components/data-table/data-table.component';
+import { SearchBarComponent } from '../../shared/components/search-bar/search-bar.component';
+import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
+import { ConfirmationDialogComponent } from '../../shared/components/confirmation-dialog/confirmation-dialog.component';
+import { LoadingStateComponent, EmptyStateComponent, ErrorStateComponent } from '../../shared/components/states/states.component';
+
+import { FilterPanelComponent, FilterConfig } from '../../shared/components/filter-panel/filter-panel.component';
+
+import { ContactFormComponent } from './components/contact-form/contact-form.component';
+
+type ViewState = 'list' | 'create' | 'edit';
+
+@Component({
+  selector: 'crm-contacts-page',
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    DataTableComponent, SearchBarComponent, PaginationComponent, ConfirmationDialogComponent,
+    LoadingStateComponent, EmptyStateComponent, ErrorStateComponent, FilterPanelComponent,
+    ContactFormComponent
+  ],
+  template: `
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Contacts</h1>
+        <p class="page-subtitle">Manage the people you do business with</p>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-ghost" (click)="export()">
+          <svg class="btn-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          Export
+        </button>
+        <button class="btn btn-primary" (click)="openCreate()">
+          <svg class="btn-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          New Contact
+        </button>
+      </div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar-container" *ngIf="viewState() === 'list'" style="display: flex; flex-direction: column; gap: 16px; margin-bottom: 24px;">
+      <div style="display: flex; gap: 16px; align-items: center;">
+        <crm-search-bar [value]="search()" (search)="onSearch($event)"></crm-search-bar>
+        
+        <button class="btn btn-ghost" (click)="showFilters.set(!showFilters())">
+          <svg class="btn-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+          Filters
+        </button>
+
+        <div style="margin-left: auto; display: flex; align-items: center; gap: 8px;">
+          <span style="font-size: 13px; color: var(--text-secondary);">Sort by:</span>
+          <select class="filter-select" [ngModel]="sortColumn() + ',' + sortDirection()" (ngModelChange)="onSortChange($event)">
+            <option value="createdAt,desc">Created Date (Newest)</option>
+            <option value="createdAt,asc">Created Date (Oldest)</option>
+            <option value="updatedAt,desc">Last Modified (Newest)</option>
+            <option value="updatedAt,asc">Last Modified (Oldest)</option>
+          </select>
+        </div>
+      </div>
+      
+      <crm-filter-panel 
+        *ngIf="showFilters()"
+        [filters]="filterConfigs" 
+        [values]="filterValues()"
+        (apply)="onApplyFilters($event)">
+      </crm-filter-panel>
+    </div>
+
+    <!-- Main Content -->
+    <div class="page-content" [ngSwitch]="viewState()">
+      
+      <!-- List View -->
+      <ng-container *ngSwitchCase="'list'">
+        <crm-loading-state *ngIf="loading() && !contacts().length"></crm-loading-state>
+        
+        <crm-error-state *ngIf="error()" [message]="error()!" (retry)="loadData()"></crm-error-state>
+
+        <ng-container *ngIf="!loading() && !error() && contacts().length === 0">
+          <crm-empty-state 
+            title="No contacts found" 
+            message="Get started by adding a new contact or adjusting your search filters."
+            actionLabel="Add Contact"
+            (action)="openCreate()">
+          </crm-empty-state>
+        </ng-container>
+
+        <ng-container *ngIf="contacts().length > 0">
+          <crm-data-table
+            [rows]="tableData()"
+            [columns]="columns"
+            [sortKey]="sortColumn()"
+            [sortDir]="sortDirection()"
+            (sortChange)="onTableSort($event.key, $event.dir)"
+            (rowClick)="openDetailsById($any($event).id)"
+            (editClick)="openEditById($any($event).id)"
+            (deleteClick)="confirmDeleteById($any($event).id)">
+          </crm-data-table>
+
+          <crm-pagination
+            [page]="page()"
+            [size]="size()"
+            [totalElements]="totalElements()"
+            [totalPages]="totalPages()"
+            (pageChange)="onPageChange($event)">
+          </crm-pagination>
+        </ng-container>
+      </ng-container>
+
+      <!-- Create/Edit View -->
+      <div *ngSwitchCase="'create'" class="modal-backdrop">
+        <div class="modal-box" style="max-height: 90vh; display: flex; flex-direction: column;">
+          <div class="details-header" style="flex-shrink: 0;">
+            <h2 class="details-title">Create Contact</h2>
+            <button class="btn btn-icon" (click)="closeModals()">×</button>
+          </div>
+          <div style="padding: 24px; overflow-y: auto;">
+            <crm-contact-form 
+              [submitting]="submitting()"
+              (save)="createContact($event)" 
+              (cancel)="closeModals()">
+            </crm-contact-form>
+          </div>
+        </div>
+      </div>
+
+      <div *ngSwitchCase="'edit'" class="modal-backdrop">
+        <div class="modal-box" style="max-height: 90vh; display: flex; flex-direction: column;">
+          <div class="details-header" style="flex-shrink: 0;">
+            <h2 class="details-title">Edit Contact</h2>
+            <button class="btn btn-icon" (click)="closeModals()">×</button>
+          </div>
+          <div style="padding: 24px; overflow-y: auto;">
+            <crm-contact-form 
+              [initialData]="selectedContact()"
+              [submitting]="submitting()"
+              (save)="updateContact($event)" 
+              (cancel)="closeModals()">
+            </crm-contact-form>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Delete Confirmation -->
+    <crm-confirmation-dialog
+      *ngIf="showDeleteConfirm()"
+      title="Delete Contact"
+      message="Are you sure you want to delete {{ contactToDelete?.firstName }} {{ contactToDelete?.lastName }}? This action cannot be undone."
+      confirmText="Delete"
+      confirmTheme="danger"
+      [loading]="submitting()"
+      (confirm)="deleteContact()"
+      (cancel)="cancelDelete()">
+    </crm-confirmation-dialog>
+  `,
+  styles: [`
+    .page-actions { display: flex; gap: 12px; }
+    .btn-icon-svg { margin-right: 8px; }
+  `]
+})
+export class ContactsPageComponent implements OnInit {
+  private api = inject(ContactApiService);
+  private companyApi = inject(CompanyApiService);
+  private toast = inject(ToastService);
+  private router = inject(Router);
+
+  // State
+  contacts = signal<Contact[]>([]);
+  tableData = signal<any[]>([]); // flattened data for table
+  totalElements = signal(0);
+  totalPages = signal(0);
+  
+  // Params
+  page = signal(0);
+  size = signal(25);
+  search = signal('');
+  sortColumn = signal('createdAt');
+  sortDirection = signal<'asc' | 'desc'>('desc');
+
+  // UI State
+  loading = signal(false);
+  error = signal<string | null>(null);
+  submitting = signal(false);
+  viewState = signal<ViewState>('list');
+  selectedContact = signal<Contact | undefined>(undefined);
+  
+  // Delete State
+  showDeleteConfirm = signal(false);
+  contactToDelete?: Contact;
+
+  // Filter State
+  showFilters = signal(false);
+  filterValues = signal<Record<string, string>>({});
+  
+  filterConfigs: FilterConfig[] = [
+    { key: 'companyId', label: 'Company', type: 'select', options: [] },
+    { key: 'lifecycleStage', label: 'Lifecycle Stage', type: 'select', options: [
+      { label: 'Lead', value: 'Lead' },
+      { label: 'Opportunity', value: 'Opportunity' },
+      { label: 'Customer', value: 'Customer' },
+      { label: 'Evangelist', value: 'Evangelist' },
+      { label: 'Other', value: 'Other' }
+    ]}
+  ];
+
+  columns: TableColumn[] = [
+    { key: 'firstName', label: 'First Name' },
+    { key: 'lastName', label: 'Last Name' },
+    { key: 'email', label: 'Email' },
+    { key: 'phone', label: 'Phone' },
+    { key: 'mobilePhone', label: 'Mobile Phone' },
+    { key: 'jobTitle', label: 'Job Title' },
+    { key: 'companyName', label: 'Company' },
+    { key: 'lifecycleStage', label: 'Lifecycle Stage' },
+    { key: 'address', label: 'Address' },
+    { key: 'city', label: 'City' },
+    { key: 'stateRegion', label: 'State/Region' },
+    { key: 'countryRegion', label: 'Country/Region' },
+    { key: 'postalCode', label: 'Postal Code' },
+    { key: 'timeZone', label: 'Time Zone' },
+    { key: 'createdByName', label: 'Created By', sortable: false },
+    { key: 'createdAt', label: 'Created Date', sortable: true, type: 'date' },
+    { key: 'updatedByName', label: 'Modified By', sortable: false },
+    { key: 'updatedAt', label: 'Last Modified Date', sortable: true, type: 'date' },
+    { key: 'id', label: 'Contact ID' }
+  ];
+
+  ngOnInit() {
+    this.loadFiltersData();
+    this.loadData();
+  }
+
+  async loadFiltersData() {
+    try {
+      let allCompanies: any[] = [];
+      let page = 0;
+      let totalPages = 1;
+
+      while (page < totalPages) {
+        const res = await firstValueFrom(this.companyApi.list({ size: 100, page }));
+        allCompanies = allCompanies.concat(res.data.content);
+        totalPages = res.data.totalPages;
+        page++;
+      }
+
+      const companyOptions = allCompanies
+        .map(c => ({ label: c.companyName, value: c.id }))
+        .sort((a, b) => a.label.localeCompare(b.label));
+
+      this.filterConfigs = this.filterConfigs.map(f => {
+        if (f.key === 'companyId') {
+          return { ...f, options: companyOptions };
+        }
+        return f;
+      });
+    } catch (err) {
+      console.error('Failed to load companies for filter', err);
+    }
+  }
+
+  loadData() {
+    this.loading.set(true);
+    this.error.set(null);
+    
+    this.api.list({
+      page: this.page(),
+      size: this.size(),
+      search: this.search(),
+      sort: this.sortColumn() + ',' + this.sortDirection(),
+      ...this.filterValues()
+    }).subscribe({
+      next: (res) => {
+        this.contacts.set(res.data.content);
+        
+        // Map contacts for flat table display
+        const flatData = res.data.content.map(c => ({
+          ...c,
+          name: c.firstName + ' ' + c.lastName,
+          companyName: (c as any).company?.companyName || (c as any).companyName || '—',
+          createdByName: c.createdByName || '—',
+          updatedByName: c.updatedByName || '—'
+        }));
+        this.tableData.set(flatData);
+
+        this.totalElements.set(res.data.totalElements);
+        this.totalPages.set(res.data.totalPages);
+        this.loading.set(false);
+      },
+      error: (err: HttpErrorResponse) => {
+        console.error('Failed to load contacts:', err);
+        this.error.set('Failed to load contacts. Please try again.');
+        this.loading.set(false);
+      }
+    });
+  }
+
+  onSearch(term: string) {
+    this.search.set(term);
+    this.page.set(0);
+    this.loadData();
+  }
+
+  onApplyFilters(filters: Record<string, string>) {
+    this.filterValues.set(filters);
+    this.page.set(0);
+    this.loadData();
+  }
+
+  onSortChange(value: string) {
+    const [col, dir] = value.split(',');
+    this.sortColumn.set(col);
+    this.sortDirection.set(dir as 'asc' | 'desc');
+    this.page.set(0);
+    this.loadData();
+  }
+
+  onTableSort(column: string, direction: 'asc' | 'desc') {
+    this.sortColumn.set(column);
+    this.sortDirection.set(direction);
+    this.page.set(0);
+    this.loadData();
+  }
+
+  onPageChange(page: number) {
+    this.page.set(page);
+    this.loadData();
+  }
+
+  onSizeChange(size: number) {
+    this.size.set(size);
+    this.page.set(0);
+    this.loadData();
+  }
+
+  // Actions
+  openCreate() {
+    this.selectedContact.set(undefined);
+    this.viewState.set('create');
+  }
+
+  openEditById(id: string) {
+    const contact = this.contacts().find(c => c.id === id);
+    if (contact) this.openEdit(contact);
+  }
+
+  openDetailsById(id: string) {
+    this.router.navigate(['/contacts', id]);
+  }
+
+  openDetails(contact: Contact) {
+    this.router.navigate(['/contacts', contact.id]);
+  }
+
+  openEdit(contact: Contact) {
+    this.selectedContact.set(contact);
+    this.viewState.set('edit');
+  }
+
+  closeModals() {
+    this.viewState.set('list');
+    this.selectedContact.set(undefined);
+  }
+
+  createContact(data: ContactCreateRequest) {
+    this.submitting.set(true);
+    this.api.create(data).subscribe({
+      next: () => {
+        this.toast.success('Contact created successfully');
+        this.submitting.set(false);
+        this.closeModals();
+        this.loadData();
+      },
+      error: (err: HttpErrorResponse) => {
+        const errMsg = err.error?.error?.message || err.error?.message || 'Failed to create contact';
+        this.toast.error(errMsg);
+        this.submitting.set(false);
+      }
+    });
+  }
+
+  updateContact(data: Partial<ContactCreateRequest>) {
+    const contact = this.selectedContact();
+    if (!contact) return;
+
+    this.submitting.set(true);
+    this.api.update(contact.id, data).subscribe({
+      next: () => {
+        this.toast.success('Contact updated successfully');
+        this.submitting.set(false);
+        this.closeModals();
+        this.loadData();
+      },
+      error: (err: HttpErrorResponse) => {
+        const errMsg = err.error?.error?.message || err.error?.message || 'Failed to update contact';
+        this.toast.error(errMsg);
+        this.submitting.set(false);
+      }
+    });
+  }
+
+  confirmDeleteById(id: string) {
+    const contact = this.contacts().find(c => c.id === id);
+    if (contact) this.confirmDelete(contact);
+  }
+
+  confirmDelete(contact: Contact) {
+    this.contactToDelete = contact;
+    this.showDeleteConfirm.set(true);
+  }
+
+  cancelDelete() {
+    this.contactToDelete = undefined;
+    this.showDeleteConfirm.set(false);
+  }
+
+  deleteContact() {
+    if (!this.contactToDelete) return;
+    
+    this.submitting.set(true);
+    this.api.delete(this.contactToDelete.id).subscribe({
+      next: () => {
+        this.toast.success('Contact deleted successfully');
+        this.submitting.set(false);
+        this.showDeleteConfirm.set(false);
+        this.contactToDelete = undefined;
+        // If viewing details of the deleted contact, close it
+        if (this.viewState() === 'edit') {
+          this.closeModals();
+        }
+        this.loadData();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.submitting.set(false);
+        this.showDeleteConfirm.set(false);
+        if (err.status === 409) {
+          this.toast.error('Cannot delete contact. It is associated with one or more deals.');
+        } else {
+          const errMsg = err.error?.error?.message || err.error?.message || 'Failed to delete contact';
+          this.toast.error(errMsg);
+        }
+      }
+    });
+  }
+
+  export() {
+    this.api.export().subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'contacts-export-' + new Date().toISOString().split('T')[0] + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+        this.toast.success('Export started');
+      },
+      error: () => this.toast.error('Failed to export contacts')
+    });
+  }
+}

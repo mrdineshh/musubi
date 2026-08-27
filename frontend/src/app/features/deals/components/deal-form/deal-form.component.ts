@@ -1,0 +1,326 @@
+import { Component, Input, Output, EventEmitter, OnInit, inject, ChangeDetectionStrategy, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
+import { Deal, DealCreateRequest } from '../../../../core/services/api/deal-api.service';
+import { Company, CompanyApiService, CompanyCreateRequest } from '../../../../core/services/api/company-api.service';
+import { Contact, ContactApiService, ContactCreateRequest } from '../../../../core/services/api/contact-api.service';
+import { CompanyFormComponent } from '../../../companies/components/company-form/company-form.component';
+import { ContactFormComponent } from '../../../contacts/components/contact-form/contact-form.component';
+import { ToastService } from '../../../../core/services/toast.service';
+
+@Component({
+  selector: 'crm-deal-form',
+  standalone: true,
+  imports: [CommonModule, ReactiveFormsModule, CompanyFormComponent, ContactFormComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="crm-form" *ngIf="!showCompanyForm() && !showContactForm()">
+      <div class="form-grid">
+        <div class="form-group form-group--full">
+          <label class="form-label" for="dealName">Deal Name *</label>
+          <input id="dealName" type="text" formControlName="dealName" class="input" />
+          <div *ngIf="form.get('dealName')?.invalid && form.get('dealName')?.touched" class="form-error">
+            Deal name is required.
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="amount">Amount *</label>
+          <input id="amount" type="number" formControlName="amount" class="input" min="0" />
+          <div *ngIf="form.get('amount')?.invalid && form.get('amount')?.touched" class="form-error">
+            Amount is required.
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="currency">Currency</label>
+          <select id="currency" formControlName="currency" class="filter-select">
+            <option value="USD">USD</option>
+            <option value="EUR">EUR</option>
+            <option value="GBP">GBP</option>
+            <option value="INR">INR</option>
+          </select>
+        </div>
+
+        <!-- Company Selection -->
+        <div class="form-group" style="display: flex; flex-direction: column;">
+          <label class="form-label" for="companyId">Company *</label>
+          <div style="display: flex; gap: 8px;">
+            <select id="companyId" formControlName="companyId" class="filter-select" style="flex: 1;" (change)="onCompanyChange()">
+              <option value="">Select Company...</option>
+              <option *ngFor="let company of companies()" [value]="company.id">
+                {{ company.companyName }}
+              </option>
+            </select>
+            <button type="button" class="btn btn-ghost" (click)="openCompanyForm()">+ New</button>
+          </div>
+          <div *ngIf="form.get('companyId')?.invalid && form.get('companyId')?.touched" class="form-error">
+            Company is required.
+          </div>
+        </div>
+
+        <!-- Contact Selection (Depends on Company) -->
+        <div class="form-group" style="display: flex; flex-direction: column;">
+          <label class="form-label" for="contactIds">Contacts *</label>
+          <div style="display: flex; gap: 8px;">
+            <select id="contactIds" formControlName="contactIds" class="filter-select" style="flex: 1; min-height: 80px;" multiple>
+              <option *ngIf="!form.get('companyId')?.value" value="" disabled>Select a company first</option>
+              <option *ngFor="let contact of availableContacts()" [value]="contact.id">
+                {{ contact.firstName }} {{ contact.lastName }}
+              </option>
+            </select>
+            <button type="button" class="btn btn-ghost" (click)="openContactForm()" [disabled]="!form.get('companyId')?.value">
+              + New
+            </button>
+          </div>
+          <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Hold Ctrl/Cmd to select multiple.</div>
+          <div *ngIf="form.get('contactIds')?.invalid && form.get('contactIds')?.touched" class="form-error">
+            At least one contact is required.
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="pipeline">Pipeline</label>
+          <select id="pipeline" formControlName="pipeline" class="filter-select">
+            <option value="">Select pipeline...</option>
+            <option value="Sales Pipeline">Sales Pipeline</option>
+            <option value="Renewals">Renewals</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="dealStage">Deal Stage *</label>
+          <select id="dealStage" formControlName="dealStage" class="filter-select">
+            <option value="">Select stage...</option>
+            <option value="Lead">Lead</option>
+            <option value="Qualified">Qualified</option>
+            <option value="Proposal">Proposal</option>
+            <option value="Negotiation">Negotiation</option>
+            <option value="Closed Won">Closed Won</option>
+            <option value="Closed Lost">Closed Lost</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="closeDate">Close Date *</label>
+          <input id="closeDate" type="date" formControlName="closeDate" class="input" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="dealType">Deal Type</label>
+          <select id="dealType" formControlName="dealType" class="filter-select">
+            <option value="">Select type...</option>
+            <option value="New Business">New Business</option>
+            <option value="Existing Business">Existing Business</option>
+          </select>
+        </div>
+
+        <div class="form-group form-group--full">
+          <label class="form-label" for="description">Description</label>
+          <textarea id="description" formControlName="description" class="input" rows="3"></textarea>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn btn-ghost" (click)="cancel.emit()" [disabled]="submitting">Cancel</button>
+        <button type="submit" class="btn btn-primary" [disabled]="form.invalid || submitting">
+          {{ submitting ? 'Saving...' : 'Save Deal' }}
+        </button>
+      </div>
+    </form>
+
+    <!-- Inline Company Form -->
+    <div *ngIf="showCompanyForm()" class="inline-form-wrapper">
+      <div class="inline-form-header">
+        <h3>Create New Company</h3>
+        <p>Create a company for this deal.</p>
+      </div>
+      <crm-company-form
+        [submitting]="submittingInline()"
+        (save)="createCompany($event)"
+        (cancel)="closeInlineForms()">
+      </crm-company-form>
+    </div>
+
+    <!-- Inline Contact Form -->
+    <div *ngIf="showContactForm()" class="inline-form-wrapper">
+      <div class="inline-form-header">
+        <h3>Create New Contact</h3>
+        <p>Create a contact under the selected company.</p>
+      </div>
+      <crm-contact-form
+        [initialData]="contactPreFillData"
+        [submitting]="submittingInline()"
+        (save)="createContact($event)"
+        (cancel)="closeInlineForms()">
+      </crm-contact-form>
+    </div>
+  `,
+  styles: [`
+    .inline-form-wrapper {
+      background: var(--bg-surface-hover);
+      padding: 20px;
+      border-radius: var(--radius-md);
+      border: 1px dashed var(--border);
+    }
+    .inline-form-header { margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
+    .inline-form-header h3 { font-size: 16px; margin-bottom: 4px; }
+    .inline-form-header p { font-size: 13px; color: var(--text-secondary); }
+  `]
+})
+export class DealFormComponent implements OnInit {
+  @Input() initialData?: Deal;
+  @Input() submitting = false;
+  
+  @Output() save = new EventEmitter<DealCreateRequest>();
+  @Output() cancel = new EventEmitter<void>();
+
+  private fb = inject(FormBuilder);
+  private companyApi = inject(CompanyApiService);
+  private contactApi = inject(ContactApiService);
+  private toast = inject(ToastService);
+
+  companies = signal<Company[]>([]);
+  availableContacts = signal<Contact[]>([]);
+  
+  showCompanyForm = signal(false);
+  showContactForm = signal(false);
+  submittingInline = signal(false);
+  
+  contactPreFillData?: any;
+
+  form: FormGroup = this.fb.group({
+    dealName: ['', Validators.required],
+    amount: [null, [Validators.required, Validators.min(0)]],
+    pipeline: [''],
+    dealStage: ['', Validators.required],
+    closeDate: ['', Validators.required],
+    dealOwner: [''],
+    dealType: [''],
+    forecastAmount: [null],
+    currency: ['USD'],
+    description: [''],
+    companyId: ['', Validators.required],
+    contactIds: [[], Validators.required],
+  });
+
+  ngOnInit(): void {
+    this.loadCompanies();
+    if (this.initialData) {
+      const companyId = this.initialData.company?.id || this.initialData.companyId || '';
+      this.form.patchValue({
+        ...this.initialData,
+        companyId,
+        contactIds: this.initialData.contacts?.map((c: any) => c.id) || this.initialData.contactIds || []
+      });
+      if (companyId) {
+        this.loadContactsForCompany(companyId);
+      } else {
+        this.form.get('contactIds')?.disable();
+      }
+    } else {
+      this.form.get('contactIds')?.disable();
+    }
+  }
+
+  loadCompanies() {
+    this.companyApi.list({ size: 1000, sort: 'createdAt,desc' }).subscribe({
+      next: (res) => this.companies.set(res.data.content)
+    });
+  }
+
+  onCompanyChange() {
+    const companyId = this.form.get('companyId')?.value;
+    this.form.patchValue({ contactIds: [] }); // Reset contacts when company changes
+    if (companyId) {
+      this.form.get('contactIds')?.enable();
+      this.loadContactsForCompany(companyId);
+    } else {
+      this.form.get('contactIds')?.disable();
+      this.availableContacts.set([]);
+    }
+  }
+
+  loadContactsForCompany(companyId: string) {
+    this.contactApi.list({ size: 1000, companyId }).subscribe({
+      next: (res) => {
+        const filtered = res.data.content.filter(c => 
+          c.companyId === companyId || c.company?.id === companyId
+        );
+        this.availableContacts.set(filtered);
+      }
+    });
+  }
+
+  onSubmit(): void {
+    if (this.form.valid) {
+      const raw = this.form.value;
+      const cleaned: any = {};
+      Object.keys(raw).forEach(k => {
+        if (raw[k] !== null && raw[k] !== '') {
+          cleaned[k] = raw[k];
+        }
+      });
+      // Convert date string to ISO if necessary, backend expects Instant (or LocalDate, the backend handles ISO 8601 strings well if mapped correctly, closeDate is usually LocalDate).
+      this.save.emit(cleaned as DealCreateRequest);
+    } else {
+      this.form.markAllAsTouched();
+    }
+  }
+
+  openCompanyForm() {
+    this.showCompanyForm.set(true);
+  }
+
+  openContactForm() {
+    const companyId = this.form.get('companyId')?.value;
+    if (!companyId) return;
+    this.contactPreFillData = { company: { id: companyId } };
+    this.showContactForm.set(true);
+  }
+
+  closeInlineForms() {
+    this.showCompanyForm.set(false);
+    this.showContactForm.set(false);
+  }
+
+  createCompany(data: CompanyCreateRequest) {
+    this.submittingInline.set(true);
+    this.companyApi.create(data).subscribe({
+      next: (res) => {
+        this.toast.success('Company created successfully');
+        this.submittingInline.set(false);
+        this.closeInlineForms();
+        this.loadCompanies();
+        this.form.patchValue({ companyId: res.data.id });
+        this.onCompanyChange();
+      },
+      error: (err) => {
+        this.toast.error(err.error?.message || 'Failed to create company');
+        this.submittingInline.set(false);
+      }
+    });
+  }
+
+  createContact(data: ContactCreateRequest) {
+    this.submittingInline.set(true);
+    this.contactApi.create(data).subscribe({
+      next: (res) => {
+        this.toast.success('Contact created successfully');
+        this.submittingInline.set(false);
+        this.closeInlineForms();
+        
+        const companyId = this.form.get('companyId')?.value;
+        this.loadContactsForCompany(companyId);
+        
+        // Append new contact to selected contacts
+        const currentContacts = this.form.get('contactIds')?.value || [];
+        this.form.patchValue({ contactIds: [...currentContacts, res.data.id] });
+      },
+      error: (err) => {
+        this.toast.error(err.error?.message || 'Failed to create contact');
+        this.submittingInline.set(false);
+      }
+    });
+  }
+}

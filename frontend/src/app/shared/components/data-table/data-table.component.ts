@@ -1,0 +1,91 @@
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
+import { CommonModule } from '@angular/common';
+
+export interface TableColumn<T = unknown> {
+  key: string;
+  label: string;
+  sortable?: boolean;
+  type?: 'string' | 'number' | 'date';
+  render?: (row: T) => string;
+}
+
+@Component({
+  selector: 'crm-data-table',
+  standalone: true,
+  imports: [CommonModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="table-wrapper">
+      <table class="crm-table" role="grid" [attr.aria-label]="ariaLabel">
+        <thead>
+          <tr>
+            <th *ngFor="let col of columns"
+                [class.sortable]="col.sortable"
+                [class.sort-active]="sortKey === col.key"
+                (click)="col.sortable && onSort(col.key)"
+                [attr.aria-sort]="sortKey === col.key ? sortDir : undefined">
+              {{ col.label }}
+              <span *ngIf="col.sortable" class="sort-icon" aria-hidden="true">
+                {{ sortKey === col.key ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}
+              </span>
+            </th>
+            <th class="col-actions" *ngIf="showActions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of rows; trackBy: trackById"
+              class="table-row"
+              [class.clickable]="rowClickable"
+              (click)="rowClickable && rowClick.emit(row)">
+            <td *ngFor="let col of columns">
+              {{ col.render ? col.render(row) : getCellValue(row, col.key) }}
+            </td>
+            <td class="col-actions" *ngIf="showActions">
+              <button class="btn-icon btn-edit" (click)="$event.stopPropagation(); editClick.emit(row)" title="Edit">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
+                  <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                </svg>
+              </button>
+              <button class="btn-icon btn-delete" (click)="$event.stopPropagation(); deleteClick.emit(row)" title="Delete">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/>
+                  <path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/>
+                </svg>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  `,
+})
+export class DataTableComponent {
+  @Input() columns: TableColumn[] = [];
+  @Input() rows: unknown[] = [];
+  @Input() showActions = true;
+  @Input() rowClickable = true;
+  @Input() ariaLabel = 'Data table';
+  @Input() sortKey = '';
+  @Input() sortDir: 'asc' | 'desc' = 'desc';
+
+  @Output() rowClick = new EventEmitter<unknown>();
+  @Output() editClick = new EventEmitter<unknown>();
+  @Output() deleteClick = new EventEmitter<unknown>();
+  @Output() sortChange = new EventEmitter<{ key: string; dir: 'asc' | 'desc' }>();
+
+  trackById(_: number, row: unknown): string {
+    return (row as { id: string }).id;
+  }
+
+  getCellValue(row: unknown, key: string): string {
+    const val = (row as Record<string, unknown>)[key];
+    if (val === null || val === undefined) return '—';
+    return String(val);
+  }
+
+  onSort(key: string): void {
+    const dir = this.sortKey === key && this.sortDir === 'asc' ? 'desc' : 'asc';
+    this.sortChange.emit({ key, dir });
+  }
+}
