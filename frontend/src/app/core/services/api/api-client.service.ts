@@ -58,6 +58,13 @@ export class ApiClientService {
     return this.http.post<T>(`${this.base}${path}`, body);
   }
 
+  postWithHeaders<T>(path: string, body: unknown, headers: Record<string, string>, query?: QueryParams): Observable<T> {
+    return this.http.post<T>(`${this.base}${path}`, body, {
+      headers,
+      params: this.buildParams(query)
+    });
+  }
+
   patch<T>(path: string, body: unknown): Observable<T> {
     return this.http.patch<T>(`${this.base}${path}`, body);
   }

@@ -10,8 +10,9 @@ import { CommonModule } from '@angular/common';
   template: `
     <aside class="sidebar" [class.collapsed]="collapsed" role="navigation" aria-label="CRM navigation">
       <div class="sidebar-brand" style="display: flex; align-items: center; justify-content: space-between; padding: 0 16px; width: 100%;">
-        <div class="sidebar-logo" aria-hidden="true" *ngIf="!collapsed" style="flex: 1; display: flex; align-items: center;">
-          <img src="/Econz_logo.png" alt="Econz Logo" style="max-width: 140px; max-height: 40px; object-fit: contain;">
+        <div class="sidebar-logo" aria-hidden="true" *ngIf="!collapsed" style="flex: 1; display: flex; align-items: center; gap: 8px;">
+          <img src="/Econz_logo.png" alt="Econz Logo" style="max-width: 100px; max-height: 28px; object-fit: contain;">
+          <span style="font-size: 1.15rem; font-weight: 700; color: var(--text-primary, #1e293b); letter-spacing: -0.02em; white-space: nowrap;">Econz CRM</span>
         </div>
         <button class="btn-icon" (click)="toggle.emit()" [style.margin]="collapsed ? '0 auto' : '0'" aria-label="Toggle Sidebar">
            <svg *ngIf="!collapsed" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

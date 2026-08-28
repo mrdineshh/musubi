@@ -81,7 +81,14 @@ export class ContactApiService {
     return this.api.get<ApiResponse<unknown[]>>(`/contacts/${id}/deals`);
   }
 
-  export(params?: ContactFilters): Observable<Blob> {
-    return this.api.getBlob('/contacts/export', params);
+
+
+  exportToGoogleSheets(googleToken: string, params?: ContactFilters): Observable<ApiResponse<string>> {
+    return this.api.postWithHeaders<ApiResponse<string>>(
+      '/contacts/export/google-sheets',
+      {},
+      { 'X-Google-Access-Token': googleToken },
+      params
+    );
   }
 }

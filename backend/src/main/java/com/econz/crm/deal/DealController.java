@@ -15,8 +15,7 @@ import com.econz.crm.user.User;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -55,10 +54,13 @@ public class DealController {
         ));
     }
 
-    // ─── GET /api/v1/deals/export ─────────────────────────────────────────────
-    @GetMapping("/export")
-    public ResponseEntity<byte[]> export(
+
+
+    // ─── POST /api/v1/deals/export/google-sheets ─────────────────────────────
+    @PostMapping("/export/google-sheets")
+    public ResponseEntity<ApiResponse<String>> exportToGoogleSheets(
             @CurrentUser User user,
+            @RequestHeader("X-Google-Access-Token") String googleToken,
             @RequestParam(required = false) String search,
             @RequestParam(required = false) UUID companyId,
             @RequestParam(required = false) UUID contactId,
@@ -67,12 +69,8 @@ public class DealController {
             @RequestParam(required = false) String dealType,
             @RequestParam(required = false) UUID ownerId) {
 
-        byte[] content = exportService.export(search, companyId, contactId, pipeline, dealStage, dealType, ownerId);
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"deals.xlsx\"")
-                .contentType(MediaType.parseMediaType(
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
-                .body(content);
+        String url = exportService.exportToGoogleSheets(search, companyId, contactId, pipeline, dealStage, dealType, ownerId, googleToken);
+        return ResponseEntity.ok(ApiResponse.of(url));
     }
 
     // ─── GET /api/v1/deals/{id} ───────────────────────────────────────────────

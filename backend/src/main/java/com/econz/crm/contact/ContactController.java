@@ -14,8 +14,7 @@ import com.econz.crm.user.User;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -50,20 +49,19 @@ public class ContactController {
         );
     }
 
-    // ─── GET /api/v1/contacts/export ──────────────────────────────────────────
-    @GetMapping("/export")
-    public ResponseEntity<byte[]> export(
+
+
+    // ─── POST /api/v1/contacts/export/google-sheets ──────────────────────────
+    @PostMapping("/export/google-sheets")
+    public ResponseEntity<ApiResponse<String>> exportToGoogleSheets(
             @CurrentUser User user,
+            @RequestHeader("X-Google-Access-Token") String googleToken,
             @RequestParam(required = false) String search,
             @RequestParam(required = false) UUID companyId,
             @RequestParam(required = false) String lifecycleStage) {
 
-        byte[] content = exportService.export(search, companyId, lifecycleStage);
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"contacts.xlsx\"")
-                .contentType(MediaType.parseMediaType(
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
-                .body(content);
+        String url = exportService.exportToGoogleSheets(search, companyId, lifecycleStage, googleToken);
+        return ResponseEntity.ok(ApiResponse.of(url));
     }
 
     // ─── GET /api/v1/contacts/{id} ────────────────────────────────────────────

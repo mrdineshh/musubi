@@ -84,7 +84,10 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGeneric(Exception ex) {
         log.error("Unhandled exception", ex);
+        try {
+            java.nio.file.Files.writeString(java.nio.file.Paths.get("last_exception.txt"), ex.toString() + "\n" + java.util.Arrays.toString(ex.getStackTrace()));
+        } catch (Exception ignored) {}
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(ErrorResponse.of("INTERNAL_ERROR", "An unexpected error occurred."));
+                .body(ErrorResponse.of("INTERNAL_ERROR", "An unexpected error occurred: " + ex.getMessage()));
     }
 }

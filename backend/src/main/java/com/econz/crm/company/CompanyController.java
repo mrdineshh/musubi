@@ -15,8 +15,7 @@ import com.econz.crm.user.User;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -52,23 +51,20 @@ public class CompanyController {
         );
     }
 
-    // ─── GET /api/v1/companies/export ─────────────────────────────────────────
-    // NOTE: must be declared before /{id} so Spring resolves "export" as a
-    // literal path, not a UUID path variable.
-    @GetMapping("/export")
-    public ResponseEntity<byte[]> export(
+
+
+    // ─── POST /api/v1/companies/export/google-sheets ─────────────────────────
+    @PostMapping("/export/google-sheets")
+    public ResponseEntity<ApiResponse<String>> exportToGoogleSheets(
             @CurrentUser User user,
+            @RequestHeader("X-Google-Access-Token") String googleToken,
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String industry,
             @RequestParam(required = false) String companyType,
             @RequestParam(required = false) String lifecycleStage) {
 
-        byte[] content = exportService.export(search, industry, companyType, lifecycleStage);
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"companies.xlsx\"")
-                .contentType(MediaType.parseMediaType(
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
-                .body(content);
+        String url = exportService.exportToGoogleSheets(search, industry, companyType, lifecycleStage, googleToken);
+        return ResponseEntity.ok(ApiResponse.of(url));
     }
 
     // ─── GET /api/v1/companies/{id} ───────────────────────────────────────────

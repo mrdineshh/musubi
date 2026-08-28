@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { CompanyApiService, Company, CompanyCreateRequest } from '../../core/services/api/company-api.service';
 import { ToastService } from '../../core/services/toast.service';
+import { AuthService } from '../../core/auth/auth.service';
 import { STANDARD_INDUSTRY_OPTIONS } from '../../shared/constants/industry-options';
 
 // Shared Components
@@ -56,10 +57,14 @@ function getLifecycleBadgeClass(stage?: string): string {
         <p class="page-subtitle">Manage your accounts and organizations</p>
       </div>
       <div class="page-actions">
-        <button class="btn btn-ghost" (click)="export()">
-          <svg class="btn-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-          Export
-        </button>
+        <div class="export-dropdown" style="display: flex; gap: 8px;">
+
+          <button class="btn btn-ghost" (click)="exportToGoogleSheets()" [disabled]="exportingSheets()">
+            <svg class="btn-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="16" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+            <span *ngIf="!exportingSheets()">Export to Sheets</span>
+            <span *ngIf="exportingSheets()">Exporting...</span>
+          </button>
+        </div>
         <button class="btn btn-primary" (click)="openCreate()">
           <svg class="btn-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
           New Company
@@ -194,6 +199,7 @@ export class CompaniesPageComponent implements OnInit {
   private api = inject(CompanyApiService);
   private toast = inject(ToastService);
   private router = inject(Router);
+  private auth = inject(AuthService);
 
   // State
   companies = signal<Company[]>([]);
@@ -211,6 +217,7 @@ export class CompaniesPageComponent implements OnInit {
   loading = signal(false);
   error = signal<string | null>(null);
   submitting = signal(false);
+  exportingSheets = signal(false);
   viewState = signal<ViewState>('list');
   selectedCompany = signal<Company | undefined>(undefined);
   
@@ -449,20 +456,29 @@ export class CompaniesPageComponent implements OnInit {
     });
   }
 
-  export() {
-    this.api.export().subscribe({
-      next: (blob) => {
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'companies-export-' + new Date().toISOString().split('T')[0] + '.csv';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        window.URL.revokeObjectURL(url);
-        this.toast.success('Export started');
-      },
-      error: () => this.toast.error('Failed to export companies')
-    });
+
+
+  async exportToGoogleSheets() {
+    try {
+      this.exportingSheets.set(true);
+      const token = await this.auth.getGoogleDriveAccessToken();
+      this.api.exportToGoogleSheets(token, {
+        search: this.search(),
+        ...this.filterValues()
+      }).subscribe({
+        next: (res) => {
+          this.toast.success('Exported to Google Sheets successfully');
+          window.open(res.data, '_blank');
+          this.exportingSheets.set(false);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.toast.error('Failed to export to Google Sheets');
+          this.exportingSheets.set(false);
+        }
+      });
+    } catch (e: any) {
+      this.toast.error(e.message || 'Authentication failed');
+      this.exportingSheets.set(false);
+    }
   }
 }

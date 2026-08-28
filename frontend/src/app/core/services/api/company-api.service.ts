@@ -84,7 +84,12 @@ export class CompanyApiService {
     return this.api.get<ApiResponse<unknown[]>>(`/companies/${id}/deals`);
   }
 
-  export(params?: CompanyFilters): Observable<Blob> {
-    return this.api.getBlob('/companies/export', params);
+  exportToGoogleSheets(googleToken: string, params?: CompanyFilters): Observable<ApiResponse<string>> {
+    return this.api.postWithHeaders<ApiResponse<string>>(
+      '/companies/export/google-sheets',
+      {},
+      { 'X-Google-Access-Token': googleToken },
+      params
+    );
   }
 }

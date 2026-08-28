@@ -56,4 +56,17 @@ export class AuthService {
     if (!currentUser) return null;
     return currentUser.getIdToken();
   }
+
+  async getGoogleDriveAccessToken(): Promise<string> {
+    const provider = new GoogleAuthProvider();
+    provider.addScope('https://www.googleapis.com/auth/drive.file');
+    // We use signInWithPopup to request the additional scopes.
+    // Firebase will handle the OAuth flow and return the credential.
+    const result = await signInWithPopup(this.auth, provider);
+    const credential = GoogleAuthProvider.credentialFromResult(result);
+    if (!credential || !credential.accessToken) {
+      throw new Error('Could not retrieve Google Access Token for Drive.');
+    }
+    return credential.accessToken;
+  }
 }
