@@ -29,6 +29,14 @@ import { CommonModule } from '@angular/common';
       </button>
     </div>
   `,
+  styles: [`
+    .search-input::-webkit-search-decoration,
+    .search-input::-webkit-search-cancel-button,
+    .search-input::-webkit-search-results-button,
+    .search-input::-webkit-search-results-decoration {
+      display: none;
+    }
+  `]
 })
 export class SearchBarComponent {
   @Input() placeholder = 'Search...';
