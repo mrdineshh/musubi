@@ -192,7 +192,6 @@ function getLifecycleBadgeClass(stage?: string): string {
     </crm-confirmation-dialog>
   `,
   styles: [`
-    .page-actions { display: flex; gap: 12px; }
     .btn-icon-svg { margin-right: 8px; }
   `]
 })

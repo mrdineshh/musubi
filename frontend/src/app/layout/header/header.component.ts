@@ -1,4 +1,4 @@
-import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy, Input, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
@@ -10,8 +10,17 @@ import { AuthService } from '../../core/auth/auth.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="crm-header" role="banner">
-      <div class="header-title">
-        <ng-content></ng-content>
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <button *ngIf="showMenuBtn" class="btn-icon" (click)="menuClick.emit()" aria-label="Toggle Menu" style="margin-right: 4px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+        <div class="header-title">
+          <ng-content></ng-content>
+        </div>
       </div>
 
       <div class="header-actions">
@@ -44,6 +53,9 @@ import { AuthService } from '../../core/auth/auth.service';
   `,
 })
 export class HeaderComponent {
+  @Input() showMenuBtn = false;
+  @Output() menuClick = new EventEmitter<void>();
+  
   auth = inject(AuthService);
   private router = inject(Router);
   open = false;

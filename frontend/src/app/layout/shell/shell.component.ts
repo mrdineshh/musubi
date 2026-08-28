@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, signal } from '@angular/core';
+import { Component, ChangeDetectionStrategy, signal, HostListener } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { SidebarComponent } from '../sidebar/sidebar.component';
 import { HeaderComponent } from '../header/header.component';
@@ -11,9 +11,10 @@ import { ToastComponent } from '../../shared/components/toast/toast.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="app-shell" [class.sidebar-collapsed]="isSidebarCollapsed()">
-      <crm-sidebar [collapsed]="isSidebarCollapsed()" (toggle)="toggleSidebar()"></crm-sidebar>
+      <div class="sidebar-backdrop" [class.visible]="!isSidebarCollapsed() && isMobile()" (click)="closeSidebarMobile()"></div>
+      <crm-sidebar [collapsed]="isSidebarCollapsed()" [mobileOpen]="!isSidebarCollapsed() && isMobile()" (toggle)="toggleSidebar()" (navigate)="closeSidebarMobile()"></crm-sidebar>
       <div class="app-main">
-        <crm-header>
+        <crm-header (menuClick)="toggleSidebar()" [showMenuBtn]="isMobile()">
           <!-- Page title injected via content projection from feature routes -->
         </crm-header>
         <main class="app-content" role="main">
@@ -25,9 +26,25 @@ import { ToastComponent } from '../../shared/components/toast/toast.component';
   `,
 })
 export class ShellComponent {
-  isSidebarCollapsed = signal(false);
+  isSidebarCollapsed = signal(window.innerWidth < 992);
+  isMobile = signal(window.innerWidth < 992);
+
+  @HostListener('window:resize')
+  onResize() {
+    const mobile = window.innerWidth < 992;
+    if (mobile !== this.isMobile()) {
+      this.isMobile.set(mobile);
+      this.isSidebarCollapsed.set(mobile);
+    }
+  }
 
   toggleSidebar() {
     this.isSidebarCollapsed.set(!this.isSidebarCollapsed());
+  }
+
+  closeSidebarMobile() {
+    if (this.isMobile()) {
+      this.isSidebarCollapsed.set(true);
+    }
   }
 }
