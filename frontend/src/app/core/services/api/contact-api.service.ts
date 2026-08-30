@@ -87,7 +87,7 @@ export class ContactApiService {
     return this.api.postWithHeaders<ApiResponse<string>>(
       '/contacts/export/google-sheets',
       {},
-      { 'X-Google-Access-Token': googleToken },
+      { 'Google-Access-Token': googleToken },
       params
     );
   }

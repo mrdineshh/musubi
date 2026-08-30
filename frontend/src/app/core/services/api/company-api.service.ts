@@ -88,7 +88,7 @@ export class CompanyApiService {
     return this.api.postWithHeaders<ApiResponse<string>>(
       '/companies/export/google-sheets',
       {},
-      { 'X-Google-Access-Token': googleToken },
+      { 'Google-Access-Token': googleToken },
       params
     );
   }

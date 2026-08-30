@@ -87,7 +87,7 @@ export class DealApiService {
     return this.api.postWithHeaders<ApiResponse<string>>(
       '/deals/export/google-sheets',
       {},
-      { 'X-Google-Access-Token': googleToken },
+      { 'Google-Access-Token': googleToken },
       params
     );
   }

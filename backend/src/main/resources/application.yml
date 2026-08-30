@@ -3,9 +3,12 @@ spring:
     name: econz-crm
 
   datasource:
+    # Cloud SQL connection via Unix socket (Cloud SQL Socket Factory).
+    # DB_USERNAME and DB_PASSWORD are supplied via environment variables /
+    # Google Secret Manager at runtime. Defaults here are for local development.
     url: jdbc:postgresql:///econz_crm?cloudSqlInstance=testing-pardhesh:asia-south1:econz-crm&socketFactory=com.google.cloud.sql.postgres.SocketFactory
-    username: postgres
-    password: Econz@2026
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
 
   sql:
@@ -21,11 +24,19 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: true
 
+# Cloud Run injects the PORT environment variable. Falling back to 8080 for
+# local development keeps existing behaviour unchanged.
 server:
-  port: 8080
+  port: ${PORT:8080}
 
 firebase:
-  project-id: testing-pardhesh
+  project-id: ${FIREBASE_PROJECT_ID:testing-pardhesh}
+
+# CORS: comma-separated list of allowed origins.
+# Locally: http://localhost:4200
+# Production: set CORS_ALLOWED_ORIGINS to the Cloud Run frontend URL.
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
 
 logging:
   level:

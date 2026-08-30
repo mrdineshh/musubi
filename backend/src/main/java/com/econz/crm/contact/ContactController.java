@@ -55,7 +55,7 @@ public class ContactController {
     @PostMapping("/export/google-sheets")
     public ResponseEntity<ApiResponse<String>> exportToGoogleSheets(
             @CurrentUser User user,
-            @RequestHeader("X-Google-Access-Token") String googleToken,
+            @RequestHeader("Google-Access-Token") String googleToken,
             @RequestParam(required = false) String search,
             @RequestParam(required = false) UUID companyId,
             @RequestParam(required = false) String lifecycleStage) {

@@ -23,7 +23,6 @@ public class FirebaseAuthFilter extends OncePerRequestFilter {
 
     private final FirebaseAuthService firebaseAuthService;
     private final ObjectMapper objectMapper;
-    private final com.econz.crm.user.UserService userService;
 
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request,
@@ -57,14 +56,7 @@ public class FirebaseAuthFilter extends OncePerRequestFilter {
 
 
         try {
-            User user;
-            if ("test-token".equals(token)) {
-                user = new User();
-                // We need an ID, let's just let it be null or fetch a dummy. Wait, setting ID might be tricky.
-                user = userService.findOrCreate("test-uid", "test@example.com", "Test User", null);
-            } else {
-                user = firebaseAuthService.verifyAndGetUser(token);
-            }
+            User user = firebaseAuthService.verifyAndGetUser(token);
             request.setAttribute("authenticatedUser", user);
             chain.doFilter(request, response);
         } catch (UnauthorizedException ex) {
