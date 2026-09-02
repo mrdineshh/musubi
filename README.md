@@ -3,46 +3,38 @@
 A web-based CRM platform for managing Companies, Contacts, and Deals.
 
 ## Stack
-- **Frontend**: React + Vite (port 3000)
-- **Backend**: Java 21 + Spring Boot 3 (port 8080)
-- **Database**: PostgreSQL on Google Cloud SQL (`testing-pardhesh`)
+- **Frontend**: Angular 21 + TypeScript
+- **Backend**: Java 21 + Spring Boot 3.3.0
+- **Database**: PostgreSQL on Google Cloud SQL (`testing-pardhesh:asia-south1:econz-crm`)
 - **Auth**: Firebase Authentication (Google Sign-In)
+- **Deployment**: Google Cloud Run (Frontend & Backend hosted in `asia-south1`)
+- **Export**: Google Sheets API
 
-## Project Structure
-```
-Econz_crm/
-├── backend/                         # Spring Boot REST API
-│   └── src/main/java/com/econz/crm/
-│       ├── auth/                    # Firebase token verification, filters
-│       ├── company/                 # Company entity, repo, service, controller, dto
-│       ├── contact/                 # Contact entity, repo, service, controller, dto
-│       ├── deal/                    # Deal entity, repo, service, controller, dto
-│       ├── user/                    # CRM user entity & service
-│       ├── common/                  # Shared: exceptions, response wrappers, pagination
-│       └── CrmApplication.java      # Entry point
-├── frontend/                        # React SPA
-│   └── src/
-│       ├── auth/                    # Firebase config, auth context, login page
-│       ├── layouts/                 # MainLayout (sidebar + header)
-│       ├── components/              # Shared: DataTable, SearchBar, Pagination, etc.
-│       ├── pages/
-│       │   ├── companies/
-│       │   ├── contacts/
-│       │   └── deals/
-│       ├── services/api/            # Axios client + API service functions
-│       ├── hooks/                   # Custom React hooks
-│       ├── types/                   # TypeScript-like JSDoc types
-│       └── App.jsx                  # Router + route definitions
-└── .gitignore
-```
+## Deployment Information
+Both services are containerized using Docker and deployed to Google Cloud Run.
+- **Frontend Image**: `asia.gcr.io/testing-pardhesh/econz-crm-frontend:latest` (Served via Nginx Alpine)
+- **Backend Image**: `asia.gcr.io/testing-pardhesh/econz-crm-backend:latest` (Multi-stage Maven build)
 
-## Getting Started
+## Local Development
 
 ### Backend
-1. Add `firebase-service-account.json` to `backend/src/main/resources/`
-2. Update `application.yml` with your Cloud SQL instance connection string
-3. Run: `cd backend && mvn spring-boot:run`
+1. Ensure `firebase-service-account.json` is available or configured via environment variables.
+2. Update `backend/src/main/resources/application.yml` with your database credentials (or pass via environment variables).
+3. Run:
+   ```bash
+   cd backend
+   mvn spring-boot:run
+   ```
 
 ### Frontend
-1. Update `src/auth/firebase.js` with your Firebase web app config
-2. Run: `cd frontend && npm install && npm run dev`
+1. Ensure your Firebase configuration is present in `src/environments/environment.ts`.
+2. Run:
+   ```bash
+   cd frontend
+   npm install --legacy-peer-deps
+   npm start
+   ```
+
+## Production Architecture Notes
+- The backend API accepts cross-origin requests from the deployed frontend URL via Spring Boot CORS configuration.
+- Google Sheets export uses the `Google-Access-Token` header (renamed from `X-Google-Access-Token` to bypass Cloud Run's reserved header stripping).

@@ -3,7 +3,7 @@ V1 Implementation Blueprint for Claude
 Purpose: This document is the single source of truth for implementing the first version of the CRM platform. It describes product behavior, UI, data model, relationships, API behavior, validation, edge cases, architecture, and implementation boundaries.
 1. Product Vision
 The application is a web-based CRM platform inspired by the structure and workflow of modern CRMs such as HubSpot. V1 focuses on three CRM objects: Companies, Contacts, and Deals. Users authenticate with Google, enter the CRM workspace, and manage records through searchable, filterable, sortable, paginated tables. Users can create, view, edit, and delete records, open detailed record views, navigate relationships, and export filtered data to Excel.
-The system must be designed as a real application rather than a demo: the React frontend must never connect directly to PostgreSQL. All CRM data access goes through the Java/Spring Boot REST API.
+The system must be designed as a real application rather than a demo: the Angular frontend must never connect directly to PostgreSQL. All CRM data access goes through the Java/Spring Boot REST API.
 2. Technology Stack
 Layer
 	Technology / Choice
@@ -774,7 +774,7 @@ src/
 │   └── deals/
 ├── services/
 │   └── api/
-├── hooks/
+├── guards/
 ├── types/
 └── app.component.ts
 17.1 Reusable UI components

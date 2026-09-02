@@ -4,7 +4,7 @@ V1 — Companies, Contacts & Deals
 
 
 1. Project Overview
-This project is a web-based CRM platform inspired by the structure and workflow of modern CRM systems such as HubSpot. Version 1 focuses on three core CRM objects: Companies, Contacts, and Deals. The application will provide Google-based authentication, relational data management, search/filter/sort capabilities, record creation and editing, relationship navigation, and Excel export. A Java REST API will serve as the controlled data and business-logic layer between the React frontend and PostgreSQL on Google Cloud SQL.
+This project is a web-based CRM platform inspired by the structure and workflow of modern CRM systems such as HubSpot. Version 1 focuses on three core CRM objects: Companies, Contacts, and Deals. The application will provide Google-based authentication, relational data management, search/filter/sort capabilities, record creation and editing, relationship navigation, and Excel export. A Java REST API will serve as the controlled data and business-logic layer between the Angular frontend and PostgreSQL on Google Cloud SQL.
 Primary goals
 * Provide a clean CRM interface for managing Companies, Contacts, and Deals.
 * Maintain relational integrity between companies, contacts, and deals.
@@ -531,7 +531,7 @@ src/
 │   └── deals/
 ├── services/
 │   └── api/
-├── hooks/
+├── guards/
 ├── layouts/
 ├── types/
 └── app.component.ts
