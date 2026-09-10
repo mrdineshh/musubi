@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
+import { adminGuard } from './core/auth/admin.guard';
 
 export const routes: Routes = [
   {
@@ -35,6 +36,22 @@ export const routes: Routes = [
       {
         path: 'deals/:id',
         loadComponent: () => import('./features/deals/deal-detail-page.component').then(m => m.DealDetailPageComponent)
+      },
+      // ─── Admin routes (ADMIN role only) ──────────────────────────────────────
+      {
+        path: 'admin',
+        canActivate: [adminGuard],
+        children: [
+          { path: '', redirectTo: 'users', pathMatch: 'full' },
+          {
+            path: 'users',
+            loadComponent: () => import('./admin/users/admin-users-page.component').then(m => m.AdminUsersPageComponent)
+          },
+          {
+            path: 'properties',
+            loadComponent: () => import('./admin/properties/admin-properties-page.component').then(m => m.AdminPropertiesPageComponent)
+          }
+        ]
       }
     ]
   },

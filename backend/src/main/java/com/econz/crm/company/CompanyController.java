@@ -11,11 +11,11 @@ import com.econz.crm.contact.ContactService;
 import com.econz.crm.contact.dto.ContactResponse;
 import com.econz.crm.deal.DealService;
 import com.econz.crm.deal.dto.DealResponse;
+import com.econz.crm.rbac.RbacService;
 import com.econz.crm.user.User;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
-
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -31,6 +31,7 @@ public class CompanyController {
     private final CompanyExportService exportService;
     private final ContactService contactService;
     private final DealService dealService;
+    private final RbacService rbacService;
 
     // ─── GET /api/v1/companies ────────────────────────────────────────────────
     @GetMapping
@@ -45,13 +46,12 @@ public class CompanyController {
             @RequestParam(required = false) String companyType,
             @RequestParam(required = false) String lifecycleStage) {
 
+        rbacService.requirePermission(user, "company.view");
         Pageable pageable = PageableUtils.build(page, size, sort, direction);
         return ResponseEntity.ok(
             PagedApiResponse.of(companyService.getAll(search, industry, companyType, lifecycleStage, pageable))
         );
     }
-
-
 
     // ─── POST /api/v1/companies/export/google-sheets ─────────────────────────
     @PostMapping("/export/google-sheets")
@@ -63,6 +63,7 @@ public class CompanyController {
             @RequestParam(required = false) String companyType,
             @RequestParam(required = false) String lifecycleStage) {
 
+        rbacService.requirePermission(user, "company.view");
         String url = exportService.exportToGoogleSheets(search, industry, companyType, lifecycleStage, googleToken);
         return ResponseEntity.ok(ApiResponse.of(url));
     }
@@ -71,6 +72,7 @@ public class CompanyController {
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<CompanyResponse>> getOne(
             @PathVariable UUID id, @CurrentUser User user) {
+        rbacService.requirePermission(user, "company.view");
         return ResponseEntity.ok(ApiResponse.of(companyService.getById(id)));
     }
 
@@ -79,6 +81,7 @@ public class CompanyController {
     public ResponseEntity<ApiResponse<CompanyResponse>> create(
             @RequestBody @Valid CompanyCreateRequest req,
             @CurrentUser User user) {
+        rbacService.requirePermission(user, "company.create");
         return ResponseEntity.status(201).body(ApiResponse.of(companyService.create(req, user)));
     }
 
@@ -88,12 +91,14 @@ public class CompanyController {
             @PathVariable UUID id,
             @RequestBody @Valid CompanyUpdateRequest req,
             @CurrentUser User user) {
+        rbacService.requirePermission(user, "company.edit");
         return ResponseEntity.ok(ApiResponse.of(companyService.update(id, req, user)));
     }
 
     // ─── DELETE /api/v1/companies/{id} ────────────────────────────────────────
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable UUID id, @CurrentUser User user) {
+        rbacService.requirePermission(user, "company.delete");
         companyService.delete(id);
         return ResponseEntity.ok(ApiResponse.of(null));
     }
@@ -102,6 +107,7 @@ public class CompanyController {
     @GetMapping("/{id}/contacts")
     public ResponseEntity<ApiResponse<List<ContactResponse>>> getContacts(
             @PathVariable UUID id, @CurrentUser User user) {
+        rbacService.requirePermission(user, "company.view");
         return ResponseEntity.ok(ApiResponse.of(contactService.getByCompanyId(id)));
     }
 
@@ -109,6 +115,7 @@ public class CompanyController {
     @GetMapping("/{id}/deals")
     public ResponseEntity<ApiResponse<List<DealResponse>>> getDeals(
             @PathVariable UUID id, @CurrentUser User user) {
+        rbacService.requirePermission(user, "company.view");
         return ResponseEntity.ok(ApiResponse.of(dealService.getByCompanyId(id)));
     }
 }

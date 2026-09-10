@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, OnInit, inject, ChangeDetectionStrategy, signal } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, inject, ViewChild, ChangeDetectionStrategy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Deal, DealCreateRequest } from '../../../../core/services/api/deal-api.service';
@@ -7,11 +7,16 @@ import { Contact, ContactApiService, ContactCreateRequest } from '../../../../co
 import { CompanyFormComponent } from '../../../companies/components/company-form/company-form.component';
 import { ContactFormComponent } from '../../../contacts/components/contact-form/contact-form.component';
 import { ToastService } from '../../../../core/services/toast.service';
+import { CustomPropertyFormFieldsComponent } from '../../../../shared/components/custom-properties/custom-property-form-fields.component';
+
+export interface DealFormPayload extends DealCreateRequest {
+  customProperties?: Record<string, unknown>;
+}
 
 @Component({
   selector: 'crm-deal-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, CompanyFormComponent, ContactFormComponent],
+  imports: [CommonModule, ReactiveFormsModule, CompanyFormComponent, ContactFormComponent, CustomPropertyFormFieldsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form [formGroup]="form" (ngSubmit)="onSubmit()" class="crm-form" *ngIf="!showCompanyForm() && !showContactForm()">
@@ -119,6 +124,13 @@ import { ToastService } from '../../../../core/services/toast.service';
           <label class="form-label" for="description">Description</label>
           <textarea id="description" formControlName="description" class="input" rows="3"></textarea>
         </div>
+
+        <!-- Dynamic Custom Properties -->
+        <crm-custom-property-form-fields
+          entityType="DEAL"
+          [entityId]="initialData?.id"
+          #customFields>
+        </crm-custom-property-form-fields>
       </div>
 
       <div class="form-actions">
@@ -172,8 +184,10 @@ export class DealFormComponent implements OnInit {
   @Input() initialData?: Deal;
   @Input() submitting = false;
   
-  @Output() save = new EventEmitter<DealCreateRequest>();
+  @Output() save = new EventEmitter<DealFormPayload>();
   @Output() cancel = new EventEmitter<void>();
+
+  @ViewChild('customFields') customFieldsComponent?: CustomPropertyFormFieldsComponent;
 
   private fb = inject(FormBuilder);
   private companyApi = inject(CompanyApiService);
@@ -231,7 +245,7 @@ export class DealFormComponent implements OnInit {
 
   onCompanyChange() {
     const companyId = this.form.get('companyId')?.value;
-    this.form.patchValue({ contactIds: [] }); // Reset contacts when company changes
+    this.form.patchValue({ contactIds: [] });
     if (companyId) {
       this.form.get('contactIds')?.enable();
       this.loadContactsForCompany(companyId);
@@ -261,8 +275,11 @@ export class DealFormComponent implements OnInit {
           cleaned[k] = raw[k];
         }
       });
-      // Convert date string to ISO if necessary, backend expects Instant (or LocalDate, the backend handles ISO 8601 strings well if mapped correctly, closeDate is usually LocalDate).
-      this.save.emit(cleaned as DealCreateRequest);
+      const customProperties = this.customFieldsComponent?.getValues() || {};
+      this.save.emit({
+        ...cleaned,
+        customProperties
+      });
     } else {
       this.form.markAllAsTouched();
     }
@@ -313,7 +330,6 @@ export class DealFormComponent implements OnInit {
         const companyId = this.form.get('companyId')?.value;
         this.loadContactsForCompany(companyId);
         
-        // Append new contact to selected contacts
         const currentContacts = this.form.get('contactIds')?.value || [];
         this.form.patchValue({ contactIds: [...currentContacts, res.data.id] });
       },

@@ -11,11 +11,11 @@ import com.econz.crm.contact.dto.ContactResponse;
 import com.econz.crm.deal.dto.DealCreateRequest;
 import com.econz.crm.deal.dto.DealResponse;
 import com.econz.crm.deal.dto.DealUpdateRequest;
+import com.econz.crm.rbac.RbacService;
 import com.econz.crm.user.User;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
-
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -31,6 +31,7 @@ public class DealController {
     private final DealExportService exportService;
     private final CompanyService companyService;
     private final ContactService contactService;
+    private final RbacService rbacService;
 
     // ─── GET /api/v1/deals ────────────────────────────────────────────────────
     @GetMapping
@@ -48,13 +49,12 @@ public class DealController {
             @RequestParam(required = false) String dealType,
             @RequestParam(required = false) UUID ownerId) {
 
+        rbacService.requirePermission(user, "deal.view");
         Pageable pageable = PageableUtils.build(page, size, sort, direction);
         return ResponseEntity.ok(PagedApiResponse.of(
             dealService.getAll(search, companyId, contactId, pipeline, dealStage, dealType, ownerId, pageable)
         ));
     }
-
-
 
     // ─── POST /api/v1/deals/export/google-sheets ─────────────────────────────
     @PostMapping("/export/google-sheets")
@@ -69,6 +69,7 @@ public class DealController {
             @RequestParam(required = false) String dealType,
             @RequestParam(required = false) UUID ownerId) {
 
+        rbacService.requirePermission(user, "deal.view");
         String url = exportService.exportToGoogleSheets(search, companyId, contactId, pipeline, dealStage, dealType, ownerId, googleToken);
         return ResponseEntity.ok(ApiResponse.of(url));
     }
@@ -77,6 +78,7 @@ public class DealController {
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<DealResponse>> getOne(
             @PathVariable UUID id, @CurrentUser User user) {
+        rbacService.requirePermission(user, "deal.view");
         return ResponseEntity.ok(ApiResponse.of(dealService.getById(id)));
     }
 
@@ -85,6 +87,7 @@ public class DealController {
     public ResponseEntity<ApiResponse<DealResponse>> create(
             @RequestBody @Valid DealCreateRequest req,
             @CurrentUser User user) {
+        rbacService.requirePermission(user, "deal.create");
         return ResponseEntity.status(201).body(ApiResponse.of(dealService.create(req, user)));
     }
 
@@ -94,12 +97,14 @@ public class DealController {
             @PathVariable UUID id,
             @RequestBody @Valid DealUpdateRequest req,
             @CurrentUser User user) {
+        rbacService.requirePermission(user, "deal.edit");
         return ResponseEntity.ok(ApiResponse.of(dealService.update(id, req, user)));
     }
 
     // ─── DELETE /api/v1/deals/{id} ────────────────────────────────────────────
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable UUID id, @CurrentUser User user) {
+        rbacService.requirePermission(user, "deal.delete");
         dealService.delete(id);
         return ResponseEntity.ok(ApiResponse.of(null));
     }
@@ -108,6 +113,7 @@ public class DealController {
     @GetMapping("/{id}/company")
     public ResponseEntity<ApiResponse<CompanyResponse>> getCompany(
             @PathVariable UUID id, @CurrentUser User user) {
+        rbacService.requirePermission(user, "deal.view");
         Deal deal = dealService.findOrThrow(id);
         CompanyResponse company = companyService.getById(deal.getCompany().getId());
         return ResponseEntity.ok(ApiResponse.of(company));
@@ -117,6 +123,7 @@ public class DealController {
     @GetMapping("/{id}/contacts")
     public ResponseEntity<ApiResponse<List<ContactResponse>>> getContacts(
             @PathVariable UUID id, @CurrentUser User user) {
+        rbacService.requirePermission(user, "deal.view");
         Deal deal = dealService.findOrThrow(id);
         List<ContactResponse> contacts = deal.getDealContacts().stream()
                 .map(dc -> contactService.getById(dc.getContact().getId()))

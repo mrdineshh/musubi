@@ -1,8 +1,9 @@
-import { Component, ChangeDetectionStrategy, signal, HostListener } from '@angular/core';
+import { Component, ChangeDetectionStrategy, signal, HostListener, OnInit, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { SidebarComponent } from '../sidebar/sidebar.component';
 import { HeaderComponent } from '../header/header.component';
 import { ToastComponent } from '../../shared/components/toast/toast.component';
+import { RbacService } from '../../core/auth/rbac.service';
 
 @Component({
   selector: 'crm-shell',
@@ -25,9 +26,18 @@ import { ToastComponent } from '../../shared/components/toast/toast.component';
     <crm-toast></crm-toast>
   `,
 })
-export class ShellComponent {
+export class ShellComponent implements OnInit {
+  private rbac = inject(RbacService);
+
   isSidebarCollapsed = signal(window.innerWidth < 992);
   isMobile = signal(window.innerWidth < 992);
+
+  ngOnInit(): void {
+    // Load RBAC profile once the shell mounts (user is authenticated at this point)
+    if (!this.rbac.isLoaded()) {
+      this.rbac.loadProfile();
+    }
+  }
 
   @HostListener('window:resize')
   onResize() {

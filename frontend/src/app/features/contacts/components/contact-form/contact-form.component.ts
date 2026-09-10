@@ -1,15 +1,20 @@
-import { Component, Input, Output, EventEmitter, OnInit, inject, ChangeDetectionStrategy, signal } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, inject, ViewChild, ChangeDetectionStrategy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Contact, ContactCreateRequest } from '../../../../core/services/api/contact-api.service';
 import { Company, CompanyApiService, CompanyCreateRequest } from '../../../../core/services/api/company-api.service';
 import { CompanyFormComponent } from '../../../companies/components/company-form/company-form.component';
 import { ToastService } from '../../../../core/services/toast.service';
+import { CustomPropertyFormFieldsComponent } from '../../../../shared/components/custom-properties/custom-property-form-fields.component';
+
+export interface ContactFormPayload extends ContactCreateRequest {
+  customProperties?: Record<string, unknown>;
+}
 
 @Component({
   selector: 'crm-contact-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, CompanyFormComponent],
+  imports: [CommonModule, ReactiveFormsModule, CompanyFormComponent, CustomPropertyFormFieldsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form [formGroup]="form" (ngSubmit)="onSubmit()" class="crm-form" *ngIf="!showCompanyForm()">
@@ -112,6 +117,13 @@ import { ToastService } from '../../../../core/services/toast.service';
           <label class="form-label" for="timeZone">Time Zone</label>
           <input id="timeZone" type="text" formControlName="timeZone" class="input" />
         </div>
+
+        <!-- Dynamic Custom Properties -->
+        <crm-custom-property-form-fields
+          entityType="CONTACT"
+          [entityId]="initialData?.id"
+          #customFields>
+        </crm-custom-property-form-fields>
       </div>
 
       <div class="form-actions">
@@ -148,8 +160,10 @@ export class ContactFormComponent implements OnInit {
   @Input() initialData?: Contact;
   @Input() submitting = false;
   
-  @Output() save = new EventEmitter<ContactCreateRequest>();
+  @Output() save = new EventEmitter<ContactFormPayload>();
   @Output() cancel = new EventEmitter<void>();
+
+  @ViewChild('customFields') customFieldsComponent?: CustomPropertyFormFieldsComponent;
 
   private fb = inject(FormBuilder);
   private companyApi = inject(CompanyApiService);
@@ -201,7 +215,11 @@ export class ContactFormComponent implements OnInit {
           cleaned[k] = raw[k];
         }
       });
-      this.save.emit(cleaned as ContactCreateRequest);
+      const customProperties = this.customFieldsComponent?.getValues() || {};
+      this.save.emit({
+        ...cleaned,
+        customProperties
+      });
     } else {
       this.form.markAllAsTouched();
     }

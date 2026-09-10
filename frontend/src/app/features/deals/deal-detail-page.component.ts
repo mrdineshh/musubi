@@ -9,6 +9,9 @@ import { ToastService } from '../../core/services/toast.service';
 import { DealFormComponent } from './components/deal-form/deal-form.component';
 import { ConfirmationDialogComponent } from '../../shared/components/confirmation-dialog/confirmation-dialog.component';
 import { LoadingStateComponent, ErrorStateComponent } from '../../shared/components/states/states.component';
+import { CustomPropertiesPanelComponent } from '../../shared/components/custom-properties/custom-properties-panel.component';
+import { CustomPropertyApiService } from '../../core/services/api/custom-property-api.service';
+import { ActivityTimelineComponent } from '../../shared/components/activity-timeline/activity-timeline.component';
 
 @Component({
   selector: 'crm-deal-detail-page',
@@ -16,7 +19,8 @@ import { LoadingStateComponent, ErrorStateComponent } from '../../shared/compone
   imports: [
     CommonModule, RouterModule, DatePipe, CurrencyPipe,
     DealFormComponent, ConfirmationDialogComponent,
-    LoadingStateComponent, ErrorStateComponent
+    LoadingStateComponent, ErrorStateComponent, CustomPropertiesPanelComponent,
+    ActivityTimelineComponent
   ],
   template: `
     <div class="page-header" style="margin-bottom: 24px;">
@@ -183,17 +187,18 @@ import { LoadingStateComponent, ErrorStateComponent } from '../../shared/compone
             </div>
           </div>
 
-          <!-- Mock Activity Section -->
-          <div class="activity-tabs" style="margin-top: 16px;">
-            <div class="activity-tab active">Activity</div>
-            <div class="activity-tab">Notes</div>
-            <div class="activity-tab">Emails</div>
-            <div class="activity-tab">Calls</div>
-            <div class="activity-tab">Tasks</div>
-          </div>
-          <div style="padding: 24px; text-align: center; color: var(--text-muted); font-size: 14px; border: 1px dashed var(--border); border-radius: var(--radius-md);">
-            No recent activity.
-          </div>
+          <!-- Custom Properties — rendered inline inside the left column -->
+          <crm-custom-properties-panel
+            entityType="DEAL"
+            [entityId]="dealId">
+          </crm-custom-properties-panel>
+
+          <!-- Activity Timeline -->
+          <crm-activity-timeline
+            entityType="DEAL"
+            [entityId]="dealId"
+            [entityDisplayName]="deal()?.dealName">
+          </crm-activity-timeline>
 
         </div>
         
@@ -255,6 +260,7 @@ import { LoadingStateComponent, ErrorStateComponent } from '../../shared/compone
       </div>
     </div>
 
+
     <!-- Delete Confirmation -->
     <crm-confirmation-dialog
       *ngIf="showDeleteConfirm()"
@@ -273,6 +279,8 @@ export class DealDetailPageComponent implements OnInit {
   private router = inject(Router);
   private api = inject(DealApiService);
   private toast = inject(ToastService);
+
+  private propApi = inject(CustomPropertyApiService);
 
   dealId = '';
   deal = signal<Deal | undefined>(undefined);
@@ -358,14 +366,32 @@ export class DealDetailPageComponent implements OnInit {
     this.showEditModal.set(false);
   }
 
-  updateDeal(data: Partial<DealCreateRequest>) {
+  updateDeal(data: any) {
     this.submitting.set(true);
-    this.api.update(this.dealId, data).subscribe({
+    const { customProperties, ...entityPayload } = data;
+    this.api.update(this.dealId, entityPayload).subscribe({
       next: () => {
-        this.toast.success('Deal updated successfully');
-        this.submitting.set(false);
-        this.closeEdit();
-        this.loadData();
+        if (customProperties && Object.keys(customProperties).length > 0) {
+          this.propApi.setValues('DEAL', this.dealId, customProperties).subscribe({
+            next: () => {
+              this.toast.success('Deal updated successfully');
+              this.submitting.set(false);
+              this.closeEdit();
+              this.loadData();
+            },
+            error: () => {
+              this.toast.success('Deal updated, but custom properties could not be saved');
+              this.submitting.set(false);
+              this.closeEdit();
+              this.loadData();
+            }
+          });
+        } else {
+          this.toast.success('Deal updated successfully');
+          this.submitting.set(false);
+          this.closeEdit();
+          this.loadData();
+        }
       },
       error: (err: HttpErrorResponse) => {
         const errMsg = err.error?.error?.message || err.error?.message || 'Failed to update deal';

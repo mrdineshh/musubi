@@ -1,6 +1,7 @@
-import { Component, ChangeDetectionStrategy, Input, Output, EventEmitter } from '@angular/core';
+import { Component, ChangeDetectionStrategy, Input, Output, EventEmitter, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { CommonModule } from '@angular/common';
+import { RbacService } from '../../core/auth/rbac.service';
 
 @Component({
   selector: 'crm-sidebar',
@@ -52,11 +53,35 @@ import { CommonModule } from '@angular/common';
           </svg>
           <span *ngIf="!collapsed">Deals</span>
         </a>
+
+        <!-- Admin section — only shown to ADMIN role users -->
+        <ng-container *ngIf="rbac.isAdmin()">
+          <div class="nav-divider" *ngIf="!collapsed" style="margin: 12px 16px 4px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted, #94a3b8);">
+            Administration
+          </div>
+          <a routerLink="/admin/users" routerLinkActive="active" class="nav-item" id="nav-admin-users" title="User Management" (click)="onNavigate()">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
+            </svg>
+            <span *ngIf="!collapsed">Users</span>
+          </a>
+
+          <a routerLink="/admin/properties" routerLinkActive="active" class="nav-item" id="nav-admin-properties" title="Custom Properties" (click)="onNavigate()">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 6h16M4 12h16M4 18h7"/>
+              <circle cx="18" cy="18" r="3"/>
+              <path d="M18 15v3l2 1"/>
+            </svg>
+            <span *ngIf="!collapsed">Properties</span>
+          </a>
+        </ng-container>
       </nav>
     </aside>
   `,
 })
 export class SidebarComponent {
+  rbac = inject(RbacService);
+
   @Input() collapsed = false;
   @Input() mobileOpen = false;
   @Output() toggle = new EventEmitter<void>();

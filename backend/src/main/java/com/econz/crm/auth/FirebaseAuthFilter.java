@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 
 @Component
@@ -46,32 +47,40 @@ public class FirebaseAuthFilter extends OncePerRequestFilter {
 
         String authHeader = request.getHeader("Authorization");
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            sendUnauthorized(response, "Missing or invalid Authorization header. " +
-                    "Use: Authorization: Bearer <Firebase ID Token>");
+            sendError(response, HttpServletResponse.SC_UNAUTHORIZED, "UNAUTHORIZED",
+                    "Missing or invalid Authorization header. Use: Authorization: Bearer <Firebase ID Token>");
             return;
         }
 
         String token = authHeader.substring(7).trim();
 
-
-
         try {
             User user = firebaseAuthService.verifyAndGetUser(token);
+
+            // Block deactivated accounts immediately
+            if (!user.isActive()) {
+                log.warn("Blocked deactivated user: {}", user.getEmail());
+                sendError(response, HttpServletResponse.SC_FORBIDDEN, "FORBIDDEN",
+                        "Your account has been deactivated. Please contact an administrator.");
+                return;
+            }
+
             request.setAttribute("authenticatedUser", user);
             chain.doFilter(request, response);
         } catch (UnauthorizedException ex) {
-            sendUnauthorized(response, ex.getMessage());
+            sendError(response, HttpServletResponse.SC_UNAUTHORIZED, "UNAUTHORIZED", ex.getMessage());
         }
     }
 
-    private void sendUnauthorized(HttpServletResponse response, String message) throws IOException {
-        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+    private void sendError(HttpServletResponse response, int status, String code, String message)
+            throws IOException {
+        response.setStatus(status);
         response.setContentType("application/json;charset=UTF-8");
         String body = objectMapper.writeValueAsString(Map.of(
             "error", Map.of(
-                "code", "UNAUTHORIZED",
+                "code", code,
                 "message", message,
-                "details", java.util.List.of()
+                "details", List.of()
             )
         ));
         response.getWriter().write(body);

@@ -3,11 +3,13 @@ import { Router } from '@angular/router';
 import { CommonModule, CurrencyPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { DealApiService, Deal, DealCreateRequest } from '../../core/services/api/deal-api.service';
 import { ToastService } from '../../core/services/toast.service';
 import { CompanyApiService } from '../../core/services/api/company-api.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { CustomPropertyApiService, CustomPropertyDef } from '../../core/services/api/custom-property-api.service';
 
 // Shared Components
 import { DataTableComponent, TableColumn } from '../../shared/components/data-table/data-table.component';
@@ -258,12 +260,12 @@ export class DealsPageComponent implements OnInit {
     ]}
   ];
 
-  columns: TableColumn[] = [
+  private baseColumns: TableColumn[] = [
     { key: 'dealName', label: 'Deal Name' },
     { key: 'formattedAmount', label: 'Amount' },
     { key: 'pipeline', label: 'Pipeline' },
-    { 
-      key: 'dealStage', 
+    {
+      key: 'dealStage',
       label: 'Deal Stage',
       render: (row: any) => {
         const val = row.dealStage || '—';
@@ -286,9 +288,55 @@ export class DealsPageComponent implements OnInit {
     { key: 'id', label: 'Deal ID' }
   ];
 
+  columns: TableColumn[] = [...this.baseColumns];
+
   ngOnInit() {
+    this.loadCustomPropertyDefs();
     this.loadFiltersData();
     this.loadData();
+  }
+
+  private propApi = inject(CustomPropertyApiService);
+  customPropDefs = signal<CustomPropertyDef[]>([]);
+
+  private loadCustomPropertyDefs() {
+    this.propApi.getDefinitions('DEAL').subscribe({
+      next: (res) => {
+        const active = (res.data || []).filter(d => d.isActive).sort((a, b) => a.displayOrder - b.displayOrder);
+        this.customPropDefs.set(active);
+        const dynamicCols: TableColumn[] = active.map(d => ({
+          key: `__cp_${d.internalName}`,
+          label: d.label,
+          sortable: false,
+          render: (row: any) => {
+            const val = row.__customProps?.[d.internalName];
+            if (val === undefined || val === null || val === '') return '—';
+            if (typeof val === 'boolean') return val ? 'Yes' : 'No';
+            return String(val);
+          }
+        }));
+        this.columns = [...this.baseColumns, ...dynamicCols];
+        if (this.tableData().length > 0) {
+          this.loadCustomPropertyValues(this.tableData());
+        }
+      },
+      error: () => {}
+    });
+  }
+
+  private loadCustomPropertyValues(rows: any[]) {
+    if (!rows.length || !this.customPropDefs().length) return;
+    const calls = rows.map(r =>
+      this.propApi.getValues('DEAL', r.id).pipe(catchError(() => of({ data: [] })))
+    );
+    forkJoin(calls).subscribe(results => {
+      const updated = rows.map((r, i) => {
+        const map: Record<string, unknown> = {};
+        (results[i].data as any[]).forEach((v: any) => { map[v.internalName] = v.value; });
+        return { ...r, __customProps: map };
+      });
+      this.tableData.set(updated);
+    });
   }
 
   async loadFiltersData() {
@@ -322,7 +370,7 @@ export class DealsPageComponent implements OnInit {
   loadData() {
     this.loading.set(true);
     this.error.set(null);
-    
+
     this.api.list({
       page: this.page(),
       size: this.size(),
@@ -332,7 +380,7 @@ export class DealsPageComponent implements OnInit {
     }).subscribe({
       next: (res) => {
         this.deals.set(res.data.content);
-        
+
         const flatData = res.data.content.map(d => ({
           ...d,
           companyName: d.companyName || (d as any).company?.companyName || '—',
@@ -346,6 +394,7 @@ export class DealsPageComponent implements OnInit {
         this.totalElements.set(res.data.totalElements);
         this.totalPages.set(res.data.totalPages);
         this.loading.set(false);
+        this.loadCustomPropertyValues(flatData);
       },
       error: (err: HttpErrorResponse) => {
         console.error('Failed to load deals:', err);
@@ -423,14 +472,32 @@ export class DealsPageComponent implements OnInit {
     this.selectedDeal.set(undefined);
   }
 
-  createDeal(data: DealCreateRequest) {
+  createDeal(data: any) {
     this.submitting.set(true);
-    this.api.create(data).subscribe({
-      next: () => {
-        this.toast.success('Deal created successfully');
-        this.submitting.set(false);
-        this.closeModals();
-        this.loadData();
+    const { customProperties, ...entityPayload } = data;
+    this.api.create(entityPayload).subscribe({
+      next: (res) => {
+        if (customProperties && Object.keys(customProperties).length > 0) {
+          this.propApi.setValues('DEAL', res.data.id, customProperties).subscribe({
+            next: () => {
+              this.toast.success('Deal created successfully');
+              this.submitting.set(false);
+              this.closeModals();
+              this.loadData();
+            },
+            error: () => {
+              this.toast.success('Deal created, but custom properties could not be saved');
+              this.submitting.set(false);
+              this.closeModals();
+              this.loadData();
+            }
+          });
+        } else {
+          this.toast.success('Deal created successfully');
+          this.submitting.set(false);
+          this.closeModals();
+          this.loadData();
+        }
       },
       error: (err: HttpErrorResponse) => {
         const errMsg = err.error?.error?.message || err.error?.message || 'Failed to create deal';
@@ -440,17 +507,35 @@ export class DealsPageComponent implements OnInit {
     });
   }
 
-  updateDeal(data: Partial<DealCreateRequest>) {
+  updateDeal(data: any) {
     const deal = this.selectedDeal();
     if (!deal) return;
 
     this.submitting.set(true);
-    this.api.update(deal.id, data).subscribe({
+    const { customProperties, ...entityPayload } = data;
+    this.api.update(deal.id, entityPayload).subscribe({
       next: () => {
-        this.toast.success('Deal updated successfully');
-        this.submitting.set(false);
-        this.closeModals();
-        this.loadData();
+        if (customProperties && Object.keys(customProperties).length > 0) {
+          this.propApi.setValues('DEAL', deal.id, customProperties).subscribe({
+            next: () => {
+              this.toast.success('Deal updated successfully');
+              this.submitting.set(false);
+              this.closeModals();
+              this.loadData();
+            },
+            error: () => {
+              this.toast.success('Deal updated, but custom properties could not be saved');
+              this.submitting.set(false);
+              this.closeModals();
+              this.loadData();
+            }
+          });
+        } else {
+          this.toast.success('Deal updated successfully');
+          this.submitting.set(false);
+          this.closeModals();
+          this.loadData();
+        }
       },
       error: (err: HttpErrorResponse) => {
         const errMsg = err.error?.error?.message || err.error?.message || 'Failed to update deal';

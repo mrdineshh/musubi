@@ -3,11 +3,13 @@ import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { ContactApiService, Contact, ContactCreateRequest } from '../../core/services/api/contact-api.service';
 import { ToastService } from '../../core/services/toast.service';
 import { CompanyApiService } from '../../core/services/api/company-api.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { CustomPropertyApiService, CustomPropertyDef } from '../../core/services/api/custom-property-api.service';
 
 // Shared Components
 import { DataTableComponent, TableColumn } from '../../shared/components/data-table/data-table.component';
@@ -242,11 +244,11 @@ export class ContactsPageComponent implements OnInit {
     ]}
   ];
 
-  columns: TableColumn[] = [
+  private baseColumns: TableColumn[] = [
     { key: 'firstName', label: 'First Name' },
     { key: 'lastName', label: 'Last Name' },
-    { 
-      key: 'email', 
+    {
+      key: 'email',
       label: 'Email',
       render: (row: any) => {
         if (!row.email) return '—';
@@ -257,8 +259,8 @@ export class ContactsPageComponent implements OnInit {
     { key: 'mobilePhone', label: 'Mobile Phone' },
     { key: 'jobTitle', label: 'Job Title' },
     { key: 'companyName', label: 'Company' },
-    { 
-      key: 'lifecycleStage', 
+    {
+      key: 'lifecycleStage',
       label: 'Lifecycle Stage',
       render: (row: any) => {
         const val = row.lifecycleStage || '—';
@@ -279,9 +281,55 @@ export class ContactsPageComponent implements OnInit {
     { key: 'id', label: 'Contact ID' }
   ];
 
+  columns: TableColumn[] = [...this.baseColumns];
+
   ngOnInit() {
+    this.loadCustomPropertyDefs();
     this.loadFiltersData();
     this.loadData();
+  }
+
+  private propApi = inject(CustomPropertyApiService);
+  customPropDefs = signal<CustomPropertyDef[]>([]);
+
+  private loadCustomPropertyDefs() {
+    this.propApi.getDefinitions('CONTACT').subscribe({
+      next: (res) => {
+        const active = (res.data || []).filter(d => d.isActive).sort((a, b) => a.displayOrder - b.displayOrder);
+        this.customPropDefs.set(active);
+        const dynamicCols: TableColumn[] = active.map(d => ({
+          key: `__cp_${d.internalName}`,
+          label: d.label,
+          sortable: false,
+          render: (row: any) => {
+            const val = row.__customProps?.[d.internalName];
+            if (val === undefined || val === null || val === '') return '—';
+            if (typeof val === 'boolean') return val ? 'Yes' : 'No';
+            return String(val);
+          }
+        }));
+        this.columns = [...this.baseColumns, ...dynamicCols];
+        if (this.tableData().length > 0) {
+          this.loadCustomPropertyValues(this.tableData());
+        }
+      },
+      error: () => {}
+    });
+  }
+
+  private loadCustomPropertyValues(rows: any[]) {
+    if (!rows.length || !this.customPropDefs().length) return;
+    const calls = rows.map(r =>
+      this.propApi.getValues('CONTACT', r.id).pipe(catchError(() => of({ data: [] })))
+    );
+    forkJoin(calls).subscribe(results => {
+      const updated = rows.map((r, i) => {
+        const map: Record<string, unknown> = {};
+        (results[i].data as any[]).forEach((v: any) => { map[v.internalName] = v.value; });
+        return { ...r, __customProps: map };
+      });
+      this.tableData.set(updated);
+    });
   }
 
   async loadFiltersData() {
@@ -315,7 +363,7 @@ export class ContactsPageComponent implements OnInit {
   loadData() {
     this.loading.set(true);
     this.error.set(null);
-    
+
     this.api.list({
       page: this.page(),
       size: this.size(),
@@ -325,8 +373,7 @@ export class ContactsPageComponent implements OnInit {
     }).subscribe({
       next: (res) => {
         this.contacts.set(res.data.content);
-        
-        // Map contacts for flat table display
+
         const flatData = res.data.content.map(c => ({
           ...c,
           name: c.firstName + ' ' + c.lastName,
@@ -339,6 +386,7 @@ export class ContactsPageComponent implements OnInit {
         this.totalElements.set(res.data.totalElements);
         this.totalPages.set(res.data.totalPages);
         this.loading.set(false);
+        this.loadCustomPropertyValues(flatData);
       },
       error: (err: HttpErrorResponse) => {
         console.error('Failed to load contacts:', err);
@@ -415,14 +463,32 @@ export class ContactsPageComponent implements OnInit {
     this.selectedContact.set(undefined);
   }
 
-  createContact(data: ContactCreateRequest) {
+  createContact(data: any) {
     this.submitting.set(true);
-    this.api.create(data).subscribe({
-      next: () => {
-        this.toast.success('Contact created successfully');
-        this.submitting.set(false);
-        this.closeModals();
-        this.loadData();
+    const { customProperties, ...entityPayload } = data;
+    this.api.create(entityPayload).subscribe({
+      next: (res) => {
+        if (customProperties && Object.keys(customProperties).length > 0) {
+          this.propApi.setValues('CONTACT', res.data.id, customProperties).subscribe({
+            next: () => {
+              this.toast.success('Contact created successfully');
+              this.submitting.set(false);
+              this.closeModals();
+              this.loadData();
+            },
+            error: () => {
+              this.toast.success('Contact created, but custom properties could not be saved');
+              this.submitting.set(false);
+              this.closeModals();
+              this.loadData();
+            }
+          });
+        } else {
+          this.toast.success('Contact created successfully');
+          this.submitting.set(false);
+          this.closeModals();
+          this.loadData();
+        }
       },
       error: (err: HttpErrorResponse) => {
         const errMsg = err.error?.error?.message || err.error?.message || 'Failed to create contact';
@@ -432,17 +498,35 @@ export class ContactsPageComponent implements OnInit {
     });
   }
 
-  updateContact(data: Partial<ContactCreateRequest>) {
+  updateContact(data: any) {
     const contact = this.selectedContact();
     if (!contact) return;
 
     this.submitting.set(true);
-    this.api.update(contact.id, data).subscribe({
+    const { customProperties, ...entityPayload } = data;
+    this.api.update(contact.id, entityPayload).subscribe({
       next: () => {
-        this.toast.success('Contact updated successfully');
-        this.submitting.set(false);
-        this.closeModals();
-        this.loadData();
+        if (customProperties && Object.keys(customProperties).length > 0) {
+          this.propApi.setValues('CONTACT', contact.id, customProperties).subscribe({
+            next: () => {
+              this.toast.success('Contact updated successfully');
+              this.submitting.set(false);
+              this.closeModals();
+              this.loadData();
+            },
+            error: () => {
+              this.toast.success('Contact updated, but custom properties could not be saved');
+              this.submitting.set(false);
+              this.closeModals();
+              this.loadData();
+            }
+          });
+        } else {
+          this.toast.success('Contact updated successfully');
+          this.submitting.set(false);
+          this.closeModals();
+          this.loadData();
+        }
       },
       error: (err: HttpErrorResponse) => {
         const errMsg = err.error?.error?.message || err.error?.message || 'Failed to update contact';

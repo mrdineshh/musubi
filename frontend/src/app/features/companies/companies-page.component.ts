@@ -3,10 +3,13 @@ import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { CompanyApiService, Company, CompanyCreateRequest } from '../../core/services/api/company-api.service';
 import { ToastService } from '../../core/services/toast.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { STANDARD_INDUSTRY_OPTIONS } from '../../shared/constants/industry-options';
+import { CustomPropertyApiService, CustomPropertyDef } from '../../core/services/api/custom-property-api.service';
 
 // Shared Components
 import { DataTableComponent, TableColumn } from '../../shared/components/data-table/data-table.component';
@@ -199,11 +202,13 @@ export class CompaniesPageComponent implements OnInit {
   private toast = inject(ToastService);
   private router = inject(Router);
   private auth = inject(AuthService);
+  private propApi = inject(CustomPropertyApiService);
 
   // State
   companies = signal<Company[]>([]);
   totalElements = signal(0);
   totalPages = signal(0);
+  customPropDefs = signal<CustomPropertyDef[]>([]);
   
   // Params
   page = signal(0);
@@ -246,11 +251,12 @@ export class CompaniesPageComponent implements OnInit {
     ]}
   ];
 
-  columns: TableColumn[] = [
+  /** Base columns always shown in the table */
+  private baseColumns: TableColumn[] = [
     { key: 'companyName', label: 'Company Name' },
     { key: 'domain', label: 'Domain' },
-    { 
-      key: 'website', 
+    {
+      key: 'website',
       label: 'Website',
       render: (row: any) => {
         if (!row.website) return '—';
@@ -267,8 +273,8 @@ export class CompaniesPageComponent implements OnInit {
     { key: 'countryRegion', label: 'Country/Region' },
     { key: 'postalCode', label: 'Postal Code' },
     { key: 'companyType', label: 'Type' },
-    { 
-      key: 'lifecycleStage', 
+    {
+      key: 'lifecycleStage',
       label: 'Lifecycle Stage',
       render: (row: any) => {
         const val = row.lifecycleStage || '—';
@@ -286,14 +292,70 @@ export class CompaniesPageComponent implements OnInit {
     { key: 'id', label: 'Company ID' }
   ];
 
+  /** Rendered columns = base + dynamic custom-property columns */
+  columns: TableColumn[] = [...this.baseColumns];
+
   ngOnInit() {
+    this.loadCustomPropertyDefs();
     this.loadData();
+  }
+
+  /** Fetch COMPANY custom-property definitions once and append dynamic columns. */
+  private loadCustomPropertyDefs() {
+    this.propApi.getDefinitions('COMPANY').subscribe({
+      next: (res) => {
+        const active = (res.data || []).filter(d => d.isActive).sort((a, b) => a.displayOrder - b.displayOrder);
+        this.customPropDefs.set(active);
+        const dynamicCols: TableColumn[] = active.map(d => ({
+          key: `__cp_${d.internalName}`,
+          label: d.label,
+          sortable: false,
+          render: (row: any) => {
+            const val = row.__customProps?.[d.internalName];
+            if (val === undefined || val === null || val === '') return '—';
+            if (typeof val === 'boolean') return val ? 'Yes' : 'No';
+            return String(val);
+          }
+        }));
+        this.columns = [...this.baseColumns, ...dynamicCols];
+        if (this.companies().length > 0) {
+          this.loadCustomPropertyValues(this.companies());
+        }
+      },
+      error: () => { /* silently ignore — table still works without custom columns */ }
+    });
+  }
+
+  /**
+   * After the companies list loads, fetch custom-property values for each company
+   * in parallel and merge them into each row as `__customProps`.
+   * Uses catchError so a single failure never breaks the whole table.
+   */
+  private loadCustomPropertyValues(companies: any[]) {
+    if (!companies.length || !this.customPropDefs().length) return;
+
+    const calls = companies.map(c =>
+      this.propApi.getValues('COMPANY', c.id).pipe(
+        catchError(() => of({ data: [] }))
+      )
+    );
+
+    forkJoin(calls).subscribe(results => {
+      const updated = companies.map((c, i) => {
+        const map: Record<string, unknown> = {};
+        (results[i].data as any[]).forEach((v: any) => {
+          map[v.internalName] = v.value;
+        });
+        return { ...c, __customProps: map };
+      });
+      this.companies.set(updated as Company[]);
+    });
   }
 
   loadData() {
     this.loading.set(true);
     this.error.set(null);
-    
+
     this.api.list({
       page: this.page(),
       size: this.size(),
@@ -311,6 +373,8 @@ export class CompaniesPageComponent implements OnInit {
         this.totalElements.set(res.data.totalElements);
         this.totalPages.set(res.data.totalPages);
         this.loading.set(false);
+        // Load custom property values in background (non-blocking)
+        this.loadCustomPropertyValues(mapped);
       },
       error: (err: HttpErrorResponse) => {
         console.error('Failed to load companies:', err);
@@ -378,14 +442,32 @@ export class CompaniesPageComponent implements OnInit {
     this.selectedCompany.set(undefined);
   }
 
-  createCompany(data: CompanyCreateRequest) {
+  createCompany(data: any) {
     this.submitting.set(true);
-    this.api.create(data).subscribe({
-      next: () => {
-        this.toast.success('Company created successfully');
-        this.submitting.set(false);
-        this.closeModals();
-        this.loadData();
+    const { customProperties, ...entityPayload } = data;
+    this.api.create(entityPayload).subscribe({
+      next: (res) => {
+        if (customProperties && Object.keys(customProperties).length > 0) {
+          this.propApi.setValues('COMPANY', res.data.id, customProperties).subscribe({
+            next: () => {
+              this.toast.success('Company created successfully');
+              this.submitting.set(false);
+              this.closeModals();
+              this.loadData();
+            },
+            error: () => {
+              this.toast.success('Company created, but custom properties could not be saved');
+              this.submitting.set(false);
+              this.closeModals();
+              this.loadData();
+            }
+          });
+        } else {
+          this.toast.success('Company created successfully');
+          this.submitting.set(false);
+          this.closeModals();
+          this.loadData();
+        }
       },
       error: (err: HttpErrorResponse) => {
         const errMsg = err.error?.error?.message || err.error?.message || 'Failed to create company';
@@ -395,18 +477,35 @@ export class CompaniesPageComponent implements OnInit {
     });
   }
 
-  updateCompany(data: Partial<CompanyCreateRequest>) {
+  updateCompany(data: any) {
     const company = this.selectedCompany();
     if (!company) return;
 
     this.submitting.set(true);
-    // Diff to only send changed fields could be implemented here, but sending all valid fields is fine for PATCH in this generic implementation unless explicitly restricted.
-    this.api.update(company.id, data).subscribe({
+    const { customProperties, ...entityPayload } = data;
+    this.api.update(company.id, entityPayload).subscribe({
       next: () => {
-        this.toast.success('Company updated successfully');
-        this.submitting.set(false);
-        this.closeModals();
-        this.loadData();
+        if (customProperties && Object.keys(customProperties).length > 0) {
+          this.propApi.setValues('COMPANY', company.id, customProperties).subscribe({
+            next: () => {
+              this.toast.success('Company updated successfully');
+              this.submitting.set(false);
+              this.closeModals();
+              this.loadData();
+            },
+            error: () => {
+              this.toast.success('Company updated, but custom properties could not be saved');
+              this.submitting.set(false);
+              this.closeModals();
+              this.loadData();
+            }
+          });
+        } else {
+          this.toast.success('Company updated successfully');
+          this.submitting.set(false);
+          this.closeModals();
+          this.loadData();
+        }
       },
       error: (err: HttpErrorResponse) => {
         const errMsg = err.error?.error?.message || err.error?.message || 'Failed to update company';

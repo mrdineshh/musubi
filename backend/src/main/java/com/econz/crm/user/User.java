@@ -1,5 +1,6 @@
 package com.econz.crm.user;
 
+import com.econz.crm.rbac.Role;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -32,6 +33,23 @@ public class User {
 
     @Column(name = "profile_picture", columnDefinition = "TEXT")
     private String profilePicture;
+
+    /**
+     * The role assigned to this user, which determines their permissions.
+     * Loaded eagerly so permission checks within the same request
+     * do not trigger additional queries.
+     */
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "role_id")
+    private Role role;
+
+    /**
+     * When false, the user's account is deactivated and all API requests
+     * will be rejected with 403 Forbidden.
+     */
+    @Column(name = "is_active", nullable = false)
+    @Builder.Default
+    private boolean isActive = true;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

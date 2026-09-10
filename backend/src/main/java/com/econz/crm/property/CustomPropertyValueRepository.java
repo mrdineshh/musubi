@@ -1,0 +1,21 @@
+package com.econz.crm.property;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+@Repository
+public interface CustomPropertyValueRepository extends JpaRepository<CustomPropertyValue, UUID> {
+
+    /** All values for a given entity record (e.g. one company). */
+    List<CustomPropertyValue> findByEntityTypeAndEntityId(EntityType entityType, UUID entityId);
+
+    /** Single value for a specific property on a specific entity record. */
+    Optional<CustomPropertyValue> findByPropertyIdAndEntityId(UUID propertyId, UUID entityId);
+
+    /** All values for a property definition (e.g. to show across all records). */
+    List<CustomPropertyValue> findByPropertyId(UUID propertyId);
+}

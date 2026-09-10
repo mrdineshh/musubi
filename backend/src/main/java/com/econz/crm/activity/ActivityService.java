@@ -1,0 +1,195 @@
+package com.econz.crm.activity;
+
+import com.econz.crm.activity.dto.ActivityCreateRequest;
+import com.econz.crm.activity.dto.ActivityResponse;
+import com.econz.crm.activity.dto.ActivityUpdateRequest;
+import com.econz.crm.association.Association;
+import com.econz.crm.association.AssociationRepository;
+import com.econz.crm.association.AssociationService;
+import com.econz.crm.association.ObjectType;
+import com.econz.crm.association.dto.AssociationRef;
+import com.econz.crm.association.dto.AssociationResponse;
+import com.econz.crm.common.exception.ResourceNotFoundException;
+import com.econz.crm.user.User;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class ActivityService {
+
+    private final ActivityRepository activityRepository;
+    private final AssociationRepository associationRepository;
+    private final AssociationService associationService;
+
+    @Transactional
+    public ActivityResponse create(ActivityCreateRequest req, User currentUser) {
+        if (req.getAssociations() == null || req.getAssociations().isEmpty()) {
+            throw new IllegalArgumentException("Activity must have at least one associated record");
+        }
+
+        // Validate all target entities exist
+        for (AssociationRef ref : req.getAssociations()) {
+            associationService.validateEntityExists(ref.getObjectType(), ref.getRecordId());
+        }
+
+        LocalDateTime activityDate = req.getActivityDate() != null ? req.getActivityDate() : LocalDateTime.now();
+
+        Activity activity = Activity.builder()
+                .activityType(req.getActivityType())
+                .subject(req.getSubject())
+                .body(req.getBody())
+                .activityDate(activityDate)
+                .createdBy(currentUser)
+                .updatedBy(currentUser)
+                .status(req.getStatus())
+                .priority(req.getPriority())
+                .durationSeconds(req.getDurationSeconds())
+                .outcome(req.getOutcome())
+                .direction(req.getDirection())
+                .emailFrom(req.getEmailFrom())
+                .emailTo(req.getEmailTo())
+                .emailCc(req.getEmailCc())
+                .emailBcc(req.getEmailBcc())
+                .metadata(req.getMetadata())
+                .build();
+
+        Activity savedActivity = activityRepository.save(activity);
+
+        List<AssociationResponse> associations = new ArrayList<>();
+        for (AssociationRef ref : req.getAssociations()) {
+            String assocType = ref.getAssociationType();
+            if (assocType == null || assocType.trim().isEmpty()) {
+                assocType = "ACTIVITY_TO_" + ref.getObjectType().name();
+            }
+
+            Association association = Association.builder()
+                    .fromObjectType(ObjectType.ACTIVITY)
+                    .fromRecordId(savedActivity.getId())
+                    .toObjectType(ref.getObjectType())
+                    .toRecordId(ref.getRecordId())
+                    .associationType(assocType)
+                    .build();
+
+            Association savedAssoc = associationRepository.save(association);
+            associations.add(associationService.mapToResponse(savedAssoc));
+        }
+
+        return ActivityResponse.from(savedActivity, associations);
+    }
+
+    @Transactional(readOnly = true)
+    public ActivityResponse getById(UUID id) {
+        Activity activity = activityRepository.findById(id)
+                .orElseThrow(() -> ResourceNotFoundException.of("Activity", "id", id));
+        List<AssociationResponse> associations = associationRepository
+                .findByFromObjectTypeAndFromRecordId(ObjectType.ACTIVITY, activity.getId())
+                .stream()
+                .map(associationService::mapToResponse)
+                .collect(Collectors.toList());
+        return ActivityResponse.from(activity, associations);
+    }
+
+    @Transactional
+    public ActivityResponse update(UUID id, ActivityUpdateRequest req, User currentUser) {
+        Activity activity = activityRepository.findById(id)
+                .orElseThrow(() -> ResourceNotFoundException.of("Activity", "id", id));
+
+        if (req.getSubject() != null) activity.setSubject(req.getSubject());
+        if (req.getBody() != null) activity.setBody(req.getBody());
+        if (req.getActivityDate() != null) activity.setActivityDate(req.getActivityDate());
+        if (req.getStatus() != null) activity.setStatus(req.getStatus());
+        if (req.getPriority() != null) activity.setPriority(req.getPriority());
+        if (req.getDurationSeconds() != null) activity.setDurationSeconds(req.getDurationSeconds());
+        if (req.getOutcome() != null) activity.setOutcome(req.getOutcome());
+        if (req.getDirection() != null) activity.setDirection(req.getDirection());
+        if (req.getEmailFrom() != null) activity.setEmailFrom(req.getEmailFrom());
+        if (req.getEmailTo() != null) activity.setEmailTo(req.getEmailTo());
+        if (req.getEmailCc() != null) activity.setEmailCc(req.getEmailCc());
+        if (req.getEmailBcc() != null) activity.setEmailBcc(req.getEmailBcc());
+        if (req.getMetadata() != null) activity.setMetadata(req.getMetadata());
+
+        activity.setUpdatedBy(currentUser);
+
+        Activity saved = activityRepository.save(activity);
+
+        if (req.getAssociations() != null) {
+            if (req.getAssociations().isEmpty()) {
+                throw new IllegalArgumentException("Activity must have at least one associated record");
+            }
+            for (AssociationRef ref : req.getAssociations()) {
+                associationService.validateEntityExists(ref.getObjectType(), ref.getRecordId());
+            }
+
+            // Remove existing associations
+            associationRepository.deleteByFromObjectTypeAndFromRecordId(ObjectType.ACTIVITY, id);
+            associationRepository.deleteByToObjectTypeAndToRecordId(ObjectType.ACTIVITY, id);
+
+            // Re-create new associations
+            for (AssociationRef ref : req.getAssociations()) {
+                String assocType = ref.getAssociationType();
+                if (assocType == null || assocType.trim().isEmpty()) {
+                    assocType = "ACTIVITY_TO_" + ref.getObjectType().name();
+                }
+
+                Association association = Association.builder()
+                        .fromObjectType(ObjectType.ACTIVITY)
+                        .fromRecordId(saved.getId())
+                        .toObjectType(ref.getObjectType())
+                        .toRecordId(ref.getRecordId())
+                        .associationType(assocType)
+                        .build();
+
+                associationRepository.save(association);
+            }
+        }
+
+        List<AssociationResponse> associations = associationRepository
+                .findByFromObjectTypeAndFromRecordId(ObjectType.ACTIVITY, saved.getId())
+                .stream()
+                .map(associationService::mapToResponse)
+                .collect(Collectors.toList());
+
+        return ActivityResponse.from(saved, associations);
+    }
+
+    @Transactional
+    public void delete(UUID id) {
+        Activity activity = activityRepository.findById(id)
+                .orElseThrow(() -> ResourceNotFoundException.of("Activity", "id", id));
+
+        // Delete associated links
+        associationRepository.deleteByFromObjectTypeAndFromRecordId(ObjectType.ACTIVITY, id);
+        associationRepository.deleteByToObjectTypeAndToRecordId(ObjectType.ACTIVITY, id);
+
+        activityRepository.delete(activity);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ActivityResponse> getActivitiesForEntity(ObjectType entityType, UUID entityId, ActivityType activityType) {
+        associationService.validateEntityExists(entityType, entityId);
+
+        String typeStr = activityType != null ? activityType.name() : null;
+        List<Activity> activities = activityRepository.findActivitiesForEntity(entityType.name(), entityId, typeStr);
+
+        return activities.stream()
+                .map(a -> {
+                    List<AssociationResponse> associations = associationRepository
+                            .findByFromObjectTypeAndFromRecordId(ObjectType.ACTIVITY, a.getId())
+                            .stream()
+                            .map(associationService::mapToResponse)
+                            .collect(Collectors.toList());
+                    return ActivityResponse.from(a, associations);
+                })
+                .collect(Collectors.toList());
+    }
+}

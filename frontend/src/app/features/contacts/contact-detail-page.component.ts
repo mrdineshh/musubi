@@ -9,6 +9,9 @@ import { ToastService } from '../../core/services/toast.service';
 import { ContactFormComponent } from './components/contact-form/contact-form.component';
 import { ConfirmationDialogComponent } from '../../shared/components/confirmation-dialog/confirmation-dialog.component';
 import { LoadingStateComponent, ErrorStateComponent } from '../../shared/components/states/states.component';
+import { CustomPropertiesPanelComponent } from '../../shared/components/custom-properties/custom-properties-panel.component';
+import { CustomPropertyApiService } from '../../core/services/api/custom-property-api.service';
+import { ActivityTimelineComponent } from '../../shared/components/activity-timeline/activity-timeline.component';
 
 @Component({
   selector: 'crm-contact-detail-page',
@@ -16,7 +19,8 @@ import { LoadingStateComponent, ErrorStateComponent } from '../../shared/compone
   imports: [
     CommonModule, RouterModule, DatePipe, CurrencyPipe,
     ContactFormComponent, ConfirmationDialogComponent,
-    LoadingStateComponent, ErrorStateComponent
+    LoadingStateComponent, ErrorStateComponent, CustomPropertiesPanelComponent,
+    ActivityTimelineComponent
   ],
   template: `
     <div class="page-header" style="margin-bottom: 24px;">
@@ -177,17 +181,18 @@ import { LoadingStateComponent, ErrorStateComponent } from '../../shared/compone
             </div>
           </div>
 
-          <!-- Mock Activity Section -->
-          <div class="activity-tabs">
-            <div class="activity-tab active">Activity</div>
-            <div class="activity-tab">Notes</div>
-            <div class="activity-tab">Emails</div>
-            <div class="activity-tab">Calls</div>
-            <div class="activity-tab">Meetings</div>
-          </div>
-          <div style="padding: 24px; text-align: center; color: var(--text-muted); font-size: 14px; border: 1px dashed var(--border); border-radius: var(--radius-md);">
-            No recent activity.
-          </div>
+          <!-- Custom Properties — rendered inline inside the left column -->
+          <crm-custom-properties-panel
+            entityType="CONTACT"
+            [entityId]="contactId">
+          </crm-custom-properties-panel>
+
+          <!-- Activity Timeline -->
+          <crm-activity-timeline
+            entityType="CONTACT"
+            [entityId]="contactId"
+            [entityDisplayName]="(contact()?.firstName || '') + ' ' + (contact()?.lastName || '')">
+          </crm-activity-timeline>
 
         </div>
         
@@ -254,6 +259,7 @@ import { LoadingStateComponent, ErrorStateComponent } from '../../shared/compone
       </div>
     </div>
 
+
     <!-- Delete Confirmation -->
     <crm-confirmation-dialog
       *ngIf="showDeleteConfirm()"
@@ -272,6 +278,8 @@ export class ContactDetailPageComponent implements OnInit {
   private router = inject(Router);
   private api = inject(ContactApiService);
   private toast = inject(ToastService);
+
+  private propApi = inject(CustomPropertyApiService);
 
   contactId = '';
   contact = signal<Contact | undefined>(undefined);
@@ -383,14 +391,32 @@ export class ContactDetailPageComponent implements OnInit {
     this.showEditModal.set(false);
   }
 
-  updateContact(data: Partial<ContactCreateRequest>) {
+  updateContact(data: any) {
     this.submitting.set(true);
-    this.api.update(this.contactId, data).subscribe({
+    const { customProperties, ...entityPayload } = data;
+    this.api.update(this.contactId, entityPayload).subscribe({
       next: () => {
-        this.toast.success('Contact updated successfully');
-        this.submitting.set(false);
-        this.closeEdit();
-        this.loadData();
+        if (customProperties && Object.keys(customProperties).length > 0) {
+          this.propApi.setValues('CONTACT', this.contactId, customProperties).subscribe({
+            next: () => {
+              this.toast.success('Contact updated successfully');
+              this.submitting.set(false);
+              this.closeEdit();
+              this.loadData();
+            },
+            error: () => {
+              this.toast.success('Contact updated, but custom properties could not be saved');
+              this.submitting.set(false);
+              this.closeEdit();
+              this.loadData();
+            }
+          });
+        } else {
+          this.toast.success('Contact updated successfully');
+          this.submitting.set(false);
+          this.closeEdit();
+          this.loadData();
+        }
       },
       error: (err: HttpErrorResponse) => {
         const errMsg = err.error?.error?.message || err.error?.message || 'Failed to update contact';

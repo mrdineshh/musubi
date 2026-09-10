@@ -9,6 +9,9 @@ import { ConfirmationDialogComponent } from '../../shared/components/confirmatio
 import { LoadingStateComponent, ErrorStateComponent } from '../../shared/components/states/states.component';
 import { Contact } from '../../core/services/api/contact-api.service';
 import { Deal } from '../../core/services/api/deal-api.service';
+import { CustomPropertiesPanelComponent } from '../../shared/components/custom-properties/custom-properties-panel.component';
+import { CustomPropertyApiService } from '../../core/services/api/custom-property-api.service';
+import { ActivityTimelineComponent } from '../../shared/components/activity-timeline/activity-timeline.component';
 
 @Component({
   selector: 'crm-company-detail-page',
@@ -16,7 +19,8 @@ import { Deal } from '../../core/services/api/deal-api.service';
   imports: [
     CommonModule, RouterModule, DatePipe, CurrencyPipe,
     CompanyFormComponent, ConfirmationDialogComponent,
-    LoadingStateComponent, ErrorStateComponent
+    LoadingStateComponent, ErrorStateComponent, CustomPropertiesPanelComponent,
+    ActivityTimelineComponent
   ],
   template: `
     <div class="page-header" style="margin-bottom: 24px;">
@@ -220,17 +224,18 @@ import { Deal } from '../../core/services/api/deal-api.service';
             </div>
           </div>
 
-          <!-- Mock Activity Section -->
-          <div class="activity-tabs">
-            <div class="activity-tab active">Activity</div>
-            <div class="activity-tab">Notes</div>
-            <div class="activity-tab">Emails</div>
-            <div class="activity-tab">Calls</div>
-            <div class="activity-tab">Tasks</div>
-          </div>
-          <div style="padding: 24px; text-align: center; color: var(--text-muted); font-size: 14px; border: 1px dashed var(--border); border-radius: var(--radius-md);">
-            No recent activity.
-          </div>
+          <!-- Custom Properties — rendered inline inside the left column -->
+          <crm-custom-properties-panel
+            entityType="COMPANY"
+            [entityId]="companyId">
+          </crm-custom-properties-panel>
+
+          <!-- Activity Timeline -->
+          <crm-activity-timeline
+            entityType="COMPANY"
+            [entityId]="companyId"
+            [entityDisplayName]="company()?.companyName">
+          </crm-activity-timeline>
 
         </div>
         
@@ -332,6 +337,7 @@ import { Deal } from '../../core/services/api/deal-api.service';
       </div>
     </div>
 
+
     <!-- Delete Confirmation -->
     <crm-confirmation-dialog
       *ngIf="showDeleteConfirm()"
@@ -350,6 +356,8 @@ export class CompanyDetailPageComponent implements OnInit {
   private router = inject(Router);
   private api = inject(CompanyApiService);
   private toast = inject(ToastService);
+
+  private propApi = inject(CustomPropertyApiService);
 
   companyId = '';
   company = signal<Company | undefined>(undefined);
@@ -459,14 +467,32 @@ export class CompanyDetailPageComponent implements OnInit {
     this.showEditModal.set(false);
   }
 
-  updateCompany(data: Partial<CompanyCreateRequest>) {
+  updateCompany(data: any) {
     this.submitting.set(true);
-    this.api.update(this.companyId, data).subscribe({
+    const { customProperties, ...entityPayload } = data;
+    this.api.update(this.companyId, entityPayload).subscribe({
       next: () => {
-        this.toast.success('Company updated successfully');
-        this.submitting.set(false);
-        this.closeEdit();
-        this.loadData();
+        if (customProperties && Object.keys(customProperties).length > 0) {
+          this.propApi.setValues('COMPANY', this.companyId, customProperties).subscribe({
+            next: () => {
+              this.toast.success('Company updated successfully');
+              this.submitting.set(false);
+              this.closeEdit();
+              this.loadData();
+            },
+            error: () => {
+              this.toast.success('Company updated, but custom properties could not be saved');
+              this.submitting.set(false);
+              this.closeEdit();
+              this.loadData();
+            }
+          });
+        } else {
+          this.toast.success('Company updated successfully');
+          this.submitting.set(false);
+          this.closeEdit();
+          this.loadData();
+        }
       },
       error: (err: HttpErrorResponse) => {
         const errMsg = err.error?.error?.message || err.error?.message || 'Failed to update company';

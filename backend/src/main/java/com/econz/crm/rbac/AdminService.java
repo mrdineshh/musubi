@@ -1,0 +1,109 @@
+package com.econz.crm.rbac;
+
+import com.econz.crm.common.exception.ResourceNotFoundException;
+import com.econz.crm.rbac.dto.*;
+import com.econz.crm.user.User;
+import com.econz.crm.user.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class AdminService {
+
+    private final UserRepository userRepository;
+    private final RoleRepository roleRepository;
+    private final PermissionRepository permissionRepository;
+
+    // ─── Users ────────────────────────────────────────────────────────────────
+
+    public List<UserAdminResponse> getAllUsers() {
+        return userRepository.findAll().stream()
+                .map(this::toUserAdminResponse)
+                .toList();
+    }
+
+    @Transactional
+    public UserAdminResponse updateUser(UUID userId, UpdateUserRoleRequest req) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userId));
+
+        if (req.roleId() != null) {
+            Role role = roleRepository.findById(req.roleId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Role not found: " + req.roleId()));
+            user.setRole(role);
+        }
+
+        if (req.isActive() != null) {
+            user.setActive(req.isActive());
+        }
+
+        return toUserAdminResponse(userRepository.save(user));
+    }
+
+    // ─── Roles ────────────────────────────────────────────────────────────────
+
+    public List<RoleResponse> getAllRoles() {
+        return roleRepository.findAll().stream()
+                .map(this::toRoleResponse)
+                .toList();
+    }
+
+    public RoleResponse getRoleById(UUID roleId) {
+        Role role = roleRepository.findById(roleId)
+                .orElseThrow(() -> new ResourceNotFoundException("Role not found: " + roleId));
+        return toRoleResponse(role);
+    }
+
+    @Transactional
+    public RoleResponse updateRolePermissions(UUID roleId, UpdateRolePermissionsRequest req) {
+        Role role = roleRepository.findById(roleId)
+                .orElseThrow(() -> new ResourceNotFoundException("Role not found: " + roleId));
+
+        List<Permission> permissions = permissionRepository.findAllById(req.permissionIds());
+        role.setPermissions(new HashSet<>(permissions));
+
+        return toRoleResponse(roleRepository.save(role));
+    }
+
+    // ─── Permissions ──────────────────────────────────────────────────────────
+
+    public List<PermissionResponse> getAllPermissions() {
+        return permissionRepository.findAll().stream()
+                .map(this::toPermissionResponse)
+                .toList();
+    }
+
+    // ─── Mappers ──────────────────────────────────────────────────────────────
+
+    private UserAdminResponse toUserAdminResponse(User u) {
+        return new UserAdminResponse(
+                u.getId(),
+                u.getDisplayName(),
+                u.getEmail(),
+                u.getProfilePicture(),
+                u.getRole() != null ? u.getRole().getName() : null,
+                u.getRole() != null ? u.getRole().getId() : null,
+                u.isActive(),
+                u.getCreatedAt(),
+                u.getUpdatedAt()
+        );
+    }
+
+    private RoleResponse toRoleResponse(Role r) {
+        List<PermissionResponse> perms = r.getPermissions().stream()
+                .map(this::toPermissionResponse)
+                .sorted(java.util.Comparator.comparing(PermissionResponse::name))
+                .toList();
+        return new RoleResponse(r.getId(), r.getName(), r.getDescription(), perms);
+    }
+
+    private PermissionResponse toPermissionResponse(Permission p) {
+        return new PermissionResponse(p.getId(), p.getName(), p.getDescription(), p.getModule());
+    }
+}

@@ -1,13 +1,18 @@
-import { Component, Input, Output, EventEmitter, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, inject, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Company, CompanyCreateRequest } from '../../../../core/services/api/company-api.service';
 import { STANDARD_INDUSTRY_OPTIONS } from '../../../../shared/constants/industry-options';
+import { CustomPropertyFormFieldsComponent } from '../../../../shared/components/custom-properties/custom-property-form-fields.component';
+
+export interface CompanyFormPayload extends CompanyCreateRequest {
+  customProperties?: Record<string, unknown>;
+}
 
 @Component({
   selector: 'crm-company-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, CustomPropertyFormFieldsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form [formGroup]="form" (ngSubmit)="onSubmit()" class="crm-form">
@@ -116,6 +121,13 @@ import { STANDARD_INDUSTRY_OPTIONS } from '../../../../shared/constants/industry
           <label class="form-label" for="description">Description</label>
           <textarea id="description" formControlName="description" class="input" rows="3"></textarea>
         </div>
+
+        <!-- Dynamic Custom Properties -->
+        <crm-custom-property-form-fields
+          entityType="COMPANY"
+          [entityId]="initialData?.id"
+          #customFields>
+        </crm-custom-property-form-fields>
       </div>
 
       <div class="form-actions">
@@ -131,8 +143,10 @@ export class CompanyFormComponent implements OnInit {
   @Input() initialData?: Company;
   @Input() submitting = false;
   
-  @Output() save = new EventEmitter<CompanyCreateRequest>();
+  @Output() save = new EventEmitter<CompanyFormPayload>();
   @Output() cancel = new EventEmitter<void>();
+
+  @ViewChild('customFields') customFieldsComponent?: CustomPropertyFormFieldsComponent;
 
   private fb = inject(FormBuilder);
 
@@ -165,7 +179,6 @@ export class CompanyFormComponent implements OnInit {
 
   onSubmit(): void {
     if (this.form.valid) {
-      // Clean up nulls/empty strings as undefined so we don't send empty strings to backend if not needed
       const raw = this.form.value;
       const cleaned: any = {};
       Object.keys(raw).forEach(k => {
@@ -173,7 +186,11 @@ export class CompanyFormComponent implements OnInit {
           cleaned[k] = raw[k];
         }
       });
-      this.save.emit(cleaned as CompanyCreateRequest);
+      const customProperties = this.customFieldsComponent?.getValues() || {};
+      this.save.emit({
+        ...cleaned,
+        customProperties
+      });
     } else {
       this.form.markAllAsTouched();
     }
