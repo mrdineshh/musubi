@@ -21,6 +21,8 @@ public class AssociationResponse {
     private String associationType;
     private LocalDateTime createdAt;
     
-    // Optional display name/label for the target record
+    // Resolved counterparty details for the queried record
+    private ObjectType targetObjectType;
+    private UUID targetRecordId;
     private String targetDisplayName;
 }

@@ -71,7 +71,7 @@ WHERE name IN (
 )
 ON CONFLICT DO NOTHING;
 
--- Assign Admin role to specific user
+-- Assign Admin role and active status to specific users
 UPDATE users 
-SET role_id = '00000000-0000-0000-0000-000000000001' 
-WHERE email = 'pardhesh.m@econz.net';
+SET role_id = '00000000-0000-0000-0000-000000000001', is_active = true 
+WHERE email IN ('pardhesh.m@econz.net', 'dinesh.h@econz.net');

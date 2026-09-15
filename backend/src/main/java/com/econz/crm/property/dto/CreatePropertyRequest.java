@@ -13,6 +13,5 @@ public record CreatePropertyRequest(
         @NotBlank @Size(max = 255) String label,
         @NotNull DataType dataType,
         List<String> enumOptions,          // required when dataType == ENUM
-        @Size(max = 2000) String description,
-        int displayOrder
+        @Size(max = 2000) String description
 ) {}

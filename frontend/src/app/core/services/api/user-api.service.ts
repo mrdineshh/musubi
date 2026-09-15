@@ -35,7 +35,8 @@ export interface PermissionDto {
 }
 
 export interface UpdateUserRoleRequest {
-  roleId?: string;
+  roleId?: string | null;
+  unassignRole?: boolean;
   isActive?: boolean;
 }
 

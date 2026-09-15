@@ -25,14 +25,14 @@ public class CustomPropertyService {
 
     public List<CustomPropertyResponse> getAll(EntityType entityType) {
         List<CustomProperty> props = (entityType != null)
-                ? propertyRepository.findByEntityTypeOrderByDisplayOrderAsc(entityType)
+                ? propertyRepository.findByEntityTypeOrderByCreatedAtAsc(entityType)
                 : propertyRepository.findAll();
         return props.stream().map(this::toResponse).toList();
     }
 
     public List<CustomPropertyResponse> getActive(EntityType entityType) {
         return propertyRepository
-                .findByEntityTypeAndIsActiveTrueOrderByDisplayOrderAsc(entityType)
+                .findByEntityTypeAndIsActiveTrueOrderByCreatedAtAsc(entityType)
                 .stream().map(this::toResponse).toList();
     }
 
@@ -50,23 +50,37 @@ public class CustomPropertyService {
             throw new IllegalArgumentException("ENUM properties must have at least one option.");
         }
 
-        String internalName = toInternalName(req.label());
+        String trimmedLabel = req.label() != null ? req.label().trim() : "";
+        if (trimmedLabel.isEmpty()) {
+            throw new IllegalArgumentException("Property label cannot be empty.");
+        }
+
+        String internalName = toInternalName(trimmedLabel);
+
+        // Enforce unique label (case-insensitive) per entity type
+        if (propertyRepository.existsByEntityTypeAndLabelIgnoreCase(req.entityType(), trimmedLabel)) {
+            throw new DuplicateResourceException(
+                    "A property with label '" + trimmedLabel + "' already exists for " + req.entityType());
+        }
 
         // Enforce unique internal_name per entity type
         if (propertyRepository.existsByEntityTypeAndInternalName(req.entityType(), internalName)) {
             throw new DuplicateResourceException(
-                    "A property with internal_name '" + internalName + "' already exists for " + req.entityType());
+                    "A property with internal name '" + internalName + "' already exists for " + req.entityType());
         }
+
+        String trimmedDescription = (req.description() != null && !req.description().trim().isEmpty())
+                ? req.description().trim()
+                : null;
 
         CustomProperty prop = CustomProperty.builder()
                 .entityType(req.entityType())
-                .label(req.label())
+                .label(trimmedLabel)
                 .internalName(internalName)
                 .dataType(req.dataType())
                 .enumOptions(req.enumOptions() != null ? req.enumOptions() : List.of())
                 .isActive(true)
-                .displayOrder(req.displayOrder())
-                .description(req.description())
+                .description(trimmedDescription)
                 .createdBy(createdBy)
                 .build();
 
@@ -77,11 +91,31 @@ public class CustomPropertyService {
     public CustomPropertyResponse update(UUID id, UpdatePropertyRequest req) {
         CustomProperty prop = findOrThrow(id);
 
-        if (req.label() != null)          prop.setLabel(req.label());
+        if (req.label() != null) {
+            String trimmedLabel = req.label().trim();
+            if (trimmedLabel.isEmpty()) {
+                throw new IllegalArgumentException("Property label cannot be empty.");
+            }
+
+            if (propertyRepository.existsByEntityTypeAndLabelIgnoreCaseAndIdNot(prop.getEntityType(), trimmedLabel, id)) {
+                throw new DuplicateResourceException(
+                        "A property with label '" + trimmedLabel + "' already exists for " + prop.getEntityType());
+            }
+
+            String internalName = toInternalName(trimmedLabel);
+            if (propertyRepository.existsByEntityTypeAndInternalNameAndIdNot(prop.getEntityType(), internalName, id)) {
+                throw new DuplicateResourceException(
+                        "A property with internal name '" + internalName + "' already exists for " + prop.getEntityType());
+            }
+
+            prop.setLabel(trimmedLabel);
+        }
         if (req.enumOptions() != null)    prop.setEnumOptions(req.enumOptions());
         if (req.isActive() != null)       prop.setActive(req.isActive());
-        if (req.description() != null)    prop.setDescription(req.description());
-        if (req.displayOrder() != null)   prop.setDisplayOrder(req.displayOrder());
+        if (req.description() != null) {
+            String trimmedDesc = (!req.description().trim().isEmpty()) ? req.description().trim() : null;
+            prop.setDescription(trimmedDesc);
+        }
 
         return toResponse(propertyRepository.save(prop));
     }

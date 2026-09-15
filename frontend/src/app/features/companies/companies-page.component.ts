@@ -304,7 +304,7 @@ export class CompaniesPageComponent implements OnInit {
   private loadCustomPropertyDefs() {
     this.propApi.getDefinitions('COMPANY').subscribe({
       next: (res) => {
-        const active = (res.data || []).filter(d => d.isActive).sort((a, b) => a.displayOrder - b.displayOrder);
+        const active = (res.data || []).filter(d => d.isActive);
         this.customPropDefs.set(active);
         const dynamicCols: TableColumn[] = active.map(d => ({
           key: `__cp_${d.internalName}`,

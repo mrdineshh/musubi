@@ -13,7 +13,7 @@ export interface CustomPropertyDef {
   dataType: DataType;
   enumOptions: string[];
   isActive: boolean;
-  displayOrder: number;
+  displayOrder?: number;
   description: string | null;
   createdAt: string;
   updatedAt: string;
@@ -25,7 +25,7 @@ export interface CustomPropertyValue {
   label: string;
   dataType: DataType;
   enumOptions: string[];
-  displayOrder: number;
+  displayOrder?: number;
   description: string | null;
   value: string | number | boolean | null;
 }
@@ -36,7 +36,6 @@ export interface CreatePropertyRequest {
   dataType: DataType;
   enumOptions?: string[];
   description?: string;
-  displayOrder: number;
 }
 
 export interface UpdatePropertyRequest {
@@ -44,7 +43,6 @@ export interface UpdatePropertyRequest {
   enumOptions?: string[];
   isActive?: boolean;
   description?: string;
-  displayOrder?: number;
 }
 
 @Injectable({ providedIn: 'root' })

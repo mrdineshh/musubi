@@ -25,7 +25,6 @@ public class CustomPropertyDbIntegrationTest {
                 .dataType(DataType.ENUM)
                 .enumOptions(List.of("Low", "Medium", "High"))
                 .isRequired(false)
-                .displayOrder(99)
                 .build();
 
         CustomProperty saved = repository.save(prop);

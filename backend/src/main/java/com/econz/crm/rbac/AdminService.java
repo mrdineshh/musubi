@@ -33,14 +33,27 @@ public class AdminService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userId));
 
+        boolean isBootstrapAdmin = com.econz.crm.user.UserService.isBootstrapAdminEmail(user.getEmail());
+
+        if (req.isActive() != null) {
+            if (isBootstrapAdmin && Boolean.FALSE.equals(req.isActive())) {
+                throw new IllegalArgumentException("Cannot deactivate primary administrator account (" + user.getEmail() + ").");
+            }
+            user.setActive(req.isActive());
+        }
+
         if (req.roleId() != null) {
             Role role = roleRepository.findById(req.roleId())
                     .orElseThrow(() -> new ResourceNotFoundException("Role not found: " + req.roleId()));
+            if (isBootstrapAdmin && !"ADMIN".equalsIgnoreCase(role.getName())) {
+                throw new IllegalArgumentException("Primary administrator account (" + user.getEmail() + ") must retain the ADMIN role.");
+            }
             user.setRole(role);
-        }
-
-        if (req.isActive() != null) {
-            user.setActive(req.isActive());
+        } else if (Boolean.TRUE.equals(req.unassignRole())) {
+            if (isBootstrapAdmin) {
+                throw new IllegalArgumentException("Cannot remove admin role from primary administrator account (" + user.getEmail() + ").");
+            }
+            user.setRole(null);
         }
 
         return toUserAdminResponse(userRepository.save(user));

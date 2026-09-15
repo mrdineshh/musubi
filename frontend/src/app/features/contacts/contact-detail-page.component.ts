@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule, DatePipe, CurrencyPipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ContactApiService, Contact, ContactCreateRequest } from '../../core/services/api/contact-api.service';
+import { ContactApiService, Contact } from '../../core/services/api/contact-api.service';
 import { Company } from '../../core/services/api/company-api.service';
 import { Deal } from '../../core/services/api/deal-api.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -12,238 +12,214 @@ import { LoadingStateComponent, ErrorStateComponent } from '../../shared/compone
 import { CustomPropertiesPanelComponent } from '../../shared/components/custom-properties/custom-properties-panel.component';
 import { CustomPropertyApiService } from '../../core/services/api/custom-property-api.service';
 import { ActivityTimelineComponent } from '../../shared/components/activity-timeline/activity-timeline.component';
+import { RelatedRecordsPanelComponent } from '../../shared/components/related-records/related-records-panel.component';
 
 @Component({
   selector: 'crm-contact-detail-page',
   standalone: true,
   imports: [
-    CommonModule, RouterModule, DatePipe, CurrencyPipe,
+    CommonModule, RouterModule, DatePipe,
     ContactFormComponent, ConfirmationDialogComponent,
     LoadingStateComponent, ErrorStateComponent, CustomPropertiesPanelComponent,
-    ActivityTimelineComponent
+    ActivityTimelineComponent, RelatedRecordsPanelComponent
   ],
   template: `
-    <div class="page-header" style="margin-bottom: 24px;">
-      <a routerLink="/contacts" class="btn btn-ghost" style="margin-bottom: 16px; display: inline-flex; align-items: center;">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 8px;"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-        Back to Contacts
-      </a>
-    </div>
-
-    <crm-loading-state *ngIf="loading()"></crm-loading-state>
-    <crm-error-state *ngIf="error()" [message]="error()!" (retry)="loadData()"></crm-error-state>
-
-    <div class="page-content" *ngIf="contact() && !loading()">
-      
-      <!-- Record Header -->
-      <div class="record-header-wrapper">
-        <div class="record-avatar-container avatar-contact">
-          <span style="font-size: 28px; font-weight: 600;">{{ getInitials(contact()?.firstName, contact()?.lastName) }}</span>
+    <div class="workspace-page-container">
+      <!-- Top Breadcrumb & Action Bar -->
+      <div class="workspace-top-bar">
+        <div class="workspace-breadcrumbs">
+          <a routerLink="/contacts" class="breadcrumb-back-link">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+            Contacts
+          </a>
+          <span class="breadcrumb-separator">›</span>
+          <span class="breadcrumb-current">{{ contact()?.firstName }} {{ contact()?.lastName }}</span>
         </div>
-        <div class="record-header-main">
-          <div class="record-title-row">
-            <h1 class="record-title">{{ contact()?.firstName }} {{ contact()?.lastName }}</h1>
-          </div>
-          <div class="record-subtitle" *ngIf="contact()?.jobTitle || company()?.companyName">
-            {{ contact()?.jobTitle }} <span *ngIf="contact()?.jobTitle && company()?.companyName">•</span>
-            <a *ngIf="company()?.companyName" [routerLink]="['/companies', company()?.id]">{{ company()?.companyName }}</a>
-          </div>
-          <div class="record-badges">
-            <span class="status-badge" [ngClass]="getLifecycleBadgeClass(contact()?.lifecycleStage)" *ngIf="contact()?.lifecycleStage">{{ contact()?.lifecycleStage }}</span>
-          </div>
-        </div>
-        <div class="record-actions">
-          <button class="btn btn-ghost" (click)="openEdit()">
-            <svg class="btn-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+
+        <div class="workspace-actions" *ngIf="contact() && !loading()">
+          <button class="btn btn-ghost btn-sm" (click)="openEdit()">
+            <svg class="btn-icon-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
             Edit
           </button>
-          <button class="btn btn-danger" (click)="confirmDelete()">
-            <svg class="btn-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+          <button class="btn btn-danger btn-sm" (click)="confirmDelete()">
+            <svg class="btn-icon-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
             Delete
           </button>
-          <button class="btn btn-icon btn-ghost">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="5" r="1"></circle><circle cx="12" cy="19" r="1"></circle></svg>
-          </button>
         </div>
       </div>
 
-      <!-- Metrics Grid -->
-      <div class="metrics-grid">
-        <div class="metric-card">
-          <div class="metric-icon metric-icon-amber">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
-          </div>
-          <div class="metric-content">
-            <div class="metric-label">Open Deals</div>
-            <div class="metric-value">{{ getOpenDealsCount() }}</div>
-          </div>
-        </div>
-        <div class="metric-card">
-          <div class="metric-icon metric-icon-blue">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
-          </div>
-          <div class="metric-content">
-            <div class="metric-label">Total Deal Value</div>
-            <div class="metric-value">{{ getTotalDealValue() | currency:'INR':'symbol':'1.0-0' }}</div>
-          </div>
-        </div>
-      </div>
+      <crm-loading-state *ngIf="loading()"></crm-loading-state>
+      <crm-error-state *ngIf="error()" [message]="error()!" (retry)="loadData()"></crm-error-state>
 
-      <!-- 2-Column Layout -->
-      <div class="record-layout">
+      <!-- ─── 3-COLUMN WORKSPACE ────────────────────────────────────────────── -->
+      <div class="workspace-grid" *ngIf="contact() && !loading()">
+      
+      <!-- ─── LEFT COLUMN: RECORD INFO ────────────────────────────────────── -->
+      <div class="workspace-col workspace-col--left">
         
-        <!-- Left Column -->
-        <div class="record-main">
-          
-          <div class="record-section">
-            <h3 class="record-section-title">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-              Contact Information
-            </h3>
-            <div class="detail-grid">
-              <div class="detail-item">
-                <span class="detail-label">Email</span>
-                <span class="detail-value">
-                  <a *ngIf="contact()?.email" [href]="'mailto:' + contact()?.email">{{ contact()?.email }}</a>
-                  <span *ngIf="!contact()?.email">—</span>
-                </span>
-              </div>
-              <div class="detail-item">
-                <span class="detail-label">Phone</span>
-                <span class="detail-value">{{ contact()?.phone || '—' }}</span>
-              </div>
-              <div class="detail-item">
-                <span class="detail-label">Mobile Phone</span>
-                <span class="detail-value">{{ contact()?.mobilePhone || '—' }}</span>
-              </div>
-              <div class="detail-item">
-                <span class="detail-label">Job Title</span>
-                <span class="detail-value">{{ contact()?.jobTitle || '—' }}</span>
-              </div>
-              <div class="detail-item">
-                <span class="detail-label">Lifecycle Stage</span>
-                <span class="detail-value">
-                  <span class="status-badge" [ngClass]="getLifecycleBadgeClass(contact()?.lifecycleStage)" *ngIf="contact()?.lifecycleStage">
-                    {{ contact()?.lifecycleStage }}
-                  </span>
-                  <span *ngIf="!contact()?.lifecycleStage">—</span>
-                </span>
-              </div>
-              <div class="detail-item">
-                <span class="detail-label">Time Zone</span>
-                <span class="detail-value">{{ contact()?.timeZone || '—' }}</span>
+        <!-- Header / Identity Card -->
+        <div class="record-profile-card">
+          <div class="profile-avatar-row">
+            <div class="record-avatar avatar-contact">
+              {{ getInitials(contact()?.firstName, contact()?.lastName) }}
+            </div>
+            <div class="profile-title-block">
+              <h2 class="profile-name">{{ contact()?.firstName }} {{ contact()?.lastName }}</h2>
+              <div class="profile-tagline" *ngIf="contact()?.jobTitle || company()?.companyName">
+                {{ contact()?.jobTitle }}
+                <span *ngIf="contact()?.jobTitle && company()?.companyName">·</span>
+                <a *ngIf="company()?.companyName" [routerLink]="['/companies', company()?.id]" class="link-muted">
+                  {{ company()?.companyName }}
+                </a>
               </div>
             </div>
           </div>
 
-          <div class="record-section">
-            <h3 class="record-section-title">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-              Location
-            </h3>
-            <div class="detail-grid">
-              <div class="detail-item detail-item--full">
-                <span class="detail-label">Address</span>
-                <span class="detail-value">
-                  <ng-container *ngIf="contact()?.address || contact()?.city || contact()?.stateRegion || contact()?.postalCode || contact()?.countryRegion || contact()?.country">
-                    {{ contact()?.address }}<br *ngIf="contact()?.address" />
-                    {{ contact()?.city }} {{ contact()?.stateRegion }} {{ contact()?.postalCode }}<br *ngIf="contact()?.city || contact()?.stateRegion" />
-                    {{ contact()?.countryRegion || contact()?.country }}
-                  </ng-container>
-                  <span *ngIf="!contact()?.address && !contact()?.city && !contact()?.stateRegion && !contact()?.postalCode && !contact()?.countryRegion && !contact()?.country">—</span>
-                </span>
-              </div>
-            </div>
+          <div class="profile-badges-row">
+            <span class="status-badge" [ngClass]="getLifecycleBadgeClass(contact()?.lifecycleStage)" *ngIf="contact()?.lifecycleStage">
+              {{ contact()?.lifecycleStage }}
+            </span>
           </div>
-
-          <div class="record-section">
-            <h3 class="record-section-title">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-              System Information
-            </h3>
-            <div class="detail-grid">
-              <div class="detail-item">
-                <span class="detail-label">Created By</span>
-                <span class="detail-value">{{ contact()?.createdByName || '—' }}</span>
-              </div>
-              <div class="detail-item">
-                <span class="detail-label">Created Date</span>
-                <span class="detail-value">{{ contact()?.createdAt | date:'medium' }}</span>
-              </div>
-              <div class="detail-item">
-                <span class="detail-label">Modified By</span>
-                <span class="detail-value">{{ contact()?.updatedByName || '—' }}</span>
-              </div>
-              <div class="detail-item">
-                <span class="detail-label">Last Modified Date</span>
-                <span class="detail-value">{{ contact()?.updatedAt | date:'medium' }}</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Custom Properties — rendered inline inside the left column -->
-          <crm-custom-properties-panel
-            entityType="CONTACT"
-            [entityId]="contactId">
-          </crm-custom-properties-panel>
-
-          <!-- Activity Timeline -->
-          <crm-activity-timeline
-            entityType="CONTACT"
-            [entityId]="contactId"
-            [entityDisplayName]="(contact()?.firstName || '') + ' ' + (contact()?.lastName || '')">
-          </crm-activity-timeline>
-
         </div>
-        
-        <!-- Right Column -->
-        <div class="record-sidebar">
-          
-          <div class="record-section" style="padding: 16px;">
-            <div class="related-list-header">
-              <h3 class="record-section-title" style="margin: 0;">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
-                Related Deals
-              </h3>
-            </div>
-            
-            <div *ngIf="deals().length === 0" style="padding: 24px 16px; color: var(--text-secondary); text-align: center;">
-              No deals associated.
-            </div>
-            
-            <div class="related-list" *ngIf="deals().length > 0">
-              <a class="related-item" *ngFor="let deal of deals()" [routerLink]="['/deals', deal.id]">
-                <div class="related-item-content">
-                  <div class="related-item-details">
-                    <div class="related-item-title">{{ deal.dealName }}</div>
-                    <div class="related-item-subtitle" style="font-family: monospace; font-size: 13px; color: var(--text-primary);">
-                      {{ deal.amount ? (deal.amount | currency:'INR':'symbol':'1.0-0') : '—' }}
-                    </div>
-                  </div>
-                </div>
-                <div class="related-item-right">
-                  <div class="related-item-extra">
-                    <span class="status-badge" [ngClass]="getStageBadgeClass(deal.dealStage)" style="font-size: 11px; padding: 2px 6px;">
-                      {{ deal.dealStage || '—' }}
-                    </span>
-                    <div style="font-size: 11px; margin-top: 4px; display: flex; align-items: center; gap: 4px;">
-                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                      {{ deal.closeDate ? (deal.closeDate | date:'mediumDate') : '—' }}
-                    </div>
-                  </div>
-                  <svg class="related-item-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
-                </div>
-              </a>
-            </div>
+
+        <!-- About Section -->
+        <div class="info-card">
+          <div class="info-card-header">
+            <h3 class="info-card-title">About</h3>
           </div>
 
+          <div class="property-rows-list">
+            <div class="property-row">
+              <span class="prop-label">First Name</span>
+              <span class="prop-value font-medium">{{ contact()?.firstName }}</span>
+            </div>
+
+            <div class="property-row">
+              <span class="prop-label">Last Name</span>
+              <span class="prop-value font-medium">{{ contact()?.lastName }}</span>
+            </div>
+
+            <div class="property-row" *ngIf="contact()?.email">
+              <span class="prop-label">Email</span>
+              <span class="prop-value">
+                <a [href]="'mailto:' + contact()?.email" class="link-with-icon">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                  {{ contact()?.email }}
+                </a>
+              </span>
+            </div>
+
+            <div class="property-row" *ngIf="contact()?.phone">
+              <span class="prop-label">Phone</span>
+              <span class="prop-value">
+                <a [href]="'tel:' + contact()?.phone" class="link-with-icon">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                  {{ contact()?.phone }}
+                </a>
+              </span>
+            </div>
+
+            <div class="property-row" *ngIf="contact()?.mobilePhone">
+              <span class="prop-label">Mobile Phone</span>
+              <span class="prop-value">{{ contact()?.mobilePhone }}</span>
+            </div>
+
+            <div class="property-row">
+              <span class="prop-label">Job Title</span>
+              <span class="prop-value">{{ contact()?.jobTitle || '—' }}</span>
+            </div>
+
+            <div class="property-row" *ngIf="company()?.companyName">
+              <span class="prop-label">Company</span>
+              <span class="prop-value">
+                <a [routerLink]="['/companies', company()?.id]" class="link-with-icon">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"></path><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"></path></svg>
+                  {{ company()?.companyName }}
+                </a>
+              </span>
+            </div>
+
+            <div class="property-row">
+              <span class="prop-label">Lifecycle Stage</span>
+              <span class="prop-value">
+                <span class="status-badge" [ngClass]="getLifecycleBadgeClass(contact()?.lifecycleStage)" *ngIf="contact()?.lifecycleStage">
+                  {{ contact()?.lifecycleStage }}
+                </span>
+                <span *ngIf="!contact()?.lifecycleStage">—</span>
+              </span>
+            </div>
+
+            <div class="property-row" *ngIf="contact()?.timeZone">
+              <span class="prop-label">Time Zone</span>
+              <span class="prop-value">{{ contact()?.timeZone }}</span>
+            </div>
+
+            <div class="property-row" *ngIf="contact()?.address || contact()?.city || contact()?.countryRegion">
+              <span class="prop-label">Address</span>
+              <span class="prop-value">
+                {{ contact()?.address }}
+                <span *ngIf="contact()?.city"><br/>{{ contact()?.city }}, {{ contact()?.stateRegion }} {{ contact()?.postalCode }}</span>
+                <span *ngIf="contact()?.countryRegion"><br/>{{ contact()?.countryRegion }}</span>
+              </span>
+            </div>
+          </div>
         </div>
+
+        <!-- Custom Properties Panel -->
+        <crm-custom-properties-panel
+          entityType="CONTACT"
+          [entityId]="contactId">
+        </crm-custom-properties-panel>
+
+        <!-- System Information -->
+        <div class="info-card">
+          <div class="info-card-header">
+            <h3 class="info-card-title">System Information</h3>
+          </div>
+          <div class="property-rows-list">
+            <div class="property-row">
+              <span class="prop-label">Created Date</span>
+              <span class="prop-value">{{ contact()?.createdAt | date:'mediumDate' }}</span>
+            </div>
+            <div class="property-row">
+              <span class="prop-label">Modified By</span>
+              <span class="prop-value">{{ contact()?.updatedByName || '—' }}</span>
+            </div>
+            <div class="property-row">
+              <span class="prop-label">Last Modified</span>
+              <span class="prop-value">{{ contact()?.updatedAt | date:'mediumDate' }}</span>
+            </div>
+          </div>
+        </div>
+
       </div>
+
+      <!-- ─── CENTER COLUMN: ACTIVITY WORKSPACE ───────────────────────────── -->
+      <div class="workspace-col workspace-col--center">
+        <crm-activity-timeline
+          entityType="CONTACT"
+          [entityId]="contactId"
+          [entityDisplayName]="(contact()?.firstName || '') + ' ' + (contact()?.lastName || '')">
+        </crm-activity-timeline>
+      </div>
+
+      <!-- ─── RIGHT COLUMN: RELATED RECORDS ───────────────────────────────── -->
+      <div class="workspace-col workspace-col--right">
+        <crm-related-records-panel
+          [currentType]="'CONTACT'"
+          [currentId]="contactId"
+          [currentDisplayName]="(contact()?.firstName || '') + ' ' + (contact()?.lastName || '')"
+          [company]="company() || null"
+          [deals]="deals()">
+        </crm-related-records-panel>
+      </div>
+
     </div>
+  </div>
 
     <!-- Edit Modal -->
-    <div *ngIf="showEditModal()" class="modal-backdrop">
-      <div class="modal-box">
+    <div *ngIf="showEditModal()" class="modal-backdrop" (click)="closeEdit()">
+      <div class="modal-box" (click)="$event.stopPropagation()">
         <div class="details-header">
           <h2 class="details-title">Edit Contact</h2>
           <button class="btn btn-icon" (click)="closeEdit()">×</button>
@@ -259,7 +235,6 @@ import { ActivityTimelineComponent } from '../../shared/components/activity-time
       </div>
     </div>
 
-
     <!-- Delete Confirmation -->
     <crm-confirmation-dialog
       *ngIf="showDeleteConfirm()"
@@ -271,15 +246,265 @@ import { ActivityTimelineComponent } from '../../shared/components/activity-time
       (confirm)="deleteContact()"
       (cancel)="cancelDelete()">
     </crm-confirmation-dialog>
-  `
+  `,
+  styles: [`
+    :host {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      height: 100%;
+    }
+
+    .workspace-page-container {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    /* ─── Top Bar ───────────────────────────────────────────────────────── */
+    .workspace-top-bar {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .workspace-breadcrumbs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+    }
+    .breadcrumb-back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .breadcrumb-back-link:hover {
+      color: var(--primary);
+    }
+    .breadcrumb-separator {
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+    .breadcrumb-current {
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .workspace-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    /* ─── 3-Column Workspace Grid ───────────────────────────────────────── */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(210px, min(24%, 300px)) minmax(320px, 1fr) minmax(220px, min(27%, 330px));
+      gap: 12px;
+      align-items: stretch;
+      flex: 1;
+      min-height: 0;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .workspace-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+      height: 100%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding-right: 4px;
+    }
+
+    .workspace-col::-webkit-scrollbar {
+      width: 4px;
+    }
+    .workspace-col::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .workspace-col::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    .workspace-col::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* ─── Left Column Cards ─────────────────────────────────────────────── */
+    .record-profile-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      box-shadow: var(--shadow-sm);
+    }
+    .profile-avatar-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .record-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-weight: 700;
+      font-size: 13.5px;
+    }
+    .avatar-contact {
+      background: #fdf2f8;
+      color: #db2777;
+    }
+    .profile-title-block {
+      flex: 1;
+      min-width: 0;
+    }
+    .profile-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin: 0;
+      line-height: 1.25;
+      word-break: break-word;
+    }
+    .profile-tagline {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .link-muted {
+      color: var(--primary);
+      text-decoration: none;
+    }
+    .link-muted:hover {
+      text-decoration: underline;
+    }
+    .profile-badges-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .info-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      box-shadow: var(--shadow-sm);
+    }
+    .info-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .info-card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin: 0;
+    }
+
+    .property-rows-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .property-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+    .prop-label {
+      color: var(--text-muted);
+      font-weight: 500;
+      font-size: 11.5px;
+      flex-shrink: 0;
+      max-width: 48%;
+    }
+    .prop-value {
+      color: var(--text-primary);
+      text-align: right;
+      word-break: break-word;
+      min-width: 0;
+    }
+    .font-medium {
+      font-weight: 600;
+    }
+    .link-with-icon {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      color: var(--primary);
+      text-decoration: none;
+    }
+    .link-with-icon:hover {
+      text-decoration: underline;
+    }
+
+    /* ─── Responsive Stacking ───────────────────────────────────────────── */
+    @media (max-width: 1120px) {
+      :host {
+        height: auto;
+      }
+      .workspace-page-container {
+        height: auto;
+        overflow: visible;
+      }
+      .workspace-grid {
+        grid-template-columns: minmax(230px, 280px) minmax(0, 1fr);
+        height: auto;
+        overflow: visible;
+        gap: 12px;
+      }
+      .workspace-col {
+        height: auto;
+        overflow-y: visible;
+        padding-right: 0;
+      }
+      .workspace-col--right {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  `]
 })
 export class ContactDetailPageComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private api = inject(ContactApiService);
-  private toast = inject(ToastService);
-
   private propApi = inject(CustomPropertyApiService);
+  private toast = inject(ToastService);
 
   contactId = '';
   contact = signal<Contact | undefined>(undefined);
@@ -303,39 +528,13 @@ export class ContactDetailPageComponent implements OnInit {
     });
   }
 
-  getStageBadgeClass(stage?: string): string {
-    if (!stage) return 'badge-gray';
-    switch (stage.toLowerCase()) {
-      case 'lead':
-      case 'qualified':
-        return 'badge-blue';
-      case 'proposal':
-      case 'negotiation':
-        return 'badge-amber';
-      case 'closed won':
-        return 'badge-green';
-      case 'closed lost':
-        return 'badge-red';
-      default:
-        return 'badge-gray';
-    }
-  }
-
   getLifecycleBadgeClass(stage?: string): string {
     if (!stage) return 'badge-gray';
     switch (stage.toLowerCase()) {
-      case 'lead':
-        return 'badge-blue';
-      case 'marketing qualified lead':
-      case 'sales qualified lead':
-        return 'badge-other';
-      case 'opportunity':
-        return 'badge-amber';
-      case 'customer':
-        return 'badge-green';
-      case 'other':
-      default:
-        return 'badge-gray';
+      case 'lead': return 'badge-blue';
+      case 'opportunity': return 'badge-amber';
+      case 'customer': return 'badge-green';
+      default: return 'badge-gray';
     }
   }
 
@@ -343,14 +542,6 @@ export class ContactDetailPageComponent implements OnInit {
     const first = firstName ? firstName.charAt(0).toUpperCase() : '';
     const last = lastName ? lastName.charAt(0).toUpperCase() : '';
     return (first + last) || '?';
-  }
-
-  getOpenDealsCount(): number {
-    return this.deals().filter(d => !d.dealStage?.toLowerCase().includes('closed')).length;
-  }
-
-  getTotalDealValue(): number {
-    return this.deals().reduce((sum, d) => sum + (d.amount || 0), 0);
   }
 
   loadData() {
@@ -362,7 +553,7 @@ export class ContactDetailPageComponent implements OnInit {
         this.contact.set(res.data);
         this.loadRelations();
       },
-      error: (err: HttpErrorResponse) => {
+      error: () => {
         this.error.set('Failed to load contact details.');
         this.loading.set(false);
       }
@@ -374,6 +565,7 @@ export class ContactDetailPageComponent implements OnInit {
       next: (res) => this.company.set(res.data as Company),
       error: () => this.company.set(undefined)
     });
+
     this.api.getDeals(this.contactId).subscribe({
       next: (res) => {
         this.deals.set(res.data as Deal[]);
@@ -456,4 +648,3 @@ export class ContactDetailPageComponent implements OnInit {
     });
   }
 }
-

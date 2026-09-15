@@ -73,7 +73,7 @@ public class AssociationService {
         validateEntityExists(objectType, recordId);
         return associationRepository.findAllForRecord(objectType, recordId)
                 .stream()
-                .map(this::mapToResponse)
+                .map(a -> mapToResponseForRecord(a, objectType, recordId))
                 .collect(Collectors.toList());
     }
 
@@ -162,6 +162,36 @@ public class AssociationService {
                 .toRecordId(a.getToRecordId())
                 .associationType(a.getAssociationType())
                 .createdAt(a.getCreatedAt())
+                .targetObjectType(a.getToObjectType())
+                .targetRecordId(a.getToRecordId())
+                .targetDisplayName(targetName)
+                .build();
+    }
+
+    public AssociationResponse mapToResponseForRecord(Association a, ObjectType currentType, UUID currentId) {
+        ObjectType targetType;
+        UUID targetId;
+
+        if (a.getFromObjectType() == currentType && a.getFromRecordId().equals(currentId)) {
+            targetType = a.getToObjectType();
+            targetId = a.getToRecordId();
+        } else {
+            targetType = a.getFromObjectType();
+            targetId = a.getFromRecordId();
+        }
+
+        String targetName = resolveDisplayName(targetType, targetId);
+
+        return AssociationResponse.builder()
+                .id(a.getId())
+                .fromObjectType(a.getFromObjectType())
+                .fromRecordId(a.getFromRecordId())
+                .toObjectType(a.getToObjectType())
+                .toRecordId(a.getToRecordId())
+                .associationType(a.getAssociationType())
+                .createdAt(a.getCreatedAt())
+                .targetObjectType(targetType)
+                .targetRecordId(targetId)
                 .targetDisplayName(targetName)
                 .build();
     }

@@ -26,6 +26,8 @@ export interface AssociationResponse {
   toRecordId: string;
   associationType: string;
   createdAt: string;
+  targetObjectType?: ObjectType;
+  targetRecordId?: string;
   targetDisplayName?: string;
 }
 

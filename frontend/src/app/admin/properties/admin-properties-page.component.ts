@@ -1,16 +1,22 @@
 import { Component, OnInit, inject, signal, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { DragDropModule, CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import {
   CustomPropertyApiService, CustomPropertyDef, CreatePropertyRequest,
   UpdatePropertyRequest, EntityType, DataType
 } from '../../core/services/api/custom-property-api.service';
 import { ToastService } from '../../core/services/toast.service';
 
+export interface OptionItem {
+  id: string;
+  value: string;
+}
+
 @Component({
   selector: 'crm-admin-properties-page',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DragDropModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page-container">
@@ -70,7 +76,7 @@ import { ToastService } from '../../core/services/toast.service';
                   <span class="type-icon">{{ typeIcon(prop.dataType) }}</span>
                   {{ prop.dataType }}
                 </span>
-                <div *ngIf="prop.dataType === 'ENUM' && prop.enumOptions?.length" class="enum-preview">
+                <div *ngIf="prop.dataType === 'ENUM' && prop.enumOptions.length" class="enum-preview">
                   {{ prop.enumOptions.slice(0, 3).join(' · ') }}{{ prop.enumOptions.length > 3 ? ' +' + (prop.enumOptions.length - 3) : '' }}
                 </div>
               </td>
@@ -187,12 +193,14 @@ import { ToastService } from '../../core/services/toast.service';
               Dropdown Options <span class="required-star">*</span>
               <span class="field-hint">{{ form.enumOptions.length }} option{{ form.enumOptions.length !== 1 ? 's' : '' }}</span>
             </label>
-            <div class="enum-list">
-              <div *ngFor="let opt of form.enumOptions; let i = index" class="enum-item">
-                <span class="enum-drag-handle">⠿</span>
-                <input class="field-input enum-input" type="text" [(ngModel)]="form.enumOptions[i]" [name]="'opt' + i"
+            <div class="enum-list" cdkDropList (cdkDropListDropped)="onDropOption($event)">
+              <div *ngFor="let opt of form.enumOptions; let i = index; trackBy: trackOptionById" class="enum-item" cdkDrag>
+                <span class="enum-drag-handle" cdkDragHandle title="Drag to reorder">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="5" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="15" cy="5" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="15" cy="19" r="1.5"/></svg>
+                </span>
+                <input class="field-input enum-input" type="text" [(ngModel)]="opt.value" [name]="'opt_' + opt.id"
                        [placeholder]="'Option ' + (i + 1)">
-                <button type="button" class="enum-remove" (click)="removeOption(i)" [disabled]="form.enumOptions.length === 1">
+                <button type="button" class="enum-remove" (click)="removeOption(i)" [disabled]="form.enumOptions.length === 1" title="Remove option">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                 </button>
               </div>
@@ -211,13 +219,6 @@ import { ToastService } from '../../core/services/toast.service';
             </label>
             <textarea class="field-input field-textarea" [(ngModel)]="form.description" name="description"
                       rows="2" placeholder="e.g. The geographic region for this account" maxlength="2000"></textarea>
-          </div>
-
-          <!-- Display Order -->
-          <div class="field-group">
-            <label class="field-label">Display Order</label>
-            <input class="field-input field-number" type="number" [(ngModel)]="form.displayOrder" name="displayOrder" min="0">
-            <div class="field-hint-block">Lower numbers appear first in the property panel.</div>
           </div>
 
           <!-- Divider -->
@@ -255,78 +256,129 @@ import { ToastService } from '../../core/services/toast.service';
       .entity-tabs { display: flex; gap: 6px; margin-bottom: 24px; border-bottom: 2px solid var(--border, #e2e8f0); padding-bottom: 0; }
       .entity-tab {
         display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px;
-        border: none; background: transparent; cursor: pointer;
-        font-size: 13px; font-weight: 600; color: var(--text-muted, #94a3b8);
-        border-bottom: 2px solid transparent; margin-bottom: -2px;
-        transition: all 0.15s; border-radius: 6px 6px 0 0;
+        border: none; background: transparent; font-size: 14px; font-weight: 600;
+        color: var(--text-muted, #64748b); cursor: pointer; border-bottom: 2px solid transparent;
+        margin-bottom: -2px; transition: all 0.2s; border-radius: 8px 8px 0 0;
       }
       .entity-tab:hover { color: var(--text-primary, #1e293b); background: var(--surface-alt, #f8fafc); }
-      .entity-tab.active { color: var(--primary, #6366f1); border-bottom-color: var(--primary, #6366f1); }
+      .entity-tab.active { color: var(--primary, #6366f1); border-bottom-color: var(--primary, #6366f1); background: transparent; }
       .tab-dot { width: 8px; height: 8px; border-radius: 50%; }
-      .dot-company { background: #6366f1; }
+      .dot-company { background: #3b82f6; }
       .dot-contact { background: #10b981; }
       .dot-deal { background: #f59e0b; }
       .tab-count {
-        font-size: 11px; padding: 1px 7px; border-radius: 999px;
-        background: var(--surface-alt, #f1f5f9); color: var(--text-muted, #94a3b8); font-weight: 700;
+        font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 20px;
+        background: var(--surface-alt, #f1f5f9); color: var(--text-muted, #64748b);
       }
+      .entity-tab.active .tab-count { background: rgba(99,102,241,0.12); color: var(--primary, #6366f1); }
 
       /* ── Loading ── */
-      .loading-state { display: flex; align-items: center; gap: 12px; padding: 64px; color: var(--text-muted); font-size: 14px; }
-      .spinner { width: 20px; height: 20px; border: 2px solid var(--border); border-top-color: var(--primary, #6366f1); border-radius: 50%; animation: spin 0.7s linear infinite; }
+      .loading-state {
+        display: flex; align-items: center; justify-content: center; gap: 12px;
+        padding: 60px; color: var(--text-muted, #64748b); font-size: 14px;
+      }
+      .spinner {
+        width: 20px; height: 20px; border: 2px solid var(--border, #e2e8f0);
+        border-top-color: var(--primary, #6366f1); border-radius: 50%; animation: spin 0.8s linear infinite;
+      }
       @keyframes spin { to { transform: rotate(360deg); } }
 
-      /* ── Properties card ── */
-      .props-card { background: var(--surface, #fff); border-radius: 14px; border: 1px solid var(--border, #e2e8f0); overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
-      .props-table { width: 100%; border-collapse: collapse; }
-      .props-table thead tr { background: var(--surface-alt, #f8fafc); }
-      .props-table th { padding: 11px 18px; text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted, #94a3b8); border-bottom: 1px solid var(--border, #e2e8f0); }
-      .props-table td { padding: 14px 18px; border-bottom: 1px solid var(--border-light, #f1f5f9); vertical-align: top; }
-      .prop-row { transition: background 0.15s; }
-      .prop-row:hover { background: var(--surface-alt, #fafbff); }
+      /* ── Properties table ── */
+      .props-card {
+        background: var(--surface, #fff); border-radius: 14px;
+        border: 1px solid var(--border, #e2e8f0); box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        overflow: hidden;
+      }
+      .props-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+      .props-table th {
+        text-align: left; padding: 12px 18px; font-size: 11.5px; font-weight: 600;
+        color: var(--text-muted, #64748b); text-transform: uppercase; letter-spacing: 0.05em;
+        background: var(--surface-alt, #f8fafc); border-bottom: 1px solid var(--border, #e2e8f0);
+      }
+      .prop-row { border-bottom: 1px solid var(--border, #f1f5f9); transition: background 0.15s; }
+      .prop-row:last-child { border-bottom: none; }
+      .prop-row:hover { background: var(--surface-alt, #f8fafc); }
       .prop-row.inactive { opacity: 0.55; }
-      .prop-label { font-weight: 600; color: var(--text-primary, #1e293b); font-size: 14px; }
-      .prop-desc { font-size: 12px; color: var(--text-muted, #94a3b8); margin-top: 3px; }
-      .internal-name { font-size: 12px; background: var(--surface-alt, #f1f5f9); padding: 3px 8px; border-radius: 6px; color: var(--text-muted, #64748b); font-family: monospace; }
+      .props-table td { padding: 14px 18px; vertical-align: middle; }
+
+      .prop-label { font-weight: 600; color: var(--text-primary, #1e293b); }
+      .prop-desc { font-size: 11.5px; color: var(--text-muted, #94a3b8); margin-top: 2px; }
+      .internal-name {
+        font-family: monospace; font-size: 12px; padding: 2px 7px; border-radius: 5px;
+        background: var(--surface-alt, #f1f5f9); color: #475569; border: 1px solid var(--border, #e2e8f0);
+      }
 
       /* Type badge */
-      .type-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; background: var(--surface-alt, #f1f5f9); color: var(--text-muted, #64748b); }
-      .type-icon { font-size: 13px; }
-      .enum-preview { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
-      .status-dot { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }
-      .status-dot::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; }
+      .type-badge {
+        display: inline-flex; align-items: center; gap: 5px;
+        padding: 3px 9px; border-radius: 6px; font-size: 11.5px; font-weight: 600;
+      }
+      .type-icon { font-size: 11px; }
+      .type-text     { background: #f1f5f9; color: #475569; }
+      .type-number   { background: #ecfdf5; color: #065f46; }
+      .type-boolean  { background: #eff6ff; color: #1d4ed8; }
+      .type-date     { background: #fdf4ff; color: #86198f; }
+      .type-datetime { background: #faf5ff; color: #6b21a8; }
+      .type-url      { background: #fff7ed; color: #9a3412; }
+      .type-phone    { background: #f0fdf4; color: #166534; }
+      .type-enum     { background: #eef2ff; color: #3730a3; }
+      .enum-preview  { font-size: 11px; color: var(--text-muted, #94a3b8); margin-top: 3px; }
+
+      /* Status */
+      .status-dot {
+        display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500;
+      }
+      .status-dot::before {
+        content: ''; width: 7px; height: 7px; border-radius: 50%;
+      }
       .status-active { color: #059669; }
       .status-active::before { background: #10b981; }
       .status-inactive { color: var(--text-muted, #94a3b8); }
-      .status-inactive::before { background: var(--border, #e2e8f0); }
+      .status-inactive::before { background: #cbd5e1; }
 
-      /* Action buttons */
-      .action-cell { display: flex; gap: 6px; align-items: center; }
+      /* Actions */
+      .action-cell { display: flex; align-items: center; gap: 6px; }
       .action-btn {
         display: inline-flex; align-items: center; gap: 5px;
-        padding: 5px 11px; border-radius: 7px; border: 1px solid var(--border, #e2e8f0);
-        background: var(--surface, #fff); cursor: pointer; font-size: 12px; font-weight: 500;
-        color: var(--text-primary, #1e293b); transition: all 0.15s;
+        padding: 5px 10px; border-radius: 7px; border: 1px solid var(--border, #e2e8f0);
+        background: var(--surface, #fff); font-size: 12px; font-weight: 500;
+        color: var(--text-primary, #1e293b); cursor: pointer; transition: all 0.15s;
       }
-      .action-btn:hover { background: var(--surface-alt, #f8fafc); border-color: var(--primary, #6366f1); color: var(--primary, #6366f1); }
-      .action-btn.deactivate:hover { border-color: #f59e0b; color: #d97706; }
-      .action-btn.delete-btn:hover { border-color: #ef4444; color: #ef4444; background: rgba(239,68,68,0.06); }
+      .action-btn:hover { background: var(--surface-alt, #f8fafc); border-color: #cbd5e1; }
+      .action-btn.deactivate { color: #d97706; }
+      .action-btn.deactivate:hover { background: #fffbeb; border-color: #fde68a; }
+      .delete-btn { color: #dc2626; }
+      .delete-btn:hover { background: #fef2f2; border-color: #fecaca; }
 
       /* Empty state */
-      .empty-state { padding: 64px 32px; text-align: center; color: var(--text-muted, #94a3b8); }
-      .empty-icon { margin-bottom: 16px; opacity: 0.4; }
-      .empty-state h3 { font-size: 16px; font-weight: 700; color: var(--text-primary, #1e293b); margin-bottom: 8px; }
-      .empty-state p { font-size: 14px; max-width: 380px; margin: 0 auto; }
+      .empty-state {
+        text-align: center; padding: 60px 24px;
+        color: var(--text-muted, #64748b);
+      }
+      .empty-icon {
+        width: 64px; height: 64px; border-radius: 16px; background: var(--surface-alt, #f1f5f9);
+        display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;
+        color: var(--text-muted, #94a3b8);
+      }
+      .empty-state h3 { font-size: 16px; font-weight: 600; color: var(--text-primary, #1e293b); margin: 0 0 6px; }
+      .empty-state p { font-size: 13.5px; margin: 0; }
 
       /* ── Overlay ── */
-      .panel-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.35); backdrop-filter: blur(2px); z-index: 100; }
+      .panel-overlay {
+        position: fixed; inset: 0; background: rgba(15,23,42,0.45);
+        backdrop-filter: blur(3px); z-index: 998;
+        animation: fadeIn 0.2s ease;
+      }
+      @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
       /* ── Slide panel ── */
       .slide-panel {
-        position: fixed; right: 0; top: 0; height: 100%; width: 500px; max-width: 95vw;
-        background: var(--surface, #fff); box-shadow: -8px 0 40px rgba(0,0,0,0.14);
-        z-index: 101; transform: translateX(100%); transition: transform 0.28s cubic-bezier(0.32,0.72,0,1);
-        display: flex; flex-direction: column; overflow: hidden;
+        position: fixed; top: 0; right: 0; bottom: 0; width: 480px; max-width: 90vw;
+        background: var(--surface, #fff); z-index: 999;
+        box-shadow: -8px 0 32px rgba(0,0,0,0.12);
+        display: flex; flex-direction: column;
+        transform: translateX(100%);
+        transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
       }
       .slide-panel.open { transform: translateX(0); }
 
@@ -334,15 +386,14 @@ import { ToastService } from '../../core/services/toast.service';
       .panel-header {
         display: flex; align-items: center; justify-content: space-between;
         padding: 22px 24px; border-bottom: 1px solid var(--border, #e2e8f0);
-        background: var(--surface, #fff); flex-shrink: 0;
       }
-      .panel-title-group { display: flex; align-items: center; gap: 14px; }
+      .panel-title-group { display: flex; align-items: center; gap: 12px; }
       .panel-icon {
-        width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
-        background: linear-gradient(135deg, rgba(99,102,241,0.12), rgba(129,140,248,0.08));
-        color: var(--primary, #6366f1); flex-shrink: 0;
+        width: 38px; height: 38px; border-radius: 10px;
+        background: linear-gradient(135deg, rgba(99,102,241,0.12), rgba(129,140,248,0.12));
+        color: var(--primary, #6366f1); display: flex; align-items: center; justify-content: center;
       }
-      .panel-title { font-size: 17px; font-weight: 700; margin: 0; color: var(--text-primary, #1e293b); }
+      .panel-title { font-size: 16px; font-weight: 700; color: var(--text-primary, #1e293b); margin: 0; }
       .panel-subtitle { font-size: 12px; color: var(--text-muted, #94a3b8); margin: 2px 0 0; }
       .panel-close {
         width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border, #e2e8f0);
@@ -426,9 +477,18 @@ import { ToastService } from '../../core/services/toast.service';
 
       /* Enum options */
       .enum-section { }
-      .enum-list { display: flex; flex-direction: column; gap: 6px; }
-      .enum-item { display: flex; align-items: center; gap: 8px; }
-      .enum-drag-handle { color: var(--border, #cbd5e1); font-size: 16px; cursor: grab; flex-shrink: 0; }
+      .enum-list { display: flex; flex-direction: column; gap: 8px; }
+      .enum-item {
+        display: flex; align-items: center; gap: 8px; background: #fff;
+        border-radius: 8px; transition: box-shadow 0.2s, transform 0.2s;
+      }
+      .enum-drag-handle {
+        color: var(--text-muted, #94a3b8); cursor: grab; flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center; padding: 6px 4px;
+        border-radius: 6px; user-select: none;
+      }
+      .enum-drag-handle:hover { color: var(--text-primary, #1e293b); background: var(--surface-alt, #f8fafc); }
+      .enum-drag-handle:active { cursor: grabbing; }
       .enum-input { flex: 1; }
       .enum-remove {
         width: 30px; height: 30px; border-radius: 7px; border: 1.5px solid var(--border, #e2e8f0);
@@ -444,6 +504,20 @@ import { ToastService } from '../../core/services/toast.service';
         color: var(--primary, #6366f1); margin-top: 4px; transition: all 0.15s;
       }
       .add-option-btn:hover { background: rgba(99,102,241,0.06); border-color: var(--primary, #6366f1); }
+      .cdk-drag-preview {
+        box-sizing: border-box; border-radius: 8px;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.14), 0 2px 6px rgba(0,0,0,0.08);
+        background: #ffffff !important; display: flex; align-items: center; gap: 8px; padding: 2px 0;
+        z-index: 9999;
+      }
+      .cdk-drag-placeholder {
+        opacity: 0.4; background: #f8fafc; border: 1.5px dashed var(--primary, #6366f1);
+        border-radius: 8px; min-height: 38px;
+      }
+      .cdk-drag-animating { transition: transform 250ms cubic-bezier(0, 0, 0.2, 1); }
+      .enum-list.cdk-drop-list-dragging .enum-item:not(.cdk-drag-placeholder) {
+        transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
+      }
 
       /* Divider */
       .panel-divider { height: 1px; background: var(--border, #e2e8f0); margin: 4px 0; }
@@ -505,9 +579,8 @@ export class AdminPropertiesPageComponent implements OnInit {
     entityType: EntityType;
     label: string;
     dataType: DataType;
-    enumOptions: string[];
+    enumOptions: OptionItem[];
     description: string;
-    displayOrder: number;
   } = this.defaultForm();
 
   filteredProps() {
@@ -561,13 +634,13 @@ export class AdminPropertiesPageComponent implements OnInit {
 
   openEditPanel(prop: CustomPropertyDef) {
     this.editingProp.set(prop);
+    const existing = (prop.enumOptions && prop.enumOptions.length > 0) ? prop.enumOptions : [''];
     this.form = {
       entityType: prop.entityType,
       label: prop.label,
       dataType: prop.dataType,
-      enumOptions: [...(prop.enumOptions ?? ['']).concat(prop.enumOptions?.length ? [] : [''])],
+      enumOptions: existing.map((val, idx) => ({ id: `opt_${idx}_${Date.now()}_${Math.random()}`, value: val })),
       description: prop.description ?? '',
-      displayOrder: prop.displayOrder,
     };
     this.panelOpen.set(true);
     this.cdr.markForCheck();
@@ -578,19 +651,66 @@ export class AdminPropertiesPageComponent implements OnInit {
     this.cdr.markForCheck();
   }
 
-  addOption() { this.form.enumOptions.push(''); }
-  removeOption(i: number) { if (this.form.enumOptions.length > 1) this.form.enumOptions.splice(i, 1); }
+  addOption() {
+    this.form.enumOptions.push({ id: `opt_${Date.now()}_${Math.random()}`, value: '' });
+    this.cdr.markForCheck();
+  }
+
+  removeOption(i: number) {
+    if (this.form.enumOptions.length > 1) {
+      this.form.enumOptions.splice(i, 1);
+      this.cdr.markForCheck();
+    }
+  }
+
+  onDropOption(event: CdkDragDrop<OptionItem[]>) {
+    moveItemInArray(this.form.enumOptions, event.previousIndex, event.currentIndex);
+    this.cdr.markForCheck();
+  }
+
+  trackOptionById(index: number, item: OptionItem): string {
+    return item.id;
+  }
 
   saveProperty() {
-    this.isSaving.set(true);
+    const trimmedLabel = (this.form.label || '').trim();
+    if (!trimmedLabel) {
+      this.toast.error('Property label is required.');
+      return;
+    }
+
+    const mappedOptions = this.form.dataType === 'ENUM'
+      ? this.form.enumOptions.map(o => o.value.trim()).filter(Boolean)
+      : undefined;
+
+    if (this.form.dataType === 'ENUM' && (!mappedOptions || mappedOptions.length === 0)) {
+      this.toast.error('Dropdown properties must have at least one valid option.');
+      return;
+    }
+
     const editing = this.editingProp();
+    const entityType = editing ? editing.entityType : this.form.entityType;
+    const internalKey = this.previewInternalName();
+
+    // Check duplicate label or internalName
+    const isDuplicate = this.allProps().some(p => 
+      p.entityType === entityType &&
+      (!editing || p.id !== editing.id) &&
+      (p.label.toLowerCase() === trimmedLabel.toLowerCase() || p.internalName.toLowerCase() === internalKey.toLowerCase())
+    );
+
+    if (isDuplicate) {
+      this.toast.error(`A property with name "${trimmedLabel}" already exists for ${entityType}.`);
+      return;
+    }
+
+    this.isSaving.set(true);
 
     if (editing) {
       const req: UpdatePropertyRequest = {
-        label: this.form.label,
-        enumOptions: this.form.dataType === 'ENUM' ? this.form.enumOptions.filter(o => o.trim()) : undefined,
-        description: this.form.description || undefined,
-        displayOrder: this.form.displayOrder,
+        label: trimmedLabel,
+        enumOptions: mappedOptions,
+        description: this.form.description ? this.form.description.trim() : undefined,
       };
       this.propertyApi.updateDefinition(editing.id, req).subscribe({
         next: () => {
@@ -600,7 +720,7 @@ export class AdminPropertiesPageComponent implements OnInit {
           this.loadAll();
         },
         error: err => {
-          this.toast.error(err?.error?.error?.message ?? 'Failed to update property');
+          this.toast.error(err?.error?.error?.message ?? err?.error?.message ?? 'Failed to update property');
           this.isSaving.set(false);
           this.cdr.markForCheck();
         }
@@ -608,11 +728,10 @@ export class AdminPropertiesPageComponent implements OnInit {
     } else {
       const req: CreatePropertyRequest = {
         entityType: this.form.entityType,
-        label: this.form.label,
+        label: trimmedLabel,
         dataType: this.form.dataType,
-        enumOptions: this.form.dataType === 'ENUM' ? this.form.enumOptions.filter(o => o.trim()) : undefined,
-        description: this.form.description || undefined,
-        displayOrder: this.form.displayOrder,
+        enumOptions: mappedOptions,
+        description: this.form.description ? this.form.description.trim() : undefined,
       };
       this.propertyApi.createDefinition(req).subscribe({
         next: () => {
@@ -622,7 +741,7 @@ export class AdminPropertiesPageComponent implements OnInit {
           this.loadAll();
         },
         error: err => {
-          this.toast.error(err?.error?.error?.message ?? 'Failed to create property');
+          this.toast.error(err?.error?.error?.message ?? err?.error?.message ?? 'Failed to create property');
           this.isSaving.set(false);
           this.cdr.markForCheck();
         }
@@ -664,9 +783,8 @@ export class AdminPropertiesPageComponent implements OnInit {
       entityType: 'COMPANY' as EntityType,
       label: '',
       dataType: 'TEXT' as DataType,
-      enumOptions: [''],
+      enumOptions: [{ id: `opt_0_${Date.now()}`, value: '' }],
       description: '',
-      displayOrder: 0,
     };
   }
 }

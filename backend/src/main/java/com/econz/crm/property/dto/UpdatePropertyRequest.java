@@ -12,6 +12,5 @@ public record UpdatePropertyRequest(
         @Size(max = 255) String label,
         List<String> enumOptions,
         Boolean isActive,
-        @Size(max = 2000) String description,
-        Integer displayOrder
+        @Size(max = 2000) String description
 ) {}

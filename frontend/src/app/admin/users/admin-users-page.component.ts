@@ -1,7 +1,8 @@
 import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { UserApiService, UserAdminDto, RoleDto } from '../../core/services/api/user-api.service';
+import { forkJoin } from 'rxjs';
+import { UserApiService, UserAdminDto, RoleDto, UpdateUserRoleRequest } from '../../core/services/api/user-api.service';
 import { ToastService } from '../../core/services/toast.service';
 
 @Component({
@@ -51,10 +52,13 @@ import { ToastService } from '../../core/services/toast.service';
                   <div style="display: flex; align-items: center; gap: 12px;">
                     <div style="width: 36px; height: 36px; border-radius: 50%; background: var(--primary-light); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: var(--primary); flex-shrink: 0; overflow: hidden;">
                       <img *ngIf="user.profilePicture" [src]="user.profilePicture" [alt]="user.name" style="width: 100%; height: 100%; object-fit: cover;">
-                      <span *ngIf="!user.profilePicture">{{ user.name?.charAt(0)?.toUpperCase() }}</span>
+                      <span *ngIf="!user.profilePicture">{{ user.name ? user.name.charAt(0).toUpperCase() : '?' }}</span>
                     </div>
                     <div>
-                      <div style="font-weight: 600; font-size: 14px; color: var(--text-primary);">{{ user.name }}</div>
+                      <div style="display: flex; align-items: center; gap: 6px;">
+                        <span style="font-weight: 600; font-size: 14px; color: var(--text-primary);">{{ user.name }}</span>
+                        <span *ngIf="isPrimaryAdmin(user)" style="font-size: 10px; background: rgba(59, 130, 246, 0.1); color: #2563eb; border: 1px solid rgba(59, 130, 246, 0.3); padding: 1px 6px; border-radius: 10px; font-weight: 600;">Admin</span>
+                      </div>
                       <div style="font-size: 12px; color: var(--text-muted);">{{ user.email }}</div>
                     </div>
                   </div>
@@ -64,9 +68,10 @@ import { ToastService } from '../../core/services/toast.service';
                 <td style="padding: 14px 20px;">
                   <select
                     [id]="'role-' + user.id"
-                    [value]="user.roleId || ''"
-                    (change)="onRoleChange(user, $event)"
-                    [disabled]="savingUserId() === user.id"
+                    [ngModel]="user.roleId || ''"
+                    (ngModelChange)="onRoleSelect(user, $event)"
+                    [disabled]="savingUserId() === user.id || isPrimaryAdmin(user)"
+                    [title]="isPrimaryAdmin(user) ? 'Primary Administrator role is locked' : 'Select role'"
                     style="padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; background: var(--surface); color: var(--text-primary); cursor: pointer;">
                     <option value="">— No Role —</option>
                     <option *ngFor="let role of roles()" [value]="role.id">{{ role.name }}</option>
@@ -75,13 +80,14 @@ import { ToastService } from '../../core/services/toast.service';
 
                 <!-- Active Status Toggle -->
                 <td style="padding: 14px 20px;">
-                  <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                  <label style="display: flex; align-items: center; gap: 8px;" [style.cursor]="isPrimaryAdmin(user) ? 'not-allowed' : 'pointer'">
                     <input
                       type="checkbox"
                       [id]="'active-' + user.id"
                       [checked]="user.isActive"
                       (change)="onActiveChange(user, $event)"
-                      [disabled]="savingUserId() === user.id"
+                      [disabled]="savingUserId() === user.id || isPrimaryAdmin(user)"
+                      [title]="isPrimaryAdmin(user) ? 'Primary Administrator account cannot be deactivated' : 'Toggle active status'"
                       style="width: 16px; height: 16px; cursor: pointer;">
                     <span [class]="user.isActive ? 'badge badge-success' : 'badge badge-danger'"
                           style="font-size: 11px; padding: 2px 8px; border-radius: 12px; font-weight: 500;">
@@ -117,6 +123,8 @@ export class AdminUsersPageComponent implements OnInit {
   private userApi = inject(UserApiService);
   private toast = inject(ToastService);
 
+  private readonly PRIMARY_ADMIN_EMAILS = ['pardhesh.m@econz.net', 'dinesh.h@econz.net'];
+
   users = signal<UserAdminDto[]>([]);
   roles = signal<RoleDto[]>([]);
   isLoading = signal(true);
@@ -128,15 +136,22 @@ export class AdminUsersPageComponent implements OnInit {
     this.loadData();
   }
 
+  isPrimaryAdmin(user: UserAdminDto): boolean {
+    return !!user.email && this.PRIMARY_ADMIN_EMAILS.includes(user.email.toLowerCase().trim());
+  }
+
   loadData(): void {
     this.isLoading.set(true);
     this.error.set(null);
 
-    // Load users and roles in parallel
-    this.userApi.adminListUsers().subscribe({
-      next: (res) => {
-        this.users.set(res.data);
-        this.loadRoles();
+    forkJoin({
+      users: this.userApi.adminListUsers(),
+      roles: this.userApi.adminListRoles()
+    }).subscribe({
+      next: ({ users, roles }) => {
+        this.roles.set(roles.data || []);
+        this.users.set(users.data || []);
+        this.isLoading.set(false);
       },
       error: () => {
         this.error.set('Failed to load users. Please try again.');
@@ -145,30 +160,29 @@ export class AdminUsersPageComponent implements OnInit {
     });
   }
 
-  private loadRoles(): void {
-    this.userApi.adminListRoles().subscribe({
-      next: (res) => {
-        this.roles.set(res.data);
-        this.isLoading.set(false);
-      },
-      error: () => {
-        this.isLoading.set(false);
-      }
-    });
-  }
+  onRoleSelect(user: UserAdminDto, newRoleId: string): void {
+    if (this.isPrimaryAdmin(user)) return;
 
-  onRoleChange(user: UserAdminDto, event: Event): void {
-    const select = event.target as HTMLSelectElement;
-    const roleId = select.value || null;
-    this.updateUser(user, { roleId: roleId ?? undefined });
+    const currentRoleId = user.roleId || '';
+    if (newRoleId === currentRoleId) {
+      return;
+    }
+
+    if (newRoleId) {
+      this.updateUser(user, { roleId: newRoleId });
+    } else {
+      this.updateUser(user, { roleId: null, unassignRole: true });
+    }
   }
 
   onActiveChange(user: UserAdminDto, event: Event): void {
+    if (this.isPrimaryAdmin(user)) return;
+
     const checkbox = event.target as HTMLInputElement;
     this.updateUser(user, { isActive: checkbox.checked });
   }
 
-  private updateUser(user: UserAdminDto, changes: { roleId?: string; isActive?: boolean }): void {
+  private updateUser(user: UserAdminDto, changes: UpdateUserRoleRequest): void {
     this.savingUserId.set(user.id);
     this.savedUserId.set(null);
 
@@ -184,7 +198,7 @@ export class AdminUsersPageComponent implements OnInit {
       },
       error: (err) => {
         this.savingUserId.set(null);
-        this.toast.error(err?.error?.error?.message ?? 'Failed to update user');
+        this.toast.error(err?.error?.error?.message ?? err?.error?.message ?? 'Failed to update user');
         // Revert the UI — reload data
         this.loadData();
       }

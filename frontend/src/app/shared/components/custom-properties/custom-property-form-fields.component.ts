@@ -33,10 +33,9 @@ export interface FormPropertyField {
       </div>
 
       <div class="form-grid">
-        <div *ngFor="let field of fields()" class="form-group" [class.form-group--full]="field.dataType === 'TEXT' && (field.description?.length ?? 0) > 40">
+        <div *ngFor="let field of fields()" class="form-group" [class.form-group--full]="field.dataType === 'TEXT' && ((field.description?.length ?? 0) > 40)">
           <label class="form-label" [for]="'form-cp-' + field.internalName">
             {{ field.label }}
-            <span *ngIf="field.description" [title]="field.description" class="field-info-icon">?</span>
           </label>
 
           <!-- TEXT -->
@@ -68,14 +67,24 @@ export interface FormPropertyField {
                  placeholder="+1 (555) 000-0000">
 
           <!-- BOOLEAN -->
-          <div *ngIf="field.dataType === 'BOOLEAN'" class="checkbox-container">
-            <input type="checkbox"
-                   [id]="'form-cp-' + field.internalName"
-                   [(ngModel)]="fieldValues[field.internalName]"
-                   class="checkbox-input">
-            <label [for]="'form-cp-' + field.internalName" class="checkbox-label">
-              {{ fieldValues[field.internalName] ? 'Yes' : 'No' }}
-            </label>
+          <div *ngIf="field.dataType === 'BOOLEAN'" class="boolean-toggle-row">
+            <button type="button" class="bool-btn"
+                    [class.active-yes]="fieldValues[field.internalName] === true"
+                    (click)="setBoolean(field.internalName, true)">
+              <span class="bool-dot"></span> Yes
+            </button>
+            <button type="button" class="bool-btn"
+                    [class.active-no]="fieldValues[field.internalName] === false"
+                    (click)="setBoolean(field.internalName, false)">
+              <span class="bool-dot"></span> No
+            </button>
+            <button type="button" class="bool-clear-btn"
+                    *ngIf="fieldValues[field.internalName] !== null && fieldValues[field.internalName] !== undefined"
+                    (click)="setBoolean(field.internalName, null)"
+                    title="Clear / Unset value">
+              ✕
+            </button>
+            <span *ngIf="fieldValues[field.internalName] === null || fieldValues[field.internalName] === undefined" class="bool-unset-label">Not set</span>
           </div>
 
           <!-- DATE -->
@@ -92,11 +101,11 @@ export interface FormPropertyField {
 
           <!-- ENUM -->
           <select *ngIf="field.dataType === 'ENUM'"
-                  class="filter-select"
+                  class="input filter-select"
                   [id]="'form-cp-' + field.internalName"
                   [(ngModel)]="fieldValues[field.internalName]">
-            <option value="">— Select —</option>
-            <option *ngFor="let opt of field.enumOptions" [value]="opt">{{ opt }}</option>
+            <option [value]="''">— Select —</option>
+            <option *ngFor="let opt of (field.enumOptions || [])" [value]="opt">{{ opt }}</option>
           </select>
         </div>
       </div>
@@ -128,35 +137,78 @@ export interface FormPropertyField {
       height: 1px;
       background: var(--border, #e2e8f0);
     }
-    .field-info-icon {
+    .boolean-toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 0;
+    }
+    .bool-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 12px;
+      border: 1px solid var(--border, #e2e8f0);
+      background: var(--bg-surface, #fff);
+      border-radius: var(--radius-sm, 6px);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary, #64748b);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .bool-btn:hover {
+      border-color: #cbd5e1;
+      background: #f8fafc;
+      color: var(--text-primary, #1e293b);
+    }
+    .bool-btn.active-yes {
+      background: #ecfdf5;
+      border-color: #10b981;
+      color: #065f46;
+      font-weight: 600;
+    }
+    .bool-btn.active-yes .bool-dot {
+      background: #10b981;
+    }
+    .bool-btn.active-no {
+      background: #fef2f2;
+      border-color: #ef4444;
+      color: #991b1b;
+      font-weight: 600;
+    }
+    .bool-btn.active-no .bool-dot {
+      background: #ef4444;
+    }
+    .bool-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #cbd5e1;
+    }
+    .bool-clear-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 14px;
-      height: 14px;
+      width: 20px;
+      height: 20px;
       border-radius: 50%;
-      background: var(--border, #e2e8f0);
-      font-size: 10px;
+      border: 1px solid var(--border, #e2e8f0);
+      background: #f8fafc;
       color: var(--text-muted, #94a3b8);
-      cursor: help;
-      margin-left: 4px;
-    }
-    .checkbox-container {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 0;
-    }
-    .checkbox-input {
-      width: 16px;
-      height: 16px;
+      font-size: 10px;
       cursor: pointer;
+      transition: all 0.15s ease;
     }
-    .checkbox-label {
-      font-size: 13px;
+    .bool-clear-btn:hover {
+      background: #e2e8f0;
       color: var(--text-primary, #1e293b);
-      margin: 0;
-      cursor: pointer;
+    }
+    .bool-unset-label {
+      font-size: 11px;
+      color: var(--text-muted, #94a3b8);
+      font-style: italic;
+      margin-left: 2px;
     }
   `]
 })
@@ -170,6 +222,10 @@ export class CustomPropertyFormFieldsComponent implements OnInit, OnChanges {
   fields = signal<FormPropertyField[]>([]);
   fieldValues: Record<string, any> = {};
 
+  hasDescription(desc: string | null | undefined): boolean {
+    return typeof desc === 'string' && desc.trim().length > 0;
+  }
+
   ngOnInit() {
     this.loadFields();
   }
@@ -180,25 +236,35 @@ export class CustomPropertyFormFieldsComponent implements OnInit, OnChanges {
     }
   }
 
+  setBoolean(internalName: string, value: boolean | null) {
+    this.fieldValues[internalName] = value;
+    this.cdr.markForCheck();
+  }
+
   private loadFields() {
     if (this.entityId) {
       // Edit mode: load existing property values
       this.propApi.getValues(this.entityType, this.entityId).subscribe({
         next: (res) => {
           if (res.data && res.data.length > 0) {
-            const sorted = res.data.sort((a, b) => a.displayOrder - b.displayOrder);
             this.fieldValues = {};
-            const mapped: FormPropertyField[] = sorted.map((p) => {
-              this.fieldValues[p.internalName] = p.value;
+            const mapped: FormPropertyField[] = res.data.map((p) => {
+              let val = p.value;
+              if (p.dataType === 'BOOLEAN') {
+                val = (typeof p.value === 'boolean') ? p.value : null;
+              } else {
+                val = (p.value !== null && p.value !== undefined) ? p.value : '';
+              }
+              this.fieldValues[p.internalName] = val;
               return {
                 propertyId: p.propertyId,
                 internalName: p.internalName,
                 label: p.label,
                 dataType: p.dataType,
                 enumOptions: p.enumOptions || [],
-                displayOrder: p.displayOrder,
+                displayOrder: p.displayOrder ?? 0,
                 description: p.description,
-                value: p.value,
+                value: val,
               };
             });
             this.fields.set(mapped);
@@ -219,21 +285,19 @@ export class CustomPropertyFormFieldsComponent implements OnInit, OnChanges {
   private loadDefinitionsFallback() {
     this.propApi.getDefinitions(this.entityType).subscribe({
       next: (res) => {
-        const active = (res.data || [])
-          .filter((d) => d.isActive)
-          .sort((a, b) => a.displayOrder - b.displayOrder);
+        const active = (res.data || []).filter((d) => d.isActive);
         this.fieldValues = {};
         const mapped: FormPropertyField[] = active.map((d) => {
-          this.fieldValues[d.internalName] = d.dataType === 'BOOLEAN' ? false : null;
+          this.fieldValues[d.internalName] = null;
           return {
             propertyId: d.id,
             internalName: d.internalName,
             label: d.label,
             dataType: d.dataType,
             enumOptions: d.enumOptions || [],
-            displayOrder: d.displayOrder,
+            displayOrder: d.displayOrder ?? 0,
             description: d.description,
-            value: d.dataType === 'BOOLEAN' ? false : null,
+            value: null,
           };
         });
         this.fields.set(mapped);
@@ -252,7 +316,9 @@ export class CustomPropertyFormFieldsComponent implements OnInit, OnChanges {
     const result: Record<string, unknown> = {};
     for (const field of this.fields()) {
       const val = this.fieldValues[field.internalName];
-      if (val !== undefined && val !== null && val !== '') {
+      if (val === true || val === false) {
+        result[field.internalName] = val;
+      } else if (val !== undefined && val !== null && val !== '') {
         result[field.internalName] = val;
       } else {
         result[field.internalName] = null;
@@ -261,3 +327,4 @@ export class CustomPropertyFormFieldsComponent implements OnInit, OnChanges {
     return result;
   }
 }
+

@@ -1,6 +1,5 @@
 package com.econz.crm.property;
 
-import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.property.dto.CustomPropertyValueResponse;
 import com.econz.crm.property.dto.SetPropertyValuesRequest;
 import lombok.RequiredArgsConstructor;
@@ -37,7 +36,7 @@ public class CustomPropertyValueService {
      */
     public List<CustomPropertyValueResponse> getValues(EntityType entityType, UUID entityId) {
         List<CustomProperty> activeProps =
-                propertyRepository.findByEntityTypeAndIsActiveTrueOrderByDisplayOrderAsc(entityType);
+                propertyRepository.findByEntityTypeAndIsActiveTrueOrderByCreatedAtAsc(entityType);
 
         Map<UUID, CustomPropertyValue> existingValues = new HashMap<>();
         valueRepository.findByEntityTypeAndEntityId(entityType, entityId)
@@ -75,7 +74,7 @@ public class CustomPropertyValueService {
 
             CustomProperty prop = propOpt.get();
 
-            if (rawValue == null) {
+            if (rawValue == null || (rawValue instanceof String str && str.trim().isEmpty())) {
                 // Clear the value
                 valueRepository.findByPropertyIdAndEntityId(prop.getId(), entityId)
                         .ifPresent(valueRepository::delete);
@@ -109,11 +108,17 @@ public class CustomPropertyValueService {
         value.setValueDatetime(null);
 
         switch (dataType) {
-            case TEXT, URL, PHONE, ENUM -> value.setValueText(raw.toString());
-            case NUMBER -> value.setValueNumber(new BigDecimal(raw.toString()));
-            case BOOLEAN -> value.setValueBoolean(Boolean.parseBoolean(raw.toString()));
-            case DATE -> value.setValueDate(LocalDate.parse(raw.toString()));
-            case DATETIME -> value.setValueDatetime(LocalDateTime.parse(raw.toString()));
+            case TEXT, URL, PHONE, ENUM -> value.setValueText(raw.toString().trim());
+            case NUMBER -> value.setValueNumber(new BigDecimal(raw.toString().trim()));
+            case BOOLEAN -> {
+                if (raw instanceof Boolean b) {
+                    value.setValueBoolean(b);
+                } else {
+                    value.setValueBoolean(Boolean.parseBoolean(raw.toString().trim()));
+                }
+            }
+            case DATE -> value.setValueDate(LocalDate.parse(raw.toString().trim()));
+            case DATETIME -> value.setValueDatetime(LocalDateTime.parse(raw.toString().trim()));
         }
     }
 

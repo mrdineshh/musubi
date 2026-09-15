@@ -6,7 +6,11 @@ import { AssociationRef, ObjectType } from '../../../core/services/api/associati
 import { CompanyApiService, Company } from '../../../core/services/api/company-api.service';
 import { ContactApiService, Contact } from '../../../core/services/api/contact-api.service';
 import { DealApiService, Deal } from '../../../core/services/api/deal-api.service';
+import { CommunicationApiService, SendEmailRequest } from '../../../core/services/api/communication-api.service';
+import { AuthService } from '../../../core/auth/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
+
+export type EmailMode = 'LOG' | 'SEND';
 
 export interface AssociatedRecordItem {
   objectType: ObjectType;
@@ -23,38 +27,70 @@ export interface AssociatedRecordItem {
     <div class="composer-card">
       <div class="composer-header">
         <div class="tab-pills" *ngIf="!editActivity">
-          <button 
+          <button
             type="button"
-            class="tab-pill" 
-            [class.active]="activeType() === 'NOTE'" 
+            class="tab-pill"
+            [class.active]="activeType() === 'NOTE'"
             (click)="selectType('NOTE')">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
             Note
           </button>
-          <button 
+          <button
             type="button"
-            class="tab-pill" 
-            [class.active]="activeType() === 'CALL'" 
+            class="tab-pill"
+            [class.active]="activeType() === 'CALL'"
             (click)="selectType('CALL')">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
             Call
           </button>
-          <button 
+          <button
             type="button"
-            class="tab-pill" 
-            [class.active]="activeType() === 'TASK'" 
+            class="tab-pill"
+            [class.active]="activeType() === 'TASK'"
             (click)="selectType('TASK')">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
             Task
           </button>
-          <button 
-            type="button"
-            class="tab-pill" 
-            [class.active]="activeType() === 'EMAIL'" 
-            (click)="selectType('EMAIL')">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
-            Log Email
-          </button>
+
+          <!-- Email split-button dropdown -->
+          <div class="email-dropdown-wrapper" [class.active]="activeType() === 'EMAIL'">
+            <button
+              type="button"
+              class="tab-pill email-main-btn"
+              [class.active]="activeType() === 'EMAIL'"
+              (click)="selectType('EMAIL')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+              {{ emailMode() === 'SEND' ? 'Send Email' : 'Log Email' }}
+            </button>
+            <button
+              type="button"
+              class="tab-pill email-chevron-btn"
+              [class.active]="activeType() === 'EMAIL'"
+              (click)="toggleEmailDropdown($event)"
+              title="Choose email action">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+
+            <!-- Email mode dropdown menu -->
+            <div class="email-mode-menu" *ngIf="showEmailMenu()">
+              <button type="button" class="email-mode-item" [class.selected]="emailMode() === 'LOG'" (click)="setEmailMode('LOG')">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                <div>
+                  <div class="email-mode-label">Log Email</div>
+                  <div class="email-mode-desc">Record an email in CRM only — nothing is sent</div>
+                </div>
+                <svg *ngIf="emailMode() === 'LOG'" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="email-mode-check"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              </button>
+              <button type="button" class="email-mode-item" [class.selected]="emailMode() === 'SEND'" (click)="setEmailMode('SEND')">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                <div>
+                  <div class="email-mode-label">Send Email</div>
+                  <div class="email-mode-desc">Send via Gmail &amp; record in CRM automatically</div>
+                </div>
+                <svg *ngIf="emailMode() === 'SEND'" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="email-mode-check"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              </button>
+            </div>
+          </div>
         </div>
 
         <h4 *ngIf="editActivity" style="margin:0; font-size:15px; font-weight:600;">
@@ -65,15 +101,15 @@ export interface AssociatedRecordItem {
       </div>
 
       <form (ngSubmit)="onSubmit()" class="composer-body">
-        
+
         <!-- SUBJECT ROW -->
         <div class="form-group" style="margin-bottom: 12px;">
-          <input 
-            type="text" 
-            class="form-control" 
-            [(ngModel)]="subject" 
+          <input
+            type="text"
+            class="form-control"
+            [(ngModel)]="subject"
             name="subject"
-            [placeholder]="getSubjectPlaceholder()" 
+            [placeholder]="getSubjectPlaceholder()"
             [required]="activeType() === 'TASK' || activeType() === 'EMAIL'" />
         </div>
 
@@ -127,8 +163,8 @@ export interface AssociatedRecordItem {
           </div>
         </div>
 
-        <!-- EMAIL SPECIFIC FIELDS -->
-        <div *ngIf="activeType() === 'EMAIL'" class="composer-row" style="margin-bottom: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <!-- LOG EMAIL SPECIFIC FIELDS -->
+        <div *ngIf="activeType() === 'EMAIL' && emailMode() === 'LOG'" class="composer-row" style="margin-bottom: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
           <div class="form-group" style="margin: 0;">
             <label class="form-label" style="font-size: 12px;">From</label>
             <input type="email" class="form-control form-control-sm" [(ngModel)]="emailFrom" name="emailFrom" placeholder="sender@example.com" />
@@ -139,12 +175,36 @@ export interface AssociatedRecordItem {
           </div>
         </div>
 
+        <!-- SEND EMAIL SPECIFIC FIELDS -->
+        <div *ngIf="activeType() === 'EMAIL' && emailMode() === 'SEND'" class="send-email-fields">
+          <div class="send-email-notice">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+            Gmail will send this email from your Google account. You'll be prompted to authorise if needed.
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+            <div class="form-group" style="margin: 0;">
+              <label class="form-label" style="font-size: 12px;">To <span class="required-star">*</span></label>
+              <input type="email" class="form-control form-control-sm" [(ngModel)]="emailTo" name="sendEmailTo" placeholder="recipient@example.com" required />
+            </div>
+            <div class="form-group" style="margin: 0;">
+              <label class="form-label" style="font-size: 12px;">CC</label>
+              <input type="email" class="form-control form-control-sm" [(ngModel)]="emailCc" name="sendEmailCc" placeholder="cc@example.com" />
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+            <div class="form-group" style="margin: 0;">
+              <label class="form-label" style="font-size: 12px;">BCC</label>
+              <input type="email" class="form-control form-control-sm" [(ngModel)]="emailBcc" name="sendEmailBcc" placeholder="bcc@example.com" />
+            </div>
+          </div>
+        </div>
+
         <!-- BODY / NOTES TEXTAREA -->
         <div class="form-group" style="margin-bottom: 14px;">
-          <textarea 
-            class="form-control" 
-            rows="4" 
-            [(ngModel)]="body" 
+          <textarea
+            class="form-control"
+            rows="4"
+            [(ngModel)]="body"
             name="body"
             [placeholder]="getBodyPlaceholder()"></textarea>
         </div>
@@ -158,18 +218,18 @@ export interface AssociatedRecordItem {
 
           <!-- Selected Association Chips -->
           <div class="assoc-chips-container">
-            <div 
-              *ngFor="let item of selectedAssociations()" 
-              class="assoc-chip" 
+            <div
+              *ngFor="let item of selectedAssociations()"
+              class="assoc-chip"
               [ngClass]="'assoc-chip--' + item.objectType.toLowerCase()">
               <span class="assoc-chip-check">✓</span>
               <span class="assoc-chip-type">{{ item.objectType }}</span>
               <span class="assoc-chip-name">{{ item.name }}</span>
-              <button 
-                *ngIf="!item.isCurrent && selectedAssociations().length > 1" 
-                type="button" 
-                class="assoc-chip-remove" 
-                (click)="removeAssociation(item)" 
+              <button
+                *ngIf="!item.isCurrent && selectedAssociations().length > 1"
+                type="button"
+                class="assoc-chip-remove"
+                (click)="removeAssociation(item)"
                 title="Remove association">×</button>
             </div>
           </div>
@@ -190,10 +250,10 @@ export interface AssociatedRecordItem {
                 <button type="button" class="btn-close-picker" (click)="toggleAddDropdown()">×</button>
               </div>
               <div class="assoc-picker-list">
-                <button 
-                  *ngFor="let cand of availableCandidates()" 
-                  type="button" 
-                  class="assoc-picker-item" 
+                <button
+                  *ngFor="let cand of availableCandidates()"
+                  type="button"
+                  class="assoc-picker-item"
                   (click)="addAssociation(cand)">
                   <span class="assoc-picker-type-badge" [ngClass]="'badge-' + cand.objectType.toLowerCase()">
                     {{ cand.objectType }}
@@ -219,8 +279,23 @@ export interface AssociatedRecordItem {
             <button type="button" class="btn btn-ghost btn-sm" (click)="onCancel()" [disabled]="submitting()">
               Cancel
             </button>
-            <button type="submit" class="btn btn-primary btn-sm" [disabled]="submitting() || !isValid()">
-              {{ submitting() ? 'Saving...' : (editActivity ? 'Update Activity' : 'Save ' + activeType()) }}
+            <button
+              type="submit"
+              class="btn btn-sm"
+              [class.btn-primary]="activeType() !== 'EMAIL' || emailMode() === 'LOG'"
+              [class.btn-send-email]="activeType() === 'EMAIL' && emailMode() === 'SEND'"
+              [disabled]="submitting() || !isValid()">
+              <ng-container *ngIf="!submitting()">
+                <ng-container *ngIf="editActivity">Update Activity</ng-container>
+                <ng-container *ngIf="!editActivity && (activeType() !== 'EMAIL' || emailMode() === 'LOG')">Save {{ activeType() }}</ng-container>
+                <ng-container *ngIf="!editActivity && activeType() === 'EMAIL' && emailMode() === 'SEND'">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:5px;"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                  Send Email
+                </ng-container>
+              </ng-container>
+              <ng-container *ngIf="submitting()">
+                {{ activeType() === 'EMAIL' && emailMode() === 'SEND' ? 'Sending...' : 'Saving...' }}
+              </ng-container>
             </button>
           </div>
         </div>
@@ -247,6 +322,7 @@ export interface AssociatedRecordItem {
     .tab-pills {
       display: flex;
       gap: 6px;
+      align-items: center;
     }
     .tab-pill {
       display: inline-flex;
@@ -288,6 +364,98 @@ export interface AssociatedRecordItem {
       color: var(--text-primary);
       background: #e2e8f0;
     }
+
+    /* Email split-button */
+    .email-dropdown-wrapper {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+    .email-main-btn {
+      border-radius: var(--radius-sm) 0 0 var(--radius-sm) !important;
+      border-right: none !important;
+    }
+    .email-chevron-btn {
+      padding: 6px 7px !important;
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0 !important;
+      border-left: 1px solid rgba(0,0,0,0.08) !important;
+    }
+    .email-mode-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      min-width: 260px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-lg);
+      z-index: 200;
+      overflow: hidden;
+    }
+    .email-mode-item {
+      width: 100%;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 11px 14px;
+      background: none;
+      border: none;
+      border-bottom: 1px solid var(--border-light);
+      text-align: left;
+      cursor: pointer;
+      transition: background var(--transition);
+      color: var(--text-primary);
+    }
+    .email-mode-item:last-child { border-bottom: none; }
+    .email-mode-item:hover { background: #f1f5f9; }
+    .email-mode-item.selected { background: #eff6ff; }
+    .email-mode-label {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+    .email-mode-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+    .email-mode-check {
+      margin-left: auto;
+      color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    /* Send Email notice banner */
+    .send-email-fields {
+      margin-bottom: 12px;
+    }
+    .send-email-notice {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 12px;
+      color: #1e40af;
+      margin-bottom: 12px;
+    }
+
+    .required-star { color: var(--danger); }
+
+    /* Send Email primary button variant */
+    .btn-send-email {
+      background: linear-gradient(135deg, #1d4ed8, #2563eb);
+      color: #fff;
+      border: none;
+      display: inline-flex;
+      align-items: center;
+    }
+    .btn-send-email:hover:not(:disabled) {
+      background: linear-gradient(135deg, #1e40af, #1d4ed8);
+    }
+    .btn-send-email:disabled { opacity: 0.6; cursor: not-allowed; }
 
     .composer-body {
       padding: 18px;
@@ -493,17 +661,22 @@ export class ActivityComposerComponent implements OnInit {
   @Input({ required: true }) entityId!: string;
   @Input() entityDisplayName?: string;
   @Input() editActivity?: ActivityResponse;
+  @Input() defaultType: ActivityType = 'NOTE';
 
   @Output() saved = new EventEmitter<ActivityResponse>();
   @Output() cancelled = new EventEmitter<void>();
 
   private api = inject(ActivityApiService);
+  private communicationApi = inject(CommunicationApiService);
+  private authService = inject(AuthService);
   private companyApi = inject(CompanyApiService);
   private contactApi = inject(ContactApiService);
   private dealApi = inject(DealApiService);
   private toast = inject(ToastService);
 
   activeType = signal<ActivityType>('NOTE');
+  emailMode = signal<EmailMode>('LOG');
+  showEmailMenu = signal(false);
   submitting = signal(false);
 
   // Form Fields
@@ -523,6 +696,8 @@ export class ActivityComposerComponent implements OnInit {
   // Email fields
   emailFrom = '';
   emailTo = '';
+  emailCc = '';
+  emailBcc = '';
 
   // Associated records
   selectedAssociations = signal<AssociatedRecordItem[]>([]);
@@ -531,15 +706,32 @@ export class ActivityComposerComponent implements OnInit {
 
   availableCandidates = computed(() => {
     const selected = this.selectedAssociations();
-    return this.allCandidates().filter(c => 
+    return this.allCandidates().filter(c =>
       !selected.some(s => s.objectType === c.objectType && s.recordId === c.recordId)
     );
   });
 
   ngOnInit() {
+    if (this.defaultType) {
+      this.activeType.set(this.defaultType);
+    }
     this.initForm();
     this.loadAssociatedRecordsAndCandidates();
+
+    // Close email menu on outside click
+    document.addEventListener('click', this.closeEmailMenuOnOutsideClick);
   }
+
+  ngOnDestroy() {
+    document.removeEventListener('click', this.closeEmailMenuOnOutsideClick);
+  }
+
+  private closeEmailMenuOnOutsideClick = (event: MouseEvent) => {
+    const target = event.target as HTMLElement;
+    if (!target.closest('.email-dropdown-wrapper')) {
+      this.showEmailMenu.set(false);
+    }
+  };
 
   initForm() {
     if (this.editActivity) {
@@ -558,13 +750,17 @@ export class ActivityComposerComponent implements OnInit {
       this.taskStatus = this.editActivity.status || 'OPEN';
       this.emailFrom = this.editActivity.emailFrom || '';
       this.emailTo = this.editActivity.emailTo || '';
+      this.emailCc = this.editActivity.emailCc || '';
+      this.emailBcc = this.editActivity.emailBcc || '';
     } else {
+      if (this.defaultType) {
+        this.activeType.set(this.defaultType);
+      }
       this.activityDate = this.formatDateForInput(new Date().toISOString());
     }
   }
 
   loadAssociatedRecordsAndCandidates() {
-    // 1. If Editing: seed selected associations from existing activity
     if (this.editActivity && this.editActivity.associations && this.editActivity.associations.length > 0) {
       const initialAssocs: AssociatedRecordItem[] = this.editActivity.associations.map(a => ({
         objectType: a.toObjectType,
@@ -574,7 +770,6 @@ export class ActivityComposerComponent implements OnInit {
       }));
       this.selectedAssociations.set(initialAssocs);
     } else {
-      // New Activity: Seed current record as selected and locked
       const currentItem: AssociatedRecordItem = {
         objectType: this.entityType,
         recordId: this.entityId,
@@ -584,98 +779,73 @@ export class ActivityComposerComponent implements OnInit {
       this.selectedAssociations.set([currentItem]);
     }
 
-    // 2. Fetch context details to resolve current name (if placeholder) and related candidate records
     if (this.entityType === 'COMPANY') {
       this.companyApi.get(this.entityId).subscribe({
-        next: (res) => {
-          if (res.data) {
-            this.updateCurrentRecordName(res.data.companyName);
-          }
-        }
+        next: (res) => { if (res.data) this.updateCurrentRecordName(res.data.companyName); }
       });
-
       this.companyApi.getContacts(this.entityId).subscribe({
         next: (res) => {
           const contacts = (res.data || []) as Contact[];
-          const contactCandidates: AssociatedRecordItem[] = contacts.map(c => ({
-            objectType: 'CONTACT',
+          this.appendCandidates(contacts.map(c => ({
+            objectType: 'CONTACT' as ObjectType,
             recordId: c.id,
             name: `${c.firstName || ''} ${c.lastName || ''}`.trim() || c.email
-          }));
-          this.appendCandidates(contactCandidates);
+          })));
         }
       });
-
       this.companyApi.getDeals(this.entityId).subscribe({
         next: (res) => {
           const deals = (res.data || []) as Deal[];
-          const dealCandidates: AssociatedRecordItem[] = deals.map(d => ({
-            objectType: 'DEAL',
+          this.appendCandidates(deals.map(d => ({
+            objectType: 'DEAL' as ObjectType,
             recordId: d.id,
             name: d.dealName
-          }));
-          this.appendCandidates(dealCandidates);
+          })));
         }
       });
-
     } else if (this.entityType === 'CONTACT') {
       this.contactApi.get(this.entityId).subscribe({
         next: (res) => {
           if (res.data) {
             const name = `${res.data.firstName || ''} ${res.data.lastName || ''}`.trim();
             this.updateCurrentRecordName(name);
-
             if (res.data.companyId) {
               const compName = res.data.companyName || res.data.company?.companyName || 'Company';
-              this.appendCandidates([{
-                objectType: 'COMPANY',
-                recordId: res.data.companyId,
-                name: compName
-              }]);
+              this.appendCandidates([{ objectType: 'COMPANY', recordId: res.data.companyId, name: compName }]);
             }
           }
         }
       });
-
       this.contactApi.getDeals(this.entityId).subscribe({
         next: (res) => {
           const deals = (res.data || []) as Deal[];
-          const dealCandidates: AssociatedRecordItem[] = deals.map(d => ({
-            objectType: 'DEAL',
+          this.appendCandidates(deals.map(d => ({
+            objectType: 'DEAL' as ObjectType,
             recordId: d.id,
             name: d.dealName
-          }));
-          this.appendCandidates(dealCandidates);
+          })));
         }
       });
-
     } else if (this.entityType === 'DEAL') {
       this.dealApi.get(this.entityId).subscribe({
         next: (res) => {
           if (res.data) {
             this.updateCurrentRecordName(res.data.dealName);
-
             if (res.data.companyId) {
               const compName = res.data.companyName || res.data.company?.companyName || 'Company';
-              this.appendCandidates([{
-                objectType: 'COMPANY',
-                recordId: res.data.companyId,
-                name: compName
-              }]);
+              this.appendCandidates([{ objectType: 'COMPANY', recordId: res.data.companyId, name: compName }]);
             }
           }
         }
       });
-
       this.dealApi.getContacts(this.entityId).subscribe({
         next: (res) => {
           const contacts = (res.data || []) as Contact[];
-          const contactCandidates: AssociatedRecordItem[] = contacts.map(c => ({
-            objectType: 'CONTACT',
+          this.appendCandidates(contacts.map(c => ({
+            objectType: 'CONTACT' as ObjectType,
             recordId: c.id,
             name: `${c.firstName || ''} ${c.lastName || ''}`.trim() || c.email
-          }));
-          this.appendCandidates(contactCandidates);
+          })));
         }
       });
     }
@@ -708,15 +878,11 @@ export class ActivityComposerComponent implements OnInit {
     }
   }
 
-  toggleAddDropdown() {
-    this.showAddDropdown.update(v => !v);
-  }
-
+  toggleAddDropdown() { this.showAddDropdown.update(v => !v); }
   addAssociation(item: AssociatedRecordItem) {
     this.selectedAssociations.update(items => [...items, item]);
     this.showAddDropdown.set(false);
   }
-
   removeAssociation(item: AssociatedRecordItem) {
     if (item.isCurrent) return;
     this.selectedAssociations.update(items =>
@@ -726,6 +892,18 @@ export class ActivityComposerComponent implements OnInit {
 
   selectType(type: ActivityType) {
     this.activeType.set(type);
+    this.showEmailMenu.set(false);
+  }
+
+  toggleEmailDropdown(event: Event) {
+    event.stopPropagation();
+    this.activeType.set('EMAIL');
+    this.showEmailMenu.update(v => !v);
+  }
+
+  setEmailMode(mode: EmailMode) {
+    this.emailMode.set(mode);
+    this.showEmailMenu.set(false);
   }
 
   formatDateForInput(dateStr: string): string {
@@ -739,7 +917,9 @@ export class ActivityComposerComponent implements OnInit {
       case 'NOTE': return 'Note Title / Subject (optional)';
       case 'CALL': return 'Call Subject (e.g. Follow-up demo call)';
       case 'TASK': return 'Task Title / Subject (required)';
-      case 'EMAIL': return 'Email Subject (required)';
+      case 'EMAIL': return this.emailMode() === 'SEND'
+        ? 'Email Subject (required)'
+        : 'Logged Email Subject (required)';
     }
   }
 
@@ -748,21 +928,84 @@ export class ActivityComposerComponent implements OnInit {
       case 'NOTE': return 'Write note details here...';
       case 'CALL': return 'Call notes, key discussion points, or next steps...';
       case 'TASK': return 'Task description or instructions...';
-      case 'EMAIL': return 'Logged email body content...';
+      case 'EMAIL': return this.emailMode() === 'SEND'
+        ? 'Email body content...'
+        : 'Logged email body content...';
     }
   }
 
   isValid(): boolean {
     if (this.selectedAssociations().length === 0) return false;
     if (this.activeType() === 'TASK' && !this.subject.trim()) return false;
-    if (this.activeType() === 'EMAIL' && (!this.subject.trim() || !this.emailTo.trim())) return false;
     if (this.activeType() === 'NOTE' && !this.body.trim() && !this.subject.trim()) return false;
+    if (this.activeType() === 'EMAIL') {
+      if (!this.subject.trim()) return false;
+      if (this.emailMode() === 'SEND') {
+        return !!this.emailTo.trim() && !!this.body.trim();
+      }
+      // Log Email: to is required
+      return !!this.emailTo.trim();
+    }
     return true;
   }
 
   onSubmit() {
     if (!this.isValid()) return;
 
+    // Branch: Send Email via Gmail API
+    if (this.activeType() === 'EMAIL' && this.emailMode() === 'SEND' && !this.editActivity) {
+      this.submitSendEmail();
+      return;
+    }
+
+    // Default: create / update activity record only
+    this.submitActivity();
+  }
+
+  /** Send Email flow: obtain Gmail OAuth token, then call the communications endpoint */
+  private async submitSendEmail() {
+    this.submitting.set(true);
+    let googleAccessToken: string;
+    try {
+      googleAccessToken = await this.authService.getGmailAccessToken();
+    } catch (err: unknown) {
+      this.submitting.set(false);
+      const msg = err instanceof Error ? err.message : 'Gmail authorisation failed.';
+      this.toast.error(msg);
+      return;
+    }
+
+    const associationRefs = this.selectedAssociations().map(item => ({
+      objectType: item.objectType,
+      recordId: item.recordId,
+      associationType: `ACTIVITY_TO_${item.objectType}`
+    }));
+
+    const req: SendEmailRequest = {
+      googleAccessToken,
+      to: this.emailTo.trim(),
+      cc: this.emailCc.trim() || undefined,
+      bcc: this.emailBcc.trim() || undefined,
+      subject: this.subject.trim(),
+      body: this.body.trim(),
+      associations: associationRefs
+    };
+
+    this.communicationApi.sendEmail(req).subscribe({
+      next: (res) => {
+        this.toast.success('Email sent and logged successfully');
+        this.submitting.set(false);
+        this.saved.emit(res.data.activity);
+      },
+      error: (err) => {
+        this.submitting.set(false);
+        this.toast.error(err.error?.error?.message || err.error?.message || 'Failed to send email');
+      }
+    });
+  }
+
+  /** Log activity (Note / Call / Task / Log Email / Edit) */
+  private submitActivity() {
     this.submitting.set(true);
 
     const isoDate = this.activityDate ? new Date(this.activityDate).toISOString() : undefined;
@@ -781,7 +1024,6 @@ export class ActivityComposerComponent implements OnInit {
         activityDate: isoDate,
         associations: associationRefs
       };
-
       if (this.activeType() === 'CALL') {
         updateReq.direction = this.callDirection;
         updateReq.outcome = this.callOutcome;
@@ -792,8 +1034,9 @@ export class ActivityComposerComponent implements OnInit {
       } else if (this.activeType() === 'EMAIL') {
         updateReq.emailFrom = this.emailFrom.trim() || undefined;
         updateReq.emailTo = this.emailTo.trim() || undefined;
+        updateReq.emailCc = this.emailCc.trim() || undefined;
+        updateReq.emailBcc = this.emailBcc.trim() || undefined;
       }
-
       this.api.update(this.editActivity.id, updateReq).subscribe({
         next: (res) => {
           this.toast.success('Activity updated successfully');
@@ -813,7 +1056,6 @@ export class ActivityComposerComponent implements OnInit {
         activityDate: isoDate,
         associations: associationRefs
       };
-
       if (this.activeType() === 'CALL') {
         createReq.direction = this.callDirection;
         createReq.outcome = this.callOutcome;
@@ -824,8 +1066,9 @@ export class ActivityComposerComponent implements OnInit {
       } else if (this.activeType() === 'EMAIL') {
         createReq.emailFrom = this.emailFrom.trim() || undefined;
         createReq.emailTo = this.emailTo.trim() || undefined;
+        createReq.emailCc = this.emailCc.trim() || undefined;
+        createReq.emailBcc = this.emailBcc.trim() || undefined;
       }
-
       this.api.create(createReq).subscribe({
         next: (res) => {
           this.toast.success(`${this.activeType()} logged successfully`);

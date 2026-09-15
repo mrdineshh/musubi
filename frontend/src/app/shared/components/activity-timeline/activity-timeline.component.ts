@@ -1,5 +1,6 @@
 import { Component, Input, OnInit, OnChanges, SimpleChanges, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { ActivityApiService, ActivityResponse, ActivityType } from '../../../core/services/api/activity-api.service';
 import { ObjectType } from '../../../core/services/api/association-api.service';
 import { ActivityComposerComponent } from '../activity-composer/activity-composer.component';
@@ -14,71 +15,126 @@ import { RbacService } from '../../../core/auth/rbac.service';
   standalone: true,
   imports: [
     CommonModule,
+    FormsModule,
     ActivityComposerComponent,
     ActivityItemComponent,
     ConfirmationDialogComponent,
     LoadingStateComponent
   ],
   template: `
-    <div class="timeline-container">
-      <!-- Section Header with Filter Tabs and Log Activity Button -->
-      <div class="timeline-header">
-        <div class="activity-tabs">
+    <div class="workspace-timeline-container">
+      
+      <!-- ─── TOP TABS (Activities / Associations) ────────────────────────── -->
+      <div class="center-top-tabs">
+        <button 
+          type="button" 
+          class="center-top-tab" 
+          [class.active]="activeMainTab() === 'ACTIVITIES'"
+          (click)="activeMainTab.set('ACTIVITIES')">
+          Activities
+        </button>
+      </div>
+
+      <!-- ─── QUICK ACTION BUTTONS BAR ────────────────────────────────────── -->
+      <div class="quick-actions-bar" *ngIf="canCreate">
+        <button type="button" class="quick-action-tile tile-note" (click)="openComposerWithType('NOTE')">
+          <div class="quick-action-icon icon-note">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+          </div>
+          <span class="quick-action-label">Note</span>
+        </button>
+
+        <button type="button" class="quick-action-tile tile-call" (click)="openComposerWithType('CALL')">
+          <div class="quick-action-icon icon-call">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+            </svg>
+          </div>
+          <span class="quick-action-label">Call</span>
+        </button>
+
+        <button type="button" class="quick-action-tile tile-task" (click)="openComposerWithType('TASK')">
+          <div class="quick-action-icon icon-task">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="9 11 12 14 22 4"></polyline>
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+            </svg>
+          </div>
+          <span class="quick-action-label">Task</span>
+        </button>
+
+        <button type="button" class="quick-action-tile tile-email" (click)="openComposerWithType('EMAIL')">
+          <div class="quick-action-icon icon-email">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+              <polyline points="22,6 12,13 2,6"></polyline>
+            </svg>
+          </div>
+          <span class="quick-action-label">Log Email</span>
+        </button>
+      </div>
+
+      <!-- ─── FILTER TABS ROW ────────────────────────────────────────────── -->
+      <div class="filters-and-sort-bar">
+        <div class="filter-pills-wrap">
           <button 
-            class="activity-tab" 
+            type="button"
+            class="filter-pill" 
             [class.active]="selectedTab() === 'ALL'" 
             (click)="setTab('ALL')">
             All ({{ allActivities().length }})
           </button>
           <button 
-            class="activity-tab" 
+            type="button"
+            class="filter-pill" 
             [class.active]="selectedTab() === 'NOTE'" 
             (click)="setTab('NOTE')">
             Notes ({{ getCountForType('NOTE') }})
           </button>
           <button 
-            class="activity-tab" 
+            type="button"
+            class="filter-pill" 
             [class.active]="selectedTab() === 'CALL'" 
             (click)="setTab('CALL')">
             Calls ({{ getCountForType('CALL') }})
           </button>
           <button 
-            class="activity-tab" 
+            type="button"
+            class="filter-pill" 
             [class.active]="selectedTab() === 'TASK'" 
             (click)="setTab('TASK')">
             Tasks ({{ getCountForType('TASK') }})
           </button>
           <button 
-            class="activity-tab" 
+            type="button"
+            class="filter-pill" 
             [class.active]="selectedTab() === 'EMAIL'" 
             (click)="setTab('EMAIL')">
             Emails ({{ getCountForType('EMAIL') }})
           </button>
         </div>
-
-        <button 
-          *ngIf="canCreate" 
-          class="btn btn-primary btn-sm" 
-          (click)="openComposer()">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px;"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-          Log Activity
-        </button>
       </div>
 
-      <!-- Activity Composer Floating Modal (Add mode) -->
+      <!-- ─── FLOATING MODAL: Activity Composer (Add Mode) ────────────────── -->
       <div *ngIf="showComposer()" class="modal-backdrop" (click)="closeComposer()">
         <div class="modal-box activity-composer-modal" (click)="$event.stopPropagation()">
           <crm-activity-composer 
             [entityType]="entityType" 
             [entityId]="entityId"
             [entityDisplayName]="entityDisplayName"
+            [defaultType]="composerDefaultType()"
             (saved)="onActivityCreated($event)"
             (cancelled)="closeComposer()">
           </crm-activity-composer>
         </div>
       </div>
 
-      <!-- Activity Composer Floating Modal (Edit mode) -->
+      <!-- ─── FLOATING MODAL: Activity Composer (Edit Mode) ───────────────── -->
       <div *ngIf="activityToEdit()" class="modal-backdrop" (click)="closeEdit()">
         <div class="modal-box activity-composer-modal" (click)="$event.stopPropagation()">
           <crm-activity-composer 
@@ -92,38 +148,47 @@ import { RbacService } from '../../../core/auth/rbac.service';
         </div>
       </div>
 
-      <!-- Loading State -->
-      <div *ngIf="loading()" style="padding: 32px 0;">
+      <!-- ─── LOADING STATE ──────────────────────────────────────────────── -->
+      <div *ngIf="loading()" style="padding: 24px 0;">
         <crm-loading-state></crm-loading-state>
       </div>
 
-      <!-- Empty State -->
+      <!-- ─── EMPTY STATE ────────────────────────────────────────────────── -->
       <div 
         *ngIf="!loading() && filteredActivities().length === 0" 
         class="timeline-empty-state">
         <div class="empty-icon">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
         </div>
         <p class="empty-title">No {{ selectedTab() === 'ALL' ? 'activities' : selectedTab().toLowerCase() + 's' }} logged yet</p>
         <p class="empty-subtitle">Log notes, calls, tasks, and emails to keep a full timeline of interactions.</p>
-        <button *ngIf="canCreate" class="btn btn-primary btn-sm" (click)="openComposer()" style="margin-top: 12px;">
+        <button *ngIf="canCreate" class="btn btn-primary btn-sm" (click)="openComposerWithType('NOTE')" style="margin-top: 8px;">
           Log Activity
         </button>
       </div>
 
-      <!-- Activities List / Timeline -->
-      <div *ngIf="!loading() && filteredActivities().length > 0" class="timeline-list">
+      <!-- ─── CONNECTED TIMELINE LIST ────────────────────────────────────── -->
+      <div *ngIf="!loading() && filteredActivities().length > 0" class="connected-timeline-list">
         <crm-activity-item
-          *ngFor="let item of filteredActivities()"
+          *ngFor="let item of sortedActivities()"
           [activity]="item"
           [canEdit]="canEdit"
           [canDelete]="canDelete"
           (edit)="openEdit($event)"
           (delete)="confirmDelete($event)">
         </crm-activity-item>
+
+        <!-- Timeline End Footer Indicator -->
+        <div class="timeline-end-indicator">
+          <div class="timeline-end-line"></div>
+          <div class="timeline-end-content">
+            <span class="timeline-end-title">No more activities</span>
+            <span class="timeline-end-subtitle">You've reached the end of the timeline</span>
+          </div>
+        </div>
       </div>
 
-      <!-- Delete Confirmation Dialog -->
+      <!-- ─── DELETE CONFIRMATION DIALOG ─────────────────────────────────── -->
       <crm-confirmation-dialog
         *ngIf="activityToDelete()"
         title="Delete Activity"
@@ -137,6 +202,201 @@ import { RbacService } from '../../../core/auth/rbac.service';
     </div>
   `,
   styles: [`
+    .workspace-timeline-container {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .center-top-tabs {
+      display: flex;
+      gap: 12px;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 0;
+    }
+    .center-top-tab {
+      background: none;
+      border: none;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 4px 2px;
+      position: relative;
+      transition: color var(--transition);
+    }
+    .center-top-tab.active {
+      color: var(--primary);
+    }
+    .center-top-tab.active::after {
+      content: '';
+      position: absolute;
+      bottom: -2px;
+      left: 0;
+      right: 0;
+      height: 2.5px;
+      background: var(--primary);
+      border-radius: 2px;
+    }
+
+    /* ─── Quick Actions Bar ─────────────────────────────────────────────── */
+    .quick-actions-bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .quick-action-tile {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 9px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all var(--transition);
+      box-shadow: var(--shadow-sm);
+      min-width: 0;
+    }
+    .quick-action-tile:hover {
+      border-color: #cbd5e1;
+      box-shadow: var(--shadow-md);
+      transform: translateY(-1px);
+    }
+    .quick-action-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #fff;
+    }
+    .icon-note { background: #2563eb; }
+    .icon-call { background: #16a34a; }
+    .icon-task { background: #ea580c; }
+    .icon-email { background: #9333ea; }
+
+    .quick-action-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ─── Filter Pills and Sort Bar ─────────────────────────────────────── */
+    .filters-and-sort-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 0;
+    }
+    .filter-pills-wrap {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .filter-pill {
+      background: #f1f5f9;
+      border: 1px solid transparent;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      border-radius: 12px;
+      transition: all var(--transition);
+    }
+    .filter-pill:hover {
+      background: #e2e8f0;
+      color: var(--text-primary);
+    }
+    .filter-pill.active {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    /* ─── Timeline List ─────────────────────────────────────────────────── */
+    .connected-timeline-list {
+      display: flex;
+      flex-direction: column;
+      margin-top: 4px;
+    }
+
+    .timeline-end-indicator {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 16px 0 6px 0;
+      position: relative;
+    }
+    .timeline-end-line {
+      width: 100%;
+      height: 1px;
+      background: #e2e8f0;
+      margin-bottom: -10px;
+    }
+    .timeline-end-content {
+      background: #f8fafc;
+      padding: 0 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 1;
+    }
+    .timeline-end-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+    .timeline-end-subtitle {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .timeline-empty-state {
+      padding: 24px 16px;
+      text-align: center;
+      background: #f8fafc;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-md);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .empty-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 8px;
+    }
+    .empty-title {
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 3px;
+      font-size: 13px;
+    }
+    .empty-subtitle {
+      color: var(--text-muted);
+      font-size: 12px;
+      max-width: 320px;
+    }
+
     .activity-composer-modal {
       max-width: 620px;
       width: 100%;
@@ -148,87 +408,10 @@ import { RbacService } from '../../../core/auth/rbac.service';
       box-shadow: var(--shadow-lg);
     }
 
-    .timeline-container {
-      margin-top: 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .timeline-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 8px;
-    }
-
-    .activity-tabs {
-      display: flex;
-      gap: 4px;
-      flex-wrap: wrap;
-    }
-    .activity-tab {
-      background: none;
-      border: none;
-      padding: 8px 14px;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--text-secondary);
-      cursor: pointer;
-      border-radius: var(--radius-sm);
-      transition: all var(--transition);
-    }
-    .activity-tab:hover {
-      background: #f1f5f9;
-      color: var(--text-primary);
-    }
-    .activity-tab.active {
-      background: #eff6ff;
-      color: var(--primary);
-      font-weight: 600;
-    }
-
-    .timeline-list {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .timeline-empty-state {
-      padding: 40px 24px;
-      text-align: center;
-      background: #f8fafc;
-      border: 1px dashed var(--border);
-      border-radius: var(--radius-md);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-    }
-    .empty-icon {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      background: #e2e8f0;
-      color: var(--text-muted);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 12px;
-    }
-    .empty-title {
-      font-weight: 600;
-      color: var(--text-primary);
-      margin-bottom: 4px;
-      font-size: 14px;
-    }
-    .empty-subtitle {
-      color: var(--text-muted);
-      font-size: 13px;
-      max-width: 360px;
+    @media (max-width: 768px) {
+      .quick-actions-bar {
+        grid-template-columns: repeat(2, 1fr);
+      }
     }
   `]
 })
@@ -241,48 +424,53 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
   private toast = inject(ToastService);
   private rbac = inject(RbacService);
 
+  activeMainTab = signal<'ACTIVITIES' | 'ASSOCIATIONS'>('ACTIVITIES');
   allActivities = signal<ActivityResponse[]>([]);
   selectedTab = signal<string>('ALL');
   loading = signal(false);
   showComposer = signal(false);
+  composerDefaultType = signal<ActivityType>('NOTE');
   activityToEdit = signal<ActivityResponse | null>(null);
   activityToDelete = signal<ActivityResponse | null>(null);
   deleting = signal(false);
 
-  get canCreate(): boolean {
-    return this.rbac.can('activity.create') || this.rbac.isAdmin() || this.rbac.isUser();
-  }
-
-  get canEdit(): boolean {
-    return this.rbac.can('activity.edit') || this.rbac.isAdmin() || this.rbac.isUser();
-  }
-
-  get canDelete(): boolean {
-    return this.rbac.can('activity.delete') || this.rbac.isAdmin() || this.rbac.isUser();
-  }
+  canCreate = true;
+  canEdit = true;
+  canDelete = true;
 
   filteredActivities = computed(() => {
-    const tab = this.selectedTab();
     const list = this.allActivities();
+    const tab = this.selectedTab();
     if (tab === 'ALL') return list;
     return list.filter(a => a.activityType === tab);
   });
 
+  sortedActivities = computed(() => {
+    const list = [...this.filteredActivities()];
+    return list.sort((a, b) => {
+      const dateA = new Date(a.activityDate || a.createdAt).getTime();
+      const dateB = new Date(b.activityDate || b.createdAt).getTime();
+      return dateB - dateA;
+    });
+  });
+
   ngOnInit() {
+    this.canCreate = this.rbac.can('activity.create');
+    this.canEdit = this.rbac.can('activity.edit');
+    this.canDelete = this.rbac.can('activity.delete');
     this.loadActivities();
   }
 
   ngOnChanges(changes: SimpleChanges) {
-    if ((changes['entityId'] && !changes['entityId'].firstChange) ||
-        (changes['entityType'] && !changes['entityType'].firstChange)) {
+    if (changes['entityId'] && !changes['entityId'].firstChange) {
       this.loadActivities();
     }
   }
 
   loadActivities() {
     if (!this.entityId) return;
-
     this.loading.set(true);
+
     this.api.getActivities(this.entityType, this.entityId).subscribe({
       next: (res) => {
         this.allActivities.set(res.data || []);
@@ -290,30 +478,26 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
       },
       error: (err) => {
         this.loading.set(false);
-        console.error('Failed to load activities', err);
+        this.toast.error('Failed to load activity timeline.');
       }
     });
-  }
-
-  setTab(tab: string) {
-    this.selectedTab.set(tab);
   }
 
   getCountForType(type: ActivityType): number {
     return this.allActivities().filter(a => a.activityType === type).length;
   }
 
-  openComposer() {
+  setTab(tab: string) {
+    this.selectedTab.set(tab);
+  }
+
+  openComposerWithType(type: ActivityType) {
+    this.composerDefaultType.set(type);
     this.showComposer.set(true);
   }
 
   closeComposer() {
     this.showComposer.set(false);
-  }
-
-  onActivityCreated(activity: ActivityResponse) {
-    this.showComposer.set(false);
-    this.allActivities.update(list => [activity, ...list]);
   }
 
   openEdit(activity: ActivityResponse) {
@@ -322,11 +506,6 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
 
   closeEdit() {
     this.activityToEdit.set(null);
-  }
-
-  onActivityUpdated(activity: ActivityResponse) {
-    this.activityToEdit.set(null);
-    this.allActivities.update(list => list.map(a => a.id === activity.id ? activity : a));
   }
 
   confirmDelete(activity: ActivityResponse) {
@@ -344,15 +523,27 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
     this.deleting.set(true);
     this.api.delete(act.id).subscribe({
       next: () => {
-        this.toast.success('Activity deleted');
         this.deleting.set(false);
+        this.allActivities.set(this.allActivities().filter(a => a.id !== act.id));
         this.activityToDelete.set(null);
-        this.allActivities.update(list => list.filter(a => a.id !== act.id));
+        this.toast.success('Activity deleted successfully.');
       },
       error: (err) => {
         this.deleting.set(false);
-        this.toast.error(err.error?.error?.message || err.error?.message || 'Failed to delete activity');
+        this.toast.error(err.error?.message || 'Failed to delete activity.');
       }
     });
+  }
+
+  onActivityCreated(created: ActivityResponse) {
+    this.showComposer.set(false);
+    this.allActivities.set([created, ...this.allActivities()]);
+    this.toast.success('Activity logged successfully.');
+  }
+
+  onActivityUpdated(updated: ActivityResponse) {
+    this.activityToEdit.set(null);
+    this.allActivities.set(this.allActivities().map(a => a.id === updated.id ? updated : a));
+    this.toast.success('Activity updated successfully.');
   }
 }

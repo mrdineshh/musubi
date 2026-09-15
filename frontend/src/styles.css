@@ -3,8 +3,6 @@
   Aesthetic: Modern, Minimalistic, Clean, White-Dominant SaaS style
 */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
 :root {
   /* Color System */
   --bg-base: #f8fafc;
@@ -270,8 +268,11 @@ textarea.input {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 24px 32px;
+  padding: 14px 18px;
   background-color: var(--bg-base);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
 /* ==========================================================================

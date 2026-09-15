@@ -69,4 +69,20 @@ export class AuthService {
     }
     return credential.accessToken;
   }
+
+  /**
+   * Requests the gmail.send OAuth scope via a Google sign-in popup and returns
+   * the resulting access token. Call this just before invoking Send Email so
+   * the user only sees the popup when they actually intend to send.
+   */
+  async getGmailAccessToken(): Promise<string> {
+    const provider = new GoogleAuthProvider();
+    provider.addScope('https://www.googleapis.com/auth/gmail.send');
+    const result = await signInWithPopup(this.auth, provider);
+    const credential = GoogleAuthProvider.credentialFromResult(result);
+    if (!credential || !credential.accessToken) {
+      throw new Error('Could not retrieve Google Access Token for Gmail.');
+    }
+    return credential.accessToken;
+  }
 }
