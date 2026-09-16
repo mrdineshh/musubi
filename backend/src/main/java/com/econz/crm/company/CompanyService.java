@@ -6,6 +6,8 @@ import com.econz.crm.common.exception.ResourceNotFoundException;
 import com.econz.crm.company.dto.CompanyCreateRequest;
 import com.econz.crm.company.dto.CompanyResponse;
 import com.econz.crm.company.dto.CompanyUpdateRequest;
+import com.econz.crm.event.CrmEventType;
+import com.econz.crm.outbox.OutboxService;
 import com.econz.crm.user.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -24,6 +26,7 @@ public class CompanyService {
 
     private final CompanyRepository companyRepository;
     private final JdbcTemplate jdbcTemplate;
+    private final OutboxService outboxService;
 
     // ─── Create ──────────────────────────────────────────────────────────────
 
@@ -55,7 +58,13 @@ public class CompanyService {
                 .updatedBy(actor)
                 .build();
 
-        return CompanyResponse.from(companyRepository.save(company));
+        CompanyResponse response = CompanyResponse.from(companyRepository.save(company));
+        outboxService.appendEvent(
+                CrmEventType.COMPANY_CREATED, "COMPANY", response.getId(),
+                actor.getId(),
+                java.util.Map.of("companyName", response.getCompanyName(),
+                        "domain", response.getDomain() != null ? response.getDomain() : ""));
+        return response;
     }
 
     // ─── Read ─────────────────────────────────────────────────────────────────
@@ -115,7 +124,12 @@ public class CompanyService {
 
         company.setUpdatedBy(actor);
 
-        return CompanyResponse.from(companyRepository.save(company));
+        CompanyResponse response = CompanyResponse.from(companyRepository.save(company));
+        outboxService.appendEvent(
+                CrmEventType.COMPANY_UPDATED, "COMPANY", response.getId(),
+                actor.getId(),
+                java.util.Map.of("companyName", response.getCompanyName()));
+        return response;
     }
 
     // ─── Delete ───────────────────────────────────────────────────────────────
@@ -141,6 +155,9 @@ public class CompanyService {
         }
 
         companyRepository.deleteById(id);
+        outboxService.appendEvent(
+                CrmEventType.COMPANY_DELETED, "COMPANY", id, null,
+                java.util.Map.of("deletedId", id.toString()));
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────────────

@@ -75,7 +75,7 @@ import { RbacService } from '../../../core/auth/rbac.service';
               <polyline points="22,6 12,13 2,6"></polyline>
             </svg>
           </div>
-          <span class="quick-action-label">Log Email</span>
+          <span class="quick-action-label">Email</span>
         </button>
       </div>
 

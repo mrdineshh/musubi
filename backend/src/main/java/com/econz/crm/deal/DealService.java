@@ -9,6 +9,8 @@ import com.econz.crm.contact.ContactRepository;
 import com.econz.crm.deal.dto.DealCreateRequest;
 import com.econz.crm.deal.dto.DealResponse;
 import com.econz.crm.deal.dto.DealUpdateRequest;
+import com.econz.crm.event.CrmEventType;
+import com.econz.crm.outbox.OutboxService;
 import com.econz.crm.user.User;
 import com.econz.crm.user.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +30,7 @@ public class DealService {
     private final CompanyService companyService;
     private final ContactRepository contactRepository;
     private final UserRepository userRepository;
+    private final OutboxService outboxService;
 
     // ─── Create ──────────────────────────────────────────────────────────────
 
@@ -74,7 +77,13 @@ public class DealService {
         }
 
         Deal saved = dealRepository.save(deal); // cascade saves deal_contacts
-        return DealResponse.from(saved);
+        DealResponse response = DealResponse.from(saved);
+        outboxService.appendEvent(
+                CrmEventType.DEAL_CREATED, "DEAL", response.getId(),
+                actor.getId(),
+                java.util.Map.of("dealName", response.getDealName(),
+                        "companyId", response.getCompanyId() != null ? response.getCompanyId().toString() : ""));
+        return response;
     }
 
     // ─── Read ─────────────────────────────────────────────────────────────────
@@ -171,7 +180,12 @@ public class DealService {
 
         deal.setUpdatedBy(actor);
 
-        return DealResponse.from(dealRepository.save(deal));
+        DealResponse response = DealResponse.from(dealRepository.save(deal));
+        outboxService.appendEvent(
+                CrmEventType.DEAL_UPDATED, "DEAL", response.getId(),
+                actor.getId(),
+                java.util.Map.of("dealName", response.getDealName()));
+        return response;
     }
 
     // ─── Delete ───────────────────────────────────────────────────────────────
@@ -179,8 +193,12 @@ public class DealService {
     @Transactional
     public void delete(UUID id) {
         Deal deal = findOrThrow(id);
-        // orphanRemoval + ON DELETE CASCADE handles deal_contacts removal
+        UUID deletedId = deal.getId();
         dealRepository.delete(deal);
+        outboxService.appendEvent(
+                CrmEventType.DEAL_DELETED, "DEAL", deletedId, null,
+                java.util.Map.of("deletedId", deletedId.toString(),
+                        "dealName", deal.getDealName()));
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────────────

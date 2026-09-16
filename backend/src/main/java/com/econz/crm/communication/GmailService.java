@@ -8,6 +8,8 @@ import com.econz.crm.association.ObjectType;
 import com.econz.crm.association.dto.AssociationRef;
 import com.econz.crm.communication.dto.SendEmailRequest;
 import com.econz.crm.communication.dto.SendEmailResponse;
+import com.econz.crm.event.CrmEventType;
+import com.econz.crm.outbox.OutboxService;
 import com.econz.crm.user.User;
 import com.google.api.client.googleapis.auth.oauth2.GoogleCredential;
 import com.google.api.client.googleapis.javanet.GoogleNetHttpTransport;
@@ -28,6 +30,7 @@ import java.security.GeneralSecurityException;
 import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 import java.util.Properties;
 
 @Service
@@ -36,6 +39,7 @@ import java.util.Properties;
 public class GmailService {
 
     private final ActivityService activityService;
+    private final OutboxService outboxService;
 
     private static final String APPLICATION_NAME = "Econz CRM";
 
@@ -52,6 +56,15 @@ public class GmailService {
 
         // 3. Record a CRM EMAIL activity for full lifecycle tracking
         ActivityResponse activity = createEmailActivity(req, currentUser);
+
+        // 4. Record EMAIL_SENT event in outbox
+        outboxService.appendEvent(
+                CrmEventType.EMAIL_SENT, "ACTIVITY", activity.getId(),
+                currentUser != null ? currentUser.getId() : null,
+                Map.of("gmailMessageId", gmailMessageId,
+                        "activityId", activity.getId().toString(),
+                        "emailTo", req.getTo() != null ? req.getTo() : "",
+                        "subject", req.getSubject() != null ? req.getSubject() : ""));
 
         log.info("Email sent via Gmail API. messageId={}, activityId={}", gmailMessageId, activity.getId());
 

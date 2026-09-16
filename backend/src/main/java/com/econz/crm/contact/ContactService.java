@@ -8,6 +8,8 @@ import com.econz.crm.company.CompanyService;
 import com.econz.crm.contact.dto.ContactCreateRequest;
 import com.econz.crm.contact.dto.ContactResponse;
 import com.econz.crm.contact.dto.ContactUpdateRequest;
+import com.econz.crm.event.CrmEventType;
+import com.econz.crm.outbox.OutboxService;
 import com.econz.crm.user.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -26,6 +28,7 @@ public class ContactService {
     private final ContactRepository contactRepository;
     private final CompanyService companyService;
     private final JdbcTemplate jdbcTemplate;
+    private final OutboxService outboxService;
 
     // ─── Create ──────────────────────────────────────────────────────────────
 
@@ -53,7 +56,13 @@ public class ContactService {
                 .updatedBy(actor)
                 .build();
 
-        return ContactResponse.from(contactRepository.save(contact));
+        ContactResponse response = ContactResponse.from(contactRepository.save(contact));
+        outboxService.appendEvent(
+                CrmEventType.CONTACT_CREATED, "CONTACT", response.getId(),
+                actor.getId(),
+                java.util.Map.of("email", response.getEmail(),
+                        "companyId", response.getCompanyId() != null ? response.getCompanyId().toString() : ""));
+        return response;
     }
 
     // ─── Read ─────────────────────────────────────────────────────────────────
@@ -120,7 +129,12 @@ public class ContactService {
 
         contact.setUpdatedBy(actor);
 
-        return ContactResponse.from(contactRepository.save(contact));
+        ContactResponse response = ContactResponse.from(contactRepository.save(contact));
+        outboxService.appendEvent(
+                CrmEventType.CONTACT_UPDATED, "CONTACT", response.getId(),
+                actor.getId(),
+                java.util.Map.of("email", response.getEmail()));
+        return response;
     }
 
     // ─── Delete ───────────────────────────────────────────────────────────────
@@ -136,6 +150,9 @@ public class ContactService {
         }
 
         contactRepository.deleteById(id);
+        outboxService.appendEvent(
+                CrmEventType.CONTACT_DELETED, "CONTACT", id, null,
+                java.util.Map.of("deletedId", id.toString()));
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────────────

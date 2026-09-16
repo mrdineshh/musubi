@@ -1,5 +1,7 @@
 package com.econz.crm.property;
 
+import com.econz.crm.event.CrmEventType;
+import com.econz.crm.outbox.OutboxService;
 import com.econz.crm.property.dto.CustomPropertyValueResponse;
 import com.econz.crm.property.dto.SetPropertyValuesRequest;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +30,7 @@ public class CustomPropertyValueService {
 
     private final CustomPropertyRepository propertyRepository;
     private final CustomPropertyValueRepository valueRepository;
+    private final OutboxService outboxService;
 
     /**
      * Returns all active custom properties for an entity type, combined with
@@ -94,7 +97,13 @@ public class CustomPropertyValueService {
             valueRepository.save(value);
         }
 
-        return getValues(entityType, entityId);
+        List<CustomPropertyValueResponse> result = getValues(entityType, entityId);
+        outboxService.appendEvent(
+                CrmEventType.CUSTOM_PROPERTY_VALUE_UPDATED, entityType.name(), entityId, null,
+                Map.of("entityType", entityType.name(),
+                        "entityId", entityId.toString(),
+                        "updatedKeys", new ArrayList<>(req.values().keySet())));
+        return result;
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────────────

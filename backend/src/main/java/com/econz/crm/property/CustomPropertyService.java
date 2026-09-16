@@ -2,6 +2,8 @@ package com.econz.crm.property;
 
 import com.econz.crm.common.exception.DuplicateResourceException;
 import com.econz.crm.common.exception.ResourceNotFoundException;
+import com.econz.crm.event.CrmEventType;
+import com.econz.crm.outbox.OutboxService;
 import com.econz.crm.property.dto.*;
 import com.econz.crm.user.User;
 import lombok.RequiredArgsConstructor;
@@ -9,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -20,6 +23,7 @@ import java.util.UUID;
 public class CustomPropertyService {
 
     private final CustomPropertyRepository propertyRepository;
+    private final OutboxService outboxService;
 
     // ─── Queries ──────────────────────────────────────────────────────────────
 
@@ -84,7 +88,15 @@ public class CustomPropertyService {
                 .createdBy(createdBy)
                 .build();
 
-        return toResponse(propertyRepository.save(prop));
+        CustomProperty saved = propertyRepository.save(prop);
+        CustomPropertyResponse response = toResponse(saved);
+        outboxService.appendEvent(
+                CrmEventType.CUSTOM_PROPERTY_CREATED, "CUSTOM_PROPERTY", response.id(),
+                createdBy != null ? createdBy.getId() : null,
+                Map.of("label", response.label(),
+                        "internalName", response.internalName(),
+                        "entityType", response.entityType().name()));
+        return response;
     }
 
     @Transactional
@@ -117,7 +129,15 @@ public class CustomPropertyService {
             prop.setDescription(trimmedDesc);
         }
 
-        return toResponse(propertyRepository.save(prop));
+        CustomProperty saved = propertyRepository.save(prop);
+        CustomPropertyResponse response = toResponse(saved);
+        outboxService.appendEvent(
+                CrmEventType.CUSTOM_PROPERTY_UPDATED, "CUSTOM_PROPERTY", response.id(),
+                null,
+                Map.of("label", response.label(),
+                        "internalName", response.internalName(),
+                        "entityType", response.entityType().name()));
+        return response;
     }
 
     /** Soft-delete: sets is_active = false. Values are retained. */
@@ -126,6 +146,10 @@ public class CustomPropertyService {
         CustomProperty prop = findOrThrow(id);
         prop.setActive(false);
         propertyRepository.save(prop);
+        outboxService.appendEvent(
+                CrmEventType.CUSTOM_PROPERTY_UPDATED, "CUSTOM_PROPERTY", prop.getId(),
+                null,
+                Map.of("isActive", false, "internalName", prop.getInternalName()));
     }
 
     /** Permanent delete: deletes property definition and cascades to custom_property_values. */
@@ -133,6 +157,9 @@ public class CustomPropertyService {
     public void delete(UUID id) {
         CustomProperty prop = findOrThrow(id);
         propertyRepository.delete(prop);
+        outboxService.appendEvent(
+                CrmEventType.CUSTOM_PROPERTY_DELETED, "CUSTOM_PROPERTY", id, null,
+                Map.of("deletedId", id.toString(), "internalName", prop.getInternalName()));
     }
 
     /** Clear all custom properties and values. */

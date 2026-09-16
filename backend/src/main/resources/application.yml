@@ -24,6 +24,33 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: true
 
+  cloud:
+    gcp:
+      project-id: ${GCP_PROJECT_ID:testing-pardhesh}
+      sql:
+        enabled: false
+      firestore:
+        enabled: false
+      datastore:
+        enabled: false
+      storage:
+        enabled: false
+      trace:
+        enabled: false
+      pubsub:
+        # Pub/Sub uses Application Default Credentials (ADC).
+        # Locally: run  gcloud auth application-default login
+        # Cloud Run: attached service account automatically provides ADC.
+        # No service-account JSON files are used.
+        enabled: ${PUBSUB_ENABLED:false}
+
+  # Thread pool for @Scheduled tasks (OutboxPublisher)
+  task:
+    scheduling:
+      pool:
+        size: 2
+      thread-name-prefix: outbox-scheduler-
+
 # Cloud Run injects the PORT environment variable. Falling back to 8080 for
 # local development keeps existing behaviour unchanged.
 server:
@@ -42,3 +69,29 @@ logging:
   level:
     com.econz.crm: DEBUG
     org.springframework.web: INFO
+    com.google.cloud.spring.pubsub: INFO
+
+# ── Phase 6: Pub/Sub Foundation ───────────────────────────────────────────────
+app:
+  pubsub:
+    # Set PUBSUB_ENABLED=true in Cloud Run environment variables to activate.
+    # When false (default locally), the OutboxPublisher scheduler is a no-op
+    # and CrmEventWorker bean is not created.
+    enabled: ${PUBSUB_ENABLED:false}
+
+    project-id: ${GCP_PROJECT_ID:testing-pardhesh}
+
+    topic:
+      crm-events: ${PUBSUB_TOPIC_CRM_EVENTS:crm-events}
+      dead-letter: ${PUBSUB_TOPIC_DEAD_LETTER:crm-dead-letter}
+
+    subscription:
+      activity-processing: ${PUBSUB_SUB_ACTIVITY:activity-processing-sub}
+
+    publisher:
+      # How often the outbox publisher polls for pending events (milliseconds)
+      poll-delay-ms: ${PUBSUB_POLL_DELAY_MS:5000}
+      # Max events per poll cycle
+      batch-size: ${PUBSUB_BATCH_SIZE:100}
+      # Maximum publish attempts before marking an event DEAD
+      max-attempts: ${PUBSUB_MAX_ATTEMPTS:10}

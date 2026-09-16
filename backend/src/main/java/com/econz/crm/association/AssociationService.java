@@ -7,6 +7,8 @@ import com.econz.crm.common.exception.ResourceNotFoundException;
 import com.econz.crm.company.CompanyRepository;
 import com.econz.crm.contact.ContactRepository;
 import com.econz.crm.deal.DealRepository;
+import com.econz.crm.event.CrmEventType;
+import com.econz.crm.outbox.OutboxService;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -28,6 +31,7 @@ public class AssociationService {
     private final ContactRepository contactRepository;
     private final DealRepository dealRepository;
     private final EntityManager entityManager;
+    private final OutboxService outboxService;
 
     @Transactional
     public AssociationResponse create(CreateAssociationRequest req) {
@@ -65,7 +69,15 @@ public class AssociationService {
                 .build();
 
         Association saved = associationRepository.save(association);
-        return mapToResponse(saved);
+        AssociationResponse response = mapToResponse(saved);
+        outboxService.appendEvent(
+                CrmEventType.ASSOCIATION_CREATED, "ASSOCIATION", saved.getId(), null,
+                Map.of("fromObjectType", saved.getFromObjectType().name(),
+                        "fromRecordId", saved.getFromRecordId().toString(),
+                        "toObjectType", saved.getToObjectType().name(),
+                        "toRecordId", saved.getToRecordId().toString(),
+                        "associationType", saved.getAssociationType()));
+        return response;
     }
 
     @Transactional(readOnly = true)
@@ -91,6 +103,13 @@ public class AssociationService {
         Association association = associationRepository.findById(id)
                 .orElseThrow(() -> ResourceNotFoundException.of("Association", "id", id));
         associationRepository.delete(association);
+        outboxService.appendEvent(
+                CrmEventType.ASSOCIATION_DELETED, "ASSOCIATION", id, null,
+                Map.of("deletedId", id.toString(),
+                        "fromObjectType", association.getFromObjectType().name(),
+                        "fromRecordId", association.getFromRecordId().toString(),
+                        "toObjectType", association.getToObjectType().name(),
+                        "toRecordId", association.getToRecordId().toString()));
     }
 
     public List<String> listStandardTypes() {

@@ -1,9 +1,15 @@
 package com.econz.crm;
 
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest
@@ -12,14 +18,39 @@ class CrmApplicationTests {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    @BeforeAll
+    static void initDbPassword() {
+        if (System.getenv("DB_PASSWORD") == null || System.getenv("DB_PASSWORD").trim().isEmpty()) {
+            try {
+                Process process = new ProcessBuilder(
+                        "gcloud.cmd", "secrets", "versions", "access", "latest",
+                        "--secret=ECONZ_DB_PASSWORD",
+                        "--project=testing-pardhesh"
+                ).redirectErrorStream(true).start();
+                try (BufferedReader r = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
+                    String pwd = r.readLine();
+                    if (pwd != null) System.setProperty("DB_PASSWORD", pwd.trim());
+                }
+            } catch (Exception ignored) {}
+        }
+    }
+
     @Test
     void contextLoadsAndSchemaExists() {
-        // Verify tables exist
+        // Verify core V1-V5 tables exist
         assertTrue(tableExists("users"));
         assertTrue(tableExists("companies"));
         assertTrue(tableExists("contacts"));
         assertTrue(tableExists("deals"));
         assertTrue(tableExists("deal_contacts"));
+        assertTrue(tableExists("activities"));
+        assertTrue(tableExists("associations"));
+        assertTrue(tableExists("custom_properties"));
+        assertTrue(tableExists("custom_property_values"));
+
+        // Verify Phase 6 tables exist
+        assertTrue(tableExists("outbox_events"));
+        assertTrue(tableExists("processed_events"));
     }
 
     private boolean tableExists(String tableName) {

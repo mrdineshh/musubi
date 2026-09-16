@@ -1,9 +1,13 @@
 package com.econz.crm.property;
 
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
 
@@ -15,6 +19,23 @@ public class CustomPropertyDbIntegrationTest {
     @Autowired
     private CustomPropertyRepository repository;
 
+    @BeforeAll
+    static void initDbPassword() {
+        if (System.getenv("DB_PASSWORD") == null || System.getenv("DB_PASSWORD").trim().isEmpty()) {
+            try {
+                Process process = new ProcessBuilder(
+                        "gcloud.cmd", "secrets", "versions", "access", "latest",
+                        "--secret=ECONZ_DB_PASSWORD",
+                        "--project=testing-pardhesh"
+                ).redirectErrorStream(true).start();
+                try (BufferedReader r = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
+                    String pwd = r.readLine();
+                    if (pwd != null) System.setProperty("DB_PASSWORD", pwd.trim());
+                }
+            } catch (Exception ignored) {}
+        }
+    }
+
     @Test
     public void testCreateEnumProperty() {
         System.out.println("Starting testCreateEnumProperty...");
@@ -24,7 +45,8 @@ public class CustomPropertyDbIntegrationTest {
                 .internalName("integration_test_priority_" + UUID.randomUUID().toString().replace("-", ""))
                 .dataType(DataType.ENUM)
                 .enumOptions(List.of("Low", "Medium", "High"))
-                .isRequired(false)
+                .description("Test description")
+                .isActive(true)
                 .build();
 
         CustomProperty saved = repository.save(prop);

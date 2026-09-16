@@ -10,6 +10,8 @@ import com.econz.crm.association.ObjectType;
 import com.econz.crm.association.dto.AssociationRef;
 import com.econz.crm.association.dto.AssociationResponse;
 import com.econz.crm.common.exception.ResourceNotFoundException;
+import com.econz.crm.event.CrmEventType;
+import com.econz.crm.outbox.OutboxService;
 import com.econz.crm.user.User;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -30,6 +33,7 @@ public class ActivityService {
     private final ActivityRepository activityRepository;
     private final AssociationRepository associationRepository;
     private final AssociationService associationService;
+    private final OutboxService outboxService;
 
     @Transactional
     public ActivityResponse create(ActivityCreateRequest req, User currentUser) {
@@ -84,7 +88,13 @@ public class ActivityService {
             associations.add(associationService.mapToResponse(savedAssoc));
         }
 
-        return ActivityResponse.from(savedActivity, associations);
+        ActivityResponse response = ActivityResponse.from(savedActivity, associations);
+        outboxService.appendEvent(
+                CrmEventType.ACTIVITY_CREATED, "ACTIVITY", savedActivity.getId(),
+                currentUser != null ? currentUser.getId() : null,
+                Map.of("activityType", savedActivity.getActivityType().name(),
+                        "subject", savedActivity.getSubject() != null ? savedActivity.getSubject() : ""));
+        return response;
     }
 
     @Transactional(readOnly = true)
@@ -159,7 +169,13 @@ public class ActivityService {
                 .map(associationService::mapToResponse)
                 .collect(Collectors.toList());
 
-        return ActivityResponse.from(saved, associations);
+        ActivityResponse response = ActivityResponse.from(saved, associations);
+        outboxService.appendEvent(
+                CrmEventType.ACTIVITY_UPDATED, "ACTIVITY", saved.getId(),
+                currentUser != null ? currentUser.getId() : null,
+                Map.of("activityType", saved.getActivityType().name(),
+                        "subject", saved.getSubject() != null ? saved.getSubject() : ""));
+        return response;
     }
 
     @Transactional
@@ -172,6 +188,10 @@ public class ActivityService {
         associationRepository.deleteByToObjectTypeAndToRecordId(ObjectType.ACTIVITY, id);
 
         activityRepository.delete(activity);
+        outboxService.appendEvent(
+                CrmEventType.ACTIVITY_DELETED, "ACTIVITY", id, null,
+                Map.of("deletedId", id.toString(),
+                        "activityType", activity.getActivityType().name()));
     }
 
     @Transactional(readOnly = true)
