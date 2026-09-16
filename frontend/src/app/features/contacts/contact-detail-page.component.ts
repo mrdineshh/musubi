@@ -132,8 +132,7 @@ import { RelatedRecordsPanelComponent } from '../../shared/components/related-re
             <div class="property-row" *ngIf="company()?.companyName">
               <span class="prop-label">Company</span>
               <span class="prop-value">
-                <a [routerLink]="['/companies', company()?.id]" class="link-with-icon">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"></path><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"></path></svg>
+                <a [routerLink]="['/companies', company()?.id]" class="link-primary font-medium">
                   {{ company()?.companyName }}
                 </a>
               </span>

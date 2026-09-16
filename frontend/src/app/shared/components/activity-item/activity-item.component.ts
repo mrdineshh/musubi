@@ -47,10 +47,15 @@ import { ActivityResponse, ActivityType } from '../../../core/services/api/activ
           </div>
 
           <div class="activity-meta-right">
-            <span class="activity-timestamp">
-              {{ formatActivityDate(activity.activityDate) }}
-              <span *ngIf="activity.createdByName" class="activity-author-by">by {{ activity.createdByName }}</span>
-            </span>
+            <div class="activity-timestamp-group">
+              <span class="activity-timestamp">
+                {{ formatActivityDate(activity.activityDate || activity.createdAt) }}
+                <span *ngIf="activity.createdByName" class="activity-author-by">by {{ activity.createdByName }}</span>
+              </span>
+              <span *ngIf="isEdited()" class="activity-edited-timestamp" title="Last modified">
+                Last modified: {{ formatActivityDate(activity.updatedAt) }}<span *ngIf="activity.updatedByName"> by {{ activity.updatedByName }}</span>
+              </span>
+            </div>
 
             <div class="activity-menu-wrapper" *ngIf="canEdit || canDelete">
               <button type="button" class="btn-menu-trigger" (click)="toggleMenu($event)">•••</button>
@@ -156,8 +161,8 @@ import { ActivityResponse, ActivityType } from '../../../core/services/api/activ
       box-shadow: 0 0 0 3px var(--bg-surface, #fff);
       color: #fff;
     }
-    .node-note { background: #10b981; }  /* Emerald Green note matching reference */
-    .node-call { background: #3b82f6; }  /* Blue call phone */
+    .node-note { background: #2563eb; }  /* Blue note */
+    .node-call { background: #16a34a; }  /* Green call phone */
     .node-task { background: #f97316; }  /* Orange task */
     .node-email { background: #8b5cf6; } /* Purple email */
 
@@ -203,9 +208,20 @@ import { ActivityResponse, ActivityType } from '../../../core/services/api/activ
       gap: 6px;
       flex-shrink: 0;
     }
+    .activity-timestamp-group {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 1px;
+    }
     .activity-timestamp {
       font-size: 11.5px;
       color: var(--text-muted);
+    }
+    .activity-edited-timestamp {
+      font-size: 10px;
+      color: #64748b;
+      font-weight: 500;
     }
     .activity-author-by {
       color: var(--text-secondary);
@@ -413,6 +429,14 @@ export class ActivityItemComponent {
     }
 
     return date.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  }
+
+  isEdited(): boolean {
+    if (!this.activity.updatedAt) return false;
+    const created = this.activity.createdAt || this.activity.activityDate;
+    if (!created) return false;
+    const diff = Math.abs(new Date(this.activity.updatedAt).getTime() - new Date(created).getTime());
+    return diff > 5000; // More than 5 seconds difference indicates manual edit
   }
 
   getAssocLink(assoc: { toObjectType: string; toRecordId: string }): string[] {

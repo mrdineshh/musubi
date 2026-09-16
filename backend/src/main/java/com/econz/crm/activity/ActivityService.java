@@ -46,7 +46,7 @@ public class ActivityService {
             associationService.validateEntityExists(ref.getObjectType(), ref.getRecordId());
         }
 
-        LocalDateTime activityDate = req.getActivityDate() != null ? req.getActivityDate() : LocalDateTime.now();
+        LocalDateTime activityDate = LocalDateTime.now();
 
         Activity activity = Activity.builder()
                 .activityType(req.getActivityType())
@@ -116,7 +116,6 @@ public class ActivityService {
 
         if (req.getSubject() != null) activity.setSubject(req.getSubject());
         if (req.getBody() != null) activity.setBody(req.getBody());
-        if (req.getActivityDate() != null) activity.setActivityDate(req.getActivityDate());
         if (req.getStatus() != null) activity.setStatus(req.getStatus());
         if (req.getPriority() != null) activity.setPriority(req.getPriority());
         if (req.getDurationSeconds() != null) activity.setDurationSeconds(req.getDurationSeconds());

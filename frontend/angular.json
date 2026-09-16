@@ -55,7 +55,10 @@
             ],
             "polyfills": [
               "zone.js"
-            ]
+            ],
+            "optimization": {
+              "fonts": false
+            }
           },
           "configurations": {
             "production": {
