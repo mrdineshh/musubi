@@ -5,7 +5,7 @@ import { ActivityResponse } from './activity-api.service';
 import { AssociationRef } from './association-api.service';
 
 export interface SendEmailRequest {
-  /** Google OAuth2 access token with gmail.send scope */
+  /** Google OAuth2 access token with gmail.send + gmail.readonly scope */
   googleAccessToken: string;
   to: string;
   cc?: string;
@@ -13,6 +13,31 @@ export interface SendEmailRequest {
   subject: string;
   body: string;
   associations: AssociationRef[];
+  // Phase 7: reply threading fields (only present when replying)
+  replyToGmailMessageId?: string;
+  replyToGmailThreadId?: string;
+}
+
+export interface EmailMessageSummary {
+  id: string;
+  gmailMessageId: string;
+  direction: 'SENT' | 'RECEIVED';
+  fromAddress?: string;
+  toAddresses?: string;
+  ccAddresses?: string;
+  snippet?: string;
+  sentAt?: string;
+}
+
+export interface EmailThreadResponse {
+  id: string;
+  gmailThreadId: string;
+  subject?: string;
+  externalParticipantEmail: string;
+  messageCount: number;
+  lastMessageAt?: string;
+  messages: EmailMessageSummary[];
+  associations: { objectType: string; recordId: string }[];
 }
 
 export interface SendEmailResponse {
@@ -33,4 +58,23 @@ export class CommunicationApiService {
   sendEmail(req: SendEmailRequest): Observable<ApiResponse<SendEmailResponse>> {
     return this.api.post<ApiResponse<SendEmailResponse>>('/communications/email/send', req);
   }
+
+  /**
+   * Set up or renew Gmail Watch for the current user (idempotent).
+   * Called automatically after the first email send.
+   * POST /api/v1/gmail/watch
+   */
+  setupGmailWatch(googleAccessToken: string): Observable<any> {
+    return this.api.post<any>('/gmail/watch', { googleAccessToken });
+  }
+
+  /**
+   * Fetch a complete email thread with all messages ordered chronologically.
+   * Used by the email-thread conversation UI component.
+   * GET /api/v1/email/threads/{gmailThreadId}
+   */
+  getEmailThread(gmailThreadId: string): Observable<ApiResponse<EmailThreadResponse>> {
+    return this.api.get<ApiResponse<EmailThreadResponse>>(`/email/threads/${gmailThreadId}`);
+  }
 }
+

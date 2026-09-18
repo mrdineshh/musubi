@@ -1,8 +1,8 @@
 package com.econz.crm.communication.dto;
 
 import com.econz.crm.association.dto.AssociationRef;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
 import lombok.*;
 
 import java.util.List;
@@ -14,14 +14,27 @@ import java.util.List;
 @Builder
 public class SendEmailRequest {
 
-    /** Google OAuth2 access token with gmail.send scope, provided by the frontend. */
+    /**
+     * Google OAuth2 access token with gmail.send + gmail.readonly scopes.
+     *
+     * SECURITY: Write-only in JSON — never included in serialized responses or
+     * error envelopes. If this object is accidentally serialized (e.g. by an
+     * exception handler), the token will not be exposed.
+     */
     @NotBlank(message = "googleAccessToken is required to send via Gmail")
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String googleAccessToken;
 
+    /**
+     * Recipient email address(es) (single or comma-separated).
+     */
     @NotBlank(message = "to address is required")
     private String to;
 
+    /** Optional CC address (single or comma-separated). */
     private String cc;
+
+    /** Optional BCC address (single or comma-separated). */
     private String bcc;
 
     @NotBlank(message = "subject is required")
@@ -33,8 +46,26 @@ public class SendEmailRequest {
 
     /**
      * CRM associations the resulting EMAIL activity should be linked to.
-     * At least one is required.
+     * At least one is required for new thread sends.
+     * For replies, this field may be omitted — associations are inherited from the email thread.
      */
-    @NotEmpty(message = "At least one CRM association is required")
     private List<AssociationRef> associations;
+
+    // ── Reply threading fields (Phase 7) ─────────────────────────────────────
+    // Present only when sending a reply; absent for new thread sends.
+
+    /**
+     * Gmail message ID of the message being replied to.
+     * Used to look up the RFC2822 Message-ID for the In-Reply-To header.
+     * If set, replyToGmailThreadId must also be set.
+     */
+    private String replyToGmailMessageId;
+
+    /**
+     * Gmail thread ID to continue.
+     * Must already exist in the email_threads table AND be owned by the current user.
+     * If set, associations are inherited from email_thread_associations
+     * and the associations field above is ignored.
+     */
+    private String replyToGmailThreadId;
 }

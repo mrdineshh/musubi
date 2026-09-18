@@ -1,0 +1,80 @@
+package com.econz.crm.email;
+
+import com.econz.crm.communication.GmailService;
+import com.google.api.services.gmail.Gmail;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+
+/**
+ * Daily scheduler that reconciles all tracked CRM email threads against
+ * their current Gmail thread state.
+ *
+ * Catches any inbound replies that were missed due to:
+ *  - Dropped push notifications
+ *  - Watch renewal gaps
+ *  - Temporary webhook failures
+ *
+ * Scope is strictly bounded to threads already in email_threads —
+ * it never creates new threads or imports unsolicited emails.
+ *
+ * Only active when app.gmail.reconciliation.enabled=true (Cloud Run).
+ */
+@Component
+@ConditionalOnProperty(name = "app.gmail.reconciliation.enabled", havingValue = "true")
+@RequiredArgsConstructor
+@Slf4j
+public class GmailReconciliationScheduler {
+
+    private final GmailWatchStateRepository gmailWatchStateRepository;
+    private final EmailThreadRepository emailThreadRepository;
+    private final GmailService gmailService;
+
+    /** Runs once every 24 hours, offset 30 min from renewal scheduler. */
+    @Scheduled(fixedDelayString = "${app.gmail.reconciliation.interval-ms:86400000}",
+               initialDelayString = "1800000")
+    public void reconcileAllTrackedThreads() {
+        log.info("[GmailReconciliation] Starting daily reconciliation run");
+
+        List<GmailWatchState> activeWatches = gmailWatchStateRepository.findByWatchActiveTrue();
+        log.info("[GmailReconciliation] Found {} active Gmail watches to reconcile", activeWatches.size());
+
+        int threadsReconciled = 0;
+        int usersSkipped = 0;
+
+        for (GmailWatchState watchState : activeWatches) {
+            try {
+                String accessToken = gmailService.resolveAccessToken(watchState.getUser());
+                if (accessToken == null) {
+                    log.warn("[GmailReconciliation] No access token for userId={} — skipping",
+                            watchState.getUser().getId());
+                    usersSkipped++;
+                    continue;
+                }
+
+                Gmail gmail = gmailService.buildGmailClient(accessToken);
+
+                // Get all tracked threads for this user and reconcile each
+                List<EmailThread> threads =
+                        emailThreadRepository.findByInitiatedById(watchState.getUser().getId());
+
+                for (EmailThread thread : threads) {
+                    gmailService.reconcileThread(thread, gmail, watchState.getUser());
+                    threadsReconciled++;
+                }
+
+            } catch (Exception ex) {
+                log.error("[GmailReconciliation] Failed for userId={}: {}",
+                        watchState.getUser().getId(), ex.getMessage(), ex);
+                // Continue with other users — one failure must not abort the full run
+            }
+        }
+
+        log.info("[GmailReconciliation] Completed. threadsReconciled={} usersSkipped={}",
+                threadsReconciled, usersSkipped);
+    }
+}

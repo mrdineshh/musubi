@@ -45,6 +45,14 @@ public class FirebaseAuthFilter extends OncePerRequestFilter {
             return;
         }
 
+        // Gmail Watch push endpoint is authenticated by Cloud Run OIDC
+        // (crm-gmail-pubsub-invoker service account) — not Firebase.
+        // Cloud Run validates the OIDC token before the request reaches this filter.
+        if ("/api/v1/gmail/webhook".equals(path)) {
+            chain.doFilter(request, response);
+            return;
+        }
+
         String authHeader = request.getHeader("Authorization");
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             sendError(response, HttpServletResponse.SC_UNAUTHORIZED, "UNAUTHORIZED",

@@ -39,6 +39,11 @@ public class ActivityCreateRequest {
     private String emailCc;
     private String emailBcc;
 
+    // EMAIL threading fields (Phase 7)
+    private String gmailMessageId;
+    private String gmailThreadId;
+    private String emailDirection;  // "SENT" | "RECEIVED"
+
     private Map<String, Object> metadata;
 
     @NotEmpty(message = "At least one association is required for an activity")

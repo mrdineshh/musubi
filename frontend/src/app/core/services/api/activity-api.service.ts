@@ -26,6 +26,10 @@ export interface ActivityResponse {
   emailTo?: string;
   emailCc?: string;
   emailBcc?: string;
+  // Phase 7: Gmail threading fields
+  gmailMessageId?: string;
+  gmailThreadId?: string;
+  emailDirection?: 'SENT' | 'RECEIVED';
   metadata?: Record<string, unknown>;
   associations?: AssociationResponse[];
 }

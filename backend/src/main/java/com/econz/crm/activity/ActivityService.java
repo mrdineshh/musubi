@@ -10,6 +10,10 @@ import com.econz.crm.association.ObjectType;
 import com.econz.crm.association.dto.AssociationRef;
 import com.econz.crm.association.dto.AssociationResponse;
 import com.econz.crm.common.exception.ResourceNotFoundException;
+import com.econz.crm.email.EmailThread;
+import com.econz.crm.email.EmailThreadAssociation;
+import com.econz.crm.email.EmailThreadAssociationRepository;
+import com.econz.crm.email.EmailThreadRepository;
 import com.econz.crm.event.CrmEventType;
 import com.econz.crm.outbox.OutboxService;
 import com.econz.crm.user.User;
@@ -19,10 +23,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.time.ZoneOffset;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -34,9 +36,14 @@ public class ActivityService {
     private final AssociationRepository associationRepository;
     private final AssociationService associationService;
     private final OutboxService outboxService;
+    private final EmailThreadRepository emailThreadRepository;
+    private final EmailThreadAssociationRepository emailThreadAssociationRepository;
 
     @Transactional
     public ActivityResponse create(ActivityCreateRequest req, User currentUser) {
+        if (req.getActivityType() == null) {
+            throw new IllegalArgumentException("activityType is required");
+        }
         if (req.getAssociations() == null || req.getAssociations().isEmpty()) {
             throw new IllegalArgumentException("Activity must have at least one associated record");
         }
@@ -46,7 +53,9 @@ public class ActivityService {
             associationService.validateEntityExists(ref.getObjectType(), ref.getRecordId());
         }
 
-        LocalDateTime activityDate = LocalDateTime.now();
+        LocalDateTime activityDate = req.getActivityDate() != null
+                ? req.getActivityDate()
+                : LocalDateTime.now(ZoneOffset.UTC);
 
         Activity activity = Activity.builder()
                 .activityType(req.getActivityType())
@@ -64,10 +73,13 @@ public class ActivityService {
                 .emailTo(req.getEmailTo())
                 .emailCc(req.getEmailCc())
                 .emailBcc(req.getEmailBcc())
+                .gmailMessageId(req.getGmailMessageId())
+                .gmailThreadId(req.getGmailThreadId())
+                .emailDirection(req.getEmailDirection())
                 .metadata(req.getMetadata())
                 .build();
 
-        Activity savedActivity = activityRepository.save(activity);
+        Activity savedActivity = activityRepository.saveAndFlush(activity);
 
         List<AssociationResponse> associations = new ArrayList<>();
         for (AssociationRef ref : req.getAssociations()) {
@@ -115,6 +127,7 @@ public class ActivityService {
                 .orElseThrow(() -> ResourceNotFoundException.of("Activity", "id", id));
 
         if (req.getSubject() != null) activity.setSubject(req.getSubject());
+        if (req.getActivityDate() != null) activity.setActivityDate(req.getActivityDate());
         if (req.getBody() != null) activity.setBody(req.getBody());
         if (req.getStatus() != null) activity.setStatus(req.getStatus());
         if (req.getPriority() != null) activity.setPriority(req.getPriority());
@@ -139,26 +152,38 @@ public class ActivityService {
                 associationService.validateEntityExists(ref.getObjectType(), ref.getRecordId());
             }
 
-            // Remove existing associations
-            associationRepository.deleteByFromObjectTypeAndFromRecordId(ObjectType.ACTIVITY, id);
-            associationRepository.deleteByToObjectTypeAndToRecordId(ObjectType.ACTIVITY, id);
+            // Existing associations for this activity
+            List<Association> existingAssocs = associationRepository
+                    .findByFromObjectTypeAndFromRecordId(ObjectType.ACTIVITY, id);
+            Set<String> existingKeys = existingAssocs.stream()
+                    .map(a -> a.getToObjectType().name() + ":" + a.getToRecordId())
+                    .collect(Collectors.toSet());
 
-            // Re-create new associations
+            // Add newly provided associations (preserving existing ones - cannot delete associations)
             for (AssociationRef ref : req.getAssociations()) {
-                String assocType = ref.getAssociationType();
-                if (assocType == null || assocType.trim().isEmpty()) {
-                    assocType = "ACTIVITY_TO_" + ref.getObjectType().name();
+                String key = ref.getObjectType().name() + ":" + ref.getRecordId();
+                if (!existingKeys.contains(key)) {
+                    String assocType = ref.getAssociationType();
+                    if (assocType == null || assocType.trim().isEmpty()) {
+                        assocType = "ACTIVITY_TO_" + ref.getObjectType().name();
+                    }
+
+                    Association association = Association.builder()
+                            .fromObjectType(ObjectType.ACTIVITY)
+                            .fromRecordId(saved.getId())
+                            .toObjectType(ref.getObjectType())
+                            .toRecordId(ref.getRecordId())
+                            .associationType(assocType)
+                            .build();
+
+                    associationRepository.save(association);
+                    existingKeys.add(key);
                 }
+            }
 
-                Association association = Association.builder()
-                        .fromObjectType(ObjectType.ACTIVITY)
-                        .fromRecordId(saved.getId())
-                        .toObjectType(ref.getObjectType())
-                        .toRecordId(ref.getRecordId())
-                        .associationType(assocType)
-                        .build();
-
-                associationRepository.save(association);
+            // If this activity belongs to an email thread, sync associations across all thread activities and the thread entity
+            if (saved.getGmailThreadId() != null && !saved.getGmailThreadId().isBlank()) {
+                syncThreadAssociations(saved.getGmailThreadId(), req.getAssociations());
             }
         }
 
@@ -175,6 +200,65 @@ public class ActivityService {
                 Map.of("activityType", saved.getActivityType().name(),
                         "subject", saved.getSubject() != null ? saved.getSubject() : ""));
         return response;
+    }
+
+    /**
+     * Synchronizes associations across all activities belonging to an email thread,
+     * as well as the root EmailThread entity, ensuring uniform associations.
+     */
+    private void syncThreadAssociations(String gmailThreadId, List<AssociationRef> newAssociations) {
+        emailThreadRepository.findByGmailThreadId(gmailThreadId).ifPresent(thread -> {
+            // 1. Sync email_thread_associations
+            List<EmailThreadAssociation> threadAssocs = emailThreadAssociationRepository.findByThread(thread);
+            Set<String> threadAssocKeys = threadAssocs.stream()
+                    .map(a -> a.getObjectType() + ":" + a.getRecordId())
+                    .collect(Collectors.toSet());
+
+            for (AssociationRef ref : newAssociations) {
+                String key = ref.getObjectType().name() + ":" + ref.getRecordId();
+                if (!threadAssocKeys.contains(key)) {
+                    emailThreadAssociationRepository.save(
+                            EmailThreadAssociation.builder()
+                                    .thread(thread)
+                                    .objectType(ref.getObjectType().name())
+                                    .recordId(ref.getRecordId())
+                                    .build()
+                    );
+                    threadAssocKeys.add(key);
+                }
+            }
+
+            // 2. Sync all activities belonging to this thread
+            List<Activity> threadActivities = activityRepository.findByGmailThreadId(gmailThreadId);
+            for (Activity act : threadActivities) {
+                List<Association> actAssocs = associationRepository.findByFromObjectTypeAndFromRecordId(ObjectType.ACTIVITY, act.getId());
+                Set<String> actKeys = actAssocs.stream()
+                        .map(a -> a.getToObjectType().name() + ":" + a.getToRecordId())
+                        .collect(Collectors.toSet());
+
+                for (AssociationRef ref : newAssociations) {
+                    String key = ref.getObjectType().name() + ":" + ref.getRecordId();
+                    if (!actKeys.contains(key)) {
+                        String assocType = ref.getAssociationType();
+                        if (assocType == null || assocType.trim().isEmpty()) {
+                            assocType = "ACTIVITY_TO_" + ref.getObjectType().name();
+                        }
+                        associationRepository.save(
+                                Association.builder()
+                                        .fromObjectType(ObjectType.ACTIVITY)
+                                        .fromRecordId(act.getId())
+                                        .toObjectType(ref.getObjectType())
+                                        .toRecordId(ref.getRecordId())
+                                        .associationType(assocType)
+                                        .build()
+                        );
+                        actKeys.add(key);
+                    }
+                }
+            }
+            log.info("[ActivityService] Synchronized associations for gmailThreadId={} across {} activities",
+                    gmailThreadId, threadActivities.size());
+        });
     }
 
     @Transactional

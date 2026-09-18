@@ -6,6 +6,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
@@ -26,4 +27,10 @@ public interface ActivityRepository extends JpaRepository<Activity, UUID> {
     );
 
     List<Activity> findByCreatedByIdOrderByActivityDateDescCreatedAtDesc(UUID userId);
+
+    /** Find all activities belonging to a Gmail thread */
+    List<Activity> findByGmailThreadId(String gmailThreadId);
+
+    /** Phase 7: dedup check — used before processing any inbound Gmail message. */
+    Optional<Activity> findByGmailMessageId(String gmailMessageId);
 }

@@ -47,6 +47,7 @@ export class AuthService {
   }
 
   async signOut(): Promise<void> {
+    this.clearGmailTokenCache();
     await signOut(this.auth);
   }
 
@@ -70,19 +71,43 @@ export class AuthService {
     return credential.accessToken;
   }
 
+  // ── Gmail OAuth token cache ────────────────────────────────────────────────
+  // Avoids triggering signInWithPopup on every single email send.
+  // Google access tokens last ~1 hour; we cache for 55 minutes to be safe.
+  private cachedGmailToken: string | null = null;
+  private gmailTokenExpiresAt: number | null = null;
+
   /**
-   * Requests the gmail.send OAuth scope via a Google sign-in popup and returns
-   * the resulting access token. Call this just before invoking Send Email so
-   * the user only sees the popup when they actually intend to send.
+   * Returns a Google OAuth access token with gmail.send + gmail.readonly scopes.
+   *
+   * On the first call (or after token expiry) shows a Google sign-in popup.
+   * Subsequent calls within the ~55-minute window reuse the cached token —
+   * no popup shown.
    */
   async getGmailAccessToken(): Promise<string> {
+    // Return cached token if still valid
+    if (this.cachedGmailToken && this.gmailTokenExpiresAt && Date.now() < this.gmailTokenExpiresAt) {
+      return this.cachedGmailToken;
+    }
+
     const provider = new GoogleAuthProvider();
     provider.addScope('https://www.googleapis.com/auth/gmail.send');
+    provider.addScope('https://www.googleapis.com/auth/gmail.readonly');
     const result = await signInWithPopup(this.auth, provider);
     const credential = GoogleAuthProvider.credentialFromResult(result);
     if (!credential || !credential.accessToken) {
       throw new Error('Could not retrieve Google Access Token for Gmail.');
     }
-    return credential.accessToken;
+
+    // Cache for 55 minutes
+    this.cachedGmailToken = credential.accessToken;
+    this.gmailTokenExpiresAt = Date.now() + 55 * 60 * 1000;
+    return this.cachedGmailToken;
+  }
+
+  /** Call this on sign-out to clear the cached Gmail token. */
+  clearGmailTokenCache(): void {
+    this.cachedGmailToken = null;
+    this.gmailTokenExpiresAt = null;
   }
 }

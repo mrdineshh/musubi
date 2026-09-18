@@ -85,6 +85,18 @@ public class Activity {
     @Column(name = "email_bcc", columnDefinition = "TEXT")
     private String emailBcc;
 
+    // EMAIL threading fields (Phase 7) — mirrored from email_messages for fast lookup
+    // email_messages remains the single authoritative source for all Gmail/RFC identifiers.
+    @Column(name = "gmail_message_id", length = 255)
+    private String gmailMessageId;
+
+    @Column(name = "gmail_thread_id", length = 255)
+    private String gmailThreadId;
+
+    /** Direction of this email: SENT (CRM → external) or RECEIVED (external → CRM). */
+    @Column(name = "email_direction", length = 10)
+    private String emailDirection;
+
     // Extension metadata
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "metadata", columnDefinition = "jsonb")

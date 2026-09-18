@@ -40,5 +40,13 @@ public enum CrmEventType {
     CUSTOM_PROPERTY_VALUE_UPDATED,
 
     // ── Communications ────────────────────────────────────────────────────────
-    EMAIL_SENT
+    EMAIL_SENT,
+
+    /**
+     * Emitted AFTER an inbound Gmail reply has been fully persisted in the database
+     * as a new EMAIL activity. This is an internal CRM event — it is NOT the raw
+     * Gmail push notification. The Gmail notification is the external trigger;
+     * EMAIL_RECEIVED is the CRM semantic event for audit and future integrations.
+     */
+    EMAIL_RECEIVED
 }

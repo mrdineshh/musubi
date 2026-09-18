@@ -95,3 +95,20 @@ app:
       batch-size: ${PUBSUB_BATCH_SIZE:100}
       # Maximum publish attempts before marking an event DEAD
       max-attempts: ${PUBSUB_MAX_ATTEMPTS:10}
+
+# ── Phase 7: Gmail Email Threading ────────────────────────────────────────────
+  gmail:
+    watch:
+      # Set GMAIL_WATCH_ENABLED=true in Cloud Run to activate watch setup + renewal scheduler.
+      enabled: ${GMAIL_WATCH_ENABLED:false}
+      # Full Pub/Sub topic path used in gmail.users().watch() calls.
+      topic: ${GMAIL_WATCH_TOPIC:projects/testing-pardhesh/topics/gmail-watch-notifications}
+      # How often the renewal scheduler runs (ms). Default: 24 hours.
+      renewal-interval-ms: ${GMAIL_WATCH_RENEWAL_INTERVAL_MS:86400000}
+
+    reconciliation:
+      # Set GMAIL_RECONCILIATION_ENABLED=true in Cloud Run to activate daily thread reconciliation.
+      enabled: ${GMAIL_RECONCILIATION_ENABLED:false}
+      # How often reconciliation runs (ms). Default: 24 hours.
+      interval-ms: ${GMAIL_RECONCILIATION_INTERVAL_MS:86400000}
+

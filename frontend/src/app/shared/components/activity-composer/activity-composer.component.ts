@@ -7,6 +7,7 @@ import { CompanyApiService, Company } from '../../../core/services/api/company-a
 import { ContactApiService, Contact } from '../../../core/services/api/contact-api.service';
 import { DealApiService, Deal } from '../../../core/services/api/deal-api.service';
 import { CommunicationApiService, SendEmailRequest } from '../../../core/services/api/communication-api.service';
+import { ReplyContext } from '../email-thread/email-thread.component';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
 
@@ -141,31 +142,30 @@ export interface RelatedContactChoice {
             <div class="form-group" style="margin: 0;">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
                 <label class="form-label" style="font-size: 12px; margin: 0;">To <span class="required-star">*</span></label>
-                <select *ngIf="entityType !== 'CONTACT' && relatedContacts().length > 0" class="contact-email-select" (change)="onContactSelectChange($event)">
-                  <option value="">Select related contact...</option>
+                <select *ngIf="relatedContacts().length > 0" class="contact-email-select" (change)="onContactSelectChange($event)">
+                  <option value="">+ Add contact...</option>
                   <option *ngFor="let c of relatedContacts()" [value]="c.email">
                     {{ c.name }} ({{ c.email }})
                   </option>
                 </select>
               </div>
               <input
-                type="email"
-                class="form-control form-control-sm readonly-input"
+                type="text"
+                class="form-control form-control-sm"
                 [(ngModel)]="emailTo"
                 name="sendEmailTo"
-                [placeholder]="entityType === 'CONTACT' ? 'Contact email' : (relatedContacts().length > 0 ? 'Select a contact from dropdown above' : 'No related contact emails found')"
-                readonly
+                [placeholder]="entityType === 'CONTACT' ? 'Contact email (e.g. user@example.com)' : (relatedContacts().length > 0 ? 'Select contact(s) from dropdown or type emails' : 'e.g. user@example.com, colleague@example.com')"
                 required />
             </div>
             <div class="form-group" style="margin: 0;">
               <label class="form-label" style="font-size: 12px; margin-bottom: 4px; display: block;">CC</label>
-              <input type="email" class="form-control form-control-sm" [(ngModel)]="emailCc" name="sendEmailCc" placeholder="cc@example.com" />
+              <input type="text" class="form-control form-control-sm" [(ngModel)]="emailCc" name="sendEmailCc" placeholder="cc@example.com, team@example.com" />
             </div>
           </div>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
             <div class="form-group" style="margin: 0;">
               <label class="form-label" style="font-size: 12px; margin-bottom: 4px; display: block;">BCC</label>
-              <input type="email" class="form-control form-control-sm" [(ngModel)]="emailBcc" name="sendEmailBcc" placeholder="bcc@example.com" />
+              <input type="text" class="form-control form-control-sm" [(ngModel)]="emailBcc" name="sendEmailBcc" placeholder="bcc@example.com" />
             </div>
           </div>
         </div>
@@ -196,12 +196,6 @@ export interface RelatedContactChoice {
               <span class="assoc-chip-check">✓</span>
               <span class="assoc-chip-type">{{ item.objectType }}</span>
               <span class="assoc-chip-name">{{ item.name }}</span>
-              <button
-                *ngIf="!item.isCurrent && selectedAssociations().length > 1"
-                type="button"
-                class="assoc-chip-remove"
-                (click)="removeAssociation(item)"
-                title="Remove association">×</button>
             </div>
           </div>
 
@@ -602,6 +596,7 @@ export class ActivityComposerComponent implements OnInit {
   @Input() entityDisplayName?: string;
   @Input() editActivity?: ActivityResponse;
   @Input() defaultType: ActivityType = 'NOTE';
+  @Input() replyContext?: ReplyContext;
 
   @Output() saved = new EventEmitter<ActivityResponse>();
   @Output() cancelled = new EventEmitter<void>();
@@ -651,7 +646,9 @@ export class ActivityComposerComponent implements OnInit {
   });
 
   ngOnInit() {
-    if (this.defaultType) {
+    if (this.replyContext) {
+      this.activeType.set('EMAIL');
+    } else if (this.defaultType) {
       this.activeType.set(this.defaultType);
     }
     this.initForm();
@@ -659,7 +656,15 @@ export class ActivityComposerComponent implements OnInit {
   }
 
   initForm() {
-    if (this.editActivity) {
+    if (this.replyContext) {
+      this.activeType.set('EMAIL');
+      this.emailTo = this.replyContext.emailTo || '';
+      if (this.replyContext.emailCc) {
+        this.emailCc = this.replyContext.emailCc;
+      }
+      const s = this.replyContext.subject || '';
+      this.subject = s.startsWith('Re: ') ? s : (s ? `Re: ${s}` : '');
+    } else if (this.editActivity) {
       this.activeType.set(this.editActivity.activityType);
       this.subject = this.editActivity.subject || '';
       this.body = this.editActivity.body || '';
@@ -699,11 +704,30 @@ export class ActivityComposerComponent implements OnInit {
       this.selectedAssociations.set([currentItem]);
     }
 
-    if (this.entityType === 'COMPANY') {
-      this.companyApi.get(this.entityId).subscribe({
-        next: (res) => { if (res.data) this.updateCurrentRecordName(res.data.companyName); }
+    // Load candidates and contacts for current entity context
+    this.loadCandidatesForEntity(this.entityType, this.entityId, true);
+
+    // If editing, also load candidates for any other associated entities
+    if (this.editActivity && this.editActivity.associations) {
+      for (const assoc of this.editActivity.associations) {
+        if (assoc.toObjectType !== this.entityType || assoc.toRecordId !== this.entityId) {
+          this.loadCandidatesForEntity(assoc.toObjectType, assoc.toRecordId, false);
+        }
+      }
+    }
+  }
+
+  private loadCandidatesForEntity(type: ObjectType, id: string, isCurrentBase = false) {
+    if (type === 'COMPANY') {
+      this.companyApi.get(id).subscribe({
+        next: (res) => {
+          if (res.data) {
+            if (isCurrentBase) this.updateCurrentRecordName(res.data.companyName);
+            this.appendCandidates([{ objectType: 'COMPANY', recordId: id, name: res.data.companyName }]);
+          }
+        }
       });
-      this.companyApi.getContacts(this.entityId).subscribe({
+      this.companyApi.getContacts(id).subscribe({
         next: (res) => {
           const contacts = (res.data || []) as Contact[];
           const withEmails: RelatedContactChoice[] = contacts
@@ -713,7 +737,7 @@ export class ActivityComposerComponent implements OnInit {
               name: `${c.firstName || ''} ${c.lastName || ''}`.trim() || c.email,
               email: c.email!
             }));
-          this.relatedContacts.set(withEmails);
+          this.appendRelatedContacts(withEmails);
           this.appendCandidates(contacts.map(c => ({
             objectType: 'CONTACT' as ObjectType,
             recordId: c.id,
@@ -721,7 +745,7 @@ export class ActivityComposerComponent implements OnInit {
           })));
         }
       });
-      this.companyApi.getDeals(this.entityId).subscribe({
+      this.companyApi.getDeals(id).subscribe({
         next: (res) => {
           const deals = (res.data || []) as Deal[];
           this.appendCandidates(deals.map(d => ({
@@ -731,20 +755,25 @@ export class ActivityComposerComponent implements OnInit {
           })));
         }
       });
-    } else if (this.entityType === 'CONTACT') {
-      this.contactApi.get(this.entityId).subscribe({
+    } else if (type === 'CONTACT') {
+      this.contactApi.get(id).subscribe({
         next: (res) => {
           if (res.data) {
-            const name = `${res.data.firstName || ''} ${res.data.lastName || ''}`.trim();
-            this.updateCurrentRecordName(name);
+            const name = `${res.data.firstName || ''} ${res.data.lastName || ''}`.trim() || res.data.email || 'Contact';
+            if (isCurrentBase) {
+              this.updateCurrentRecordName(name);
+              if (res.data.email && !this.emailTo) {
+                this.emailTo = res.data.email;
+              }
+            }
             if (res.data.email) {
-              this.emailTo = res.data.email;
-              this.relatedContacts.set([{
+              this.appendRelatedContacts([{
                 id: res.data.id,
-                name: name || res.data.email,
+                name: name,
                 email: res.data.email
               }]);
             }
+            this.appendCandidates([{ objectType: 'CONTACT', recordId: id, name: name }]);
             if (res.data.companyId) {
               const compName = res.data.companyName || res.data.company?.companyName || 'Company';
               this.appendCandidates([{ objectType: 'COMPANY', recordId: res.data.companyId, name: compName }]);
@@ -752,7 +781,7 @@ export class ActivityComposerComponent implements OnInit {
           }
         }
       });
-      this.contactApi.getDeals(this.entityId).subscribe({
+      this.contactApi.getDeals(id).subscribe({
         next: (res) => {
           const deals = (res.data || []) as Deal[];
           this.appendCandidates(deals.map(d => ({
@@ -762,11 +791,12 @@ export class ActivityComposerComponent implements OnInit {
           })));
         }
       });
-    } else if (this.entityType === 'DEAL') {
-      this.dealApi.get(this.entityId).subscribe({
+    } else if (type === 'DEAL') {
+      this.dealApi.get(id).subscribe({
         next: (res) => {
           if (res.data) {
-            this.updateCurrentRecordName(res.data.dealName);
+            if (isCurrentBase) this.updateCurrentRecordName(res.data.dealName);
+            this.appendCandidates([{ objectType: 'DEAL', recordId: id, name: res.data.dealName }]);
             if (res.data.companyId) {
               const compName = res.data.companyName || res.data.company?.companyName || 'Company';
               this.appendCandidates([{ objectType: 'COMPANY', recordId: res.data.companyId, name: compName }]);
@@ -774,7 +804,7 @@ export class ActivityComposerComponent implements OnInit {
           }
         }
       });
-      this.dealApi.getContacts(this.entityId).subscribe({
+      this.dealApi.getContacts(id).subscribe({
         next: (res) => {
           const contacts = (res.data || []) as Contact[];
           const withEmails: RelatedContactChoice[] = contacts
@@ -784,7 +814,7 @@ export class ActivityComposerComponent implements OnInit {
               name: `${c.firstName || ''} ${c.lastName || ''}`.trim() || c.email,
               email: c.email!
             }));
-          this.relatedContacts.set(withEmails);
+          this.appendRelatedContacts(withEmails);
           this.appendCandidates(contacts.map(c => ({
             objectType: 'CONTACT' as ObjectType,
             recordId: c.id,
@@ -793,6 +823,14 @@ export class ActivityComposerComponent implements OnInit {
         }
       });
     }
+  }
+
+  private appendRelatedContacts(newContacts: RelatedContactChoice[]) {
+    this.relatedContacts.update(current => {
+      const existingIds = new Set(current.map(c => c.id));
+      const filtered = newContacts.filter(c => !existingIds.has(c.id));
+      return [...current, ...filtered];
+    });
   }
 
   private updateCurrentRecordName(name: string) {
@@ -813,31 +851,23 @@ export class ActivityComposerComponent implements OnInit {
     });
   }
 
-  currentlyAutoSelectedContactId: string | null = null;
-
   onContactSelectChange(event: Event) {
     const select = event.target as HTMLSelectElement;
     const selectedEmail = select.value;
+    if (!selectedEmail) return;
 
-    // Remove previously auto-selected contact from associations (unless it's the current base record)
-    if (this.currentlyAutoSelectedContactId) {
-      const prevId = this.currentlyAutoSelectedContactId;
-      this.selectedAssociations.update(items =>
-        items.filter(item => item.isCurrent || !(item.objectType === 'CONTACT' && item.recordId === prevId))
-      );
-      this.currentlyAutoSelectedContactId = null;
+    // Append to emailTo if not already present
+    const existingParts = this.emailTo.split(',').map(e => e.trim()).filter(Boolean);
+    const cleanSelected = this.extractPureEmail(selectedEmail) || selectedEmail;
+    const exists = existingParts.some(p => (this.extractPureEmail(p) || p).toLowerCase() === cleanSelected.toLowerCase());
+    if (!exists) {
+      existingParts.push(selectedEmail);
+      this.emailTo = existingParts.join(', ');
     }
 
-    if (!selectedEmail) {
-      this.emailTo = '';
-      return;
-    }
-
-    this.emailTo = selectedEmail;
-
-    const contact = this.relatedContacts().find(c => c.email === selectedEmail);
+    // Auto-add contact to selected associations if not already present
+    const contact = this.relatedContacts().find(c => c.email.toLowerCase() === selectedEmail.toLowerCase());
     if (contact) {
-      this.currentlyAutoSelectedContactId = contact.id;
       const alreadySelected = this.selectedAssociations().some(
         a => a.objectType === 'CONTACT' && a.recordId === contact.id
       );
@@ -852,6 +882,9 @@ export class ActivityComposerComponent implements OnInit {
         ]);
       }
     }
+
+    // Reset select to default so user can choose another contact if desired
+    select.value = '';
   }
 
   getAddButtonLabel(): string {
@@ -869,7 +902,7 @@ export class ActivityComposerComponent implements OnInit {
     this.showAddDropdown.set(false);
   }
   removeAssociation(item: AssociatedRecordItem) {
-    if (item.isCurrent) return;
+    if (this.selectedAssociations().length <= 1) return;
     this.selectedAssociations.update(items =>
       items.filter(i => !(i.objectType === item.objectType && i.recordId === item.recordId))
     );
@@ -939,14 +972,28 @@ export class ActivityComposerComponent implements OnInit {
       associationType: `ACTIVITY_TO_${item.objectType}`
     }));
 
+    // Clean multi-TO emails
+    const toList: string[] = [];
+    this.emailTo.split(',').forEach(part => {
+      const pure = this.extractPureEmail(part);
+      if (pure && !toList.includes(pure)) {
+        toList.push(pure);
+      }
+    });
+    const cleanTo = toList.length > 0 ? toList.join(', ') : this.emailTo.trim();
+    const cleanCc = this.cleanEmailList(this.emailCc, cleanTo);
+    const cleanBcc = this.cleanEmailList(this.emailBcc, cleanTo);
+
     const req: SendEmailRequest = {
       googleAccessToken,
-      to: this.emailTo.trim(),
-      cc: this.emailCc.trim() || undefined,
-      bcc: this.emailBcc.trim() || undefined,
+      to: cleanTo,
+      cc: cleanCc,
+      bcc: cleanBcc,
       subject: this.subject.trim(),
       body: this.body.trim(),
-      associations: associationRefs
+      associations: associationRefs,
+      replyToGmailMessageId: this.replyContext?.replyToGmailMessageId,
+      replyToGmailThreadId: this.replyContext?.gmailThreadId
     };
 
     this.communicationApi.sendEmail(req).subscribe({
@@ -954,6 +1001,10 @@ export class ActivityComposerComponent implements OnInit {
         this.toast.success('Email sent successfully');
         this.submitting.set(false);
         this.saved.emit(res.data.activity);
+        // Setup Gmail watch in the background if not already active
+        this.communicationApi.setupGmailWatch(googleAccessToken).subscribe({
+          error: (e) => console.debug('Gmail watch setup notice:', e)
+        });
       },
       error: (err) => {
         this.submitting.set(false);
@@ -1034,6 +1085,29 @@ export class ActivityComposerComponent implements OnInit {
         }
       });
     }
+  }
+
+  private cleanEmailList(raw: string, excludeToList?: string): string | undefined {
+    if (!raw || !raw.trim()) return undefined;
+    const excludeEmails = excludeToList
+      ? excludeToList.split(',').map(e => this.extractPureEmail(e)).filter(Boolean) as string[]
+      : [];
+    const emails: string[] = [];
+    raw.split(',').forEach(part => {
+      const email = this.extractPureEmail(part);
+      if (email && !excludeEmails.includes(email.toLowerCase()) && !emails.includes(email)) {
+        emails.push(email);
+      }
+    });
+    return emails.length > 0 ? emails.join(', ') : undefined;
+  }
+
+  private extractPureEmail(str: string): string | null {
+    if (!str) return null;
+    const angleMatch = str.match(/<([^>]+)>/);
+    const candidate = angleMatch ? angleMatch[1].trim() : str.trim();
+    const match = candidate.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+    return match ? match[0].toLowerCase() : null;
   }
 
   onCancel() {

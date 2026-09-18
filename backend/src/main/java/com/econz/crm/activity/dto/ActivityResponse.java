@@ -45,6 +45,11 @@ public class ActivityResponse {
     private String emailCc;
     private String emailBcc;
 
+    // EMAIL threading fields (Phase 7)
+    private String gmailMessageId;
+    private String gmailThreadId;
+    private String emailDirection;  // "SENT" | "RECEIVED"
+
     private Map<String, Object> metadata;
 
     private List<AssociationResponse> associations;
@@ -71,6 +76,9 @@ public class ActivityResponse {
                 .emailTo(a.getEmailTo())
                 .emailCc(a.getEmailCc())
                 .emailBcc(a.getEmailBcc())
+                .gmailMessageId(a.getGmailMessageId())
+                .gmailThreadId(a.getGmailThreadId())
+                .emailDirection(a.getEmailDirection())
                 .metadata(a.getMetadata())
                 .associations(associations)
                 .build();

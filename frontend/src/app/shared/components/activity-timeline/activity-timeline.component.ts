@@ -2,13 +2,21 @@ import { Component, Input, OnInit, OnChanges, SimpleChanges, inject, signal, com
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivityApiService, ActivityResponse, ActivityType } from '../../../core/services/api/activity-api.service';
+import { parseUtcDate } from '../../utils/date.utils';
 import { ObjectType } from '../../../core/services/api/association-api.service';
 import { ActivityComposerComponent } from '../activity-composer/activity-composer.component';
 import { ActivityItemComponent } from '../activity-item/activity-item.component';
+import { EmailThreadComponent, ReplyContext } from '../email-thread/email-thread.component';
+import { ActivityDetailModalComponent } from '../activity-detail-modal/activity-detail-modal.component';
 import { ConfirmationDialogComponent } from '../confirmation-dialog/confirmation-dialog.component';
 import { LoadingStateComponent } from '../states/states.component';
 import { ToastService } from '../../../core/services/toast.service';
 import { RbacService } from '../../../core/auth/rbac.service';
+
+/** A single item in the rendered timeline: either a standalone activity or an email thread group. */
+type TimelineItem =
+  | { kind: 'activity'; activity: ActivityResponse; sortDate: number }
+  | { kind: 'thread'; gmailThreadId: string; activities: ActivityResponse[]; sortDate: number };
 
 @Component({
   selector: 'crm-activity-timeline',
@@ -18,6 +26,8 @@ import { RbacService } from '../../../core/auth/rbac.service';
     FormsModule,
     ActivityComposerComponent,
     ActivityItemComponent,
+    EmailThreadComponent,
+    ActivityDetailModalComponent,
     ConfirmationDialogComponent,
     LoadingStateComponent
   ],
@@ -169,14 +179,28 @@ import { RbacService } from '../../../core/auth/rbac.service';
 
       <!-- ─── CONNECTED TIMELINE LIST ────────────────────────────────────── -->
       <div *ngIf="!loading() && filteredActivities().length > 0" class="connected-timeline-list">
-        <crm-activity-item
-          *ngFor="let item of sortedActivities()"
-          [activity]="item"
-          [canEdit]="canEdit"
-          [canDelete]="canDelete"
-          (edit)="openEdit($event)"
-          (delete)="confirmDelete($event)">
-        </crm-activity-item>
+
+        <ng-container *ngFor="let item of timelineItems()">
+          <!-- Email thread conversation box -->
+          <crm-email-thread
+            *ngIf="item.kind === 'thread'"
+            [threadActivities]="item.activities"
+            [canReply]="canCreate"
+            (reply)="openReplyComposer($event)"
+            (messageClick)="openDetailModal($event)">
+          </crm-email-thread>
+
+          <!-- Standalone activity (note, call, task, non-threaded email) -->
+          <crm-activity-item
+            *ngIf="item.kind === 'activity'"
+            [activity]="item.activity"
+            [canEdit]="canEdit"
+            [canDelete]="canDelete"
+            (activityClick)="openDetailModal($event)"
+            (edit)="openEdit($event)"
+            (delete)="confirmDelete($event)">
+          </crm-activity-item>
+        </ng-container>
 
         <!-- Timeline End Footer Indicator -->
         <div class="timeline-end-indicator">
@@ -199,6 +223,31 @@ import { RbacService } from '../../../core/auth/rbac.service';
         (confirm)="executeDelete()"
         (cancel)="cancelDelete()">
       </crm-confirmation-dialog>
+
+      <!-- ─── FLOATING MODAL: Activity / Email Detail View ────────────────── -->
+      <crm-activity-detail-modal
+        *ngIf="selectedActivityForDetail()"
+        [activity]="selectedActivityForDetail()!"
+        [canEdit]="canEdit"
+        (close)="closeDetailModal()"
+        (reply)="onReplyFromDetail($event)"
+        (edit)="onEditFromDetail($event)">
+      </crm-activity-detail-modal>
+
+      <!-- ─── REPLY COMPOSER MODAL ───────────────────────────────────────── -->
+      <div *ngIf="replyContext()" class="modal-backdrop" (click)="closeReplyComposer()">
+        <div class="modal-box activity-composer-modal" (click)="$event.stopPropagation()">
+          <crm-activity-composer
+            [entityType]="entityType"
+            [entityId]="entityId"
+            [entityDisplayName]="entityDisplayName"
+            [defaultType]="'EMAIL'"
+            [replyContext]="replyContext()!"
+            (saved)="onReplySent($event)"
+            (cancelled)="closeReplyComposer()">
+          </crm-activity-composer>
+        </div>
+      </div>
     </div>
   `,
   styles: [`
@@ -432,6 +481,8 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
   composerDefaultType = signal<ActivityType>('NOTE');
   activityToEdit = signal<ActivityResponse | null>(null);
   activityToDelete = signal<ActivityResponse | null>(null);
+  replyContext = signal<ReplyContext | null>(null);
+  selectedActivityForDetail = signal<ActivityResponse | null>(null);
   deleting = signal(false);
 
   canCreate = true;
@@ -445,11 +496,43 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
     return list.filter(a => a.activityType === tab);
   });
 
+  /**
+   * Groups EMAIL activities that share a gmailThreadId into thread groups.
+   * All other activities remain as standalone items.
+   * The final list is sorted by most-recent-date DESC.
+   */
+  timelineItems = computed((): TimelineItem[] => {
+    const activities = this.filteredActivities();
+    const threadMap = new Map<string, ActivityResponse[]>();
+    const items: TimelineItem[] = [];
+
+    for (const a of activities) {
+      if (a.activityType === 'EMAIL' && a.gmailThreadId) {
+        const bucket = threadMap.get(a.gmailThreadId) ?? [];
+        bucket.push(a);
+        threadMap.set(a.gmailThreadId, bucket);
+      } else {
+        const sortDate = parseUtcDate(a.activityDate || a.createdAt)?.getTime() || 0;
+        items.push({ kind: 'activity', activity: a, sortDate });
+      }
+    }
+
+    // Convert thread map entries to thread timeline items
+    for (const [gmailThreadId, msgs] of threadMap) {
+      const latestDate = Math.max(...msgs.map(m =>
+        parseUtcDate(m.activityDate || m.createdAt)?.getTime() || 0));
+      items.push({ kind: 'thread', gmailThreadId, activities: msgs, sortDate: latestDate });
+    }
+
+    // Sort all items together by most-recent first
+    return items.sort((a, b) => b.sortDate - a.sortDate);
+  });
+
   sortedActivities = computed(() => {
     const list = [...this.filteredActivities()];
     return list.sort((a, b) => {
-      const dateA = new Date(a.activityDate || a.createdAt).getTime();
-      const dateB = new Date(b.activityDate || b.createdAt).getTime();
+      const dateA = parseUtcDate(a.activityDate || a.createdAt)?.getTime() || 0;
+      const dateB = parseUtcDate(b.activityDate || b.createdAt)?.getTime() || 0;
       return dateB - dateA;
     });
   });
@@ -545,5 +628,85 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
     this.activityToEdit.set(null);
     this.allActivities.set(this.allActivities().map(a => a.id === updated.id ? updated : a));
     this.toast.success('Activity updated successfully.');
+    if (updated.gmailThreadId) {
+      this.loadActivities();
+    }
+  }
+
+  openReplyComposer(context: ReplyContext) {
+    this.replyContext.set(context);
+  }
+
+  closeReplyComposer() {
+    this.replyContext.set(null);
+  }
+
+  openDetailModal(activity: ActivityResponse) {
+    this.selectedActivityForDetail.set(activity);
+  }
+
+  closeDetailModal() {
+    this.selectedActivityForDetail.set(null);
+  }
+
+  onReplyFromDetail(activity: ActivityResponse) {
+    this.closeDetailModal();
+    if (!activity.gmailThreadId) return;
+
+    const rawTo = activity.emailDirection === 'RECEIVED'
+      ? (activity.emailFrom || '')
+      : (activity.emailTo || '');
+    const emailTo = this.extractPureEmail(rawTo) || rawTo.trim();
+
+    const s = activity.subject || '';
+    const subj = s.startsWith('Re: ') ? s : (s ? `Re: ${s}` : '');
+
+    const participants = new Set<string>();
+    const cleanTo = emailTo.toLowerCase();
+
+    if (activity.emailFrom) {
+      const email = this.extractPureEmail(activity.emailFrom);
+      if (email && email !== cleanTo) participants.add(email);
+    }
+    if (activity.emailTo) {
+      activity.emailTo.split(',').forEach(e => {
+        const email = this.extractPureEmail(e);
+        if (email && email !== cleanTo) participants.add(email);
+      });
+    }
+    if (activity.emailCc) {
+      activity.emailCc.split(',').forEach(e => {
+        const email = this.extractPureEmail(e);
+        if (email && email !== cleanTo) participants.add(email);
+      });
+    }
+
+    this.openReplyComposer({
+      gmailThreadId: activity.gmailThreadId,
+      replyToGmailMessageId: activity.gmailMessageId || '',
+      emailTo,
+      emailCc: Array.from(participants).join(', '),
+      subject: subj
+    });
+  }
+
+  private extractPureEmail(str: string): string | null {
+    if (!str) return null;
+    const angleMatch = str.match(/<([^>]+)>/);
+    const candidate = angleMatch ? angleMatch[1].trim() : str.trim();
+    const match = candidate.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+    return match ? match[0].toLowerCase() : null;
+  }
+
+  onEditFromDetail(activity: ActivityResponse) {
+    this.closeDetailModal();
+    this.openEdit(activity);
+  }
+
+  onReplySent(created: ActivityResponse) {
+    this.replyContext.set(null);
+    // Add the new reply activity so it appears in the thread immediately
+    this.allActivities.set([created, ...this.allActivities()]);
+    this.toast.success('Reply sent successfully.');
   }
 }

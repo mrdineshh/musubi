@@ -2,6 +2,7 @@ import { Component, Input, Output, EventEmitter, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { ActivityResponse, ActivityType } from '../../../core/services/api/activity-api.service';
+import { parseUtcDate } from '../../utils/date.utils';
 
 @Component({
   selector: 'crm-activity-item',
@@ -38,7 +39,7 @@ import { ActivityResponse, ActivityType } from '../../../core/services/api/activ
       </div>
 
       <!-- Activity Card -->
-      <div class="activity-card-body">
+      <div class="activity-card-body" (click)="onCardClick($event)" style="cursor: pointer;">
         <div class="activity-header-row">
           <div class="activity-title-group">
             <h4 class="activity-subject-text">
@@ -376,9 +377,19 @@ export class ActivityItemComponent {
 
   @Output() edit = new EventEmitter<ActivityResponse>();
   @Output() delete = new EventEmitter<ActivityResponse>();
+  @Output() activityClick = new EventEmitter<ActivityResponse>();
 
   expanded = signal(false);
   showMenu = signal(false);
+
+  onCardClick(event: MouseEvent) {
+    if ((event.target as HTMLElement).closest('.btn-menu-trigger') ||
+        (event.target as HTMLElement).closest('.activity-dropdown-menu') ||
+        (event.target as HTMLElement).closest('a')) {
+      return;
+    }
+    this.activityClick.emit(this.activity);
+  }
 
   toggleMenu(event: MouseEvent) {
     event.stopPropagation();
@@ -414,7 +425,8 @@ export class ActivityItemComponent {
 
   formatActivityDate(dateStr?: string): string {
     if (!dateStr) return '';
-    const date = new Date(dateStr);
+    const date = parseUtcDate(dateStr);
+    if (!date) return '';
     const now = new Date();
     const isToday = date.toDateString() === now.toDateString();
     
@@ -435,7 +447,9 @@ export class ActivityItemComponent {
     if (!this.activity.updatedAt) return false;
     const created = this.activity.createdAt || this.activity.activityDate;
     if (!created) return false;
-    const diff = Math.abs(new Date(this.activity.updatedAt).getTime() - new Date(created).getTime());
+    const updatedTime = parseUtcDate(this.activity.updatedAt)?.getTime() || 0;
+    const createdTime = parseUtcDate(created)?.getTime() || 0;
+    const diff = Math.abs(updatedTime - createdTime);
     return diff > 5000; // More than 5 seconds difference indicates manual edit
   }
 

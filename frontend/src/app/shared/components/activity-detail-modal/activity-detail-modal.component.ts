@@ -1,0 +1,686 @@
+import { Component, Input, Output, EventEmitter, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { RouterModule } from '@angular/router';
+import { ActivityResponse, ActivityType } from '../../../core/services/api/activity-api.service';
+import { parseUtcDate } from '../../utils/date.utils';
+import { ToastService } from '../../../core/services/toast.service';
+
+@Component({
+  selector: 'crm-activity-detail-modal',
+  standalone: true,
+  imports: [CommonModule, RouterModule],
+  template: `
+    <div class="modal-backdrop" (click)="onBackdropClick($event)">
+      <div class="modal-dialog" role="dialog" aria-modal="true">
+        
+        <!-- Header -->
+        <div class="modal-header">
+          <div class="header-left">
+            <div class="type-icon-box" [ngClass]="'type-' + activity.activityType.toLowerCase()">
+              <!-- NOTE -->
+              <svg *ngIf="activity.activityType === 'NOTE'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+              </svg>
+
+              <!-- CALL -->
+              <svg *ngIf="activity.activityType === 'CALL'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+              </svg>
+
+              <!-- TASK -->
+              <svg *ngIf="activity.activityType === 'TASK'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <polyline points="9 11 12 14 22 4"></polyline>
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+              </svg>
+
+              <!-- EMAIL -->
+              <svg *ngIf="activity.activityType === 'EMAIL'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                <polyline points="22,6 12,13 2,6"></polyline>
+              </svg>
+            </div>
+
+            <div class="header-titles">
+              <div class="badges-row">
+                <span class="badge-type" [ngClass]="'badge-' + activity.activityType.toLowerCase()">
+                  {{ activity.activityType }}
+                </span>
+
+                <span *ngIf="activity.emailDirection" class="badge-direction" [ngClass]="activity.emailDirection === 'RECEIVED' ? 'direction-received' : 'direction-sent'">
+                  {{ activity.emailDirection === 'RECEIVED' ? '📥 Inbound' : '📤 Sent' }}
+                </span>
+
+                <span *ngIf="activity.direction && activity.activityType === 'CALL'" class="badge-direction" [ngClass]="activity.direction === 'INBOUND' ? 'direction-received' : 'direction-sent'">
+                  {{ activity.direction === 'INBOUND' ? 'Incoming Call' : 'Outgoing Call' }}
+                </span>
+
+                <span *ngIf="activity.status && activity.activityType === 'TASK'" class="badge-status">
+                  {{ activity.status }}
+                </span>
+
+                <span *ngIf="activity.priority && activity.activityType === 'TASK'" class="badge-priority" [ngClass]="'priority-' + activity.priority.toLowerCase()">
+                  {{ activity.priority }}
+                </span>
+              </div>
+              <h3 class="modal-title">{{ activity.subject || '(No Subject)' }}</h3>
+            </div>
+          </div>
+
+          <button type="button" class="btn-close" (click)="close.emit()" aria-label="Close modal">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Meta info banner -->
+        <div class="meta-banner">
+          <div class="meta-item">
+            <span class="meta-label">Date & Time</span>
+            <span class="meta-value highlight">{{ formatFullDate(activity.activityDate || activity.createdAt) }}</span>
+          </div>
+
+          <div class="meta-item" *ngIf="activity.createdByName">
+            <span class="meta-label">Recorded By</span>
+            <span class="meta-value">{{ activity.createdByName }}</span>
+          </div>
+
+          <div class="meta-item" *ngIf="isEdited()">
+            <span class="meta-label">Last Modified</span>
+            <span class="meta-value">{{ formatFullDate(activity.updatedAt) }} <span *ngIf="activity.updatedByName">by {{ activity.updatedByName }}</span></span>
+          </div>
+        </div>
+
+        <!-- Modal Body -->
+        <div class="modal-body">
+          
+          <!-- EMAIL Specific Fields -->
+          <div *ngIf="activity.activityType === 'EMAIL'" class="email-details-panel">
+            <div class="detail-row" *ngIf="activity.emailFrom">
+              <span class="detail-label">From:</span>
+              <span class="detail-value address-tag">{{ activity.emailFrom }}</span>
+            </div>
+            
+            <div class="detail-row" *ngIf="activity.emailTo">
+              <span class="detail-label">To:</span>
+              <span class="detail-value address-tag">{{ activity.emailTo }}</span>
+            </div>
+
+            <div class="detail-row" *ngIf="activity.emailCc">
+              <span class="detail-label">Cc:</span>
+              <span class="detail-value address-tag">{{ activity.emailCc }}</span>
+            </div>
+
+            <div class="detail-row" *ngIf="activity.emailBcc">
+              <span class="detail-label">Bcc:</span>
+              <span class="detail-value address-tag">{{ activity.emailBcc }}</span>
+            </div>
+
+            <div class="detail-row tech-id-row" *ngIf="activity.gmailThreadId">
+              <span class="detail-label">Thread ID:</span>
+              <span class="detail-value mono-text">{{ activity.gmailThreadId }}</span>
+            </div>
+          </div>
+
+          <!-- CALL Specific Fields -->
+          <div *ngIf="activity.activityType === 'CALL'" class="call-details-panel">
+            <div class="detail-grid">
+              <div class="grid-cell" *ngIf="activity.durationSeconds != null">
+                <span class="cell-label">Duration</span>
+                <span class="cell-val">{{ formatDuration(activity.durationSeconds) }}</span>
+              </div>
+              <div class="grid-cell" *ngIf="activity.outcome">
+                <span class="cell-label">Call Outcome</span>
+                <span class="cell-val">{{ activity.outcome }}</span>
+              </div>
+              <div class="grid-cell" *ngIf="activity.direction">
+                <span class="cell-label">Direction</span>
+                <span class="cell-val">{{ activity.direction }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- TASK Specific Fields -->
+          <div *ngIf="activity.activityType === 'TASK'" class="task-details-panel">
+            <div class="detail-grid">
+              <div class="grid-cell" *ngIf="activity.status">
+                <span class="cell-label">Status</span>
+                <span class="cell-val">{{ activity.status }}</span>
+              </div>
+              <div class="grid-cell" *ngIf="activity.priority">
+                <span class="cell-label">Priority</span>
+                <span class="cell-val">{{ activity.priority }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Content / Body Section -->
+          <div class="content-section">
+            <h4 class="section-title">
+              {{ activity.activityType === 'EMAIL' ? 'Email Message' : (activity.activityType === 'CALL' ? 'Call Notes' : (activity.activityType === 'TASK' ? 'Task Description' : 'Note Content')) }}
+            </h4>
+            <div class="content-box">
+              <p *ngIf="activity.body" class="body-text">{{ activity.body }}</p>
+              <p *ngIf="!activity.body" class="body-empty">(No text content)</p>
+            </div>
+          </div>
+
+          <!-- Associated Records Section -->
+          <div class="associations-section" *ngIf="activity.associations && activity.associations.length > 0">
+            <h4 class="section-title">Associated Records</h4>
+            <div class="assoc-pills-wrap">
+              <a
+                *ngFor="let assoc of activity.associations"
+                [routerLink]="getAssocLink(assoc)"
+                class="assoc-pill"
+                [ngClass]="'assoc-' + assoc.toObjectType.toLowerCase()">
+                <span class="assoc-type-badge">{{ assoc.toObjectType }}</span>
+                <span class="assoc-name">{{ assoc.targetDisplayName || assoc.toRecordId }}</span>
+              </a>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Footer -->
+        <div class="modal-footer">
+          <div class="footer-left">
+            <button
+              *ngIf="activity.activityType === 'EMAIL' && activity.gmailThreadId"
+              type="button"
+              class="btn btn-primary"
+              (click)="onReply()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="9 17 4 12 9 7"></polyline>
+                <path d="M20 18v-2a4 4 0 0 0-4-4H4"></path>
+              </svg>
+              Reply
+            </button>
+
+            <button
+              *ngIf="canEdit && activity.activityType !== 'EMAIL'"
+              type="button"
+              class="btn btn-outline"
+              (click)="onEdit()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+              </svg>
+              Edit
+            </button>
+          </div>
+
+          <button type="button" class="btn btn-secondary" (click)="close.emit()">
+            Close
+          </button>
+        </div>
+
+      </div>
+    </div>
+  `,
+  styles: [`
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1050;
+      padding: 16px;
+      animation: fadeIn 0.15s ease-out;
+    }
+
+    .modal-dialog {
+      background: var(--card-bg, #ffffff);
+      border-radius: 12px;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.08);
+      border: 1px solid var(--border-color, #e2e8f0);
+      width: 100%;
+      max-width: 680px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: slideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .modal-header {
+      padding: 18px 24px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-color, #e2e8f0);
+      background: var(--bg-subtle, #f8fafc);
+      gap: 16px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .type-icon-box {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .type-note { background: #fef3c7; color: #b45309; }
+    .type-call { background: #dcfce7; color: #15803d; }
+    .type-task { background: #e0f2fe; color: #0369a1; }
+    .type-email { background: #ede9fe; color: #6d28d9; }
+
+    .header-titles {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .badges-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .badge-type {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+    .badge-note { background: #fef3c7; color: #92400e; }
+    .badge-call { background: #dcfce7; color: #166534; }
+    .badge-task { background: #e0f2fe; color: #075985; }
+    .badge-email { background: #ede9fe; color: #5b21b6; }
+
+    .badge-direction {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+    .direction-sent { background: #f1f5f9; color: #475569; }
+    .direction-received { background: #e0e7ff; color: #3730a3; }
+
+    .badge-status {
+      font-size: 11px;
+      font-weight: 600;
+      background: #f1f5f9;
+      color: #334155;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    .badge-priority {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+    .priority-high, .priority-urgent { background: #fee2e2; color: #991b1b; }
+    .priority-medium { background: #ffedd5; color: #9a3412; }
+    .priority-low { background: #f1f5f9; color: #475569; }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--text-primary, #0f172a);
+      margin: 0;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .btn-close {
+      background: none;
+      border: none;
+      color: var(--text-muted, #64748b);
+      cursor: pointer;
+      padding: 6px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+    .btn-close:hover {
+      background: var(--bg-hover, #e2e8f0);
+      color: var(--text-primary, #0f172a);
+    }
+
+    .meta-banner {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      padding: 10px 24px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border-color, #e2e8f0);
+      font-size: 12px;
+    }
+
+    .meta-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .meta-label {
+      color: var(--text-muted, #64748b);
+      font-weight: 500;
+    }
+    .meta-value {
+      color: var(--text-primary, #0f172a);
+      font-weight: 600;
+    }
+    .meta-value.highlight {
+      color: #0284c7;
+    }
+
+    .modal-body {
+      padding: 20px 24px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .email-details-panel {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .detail-row {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .detail-label {
+      font-weight: 600;
+      color: var(--text-muted, #64748b);
+      min-width: 50px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .detail-value {
+      color: var(--text-primary, #0f172a);
+      word-break: break-all;
+    }
+    .address-tag {
+      background: #f1f5f9;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 12.5px;
+    }
+    .tech-id-row {
+      margin-top: 4px;
+      padding-top: 6px;
+      border-top: 1px dashed #e2e8f0;
+    }
+    .mono-text {
+      font-family: monospace;
+      font-size: 11px;
+      color: #64748b;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px 16px;
+    }
+    .grid-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .cell-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted, #64748b);
+      text-transform: uppercase;
+    }
+    .cell-val {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary, #0f172a);
+    }
+
+    .content-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted, #64748b);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin: 0;
+    }
+
+    .content-box {
+      background: #ffffff;
+      border: 1px solid var(--border-color, #e2e8f0);
+      border-radius: 8px;
+      padding: 16px;
+      min-height: 100px;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+
+    .body-text {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--text-primary, #1e293b);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .body-empty {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-muted, #94a3b8);
+      font-style: italic;
+    }
+
+    .associations-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .assoc-pills-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .assoc-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: all 0.15s ease;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: #334155;
+    }
+    .assoc-pill:hover {
+      border-color: #cbd5e1;
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+
+    .assoc-type-badge {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 1px 4px;
+      border-radius: 3px;
+      background: #e2e8f0;
+      color: #475569;
+    }
+
+    .modal-footer {
+      padding: 14px 24px;
+      border-top: 1px solid var(--border-color, #e2e8f0);
+      background: var(--bg-subtle, #f8fafc);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .footer-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      border: 1px solid transparent;
+    }
+
+    .btn-primary {
+      background: #4f46e5;
+      color: #ffffff;
+    }
+    .btn-primary:hover {
+      background: #4338ca;
+    }
+
+    .btn-outline {
+      background: #ffffff;
+      border-color: #cbd5e1;
+      color: #334155;
+    }
+    .btn-outline:hover {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+      color: #0f172a;
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .btn-secondary:hover {
+      background: #cbd5e1;
+      color: #0f172a;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(12px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+  `]
+})
+export class ActivityDetailModalComponent {
+  @Input({ required: true }) activity!: ActivityResponse;
+  @Input() canEdit = false;
+
+  @Output() close = new EventEmitter<void>();
+  @Output() reply = new EventEmitter<ActivityResponse>();
+  @Output() edit = new EventEmitter<ActivityResponse>();
+
+  onBackdropClick(event: MouseEvent) {
+    if ((event.target as HTMLElement).classList.contains('modal-backdrop')) {
+      this.close.emit();
+    }
+  }
+
+  formatFullDate(dateStr?: string): string {
+    if (!dateStr) return '';
+    const date = parseUtcDate(dateStr);
+    if (!date) return '';
+    return date.toLocaleDateString([], {
+      weekday: 'short',
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true
+    });
+  }
+
+  formatDuration(seconds: number): string {
+    if (!seconds) return '0s';
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    if (mins > 0 && secs > 0) return `${mins}m ${secs}s`;
+    if (mins > 0) return `${mins}m`;
+    return `${secs}s`;
+  }
+
+  isEdited(): boolean {
+    if (!this.activity.updatedAt) return false;
+    const created = this.activity.createdAt || this.activity.activityDate;
+    if (!created) return false;
+    const updatedTime = parseUtcDate(this.activity.updatedAt)?.getTime() || 0;
+    const createdTime = parseUtcDate(created)?.getTime() || 0;
+    return Math.abs(updatedTime - createdTime) > 5000;
+  }
+
+  getAssocLink(assoc: { toObjectType: string; toRecordId: string }): string[] {
+    const type = assoc.toObjectType.toUpperCase();
+    if (type === 'COMPANY') return ['/companies', assoc.toRecordId];
+    if (type === 'CONTACT') return ['/contacts', assoc.toRecordId];
+    if (type === 'DEAL') return ['/deals', assoc.toRecordId];
+    return ['/'];
+  }
+
+  onReply() {
+    this.reply.emit(this.activity);
+  }
+
+  onEdit() {
+    this.edit.emit(this.activity);
+  }
+}
