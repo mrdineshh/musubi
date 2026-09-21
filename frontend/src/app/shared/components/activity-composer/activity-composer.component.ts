@@ -16,12 +16,20 @@ export interface AssociatedRecordItem {
   recordId: string;
   name: string;
   isCurrent?: boolean;
+  isThreadLocked?: boolean;
 }
 
 export interface RelatedContactChoice {
   id: string;
   name: string;
   email: string;
+}
+
+export interface ToRecipientItem {
+  email: string;
+  name?: string;
+  contactId?: string;
+  isFixed?: boolean;
 }
 
 @Component({
@@ -142,20 +150,41 @@ export interface RelatedContactChoice {
             <div class="form-group" style="margin: 0;">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
                 <label class="form-label" style="font-size: 12px; margin: 0;">To <span class="required-star">*</span></label>
-                <select *ngIf="relatedContacts().length > 0" class="contact-email-select" (change)="onContactSelectChange($event)">
+                <select *ngIf="entityType !== 'CONTACT' && availableContactsForTo().length > 0" class="contact-email-select" (change)="onContactSelectChange($event)">
                   <option value="">+ Add contact...</option>
-                  <option *ngFor="let c of relatedContacts()" [value]="c.email">
+                  <option *ngFor="let c of availableContactsForTo()" [value]="c.email">
                     {{ c.name }} ({{ c.email }})
                   </option>
                 </select>
               </div>
-              <input
-                type="text"
-                class="form-control form-control-sm"
-                [(ngModel)]="emailTo"
-                name="sendEmailTo"
-                [placeholder]="entityType === 'CONTACT' ? 'Contact email (e.g. user@example.com)' : (relatedContacts().length > 0 ? 'Select contact(s) from dropdown or type emails' : 'e.g. user@example.com, colleague@example.com')"
-                required />
+
+              <!-- Recipient chips & inline input -->
+              <div class="recipient-input-box" (click)="onRecipientBoxClick($event)">
+                <div class="recipient-chips-list">
+                  <span
+                    *ngFor="let r of toRecipients()"
+                    class="recipient-chip"
+                    [class.recipient-chip--fixed]="r.isFixed">
+                    <span class="recipient-chip-text">{{ r.name && r.name !== r.email ? (r.name + ' <' + r.email + '>') : r.email }}</span>
+                    <button
+                      *ngIf="!r.isFixed && entityType !== 'CONTACT'"
+                      type="button"
+                      class="recipient-chip-remove"
+                      (click)="$event.stopPropagation(); removeToRecipient(r)"
+                      title="Remove recipient">×</button>
+                  </span>
+                  <input
+                    *ngIf="entityType !== 'CONTACT'"
+                    #toInlineInput
+                    type="text"
+                    class="recipient-inline-input"
+                    [(ngModel)]="manualToInput"
+                    name="sendEmailManualTo"
+                    (keydown)="onToInputKeydown($event)"
+                    (blur)="addManualEmail()"
+                    [placeholder]="toRecipients().length === 0 ? (relatedContacts().length > 0 ? 'Select contact(s) or type email' : 'e.g. user@example.com') : ''" />
+                </div>
+              </div>
             </div>
             <div class="form-group" style="margin: 0;">
               <label class="form-label" style="font-size: 12px; margin-bottom: 4px; display: block;">CC</label>
@@ -193,9 +222,20 @@ export interface RelatedContactChoice {
               *ngFor="let item of selectedAssociations()"
               class="assoc-chip"
               [ngClass]="'assoc-chip--' + item.objectType.toLowerCase()">
-              <span class="assoc-chip-check">✓</span>
+              <span *ngIf="item.isThreadLocked" class="assoc-chip-lock" title="Thread association (locked)">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+              </span>
+              <span *ngIf="!item.isThreadLocked" class="assoc-chip-check">✓</span>
               <span class="assoc-chip-type">{{ item.objectType }}</span>
               <span class="assoc-chip-name">{{ item.name }}</span>
+              <button
+                *ngIf="canRemoveAssociation(item)"
+                type="button"
+                class="assoc-chip-remove"
+                (click)="removeAssociation(item)"
+                title="Remove association">
+                ×
+              </button>
             </div>
           </div>
 
@@ -369,6 +409,81 @@ export interface RelatedContactChoice {
       max-width: 200px;
     }
 
+    .recipient-input-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      min-height: 32px;
+      padding: 3px 6px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: text;
+      transition: border-color var(--transition);
+    }
+    .recipient-input-box:focus-within {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
+    }
+    .recipient-chips-list {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      width: 100%;
+    }
+    .recipient-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      font-size: 11.5px;
+      color: #1e40af;
+      font-weight: 500;
+      max-width: 100%;
+    }
+    .recipient-chip--fixed {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      color: var(--text-primary);
+    }
+    .recipient-chip-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .recipient-chip-remove {
+      background: none;
+      border: none;
+      color: #3b82f6;
+      cursor: pointer;
+      font-size: 13px;
+      line-height: 1;
+      padding: 0 2px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .recipient-chip-remove:hover {
+      color: var(--danger);
+      background: rgba(239, 68, 68, 0.1);
+    }
+    .recipient-inline-input {
+      flex: 1;
+      min-width: 110px;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 12px;
+      color: var(--text-primary);
+      padding: 2px 4px;
+    }
+
     .required-star {
       color: var(--danger);
     }
@@ -454,6 +569,11 @@ export interface RelatedContactChoice {
       color: #16a34a;
       font-weight: 700;
       font-size: 12px;
+    }
+    .assoc-chip-lock {
+      display: inline-flex;
+      align-items: center;
+      color: #64748b;
     }
     .assoc-chip-type {
       font-size: 10px;
@@ -626,12 +746,23 @@ export class ActivityComposerComponent implements OnInit {
   taskStatus = 'OPEN';
 
   // Email fields
-  emailTo = '';
+  toRecipients = signal<ToRecipientItem[]>([]);
+  manualToInput = '';
   emailCc = '';
   emailBcc = '';
 
+  get emailTo(): string {
+    return this.toRecipients().map(r => r.email).join(', ');
+  }
+
   // Related contacts with email choices
   relatedContacts = signal<RelatedContactChoice[]>([]);
+
+  availableContactsForTo = computed(() => {
+    const currentRecipients = this.toRecipients();
+    const selectedEmails = new Set(currentRecipients.map(r => r.email.toLowerCase()));
+    return this.relatedContacts().filter(c => !selectedEmails.has(c.email.toLowerCase()));
+  });
 
   // Associated records
   selectedAssociations = signal<AssociatedRecordItem[]>([]);
@@ -658,7 +789,18 @@ export class ActivityComposerComponent implements OnInit {
   initForm() {
     if (this.replyContext) {
       this.activeType.set('EMAIL');
-      this.emailTo = this.replyContext.emailTo || '';
+      if (this.replyContext.emailTo) {
+        const parts = this.replyContext.emailTo.split(',').map(s => s.trim()).filter(Boolean);
+        const isFixed = (this.entityType === 'CONTACT');
+        this.toRecipients.set(parts.map(p => {
+          const pure = this.extractPureEmail(p) || p;
+          return {
+            email: pure,
+            name: p.includes('<') ? p.split('<')[0].trim() : pure,
+            isFixed: isFixed
+          };
+        }));
+      }
       if (this.replyContext.emailCc) {
         this.emailCc = this.replyContext.emailCc;
       }
@@ -675,7 +817,17 @@ export class ActivityComposerComponent implements OnInit {
       }
       this.taskPriority = this.editActivity.priority || 'MEDIUM';
       this.taskStatus = this.editActivity.status || 'OPEN';
-      this.emailTo = this.editActivity.emailTo || '';
+      if (this.editActivity.emailTo) {
+        const parts = this.editActivity.emailTo.split(',').map(s => s.trim()).filter(Boolean);
+        this.toRecipients.set(parts.map(p => {
+          const pure = this.extractPureEmail(p) || p;
+          return {
+            email: pure,
+            name: pure,
+            isFixed: (this.entityType === 'CONTACT')
+          };
+        }));
+      }
       this.emailCc = this.editActivity.emailCc || '';
       this.emailBcc = this.editActivity.emailBcc || '';
     } else {
@@ -686,7 +838,25 @@ export class ActivityComposerComponent implements OnInit {
   }
 
   loadAssociatedRecordsAndCandidates() {
-    if (this.editActivity && this.editActivity.associations && this.editActivity.associations.length > 0) {
+    if (this.replyContext && this.replyContext.threadAssociations && this.replyContext.threadAssociations.length > 0) {
+      const threadAssocs: AssociatedRecordItem[] = this.replyContext.threadAssociations.map(a => ({
+        objectType: a.objectType,
+        recordId: a.recordId,
+        name: a.name || `${a.objectType} (${a.recordId.substring(0, 8)})`,
+        isCurrent: (a.objectType === this.entityType && a.recordId === this.entityId),
+        isThreadLocked: true
+      }));
+      if (!threadAssocs.some(a => a.objectType === this.entityType && a.recordId === this.entityId)) {
+        threadAssocs.unshift({
+          objectType: this.entityType,
+          recordId: this.entityId,
+          name: this.entityDisplayName || `${this.entityType} (Current)`,
+          isCurrent: true,
+          isThreadLocked: true
+        });
+      }
+      this.selectedAssociations.set(threadAssocs);
+    } else if (this.editActivity && this.editActivity.associations && this.editActivity.associations.length > 0) {
       const initialAssocs: AssociatedRecordItem[] = this.editActivity.associations.map(a => ({
         objectType: a.toObjectType,
         recordId: a.toRecordId,
@@ -707,8 +877,14 @@ export class ActivityComposerComponent implements OnInit {
     // Load candidates and contacts for current entity context
     this.loadCandidatesForEntity(this.entityType, this.entityId, true);
 
-    // If editing, also load candidates for any other associated entities
-    if (this.editActivity && this.editActivity.associations) {
+    // If reply or editing, also load candidates for any other associated entities
+    if (this.replyContext && this.replyContext.threadAssociations) {
+      for (const assoc of this.replyContext.threadAssociations) {
+        if (assoc.objectType !== this.entityType || assoc.recordId !== this.entityId) {
+          this.loadCandidatesForEntity(assoc.objectType, assoc.recordId, false);
+        }
+      }
+    } else if (this.editActivity && this.editActivity.associations) {
       for (const assoc of this.editActivity.associations) {
         if (assoc.toObjectType !== this.entityType || assoc.toRecordId !== this.entityId) {
           this.loadCandidatesForEntity(assoc.toObjectType, assoc.toRecordId, false);
@@ -762,8 +938,13 @@ export class ActivityComposerComponent implements OnInit {
             const name = `${res.data.firstName || ''} ${res.data.lastName || ''}`.trim() || res.data.email || 'Contact';
             if (isCurrentBase) {
               this.updateCurrentRecordName(name);
-              if (res.data.email && !this.emailTo) {
-                this.emailTo = res.data.email;
+              if (res.data.email && this.entityType === 'CONTACT') {
+                this.toRecipients.set([{
+                  email: res.data.email,
+                  name: name,
+                  contactId: res.data.id,
+                  isFixed: true
+                }]);
               }
             }
             if (res.data.email) {
@@ -831,6 +1012,23 @@ export class ActivityComposerComponent implements OnInit {
       const filtered = newContacts.filter(c => !existingIds.has(c.id));
       return [...current, ...filtered];
     });
+
+    // Enrich existing toRecipients if they match any loaded contact
+    this.toRecipients.update(recips =>
+      recips.map(r => {
+        if (!r.contactId || !r.name || r.name === r.email) {
+          const match = newContacts.find(c => c.email.toLowerCase() === r.email.toLowerCase());
+          if (match) {
+            return {
+              ...r,
+              name: match.name,
+              contactId: match.id
+            };
+          }
+        }
+        return r;
+      })
+    );
   }
 
   private updateCurrentRecordName(name: string) {
@@ -856,17 +1054,23 @@ export class ActivityComposerComponent implements OnInit {
     const selectedEmail = select.value;
     if (!selectedEmail) return;
 
-    // Append to emailTo if not already present
-    const existingParts = this.emailTo.split(',').map(e => e.trim()).filter(Boolean);
-    const cleanSelected = this.extractPureEmail(selectedEmail) || selectedEmail;
-    const exists = existingParts.some(p => (this.extractPureEmail(p) || p).toLowerCase() === cleanSelected.toLowerCase());
-    if (!exists) {
-      existingParts.push(selectedEmail);
-      this.emailTo = existingParts.join(', ');
+    const contact = this.relatedContacts().find(c => c.email.toLowerCase() === selectedEmail.toLowerCase());
+    const pureEmail = this.extractPureEmail(selectedEmail) || selectedEmail.trim();
+
+    // 1. Add to toRecipients if not already present
+    if (!this.toRecipients().some(r => r.email.toLowerCase() === pureEmail.toLowerCase())) {
+      this.toRecipients.update(items => [
+        ...items,
+        {
+          email: pureEmail,
+          name: contact ? contact.name : undefined,
+          contactId: contact ? contact.id : undefined,
+          isFixed: false
+        }
+      ]);
     }
 
-    // Auto-add contact to selected associations if not already present
-    const contact = this.relatedContacts().find(c => c.email.toLowerCase() === selectedEmail.toLowerCase());
+    // 2. Auto-add contact to selected associations if not already present
     if (contact) {
       const alreadySelected = this.selectedAssociations().some(
         a => a.objectType === 'CONTACT' && a.recordId === contact.id
@@ -883,8 +1087,89 @@ export class ActivityComposerComponent implements OnInit {
       }
     }
 
-    // Reset select to default so user can choose another contact if desired
+    // Reset select to default
     select.value = '';
+  }
+
+  removeToRecipient(item: ToRecipientItem) {
+    if (item.isFixed || this.entityType === 'CONTACT') return;
+    this.toRecipients.update(items => items.filter(r => r.email.toLowerCase() !== item.email.toLowerCase()));
+
+    // 2-way sync: Remove from selectedAssociations if it was added from contact and not locked
+    if (item.contactId) {
+      this.selectedAssociations.update(assocs =>
+        assocs.filter(a => !(a.objectType === 'CONTACT' && a.recordId === item.contactId && !a.isCurrent && !a.isThreadLocked))
+      );
+    } else {
+      const contact = this.relatedContacts().find(c => c.email.toLowerCase() === item.email.toLowerCase());
+      if (contact) {
+        this.selectedAssociations.update(assocs =>
+          assocs.filter(a => !(a.objectType === 'CONTACT' && a.recordId === contact.id && !a.isCurrent && !a.isThreadLocked))
+        );
+      }
+    }
+  }
+
+  onRecipientBoxClick(event: MouseEvent) {
+    const target = event.currentTarget as HTMLElement;
+    const input = target.querySelector('input');
+    if (input) {
+      input.focus();
+    }
+  }
+
+  onToInputKeydown(event: KeyboardEvent) {
+    if (event.key === 'Enter' || event.key === ',') {
+      event.preventDefault();
+      this.addManualEmail();
+    }
+  }
+
+  addManualEmail() {
+    const val = this.manualToInput.trim();
+    if (!val) return;
+
+    const parts = val.split(',').map(p => p.trim()).filter(Boolean);
+    for (const part of parts) {
+      const pure = this.extractPureEmail(part) || part;
+      if (pure && !this.toRecipients().some(r => r.email.toLowerCase() === pure.toLowerCase())) {
+        const contact = this.relatedContacts().find(c => c.email.toLowerCase() === pure.toLowerCase());
+        this.toRecipients.update(items => [
+          ...items,
+          {
+            email: pure,
+            name: contact ? contact.name : undefined,
+            contactId: contact ? contact.id : undefined,
+            isFixed: false
+          }
+        ]);
+        if (contact) {
+          const alreadySelected = this.selectedAssociations().some(
+            a => a.objectType === 'CONTACT' && a.recordId === contact.id
+          );
+          if (!alreadySelected) {
+            this.selectedAssociations.update(assocs => [
+              ...assocs,
+              {
+                objectType: 'CONTACT',
+                recordId: contact.id,
+                name: contact.name
+              }
+            ]);
+          }
+        }
+      }
+    }
+    this.manualToInput = '';
+  }
+
+  canRemoveAssociation(item: AssociatedRecordItem): boolean {
+    if (item.isCurrent) return false;
+    if (item.isThreadLocked) return false;
+    if (this.entityType === 'CONTACT' && item.objectType === 'CONTACT' && item.recordId === this.entityId) {
+      return false;
+    }
+    return true;
   }
 
   getAddButtonLabel(): string {
@@ -897,15 +1182,50 @@ export class ActivityComposerComponent implements OnInit {
   }
 
   toggleAddDropdown() { this.showAddDropdown.update(v => !v); }
+
   addAssociation(item: AssociatedRecordItem) {
     this.selectedAssociations.update(items => [...items, item]);
     this.showAddDropdown.set(false);
+
+    // 2-way sync: If adding a CONTACT association during Email compose, auto-add to toRecipients
+    if (this.activeType() === 'EMAIL' && item.objectType === 'CONTACT') {
+      const contact = this.relatedContacts().find(c => c.id === item.recordId);
+      if (contact && contact.email) {
+        const pure = this.extractPureEmail(contact.email) || contact.email;
+        if (!this.toRecipients().some(r => r.email.toLowerCase() === pure.toLowerCase())) {
+          this.toRecipients.update(recips => [
+            ...recips,
+            {
+              email: pure,
+              name: contact.name,
+              contactId: contact.id,
+              isFixed: false
+            }
+          ]);
+        }
+      }
+    }
   }
+
   removeAssociation(item: AssociatedRecordItem) {
-    if (this.selectedAssociations().length <= 1) return;
+    if (!this.canRemoveAssociation(item)) return;
+
     this.selectedAssociations.update(items =>
       items.filter(i => !(i.objectType === item.objectType && i.recordId === item.recordId))
     );
+
+    // 2-way sync: If removing a CONTACT association, also remove from toRecipients (if not fixed)
+    if (item.objectType === 'CONTACT') {
+      this.toRecipients.update(recips =>
+        recips.filter(r => {
+          if (r.isFixed) return true;
+          if (r.contactId === item.recordId) return false;
+          const contact = this.relatedContacts().find(c => c.id === item.recordId);
+          if (contact && r.email.toLowerCase() === contact.email.toLowerCase()) return false;
+          return true;
+        })
+      );
+    }
   }
 
   selectType(type: ActivityType) {
@@ -935,7 +1255,8 @@ export class ActivityComposerComponent implements OnInit {
     if (this.activeType() === 'TASK' && !this.subject.trim()) return false;
     if (this.activeType() === 'NOTE' && !this.body.trim() && !this.subject.trim()) return false;
     if (this.activeType() === 'EMAIL') {
-      return !!this.subject.trim() && !!this.emailTo.trim() && !!this.body.trim();
+      const hasTo = this.toRecipients().length > 0 || !!this.manualToInput.trim();
+      return !!this.subject.trim() && hasTo && !!this.body.trim();
     }
     return true;
   }
@@ -955,7 +1276,9 @@ export class ActivityComposerComponent implements OnInit {
 
   /** Send Email flow: obtain Gmail OAuth token, then call communications endpoint */
   private async submitSendEmail() {
+    this.addManualEmail();
     this.submitting.set(true);
+
     let googleAccessToken: string;
     try {
       googleAccessToken = await this.authService.getGmailAccessToken();
@@ -974,13 +1297,20 @@ export class ActivityComposerComponent implements OnInit {
 
     // Clean multi-TO emails
     const toList: string[] = [];
-    this.emailTo.split(',').forEach(part => {
-      const pure = this.extractPureEmail(part);
+    this.toRecipients().forEach(r => {
+      const pure = this.extractPureEmail(r.email) || r.email;
       if (pure && !toList.includes(pure)) {
         toList.push(pure);
       }
     });
-    const cleanTo = toList.length > 0 ? toList.join(', ') : this.emailTo.trim();
+
+    const cleanTo = toList.join(', ');
+    if (!cleanTo) {
+      this.submitting.set(false);
+      this.toast.error('Recipient email (To) is required');
+      return;
+    }
+
     const cleanCc = this.cleanEmailList(this.emailCc, cleanTo);
     const cleanBcc = this.cleanEmailList(this.emailBcc, cleanTo);
 
@@ -1015,6 +1345,7 @@ export class ActivityComposerComponent implements OnInit {
 
   /** Save activity (Note / Call / Task / Edit) */
   private submitActivity() {
+    this.addManualEmail();
     this.submitting.set(true);
 
     const durationSeconds = this.callDurationMinutes ? this.callDurationMinutes * 60 : undefined;
@@ -1024,6 +1355,8 @@ export class ActivityComposerComponent implements OnInit {
       recordId: item.recordId,
       associationType: `ACTIVITY_TO_${item.objectType}`
     }));
+
+    const cleanTo = this.toRecipients().map(r => r.email).join(', ');
 
     if (this.editActivity) {
       const updateReq: ActivityUpdateRequest = {
@@ -1039,7 +1372,7 @@ export class ActivityComposerComponent implements OnInit {
         updateReq.priority = this.taskPriority;
         updateReq.status = this.taskStatus;
       } else if (this.activeType() === 'EMAIL') {
-        updateReq.emailTo = this.emailTo.trim() || undefined;
+        updateReq.emailTo = cleanTo || undefined;
         updateReq.emailCc = this.emailCc.trim() || undefined;
         updateReq.emailBcc = this.emailBcc.trim() || undefined;
       }
@@ -1069,7 +1402,7 @@ export class ActivityComposerComponent implements OnInit {
         createReq.priority = this.taskPriority;
         createReq.status = this.taskStatus;
       } else if (this.activeType() === 'EMAIL') {
-        createReq.emailTo = this.emailTo.trim() || undefined;
+        createReq.emailTo = cleanTo || undefined;
         createReq.emailCc = this.emailCc.trim() || undefined;
         createReq.emailBcc = this.emailBcc.trim() || undefined;
       }

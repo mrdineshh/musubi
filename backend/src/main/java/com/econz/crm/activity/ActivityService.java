@@ -100,6 +100,11 @@ public class ActivityService {
             associations.add(associationService.mapToResponse(savedAssoc));
         }
 
+        // If this activity belongs to an email thread, sync associations across all thread activities and the thread entity
+        if (savedActivity.getGmailThreadId() != null && !savedActivity.getGmailThreadId().isBlank() && req.getAssociations() != null) {
+            syncThreadAssociations(savedActivity.getGmailThreadId(), req.getAssociations());
+        }
+
         ActivityResponse response = ActivityResponse.from(savedActivity, associations);
         outboxService.appendEvent(
                 CrmEventType.ACTIVITY_CREATED, "ACTIVITY", savedActivity.getId(),

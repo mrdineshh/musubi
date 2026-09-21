@@ -8,6 +8,7 @@ import { CompanyFormComponent } from '../../../companies/components/company-form
 import { ContactFormComponent } from '../../../contacts/components/contact-form/contact-form.component';
 import { ToastService } from '../../../../core/services/toast.service';
 import { CustomPropertyFormFieldsComponent } from '../../../../shared/components/custom-properties/custom-property-form-fields.component';
+import { STANDARD_DEAL_STAGES } from '../../../../shared/constants/deal-stage-options';
 
 export interface DealFormPayload extends DealCreateRequest {
   customProperties?: Record<string, unknown>;
@@ -97,12 +98,7 @@ export interface DealFormPayload extends DealCreateRequest {
           <label class="form-label" for="dealStage">Deal Stage *</label>
           <select id="dealStage" formControlName="dealStage" class="filter-select">
             <option value="">Select stage...</option>
-            <option value="Lead">Lead</option>
-            <option value="Qualified">Qualified</option>
-            <option value="Proposal">Proposal</option>
-            <option value="Negotiation">Negotiation</option>
-            <option value="Closed Won">Closed Won</option>
-            <option value="Closed Lost">Closed Lost</option>
+            <option *ngFor="let st of dealStages" [value]="st">{{ st }}</option>
           </select>
         </div>
 
@@ -193,6 +189,8 @@ export class DealFormComponent implements OnInit {
   private companyApi = inject(CompanyApiService);
   private contactApi = inject(ContactApiService);
   private toast = inject(ToastService);
+
+  readonly dealStages = STANDARD_DEAL_STAGES;
 
   companies = signal<Company[]>([]);
   availableContacts = signal<Contact[]>([]);

@@ -95,6 +95,6 @@ public class GlobalExceptionHandler {
             java.nio.file.Files.writeString(java.nio.file.Paths.get("last_exception.txt"), ex.toString() + "\n" + java.util.Arrays.toString(ex.getStackTrace()));
         } catch (Exception ignored) {}
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(ErrorResponse.of("INTERNAL_ERROR", "An unexpected error occurred: " + ex.getMessage()));
+                .body(ErrorResponse.of("INTERNAL_ERROR", "An unexpected error occurred. Please try again."));
     }
 }

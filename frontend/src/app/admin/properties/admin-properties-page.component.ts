@@ -7,6 +7,7 @@ import {
   UpdatePropertyRequest, EntityType, DataType
 } from '../../core/services/api/custom-property-api.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmationDialogComponent } from '../../shared/components/confirmation-dialog/confirmation-dialog.component';
 
 export interface OptionItem {
   id: string;
@@ -16,7 +17,7 @@ export interface OptionItem {
 @Component({
   selector: 'crm-admin-properties-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, DragDropModule],
+  imports: [CommonModule, FormsModule, DragDropModule, ConfirmationDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page-container">
@@ -236,6 +237,18 @@ export interface OptionItem {
         </form>
       </div>
     </div>
+
+    <!-- Delete Confirmation Modal -->
+    <crm-confirmation-dialog
+      *ngIf="showDeleteConfirm()"
+      title="Delete Custom Property"
+      [message]="'Are you sure you want to permanently delete &quot;' + (propertyToDelete()?.label || '') + '&quot;? All saved values for this field will also be removed.'"
+      confirmText="Delete"
+      confirmTheme="danger"
+      [loading]="isDeleting()"
+      (confirm)="confirmDeleteProperty()"
+      (cancel)="cancelDeleteProperty()">
+    </crm-confirmation-dialog>
 
     <style>
       /* ── Layout ── */
@@ -575,6 +588,10 @@ export class AdminPropertiesPageComponent implements OnInit {
   isSaving = signal(false);
   activeTab = signal<EntityType>('COMPANY');
 
+  showDeleteConfirm = signal(false);
+  propertyToDelete = signal<CustomPropertyDef | null>(null);
+  isDeleting = signal(false);
+
   form: {
     entityType: EntityType;
     label: string;
@@ -764,18 +781,36 @@ export class AdminPropertiesPageComponent implements OnInit {
   }
 
   deleteProperty(prop: CustomPropertyDef) {
-    if (confirm(`Are you sure you want to permanently delete "${prop.label}"? All saved values for this field will also be removed.`)) {
-      this.propertyApi.deleteDefinition(prop.id).subscribe({
-        next: () => {
-          this.toast.success(`Property "${prop.label}" deleted`);
-          this.loadAll();
-        },
-        error: (err) => {
-          this.toast.error(err?.error?.error?.message ?? 'Failed to delete property');
-          this.cdr.markForCheck();
-        }
-      });
-    }
+    this.propertyToDelete.set(prop);
+    this.showDeleteConfirm.set(true);
+    this.cdr.markForCheck();
+  }
+
+  cancelDeleteProperty() {
+    this.showDeleteConfirm.set(false);
+    this.propertyToDelete.set(null);
+    this.cdr.markForCheck();
+  }
+
+  confirmDeleteProperty() {
+    const prop = this.propertyToDelete();
+    if (!prop) return;
+    this.isDeleting.set(true);
+    this.cdr.markForCheck();
+    this.propertyApi.deleteDefinition(prop.id).subscribe({
+      next: () => {
+        this.toast.success(`Property "${prop.label}" deleted`);
+        this.isDeleting.set(false);
+        this.showDeleteConfirm.set(false);
+        this.propertyToDelete.set(null);
+        this.loadAll();
+      },
+      error: (err) => {
+        this.toast.error(err?.error?.error?.message ?? 'Failed to delete property');
+        this.isDeleting.set(false);
+        this.cdr.markForCheck();
+      }
+    });
   }
 
   private defaultForm() {

@@ -6,6 +6,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.Set;
+
 /**
  * Core RBAC service.
  *
@@ -42,11 +44,24 @@ public class RbacService {
      * Users with no role assigned default to USER-equivalent: read/write CRM, no admin.
      */
     public boolean hasPermission(User user, String permissionName) {
+        if (user == null) {
+            return false;
+        }
+        if (isAdmin(user)) {
+            return true;
+        }
         if (user.getRole() == null) {
             // Backward compat: treat no-role users as USER (can do CRUD, not admin)
             return isUserPermission(permissionName);
         }
-        return user.getRole().getPermissionNames().contains(permissionName);
+        Set<String> permissions = user.getRole().getPermissionNames();
+        if (permissions != null && permissions.contains(permissionName)) {
+            return true;
+        }
+        if (isUserPermission(permissionName) && !isViewer(user)) {
+            return true;
+        }
+        return false;
     }
 
     /**
@@ -80,7 +95,7 @@ public class RbacService {
                  "deal.view", "deal.create", "deal.edit", "deal.delete",
                  "activity.view", "activity.create", "activity.edit", "activity.delete",
                  "activity.email.send", "email.thread.view", "email.thread.reply",
-                 "report.view", "dashboard.view" -> true;
+                 "report.view", "report.export", "dashboard.view" -> true;
             default -> false;
         };
     }

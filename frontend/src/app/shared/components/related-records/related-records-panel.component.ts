@@ -5,6 +5,7 @@ import { ObjectType } from '../../../core/services/api/association-api.service';
 import { Company } from '../../../core/services/api/company-api.service';
 import { Contact } from '../../../core/services/api/contact-api.service';
 import { Deal } from '../../../core/services/api/deal-api.service';
+import { getDealStageBadgeClass } from '../../constants/deal-stage-options';
 
 @Component({
   selector: 'crm-related-records-panel',
@@ -287,13 +288,6 @@ export class RelatedRecordsPanelComponent {
   }
 
   getStageBadgeClass(stage?: string): string {
-    switch (stage?.toUpperCase()) {
-      case 'QUALIFIED': return 'badge-blue';
-      case 'PROPOSAL': return 'badge-amber';
-      case 'NEGOTIATION': return 'badge-purple';
-      case 'CLOSED_WON': return 'badge-green';
-      case 'CLOSED_LOST': return 'badge-red';
-      default: return 'badge-gray';
-    }
+    return getDealStageBadgeClass(stage);
   }
 }

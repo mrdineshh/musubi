@@ -26,11 +26,28 @@ public class UserController {
     @GetMapping("/me")
     public ApiResponse<CurrentUserResponse> getMe(@CurrentUser User currentUser) {
         String roleName = currentUser.getRole() != null ? currentUser.getRole().getName() : "USER";
-        Set<String> permissions = currentUser.getRole() != null
-                ? currentUser.getRole().getPermissionNames()
-                : Set.of("company.view","company.create","company.edit","company.delete",
-                          "contact.view","contact.create","contact.edit","contact.delete",
-                          "deal.view","deal.create","deal.edit","deal.delete");
+        Set<String> permissions = new java.util.HashSet<>();
+        if (currentUser.getRole() != null) {
+            permissions.addAll(currentUser.getRole().getPermissionNames());
+        }
+        if ("ADMIN".equals(roleName)) {
+            permissions.addAll(Set.of("company.view","company.create","company.edit","company.delete",
+                    "contact.view","contact.create","contact.edit","contact.delete",
+                    "deal.view","deal.create","deal.edit","deal.delete",
+                    "activity.view","activity.create","activity.edit","activity.delete",
+                    "activity.email.send","email.thread.view","email.thread.reply",
+                    "report.view","report.export","dashboard.view","admin.manage"));
+        } else if ("USER".equals(roleName) || currentUser.getRole() == null) {
+            permissions.addAll(Set.of("company.view","company.create","company.edit","company.delete",
+                    "contact.view","contact.create","contact.edit","contact.delete",
+                    "deal.view","deal.create","deal.edit","deal.delete",
+                    "activity.view","activity.create","activity.edit","activity.delete",
+                    "activity.email.send","email.thread.view","email.thread.reply",
+                    "report.view","report.export","dashboard.view"));
+        } else if ("VIEWER".equals(roleName)) {
+            permissions.addAll(Set.of("company.view", "contact.view", "deal.view",
+                    "activity.view", "email.thread.view", "report.view", "dashboard.view"));
+        }
 
         return ApiResponse.of(new CurrentUserResponse(
                 currentUser.getId().toString(),

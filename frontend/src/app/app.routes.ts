@@ -12,7 +12,11 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./layout/shell/shell.component').then(m => m.ShellComponent),
     children: [
-      { path: '', redirectTo: 'companies', pathMatch: 'full' },
+      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+      {
+        path: 'dashboard',
+        loadComponent: () => import('./features/dashboard/dashboard-page.component').then(m => m.DashboardPageComponent)
+      },
       {
         path: 'companies',
         loadComponent: () => import('./features/companies/companies-page.component').then(m => m.CompaniesPageComponent)
@@ -36,6 +40,10 @@ export const routes: Routes = [
       {
         path: 'deals/:id',
         loadComponent: () => import('./features/deals/deal-detail-page.component').then(m => m.DealDetailPageComponent)
+      },
+      {
+        path: 'reports',
+        loadComponent: () => import('./features/reports/reports-page.component').then(m => m.ReportsPageComponent)
       },
       // ─── Admin routes (ADMIN role only) ──────────────────────────────────────
       {

@@ -10,6 +10,12 @@ export interface ReplyContext {
   emailTo: string;
   emailCc?: string;
   subject: string;
+  threadAssociations?: {
+    objectType: ObjectType;
+    recordId: string;
+    name: string;
+    isThreadLocked?: boolean;
+  }[];
 }
 
 @Component({
@@ -358,12 +364,33 @@ export class EmailThreadComponent {
       }
     }
 
+    // Extract all unified associations from the thread messages
+    const threadAssocs: { objectType: ObjectType; recordId: string; name: string; isThreadLocked?: boolean }[] = [];
+    const seenAssocKeys = new Set<string>();
+    for (const m of this.threadActivities) {
+      if (m.associations) {
+        for (const a of m.associations) {
+          const key = `${a.toObjectType}:${a.toRecordId}`;
+          if (!seenAssocKeys.has(key)) {
+            seenAssocKeys.add(key);
+            threadAssocs.push({
+              objectType: a.toObjectType,
+              recordId: a.toRecordId,
+              name: a.targetDisplayName || `${a.toObjectType}`,
+              isThreadLocked: true
+            });
+          }
+        }
+      }
+    }
+
     this.reply.emit({
       gmailThreadId: lastMsg.gmailThreadId,
       replyToGmailMessageId: lastMsg.gmailMessageId || '',
       emailTo,
       emailCc: Array.from(participants).join(', '),
-      subject: this.subject()
+      subject: this.subject(),
+      threadAssociations: threadAssocs
     });
   }
 

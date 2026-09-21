@@ -13,6 +13,7 @@ import { CustomPropertiesPanelComponent } from '../../shared/components/custom-p
 import { CustomPropertyApiService } from '../../core/services/api/custom-property-api.service';
 import { ActivityTimelineComponent } from '../../shared/components/activity-timeline/activity-timeline.component';
 import { RelatedRecordsPanelComponent } from '../../shared/components/related-records/related-records-panel.component';
+import { getDealStageBadgeClass } from '../../shared/constants/deal-stage-options';
 
 @Component({
   selector: 'crm-deal-detail-page',
@@ -503,21 +504,7 @@ export class DealDetailPageComponent implements OnInit {
   }
 
   getStageBadgeClass(stage?: string): string {
-    if (!stage) return 'badge-gray';
-    switch (stage.toLowerCase()) {
-      case 'lead':
-      case 'qualified':
-        return 'badge-blue';
-      case 'proposal':
-      case 'negotiation':
-        return 'badge-amber';
-      case 'closed won':
-        return 'badge-green';
-      case 'closed lost':
-        return 'badge-red';
-      default:
-        return 'badge-gray';
-    }
+    return getDealStageBadgeClass(stage);
   }
 
   loadData() {

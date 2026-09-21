@@ -163,7 +163,32 @@ public class GmailService {
                 req.setCc(null);
             }
 
-            activityAssociations = buildAssociationRefsFromThread(emailThread);
+            // ── 1b. Thread Associations: inherit existing and merge new ──────
+            List<AssociationRef> threadAssocs = buildAssociationRefsFromThread(emailThread);
+            Set<String> assocKeys = new LinkedHashSet<>();
+            List<AssociationRef> mergedAssocs = new ArrayList<>();
+            for (AssociationRef ref : threadAssocs) {
+                String key = ref.getObjectType().name() + ":" + ref.getRecordId();
+                if (assocKeys.add(key)) {
+                    mergedAssocs.add(ref);
+                }
+            }
+            if (req.getAssociations() != null) {
+                for (AssociationRef ref : req.getAssociations()) {
+                    String key = ref.getObjectType().name() + ":" + ref.getRecordId();
+                    if (assocKeys.add(key)) {
+                        mergedAssocs.add(ref);
+                        emailThreadAssociationRepository.save(
+                                EmailThreadAssociation.builder()
+                                        .thread(emailThread)
+                                        .objectType(ref.getObjectType().name())
+                                        .recordId(ref.getRecordId())
+                                        .build()
+                        );
+                    }
+                }
+            }
+            activityAssociations = mergedAssocs;
 
             // ── 2. Resolve RFC threading headers from DB ──────────────────────
             if (req.getReplyToGmailMessageId() != null && !req.getReplyToGmailMessageId().isBlank()) {

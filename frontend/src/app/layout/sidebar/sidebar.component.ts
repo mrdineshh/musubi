@@ -54,7 +54,30 @@ import { RbacService } from '../../core/auth/rbac.service';
           <span *ngIf="!collapsed">Deals</span>
         </a>
 
+        <!-- Analytics section — shown to users with dashboard.view or report.view permission -->
+        <ng-container *ngIf="rbac.can('dashboard.view') || rbac.can('report.view')">
+          <div class="nav-divider" *ngIf="!collapsed" style="margin: 12px 16px 4px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted, #94a3b8);">
+            Analytics
+          </div>
+          <a *ngIf="rbac.can('dashboard.view')" routerLink="/dashboard" routerLinkActive="active" class="nav-item" id="nav-dashboard" title="Dashboard" (click)="onNavigate()">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="9"></rect>
+              <rect x="14" y="3" width="7" height="5"></rect>
+              <rect x="14" y="12" width="7" height="9"></rect>
+              <rect x="3" y="16" width="7" height="5"></rect>
+            </svg>
+            <span *ngIf="!collapsed">Dashboard</span>
+          </a>
+          <a *ngIf="rbac.can('report.view')" routerLink="/reports" routerLinkActive="active" class="nav-item" id="nav-reports" title="Reports" (click)="onNavigate()">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+            </svg>
+            <span *ngIf="!collapsed">Reports</span>
+          </a>
+        </ng-container>
+
         <!-- Admin section — only shown to ADMIN role users -->
+
         <ng-container *ngIf="rbac.isAdmin()">
           <div class="nav-divider" *ngIf="!collapsed" style="margin: 12px 16px 4px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted, #94a3b8);">
             Administration

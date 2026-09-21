@@ -21,31 +21,9 @@ import { LoadingStateComponent, EmptyStateComponent, ErrorStateComponent } from 
 import { FilterPanelComponent, FilterConfig } from '../../shared/components/filter-panel/filter-panel.component';
 
 import { DealFormComponent } from './components/deal-form/deal-form.component';
+import { STANDARD_DEAL_STAGES, getDealStageBadgeClass } from '../../shared/constants/deal-stage-options';
 
 type ViewState = 'list' | 'create' | 'edit';
-
-function getStageBadgeClass(stage?: string): string {
-  if (!stage) return 'badge-gray';
-  switch (stage.toLowerCase()) {
-    case 'lead':
-    case 'qualified':
-    case 'qualified to buy':
-    case 'appointment scheduled':
-    case 'presentation scheduled':
-      return 'badge-blue';
-    case 'proposal':
-    case 'negotiation':
-    case 'decision maker bought-in':
-    case 'contract sent':
-      return 'badge-amber';
-    case 'closed won':
-      return 'badge-green';
-    case 'closed lost':
-      return 'badge-red';
-    default:
-      return 'badge-gray';
-  }
-}
 
 @Component({
   selector: 'crm-deals-page',
@@ -245,15 +223,7 @@ export class DealsPageComponent implements OnInit {
     { key: 'pipeline', label: 'Pipeline', type: 'select', options: [
       { label: 'Sales Pipeline', value: 'Sales Pipeline' }
     ]},
-    { key: 'dealStage', label: 'Deal Stage', type: 'select', options: [
-      { label: 'Appointment Scheduled', value: 'Appointment Scheduled' },
-      { label: 'Qualified to Buy', value: 'Qualified to Buy' },
-      { label: 'Presentation Scheduled', value: 'Presentation Scheduled' },
-      { label: 'Decision Maker Bought-In', value: 'Decision Maker Bought-In' },
-      { label: 'Contract Sent', value: 'Contract Sent' },
-      { label: 'Closed Won', value: 'Closed Won' },
-      { label: 'Closed Lost', value: 'Closed Lost' }
-    ]},
+    { key: 'dealStage', label: 'Deal Stage', type: 'select', options: STANDARD_DEAL_STAGES.map(s => ({ label: s, value: s })) },
     { key: 'dealType', label: 'Deal Type', type: 'select', options: [
       { label: 'New Business', value: 'New Business' },
       { label: 'Existing Business', value: 'Existing Business' }
@@ -269,7 +239,7 @@ export class DealsPageComponent implements OnInit {
       label: 'Deal Stage',
       render: (row: any) => {
         const val = row.dealStage || '—';
-        const badgeCls = getStageBadgeClass(val);
+        const badgeCls = getDealStageBadgeClass(val);
         return `<span class="status-badge ${badgeCls}">${val}</span>`;
       }
     },

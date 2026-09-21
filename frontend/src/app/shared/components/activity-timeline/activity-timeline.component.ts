@@ -681,12 +681,34 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
       });
     }
 
+    // Collect thread associations
+    const threadAssocs: { objectType: any; recordId: string; name: string; isThreadLocked?: boolean }[] = [];
+    const seenAssocKeys = new Set<string>();
+    const threadMsgs = this.allActivities().filter(a => a.gmailThreadId === activity.gmailThreadId);
+    for (const m of (threadMsgs.length > 0 ? threadMsgs : [activity])) {
+      if (m.associations) {
+        for (const a of m.associations) {
+          const key = `${a.toObjectType}:${a.toRecordId}`;
+          if (!seenAssocKeys.has(key)) {
+            seenAssocKeys.add(key);
+            threadAssocs.push({
+              objectType: a.toObjectType,
+              recordId: a.toRecordId,
+              name: a.targetDisplayName || `${a.toObjectType}`,
+              isThreadLocked: true
+            });
+          }
+        }
+      }
+    }
+
     this.openReplyComposer({
       gmailThreadId: activity.gmailThreadId,
       replyToGmailMessageId: activity.gmailMessageId || '',
       emailTo,
       emailCc: Array.from(participants).join(', '),
-      subject: subj
+      subject: subj,
+      threadAssociations: threadAssocs
     });
   }
 
