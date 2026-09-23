@@ -1,8 +1,9 @@
-import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, inject, signal, computed, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
-import { UserApiService, UserAdminDto, RoleDto, UpdateUserRoleRequest } from '../../core/services/api/user-api.service';
+import { UserApiService, UserAdminDto, RoleDto, UpdateUserRoleRequest, CreateUserRequest } from '../../core/services/api/user-api.service';
+import { RbacService } from '../../core/auth/rbac.service';
 import { ToastService } from '../../core/services/toast.service';
 
 @Component({
@@ -13,31 +14,85 @@ import { ToastService } from '../../core/services/toast.service';
   template: `
     <div class="page-container">
       <!-- Header -->
-      <div class="page-header">
+      <div class="page-header" style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px;">
         <div>
-          <h1 class="page-title">User Management</h1>
-          <p class="page-subtitle">Manage user roles and account status</p>
+          <h1 class="page-title" style="font-size: 24px; font-weight: 700; margin: 0 0 4px; color: var(--text-primary);">User Management</h1>
+          <p class="page-subtitle" style="font-size: 14px; color: var(--text-muted); margin: 0;">Controlled onboarding: Pre-register users and configure roles</p>
+        </div>
+        <button
+          *ngIf="rbac.can('user.create')"
+          class="btn btn-primary"
+          (click)="openCreateUserModal()"
+          id="btn-add-user"
+          style="display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          Add User
+        </button>
+      </div>
+
+      <!-- Search and Filter Bar -->
+      <div class="card" style="margin-bottom: 16px; padding: 12px 16px;">
+        <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
+          <!-- Search Input -->
+          <div style="flex: 1; min-width: 220px; position: relative;">
+            <input
+              type="text"
+              placeholder="Search by name or email..."
+              [ngModel]="searchQuery()"
+              (ngModelChange)="searchQuery.set($event)"
+              style="width: 100%; padding: 8px 12px 8px 34px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; background: var(--surface); color: var(--text-primary);" />
+            <svg style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-muted);" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </div>
+
+          <!-- Role Filter -->
+          <div style="min-width: 180px;">
+            <select
+              [ngModel]="roleFilter()"
+              (ngModelChange)="roleFilter.set($event)"
+              style="width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; background: var(--surface); color: var(--text-primary); cursor: pointer;">
+              <option value="ALL">All Roles</option>
+              <option *ngFor="let role of roles()" [value]="role.name">{{ formatRoleName(role.name) }}</option>
+            </select>
+          </div>
+
+          <!-- Status Filter -->
+          <div style="min-width: 140px;">
+            <select
+              [ngModel]="statusFilter()"
+              (ngModelChange)="statusFilter.set($event)"
+              style="width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; background: var(--surface); color: var(--text-primary); cursor: pointer;">
+              <option value="ALL">All Status</option>
+              <option value="ACTIVE">Active</option>
+              <option value="INACTIVE">Deactivated</option>
+            </select>
+          </div>
         </div>
       </div>
 
       <!-- Loading state -->
-      <div class="loading-state" *ngIf="isLoading()">
+      <div class="loading-state" *ngIf="isLoading()" style="text-align: center; padding: 48px;">
         <div class="spinner"></div>
-        <p>Loading users...</p>
+        <p style="margin-top: 12px; color: var(--text-muted);">Loading users...</p>
       </div>
 
       <!-- Error state -->
-      <div class="empty-state" *ngIf="!isLoading() && error()">
-        <p class="text-danger">{{ error() }}</p>
+      <div class="empty-state" *ngIf="!isLoading() && error()" style="text-align: center; padding: 48px;">
+        <p class="text-danger" style="color: #ef4444; margin-bottom: 12px;">{{ error() }}</p>
         <button class="btn btn-primary" (click)="loadData()">Retry</button>
       </div>
 
       <!-- Users Table -->
       <div class="card" *ngIf="!isLoading() && !error()">
-        <div class="card-body" style="padding: 0;">
-          <table class="data-table" style="width: 100%; border-collapse: collapse;">
+        <div class="card-body" style="padding: 0; overflow-x: auto;">
+          <table class="data-table" style="width: 100%; border-collapse: collapse; min-width: 700px;">
             <thead>
-              <tr>
+              <tr style="background: var(--surface-alt, rgba(0,0,0,0.02));">
                 <th style="padding: 14px 20px; text-align: left; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); border-bottom: 1px solid var(--border);">User</th>
                 <th style="padding: 14px 20px; text-align: left; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); border-bottom: 1px solid var(--border);">Role</th>
                 <th style="padding: 14px 20px; text-align: left; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); border-bottom: 1px solid var(--border);">Status</th>
@@ -46,18 +101,18 @@ import { ToastService } from '../../core/services/toast.service';
               </tr>
             </thead>
             <tbody>
-              <tr *ngFor="let user of users()" style="border-bottom: 1px solid var(--border-light);">
+              <tr *ngFor="let user of filteredUsers()" style="border-bottom: 1px solid var(--border-light);">
                 <!-- User Info -->
                 <td style="padding: 14px 20px;">
                   <div style="display: flex; align-items: center; gap: 12px;">
-                    <div style="width: 36px; height: 36px; border-radius: 50%; background: var(--primary-light); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: var(--primary); flex-shrink: 0; overflow: hidden;">
+                    <div style="width: 36px; height: 36px; border-radius: 50%; background: var(--primary-light, #e0e7ff); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: var(--primary, #4338ca); flex-shrink: 0; overflow: hidden;">
                       <img *ngIf="user.profilePicture" [src]="user.profilePicture" [alt]="user.name" style="width: 100%; height: 100%; object-fit: cover;">
-                      <span *ngIf="!user.profilePicture">{{ user.name ? user.name.charAt(0).toUpperCase() : '?' }}</span>
+                      <span *ngIf="!user.profilePicture">{{ user.name ? user.name.charAt(0).toUpperCase() : (user.email.charAt(0).toUpperCase()) }}</span>
                     </div>
                     <div>
                       <div style="display: flex; align-items: center; gap: 6px;">
-                        <span style="font-weight: 600; font-size: 14px; color: var(--text-primary);">{{ user.name }}</span>
-                        <span *ngIf="isPrimaryAdmin(user)" style="font-size: 10px; background: rgba(59, 130, 246, 0.1); color: #2563eb; border: 1px solid rgba(59, 130, 246, 0.3); padding: 1px 6px; border-radius: 10px; font-weight: 600;">Admin</span>
+                        <span style="font-weight: 600; font-size: 14px; color: var(--text-primary);">{{ user.name || 'Invited User' }}</span>
+                        <span *ngIf="isBootstrapAdmin(user)" style="font-size: 10px; background: rgba(99, 102, 241, 0.1); color: #4f46e5; border: 1px solid rgba(99, 102, 241, 0.3); padding: 1px 6px; border-radius: 10px; font-weight: 600;">Super Admin (Bootstrap)</span>
                       </div>
                       <div style="font-size: 12px; color: var(--text-muted);">{{ user.email }}</div>
                     </div>
@@ -70,27 +125,33 @@ import { ToastService } from '../../core/services/toast.service';
                     [id]="'role-' + user.id"
                     [ngModel]="user.roleId || ''"
                     (ngModelChange)="onRoleSelect(user, $event)"
-                    [disabled]="savingUserId() === user.id || isPrimaryAdmin(user)"
-                    [title]="isPrimaryAdmin(user) ? 'Primary Administrator role is locked' : 'Select role'"
+                    [disabled]="savingUserId() === user.id || isBootstrapAdmin(user) || (!rbac.isSuperAdmin() && user.roleName === 'SUPER_ADMIN')"
+                    [title]="isBootstrapAdmin(user) ? 'Bootstrap Super Admin role is protected' : 'Select role'"
                     style="padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; background: var(--surface); color: var(--text-primary); cursor: pointer;">
-                    <option value="">— No Role —</option>
-                    <option *ngFor="let role of roles()" [value]="role.id">{{ role.name }}</option>
+                    <option value="" disabled>— Select Role —</option>
+                    <option
+                      *ngFor="let role of assignableRoles(user)"
+                      [value]="role.id">
+                      {{ formatRoleName(role.name) }}
+                    </option>
                   </select>
                 </td>
 
                 <!-- Active Status Toggle -->
                 <td style="padding: 14px 20px;">
-                  <label style="display: flex; align-items: center; gap: 8px;" [style.cursor]="isPrimaryAdmin(user) ? 'not-allowed' : 'pointer'">
+                  <label style="display: flex; align-items: center; gap: 8px;" [style.cursor]="isBootstrapAdmin(user) || (!rbac.isSuperAdmin() && user.roleName === 'SUPER_ADMIN') ? 'not-allowed' : 'pointer'">
                     <input
                       type="checkbox"
                       [id]="'active-' + user.id"
                       [checked]="user.isActive"
                       (change)="onActiveChange(user, $event)"
-                      [disabled]="savingUserId() === user.id || isPrimaryAdmin(user)"
-                      [title]="isPrimaryAdmin(user) ? 'Primary Administrator account cannot be deactivated' : 'Toggle active status'"
+                      [disabled]="savingUserId() === user.id || isBootstrapAdmin(user) || (!rbac.isSuperAdmin() && user.roleName === 'SUPER_ADMIN')"
+                      [title]="isBootstrapAdmin(user) ? 'Bootstrap Super Admin account cannot be deactivated' : 'Toggle active status'"
                       style="width: 16px; height: 16px; cursor: pointer;">
                     <span [class]="user.isActive ? 'badge badge-success' : 'badge badge-danger'"
-                          style="font-size: 11px; padding: 2px 8px; border-radius: 12px; font-weight: 500;">
+                          style="font-size: 11px; padding: 2px 8px; border-radius: 12px; font-weight: 500;"
+                          [style.background]="user.isActive ? 'rgba(34, 197, 94, 0.1)' : 'rgba(239, 68, 68, 0.1)'"
+                          [style.color]="user.isActive ? '#16a34a' : '#dc2626'">
                       {{ user.isActive ? 'Active' : 'Deactivated' }}
                     </span>
                   </label>
@@ -109,7 +170,7 @@ import { ToastService } from '../../core/services/toast.service';
                     <span *ngIf="deletingUserId() === user.id" style="font-size: 12px; color: var(--danger, #ef4444);">Deleting...</span>
 
                     <button
-                      *ngIf="!isPrimaryAdmin(user) && savingUserId() !== user.id && deletingUserId() !== user.id"
+                      *ngIf="canDeleteUser(user) && savingUserId() !== user.id && deletingUserId() !== user.id"
                       type="button"
                       class="btn btn-sm"
                       (click)="confirmDeleteUser(user)"
@@ -128,15 +189,87 @@ import { ToastService } from '../../core/services/toast.service';
           </table>
 
           <!-- Empty state -->
-          <div *ngIf="users().length === 0" style="padding: 48px; text-align: center; color: var(--text-muted);">
-            No users found.
+          <div *ngIf="filteredUsers().length === 0" style="padding: 48px; text-align: center; color: var(--text-muted);">
+            No users match the search/filter criteria.
           </div>
+        </div>
+      </div>
+
+      <!-- Add User Modal -->
+      <div *ngIf="showCreateModal()" class="modal-overlay" style="position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000;">
+        <div class="modal-dialog card" style="max-width: 480px; width: 90%; padding: 24px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2); border-radius: 12px;">
+          <h3 style="margin-top: 0; margin-bottom: 8px; font-size: 18px; font-weight: 700; color: var(--text-primary);">
+            Pre-register New User
+          </h3>
+          <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px;">
+            The user will be authorized to log in using their Google account with this email address.
+          </p>
+
+          <form (ngSubmit)="executeCreateUser()">
+            <!-- Email -->
+            <div style="margin-bottom: 16px;">
+              <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text-primary);">
+                Email Address <span style="color: #ef4444;">*</span>
+              </label>
+              <input
+                type="email"
+                [(ngModel)]="newUserEmail"
+                name="email"
+                required
+                placeholder="user@econz.net"
+                style="width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 13.5px; background: var(--surface); color: var(--text-primary);" />
+            </div>
+
+            <!-- Name -->
+            <div style="margin-bottom: 16px;">
+              <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text-primary);">
+                Full Name (Optional)
+              </label>
+              <input
+                type="text"
+                [(ngModel)]="newUserName"
+                name="name"
+                placeholder="John Doe"
+                style="width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 13.5px; background: var(--surface); color: var(--text-primary);" />
+            </div>
+
+            <!-- Role -->
+            <div style="margin-bottom: 24px;">
+              <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text-primary);">
+                Assigned Role <span style="color: #ef4444;">*</span>
+              </label>
+              <select
+                [(ngModel)]="newUserRoleId"
+                name="roleId"
+                required
+                style="width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 13.5px; background: var(--surface); color: var(--text-primary); cursor: pointer;">
+                <option value="" disabled selected>— Select a Role —</option>
+                <option *ngFor="let role of creatableRoles()" [value]="role.id">
+                  {{ formatRoleName(role.name) }}
+                </option>
+              </select>
+            </div>
+
+            <!-- Modal Actions -->
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+              <button type="button" class="btn btn-ghost" (click)="closeCreateUserModal()" [disabled]="creatingUser()">
+                Cancel
+              </button>
+              <button
+                type="submit"
+                class="btn btn-primary"
+                [disabled]="creatingUser() || !newUserEmail || !newUserRoleId"
+                style="padding: 8px 18px; border-radius: 6px; font-weight: 600; cursor: pointer;">
+                {{ creatingUser() ? 'Creating...' : 'Create User' }}
+              </button>
+            </div>
+          </form>
         </div>
       </div>
 
       <!-- Delete Confirmation Modal -->
       <div *ngIf="userToDelete()" class="modal-overlay" style="position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000;">
-        <div class="modal-dialog card" style="max-width: 440px; width: 90%; padding: 24px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);">
+        <div class="modal-dialog card" style="max-width: 440px; width: 90%; padding: 24px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2); border-radius: 12px;">
           <h3 style="margin-top: 0; margin-bottom: 12px; font-size: 17px; font-weight: 600; color: var(--text-primary);">
             Delete User Account
           </h3>
@@ -159,25 +292,96 @@ import { ToastService } from '../../core/services/toast.service';
 })
 export class AdminUsersPageComponent implements OnInit {
   private userApi = inject(UserApiService);
+  rbac = inject(RbacService);
   private toast = inject(ToastService);
 
-  private readonly PRIMARY_ADMIN_EMAILS = ['pardhesh.m@econz.net', 'dinesh.h@econz.net'];
+  private readonly BOOTSTRAP_ADMIN_EMAILS = ['pardhesh.m@econz.net', 'dinesh.h@econz.net'];
 
   users = signal<UserAdminDto[]>([]);
   roles = signal<RoleDto[]>([]);
   isLoading = signal(true);
   error = signal<string | null>(null);
+
+  searchQuery = signal<string>('');
+  roleFilter = signal<string>('ALL');
+  statusFilter = signal<string>('ALL');
+
   savingUserId = signal<string | null>(null);
   savedUserId = signal<string | null>(null);
   deletingUserId = signal<string | null>(null);
   userToDelete = signal<UserAdminDto | null>(null);
 
+  showCreateModal = signal(false);
+  creatingUser = signal(false);
+  newUserEmail = '';
+  newUserName = '';
+  newUserRoleId = '';
+
+  filteredUsers = computed(() => {
+    let list = this.users();
+    const query = this.searchQuery().trim().toLowerCase();
+    if (query) {
+      list = list.filter(u =>
+        (u.name && u.name.toLowerCase().includes(query)) ||
+        (u.email && u.email.toLowerCase().includes(query))
+      );
+    }
+    const rf = this.roleFilter();
+    if (rf !== 'ALL') {
+      list = list.filter(u => u.roleName === rf);
+    }
+    const sf = this.statusFilter();
+    if (sf === 'ACTIVE') {
+      list = list.filter(u => u.isActive);
+    } else if (sf === 'INACTIVE') {
+      list = list.filter(u => !u.isActive);
+    }
+    return list;
+  });
+
   ngOnInit(): void {
     this.loadData();
   }
 
-  isPrimaryAdmin(user: UserAdminDto): boolean {
-    return !!user.email && this.PRIMARY_ADMIN_EMAILS.includes(user.email.toLowerCase().trim());
+  formatRoleName(roleName: string): string {
+    switch (roleName) {
+      case 'SUPER_ADMIN': return 'Super Admin';
+      case 'ADMIN': return 'Admin';
+      case 'SALES_MANAGER': return 'Sales Manager';
+      case 'SALES_REPRESENTATIVE': return 'Sales Representative';
+      case 'VIEWER': return 'Viewer';
+      default: return roleName;
+    }
+  }
+
+  isBootstrapAdmin(user: UserAdminDto): boolean {
+    return !!user.email && this.BOOTSTRAP_ADMIN_EMAILS.includes(user.email.toLowerCase().trim());
+  }
+
+  canDeleteUser(user: UserAdminDto): boolean {
+    if (this.isBootstrapAdmin(user)) return false;
+    if (user.roleName === 'SUPER_ADMIN' && !this.rbac.isSuperAdmin()) return false;
+    if (this.rbac.profile()?.id === user.id) return false;
+    return true;
+  }
+
+  creatableRoles(): RoleDto[] {
+    const allRoles = this.roles();
+    if (this.rbac.isSuperAdmin()) {
+      return allRoles;
+    }
+    return allRoles.filter(r => r.name !== 'SUPER_ADMIN');
+  }
+
+  assignableRoles(user: UserAdminDto): RoleDto[] {
+    const allRoles = this.roles();
+    if (this.rbac.isSuperAdmin()) {
+      return allRoles;
+    }
+    if (user.roleName === 'SUPER_ADMIN') {
+      return allRoles.filter(r => r.name === 'SUPER_ADMIN');
+    }
+    return allRoles.filter(r => r.name !== 'SUPER_ADMIN');
   }
 
   loadData(): void {
@@ -200,30 +404,62 @@ export class AdminUsersPageComponent implements OnInit {
     });
   }
 
+  openCreateUserModal(): void {
+    this.newUserEmail = '';
+    this.newUserName = '';
+    const salesRepRole = this.roles().find(r => r.name === 'SALES_REPRESENTATIVE');
+    this.newUserRoleId = salesRepRole ? salesRepRole.id : (this.roles()[0]?.id || '');
+    this.showCreateModal.set(true);
+  }
+
+  closeCreateUserModal(): void {
+    this.showCreateModal.set(false);
+  }
+
+  executeCreateUser(): void {
+    if (!this.newUserEmail || !this.newUserRoleId) return;
+
+    this.creatingUser.set(true);
+    const req: CreateUserRequest = {
+      email: this.newUserEmail.trim().toLowerCase(),
+      name: this.newUserName.trim() || undefined,
+      roleId: this.newUserRoleId
+    };
+
+    this.userApi.adminCreateUser(req).subscribe({
+      next: (res) => {
+        this.users.update(users => [res.data, ...users]);
+        this.creatingUser.set(false);
+        this.closeCreateUserModal();
+        this.toast.success(`User ${res.data.name || res.data.email} registered successfully`);
+      },
+      error: (err) => {
+        this.creatingUser.set(false);
+        this.toast.error(err?.error?.error?.message ?? err?.error?.message ?? 'Failed to create user');
+      }
+    });
+  }
+
   onRoleSelect(user: UserAdminDto, newRoleId: string): void {
-    if (this.isPrimaryAdmin(user)) return;
+    if (this.isBootstrapAdmin(user)) return;
 
     const currentRoleId = user.roleId || '';
-    if (newRoleId === currentRoleId) {
-      return;
-    }
+    if (newRoleId === currentRoleId) return;
 
     if (newRoleId) {
       this.updateUser(user, { roleId: newRoleId });
-    } else {
-      this.updateUser(user, { roleId: null, unassignRole: true });
     }
   }
 
   onActiveChange(user: UserAdminDto, event: Event): void {
-    if (this.isPrimaryAdmin(user)) return;
+    if (this.isBootstrapAdmin(user)) return;
 
     const checkbox = event.target as HTMLInputElement;
     this.updateUser(user, { isActive: checkbox.checked });
   }
 
   confirmDeleteUser(user: UserAdminDto): void {
-    if (this.isPrimaryAdmin(user)) {
+    if (this.isBootstrapAdmin(user)) {
       this.toast.error('Primary administrator accounts cannot be deleted');
       return;
     }
@@ -270,10 +506,8 @@ export class AdminUsersPageComponent implements OnInit {
       error: (err) => {
         this.savingUserId.set(null);
         this.toast.error(err?.error?.error?.message ?? err?.error?.message ?? 'Failed to update user');
-        // Revert the UI — reload data
         this.loadData();
       }
     });
   }
 }
-

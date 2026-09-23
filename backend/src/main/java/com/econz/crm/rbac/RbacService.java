@@ -2,6 +2,7 @@ package com.econz.crm.rbac;
 
 import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.user.User;
+import com.econz.crm.user.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -15,10 +16,10 @@ import java.util.Set;
  * Core RBAC service.
  *
  * Precedence:
- * 1. ADMIN bootstrap protection and ADMIN role -> all permissions granted.
+ * 1. SUPER_ADMIN check (bootstrap email or SUPER_ADMIN role) -> all permissions granted.
  * 2. Explicit user-level DENY override (granted = false) -> denied.
  * 3. Explicit user-level GRANT override (granted = true) -> granted.
- * 4. Role-based permissions.
+ * 4. Role-based permissions (from assigned role).
  * 5. Default deny.
  */
 @Service
@@ -52,8 +53,8 @@ public class RbacService {
             return false;
         }
 
-        // 1. Admin bootstrap & ADMIN role check
-        if (isAdmin(user)) {
+        // 1. Super Admin check (always has all permissions)
+        if (isSuperAdmin(user)) {
             return true;
         }
 
@@ -73,14 +74,9 @@ public class RbacService {
             if (permissions != null && permissions.contains(permissionName)) {
                 return true;
             }
-        } else {
-            // Backward compat: treat no-role users as USER
-            if (isUserPermission(permissionName)) {
-                return true;
-            }
         }
 
-        // 5. Default deny
+        // 5. Default deny - no fallback to legacy permissions
         return false;
     }
 
@@ -92,7 +88,7 @@ public class RbacService {
             return Set.of();
         }
 
-        if (isAdmin(user)) {
+        if (isSuperAdmin(user)) {
             List<Permission> allPerms = permissionRepository.findAll();
             Set<String> names = new HashSet<>();
             for (Permission p : allPerms) {
@@ -106,9 +102,6 @@ public class RbacService {
         // Role permissions
         if (user.getRole() != null && user.getRole().getPermissionNames() != null) {
             effective.addAll(user.getRole().getPermissionNames());
-        } else {
-            // Legacy / no-role defaults
-            effective.addAll(getDefaultUserPermissions());
         }
 
         // Apply user overrides
@@ -127,14 +120,37 @@ public class RbacService {
     }
 
     /**
-     * Convenience: checks whether the user holds the ADMIN role or is bootstrap admin.
+     * Checks whether the user is a Super Admin (either via bootstrap email or SUPER_ADMIN role).
+     */
+    public boolean isSuperAdmin(User user) {
+        if (user == null) return false;
+        if (UserService.isBootstrapAdminEmail(user.getEmail())) {
+            return true;
+        }
+        return user.getRole() != null && "SUPER_ADMIN".equalsIgnoreCase(user.getRole().getName());
+    }
+
+    /**
+     * Convenience: checks whether the user holds the ADMIN role (or is Super Admin).
      */
     public boolean isAdmin(User user) {
         if (user == null) return false;
-        if (com.econz.crm.user.UserService.isBootstrapAdminEmail(user.getEmail())) {
-            return true;
-        }
+        if (isSuperAdmin(user)) return true;
         return user.getRole() != null && "ADMIN".equalsIgnoreCase(user.getRole().getName());
+    }
+
+    /**
+     * Convenience: checks whether the user holds the SALES_MANAGER role.
+     */
+    public boolean isSalesManager(User user) {
+        return user != null && user.getRole() != null && "SALES_MANAGER".equalsIgnoreCase(user.getRole().getName());
+    }
+
+    /**
+     * Convenience: checks whether the user holds the SALES_REPRESENTATIVE role.
+     */
+    public boolean isSalesRepresentative(User user) {
+        return user != null && user.getRole() != null && "SALES_REPRESENTATIVE".equalsIgnoreCase(user.getRole().getName());
     }
 
     /**
@@ -148,20 +164,5 @@ public class RbacService {
 
     private String getRoleName(User user) {
         return user.getRole() != null ? user.getRole().getName() : "NO_ROLE";
-    }
-
-    private boolean isUserPermission(String permissionName) {
-        return getDefaultUserPermissions().contains(permissionName);
-    }
-
-    private Set<String> getDefaultUserPermissions() {
-        return Set.of(
-                "company.view", "company.create", "company.edit", "company.export", "company.assign_owner",
-                "contact.view", "contact.create", "contact.edit", "contact.export", "contact.assign_owner",
-                "deal.view", "deal.create", "deal.edit", "deal.export", "deal.assign_owner",
-                "activity.view", "activity.create", "activity.edit",
-                "activity.email.send", "email.thread.view", "email.thread.reply",
-                "report.view", "report.export", "dashboard.view"
-        );
     }
 }

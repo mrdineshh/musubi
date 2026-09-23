@@ -18,16 +18,20 @@ public class FirebaseAuthService {
     private final UserService userService;
 
     /**
-     * Verifies a Firebase ID token and returns (or creates) the corresponding CRM user.
+     * Verifies a Firebase ID token and returns the corresponding CRM user.
+     *
+     * Under the controlled onboarding model, this will throw an UnauthorizedException
+     * if the user's email is not pre-registered in the CRM user registry.
+     * Unknown emails are NOT auto-registered.
      *
      * @param idToken raw Bearer token from Authorization header
      * @return authenticated CRM User entity
-     * @throws UnauthorizedException if the token is invalid or expired
+     * @throws UnauthorizedException if the token is invalid, expired, or the email is not registered
      */
     public User verifyAndGetUser(String idToken) {
         try {
             FirebaseToken decoded = FirebaseAuth.getInstance().verifyIdToken(idToken);
-            return userService.findOrCreate(
+            return userService.authenticateOAuthUser(
                     decoded.getUid(),
                     decoded.getEmail(),
                     decoded.getName(),
@@ -37,5 +41,6 @@ public class FirebaseAuthService {
             log.warn("Firebase token verification failed: {}", e.getMessage());
             throw new UnauthorizedException("Invalid or expired authentication token.");
         }
+        // UnauthorizedException from authenticateOAuthUser propagates up naturally
     }
 }

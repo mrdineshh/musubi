@@ -28,7 +28,7 @@ import { RbacService } from '../../core/auth/rbac.service';
       </div>
 
       <nav class="sidebar-nav">
-        <a routerLink="/companies" routerLinkActive="active" class="nav-item" id="nav-companies" title="Companies" (click)="onNavigate()">
+        <a *ngIf="rbac.can('company.view')" routerLink="/companies" routerLinkActive="active" class="nav-item" id="nav-companies" title="Companies" (click)="onNavigate()">
           <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
             <polyline points="9 22 9 12 15 12 15 22"/>
@@ -36,7 +36,7 @@ import { RbacService } from '../../core/auth/rbac.service';
           <span *ngIf="!collapsed">Companies</span>
         </a>
 
-        <a routerLink="/contacts" routerLinkActive="active" class="nav-item" id="nav-contacts" title="Contacts" (click)="onNavigate()">
+        <a *ngIf="rbac.can('contact.view')" routerLink="/contacts" routerLinkActive="active" class="nav-item" id="nav-contacts" title="Contacts" (click)="onNavigate()">
           <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/>
             <circle cx="9" cy="7" r="4"/>
@@ -46,7 +46,7 @@ import { RbacService } from '../../core/auth/rbac.service';
           <span *ngIf="!collapsed">Contacts</span>
         </a>
 
-        <a routerLink="/deals" routerLinkActive="active" class="nav-item" id="nav-deals" title="Deals" (click)="onNavigate()">
+        <a *ngIf="rbac.can('deal.view')" routerLink="/deals" routerLinkActive="active" class="nav-item" id="nav-deals" title="Deals" (click)="onNavigate()">
           <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <line x1="12" y1="1" x2="12" y2="23"/>
             <path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>
@@ -54,7 +54,7 @@ import { RbacService } from '../../core/auth/rbac.service';
           <span *ngIf="!collapsed">Deals</span>
         </a>
 
-        <!-- Analytics section — shown to users with dashboard.view or report.view permission -->
+        <!-- Analytics section -->
         <ng-container *ngIf="rbac.can('dashboard.view') || rbac.can('report.view')">
           <div class="nav-divider" *ngIf="!collapsed" style="margin: 12px 16px 4px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted, #94a3b8);">
             Analytics
@@ -76,20 +76,19 @@ import { RbacService } from '../../core/auth/rbac.service';
           </a>
         </ng-container>
 
-        <!-- Admin section — only shown to ADMIN role users -->
-
-        <ng-container *ngIf="rbac.isAdmin()">
+        <!-- Admin section -->
+        <ng-container *ngIf="rbac.isAdmin() || rbac.can('user.view') || rbac.can('property.view') || rbac.can('audit.view')">
           <div class="nav-divider" *ngIf="!collapsed" style="margin: 12px 16px 4px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted, #94a3b8);">
             Administration
           </div>
-          <a routerLink="/admin/users" routerLinkActive="active" class="nav-item" id="nav-admin-users" title="User Management" (click)="onNavigate()">
+          <a *ngIf="rbac.can('user.view') || rbac.isAdmin()" routerLink="/admin/users" routerLinkActive="active" class="nav-item" id="nav-admin-users" title="User Management" (click)="onNavigate()">
             <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
             </svg>
             <span *ngIf="!collapsed">Users</span>
           </a>
 
-          <a routerLink="/admin/permissions" routerLinkActive="active" class="nav-item" id="nav-admin-permissions" title="Permissions & Access" (click)="onNavigate()">
+          <a *ngIf="rbac.can('permission.manage') || rbac.can('role.manage') || rbac.can('role.view')" routerLink="/admin/permissions" routerLinkActive="active" class="nav-item" id="nav-admin-permissions" title="Permissions & Access" (click)="onNavigate()">
             <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
               <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
@@ -97,7 +96,7 @@ import { RbacService } from '../../core/auth/rbac.service';
             <span *ngIf="!collapsed">Permissions</span>
           </a>
 
-          <a routerLink="/admin/ownership-reassignment" routerLinkActive="active" class="nav-item" id="nav-admin-ownership" title="Bulk Ownership & Transfer" (click)="onNavigate()">
+          <a *ngIf="rbac.can('company.assign_owner') || rbac.isAdmin()" routerLink="/admin/ownership-reassignment" routerLinkActive="active" class="nav-item" id="nav-admin-ownership" title="Bulk Ownership & Transfer" (click)="onNavigate()">
             <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <polyline points="17 1 21 5 17 9"></polyline>
               <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
@@ -107,7 +106,7 @@ import { RbacService } from '../../core/auth/rbac.service';
             <span *ngIf="!collapsed">Reassignment</span>
           </a>
 
-          <a routerLink="/admin/audit-logs" routerLinkActive="active" class="nav-item" id="nav-admin-audit-logs" title="Audit Logs & Activity Trail" (click)="onNavigate()">
+          <a *ngIf="rbac.can('audit.view')" routerLink="/admin/audit-logs" routerLinkActive="active" class="nav-item" id="nav-admin-audit-logs" title="Audit Logs & Activity Trail" (click)="onNavigate()">
             <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
               <polyline points="14 2 14 8 20 8"></polyline>
@@ -118,7 +117,7 @@ import { RbacService } from '../../core/auth/rbac.service';
             <span *ngIf="!collapsed">Audit Logs</span>
           </a>
 
-          <a routerLink="/admin/properties" routerLinkActive="active" class="nav-item" id="nav-admin-properties" title="Custom Properties" (click)="onNavigate()">
+          <a *ngIf="rbac.can('property.view') || rbac.can('property.manage')" routerLink="/admin/properties" routerLinkActive="active" class="nav-item" id="nav-admin-properties" title="Custom Properties" (click)="onNavigate()">
             <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M4 6h16M4 12h16M4 18h7"/>
               <circle cx="18" cy="18" r="3"/>

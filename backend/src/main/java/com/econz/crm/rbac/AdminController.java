@@ -6,6 +6,7 @@ import com.econz.crm.rbac.dto.*;
 import com.econz.crm.user.User;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -33,6 +34,15 @@ public class AdminController {
         return ResponseEntity.ok(ApiResponse.of(adminService.getAllUsers()));
     }
 
+    /** POST /api/v1/admin/users — pre-register a new CRM user */
+    @PostMapping("/users")
+    public ResponseEntity<ApiResponse<UserAdminResponse>> createUser(
+            @RequestBody @Valid CreateUserRequest req,
+            @CurrentUser User currentUser) {
+        rbacService.requirePermission(currentUser, "user.create");
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.of(adminService.createUser(req, currentUser)));
+    }
+
     /** PATCH /api/v1/admin/users/{id} — change a user's role or active status */
     @PatchMapping("/users/{id}")
     public ResponseEntity<ApiResponse<UserAdminResponse>> updateUser(
@@ -40,7 +50,7 @@ public class AdminController {
             @RequestBody UpdateUserRoleRequest req,
             @CurrentUser User currentUser) {
         rbacService.requirePermission(currentUser, "user.edit");
-        return ResponseEntity.ok(ApiResponse.of(adminService.updateUser(id, req)));
+        return ResponseEntity.ok(ApiResponse.of(adminService.updateUser(id, req, currentUser)));
     }
 
     /** DELETE /api/v1/admin/users/{id} — delete user and safely reassign owned entities */
@@ -48,7 +58,7 @@ public class AdminController {
     public ResponseEntity<ApiResponse<Void>> deleteUser(
             @PathVariable UUID id,
             @CurrentUser User currentUser) {
-        rbacService.requirePermission(currentUser, "user.edit");
+        rbacService.requirePermission(currentUser, "user.deactivate");
         adminService.deleteUser(id, currentUser);
         return ResponseEntity.ok(ApiResponse.of(null));
     }
@@ -89,7 +99,7 @@ public class AdminController {
     @GetMapping("/roles")
     public ResponseEntity<ApiResponse<List<RoleResponse>>> getAllRoles(
             @CurrentUser User currentUser) {
-        rbacService.requirePermission(currentUser, "user.manage_roles");
+        rbacService.requirePermission(currentUser, "role.view");
         return ResponseEntity.ok(ApiResponse.of(adminService.getAllRoles()));
     }
 
@@ -98,7 +108,7 @@ public class AdminController {
     public ResponseEntity<ApiResponse<RoleResponse>> getRolePermissions(
             @PathVariable UUID id,
             @CurrentUser User currentUser) {
-        rbacService.requirePermission(currentUser, "user.manage_roles");
+        rbacService.requirePermission(currentUser, "role.view");
         return ResponseEntity.ok(ApiResponse.of(adminService.getRoleById(id)));
     }
 
@@ -108,8 +118,8 @@ public class AdminController {
             @PathVariable UUID id,
             @RequestBody @Valid UpdateRolePermissionsRequest req,
             @CurrentUser User currentUser) {
-        rbacService.requirePermission(currentUser, "user.manage_roles");
-        return ResponseEntity.ok(ApiResponse.of(adminService.updateRolePermissions(id, req)));
+        rbacService.requirePermission(currentUser, "role.manage");
+        return ResponseEntity.ok(ApiResponse.of(adminService.updateRolePermissions(id, req, currentUser)));
     }
 
     // ─── Permissions ──────────────────────────────────────────────────────────
@@ -118,7 +128,7 @@ public class AdminController {
     @GetMapping("/permissions")
     public ResponseEntity<ApiResponse<List<PermissionResponse>>> getAllPermissions(
             @CurrentUser User currentUser) {
-        rbacService.requirePermission(currentUser, "user.manage_permissions");
+        rbacService.requirePermission(currentUser, "permission.manage");
         return ResponseEntity.ok(ApiResponse.of(adminService.getAllPermissions()));
     }
 }

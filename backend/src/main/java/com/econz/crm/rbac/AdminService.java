@@ -1,9 +1,11 @@
 package com.econz.crm.rbac;
 
+import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.common.exception.ResourceNotFoundException;
 import com.econz.crm.rbac.dto.*;
 import com.econz.crm.user.User;
 import com.econz.crm.user.UserRepository;
+import com.econz.crm.user.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -34,11 +36,57 @@ public class AdminService {
     }
 
     @Transactional
-    public UserAdminResponse updateUser(UUID userId, UpdateUserRoleRequest req) {
+    public UserAdminResponse createUser(CreateUserRequest req, User actor) {
+        String normalizedEmail = req.email().trim().toLowerCase();
+        if (userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
+            throw new IllegalArgumentException("A user with email '" + normalizedEmail + "' already exists.");
+        }
+
+        Role role = roleRepository.findById(req.roleId())
+                .orElseThrow(() -> new ResourceNotFoundException("Role not found: " + req.roleId()));
+
+        // Security check: Only SUPER_ADMIN can assign SUPER_ADMIN role
+        if ("SUPER_ADMIN".equalsIgnoreCase(role.getName()) && !rbacService.isSuperAdmin(actor)) {
+            throw new ForbiddenException("Only Super Admins can create users with the SUPER_ADMIN role.");
+        }
+
+        User newUser = User.builder()
+                .email(normalizedEmail)
+                .name(req.name() != null ? req.name().trim() : null)
+                .role(role)
+                .isActive(true)
+                .build();
+
+        return toUserAdminResponse(userRepository.save(newUser));
+    }
+
+    @Transactional
+    public UserAdminResponse updateUser(UUID userId, UpdateUserRoleRequest req, User actor) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userId));
 
-        boolean isBootstrapAdmin = com.econz.crm.user.UserService.isBootstrapAdminEmail(user.getEmail());
+        boolean isBootstrapAdmin = UserService.isBootstrapAdminEmail(user.getEmail());
+        boolean targetIsSuperAdmin = isBootstrapAdmin || (user.getRole() != null && "SUPER_ADMIN".equalsIgnoreCase(user.getRole().getName()));
+
+        // Non-super-admins cannot modify super admins
+        if (targetIsSuperAdmin && !rbacService.isSuperAdmin(actor)) {
+            throw new ForbiddenException("Only Super Admins can modify Super Admin accounts.");
+        }
+
+        if (req.name() != null && !req.name().isBlank()) {
+            user.setName(req.name().trim());
+        }
+
+        if (req.email() != null && !req.email().isBlank() && !req.email().equalsIgnoreCase(user.getEmail())) {
+            if (isBootstrapAdmin) {
+                throw new IllegalArgumentException("Cannot change email of bootstrap administrator account (" + user.getEmail() + ").");
+            }
+            String newEmail = req.email().trim().toLowerCase();
+            if (userRepository.existsByEmailIgnoreCase(newEmail)) {
+                throw new IllegalArgumentException("Email '" + newEmail + "' is already in use by another user.");
+            }
+            user.setEmail(newEmail);
+        }
 
         if (req.isActive() != null) {
             if (isBootstrapAdmin && Boolean.FALSE.equals(req.isActive())) {
@@ -50,13 +98,19 @@ public class AdminService {
         if (req.roleId() != null) {
             Role role = roleRepository.findById(req.roleId())
                     .orElseThrow(() -> new ResourceNotFoundException("Role not found: " + req.roleId()));
-            if (isBootstrapAdmin && !"ADMIN".equalsIgnoreCase(role.getName())) {
-                throw new IllegalArgumentException("Primary administrator account (" + user.getEmail() + ") must retain the ADMIN role.");
+
+            // Only Super Admins can assign SUPER_ADMIN role
+            if ("SUPER_ADMIN".equalsIgnoreCase(role.getName()) && !rbacService.isSuperAdmin(actor)) {
+                throw new ForbiddenException("Only Super Admins can assign the SUPER_ADMIN role.");
+            }
+
+            if (isBootstrapAdmin && !"SUPER_ADMIN".equalsIgnoreCase(role.getName())) {
+                throw new IllegalArgumentException("Primary administrator account (" + user.getEmail() + ") must retain the SUPER_ADMIN role.");
             }
             user.setRole(role);
         } else if (Boolean.TRUE.equals(req.unassignRole())) {
             if (isBootstrapAdmin) {
-                throw new IllegalArgumentException("Cannot remove admin role from primary administrator account (" + user.getEmail() + ").");
+                throw new IllegalArgumentException("Cannot remove role from primary administrator account (" + user.getEmail() + ").");
             }
             user.setRole(null);
         }
@@ -69,8 +123,13 @@ public class AdminService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userId));
 
-        if (com.econz.crm.user.UserService.isBootstrapAdminEmail(user.getEmail())) {
+        if (UserService.isBootstrapAdminEmail(user.getEmail())) {
             throw new IllegalArgumentException("Cannot delete primary administrator account (" + user.getEmail() + ").");
+        }
+
+        boolean targetIsSuperAdmin = user.getRole() != null && "SUPER_ADMIN".equalsIgnoreCase(user.getRole().getName());
+        if (targetIsSuperAdmin && !rbacService.isSuperAdmin(actor)) {
+            throw new ForbiddenException("Only Super Admins can delete Super Admin accounts.");
         }
 
         if (actor != null && actor.getId().equals(userId)) {
@@ -78,7 +137,7 @@ public class AdminService {
         }
 
         // Find fallback primary administrator
-        UUID fallbackAdminId = userRepository.findByEmail("pardhesh.m@econz.net")
+        UUID fallbackAdminId = userRepository.findByEmailIgnoreCase("pardhesh.m@econz.net")
                 .map(User::getId)
                 .orElseGet(() -> actor != null ? actor.getId() : null);
 
@@ -138,9 +197,13 @@ public class AdminService {
     }
 
     @Transactional
-    public RoleResponse updateRolePermissions(UUID roleId, UpdateRolePermissionsRequest req) {
+    public RoleResponse updateRolePermissions(UUID roleId, UpdateRolePermissionsRequest req, User actor) {
         Role role = roleRepository.findById(roleId)
                 .orElseThrow(() -> new ResourceNotFoundException("Role not found: " + roleId));
+
+        if ("SUPER_ADMIN".equalsIgnoreCase(role.getName()) && !rbacService.isSuperAdmin(actor)) {
+            throw new ForbiddenException("Only Super Admins can modify Super Admin role permissions.");
+        }
 
         List<Permission> permissions = permissionRepository.findAllById(req.permissionIds());
         role.setPermissions(new HashSet<>(permissions));

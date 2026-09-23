@@ -23,7 +23,7 @@ public class UserController {
      */
     @GetMapping("/me")
     public ApiResponse<CurrentUserResponse> getMe(@CurrentUser User currentUser) {
-        String roleName = currentUser.getRole() != null ? currentUser.getRole().getName() : "USER";
+        String roleName = currentUser.getRole() != null ? currentUser.getRole().getName() : "NO_ROLE";
         Set<String> permissions = rbacService.getEffectivePermissions(currentUser);
 
         return ApiResponse.of(new CurrentUserResponse(
@@ -62,12 +62,12 @@ public class UserController {
     }
 
     public record CurrentUserResponse(
-            String id,
-            String name,
-            String email,
-            String profilePicture,
-            String role,
-            Set<String> permissions,
-            boolean isActive
+        String id,
+        String name,
+        String email,
+        String profilePicture,
+        String role,
+        Set<String> permissions,
+        boolean isActive
     ) {}
 }

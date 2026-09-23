@@ -1,0 +1,143 @@
+package com.econz.crm.user;
+
+import com.econz.crm.common.exception.UnauthorizedException;
+import com.econz.crm.rbac.Role;
+import com.econz.crm.rbac.RoleRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+public class UserServiceUnitTest {
+
+    @Mock
+    private UserRepository userRepository;
+
+    @Mock
+    private RoleRepository roleRepository;
+
+    @InjectMocks
+    private UserService userService;
+
+    private Role salesRepRole;
+    private Role superAdminRole;
+
+    @BeforeEach
+    void setUp() {
+        salesRepRole = Role.builder()
+                .id(UUID.randomUUID())
+                .name("SALES_REPRESENTATIVE")
+                .description("Sales Rep")
+                .build();
+
+        superAdminRole = Role.builder()
+                .id(UUID.randomUUID())
+                .name("SUPER_ADMIN")
+                .description("Super Admin")
+                .build();
+    }
+
+    @Test
+    @DisplayName("Pre-created user successfully links firebase_uid on first OAuth sign-in")
+    void testPreCreatedUserFirstLogin() {
+        String email = "john.doe@econz.net";
+        String firebaseUid = "fb-uid-12345";
+        User preCreated = User.builder()
+                .id(UUID.randomUUID())
+                .email(email)
+                .name("John Doe")
+                .role(salesRepRole)
+                .isActive(true)
+                .firebaseUid(null)
+                .build();
+
+        when(userRepository.findByFirebaseUid(firebaseUid)).thenReturn(Optional.empty());
+        when(userRepository.findByEmailIgnoreCase(email)).thenReturn(Optional.of(preCreated));
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        User authenticated = userService.authenticateOAuthUser(firebaseUid, email, "John Doe", "https://photo.url");
+
+        assertNotNull(authenticated);
+        assertEquals(firebaseUid, authenticated.getFirebaseUid());
+        assertEquals("John Doe", authenticated.getName());
+        assertEquals("https://photo.url", authenticated.getProfilePicture());
+        verify(userRepository).save(preCreated);
+    }
+
+    @Test
+    @DisplayName("Returning user with matching firebase_uid is authenticated")
+    void testReturningUserLogin() {
+        String email = "john.doe@econz.net";
+        String firebaseUid = "fb-uid-12345";
+        User existing = User.builder()
+                .id(UUID.randomUUID())
+                .email(email)
+                .name("John Doe")
+                .role(salesRepRole)
+                .isActive(true)
+                .firebaseUid(firebaseUid)
+                .build();
+
+        when(userRepository.findByFirebaseUid(firebaseUid)).thenReturn(Optional.of(existing));
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        User authenticated = userService.authenticateOAuthUser(firebaseUid, email, "John Doe Updated", null);
+
+        assertNotNull(authenticated);
+        assertEquals("John Doe Updated", authenticated.getName());
+        verify(userRepository).save(existing);
+    }
+
+    @Test
+    @DisplayName("Unregistered email is rejected with UnauthorizedException")
+    void testUnregisteredEmailThrowsUnauthorizedException() {
+        String email = "unknown@randomdomain.com";
+        String firebaseUid = "fb-uid-99999";
+
+        when(userRepository.findByFirebaseUid(firebaseUid)).thenReturn(Optional.empty());
+        when(userRepository.findByEmailIgnoreCase(email)).thenReturn(Optional.empty());
+
+        UnauthorizedException ex = assertThrows(UnauthorizedException.class, () ->
+                userService.authenticateOAuthUser(firebaseUid, email, "Random Guy", null));
+
+        assertTrue(ex.getMessage().contains("not registered in the CRM"));
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    @DisplayName("Bootstrap admin is elevated to SUPER_ADMIN on first login")
+    void testBootstrapAdminElevatedToSuperAdmin() {
+        String email = "pardhesh.m@econz.net";
+        String firebaseUid = "fb-uid-bootstrap";
+        User preCreated = User.builder()
+                .id(UUID.randomUUID())
+                .email(email)
+                .name("Pardhesh")
+                .role(null)
+                .isActive(true)
+                .firebaseUid(null)
+                .build();
+
+        when(userRepository.findByFirebaseUid(firebaseUid)).thenReturn(Optional.empty());
+        when(userRepository.findByEmailIgnoreCase(email)).thenReturn(Optional.of(preCreated));
+        when(roleRepository.findByName("SUPER_ADMIN")).thenReturn(Optional.of(superAdminRole));
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        User authenticated = userService.authenticateOAuthUser(firebaseUid, email, "Pardhesh M", null);
+
+        assertNotNull(authenticated);
+        assertEquals("SUPER_ADMIN", authenticated.getRole().getName());
+        assertTrue(authenticated.isActive());
+    }
+}

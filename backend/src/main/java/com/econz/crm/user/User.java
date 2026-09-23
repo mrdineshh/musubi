@@ -22,7 +22,12 @@ public class User {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(name = "firebase_uid", nullable = false, unique = true, length = 128)
+    /**
+     * Firebase UID is nullable to support pre-created user accounts.
+     * An administrator can create a user account with email only.
+     * The firebase_uid is populated on the user's first successful OAuth sign-in.
+     */
+    @Column(name = "firebase_uid", nullable = true, unique = true, length = 128)
     private String firebaseUid;
 
     @Column(nullable = false, length = 255)

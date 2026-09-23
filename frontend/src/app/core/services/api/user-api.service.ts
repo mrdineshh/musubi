@@ -34,10 +34,18 @@ export interface PermissionDto {
   module: string;
 }
 
+export interface CreateUserRequest {
+  email: string;
+  name?: string;
+  roleId: string;
+}
+
 export interface UpdateUserRoleRequest {
   roleId?: string | null;
   unassignRole?: boolean;
   isActive?: boolean;
+  name?: string;
+  email?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -64,7 +72,12 @@ export class UserApiService {
     return this.api.get<ApiResponse<UserAdminDto[]>>('/admin/users');
   }
 
-  /** Admin: update a user's role or active status */
+  /** Admin: create/pre-register a new CRM user */
+  adminCreateUser(req: CreateUserRequest): Observable<ApiResponse<UserAdminDto>> {
+    return this.api.post<ApiResponse<UserAdminDto>>('/admin/users', req);
+  }
+
+  /** Admin: update a user's role, name, email or active status */
   adminUpdateUser(id: string, req: UpdateUserRoleRequest): Observable<ApiResponse<UserAdminDto>> {
     return this.api.patch<ApiResponse<UserAdminDto>>(`/admin/users/${id}`, req);
   }
@@ -89,4 +102,3 @@ export class UserApiService {
     return this.api.delete<ApiResponse<void>>(`/admin/users/${id}`);
   }
 }
-

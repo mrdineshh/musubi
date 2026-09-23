@@ -79,26 +79,26 @@ interface GroupedPermissions {
                 <button
                   class="btn btn-ghost btn-sm"
                   (click)="selectAllForCurrentRole()"
-                  [disabled]="selectedRole()?.name === 'ADMIN'">
+                  [disabled]="selectedRole()?.name === 'SUPER_ADMIN'">
                   Select All
                 </button>
                 <button
                   class="btn btn-ghost btn-sm"
                   (click)="clearAllForCurrentRole()"
-                  [disabled]="selectedRole()?.name === 'ADMIN'">
+                  [disabled]="selectedRole()?.name === 'SUPER_ADMIN'">
                   Clear All
                 </button>
                 <button
                   class="btn btn-primary"
                   (click)="saveRolePermissions()"
-                  [disabled]="isSaving() || selectedRole()?.name === 'ADMIN'">
+                  [disabled]="isSaving() || selectedRole()?.name === 'SUPER_ADMIN'">
                   {{ isSaving() ? 'Saving...' : 'Save Role Permissions' }}
                 </button>
               </div>
             </div>
 
-            <p *ngIf="selectedRole()?.name === 'ADMIN'" style="margin-top: 10px; font-size: 12px; color: var(--text-muted);">
-              ℹ️ The <strong>ADMIN</strong> role has full implicit access to all permissions across the system.
+            <p *ngIf="selectedRole()?.name === 'SUPER_ADMIN'" style="margin-top: 10px; font-size: 12px; color: var(--text-muted);">
+              ℹ️ The <strong>SUPER_ADMIN</strong> role has full access to all permissions across the system.
             </p>
           </div>
 
@@ -113,12 +113,12 @@ interface GroupedPermissions {
                 <label
                   *ngFor="let perm of group.permissions"
                   class="permission-item"
-                  [class.disabled]="selectedRole()?.name === 'ADMIN'">
+                  [class.disabled]="selectedRole()?.name === 'SUPER_ADMIN'">
                   <input
                     type="checkbox"
                     [checked]="isPermissionAssigned(perm.id)"
                     (change)="togglePermission(perm.id, $event)"
-                    [disabled]="selectedRole()?.name === 'ADMIN'">
+                    [disabled]="selectedRole()?.name === 'SUPER_ADMIN'">
                   <div class="perm-info">
                     <span class="perm-name">{{ perm.name }}</span>
                     <span class="perm-desc">{{ perm.description || perm.name }}</span>
@@ -521,7 +521,7 @@ export class AdminPermissionsPageComponent implements OnInit {
   }
 
   isPermissionAssigned(permId: string): boolean {
-    if (this.selectedRole()?.name === 'ADMIN') return true;
+    if (this.selectedRole()?.name === 'SUPER_ADMIN') return true;
     return this.selectedPermissionIds().has(permId);
   }
 

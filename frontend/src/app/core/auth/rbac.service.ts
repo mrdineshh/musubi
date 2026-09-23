@@ -12,14 +12,6 @@ export interface CurrentUserProfile {
   isActive: boolean;
 }
 
-/**
- * RbacService bootstraps the current user's role and permissions from the backend
- * after login. It provides reactive signals for role-aware UI rendering.
- *
- * Usage in templates:
- *   *ngIf="rbac.can('company.create')"
- *   *ngIf="rbac.isAdmin()"
- */
 @Injectable({ providedIn: 'root' })
 export class RbacService {
   private api = inject(ApiClientService);
@@ -30,41 +22,36 @@ export class RbacService {
   readonly profile = this._profile.asReadonly();
   readonly isLoaded = this._loaded.asReadonly();
 
-  readonly isAdmin = computed(() => this._profile()?.role === 'ADMIN');
+  readonly isSuperAdmin = computed(() => this._profile()?.role === 'SUPER_ADMIN');
+  readonly isAdmin = computed(() => this._profile()?.role === 'ADMIN' || this._profile()?.role === 'SUPER_ADMIN');
+  readonly isSalesManager = computed(() => this._profile()?.role === 'SALES_MANAGER');
+  readonly isSalesRepresentative = computed(() => this._profile()?.role === 'SALES_REPRESENTATIVE');
   readonly isViewer = computed(() => this._profile()?.role === 'VIEWER');
-  readonly isUser = computed(() => this._profile()?.role === 'USER');
+  readonly isUser = computed(() => this._profile()?.role === 'SALES_REPRESENTATIVE');
 
-  /**
-   * Load the current user's profile + permissions from the backend.
-   * Called once after Firebase auth resolves.
-   */
-  async loadProfile(): Promise<void> {
+  async loadProfile(): Promise<CurrentUserProfile | null> {
     try {
       const response = await firstValueFrom(
         this.api.get<ApiResponse<CurrentUserProfile>>('/users/me')
       );
       this._profile.set(response.data);
+      return response.data;
     } catch (err) {
       console.error('RbacService: failed to load user profile', err);
       this._profile.set(null);
+      throw err;
     } finally {
       this._loaded.set(true);
     }
   }
 
-  /**
-   * Returns true if the current user has the given permission.
-   * Used for template-level permission gating.
-   */
   can(permission: string): boolean {
     const profile = this._profile();
-    if (!profile) return false;
-    return profile.permissions.includes(permission);
+    if (!profile || !profile.isActive) return false;
+    if (profile.role === 'SUPER_ADMIN') return true;
+    return profile.permissions?.includes(permission) ?? false;
   }
 
-  /**
-   * Clears the profile on sign-out.
-   */
   clearProfile(): void {
     this._profile.set(null);
     this._loaded.set(false);

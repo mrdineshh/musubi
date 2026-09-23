@@ -30,20 +30,20 @@ public class RbacServiceUnitTest {
     @InjectMocks
     private RbacService rbacService;
 
-    private User adminUser;
+    private User superAdminUser;
     private User regularUser;
     private User userWithDeny;
-    private Role adminRole;
-    private Role salesRole;
+    private Role superAdminRole;
+    private Role salesRepRole;
     private Permission viewCompanyPerm;
     private Permission deleteCompanyPerm;
 
     @BeforeEach
     void setUp() {
-        adminRole = Role.builder()
+        superAdminRole = Role.builder()
                 .id(UUID.randomUUID())
-                .name("ADMIN")
-                .description("Admin role")
+                .name("SUPER_ADMIN")
+                .description("Super Admin role")
                 .build();
 
         viewCompanyPerm = Permission.builder()
@@ -58,18 +58,18 @@ public class RbacServiceUnitTest {
                 .module("Company")
                 .build();
 
-        salesRole = Role.builder()
+        salesRepRole = Role.builder()
                 .id(UUID.randomUUID())
-                .name("SALES_REP")
+                .name("SALES_REPRESENTATIVE")
                 .description("Sales Representative")
                 .permissions(Set.of(viewCompanyPerm))
                 .build();
 
-        adminUser = User.builder()
+        superAdminUser = User.builder()
                 .id(UUID.randomUUID())
-                .name("Admin User")
-                .email("admin@econz.net")
-                .role(adminRole)
+                .name("Super Admin")
+                .email("superadmin@econz.net")
+                .role(superAdminRole)
                 .isActive(true)
                 .build();
 
@@ -77,7 +77,7 @@ public class RbacServiceUnitTest {
                 .id(UUID.randomUUID())
                 .name("Sales Rep")
                 .email("sales@econz.net")
-                .role(salesRole)
+                .role(salesRepRole)
                 .isActive(true)
                 .build();
 
@@ -85,18 +85,18 @@ public class RbacServiceUnitTest {
                 .id(UUID.randomUUID())
                 .name("Restricted User")
                 .email("restricted@econz.net")
-                .role(salesRole)
+                .role(salesRepRole)
                 .isActive(true)
                 .build();
     }
 
     @Test
-    @DisplayName("Admin role has implicit access to any permission")
-    void testAdminHasAllPermissions() {
-        assertTrue(rbacService.hasPermission(adminUser, "company.view"));
-        assertTrue(rbacService.hasPermission(adminUser, "user.manage_permissions"));
-        assertTrue(rbacService.hasPermission(adminUser, "any.arbitrary.permission"));
-        assertDoesNotThrow(() -> rbacService.requirePermission(adminUser, "company.delete"));
+    @DisplayName("SUPER_ADMIN role has implicit access to any permission")
+    void testSuperAdminHasAllPermissions() {
+        assertTrue(rbacService.hasPermission(superAdminUser, "company.view"));
+        assertTrue(rbacService.hasPermission(superAdminUser, "user.manage_permissions"));
+        assertTrue(rbacService.hasPermission(superAdminUser, "any.arbitrary.permission"));
+        assertDoesNotThrow(() -> rbacService.requirePermission(superAdminUser, "company.delete"));
     }
 
     @Test
@@ -128,6 +128,23 @@ public class RbacServiceUnitTest {
     }
 
     @Test
+    @DisplayName("User without role has no permissions by default (default deny)")
+    void testUserWithoutRoleDefaultDeny() {
+        User unassignedUser = User.builder()
+                .id(UUID.randomUUID())
+                .name("Unassigned")
+                .email("unassigned@econz.net")
+                .role(null)
+                .isActive(true)
+                .build();
+
+        when(userPermissionRepository.findByUserIdAndPermissionName(unassignedUser.getId(), "company.view"))
+                .thenReturn(Optional.empty());
+
+        assertFalse(rbacService.hasPermission(unassignedUser, "company.view"));
+    }
+
+    @Test
     @DisplayName("Explicit user DENY overrides role grant")
     void testExplicitUserDenyPrecedence() {
         UserPermission denyOverride = UserPermission.builder()
@@ -140,7 +157,6 @@ public class RbacServiceUnitTest {
         when(userPermissionRepository.findByUserIdAndPermissionName(userWithDeny.getId(), "company.view"))
                 .thenReturn(Optional.of(denyOverride));
 
-        // Even though salesRole has company.view, explicit deny takes precedence
         assertFalse(rbacService.hasPermission(userWithDeny, "company.view"));
         assertThrows(ForbiddenException.class, () -> rbacService.requirePermission(userWithDeny, "company.view"));
     }
