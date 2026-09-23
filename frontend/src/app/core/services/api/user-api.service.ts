@@ -45,9 +45,17 @@ export class UserApiService {
   private api = inject(ApiClientService);
 
   /** List all users (for dropdowns in forms) */
-  list(): Observable<ApiResponse<UserDto[]>> {
-    return this.api.get<ApiResponse<UserDto[]>>('/users');
+  list(activeOnly?: boolean): Observable<ApiResponse<UserDto[]>> {
+    const params = activeOnly ? { activeOnly: 'true' } : undefined;
+    return this.api.get<ApiResponse<UserDto[]>>('/users', params);
   }
+
+  /** List active users only (for owner assignment and user selection) */
+  listActive(): Observable<ApiResponse<UserDto[]>> {
+    return this.list(true);
+  }
+
+  // NOTE: Teams module (e.g. getUserTeams) was removed from the active system and will be implemented in a future release.
 
   // ─── Admin endpoints ─────────────────────────────────────────────────────
 
@@ -75,4 +83,10 @@ export class UserApiService {
   adminUpdateRolePermissions(roleId: string, permissionIds: string[]): Observable<ApiResponse<RoleDto>> {
     return this.api.put<ApiResponse<RoleDto>>(`/admin/roles/${roleId}/permissions`, { permissionIds });
   }
+
+  /** Admin: permanently delete a user */
+  adminDeleteUser(id: string): Observable<ApiResponse<void>> {
+    return this.api.delete<ApiResponse<void>>(`/admin/users/${id}`);
+  }
 }
+

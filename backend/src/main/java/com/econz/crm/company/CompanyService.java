@@ -8,8 +8,12 @@ import com.econz.crm.company.dto.CompanyResponse;
 import com.econz.crm.company.dto.CompanyUpdateRequest;
 import com.econz.crm.event.CrmEventType;
 import com.econz.crm.outbox.OutboxService;
+import com.econz.crm.ownership.OwnershipService;
+import com.econz.crm.rbac.RbacService;
 import com.econz.crm.user.User;
+import com.econz.crm.user.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -18,15 +22,19 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.net.MalformedURLException;
 import java.net.URI;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class CompanyService {
 
     private final CompanyRepository companyRepository;
     private final JdbcTemplate jdbcTemplate;
     private final OutboxService outboxService;
+    private final OwnershipService ownershipService;
+    private final UserRepository userRepository;
+    private final RbacService rbacService;
 
     // ─── Create ──────────────────────────────────────────────────────────────
 
@@ -35,6 +43,9 @@ public class CompanyService {
         validateUrlIfPresent(req.getWebsite(), "website");
         validateUrlIfPresent(req.getLinkedinCompanyPage(), "linkedinCompanyPage");
         checkDomainDuplicate(req.getDomain(), null);
+
+        // Resolve owner: explicit selection > default to actor
+        User owner = resolveOwner(req.getOwnerId(), actor);
 
         Company company = Company.builder()
                 .companyName(req.getCompanyName().trim())
@@ -54,11 +65,15 @@ public class CompanyService {
                 .description(req.getDescription())
                 .linkedinCompanyPage(req.getLinkedinCompanyPage())
                 .lastContacted(req.getLastContacted())
+                .owner(owner)
                 .createdBy(actor)
                 .updatedBy(actor)
                 .build();
 
-        CompanyResponse response = CompanyResponse.from(companyRepository.save(company));
+        Company saved = companyRepository.save(company);
+        // Record initial ownership in history
+        ownershipService.recordInitialOwnership("COMPANY", saved.getId(), owner, actor);
+        CompanyResponse response = CompanyResponse.from(saved);
         outboxService.appendEvent(
                 CrmEventType.COMPANY_CREATED, "COMPANY", response.getId(),
                 actor.getId(),
@@ -70,16 +85,21 @@ public class CompanyService {
     // ─── Read ─────────────────────────────────────────────────────────────────
 
     @Transactional(readOnly = true)
-    public CompanyResponse getById(UUID id) {
-        return CompanyResponse.from(findOrThrow(id));
+    public CompanyResponse getById(UUID id, User actor) {
+        Company c = findOrThrow(id);
+        return CompanyResponse.from(c);
     }
 
     @Transactional(readOnly = true)
     public Page<CompanyResponse> getAll(String search, String industry, String companyType,
-                                        String lifecycleStage, Pageable pageable) {
+                                        String lifecycleStage, String ownerId, User actor, Pageable pageable) {
+        UUID ownerUuid = parseOwnerFilter(ownerId);
+        boolean filterUnassigned = "unassigned".equalsIgnoreCase(ownerId);
+
         return companyRepository.findAllWithFilters(
                 blankToNull(search), blankToNull(industry),
                 blankToNull(companyType), blankToNull(lifecycleStage),
+                ownerUuid, filterUnassigned,
                 pageable
         ).map(CompanyResponse::from);
     }
@@ -135,8 +155,8 @@ public class CompanyService {
     // ─── Delete ───────────────────────────────────────────────────────────────
 
     @Transactional
-    public void delete(UUID id) {
-        findOrThrow(id); // 404 if not exists
+    public void delete(UUID id, User actor) {
+        Company company = findOrThrow(id);
 
         // Block deletion if contacts reference this company
         Integer contactCount = jdbcTemplate.queryForObject(
@@ -154,9 +174,10 @@ public class CompanyService {
                     "Cannot delete company: it has " + dealCount + " associated deal(s). Remove them first.");
         }
 
-        companyRepository.deleteById(id);
+        companyRepository.delete(company);
         outboxService.appendEvent(
-                CrmEventType.COMPANY_DELETED, "COMPANY", id, null,
+                CrmEventType.COMPANY_DELETED, "COMPANY", id,
+                actor.getId(),
                 java.util.Map.of("deletedId", id.toString()));
     }
 
@@ -165,6 +186,28 @@ public class CompanyService {
     public Company findOrThrow(UUID id) {
         return companyRepository.findById(id)
                 .orElseThrow(() -> ResourceNotFoundException.of("Company", "id", id));
+    }
+
+    private User resolveOwner(UUID ownerId, User actor) {
+        if (ownerId != null) {
+            if (ownerId.equals(actor.getId())) {
+                return actor;
+            }
+            rbacService.requirePermission(actor, "company.assign_owner");
+            User explicitOwner = userRepository.findById(ownerId)
+                    .orElseThrow(() -> new ResourceNotFoundException("User not found: " + ownerId));
+            if (!explicitOwner.isActive()) {
+                throw new IllegalStateException("Cannot assign an inactive user as owner: " + explicitOwner.getEmail());
+            }
+            return explicitOwner;
+        }
+
+        return actor;
+    }
+
+    private UUID parseOwnerFilter(String ownerId) {
+        if (ownerId == null || ownerId.isBlank() || "unassigned".equalsIgnoreCase(ownerId)) return null;
+        try { return UUID.fromString(ownerId); } catch (IllegalArgumentException e) { return null; }
     }
 
     private void checkDomainDuplicate(String domain, UUID excludeId) {
@@ -184,13 +227,16 @@ public class CompanyService {
         try {
             URI.create(url).toURL();
         } catch (MalformedURLException | IllegalArgumentException e) {
-            throw new IllegalArgumentException("Invalid URL for field '" + fieldName + "': " + url);
+            throw new IllegalArgumentException("Invalid URL format for " + fieldName + ": " + url);
         }
     }
 
     private String normalizeDomain(String domain) {
-        if (domain == null) return null;
-        return domain.trim().toLowerCase();
+        if (domain == null || domain.isBlank()) return null;
+        return domain.trim().toLowerCase()
+                .replaceFirst("^https?://", "")
+                .replaceFirst("^www\\.", "")
+                .replaceAll("/.*$", "");
     }
 
     private String blankToNull(String s) {

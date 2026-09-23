@@ -51,10 +51,17 @@ import { Deal } from '../../../../core/services/api/deal-api.service';
               <span class="detail-value">{{ deal.dealType || '—' }}</span>
             </div>
             <div class="detail-item">
-              <span class="detail-label">Forecast</span>
+              <span class="detail-label">Top Line (Revenue)</span>
               <span class="detail-value">
-                <ng-container *ngIf="deal.forecastAmount">{{ deal.forecastAmount | currency:deal.currency || 'USD' }}</ng-container>
-                <ng-container *ngIf="!deal.forecastAmount">—</ng-container>
+                <ng-container *ngIf="deal.topLine">{{ deal.topLine | currency:deal.currency || 'USD' }}</ng-container>
+                <ng-container *ngIf="!deal.topLine">—</ng-container>
+              </span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Bottom Line (Profit)</span>
+              <span class="detail-value">
+                <ng-container *ngIf="deal.bottomLine">{{ deal.bottomLine | currency:deal.currency || 'USD' }}</ng-container>
+                <ng-container *ngIf="!deal.bottomLine">—</ng-container>
               </span>
             </div>
             <div class="detail-item detail-item--full" *ngIf="deal.description">

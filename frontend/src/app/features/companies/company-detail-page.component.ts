@@ -13,6 +13,8 @@ import { CustomPropertiesPanelComponent } from '../../shared/components/custom-p
 import { CustomPropertyApiService } from '../../core/services/api/custom-property-api.service';
 import { ActivityTimelineComponent } from '../../shared/components/activity-timeline/activity-timeline.component';
 import { RelatedRecordsPanelComponent } from '../../shared/components/related-records/related-records-panel.component';
+import { OwnershipPanelComponent } from '../../shared/components/ownership-panel/ownership-panel.component';
+import { OwnerSummary } from '../../core/services/api/ownership-api.service';
 
 @Component({
   selector: 'crm-company-detail-page',
@@ -21,7 +23,7 @@ import { RelatedRecordsPanelComponent } from '../../shared/components/related-re
     CommonModule, RouterModule, DatePipe, CurrencyPipe,
     CompanyFormComponent, ConfirmationDialogComponent,
     LoadingStateComponent, ErrorStateComponent, CustomPropertiesPanelComponent,
-    ActivityTimelineComponent, RelatedRecordsPanelComponent
+    ActivityTimelineComponent, RelatedRecordsPanelComponent, OwnershipPanelComponent
   ],
   template: `
     <div class="workspace-page-container">
@@ -152,6 +154,14 @@ import { RelatedRecordsPanelComponent } from '../../shared/components/related-re
             </div>
           </div>
         </div>
+
+        <!-- Ownership & Access Panel -->
+        <app-ownership-panel
+          objectType="company"
+          [recordId]="companyId"
+          [owner]="company()?.owner"
+          (ownerChanged)="onOwnerChanged($event)">
+        </app-ownership-panel>
 
         <!-- Custom Properties Panel -->
         <crm-custom-properties-panel
@@ -514,7 +524,11 @@ export class CompanyDetailPageComponent implements OnInit {
   getLifecycleBadgeClass(stage?: string): string {
     if (!stage) return 'badge-gray';
     switch (stage.toLowerCase()) {
-      case 'lead': return 'badge-blue';
+      case 'new': return 'badge-blue';
+      case 'marketing qualified':
+      case 'marketing qualified lead': return 'badge-purple';
+      case 'sales qualified':
+      case 'sales qualified lead': return 'badge-indigo';
       case 'opportunity': return 'badge-amber';
       case 'customer': return 'badge-green';
       default: return 'badge-gray';
@@ -600,6 +614,10 @@ export class CompanyDetailPageComponent implements OnInit {
 
   cancelDelete() {
     this.showDeleteConfirm.set(false);
+  }
+
+  onOwnerChanged(newOwner: OwnerSummary | null): void {
+    this.company.update(c => c ? { ...c, owner: newOwner || undefined } : c);
   }
 
   deleteCompany() {

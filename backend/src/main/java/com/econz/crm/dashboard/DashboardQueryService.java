@@ -85,16 +85,20 @@ public class DashboardQueryService {
         cqContact.select(cb.count(rootContact));
         long totalContacts = em.createQuery(cqContact).getSingleResult();
 
-        // Total Deals & Total Deal Value
+        // Total Deals, Deal Value (Amount), Top Line, Bottom Line
         CriteriaQuery<Object[]> cqDeal = cb.createQuery(Object[].class);
         Root<Deal> rootDeal = cqDeal.from(Deal.class);
         cqDeal.multiselect(
                 cb.count(rootDeal),
-                cb.coalesce(cb.sum(rootDeal.get("amount")), BigDecimal.ZERO)
+                cb.coalesce(cb.sum(rootDeal.get("amount")), BigDecimal.ZERO),
+                cb.coalesce(cb.sum(rootDeal.get("topLine")), BigDecimal.ZERO),
+                cb.coalesce(cb.sum(rootDeal.get("bottomLine")), BigDecimal.ZERO)
         );
         Object[] dealResults = em.createQuery(cqDeal).getSingleResult();
         long totalDeals = ((Number) dealResults[0]).longValue();
         BigDecimal totalDealValue = (BigDecimal) dealResults[1];
+        BigDecimal totalTopLine = (BigDecimal) dealResults[2];
+        BigDecimal totalBottomLine = (BigDecimal) dealResults[3];
 
         // Total Activities
         CriteriaQuery<Long> cqAct = cb.createQuery(Long.class);
@@ -115,6 +119,10 @@ public class DashboardQueryService {
                 .totalDeals(totalDeals)
                 .totalDealValue(totalDealValue)
                 .totalDealValueFormatted(formatCurrency(totalDealValue))
+                .totalTopLine(totalTopLine)
+                .totalTopLineFormatted(formatCurrency(totalTopLine))
+                .totalBottomLine(totalBottomLine)
+                .totalBottomLineFormatted(formatCurrency(totalBottomLine))
                 .totalActivities(totalActivities)
                 .trackedEmails(trackedEmails)
                 .build();
@@ -159,6 +167,12 @@ public class DashboardQueryService {
             BigDecimal sum = stageDeals.stream()
                     .map(d -> d.getAmount() != null ? d.getAmount() : BigDecimal.ZERO)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal sumTopLine = stageDeals.stream()
+                    .map(d -> d.getTopLine() != null ? d.getTopLine() : BigDecimal.ZERO)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal sumBottomLine = stageDeals.stream()
+                    .map(d -> d.getBottomLine() != null ? d.getBottomLine() : BigDecimal.ZERO)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
             double pct = totalDeals > 0 ? (count * 100.0) / totalDeals : 0.0;
 
             result.add(StageMetricDto.builder()
@@ -166,6 +180,10 @@ public class DashboardQueryService {
                     .count(count)
                     .totalAmount(sum)
                     .totalAmountFormatted(formatCurrency(sum))
+                    .totalTopLine(sumTopLine)
+                    .totalTopLineFormatted(formatCurrency(sumTopLine))
+                    .totalBottomLine(sumBottomLine)
+                    .totalBottomLineFormatted(formatCurrency(sumBottomLine))
                     .percentage(Math.round(pct * 10.0) / 10.0)
                     .color(STAGE_COLORS.getOrDefault(stage, "#3b82f6"))
                     .build());
@@ -180,6 +198,12 @@ public class DashboardQueryService {
                 BigDecimal sum = stageDeals.stream()
                         .map(d -> d.getAmount() != null ? d.getAmount() : BigDecimal.ZERO)
                         .reduce(BigDecimal.ZERO, BigDecimal::add);
+                BigDecimal sumTopLine = stageDeals.stream()
+                        .map(d -> d.getTopLine() != null ? d.getTopLine() : BigDecimal.ZERO)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+                BigDecimal sumBottomLine = stageDeals.stream()
+                        .map(d -> d.getBottomLine() != null ? d.getBottomLine() : BigDecimal.ZERO)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
                 double pct = totalDeals > 0 ? (count * 100.0) / totalDeals : 0.0;
 
                 result.add(StageMetricDto.builder()
@@ -187,6 +211,10 @@ public class DashboardQueryService {
                         .count(count)
                         .totalAmount(sum)
                         .totalAmountFormatted(formatCurrency(sum))
+                        .totalTopLine(sumTopLine)
+                        .totalTopLineFormatted(formatCurrency(sumTopLine))
+                        .totalBottomLine(sumBottomLine)
+                        .totalBottomLineFormatted(formatCurrency(sumBottomLine))
                         .percentage(Math.round(pct * 10.0) / 10.0)
                         .color("#6366f1")
                         .build());

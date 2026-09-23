@@ -16,6 +16,10 @@ public class StageMetricDto {
     private long count;
     private BigDecimal totalAmount;
     private String totalAmountFormatted;
+    private BigDecimal totalTopLine;
+    private String totalTopLineFormatted;
+    private BigDecimal totalBottomLine;
+    private String totalBottomLineFormatted;
     private double percentage;
     private String color;
 }

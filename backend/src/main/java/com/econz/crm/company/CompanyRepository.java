@@ -20,6 +20,8 @@ public interface CompanyRepository extends JpaRepository<Company, UUID> {
 
     Optional<Company> findByDomainIgnoreCase(String domain);
 
+    List<Company> findByOwnerId(UUID ownerId);
+
     @Query("""
         SELECT c FROM Company c
         WHERE (CAST(:search AS string) IS NULL OR LOWER(c.companyName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
@@ -27,12 +29,16 @@ public interface CompanyRepository extends JpaRepository<Company, UUID> {
         AND (CAST(:industry AS string) IS NULL OR c.industry = :industry)
         AND (CAST(:companyType AS string) IS NULL OR c.companyType = :companyType)
         AND (CAST(:lifecycleStage AS string) IS NULL OR c.lifecycleStage = :lifecycleStage)
+        AND (:filterUnassigned = FALSE OR c.owner IS NULL)
+        AND (CAST(:ownerId AS uuid) IS NULL OR c.owner.id = :ownerId)
         """)
     Page<Company> findAllWithFilters(
         @Param("search") String search,
         @Param("industry") String industry,
         @Param("companyType") String companyType,
         @Param("lifecycleStage") String lifecycleStage,
+        @Param("ownerId") UUID ownerId,
+        @Param("filterUnassigned") boolean filterUnassigned,
         Pageable pageable
     );
 
@@ -43,12 +49,16 @@ public interface CompanyRepository extends JpaRepository<Company, UUID> {
         AND (CAST(:industry AS string) IS NULL OR c.industry = :industry)
         AND (CAST(:companyType AS string) IS NULL OR c.companyType = :companyType)
         AND (CAST(:lifecycleStage AS string) IS NULL OR c.lifecycleStage = :lifecycleStage)
+        AND (:filterUnassigned = FALSE OR c.owner IS NULL)
+        AND (CAST(:ownerId AS uuid) IS NULL OR c.owner.id = :ownerId)
         ORDER BY c.createdAt DESC
         """)
     List<Company> findAllForExport(
         @Param("search") String search,
         @Param("industry") String industry,
         @Param("companyType") String companyType,
-        @Param("lifecycleStage") String lifecycleStage
+        @Param("lifecycleStage") String lifecycleStage,
+        @Param("ownerId") UUID ownerId,
+        @Param("filterUnassigned") boolean filterUnassigned
     );
 }

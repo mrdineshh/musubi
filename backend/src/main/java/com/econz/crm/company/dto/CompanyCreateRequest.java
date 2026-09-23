@@ -36,4 +36,10 @@ public class CompanyCreateRequest {
     private String description;
     private String linkedinCompanyPage;
     private LocalDateTime lastContacted;
+
+    /**
+     * Optional. If omitted, the authenticated user becomes the owner.
+     * Requires company.assign_owner permission when a different user is specified.
+     */
+    private java.util.UUID ownerId;
 }

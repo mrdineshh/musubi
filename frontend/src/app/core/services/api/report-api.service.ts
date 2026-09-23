@@ -6,6 +6,8 @@ import { ApiClientService, ApiResponse, QueryParams } from './api-client.service
 
 export interface ReportRow {
   columns: Record<string, string | number | null>;
+  entityId?: string | null;
+  entityType?: string | null;
 }
 
 export interface ReportResponse {
@@ -33,6 +35,7 @@ export interface ReportFilterParams {
   companyId?: string;
   industry?: string;
   lifecycleStage?: string;
+  leadStatus?: string;
   companyType?: string;
   activityType?: string;
   status?: string;
@@ -51,6 +54,7 @@ export interface CustomReportRequest {
   stage?: string;
   industry?: string;
   lifecycleStage?: string;
+  leadStatus?: string;
   companyType?: string;
   activityType?: string;
   status?: string;
@@ -62,6 +66,31 @@ export interface CustomReportRequest {
   calculationField?: string;
   sortField?: string;
   sortDirection?: string;
+  page?: number;
+  size?: number;
+}
+
+export interface DrilldownRequest {
+  /** Key of the report the user was viewing, e.g. "contacts-by-lead-status" */
+  reportKey: string;
+  /** Column map of the clicked row used as dimension filter, e.g. {"Lead Status": "New"} */
+  rowContext: Record<string, string>;
+  // Active page-level filters
+  dateFrom?: string;
+  dateTo?: string;
+  stage?: string;
+  dealStage?: string;
+  ownerId?: string;
+  companyId?: string;
+  industry?: string;
+  lifecycleStage?: string;
+  leadStatus?: string;
+  companyType?: string;
+  activityType?: string;
+  status?: string;
+  direction?: string;
+  recordType?: string;
+  userId?: string;
   page?: number;
   size?: number;
 }
@@ -103,6 +132,20 @@ export class ReportApiService {
   exportCustomToSheets(googleToken: string, payload: CustomReportRequest): Observable<ApiResponse<string>> {
     return this.api.postWithHeaders<ApiResponse<string>>(
       '/reports/custom/export/google-sheets',
+      payload,
+      { 'Google-Access-Token': googleToken }
+    );
+  }
+
+  // ── Universal Drill-Down Endpoints ───────────────────────────────────────────
+
+  executeDrilldown(payload: DrilldownRequest): Observable<ApiResponse<ReportResponse>> {
+    return this.api.post<ApiResponse<ReportResponse>>('/reports/drilldown', payload);
+  }
+
+  exportDrilldownToSheets(googleToken: string, payload: DrilldownRequest): Observable<ApiResponse<string>> {
+    return this.api.postWithHeaders<ApiResponse<string>>(
+      '/reports/drilldown/export/google-sheets',
       payload,
       { 'Google-Access-Token': googleToken }
     );

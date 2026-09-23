@@ -13,8 +13,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Admin-only endpoints for user management, role configuration and permission management.
- * All endpoints require the caller to hold the ADMIN role.
+ * Admin endpoints for user management, role configuration, and permission management.
  */
 @RestController
 @RequestMapping("/api/v1/admin")
@@ -40,8 +39,48 @@ public class AdminController {
             @PathVariable UUID id,
             @RequestBody UpdateUserRoleRequest req,
             @CurrentUser User currentUser) {
-        rbacService.requirePermission(currentUser, "user.manage");
+        rbacService.requirePermission(currentUser, "user.edit");
         return ResponseEntity.ok(ApiResponse.of(adminService.updateUser(id, req)));
+    }
+
+    /** DELETE /api/v1/admin/users/{id} — delete user and safely reassign owned entities */
+    @DeleteMapping("/users/{id}")
+    public ResponseEntity<ApiResponse<Void>> deleteUser(
+            @PathVariable UUID id,
+            @CurrentUser User currentUser) {
+        rbacService.requirePermission(currentUser, "user.edit");
+        adminService.deleteUser(id, currentUser);
+        return ResponseEntity.ok(ApiResponse.of(null));
+    }
+
+    /** GET /api/v1/admin/users/{id}/permissions — get user's effective permissions and overrides */
+    @GetMapping("/users/{id}/permissions")
+    public ResponseEntity<ApiResponse<EffectivePermissionsResponse>> getUserPermissions(
+            @PathVariable UUID id,
+            @CurrentUser User currentUser) {
+        rbacService.requirePermission(currentUser, "user.manage_permissions");
+        return ResponseEntity.ok(ApiResponse.of(adminService.getUserEffectivePermissions(id)));
+    }
+
+    /** POST /api/v1/admin/users/{id}/permissions — add/update explicit user permission override */
+    @PostMapping("/users/{id}/permissions")
+    public ResponseEntity<ApiResponse<UserPermissionResponse>> setUserPermissionOverride(
+            @PathVariable UUID id,
+            @RequestBody @Valid UserPermissionOverrideRequest req,
+            @CurrentUser User currentUser) {
+        rbacService.requirePermission(currentUser, "user.manage_permissions");
+        return ResponseEntity.ok(ApiResponse.of(adminService.setUserPermissionOverride(id, req, currentUser)));
+    }
+
+    /** DELETE /api/v1/admin/users/{id}/permissions/{permissionId} — remove explicit user permission override */
+    @DeleteMapping("/users/{id}/permissions/{permissionId}")
+    public ResponseEntity<ApiResponse<Void>> removeUserPermissionOverride(
+            @PathVariable UUID id,
+            @PathVariable UUID permissionId,
+            @CurrentUser User currentUser) {
+        rbacService.requirePermission(currentUser, "user.manage_permissions");
+        adminService.removeUserPermissionOverride(id, permissionId);
+        return ResponseEntity.ok(ApiResponse.of(null));
     }
 
     // ─── Roles ────────────────────────────────────────────────────────────────
@@ -50,7 +89,7 @@ public class AdminController {
     @GetMapping("/roles")
     public ResponseEntity<ApiResponse<List<RoleResponse>>> getAllRoles(
             @CurrentUser User currentUser) {
-        rbacService.requirePermission(currentUser, "role.view");
+        rbacService.requirePermission(currentUser, "user.manage_roles");
         return ResponseEntity.ok(ApiResponse.of(adminService.getAllRoles()));
     }
 
@@ -59,7 +98,7 @@ public class AdminController {
     public ResponseEntity<ApiResponse<RoleResponse>> getRolePermissions(
             @PathVariable UUID id,
             @CurrentUser User currentUser) {
-        rbacService.requirePermission(currentUser, "role.view");
+        rbacService.requirePermission(currentUser, "user.manage_roles");
         return ResponseEntity.ok(ApiResponse.of(adminService.getRoleById(id)));
     }
 
@@ -69,7 +108,7 @@ public class AdminController {
             @PathVariable UUID id,
             @RequestBody @Valid UpdateRolePermissionsRequest req,
             @CurrentUser User currentUser) {
-        rbacService.requirePermission(currentUser, "role.manage");
+        rbacService.requirePermission(currentUser, "user.manage_roles");
         return ResponseEntity.ok(ApiResponse.of(adminService.updateRolePermissions(id, req)));
     }
 
@@ -79,7 +118,7 @@ public class AdminController {
     @GetMapping("/permissions")
     public ResponseEntity<ApiResponse<List<PermissionResponse>>> getAllPermissions(
             @CurrentUser User currentUser) {
-        rbacService.requirePermission(currentUser, "permission.manage");
+        rbacService.requirePermission(currentUser, "user.manage_permissions");
         return ResponseEntity.ok(ApiResponse.of(adminService.getAllPermissions()));
     }
 }

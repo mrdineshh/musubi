@@ -27,11 +27,14 @@ type ViewState = 'list' | 'create' | 'edit';
 function getLifecycleBadgeClass(stage?: string): string {
   if (!stage) return 'badge-gray';
   switch (stage.toLowerCase()) {
-    case 'lead':
+    case 'new':
       return 'badge-blue';
+    case 'marketing qualified':
     case 'marketing qualified lead':
+      return 'badge-purple';
+    case 'sales qualified':
     case 'sales qualified lead':
-      return 'badge-other';
+      return 'badge-indigo';
     case 'opportunity':
       return 'badge-amber';
     case 'customer':
@@ -243,11 +246,11 @@ export class CompaniesPageComponent implements OnInit {
       { label: 'Other', value: 'Other' }
     ]},
     { key: 'lifecycleStage', label: 'Lifecycle Stage', type: 'select', options: [
-      { label: 'Lead', value: 'Lead' },
+      { label: 'New', value: 'New' },
+      { label: 'Marketing Qualified', value: 'Marketing Qualified' },
+      { label: 'Sales Qualified', value: 'Sales Qualified' },
       { label: 'Opportunity', value: 'Opportunity' },
-      { label: 'Customer', value: 'Customer' },
-      { label: 'Evangelist', value: 'Evangelist' },
-      { label: 'Other', value: 'Other' }
+      { label: 'Customer', value: 'Customer' }
     ]}
   ];
 
@@ -255,6 +258,14 @@ export class CompaniesPageComponent implements OnInit {
   private baseColumns: TableColumn[] = [
     { key: 'companyName', label: 'Company Name' },
     { key: 'domain', label: 'Domain' },
+    {
+      key: 'owner',
+      label: 'Owner',
+      render: (row: any) => {
+        if (!row.owner) return '<span style="color: var(--text-muted);">Unassigned</span>';
+        return `<span>${row.owner.name}</span>`;
+      }
+    },
     {
       key: 'website',
       label: 'Website',

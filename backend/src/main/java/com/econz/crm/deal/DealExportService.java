@@ -1,16 +1,14 @@
 package com.econz.crm.deal;
 
 import com.econz.crm.common.export.GoogleSheetsExportService;
+import com.econz.crm.user.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -21,12 +19,10 @@ public class DealExportService {
     private final GoogleSheetsExportService googleSheetsExportService;
 
     private static final String[] HEADERS = {
-        "ID", "Deal Name", "Amount", "Pipeline", "Deal Stage", "Close Date",
-        "Deal Owner", "Deal Type", "Forecast Amount", "Currency", "Description",
+        "ID", "Deal Name", "Amount", "Top Line", "Bottom Line", "Pipeline", "Deal Stage", "Close Date",
+        "Deal Owner", "Deal Type", "Currency", "Description",
         "Company ID", "Company Name", "Contacts", "Created At", "Updated At"
     };
-
-
 
     private String str(Object val) {
         return val != null ? val.toString() : "";
@@ -38,7 +34,7 @@ public class DealExportService {
 
     @Transactional(readOnly = true)
     public String exportToGoogleSheets(String search, UUID companyId, UUID contactId, String pipeline,
-                                       String dealStage, String dealType, UUID ownerId, String googleToken) {
+                                        String dealStage, String dealType, UUID ownerId, String googleToken, User actor) {
         List<Deal> deals = dealRepository.findAllForExport(
             blankToNull(search), companyId, contactId,
             blankToNull(pipeline), blankToNull(dealStage),
@@ -51,12 +47,13 @@ public class DealExportService {
             row.add(str(d.getId()));
             row.add(str(d.getDealName()));
             row.add(d.getAmount() != null ? d.getAmount().toPlainString() : "");
+            row.add(d.getTopLine() != null ? d.getTopLine().toPlainString() : "");
+            row.add(d.getBottomLine() != null ? d.getBottomLine().toPlainString() : "");
             row.add(str(d.getPipeline()));
             row.add(str(d.getDealStage()));
             row.add(d.getCloseDate() != null ? d.getCloseDate().toString() : "");
             row.add(d.getDealOwner() != null ? str(d.getDealOwner().getName()) : "");
             row.add(str(d.getDealType()));
-            row.add(d.getForecastAmount() != null ? d.getForecastAmount().toPlainString() : "");
             row.add(str(d.getCurrency()));
             row.add(str(d.getDescription()));
             row.add(d.getCompany() != null ? str(d.getCompany().getId()) : "");

@@ -1,16 +1,14 @@
 package com.econz.crm.contact;
 
 import com.econz.crm.common.export.GoogleSheetsExportService;
+import com.econz.crm.user.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -21,12 +19,10 @@ public class ContactExportService {
 
     private static final String[] HEADERS = {
         "ID", "First Name", "Last Name", "Email", "Phone", "Mobile Phone",
-        "Job Title", "Company ID", "Company Name", "Lifecycle Stage",
+        "Job Title", "Company ID", "Company Name", "Lifecycle Stage", "Lead Status",
         "Address", "City", "State/Region", "Country", "Postal Code",
         "Time Zone", "Created At", "Updated At"
     };
-
-
 
     private String str(Object val) {
         return val != null ? val.toString() : "";
@@ -37,9 +33,11 @@ public class ContactExportService {
     }
 
     @Transactional(readOnly = true)
-    public String exportToGoogleSheets(String search, UUID companyId, String lifecycleStage, String googleToken) {
+    public String exportToGoogleSheets(String search, UUID companyId, String lifecycleStage, String leadStatus, String googleToken, User actor) {
         List<Contact> contacts = contactRepository.findAllForExport(
-            blankToNull(search), companyId, blankToNull(lifecycleStage)
+            blankToNull(search), companyId, blankToNull(lifecycleStage),
+            blankToNull(leadStatus),
+            null, false
         );
 
         List<List<Object>> data = new ArrayList<>();
@@ -55,6 +53,7 @@ public class ContactExportService {
             row.add(c.getCompany() != null ? str(c.getCompany().getId()) : "");
             row.add(c.getCompany() != null ? str(c.getCompany().getCompanyName()) : "");
             row.add(str(c.getLifecycleStage()));
+            row.add(str(c.getLeadStatus()));
             row.add(str(c.getAddress()));
             row.add(str(c.getCity()));
             row.add(str(c.getStateRegion()));

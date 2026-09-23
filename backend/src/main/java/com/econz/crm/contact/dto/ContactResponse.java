@@ -1,6 +1,7 @@
 package com.econz.crm.contact.dto;
 
 import com.econz.crm.contact.Contact;
+import com.econz.crm.ownership.dto.OwnerSummary;
 import lombok.Builder;
 import lombok.Data;
 
@@ -21,6 +22,7 @@ public class ContactResponse {
     private UUID companyId;
     private String companyName;
     private String lifecycleStage;
+    private String leadStatus;
     private String address;
     private String city;
     private String stateRegion;
@@ -33,6 +35,8 @@ public class ContactResponse {
     private String createdByName;
     private UUID updatedById;
     private String updatedByName;
+    /** Primary owner. Null when unassigned. */
+    private OwnerSummary owner;
 
     public static ContactResponse from(Contact c) {
         return ContactResponse.builder()
@@ -46,6 +50,7 @@ public class ContactResponse {
                 .companyId(c.getCompany() != null ? c.getCompany().getId() : null)
                 .companyName(c.getCompany() != null ? c.getCompany().getCompanyName() : null)
                 .lifecycleStage(c.getLifecycleStage())
+                .leadStatus(c.getLeadStatus())
                 .address(c.getAddress())
                 .city(c.getCity())
                 .stateRegion(c.getStateRegion())
@@ -58,6 +63,9 @@ public class ContactResponse {
                 .createdByName(c.getCreatedBy() != null ? c.getCreatedBy().getDisplayName() : null)
                 .updatedById(c.getUpdatedBy() != null ? c.getUpdatedBy().getId() : null)
                 .updatedByName(c.getUpdatedBy() != null ? c.getUpdatedBy().getDisplayName() : null)
+                .owner(c.getOwner() != null
+                        ? new OwnerSummary(c.getOwner().getId(), c.getOwner().getDisplayName(), c.getOwner().getEmail())
+                        : null)
                 .build();
     }
 }

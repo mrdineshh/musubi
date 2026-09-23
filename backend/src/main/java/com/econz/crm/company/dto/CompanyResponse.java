@@ -1,6 +1,7 @@
 package com.econz.crm.company.dto;
 
 import com.econz.crm.company.Company;
+import com.econz.crm.ownership.dto.OwnerSummary;
 import lombok.Builder;
 import lombok.Data;
 
@@ -36,6 +37,8 @@ public class CompanyResponse {
     private String createdByName;
     private UUID updatedById;
     private String updatedByName;
+    /** Primary owner. Null when unassigned. */
+    private OwnerSummary owner;
 
     public static CompanyResponse from(Company c) {
         return CompanyResponse.builder()
@@ -63,6 +66,9 @@ public class CompanyResponse {
                 .createdByName(c.getCreatedBy() != null ? c.getCreatedBy().getDisplayName() : null)
                 .updatedById(c.getUpdatedBy() != null ? c.getUpdatedBy().getId() : null)
                 .updatedByName(c.getUpdatedBy() != null ? c.getUpdatedBy().getDisplayName() : null)
+                .owner(c.getOwner() != null
+                        ? new OwnerSummary(c.getOwner().getId(), c.getOwner().getDisplayName(), c.getOwner().getEmail())
+                        : null)
                 .build();
     }
 }

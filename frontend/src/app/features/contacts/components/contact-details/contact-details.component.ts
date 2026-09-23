@@ -54,6 +54,10 @@ import { Contact } from '../../../../core/services/api/contact-api.service';
               <span class="detail-value">{{ contact.lifecycleStage || '—' }}</span>
             </div>
             <div class="detail-item">
+              <span class="detail-label">Lead Status</span>
+              <span class="detail-value">{{ contact.leadStatus || '—' }}</span>
+            </div>
+            <div class="detail-item">
               <span class="detail-label">Time Zone</span>
               <span class="detail-value">{{ contact.timeZone || '—' }}</span>
             </div>

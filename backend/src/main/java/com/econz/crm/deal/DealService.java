@@ -11,6 +11,8 @@ import com.econz.crm.deal.dto.DealResponse;
 import com.econz.crm.deal.dto.DealUpdateRequest;
 import com.econz.crm.event.CrmEventType;
 import com.econz.crm.outbox.OutboxService;
+import com.econz.crm.ownership.OwnershipService;
+import com.econz.crm.rbac.RbacService;
 import com.econz.crm.user.User;
 import com.econz.crm.user.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -19,8 +21,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -31,52 +32,46 @@ public class DealService {
     private final ContactRepository contactRepository;
     private final UserRepository userRepository;
     private final OutboxService outboxService;
+    private final OwnershipService ownershipService;
+    private final RbacService rbacService;
 
-    // ─── Create ──────────────────────────────────────────────────────────────
+    // ─── Create ───────────────────────────────────────────────────────────────
 
     @Transactional
     public DealResponse create(DealCreateRequest req, User actor) {
         Company company = companyService.findOrThrow(req.getCompanyId());
+        User dealOwner = resolveOwner(req.getDealOwnerId(), actor);
 
-        if (req.getContactIds() == null || req.getContactIds().isEmpty()) {
-            throw new RelationshipConflictException("At least one contact is required.");
-        }
-
+        // Validate all contactIds belong to company
         List<Contact> contacts = resolveAndValidateContacts(req.getContactIds(), company);
-
-        User dealOwner = null;
-        if (req.getDealOwnerId() != null) {
-            dealOwner = userRepository.findById(req.getDealOwnerId())
-                    .orElseThrow(() -> ResourceNotFoundException.of("User", "id", req.getDealOwnerId()));
-        }
 
         Deal deal = Deal.builder()
                 .dealName(req.getDealName().trim())
+                .company(company)
                 .amount(req.getAmount())
                 .pipeline(req.getPipeline())
                 .dealStage(req.getDealStage())
                 .closeDate(req.getCloseDate())
                 .dealOwner(dealOwner)
                 .dealType(req.getDealType())
-                .forecastAmount(req.getForecastAmount())
+                .topLine(req.getTopLine())
+                .bottomLine(req.getBottomLine())
                 .currency(req.getCurrency())
                 .description(req.getDescription())
-                .company(company)
                 .createdBy(actor)
-                .updatedBy(actor)
                 .build();
 
-        // Link contacts via junction entity
         for (Contact c : contacts) {
             DealContact dc = DealContact.builder()
                     .deal(deal)
                     .contact(c)
-                    .id(new DealContactId(null, c.getId()))
+                    .id(new DealContactId(deal.getId(), c.getId()))
                     .build();
             deal.getDealContacts().add(dc);
         }
 
         Deal saved = dealRepository.save(deal); // cascade saves deal_contacts
+        ownershipService.recordInitialOwnership("DEAL", saved.getId(), dealOwner, actor);
         DealResponse response = DealResponse.from(saved);
         outboxService.appendEvent(
                 CrmEventType.DEAL_CREATED, "DEAL", response.getId(),
@@ -89,14 +84,15 @@ public class DealService {
     // ─── Read ─────────────────────────────────────────────────────────────────
 
     @Transactional(readOnly = true)
-    public DealResponse getById(UUID id) {
-        return DealResponse.from(findOrThrow(id));
+    public DealResponse getById(UUID id, User actor) {
+        Deal d = findOrThrow(id);
+        return DealResponse.from(d);
     }
 
     @Transactional(readOnly = true)
     public Page<DealResponse> getAll(String search, UUID companyId, UUID contactId,
                                      String pipeline, String dealStage, String dealType,
-                                     UUID ownerId, Pageable pageable) {
+                                     UUID ownerId, User actor, Pageable pageable) {
         return dealRepository.findAllWithFilters(
                 blankToNull(search), companyId, contactId, blankToNull(pipeline),
                 blankToNull(dealStage), blankToNull(dealType), ownerId,
@@ -169,7 +165,8 @@ public class DealService {
         if (req.getDealStage() != null)     deal.setDealStage(req.getDealStage());
         if (req.getCloseDate() != null)     deal.setCloseDate(req.getCloseDate());
         if (req.getDealType() != null)      deal.setDealType(req.getDealType());
-        if (req.getForecastAmount() != null) deal.setForecastAmount(req.getForecastAmount());
+        if (req.getTopLine() != null)       deal.setTopLine(req.getTopLine());
+        if (req.getBottomLine() != null)    deal.setBottomLine(req.getBottomLine());
         if (req.getCurrency() != null)      deal.setCurrency(req.getCurrency());
         if (req.getDescription() != null)   deal.setDescription(req.getDescription());
         if (req.getDealOwnerId() != null) {
@@ -191,7 +188,7 @@ public class DealService {
     // ─── Delete ───────────────────────────────────────────────────────────────
 
     @Transactional
-    public void delete(UUID id) {
+    public void delete(UUID id, User actor) {
         Deal deal = findOrThrow(id);
         UUID deletedId = deal.getId();
         dealRepository.delete(deal);
@@ -208,11 +205,23 @@ public class DealService {
                 .orElseThrow(() -> ResourceNotFoundException.of("Deal", "id", id));
     }
 
-    /**
-     * Resolves a list of contact UUIDs into Contact entities and validates:
-     * 1. Each contact exists.
-     * 2. Each contact belongs to the specified company.
-     */
+    private User resolveOwner(UUID dealOwnerId, User actor) {
+        if (dealOwnerId != null) {
+            if (dealOwnerId.equals(actor.getId())) {
+                return actor;
+            }
+            rbacService.requirePermission(actor, "deal.assign_owner");
+            User explicitOwner = userRepository.findById(dealOwnerId)
+                    .orElseThrow(() -> new ResourceNotFoundException("User not found: " + dealOwnerId));
+            if (!explicitOwner.isActive()) {
+                throw new IllegalStateException("Cannot assign an inactive user as owner: " + explicitOwner.getEmail());
+            }
+            return explicitOwner;
+        }
+
+        return actor;
+    }
+
     private List<Contact> resolveAndValidateContacts(List<UUID> contactIds, Company company) {
         return contactIds.stream().map(contactId -> {
             Contact contact = contactRepository.findById(contactId)

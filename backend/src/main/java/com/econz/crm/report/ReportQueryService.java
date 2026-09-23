@@ -54,11 +54,13 @@ public class ReportQueryService {
             case "companies-by-industry" -> getCompaniesByIndustry(req, currentUser);
             case "companies-by-lifecycle-stage" -> getCompaniesByLifecycleStage(req, currentUser);
             case "companies-by-company-type" -> getCompaniesByCompanyType(req, currentUser);
+            case "companies-by-industry-lifecycle" -> getCompaniesByIndustryAndLifecycle(req, currentUser);
             case "companies-created-over-time" -> getCompaniesCreatedOverTime(req, currentUser);
             case "companies-by-owner" -> getCompaniesByOwner(req, currentUser);
 
             // Contacts
             case "contacts-by-lifecycle-stage" -> getContactsByLifecycleStage(req, currentUser);
+            case "contacts-by-lead-status" -> getContactsByLeadStatus(req, currentUser);
             case "contacts-by-company" -> getContactsByCompany(req, currentUser);
             case "contacts-created-over-time" -> getContactsCreatedOverTime(req, currentUser);
             case "contacts-by-owner" -> getContactsByOwner(req, currentUser);
@@ -144,28 +146,36 @@ public class ReportQueryService {
 
     private ReportResponse getCompaniesCreatedOverTime(ReportFilterRequest req, User user) {
         List<Company> list = queryCompanies(req, user);
-        Map<String, Long> grouped = list.stream()
-                .collect(Collectors.groupingBy(
-                        c -> c.getCreatedAt() != null ? c.getCreatedAt().format(MONTH_FMT) : "Unknown",
-                        LinkedHashMap::new,
-                        Collectors.counting()
-                ));
+        record Key(String period, String createdBy) {}
+        Map<Key, Long> grouped = list.stream().collect(Collectors.groupingBy(
+                c -> new Key(
+                        c.getCreatedAt() != null ? c.getCreatedAt().format(MONTH_FMT) : "Unknown",
+                        c.getCreatedBy() != null ? c.getCreatedBy().getDisplayName() : "Unknown"
+                ),
+                LinkedHashMap::new,
+                Collectors.counting()
+        ));
 
         List<ReportRow> allRows = grouped.entrySet().stream()
-                .map(e -> createRow(Map.of("Period", e.getKey(), "Company Count", e.getValue())))
-                .toList();
+                .map(e -> {
+                    Map<String, Object> map = new LinkedHashMap<>();
+                    map.put("Period", e.getKey().period());
+                    map.put("Created By", e.getKey().createdBy());
+                    map.put("Company Count", e.getValue());
+                    return createRow(map);
+                }).toList();
 
         Map<String, String> aggregates = new LinkedHashMap<>();
         aggregates.put("Total Companies", String.valueOf(list.size()));
 
-        return paginateRows(List.of("Period", "Company Count"), allRows, req.getPage(), req.getSize(), aggregates);
+        return paginateRows(List.of("Period", "Created By", "Company Count"), allRows, req.getPage(), req.getSize(), aggregates);
     }
 
     private ReportResponse getCompaniesByOwner(ReportFilterRequest req, User user) {
         List<Company> list = queryCompanies(req, user);
         Map<String, Long> grouped = list.stream()
                 .collect(Collectors.groupingBy(
-                        c -> c.getCreatedBy() != null ? c.getCreatedBy().getDisplayName() : "Unassigned",
+                        c -> c.getOwner() != null ? c.getOwner().getDisplayName() : "Unassigned",
                         Collectors.counting()
                 ));
 
@@ -178,6 +188,33 @@ public class ReportQueryService {
         aggregates.put("Total Companies", String.valueOf(list.size()));
 
         return paginateRows(List.of("Owner", "Company Count"), allRows, req.getPage(), req.getSize(), aggregates);
+    }
+
+    /** Combined cross-tab: groups by both Industry AND Lifecycle Stage. */
+    private ReportResponse getCompaniesByIndustryAndLifecycle(ReportFilterRequest req, User user) {
+        List<Company> list = queryCompanies(req, user);
+
+        record Key(String industry, String lifecycle) {}
+        Map<Key, Long> grouped = list.stream().collect(Collectors.groupingBy(
+                c -> new Key(strOr(c.getIndustry(), "Unspecified"), strOr(c.getLifecycleStage(), "Unspecified")),
+                Collectors.counting()
+        ));
+
+        List<ReportRow> allRows = grouped.entrySet().stream()
+                .sorted((a, b) -> Long.compare(b.getValue(), a.getValue()))
+                .map(e -> {
+                    Map<String, Object> map = new LinkedHashMap<>();
+                    map.put("Industry", e.getKey().industry());
+                    map.put("Lifecycle Stage", e.getKey().lifecycle());
+                    map.put("Company Count", e.getValue());
+                    return createRow(map);
+                }).toList();
+
+        Map<String, String> aggregates = new LinkedHashMap<>();
+        aggregates.put("Total Companies", String.valueOf(list.size()));
+        aggregates.put("Combinations", String.valueOf(grouped.size()));
+
+        return paginateRows(List.of("Industry", "Lifecycle Stage", "Company Count"), allRows, req.getPage(), req.getSize(), aggregates);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -198,6 +235,22 @@ public class ReportQueryService {
         aggregates.put("Total Contacts", String.valueOf(list.size()));
 
         return paginateRows(List.of("Lifecycle Stage", "Contact Count"), allRows, req.getPage(), req.getSize(), aggregates);
+    }
+
+    private ReportResponse getContactsByLeadStatus(ReportFilterRequest req, User user) {
+        List<Contact> list = queryContacts(req, user);
+        Map<String, Long> grouped = list.stream()
+                .collect(Collectors.groupingBy(c -> strOr(c.getLeadStatus(), "Unspecified"), Collectors.counting()));
+
+        List<ReportRow> allRows = grouped.entrySet().stream()
+                .sorted((a, b) -> Long.compare(b.getValue(), a.getValue()))
+                .map(e -> createRow(Map.of("Lead Status", e.getKey(), "Contact Count", e.getValue())))
+                .toList();
+
+        Map<String, String> aggregates = new LinkedHashMap<>();
+        aggregates.put("Total Contacts", String.valueOf(list.size()));
+
+        return paginateRows(List.of("Lead Status", "Contact Count"), allRows, req.getPage(), req.getSize(), aggregates);
     }
 
     private ReportResponse getContactsByCompany(ReportFilterRequest req, User user) {
@@ -221,28 +274,36 @@ public class ReportQueryService {
 
     private ReportResponse getContactsCreatedOverTime(ReportFilterRequest req, User user) {
         List<Contact> list = queryContacts(req, user);
-        Map<String, Long> grouped = list.stream()
-                .collect(Collectors.groupingBy(
-                        c -> c.getCreatedAt() != null ? c.getCreatedAt().format(MONTH_FMT) : "Unknown",
-                        LinkedHashMap::new,
-                        Collectors.counting()
-                ));
+        record Key(String period, String createdBy) {}
+        Map<Key, Long> grouped = list.stream().collect(Collectors.groupingBy(
+                c -> new Key(
+                        c.getCreatedAt() != null ? c.getCreatedAt().format(MONTH_FMT) : "Unknown",
+                        c.getCreatedBy() != null ? c.getCreatedBy().getDisplayName() : "Unknown"
+                ),
+                LinkedHashMap::new,
+                Collectors.counting()
+        ));
 
         List<ReportRow> allRows = grouped.entrySet().stream()
-                .map(e -> createRow(Map.of("Period", e.getKey(), "Contact Count", e.getValue())))
-                .toList();
+                .map(e -> {
+                    Map<String, Object> map = new LinkedHashMap<>();
+                    map.put("Period", e.getKey().period());
+                    map.put("Created By", e.getKey().createdBy());
+                    map.put("Contact Count", e.getValue());
+                    return createRow(map);
+                }).toList();
 
         Map<String, String> aggregates = new LinkedHashMap<>();
         aggregates.put("Total Contacts", String.valueOf(list.size()));
 
-        return paginateRows(List.of("Period", "Contact Count"), allRows, req.getPage(), req.getSize(), aggregates);
+        return paginateRows(List.of("Period", "Created By", "Contact Count"), allRows, req.getPage(), req.getSize(), aggregates);
     }
 
     private ReportResponse getContactsByOwner(ReportFilterRequest req, User user) {
         List<Contact> list = queryContacts(req, user);
         Map<String, Long> grouped = list.stream()
                 .collect(Collectors.groupingBy(
-                        c -> c.getCreatedBy() != null ? c.getCreatedBy().getDisplayName() : "Unassigned",
+                        c -> c.getOwner() != null ? c.getOwner().getDisplayName() : "Unassigned",
                         Collectors.counting()
                 ));
 
@@ -268,8 +329,12 @@ public class ReportQueryService {
                 .map(d -> d.getAmount() != null ? d.getAmount() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        BigDecimal totalForecast = list.stream()
-                .map(d -> d.getForecastAmount() != null ? d.getForecastAmount() : BigDecimal.ZERO)
+        BigDecimal totalTopLine = list.stream()
+                .map(d -> d.getTopLine() != null ? d.getTopLine() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal totalBottomLine = list.stream()
+                .map(d -> d.getBottomLine() != null ? d.getBottomLine() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         List<ReportRow> allRows = list.stream().map(deal -> {
@@ -278,19 +343,25 @@ public class ReportQueryService {
             map.put("Company", deal.getCompany() != null ? strOr(deal.getCompany().getCompanyName(), "") : "");
             map.put("Stage", strOr(deal.getDealStage(), ""));
             map.put("Amount (₹)", formatCurrency(deal.getAmount()));
-            map.put("Forecast Amount (₹)", formatCurrency(deal.getForecastAmount()));
-            map.put("Owner", deal.getDealOwner() != null ? deal.getDealOwner().getDisplayName() : "");
+            map.put("Top Line (₹)", formatCurrency(deal.getTopLine()));
+            map.put("Bottom Line (₹)", formatCurrency(deal.getBottomLine()));
+            map.put("Owner", deal.getDealOwner() != null ? deal.getDealOwner().getDisplayName() : "Unassigned");
+            map.put("Created By", deal.getCreatedBy() != null ? deal.getCreatedBy().getDisplayName() : "");
             map.put("Created Date", deal.getCreatedAt() != null ? deal.getCreatedAt().format(DATE_FMT) : "");
-            return createRow(map);
+            // Stamp entityId so frontend can navigate directly to the deal page
+            return createRowWithEntity(map,
+                    deal.getId() != null ? deal.getId().toString() : null,
+                    "deal");
         }).toList();
 
         Map<String, String> aggregates = new LinkedHashMap<>();
         aggregates.put("Total Deals", String.valueOf(list.size()));
         aggregates.put("Total Value", formatCurrency(totalAmount));
-        aggregates.put("Total Forecast", formatCurrency(totalForecast));
+        aggregates.put("Total Top Line", formatCurrency(totalTopLine));
+        aggregates.put("Total Bottom Line", formatCurrency(totalBottomLine));
 
         List<String> headers = List.of(
-                "Deal Name", "Company", "Stage", "Amount (₹)", "Forecast Amount (₹)", "Owner", "Created Date"
+                "Deal Name", "Company", "Stage", "Amount (₹)", "Top Line (₹)", "Bottom Line (₹)", "Owner", "Created By", "Created Date"
         );
 
         return paginateRows(headers, allRows, req.getPage(), req.getSize(), aggregates);
@@ -394,10 +465,13 @@ public class ReportQueryService {
 
     private ReportResponse getDealsCreatedOverTime(ReportFilterRequest req, User user) {
         List<Deal> list = queryDeals(req, user);
-
-        Map<String, List<Deal>> grouped = list.stream()
+        record Key(String period, String createdBy) {}
+        Map<Key, List<Deal>> grouped = list.stream()
                 .collect(Collectors.groupingBy(
-                        d -> d.getCreatedAt() != null ? d.getCreatedAt().format(MONTH_FMT) : "Unknown",
+                        d -> new Key(
+                                d.getCreatedAt() != null ? d.getCreatedAt().format(MONTH_FMT) : "Unknown",
+                                d.getCreatedBy() != null ? d.getCreatedBy().getDisplayName() : "Unknown"
+                        ),
                         LinkedHashMap::new,
                         Collectors.toList()
                 ));
@@ -407,22 +481,39 @@ public class ReportQueryService {
                     BigDecimal sum = e.getValue().stream()
                             .map(d -> d.getAmount() != null ? d.getAmount() : BigDecimal.ZERO)
                             .reduce(BigDecimal.ZERO, BigDecimal::add);
+                    BigDecimal sumTopLine = e.getValue().stream()
+                            .map(d -> d.getTopLine() != null ? d.getTopLine() : BigDecimal.ZERO)
+                            .reduce(BigDecimal.ZERO, BigDecimal::add);
+                    BigDecimal sumBottomLine = e.getValue().stream()
+                            .map(d -> d.getBottomLine() != null ? d.getBottomLine() : BigDecimal.ZERO)
+                            .reduce(BigDecimal.ZERO, BigDecimal::add);
                     Map<String, Object> map = new LinkedHashMap<>();
-                    map.put("Period", e.getKey());
+                    map.put("Period", e.getKey().period());
+                    map.put("Created By", e.getKey().createdBy());
                     map.put("Deal Count", e.getValue().size());
                     map.put("Total Deal Value (₹)", formatCurrency(sum));
+                    map.put("Total Top Line (₹)", formatCurrency(sumTopLine));
+                    map.put("Total Bottom Line (₹)", formatCurrency(sumBottomLine));
                     return createRow(map);
                 }).toList();
 
         BigDecimal totalValue = list.stream()
                 .map(d -> d.getAmount() != null ? d.getAmount() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalTopLine = list.stream()
+                .map(d -> d.getTopLine() != null ? d.getTopLine() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalBottomLine = list.stream()
+                .map(d -> d.getBottomLine() != null ? d.getBottomLine() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         Map<String, String> aggregates = new LinkedHashMap<>();
         aggregates.put("Total Deals", String.valueOf(list.size()));
         aggregates.put("Total Value", formatCurrency(totalValue));
+        aggregates.put("Total Top Line", formatCurrency(totalTopLine));
+        aggregates.put("Total Bottom Line", formatCurrency(totalBottomLine));
 
-        return paginateRows(List.of("Period", "Deal Count", "Total Deal Value (₹)"), allRows, req.getPage(), req.getSize(), aggregates);
+        return paginateRows(List.of("Period", "Created By", "Deal Count", "Total Deal Value (₹)", "Total Top Line (₹)", "Total Bottom Line (₹)"), allRows, req.getPage(), req.getSize(), aggregates);
     }
 
     private ReportResponse getDealValueOverTime(ReportFilterRequest req, User user) {
@@ -612,7 +703,10 @@ public class ReportQueryService {
             map.put("Message Count", th.getMessageCount());
             map.put("Last Message At", th.getLastMessageAt() != null ? th.getLastMessageAt().format(DATETIME_FMT) : "");
             map.put("Created At", th.getCreatedAt() != null ? th.getCreatedAt().format(DATETIME_FMT) : "");
-            return createRow(map);
+            // Stamp entityId so frontend can navigate directly to the email-thread page
+            return createRowWithEntity(map,
+                    th.getId() != null ? th.getId().toString() : null,
+                    "emailthread");
         }).toList();
 
         long totalMsgs = list.stream().mapToLong(EmailThread::getMessageCount).sum();
@@ -741,7 +835,7 @@ public class ReportQueryService {
         // Detailed view
         List<String> requestedFields = req.getFields() != null && !req.getFields().isEmpty()
                 ? req.getFields()
-                : List.of("Deal Name", "Company", "Stage", "Amount (₹)", "Owner", "Created Date");
+                : List.of("Deal Name", "Company", "Stage", "Amount (₹)", "Top Line (₹)", "Bottom Line (₹)", "Owner", "Created By", "Created Date");
 
         List<ReportRow> allRows = deals.stream().map(d -> {
             Map<String, Object> map = new LinkedHashMap<>();
@@ -749,8 +843,10 @@ public class ReportQueryService {
             if (requestedFields.contains("Company")) map.put("Company", d.getCompany() != null ? d.getCompany().getCompanyName() : "");
             if (requestedFields.contains("Stage")) map.put("Stage", strOr(d.getDealStage(), ""));
             if (requestedFields.contains("Amount (₹)")) map.put("Amount (₹)", formatCurrency(d.getAmount()));
-            if (requestedFields.contains("Forecast Amount (₹)")) map.put("Forecast Amount (₹)", formatCurrency(d.getForecastAmount()));
-            if (requestedFields.contains("Owner")) map.put("Owner", d.getDealOwner() != null ? d.getDealOwner().getDisplayName() : "");
+            if (requestedFields.contains("Top Line (₹)")) map.put("Top Line (₹)", formatCurrency(d.getTopLine()));
+            if (requestedFields.contains("Bottom Line (₹)")) map.put("Bottom Line (₹)", formatCurrency(d.getBottomLine()));
+            if (requestedFields.contains("Owner")) map.put("Owner", d.getDealOwner() != null ? d.getDealOwner().getDisplayName() : "Unassigned");
+            if (requestedFields.contains("Created By")) map.put("Created By", d.getCreatedBy() != null ? d.getCreatedBy().getDisplayName() : "");
             if (requestedFields.contains("Created Date")) map.put("Created Date", d.getCreatedAt() != null ? d.getCreatedAt().format(DATE_FMT) : "");
             return createRow(map);
         }).toList();
@@ -762,7 +858,35 @@ public class ReportQueryService {
 
     private ReportResponse executeCustomCompanies(ReportFilterRequest filterReq, CustomReportRequestDto req, User user) {
         List<Company> companies = queryCompanies(filterReq, user);
-        List<String> headers = List.of("Company Name", "Industry", "Lifecycle Stage", "Company Type", "City", "Created At");
+
+        String groupBy = req.getGroupBy();
+        if (groupBy != null && !groupBy.isBlank()) {
+            Map<String, List<Company>> grouped = companies.stream().collect(Collectors.groupingBy(c -> {
+                return switch (groupBy.toLowerCase()) {
+                    case "industry" -> strOr(c.getIndustry(), "Unspecified");
+                    case "lifecycle stage", "lifecyclestage" -> strOr(c.getLifecycleStage(), "Unspecified");
+                    case "company type", "companytype" -> strOr(c.getCompanyType(), "Unspecified");
+                    case "owner" -> c.getOwner() != null ? c.getOwner().getDisplayName() : "Unassigned";
+                    case "created by", "createdby" -> c.getCreatedBy() != null ? c.getCreatedBy().getDisplayName() : "Unknown";
+                    default -> strOr(c.getIndustry(), "Unspecified");
+                };
+            }));
+
+            List<ReportRow> allRows = grouped.entrySet().stream()
+                    .sorted((a, b) -> Integer.compare(b.getValue().size(), a.getValue().size()))
+                    .map(e -> {
+                        Map<String, Object> map = new LinkedHashMap<>();
+                        map.put(groupBy, e.getKey());
+                        map.put("Count", e.getValue().size());
+                        return createRow(map);
+                    }).toList();
+
+            Map<String, String> aggregates = new LinkedHashMap<>();
+            aggregates.put("Total Companies", String.valueOf(companies.size()));
+            return paginateRows(List.of(groupBy, "Count"), allRows, req.getPage(), req.getSize(), aggregates);
+        }
+
+        List<String> headers = List.of("Company Name", "Industry", "Lifecycle Stage", "Company Type", "City", "Owner", "Created By", "Created At");
         List<ReportRow> allRows = companies.stream().map(c -> {
             Map<String, Object> map = new LinkedHashMap<>();
             map.put("Company Name", strOr(c.getCompanyName(), ""));
@@ -770,6 +894,8 @@ public class ReportQueryService {
             map.put("Lifecycle Stage", strOr(c.getLifecycleStage(), ""));
             map.put("Company Type", strOr(c.getCompanyType(), ""));
             map.put("City", strOr(c.getCity(), ""));
+            map.put("Owner", c.getOwner() != null ? c.getOwner().getDisplayName() : "Unassigned");
+            map.put("Created By", c.getCreatedBy() != null ? c.getCreatedBy().getDisplayName() : "");
             map.put("Created At", c.getCreatedAt() != null ? c.getCreatedAt().format(DATE_FMT) : "");
             return createRow(map);
         }).toList();
@@ -781,7 +907,35 @@ public class ReportQueryService {
 
     private ReportResponse executeCustomContacts(ReportFilterRequest filterReq, CustomReportRequestDto req, User user) {
         List<Contact> contacts = queryContacts(filterReq, user);
-        List<String> headers = List.of("First Name", "Last Name", "Email", "Phone", "Company", "Lifecycle Stage", "Created At");
+
+        String groupBy = req.getGroupBy();
+        if (groupBy != null && !groupBy.isBlank()) {
+            Map<String, List<Contact>> grouped = contacts.stream().collect(Collectors.groupingBy(c -> {
+                return switch (groupBy.toLowerCase()) {
+                    case "lifecycle stage", "lifecyclestage" -> strOr(c.getLifecycleStage(), "Unspecified");
+                    case "lead status", "leadstatus" -> strOr(c.getLeadStatus(), "Unspecified");
+                    case "company" -> c.getCompany() != null ? c.getCompany().getCompanyName() : "Unassociated";
+                    case "owner" -> c.getOwner() != null ? c.getOwner().getDisplayName() : "Unassigned";
+                    case "created by", "createdby" -> c.getCreatedBy() != null ? c.getCreatedBy().getDisplayName() : "Unknown";
+                    default -> strOr(c.getLifecycleStage(), "Unspecified");
+                };
+            }));
+
+            List<ReportRow> allRows = grouped.entrySet().stream()
+                    .sorted((a, b) -> Integer.compare(b.getValue().size(), a.getValue().size()))
+                    .map(e -> {
+                        Map<String, Object> map = new LinkedHashMap<>();
+                        map.put(groupBy, e.getKey());
+                        map.put("Count", e.getValue().size());
+                        return createRow(map);
+                    }).toList();
+
+            Map<String, String> aggregates = new LinkedHashMap<>();
+            aggregates.put("Total Contacts", String.valueOf(contacts.size()));
+            return paginateRows(List.of(groupBy, "Count"), allRows, req.getPage(), req.getSize(), aggregates);
+        }
+
+        List<String> headers = List.of("First Name", "Last Name", "Email", "Phone", "Company", "Lifecycle Stage", "Lead Status", "Owner", "Created By", "Created At");
         List<ReportRow> allRows = contacts.stream().map(c -> {
             Map<String, Object> map = new LinkedHashMap<>();
             map.put("First Name", strOr(c.getFirstName(), ""));
@@ -790,6 +944,9 @@ public class ReportQueryService {
             map.put("Phone", strOr(c.getPhone(), ""));
             map.put("Company", c.getCompany() != null ? c.getCompany().getCompanyName() : "");
             map.put("Lifecycle Stage", strOr(c.getLifecycleStage(), ""));
+            map.put("Lead Status", strOr(c.getLeadStatus(), ""));
+            map.put("Owner", c.getOwner() != null ? c.getOwner().getDisplayName() : "Unassigned");
+            map.put("Created By", c.getCreatedBy() != null ? c.getCreatedBy().getDisplayName() : "");
             map.put("Created At", c.getCreatedAt() != null ? c.getCreatedAt().format(DATE_FMT) : "");
             return createRow(map);
         }).toList();
@@ -861,7 +1018,7 @@ public class ReportQueryService {
             predicates.add(cb.equal(cb.lower(root.get("companyType")), req.getCompanyType().trim().toLowerCase()));
         }
         if (req.getOwnerId() != null) {
-            predicates.add(cb.equal(root.get("createdBy").get("id"), req.getOwnerId()));
+            predicates.add(cb.equal(root.get("owner").get("id"), req.getOwnerId()));
         }
 
         if (!predicates.isEmpty()) {
@@ -887,11 +1044,14 @@ public class ReportQueryService {
         if (req.getLifecycleStage() != null && !req.getLifecycleStage().isBlank()) {
             predicates.add(cb.equal(cb.lower(root.get("lifecycleStage")), req.getLifecycleStage().trim().toLowerCase()));
         }
+        if (req.getLeadStatus() != null && !req.getLeadStatus().isBlank()) {
+            predicates.add(cb.equal(cb.lower(root.get("leadStatus")), req.getLeadStatus().trim().toLowerCase()));
+        }
         if (req.getCompanyId() != null) {
             predicates.add(cb.equal(root.get("company").get("id"), req.getCompanyId()));
         }
         if (req.getOwnerId() != null) {
-            predicates.add(cb.equal(root.get("createdBy").get("id"), req.getOwnerId()));
+            predicates.add(cb.equal(root.get("owner").get("id"), req.getOwnerId()));
         }
 
         if (!predicates.isEmpty()) {
@@ -1040,6 +1200,14 @@ public class ReportQueryService {
         return row;
     }
 
+    private ReportRow createRowWithEntity(Map<String, Object> map, String entityId, String entityType) {
+        ReportRow row = new ReportRow();
+        row.getColumns().putAll(map);
+        row.setEntityId(entityId);
+        row.setEntityType(entityType);
+        return row;
+    }
+
     private String strOr(String val, String def) {
         return (val != null && !val.isBlank()) ? val : def;
     }
@@ -1048,5 +1216,329 @@ public class ReportQueryService {
         if (val == null) return "₹0.00";
         NumberFormat nf = NumberFormat.getCurrencyInstance(INDIA_LOCALE);
         return nf.format(val).replace("INR", "₹").trim();
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Universal Drill-Down Engine
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Executes the drill-down for any predefined report row.
+     * Takes the base-level page filters plus the clicked row's column map (rowContext)
+     * and returns the full, individual entity records that make up that aggregated slice.
+     */
+    @Transactional(readOnly = true)
+    public ReportResponse executeDrilldown(DrilldownRequestDto req, User currentUser) {
+        String key = req.getReportKey() != null ? req.getReportKey().trim().toLowerCase() : "";
+        Map<String, String> ctx = req.getRowContext() != null ? req.getRowContext() : Map.of();
+        ReportFilterRequest base = drilldownToBaseFilter(req);
+        int page = Math.max(0, req.getPage());
+        int size = Math.max(1, req.getSize());
+
+        return switch (key) {
+            // Companies
+            case "companies-by-industry", "companies-by-lifecycle-stage",
+                 "companies-by-company-type", "companies-by-industry-lifecycle",
+                 "companies-created-over-time", "companies-by-owner" ->
+                    drilldownCompanies(base, ctx, page, size, currentUser);
+
+            // Contacts
+            case "contacts-by-lifecycle-stage", "contacts-by-lead-status",
+                 "contacts-by-company", "contacts-created-over-time", "contacts-by-owner" ->
+                    drilldownContacts(base, ctx, page, size, currentUser);
+
+            // Deals (including detail rows — no extra dimension filter for deal-pipeline)
+            case "deal-pipeline", "deals-by-stage", "deal-value-by-stage",
+                 "deals-by-owner", "open-vs-closed-deals",
+                 "deals-created-over-time", "deal-value-over-time" ->
+                    drilldownDeals(base, ctx, page, size, currentUser);
+
+            // Activities
+            case "activities-by-type", "activities-by-user", "activities-over-time" ->
+                    drilldownActivities(base, ctx, null, page, size, currentUser);
+            case "tasks-by-status" ->
+                    drilldownActivities(base, ctx, ActivityType.TASK, page, size, currentUser);
+            case "calls-over-time" ->
+                    drilldownActivities(base, ctx, ActivityType.CALL, page, size, currentUser);
+            case "emails-over-time", "sent-vs-received-emails",
+                 "email-activity-over-time", "email-activity-by-user" ->
+                    drilldownActivities(base, ctx, ActivityType.EMAIL, page, size, currentUser);
+
+            // Email threads
+            case "email-threads", "email-activity-by-crm-record" ->
+                    drilldownEmailThreads(base, ctx, page, size, currentUser);
+
+            default -> drilldownDeals(base, ctx, page, size, currentUser);
+        };
+    }
+
+    /** Builds a base ReportFilterRequest from the drilldown DTO (page/size not used for querying, only pagination). */
+    private ReportFilterRequest drilldownToBaseFilter(DrilldownRequestDto req) {
+        return ReportFilterRequest.builder()
+                .dateFrom(parseDate(req.getDateFrom()))
+                .dateTo(parseDate(req.getDateTo()))
+                .stage(req.getStage())
+                .dealStage(req.getDealStage())
+                .ownerId(parseUuid(req.getOwnerId()))
+                .companyId(parseUuid(req.getCompanyId()))
+                .industry(req.getIndustry())
+                .lifecycleStage(req.getLifecycleStage())
+                .leadStatus(req.getLeadStatus())
+                .companyType(req.getCompanyType())
+                .activityType(req.getActivityType())
+                .status(req.getStatus())
+                .direction(req.getDirection())
+                .recordType(req.getRecordType())
+                .userId(parseUuid(req.getUserId()))
+                .page(0).size(10000)
+                .build();
+    }
+
+    private static java.time.LocalDate parseDate(String s) {
+        if (s == null || s.isBlank()) return null;
+        try { return java.time.LocalDate.parse(s); } catch (Exception e) { return null; }
+    }
+
+    private static UUID parseUuid(String s) {
+        if (s == null || s.isBlank()) return null;
+        try { return UUID.fromString(s); } catch (Exception e) { return null; }
+    }
+
+    // ── Drilldown: Companies ──────────────────────────────────────────────────
+
+    private ReportResponse drilldownCompanies(
+            ReportFilterRequest base, Map<String, String> ctx, int page, int size, User user) {
+
+        List<Company> all = queryCompanies(base, user);
+        List<Company> filtered = all.stream().filter(c -> {
+            if (ctx.containsKey("Industry") && !strOr(c.getIndustry(), "Unspecified").equalsIgnoreCase(ctx.get("Industry"))) return false;
+            if (ctx.containsKey("Lifecycle Stage") && !strOr(c.getLifecycleStage(), "Unspecified").equalsIgnoreCase(ctx.get("Lifecycle Stage"))) return false;
+            if (ctx.containsKey("Company Type") && !strOr(c.getCompanyType(), "Unspecified").equalsIgnoreCase(ctx.get("Company Type"))) return false;
+            if (ctx.containsKey("Period")) {
+                if (c.getCreatedAt() == null) return false;
+                if (!c.getCreatedAt().format(MONTH_FMT).equalsIgnoreCase(ctx.get("Period"))) return false;
+            }
+            if (ctx.containsKey("Owner")) {
+                String owner = c.getOwner() != null ? c.getOwner().getDisplayName() : "Unassigned";
+                if (!owner.equalsIgnoreCase(ctx.get("Owner"))) return false;
+            }
+            if (ctx.containsKey("Created By")) {
+                String creator = c.getCreatedBy() != null ? c.getCreatedBy().getDisplayName() : "Unknown";
+                if (!creator.equalsIgnoreCase(ctx.get("Created By"))) return false;
+            }
+            return true;
+        }).collect(Collectors.toList());
+
+        List<ReportRow> rows = filtered.stream().map(c -> {
+            Map<String, Object> map = new LinkedHashMap<>();
+            map.put("Company Name", strOr(c.getCompanyName(), ""));
+            map.put("Industry", strOr(c.getIndustry(), ""));
+            map.put("Lifecycle Stage", strOr(c.getLifecycleStage(), ""));
+            map.put("Company Type", strOr(c.getCompanyType(), ""));
+            map.put("City", strOr(c.getCity(), ""));
+            map.put("Owner", c.getOwner() != null ? c.getOwner().getDisplayName() : "Unassigned");
+            map.put("Created By", c.getCreatedBy() != null ? c.getCreatedBy().getDisplayName() : "");
+            map.put("Created At", c.getCreatedAt() != null ? c.getCreatedAt().format(DATE_FMT) : "");
+            return createRowWithEntity(map, c.getId() != null ? c.getId().toString() : null, "company");
+        }).toList();
+
+        Map<String, String> agg = new LinkedHashMap<>();
+        agg.put("Total Records", String.valueOf(filtered.size()));
+        return paginateRows(
+                List.of("Company Name", "Industry", "Lifecycle Stage", "Company Type", "City", "Owner", "Created By", "Created At"),
+                rows, page, size, agg);
+    }
+
+    // ── Drilldown: Contacts ───────────────────────────────────────────────────
+
+    private ReportResponse drilldownContacts(
+            ReportFilterRequest base, Map<String, String> ctx, int page, int size, User user) {
+
+        List<Contact> all = queryContacts(base, user);
+        List<Contact> filtered = all.stream().filter(c -> {
+            if (ctx.containsKey("Lifecycle Stage") && !strOr(c.getLifecycleStage(), "Unspecified").equalsIgnoreCase(ctx.get("Lifecycle Stage"))) return false;
+            if (ctx.containsKey("Lead Status") && !strOr(c.getLeadStatus(), "Unspecified").equalsIgnoreCase(ctx.get("Lead Status"))) return false;
+            if (ctx.containsKey("Company")) {
+                String comp = c.getCompany() != null ? c.getCompany().getCompanyName() : "Unassociated";
+                if (!comp.equalsIgnoreCase(ctx.get("Company"))) return false;
+            }
+            if (ctx.containsKey("Period")) {
+                if (c.getCreatedAt() == null) return false;
+                if (!c.getCreatedAt().format(MONTH_FMT).equalsIgnoreCase(ctx.get("Period"))) return false;
+            }
+            if (ctx.containsKey("Owner")) {
+                String owner = c.getOwner() != null ? c.getOwner().getDisplayName() : "Unassigned";
+                if (!owner.equalsIgnoreCase(ctx.get("Owner"))) return false;
+            }
+            if (ctx.containsKey("Created By")) {
+                String creator = c.getCreatedBy() != null ? c.getCreatedBy().getDisplayName() : "Unknown";
+                if (!creator.equalsIgnoreCase(ctx.get("Created By"))) return false;
+            }
+            return true;
+        }).collect(Collectors.toList());
+
+        List<ReportRow> rows = filtered.stream().map(c -> {
+            Map<String, Object> map = new LinkedHashMap<>();
+            map.put("First Name", strOr(c.getFirstName(), ""));
+            map.put("Last Name", strOr(c.getLastName(), ""));
+            map.put("Email", strOr(c.getEmail(), ""));
+            map.put("Phone", strOr(c.getPhone(), ""));
+            map.put("Company", c.getCompany() != null ? c.getCompany().getCompanyName() : "");
+            map.put("Lifecycle Stage", strOr(c.getLifecycleStage(), ""));
+            map.put("Lead Status", strOr(c.getLeadStatus(), ""));
+            map.put("Owner", c.getOwner() != null ? c.getOwner().getDisplayName() : "Unassigned");
+            map.put("Created By", c.getCreatedBy() != null ? c.getCreatedBy().getDisplayName() : "");
+            map.put("Created At", c.getCreatedAt() != null ? c.getCreatedAt().format(DATE_FMT) : "");
+            return createRowWithEntity(map, c.getId() != null ? c.getId().toString() : null, "contact");
+        }).toList();
+
+        Map<String, String> agg = new LinkedHashMap<>();
+        agg.put("Total Records", String.valueOf(filtered.size()));
+        return paginateRows(
+                List.of("First Name", "Last Name", "Email", "Phone", "Company", "Lifecycle Stage", "Lead Status", "Owner", "Created By", "Created At"),
+                rows, page, size, agg);
+    }
+
+    // ── Drilldown: Deals ──────────────────────────────────────────────────────
+
+    private ReportResponse drilldownDeals(
+            ReportFilterRequest base, Map<String, String> ctx, int page, int size, User user) {
+
+        List<Deal> all = queryDeals(base, user);
+        List<Deal> filtered = all.stream().filter(d -> {
+            if (ctx.containsKey("Stage")) {
+                if (!strOr(d.getDealStage(), "Unspecified").equalsIgnoreCase(ctx.get("Stage"))) return false;
+            }
+            if (ctx.containsKey("Owner")) {
+                String owner = d.getDealOwner() != null ? d.getDealOwner().getDisplayName() : "Unassigned";
+                if (!owner.equalsIgnoreCase(ctx.get("Owner"))) return false;
+            }
+            if (ctx.containsKey("Status")) {
+                String stage = d.getDealStage() != null ? d.getDealStage().toLowerCase() : "";
+                String status = (stage.contains("won") || stage.contains("lost") || stage.contains("closed")) ? "Closed" : "Open";
+                if (!status.equalsIgnoreCase(ctx.get("Status"))) return false;
+            }
+            if (ctx.containsKey("Period")) {
+                if (d.getCreatedAt() == null) return false;
+                if (!d.getCreatedAt().format(MONTH_FMT).equalsIgnoreCase(ctx.get("Period"))) return false;
+            }
+            if (ctx.containsKey("Created By")) {
+                String creator = d.getCreatedBy() != null ? d.getCreatedBy().getDisplayName() : "Unknown";
+                if (!creator.equalsIgnoreCase(ctx.get("Created By"))) return false;
+            }
+            return true;
+        }).collect(Collectors.toList());
+
+        List<ReportRow> rows = filtered.stream().map(d -> {
+            Map<String, Object> map = new LinkedHashMap<>();
+            map.put("Deal Name", strOr(d.getDealName(), ""));
+            map.put("Company", d.getCompany() != null ? d.getCompany().getCompanyName() : "");
+            map.put("Stage", strOr(d.getDealStage(), ""));
+            map.put("Amount (₹)", formatCurrency(d.getAmount()));
+            map.put("Top Line (₹)", formatCurrency(d.getTopLine()));
+            map.put("Bottom Line (₹)", formatCurrency(d.getBottomLine()));
+            map.put("Owner", d.getDealOwner() != null ? d.getDealOwner().getDisplayName() : "Unassigned");
+            map.put("Created By", d.getCreatedBy() != null ? d.getCreatedBy().getDisplayName() : "");
+            map.put("Created At", d.getCreatedAt() != null ? d.getCreatedAt().format(DATE_FMT) : "");
+            return createRowWithEntity(map, d.getId() != null ? d.getId().toString() : null, "deal");
+        }).toList();
+
+        BigDecimal totalValue = filtered.stream()
+                .map(d -> d.getAmount() != null ? d.getAmount() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal totalTopLine = filtered.stream()
+                .map(d -> d.getTopLine() != null ? d.getTopLine() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal totalBottomLine = filtered.stream()
+                .map(d -> d.getBottomLine() != null ? d.getBottomLine() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        Map<String, String> agg = new LinkedHashMap<>();
+        agg.put("Total Records", String.valueOf(filtered.size()));
+        agg.put("Total Value", formatCurrency(totalValue));
+        agg.put("Total Top Line", formatCurrency(totalTopLine));
+        agg.put("Total Bottom Line", formatCurrency(totalBottomLine));
+        return paginateRows(
+                List.of("Deal Name", "Company", "Stage", "Amount (₹)", "Top Line (₹)", "Bottom Line (₹)", "Owner", "Created By", "Created At"),
+                rows, page, size, agg);
+    }
+
+    // ── Drilldown: Activities ─────────────────────────────────────────────────
+
+    private ReportResponse drilldownActivities(
+            ReportFilterRequest base, Map<String, String> ctx,
+            ActivityType forcedType, int page, int size, User user) {
+
+        List<Activity> all = queryActivities(base, user, forcedType);
+        List<Activity> filtered = all.stream().filter(a -> {
+            if (ctx.containsKey("Activity Type")) {
+                String type = a.getActivityType() != null ? a.getActivityType().name() : "UNKNOWN";
+                if (!type.equalsIgnoreCase(ctx.get("Activity Type"))) return false;
+            }
+            if (ctx.containsKey("User")) {
+                String u = a.getCreatedBy() != null ? a.getCreatedBy().getDisplayName() : "Unknown";
+                if (!u.equalsIgnoreCase(ctx.get("User"))) return false;
+            }
+            if (ctx.containsKey("Period")) {
+                if (a.getActivityDate() == null) return false;
+                if (!a.getActivityDate().format(MONTH_FMT).equalsIgnoreCase(ctx.get("Period"))) return false;
+            }
+            if (ctx.containsKey("Status")) {
+                if (!strOr(a.getStatus(), "UNSPECIFIED").equalsIgnoreCase(ctx.get("Status"))) return false;
+            }
+            if (ctx.containsKey("Direction")) {
+                String dir = strOr(
+                        a.getEmailDirection() != null ? a.getEmailDirection() : a.getDirection(),
+                        "UNSPECIFIED");
+                if (!dir.equalsIgnoreCase(ctx.get("Direction"))) return false;
+            }
+            return true;
+        }).collect(Collectors.toList());
+
+        List<ReportRow> rows = filtered.stream().map(a -> {
+            Map<String, Object> map = new LinkedHashMap<>();
+            map.put("Subject", strOr(a.getSubject(), ""));
+            map.put("Type", a.getActivityType() != null ? a.getActivityType().name() : "");
+            map.put("Status", strOr(a.getStatus(), ""));
+            map.put("Direction", strOr(
+                    a.getEmailDirection() != null ? a.getEmailDirection() : a.getDirection(), ""));
+            map.put("Created By", a.getCreatedBy() != null ? a.getCreatedBy().getDisplayName() : "");
+            map.put("Activity Date", a.getActivityDate() != null ? a.getActivityDate().format(DATETIME_FMT) : "");
+            return createRowWithEntity(map, a.getId() != null ? a.getId().toString() : null, "activity");
+        }).toList();
+
+        Map<String, String> agg = new LinkedHashMap<>();
+        agg.put("Total Records", String.valueOf(filtered.size()));
+        return paginateRows(
+                List.of("Subject", "Type", "Status", "Direction", "Created By", "Activity Date"),
+                rows, page, size, agg);
+    }
+
+    // ── Drilldown: Email Threads ───────────────────────────────────────────────
+
+    private ReportResponse drilldownEmailThreads(
+            ReportFilterRequest base, Map<String, String> ctx, int page, int size, User user) {
+
+        List<EmailThread> all = queryEmailThreads(base, user);
+        List<EmailThread> filtered = all; // email-threads rows already individual; ctx ignored
+
+        List<ReportRow> rows = filtered.stream().map(t -> {
+            Map<String, Object> map = new LinkedHashMap<>();
+            map.put("Subject", strOr(t.getSubject(), "(No subject)"));
+            map.put("External Participant", strOr(t.getExternalParticipantEmail(), ""));
+            map.put("Initiated By", t.getInitiatedBy() != null ? t.getInitiatedBy().getDisplayName() : "");
+            map.put("Message Count", t.getMessageCount());
+            map.put("Last Message At", t.getLastMessageAt() != null ? t.getLastMessageAt().format(DATETIME_FMT) : "");
+            map.put("Created At", t.getCreatedAt() != null ? t.getCreatedAt().format(DATETIME_FMT) : "");
+            return createRowWithEntity(map, t.getId() != null ? t.getId().toString() : null, "emailthread");
+        }).toList();
+
+        Map<String, String> agg = new LinkedHashMap<>();
+        agg.put("Total Records", String.valueOf(filtered.size()));
+        return paginateRows(
+                List.of("Subject", "External Participant", "Initiated By", "Message Count", "Last Message At", "Created At"),
+                rows, page, size, agg);
     }
 }

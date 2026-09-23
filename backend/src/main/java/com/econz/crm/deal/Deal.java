@@ -49,8 +49,11 @@ public class Deal {
     @Column(name = "deal_type", length = 100)
     private String dealType;
 
-    @Column(name = "forecast_amount", precision = 19, scale = 2)
-    private BigDecimal forecastAmount;
+    @Column(name = "top_line", precision = 19, scale = 2)
+    private BigDecimal topLine;
+
+    @Column(name = "bottom_line", precision = 19, scale = 2)
+    private BigDecimal bottomLine;
 
     @Column(length = 10)
     private String currency;

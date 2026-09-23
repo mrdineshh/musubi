@@ -105,8 +105,37 @@ public class ReportController {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // Backward Compatibility Endpoints
+    // Universal Drill-Down Endpoints
     // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Accepts a clicked row’s column map plus the active page-level filters
+     * and returns the individual underlying records that formed that aggregate.
+     */
+    @PostMapping("/drilldown")
+    public ResponseEntity<ApiResponse<ReportResponse>> executeDrilldown(
+            @CurrentUser User user,
+            @RequestBody DrilldownRequestDto drilldownRequest) {
+
+        rbacService.requirePermission(user, "report.view");
+        ReportResponse response = reportService.getDrilldownReport(drilldownRequest, user);
+        return ResponseEntity.ok(ApiResponse.of(response));
+    }
+
+    @PostMapping("/drilldown/export/google-sheets")
+    public ResponseEntity<ApiResponse<String>> exportDrilldownToSheets(
+            @CurrentUser User user,
+            @RequestHeader("Google-Access-Token") String googleToken,
+            @RequestBody DrilldownRequestDto drilldownRequest) {
+
+        rbacService.requirePermission(user, "report.export");
+        ReportExportData exportData = reportService.getDrilldownExportData(drilldownRequest, user);
+        String url = googleSheetsExportService.exportToSheets(
+                googleToken, exportData.getTitle(), exportData.getHeaders(), exportData.getData());
+        return ResponseEntity.ok(ApiResponse.of(url));
+    }
+
+
 
     @GetMapping("/deals")
     public ResponseEntity<ApiResponse<ReportResponse>> getDealPipelineReport(

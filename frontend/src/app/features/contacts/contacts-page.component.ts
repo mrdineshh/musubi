@@ -27,16 +27,43 @@ type ViewState = 'list' | 'create' | 'edit';
 function getLifecycleBadgeClass(stage?: string): string {
   if (!stage) return 'badge-gray';
   switch (stage.toLowerCase()) {
-    case 'lead':
+    case 'new':
       return 'badge-blue';
+    case 'marketing qualified':
     case 'marketing qualified lead':
+      return 'badge-purple';
+    case 'sales qualified':
     case 'sales qualified lead':
-      return 'badge-other';
+      return 'badge-indigo';
     case 'opportunity':
       return 'badge-amber';
     case 'customer':
       return 'badge-green';
     case 'other':
+    default:
+      return 'badge-gray';
+  }
+}
+
+function getLeadStatusBadgeClass(status?: string): string {
+  if (!status) return 'badge-gray';
+  switch (status.toLowerCase()) {
+    case 'new':
+      return 'badge-blue';
+    case 'in progress':
+      return 'badge-amber';
+    case 'connected':
+      return 'badge-connected';
+    case 'low engagement':
+      return 'badge-low-engagement';
+    case 'high engagement':
+      return 'badge-high-engagement';
+    case 're-marketing':
+    case 'remarketing':
+      return 'badge-remarketing';
+    case 'unqualified drop':
+    case 'unqualified':
+      return 'badge-unqualified';
     default:
       return 'badge-gray';
   }
@@ -185,7 +212,7 @@ function getLifecycleBadgeClass(stage?: string): string {
     <crm-confirmation-dialog
       *ngIf="showDeleteConfirm()"
       title="Delete Contact"
-      message="Are you sure you want to delete {{ contactToDelete?.firstName }} {{ contactToDelete?.lastName }}? This action cannot be undone."
+      [message]="deleteConfirmMessage"
       confirmText="Delete"
       confirmTheme="danger"
       [loading]="submitting()"
@@ -194,7 +221,96 @@ function getLifecycleBadgeClass(stage?: string): string {
     </crm-confirmation-dialog>
   `,
   styles: [`
-    .btn-icon-svg { margin-right: 8px; }
+    .table-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .search-wrap {
+      flex: 1;
+      min-width: 240px;
+      max-width: 400px;
+    }
+
+    .controls-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .filter-toggle-btn {
+      position: relative;
+    }
+
+    .filter-toggle-btn.active {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--bg-surface-hover);
+    }
+
+    .filter-count-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      background: var(--primary);
+      color: #ffffff;
+      border-radius: 50%;
+      font-size: 10px;
+      font-weight: 700;
+      margin-left: 4px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(15, 23, 42, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: var(--z-modal);
+      padding: 20px;
+    }
+
+    .modal-card {
+      background: var(--bg-surface);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-modal);
+      width: 100%;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-card--lg {
+      max-width: 800px;
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin: 0;
+    }
+
+    .modal-body {
+      padding: 20px;
+      overflow-y: auto;
+    }
   `]
 })
 export class ContactsPageComponent implements OnInit {
@@ -203,6 +319,7 @@ export class ContactsPageComponent implements OnInit {
   private toast = inject(ToastService);
   private router = inject(Router);
   private auth = inject(AuthService);
+  private propApi = inject(CustomPropertyApiService);
 
   // State
   contacts = signal<Contact[]>([]);
@@ -225,6 +342,10 @@ export class ContactsPageComponent implements OnInit {
   viewState = signal<ViewState>('list');
   selectedContact = signal<Contact | undefined>(undefined);
   
+  showCreateModal = signal(false);
+  showEditModal = signal(false);
+  contactToEdit?: Contact;
+  
   // Delete State
   showDeleteConfirm = signal(false);
   contactToDelete?: Contact;
@@ -233,14 +354,31 @@ export class ContactsPageComponent implements OnInit {
   showFilters = signal(false);
   filterValues = signal<Record<string, string>>({});
   
+  get activeFilterCount(): number {
+    return Object.keys(this.filterValues()).length;
+  }
+
+  get deleteConfirmMessage(): string {
+    return `Are you sure you want to delete ${this.contactToDelete?.firstName || ''} ${this.contactToDelete?.lastName || ''}? This action cannot be undone.`;
+  }
+  
   filterConfigs: FilterConfig[] = [
     { key: 'companyId', label: 'Company', type: 'select', options: [] },
     { key: 'lifecycleStage', label: 'Lifecycle Stage', type: 'select', options: [
-      { label: 'Lead', value: 'Lead' },
+      { label: 'New', value: 'New' },
+      { label: 'Marketing Qualified', value: 'Marketing Qualified' },
+      { label: 'Sales Qualified', value: 'Sales Qualified' },
       { label: 'Opportunity', value: 'Opportunity' },
-      { label: 'Customer', value: 'Customer' },
-      { label: 'Evangelist', value: 'Evangelist' },
-      { label: 'Other', value: 'Other' }
+      { label: 'Customer', value: 'Customer' }
+    ]},
+    { key: 'leadStatus', label: 'Lead Status', type: 'select', options: [
+      { label: 'New', value: 'New' },
+      { label: 'In progress', value: 'In progress' },
+      { label: 'Connected', value: 'Connected' },
+      { label: 'Low engagement', value: 'Low engagement' },
+      { label: 'High engagement', value: 'High engagement' },
+      { label: 'Re-Marketing', value: 'Re-Marketing' },
+      { label: 'Unqualified drop', value: 'Unqualified drop' }
     ]}
   ];
 
@@ -260,11 +398,28 @@ export class ContactsPageComponent implements OnInit {
     { key: 'jobTitle', label: 'Job Title' },
     { key: 'companyName', label: 'Company' },
     {
+      key: 'owner',
+      label: 'Owner',
+      render: (row: any) => {
+        if (!row.owner) return '<span style="color: var(--text-muted);">Unassigned</span>';
+        return `<span>${row.owner.name}</span>`;
+      }
+    },
+    {
       key: 'lifecycleStage',
       label: 'Lifecycle Stage',
       render: (row: any) => {
         const val = row.lifecycleStage || '—';
         const badgeCls = getLifecycleBadgeClass(val);
+        return `<span class="status-badge ${badgeCls}">${val}</span>`;
+      }
+    },
+    {
+      key: 'leadStatus',
+      label: 'Lead Status',
+      render: (row: any) => {
+        const val = row.leadStatus || '—';
+        const badgeCls = getLeadStatusBadgeClass(val);
         return `<span class="status-badge ${badgeCls}">${val}</span>`;
       }
     },
@@ -289,7 +444,6 @@ export class ContactsPageComponent implements OnInit {
     this.loadData();
   }
 
-  private propApi = inject(CustomPropertyApiService);
   customPropDefs = signal<CustomPropertyDef[]>([]);
 
   private loadCustomPropertyDefs() {

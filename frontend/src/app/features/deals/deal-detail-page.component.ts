@@ -14,6 +14,8 @@ import { CustomPropertyApiService } from '../../core/services/api/custom-propert
 import { ActivityTimelineComponent } from '../../shared/components/activity-timeline/activity-timeline.component';
 import { RelatedRecordsPanelComponent } from '../../shared/components/related-records/related-records-panel.component';
 import { getDealStageBadgeClass } from '../../shared/constants/deal-stage-options';
+import { OwnershipPanelComponent } from '../../shared/components/ownership-panel/ownership-panel.component';
+import { OwnerSummary } from '../../core/services/api/ownership-api.service';
 
 @Component({
   selector: 'crm-deal-detail-page',
@@ -22,7 +24,7 @@ import { getDealStageBadgeClass } from '../../shared/constants/deal-stage-option
     CommonModule, RouterModule, DatePipe, CurrencyPipe,
     DealFormComponent, ConfirmationDialogComponent,
     LoadingStateComponent, ErrorStateComponent, CustomPropertiesPanelComponent,
-    ActivityTimelineComponent, RelatedRecordsPanelComponent
+    ActivityTimelineComponent, RelatedRecordsPanelComponent, OwnershipPanelComponent
   ],
   template: `
     <div class="workspace-page-container">
@@ -102,6 +104,20 @@ import { getDealStageBadgeClass } from '../../shared/constants/deal-stage-option
             </div>
 
             <div class="property-row">
+              <span class="prop-label">Top Line (Revenue)</span>
+              <span class="prop-value font-medium">
+                {{ deal()?.topLine ? (deal()?.topLine | currency:deal()?.currency:'symbol':'1.0-0') : '—' }}
+              </span>
+            </div>
+
+            <div class="property-row">
+              <span class="prop-label">Bottom Line (Profit)</span>
+              <span class="prop-value font-medium">
+                {{ deal()?.bottomLine ? (deal()?.bottomLine | currency:deal()?.currency:'symbol':'1.0-0') : '—' }}
+              </span>
+            </div>
+
+            <div class="property-row">
               <span class="prop-label">Deal Stage</span>
               <span class="prop-value">
                 <span class="status-badge" [ngClass]="getStageBadgeClass(deal()?.dealStage)" *ngIf="deal()?.dealStage">
@@ -141,6 +157,14 @@ import { getDealStageBadgeClass } from '../../shared/constants/deal-stage-option
             </div>
           </div>
         </div>
+
+        <!-- Ownership & Access Panel -->
+        <app-ownership-panel
+          objectType="deal"
+          [recordId]="dealId"
+          [owner]="deal()?.owner"
+          (ownerChanged)="onOwnerChanged($event)">
+        </app-ownership-panel>
 
         <!-- Custom Properties Panel -->
         <crm-custom-properties-panel
@@ -587,6 +611,10 @@ export class DealDetailPageComponent implements OnInit {
 
   cancelDelete() {
     this.showDeleteConfirm.set(false);
+  }
+
+  onOwnerChanged(newOwner: OwnerSummary | null): void {
+    this.deal.update(d => d ? { ...d, owner: newOwner || undefined, dealOwnerId: newOwner?.id, dealOwnerName: newOwner?.name } : d);
   }
 
   deleteDeal() {

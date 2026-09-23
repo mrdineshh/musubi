@@ -8,6 +8,10 @@ export interface DashboardKpis {
   totalDeals: number;
   totalDealValue: number;
   totalDealValueFormatted: string;
+  totalTopLine?: number;
+  totalTopLineFormatted?: string;
+  totalBottomLine?: number;
+  totalBottomLineFormatted?: string;
   totalActivities: number;
   trackedEmails: number;
 }
@@ -17,6 +21,10 @@ export interface StageMetric {
   count: number;
   totalAmount: number;
   totalAmountFormatted: string;
+  totalTopLine?: number;
+  totalTopLineFormatted?: string;
+  totalBottomLine?: number;
+  totalBottomLineFormatted?: string;
   percentage: number;
   color: string;
 }

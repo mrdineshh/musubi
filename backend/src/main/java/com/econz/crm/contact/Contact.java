@@ -48,6 +48,9 @@ public class Contact {
     @Column(name = "lifecycle_stage", length = 100)
     private String lifecycleStage;
 
+    @Column(name = "lead_status", length = 100)
+    private String leadStatus;
+
     @Column(length = 500)
     private String address;
 
@@ -73,6 +76,14 @@ public class Contact {
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
+
+    /**
+     * Primary owner of this contact — independent of created_by.
+     * Nullable: existing records remain valid.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "owner_id")
+    private User owner;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by")

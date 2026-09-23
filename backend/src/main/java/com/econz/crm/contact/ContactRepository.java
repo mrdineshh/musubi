@@ -22,6 +22,8 @@ public interface ContactRepository extends JpaRepository<Contact, UUID> {
 
     List<Contact> findByCompanyId(UUID companyId);
 
+    List<Contact> findByOwnerId(UUID ownerId);
+
     boolean existsByCompanyId(UUID companyId);
 
     @Query("""
@@ -31,11 +33,17 @@ public interface ContactRepository extends JpaRepository<Contact, UUID> {
                OR LOWER(c.email) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
         AND (CAST(:companyId AS uuid) IS NULL OR c.company.id = :companyId)
         AND (CAST(:lifecycleStage AS string) IS NULL OR c.lifecycleStage = :lifecycleStage)
+        AND (CAST(:leadStatus AS string) IS NULL OR c.leadStatus = :leadStatus)
+        AND (:filterUnassigned = FALSE OR c.owner IS NULL)
+        AND (CAST(:ownerId AS uuid) IS NULL OR c.owner.id = :ownerId)
         """)
     Page<Contact> findAllWithFilters(
         @Param("search") String search,
         @Param("companyId") UUID companyId,
         @Param("lifecycleStage") String lifecycleStage,
+        @Param("leadStatus") String leadStatus,
+        @Param("ownerId") UUID ownerId,
+        @Param("filterUnassigned") boolean filterUnassigned,
         Pageable pageable
     );
 
@@ -46,11 +54,17 @@ public interface ContactRepository extends JpaRepository<Contact, UUID> {
                OR LOWER(c.email) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
         AND (CAST(:companyId AS uuid) IS NULL OR c.company.id = :companyId)
         AND (CAST(:lifecycleStage AS string) IS NULL OR c.lifecycleStage = :lifecycleStage)
+        AND (CAST(:leadStatus AS string) IS NULL OR c.leadStatus = :leadStatus)
+        AND (:filterUnassigned = FALSE OR c.owner IS NULL)
+        AND (CAST(:ownerId AS uuid) IS NULL OR c.owner.id = :ownerId)
         ORDER BY c.createdAt DESC
         """)
     List<Contact> findAllForExport(
         @Param("search") String search,
         @Param("companyId") UUID companyId,
-        @Param("lifecycleStage") String lifecycleStage
+        @Param("lifecycleStage") String lifecycleStage,
+        @Param("leadStatus") String leadStatus,
+        @Param("ownerId") UUID ownerId,
+        @Param("filterUnassigned") boolean filterUnassigned
     );
 }

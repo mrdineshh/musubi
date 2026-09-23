@@ -124,7 +124,7 @@ import { ToastService } from '../../core/services/toast.service';
       <!-- ─── ACTIVE DASHBOARD CONTENT ───────────────────────────────── -->
       <div class="dashboard-content" *ngIf="!error() && data() as d">
 
-        <!-- 1. HIGH-LEVEL KPI SECTION (6 Responsive Metric Cards) -->
+        <!-- 1. HIGH-LEVEL KPI SECTION (8 Responsive Metric Cards) -->
         <section class="kpi-grid">
           <!-- Total Companies -->
           <div class="kpi-card">
@@ -192,7 +192,41 @@ import { ToastService } from '../../core/services/toast.service';
             </div>
             <div class="kpi-value-wrap">
               <h2 class="kpi-value font-currency" [title]="d.kpis.totalDealValueFormatted">{{ d.kpis.totalDealValueFormatted || '₹0' }}</h2>
-              <span class="kpi-subtext">Cumulative pipeline value</span>
+              <span class="kpi-subtext">Quoted pipeline value</span>
+            </div>
+          </div>
+
+          <!-- Total Top Line (Revenue) -->
+          <div class="kpi-card">
+            <div class="kpi-card-header">
+              <span class="kpi-label">Total Top Line</span>
+              <div class="kpi-icon-badge bg-teal">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                  <polyline points="17 6 23 6 23 12"></polyline>
+                </svg>
+              </div>
+            </div>
+            <div class="kpi-value-wrap">
+              <h2 class="kpi-value font-currency" [title]="d.kpis.totalTopLineFormatted">{{ d.kpis.totalTopLineFormatted || '₹0' }}</h2>
+              <span class="kpi-subtext">Pipeline gross revenue</span>
+            </div>
+          </div>
+
+          <!-- Total Bottom Line (Profit) -->
+          <div class="kpi-card">
+            <div class="kpi-card-header">
+              <span class="kpi-label">Total Bottom Line</span>
+              <div class="kpi-icon-badge bg-rose">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+              </div>
+            </div>
+            <div class="kpi-value-wrap">
+              <h2 class="kpi-value font-currency" [title]="d.kpis.totalBottomLineFormatted">{{ d.kpis.totalBottomLineFormatted || '₹0' }}</h2>
+              <span class="kpi-subtext">Pipeline net profit</span>
             </div>
           </div>
 
@@ -488,7 +522,7 @@ import { ToastService } from '../../core/services/toast.service';
                 <h3 class="card-title">Deals Created Over Time</h3>
                 <span class="card-subtitle">New sales opportunity volume</span>
               </div>
-              <a [routerLink]="['/reports']" [queryParams]="{ report: 'deal-value-over-time' }" class="view-report-link">
+              <a [routerLink]="['/reports']" [queryParams]="{ report: 'deals-created-over-time' }" class="view-report-link">
                 <span>View Report</span>
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -599,7 +633,7 @@ import { ToastService } from '../../core/services/toast.service';
                 <h3 class="card-title">Sent vs Received Emails</h3>
                 <span class="card-subtitle">Outbound vs inbound messages</span>
               </div>
-              <a [routerLink]="['/reports']" [queryParams]="{ report: 'sent-vs-received-emails' }" class="view-report-link">
+              <a [routerLink]="['/reports']" [queryParams]="{ report: 'emails-over-time' }" class="view-report-link">
                 <span>View Report</span>
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -653,7 +687,7 @@ import { ToastService } from '../../core/services/toast.service';
                 <h3 class="card-title">Email Activity Over Time</h3>
                 <span class="card-subtitle">Volume of sent and received emails</span>
               </div>
-              <a [routerLink]="['/reports']" [queryParams]="{ report: 'email-activity-over-time' }" class="view-report-link">
+              <a [routerLink]="['/reports']" [queryParams]="{ report: 'emails-over-time' }" class="view-report-link">
                 <span>View Report</span>
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -913,27 +947,21 @@ import { ToastService } from '../../core/services/toast.service';
       white-space: nowrap;
     }
 
-    /* ─── KPI Section (6 Cards, 3-Col / 6-Col Grid) ─────────────────────── */
+    /* ─── KPI Section (8 Cards, 4-Col Grid) ─────────────────────────────── */
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 14px;
       width: 100%;
     }
 
-    @media (max-width: 1440px) {
-      .kpi-grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-      }
-    }
-
-    @media (max-width: 768px) {
+    @media (max-width: 1280px) {
       .kpi-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
 
-    @media (max-width: 480px) {
+    @media (max-width: 600px) {
       .kpi-grid {
         grid-template-columns: 1fr;
       }
@@ -990,6 +1018,8 @@ import { ToastService } from '../../core/services/toast.service';
     .bg-indigo { background: #eef2ff; color: #4f46e5; }
     .bg-emerald { background: #ecfdf5; color: #059669; }
     .bg-amber { background: #fffbeb; color: #d97706; }
+    .bg-teal { background: #f0fdfa; color: #0d9488; }
+    .bg-rose { background: #fff1f2; color: #e11d48; }
     .bg-purple { background: #f5f3ff; color: #7c3aed; }
     .bg-cyan { background: #f0f9ff; color: #0284c7; }
 

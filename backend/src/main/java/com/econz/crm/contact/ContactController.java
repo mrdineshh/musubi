@@ -42,12 +42,14 @@ public class ContactController {
             @RequestParam(required = false) String sort,
             @RequestParam(defaultValue = "desc") String direction,
             @RequestParam(required = false) UUID companyId,
-            @RequestParam(required = false) String lifecycleStage) {
+            @RequestParam(required = false) String lifecycleStage,
+            @RequestParam(required = false) String leadStatus,
+            @RequestParam(required = false) String ownerId) {
 
         rbacService.requirePermission(user, "contact.view");
         Pageable pageable = PageableUtils.build(page, size, sort, direction);
         return ResponseEntity.ok(
-            PagedApiResponse.of(contactService.getAll(search, companyId, lifecycleStage, pageable))
+            PagedApiResponse.of(contactService.getAll(search, companyId, lifecycleStage, leadStatus, ownerId, user, pageable))
         );
     }
 
@@ -58,10 +60,11 @@ public class ContactController {
             @RequestHeader("Google-Access-Token") String googleToken,
             @RequestParam(required = false) String search,
             @RequestParam(required = false) UUID companyId,
-            @RequestParam(required = false) String lifecycleStage) {
+            @RequestParam(required = false) String lifecycleStage,
+            @RequestParam(required = false) String leadStatus) {
 
-        rbacService.requirePermission(user, "contact.view");
-        String url = exportService.exportToGoogleSheets(search, companyId, lifecycleStage, googleToken);
+        rbacService.requirePermission(user, "contact.export");
+        String url = exportService.exportToGoogleSheets(search, companyId, lifecycleStage, leadStatus, googleToken, user);
         return ResponseEntity.ok(ApiResponse.of(url));
     }
 
@@ -70,7 +73,7 @@ public class ContactController {
     public ResponseEntity<ApiResponse<ContactResponse>> getOne(
             @PathVariable UUID id, @CurrentUser User user) {
         rbacService.requirePermission(user, "contact.view");
-        return ResponseEntity.ok(ApiResponse.of(contactService.getById(id)));
+        return ResponseEntity.ok(ApiResponse.of(contactService.getById(id, user)));
     }
 
     // ─── POST /api/v1/contacts ────────────────────────────────────────────────
@@ -96,7 +99,7 @@ public class ContactController {
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable UUID id, @CurrentUser User user) {
         rbacService.requirePermission(user, "contact.delete");
-        contactService.delete(id);
+        contactService.delete(id, user);
         return ResponseEntity.ok(ApiResponse.of(null));
     }
 
@@ -106,7 +109,7 @@ public class ContactController {
             @PathVariable UUID id, @CurrentUser User user) {
         rbacService.requirePermission(user, "contact.view");
         Contact contact = contactService.findOrThrow(id);
-        CompanyResponse companyResponse = companyService.getById(contact.getCompany().getId());
+        CompanyResponse companyResponse = companyService.getById(contact.getCompany().getId(), user);
         return ResponseEntity.ok(ApiResponse.of(companyResponse));
     }
 
@@ -114,7 +117,7 @@ public class ContactController {
     @GetMapping("/{id}/deals")
     public ResponseEntity<ApiResponse<List<DealResponse>>> getDeals(
             @PathVariable UUID id, @CurrentUser User user) {
-        rbacService.requirePermission(user, "contact.view");
+        rbacService.requirePermission(user, "deal.view");
         return ResponseEntity.ok(ApiResponse.of(dealService.getByContactId(id)));
     }
 }

@@ -101,10 +101,27 @@ import { ToastService } from '../../core/services/toast.service';
                   {{ user.createdAt | date:'MMM d, yyyy' }}
                 </td>
 
-                <!-- Saving indicator -->
+                <!-- Actions -->
                 <td style="padding: 14px 20px;">
-                  <span *ngIf="savingUserId() === user.id" style="font-size: 12px; color: var(--text-muted);">Saving...</span>
-                  <span *ngIf="savedUserId() === user.id" style="font-size: 12px; color: var(--success, #22c55e);">✓ Saved</span>
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <span *ngIf="savingUserId() === user.id" style="font-size: 12px; color: var(--text-muted);">Saving...</span>
+                    <span *ngIf="savedUserId() === user.id" style="font-size: 12px; color: var(--success, #22c55e);">✓ Saved</span>
+                    <span *ngIf="deletingUserId() === user.id" style="font-size: 12px; color: var(--danger, #ef4444);">Deleting...</span>
+
+                    <button
+                      *ngIf="!isPrimaryAdmin(user) && savingUserId() !== user.id && deletingUserId() !== user.id"
+                      type="button"
+                      class="btn btn-sm"
+                      (click)="confirmDeleteUser(user)"
+                      title="Delete user account"
+                      style="background: rgba(239, 68, 68, 0.08); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 6px; padding: 4px 8px; font-size: 12px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 4px;">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="3 6 5 6 21 6"></polyline>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                      </svg>
+                      Delete
+                    </button>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -113,6 +130,27 @@ import { ToastService } from '../../core/services/toast.service';
           <!-- Empty state -->
           <div *ngIf="users().length === 0" style="padding: 48px; text-align: center; color: var(--text-muted);">
             No users found.
+          </div>
+        </div>
+      </div>
+
+      <!-- Delete Confirmation Modal -->
+      <div *ngIf="userToDelete()" class="modal-overlay" style="position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000;">
+        <div class="modal-dialog card" style="max-width: 440px; width: 90%; padding: 24px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);">
+          <h3 style="margin-top: 0; margin-bottom: 12px; font-size: 17px; font-weight: 600; color: var(--text-primary);">
+            Delete User Account
+          </h3>
+          <p style="font-size: 13.5px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 20px;">
+            Are you sure you want to permanently delete <strong>{{ userToDelete()?.name || userToDelete()?.email }}</strong> ({{ userToDelete()?.email }})?
+            Any records owned by this user will be safely reassigned to the primary administrator.
+          </p>
+          <div style="display: flex; justify-content: flex-end; gap: 10px;">
+            <button class="btn btn-ghost" (click)="cancelDelete()" [disabled]="deletingUserId() !== null">
+              Cancel
+            </button>
+            <button class="btn btn-danger" (click)="executeDeleteUser()" [disabled]="deletingUserId() !== null" style="background: #ef4444; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;">
+              {{ deletingUserId() ? 'Deleting...' : 'Delete User' }}
+            </button>
           </div>
         </div>
       </div>
@@ -131,6 +169,8 @@ export class AdminUsersPageComponent implements OnInit {
   error = signal<string | null>(null);
   savingUserId = signal<string | null>(null);
   savedUserId = signal<string | null>(null);
+  deletingUserId = signal<string | null>(null);
+  userToDelete = signal<UserAdminDto | null>(null);
 
   ngOnInit(): void {
     this.loadData();
@@ -182,6 +222,37 @@ export class AdminUsersPageComponent implements OnInit {
     this.updateUser(user, { isActive: checkbox.checked });
   }
 
+  confirmDeleteUser(user: UserAdminDto): void {
+    if (this.isPrimaryAdmin(user)) {
+      this.toast.error('Primary administrator accounts cannot be deleted');
+      return;
+    }
+    this.userToDelete.set(user);
+  }
+
+  cancelDelete(): void {
+    this.userToDelete.set(null);
+  }
+
+  executeDeleteUser(): void {
+    const user = this.userToDelete();
+    if (!user) return;
+
+    this.deletingUserId.set(user.id);
+    this.userApi.adminDeleteUser(user.id).subscribe({
+      next: () => {
+        this.users.update(users => users.filter(u => u.id !== user.id));
+        this.deletingUserId.set(null);
+        this.userToDelete.set(null);
+        this.toast.success(`User ${user.name || user.email} deleted successfully`);
+      },
+      error: (err) => {
+        this.deletingUserId.set(null);
+        this.toast.error(err?.error?.error?.message ?? err?.error?.message ?? 'Failed to delete user');
+      }
+    });
+  }
+
   private updateUser(user: UserAdminDto, changes: UpdateUserRoleRequest): void {
     this.savingUserId.set(user.id);
     this.savedUserId.set(null);
@@ -205,3 +276,4 @@ export class AdminUsersPageComponent implements OnInit {
     });
   }
 }
+

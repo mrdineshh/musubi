@@ -52,7 +52,7 @@ public class DealController {
         rbacService.requirePermission(user, "deal.view");
         Pageable pageable = PageableUtils.build(page, size, sort, direction);
         return ResponseEntity.ok(PagedApiResponse.of(
-            dealService.getAll(search, companyId, contactId, pipeline, dealStage, dealType, ownerId, pageable)
+            dealService.getAll(search, companyId, contactId, pipeline, dealStage, dealType, ownerId, user, pageable)
         ));
     }
 
@@ -69,8 +69,8 @@ public class DealController {
             @RequestParam(required = false) String dealType,
             @RequestParam(required = false) UUID ownerId) {
 
-        rbacService.requirePermission(user, "deal.view");
-        String url = exportService.exportToGoogleSheets(search, companyId, contactId, pipeline, dealStage, dealType, ownerId, googleToken);
+        rbacService.requirePermission(user, "deal.export");
+        String url = exportService.exportToGoogleSheets(search, companyId, contactId, pipeline, dealStage, dealType, ownerId, googleToken, user);
         return ResponseEntity.ok(ApiResponse.of(url));
     }
 
@@ -79,7 +79,7 @@ public class DealController {
     public ResponseEntity<ApiResponse<DealResponse>> getOne(
             @PathVariable UUID id, @CurrentUser User user) {
         rbacService.requirePermission(user, "deal.view");
-        return ResponseEntity.ok(ApiResponse.of(dealService.getById(id)));
+        return ResponseEntity.ok(ApiResponse.of(dealService.getById(id, user)));
     }
 
     // ─── POST /api/v1/deals ───────────────────────────────────────────────────
@@ -105,7 +105,7 @@ public class DealController {
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable UUID id, @CurrentUser User user) {
         rbacService.requirePermission(user, "deal.delete");
-        dealService.delete(id);
+        dealService.delete(id, user);
         return ResponseEntity.ok(ApiResponse.of(null));
     }
 
@@ -115,7 +115,7 @@ public class DealController {
             @PathVariable UUID id, @CurrentUser User user) {
         rbacService.requirePermission(user, "deal.view");
         Deal deal = dealService.findOrThrow(id);
-        CompanyResponse company = companyService.getById(deal.getCompany().getId());
+        CompanyResponse company = companyService.getById(deal.getCompany().getId(), user);
         return ResponseEntity.ok(ApiResponse.of(company));
     }
 
@@ -126,7 +126,7 @@ public class DealController {
         rbacService.requirePermission(user, "deal.view");
         Deal deal = dealService.findOrThrow(id);
         List<ContactResponse> contacts = deal.getDealContacts().stream()
-                .map(dc -> contactService.getById(dc.getContact().getId()))
+                .map(dc -> contactService.getById(dc.getContact().getId(), user))
                 .toList();
         return ResponseEntity.ok(ApiResponse.of(contacts));
     }

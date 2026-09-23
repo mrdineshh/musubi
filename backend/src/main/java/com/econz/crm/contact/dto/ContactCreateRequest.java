@@ -27,10 +27,17 @@ public class ContactCreateRequest {
     private String mobilePhone;
     private String jobTitle;
     private String lifecycleStage;
+    private String leadStatus;
     private String address;
     private String city;
     private String stateRegion;
     private String country;
     private String postalCode;
     private String timeZone;
+
+    /**
+     * Optional. If omitted, the authenticated user becomes the owner.
+     * Requires contact.assign_owner permission when a different user is specified.
+     */
+    private UUID ownerId;
 }

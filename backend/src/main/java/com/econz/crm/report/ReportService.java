@@ -38,6 +38,49 @@ public class ReportService {
         return queryService.executeCustomReport(req, currentUser);
     }
 
+    @Transactional(readOnly = true)
+    public ReportResponse getDrilldownReport(DrilldownRequestDto req, User currentUser) {
+        return queryService.executeDrilldown(req, currentUser);
+    }
+
+    @Transactional(readOnly = true)
+    public ReportExportData getDrilldownExportData(DrilldownRequestDto req, User currentUser) {
+        // Run at large page size to capture the full underlying record set
+        DrilldownRequestDto exportReq = DrilldownRequestDto.builder()
+                .reportKey(req.getReportKey())
+                .rowContext(req.getRowContext())
+                .dateFrom(req.getDateFrom())
+                .dateTo(req.getDateTo())
+                .stage(req.getStage())
+                .dealStage(req.getDealStage())
+                .ownerId(req.getOwnerId())
+                .companyId(req.getCompanyId())
+                .industry(req.getIndustry())
+                .lifecycleStage(req.getLifecycleStage())
+                .leadStatus(req.getLeadStatus())
+                .companyType(req.getCompanyType())
+                .activityType(req.getActivityType())
+                .status(req.getStatus())
+                .direction(req.getDirection())
+                .recordType(req.getRecordType())
+                .userId(req.getUserId())
+                .page(0)
+                .size(10000)
+                .build();
+
+        ReportResponse report = queryService.executeDrilldown(exportReq, currentUser);
+
+        String title = req.getReportKey() != null
+                ? formatReportTitle(req.getReportKey()) + " — Drill-Down"
+                : "Drill-Down Report";
+        List<String> headers = report.getHeaders();
+        List<List<Object>> data = report.getRows().stream()
+                .map(row -> headers.stream().map(h -> row.getColumns().getOrDefault(h, "")).toList())
+                .toList();
+
+        return new ReportExportData(title, headers, data);
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // Google Sheets Export Data Builders (Full Filtered Dataset)
     // ─────────────────────────────────────────────────────────────────────────
@@ -63,6 +106,7 @@ public class ReportService {
                 .direction(req.getDirection())
                 .recordType(req.getRecordType())
                 .userId(req.getUserId())
+                .unassignedOnly(req.getUnassignedOnly())
                 .build();
 
         ReportResponse report = queryService.executePredefinedReport(exportReq, currentUser);

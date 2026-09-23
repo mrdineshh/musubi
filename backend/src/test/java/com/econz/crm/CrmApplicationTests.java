@@ -1,10 +1,12 @@
 package com.econz.crm;
 
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.ApplicationContextInitializer;
+import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ContextConfiguration;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -13,27 +15,32 @@ import java.nio.charset.StandardCharsets;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest
+@ContextConfiguration(initializers = CrmApplicationTests.EnvInitializer.class)
 class CrmApplicationTests {
+
+    public static class EnvInitializer implements ApplicationContextInitializer<ConfigurableApplicationContext> {
+        @Override
+        public void initialize(ConfigurableApplicationContext context) {
+            if (System.getenv("DB_PASSWORD") == null || System.getenv("DB_PASSWORD").trim().isEmpty()) {
+                if (System.getProperty("DB_PASSWORD") == null || System.getProperty("DB_PASSWORD").trim().isEmpty()) {
+                    try {
+                        Process process = new ProcessBuilder(
+                                "gcloud.cmd", "secrets", "versions", "access", "latest",
+                                "--secret=ECONZ_DB_PASSWORD",
+                                "--project=testing-pardhesh"
+                        ).redirectErrorStream(true).start();
+                        try (BufferedReader r = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
+                            String pwd = r.readLine();
+                            if (pwd != null) System.setProperty("DB_PASSWORD", pwd.trim());
+                        }
+                    } catch (Exception ignored) {}
+                }
+            }
+        }
+    }
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
-
-    @BeforeAll
-    static void initDbPassword() {
-        if (System.getenv("DB_PASSWORD") == null || System.getenv("DB_PASSWORD").trim().isEmpty()) {
-            try {
-                Process process = new ProcessBuilder(
-                        "gcloud.cmd", "secrets", "versions", "access", "latest",
-                        "--secret=ECONZ_DB_PASSWORD",
-                        "--project=testing-pardhesh"
-                ).redirectErrorStream(true).start();
-                try (BufferedReader r = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
-                    String pwd = r.readLine();
-                    if (pwd != null) System.setProperty("DB_PASSWORD", pwd.trim());
-                }
-            } catch (Exception ignored) {}
-        }
-    }
 
     @Test
     void contextLoadsAndSchemaExists() {

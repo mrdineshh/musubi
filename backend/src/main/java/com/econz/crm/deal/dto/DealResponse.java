@@ -1,6 +1,7 @@
 package com.econz.crm.deal.dto;
 
 import com.econz.crm.deal.Deal;
+import com.econz.crm.ownership.dto.OwnerSummary;
 import lombok.Builder;
 import lombok.Data;
 
@@ -23,7 +24,8 @@ public class DealResponse {
     private UUID dealOwnerId;
     private String dealOwnerName;
     private String dealType;
-    private BigDecimal forecastAmount;
+    private BigDecimal topLine;
+    private BigDecimal bottomLine;
     private String currency;
     private String description;
     private UUID companyId;
@@ -35,6 +37,11 @@ public class DealResponse {
     private String createdByName;
     private UUID updatedById;
     private String updatedByName;
+    /**
+     * Normalized primary owner. Derived from deal_owner_id / dealOwner.
+     * Null when unassigned. Backward-compat dealOwnerId/dealOwnerName are preserved above.
+     */
+    private OwnerSummary owner;
 
     public static DealResponse from(Deal d) {
         List<ContactSummary> contacts = d.getDealContacts().stream()
@@ -56,7 +63,8 @@ public class DealResponse {
                 .dealOwnerId(d.getDealOwner() != null ? d.getDealOwner().getId() : null)
                 .dealOwnerName(d.getDealOwner() != null ? d.getDealOwner().getName() : null)
                 .dealType(d.getDealType())
-                .forecastAmount(d.getForecastAmount())
+                .topLine(d.getTopLine())
+                .bottomLine(d.getBottomLine())
                 .currency(d.getCurrency())
                 .description(d.getDescription())
                 .companyId(d.getCompany() != null ? d.getCompany().getId() : null)
@@ -68,6 +76,9 @@ public class DealResponse {
                 .createdByName(d.getCreatedBy() != null ? d.getCreatedBy().getDisplayName() : null)
                 .updatedById(d.getUpdatedBy() != null ? d.getUpdatedBy().getId() : null)
                 .updatedByName(d.getUpdatedBy() != null ? d.getUpdatedBy().getDisplayName() : null)
+                .owner(d.getDealOwner() != null
+                        ? new OwnerSummary(d.getDealOwner().getId(), d.getDealOwner().getDisplayName(), d.getDealOwner().getEmail())
+                        : null)
                 .build();
     }
 

@@ -6,6 +6,7 @@ import { Company, CompanyApiService, CompanyCreateRequest } from '../../../../co
 import { CompanyFormComponent } from '../../../companies/components/company-form/company-form.component';
 import { ToastService } from '../../../../core/services/toast.service';
 import { CustomPropertyFormFieldsComponent } from '../../../../shared/components/custom-properties/custom-property-form-fields.component';
+import { OwnerPickerComponent } from '../../../../shared/components/owner-picker/owner-picker.component';
 
 export interface ContactFormPayload extends ContactCreateRequest {
   customProperties?: Record<string, unknown>;
@@ -14,7 +15,7 @@ export interface ContactFormPayload extends ContactCreateRequest {
 @Component({
   selector: 'crm-contact-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, CompanyFormComponent, CustomPropertyFormFieldsComponent],
+  imports: [CommonModule, ReactiveFormsModule, CompanyFormComponent, CustomPropertyFormFieldsComponent, OwnerPickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form [formGroup]="form" (ngSubmit)="onSubmit()" class="crm-form" *ngIf="!showCompanyForm()">
@@ -79,13 +80,36 @@ export interface ContactFormPayload extends ContactCreateRequest {
           <label class="form-label" for="lifecycleStage">Lifecycle Stage</label>
           <select id="lifecycleStage" formControlName="lifecycleStage" class="filter-select">
             <option value="">Select stage...</option>
-            <option value="Lead">Lead</option>
-            <option value="Marketing Qualified Lead">Marketing Qualified Lead</option>
-            <option value="Sales Qualified Lead">Sales Qualified Lead</option>
+            <option value="New">New</option>
+            <option value="Marketing Qualified">Marketing Qualified</option>
+            <option value="Sales Qualified">Sales Qualified</option>
             <option value="Opportunity">Opportunity</option>
             <option value="Customer">Customer</option>
-            <option value="Other">Other</option>
           </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="leadStatus">Lead Status</label>
+          <select id="leadStatus" formControlName="leadStatus" class="filter-select">
+            <option value="">Select status...</option>
+            <option value="New">New</option>
+            <option value="In progress">In progress</option>
+            <option value="Connected">Connected</option>
+            <option value="Low engagement">Low engagement</option>
+            <option value="High engagement">High engagement</option>
+            <option value="Re-Marketing">Re-Marketing</option>
+            <option value="Unqualified drop">Unqualified drop</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Primary Owner</label>
+          <app-owner-picker
+            formControlName="ownerId"
+            [allowUnassigned]="true"
+            unassignedLabel="Current User (Default)"
+            placeholder="Select owner..."
+          ></app-owner-picker>
         </div>
 
         <div class="form-group">
@@ -181,6 +205,7 @@ export class ContactFormComponent implements OnInit {
     mobilePhone: [''],
     jobTitle: [''],
     lifecycleStage: [''],
+    leadStatus: [''],
     address: [''],
     city: [''],
     stateRegion: [''],
@@ -188,6 +213,7 @@ export class ContactFormComponent implements OnInit {
     postalCode: [''],
     timeZone: [''],
     companyId: ['', Validators.required],
+    ownerId: [null],
   });
 
   ngOnInit(): void {
@@ -195,7 +221,8 @@ export class ContactFormComponent implements OnInit {
     if (this.initialData) {
       this.form.patchValue({
         ...this.initialData,
-        companyId: this.initialData.company?.id || this.initialData.companyId || ''
+        companyId: this.initialData.company?.id || this.initialData.companyId || '',
+        ownerId: this.initialData.owner?.id || null
       });
     }
   }

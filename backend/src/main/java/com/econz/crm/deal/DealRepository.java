@@ -16,6 +16,8 @@ public interface DealRepository extends JpaRepository<Deal, UUID> {
 
     List<Deal> findByCompanyId(UUID companyId);
 
+    List<Deal> findByDealOwnerId(UUID dealOwnerId);
+
     @Query("""
         SELECT DISTINCT d FROM Deal d
         LEFT JOIN d.dealContacts dc

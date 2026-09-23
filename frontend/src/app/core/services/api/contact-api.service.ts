@@ -2,6 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClientService, ApiResponse, PagedApiResponse, QueryParams } from './api-client.service';
 
+import { OwnerSummary } from './ownership-api.service';
+
 export interface Contact {
   id: string;
   firstName: string;
@@ -14,6 +16,7 @@ export interface Contact {
   companyName?: string;
   company?: { id: string; companyName: string };
   lifecycleStage?: string;
+  leadStatus?: string;
   address?: string;
   city?: string;
   stateRegion?: string;
@@ -21,6 +24,7 @@ export interface Contact {
   country?: string;
   postalCode?: string;
   timeZone?: string;
+  owner?: OwnerSummary;
   createdAt: string;
   updatedAt: string;
   createdByName?: string;
@@ -36,17 +40,21 @@ export interface ContactCreateRequest {
   jobTitle?: string;
   companyId: string;
   lifecycleStage?: string;
+  leadStatus?: string;
   address?: string;
   city?: string;
   stateRegion?: string;
   country?: string;
   postalCode?: string;
   timeZone?: string;
+  ownerId?: string | null;
 }
 
 export interface ContactFilters extends QueryParams {
   companyId?: string;
   lifecycleStage?: string;
+  leadStatus?: string;
+  ownerId?: string;
 }
 
 @Injectable({ providedIn: 'root' })

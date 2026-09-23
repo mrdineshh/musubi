@@ -58,6 +58,18 @@ export const routes: Routes = [
           {
             path: 'properties',
             loadComponent: () => import('./admin/properties/admin-properties-page.component').then(m => m.AdminPropertiesPageComponent)
+          },
+          {
+            path: 'permissions',
+            loadComponent: () => import('./admin/permissions/admin-permissions-page.component').then(m => m.AdminPermissionsPageComponent)
+          },
+          {
+            path: 'ownership-reassignment',
+            loadComponent: () => import('./admin/ownership-reassignment/admin-ownership-reassignment-page.component').then(m => m.AdminBulkOwnershipPageComponent)
+          },
+          {
+            path: 'audit-logs',
+            loadComponent: () => import('./admin/audit-logs/admin-audit-logs-page.component').then(m => m.AdminAuditLogsPageComponent)
           }
         ]
       }

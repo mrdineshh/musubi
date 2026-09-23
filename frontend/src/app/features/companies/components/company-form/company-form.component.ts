@@ -4,6 +4,7 @@ import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angula
 import { Company, CompanyCreateRequest } from '../../../../core/services/api/company-api.service';
 import { STANDARD_INDUSTRY_OPTIONS } from '../../../../shared/constants/industry-options';
 import { CustomPropertyFormFieldsComponent } from '../../../../shared/components/custom-properties/custom-property-form-fields.component';
+import { OwnerPickerComponent } from '../../../../shared/components/owner-picker/owner-picker.component';
 
 export interface CompanyFormPayload extends CompanyCreateRequest {
   customProperties?: Record<string, unknown>;
@@ -12,7 +13,7 @@ export interface CompanyFormPayload extends CompanyCreateRequest {
 @Component({
   selector: 'crm-company-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, CustomPropertyFormFieldsComponent],
+  imports: [CommonModule, ReactiveFormsModule, CustomPropertyFormFieldsComponent, OwnerPickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form [formGroup]="form" (ngSubmit)="onSubmit()" class="crm-form">
@@ -63,13 +64,22 @@ export interface CompanyFormPayload extends CompanyCreateRequest {
           <label class="form-label" for="lifecycleStage">Lifecycle Stage</label>
           <select id="lifecycleStage" formControlName="lifecycleStage" class="filter-select">
             <option value="">Select stage...</option>
-            <option value="Lead">Lead</option>
-            <option value="Marketing Qualified Lead">Marketing Qualified Lead</option>
-            <option value="Sales Qualified Lead">Sales Qualified Lead</option>
+            <option value="New">New</option>
+            <option value="Marketing Qualified">Marketing Qualified</option>
+            <option value="Sales Qualified">Sales Qualified</option>
             <option value="Opportunity">Opportunity</option>
             <option value="Customer">Customer</option>
-            <option value="Other">Other</option>
           </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Primary Owner</label>
+          <app-owner-picker
+            formControlName="ownerId"
+            [allowUnassigned]="true"
+            unassignedLabel="Current User (Default)"
+            placeholder="Select owner..."
+          ></app-owner-picker>
         </div>
 
         <div class="form-group">
@@ -167,13 +177,17 @@ export class CompanyFormComponent implements OnInit {
     postalCode: [''],
     companyType: [''],
     lifecycleStage: [''],
+    ownerId: [null],
     description: [''],
     linkedinCompanyPage: [''],
   });
 
   ngOnInit(): void {
     if (this.initialData) {
-      this.form.patchValue(this.initialData);
+      this.form.patchValue({
+        ...this.initialData,
+        ownerId: this.initialData.owner?.id || null
+      });
     }
   }
 

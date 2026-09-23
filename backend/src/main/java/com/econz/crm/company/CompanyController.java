@@ -44,12 +44,13 @@ public class CompanyController {
             @RequestParam(defaultValue = "desc") String direction,
             @RequestParam(required = false) String industry,
             @RequestParam(required = false) String companyType,
-            @RequestParam(required = false) String lifecycleStage) {
+            @RequestParam(required = false) String lifecycleStage,
+            @RequestParam(required = false) String ownerId) {
 
         rbacService.requirePermission(user, "company.view");
         Pageable pageable = PageableUtils.build(page, size, sort, direction);
         return ResponseEntity.ok(
-            PagedApiResponse.of(companyService.getAll(search, industry, companyType, lifecycleStage, pageable))
+            PagedApiResponse.of(companyService.getAll(search, industry, companyType, lifecycleStage, ownerId, user, pageable))
         );
     }
 
@@ -63,8 +64,8 @@ public class CompanyController {
             @RequestParam(required = false) String companyType,
             @RequestParam(required = false) String lifecycleStage) {
 
-        rbacService.requirePermission(user, "company.view");
-        String url = exportService.exportToGoogleSheets(search, industry, companyType, lifecycleStage, googleToken);
+        rbacService.requirePermission(user, "company.export");
+        String url = exportService.exportToGoogleSheets(search, industry, companyType, lifecycleStage, googleToken, user);
         return ResponseEntity.ok(ApiResponse.of(url));
     }
 
@@ -73,7 +74,7 @@ public class CompanyController {
     public ResponseEntity<ApiResponse<CompanyResponse>> getOne(
             @PathVariable UUID id, @CurrentUser User user) {
         rbacService.requirePermission(user, "company.view");
-        return ResponseEntity.ok(ApiResponse.of(companyService.getById(id)));
+        return ResponseEntity.ok(ApiResponse.of(companyService.getById(id, user)));
     }
 
     // ─── POST /api/v1/companies ───────────────────────────────────────────────
@@ -99,7 +100,7 @@ public class CompanyController {
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable UUID id, @CurrentUser User user) {
         rbacService.requirePermission(user, "company.delete");
-        companyService.delete(id);
+        companyService.delete(id, user);
         return ResponseEntity.ok(ApiResponse.of(null));
     }
 
@@ -107,7 +108,7 @@ public class CompanyController {
     @GetMapping("/{id}/contacts")
     public ResponseEntity<ApiResponse<List<ContactResponse>>> getContacts(
             @PathVariable UUID id, @CurrentUser User user) {
-        rbacService.requirePermission(user, "company.view");
+        rbacService.requirePermission(user, "contact.view");
         return ResponseEntity.ok(ApiResponse.of(contactService.getByCompanyId(id)));
     }
 
@@ -115,7 +116,7 @@ public class CompanyController {
     @GetMapping("/{id}/deals")
     public ResponseEntity<ApiResponse<List<DealResponse>>> getDeals(
             @PathVariable UUID id, @CurrentUser User user) {
-        rbacService.requirePermission(user, "company.view");
+        rbacService.requirePermission(user, "deal.view");
         return ResponseEntity.ok(ApiResponse.of(dealService.getByCompanyId(id)));
     }
 }

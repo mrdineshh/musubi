@@ -39,12 +39,14 @@ public class ReportFilterRequest {
     private UUID companyId;
     private String industry;
     private String lifecycleStage;
+    private String leadStatus;
     private String companyType;
     private String activityType;
     private String status;
     private String direction;
     private String recordType;
     private UUID userId;
+    private Boolean unassignedOnly;
 
     public String getEffectiveStage() {
         return stage != null && !stage.isBlank() ? stage : dealStage;

@@ -93,6 +93,9 @@ public class Phase6EndToEndIntegrationTest {
     private UserRepository userRepository;
 
     @Autowired
+    private com.econz.crm.rbac.RoleRepository roleRepository;
+
+    @Autowired
     private OutboxPublisher outboxPublisher;
 
     @Autowired
@@ -125,14 +128,21 @@ public class Phase6EndToEndIntegrationTest {
     @BeforeEach
     void ensureUser() {
         if (testUser == null) {
-            testUser = userRepository.findAll().stream().findFirst().orElseGet(() -> {
-                User u = User.builder()
-                        .firebaseUid("test-firebase-uid-" + UUID.randomUUID())
-                        .email("test-user-" + UUID.randomUUID() + "@econz.test")
-                        .name("Phase6 Test User")
-                        .build();
-                return userRepository.save(u);
-            });
+            testUser = userRepository.findAll().stream()
+                    .filter(u -> u.getRole() != null && "ADMIN".equalsIgnoreCase(u.getRole().getName()))
+                    .findFirst()
+                    .orElseGet(() -> {
+                        com.econz.crm.rbac.Role adminRole = roleRepository.findByName("ADMIN")
+                                .orElseGet(() -> roleRepository.save(com.econz.crm.rbac.Role.builder().name("ADMIN").description("Administrator").build()));
+                        User u = User.builder()
+                                .firebaseUid("test-firebase-uid-" + UUID.randomUUID())
+                                .email("test-user-" + UUID.randomUUID() + "@econz.test")
+                                .name("Phase6 Test User")
+                                .role(adminRole)
+                                .isActive(true)
+                                .build();
+                        return userRepository.save(u);
+                    });
         }
     }
 
@@ -268,19 +278,19 @@ public class Phase6EndToEndIntegrationTest {
         actEvents = outboxEventRepository.findByAggregateTypeAndAggregateId("ACTIVITY", activity.getId());
         assertTrue(actEvents.stream().anyMatch(e -> "ACTIVITY_DELETED".equals(e.getEventType())), "Outbox event for ACTIVITY_DELETED should exist");
 
-        dealService.delete(deal.getId());
+        dealService.delete(deal.getId(), testUser);
         dealEvents = outboxEventRepository.findByAggregateTypeAndAggregateId("DEAL", deal.getId());
         assertTrue(dealEvents.stream().anyMatch(e -> "DEAL_DELETED".equals(e.getEventType())), "Outbox event for DEAL_DELETED should exist");
 
-        contactService.delete(contact.getId());
+        contactService.delete(contact.getId(), testUser);
         contEvents = outboxEventRepository.findByAggregateTypeAndAggregateId("CONTACT", contact.getId());
         assertTrue(contEvents.stream().anyMatch(e -> "CONTACT_DELETED".equals(e.getEventType())), "Outbox event for CONTACT_DELETED should exist");
 
-        companyService.delete(company.getId());
+        companyService.delete(company.getId(), testUser);
         compEvents = outboxEventRepository.findByAggregateTypeAndAggregateId("COMPANY", company.getId());
         assertTrue(compEvents.stream().anyMatch(e -> "COMPANY_DELETED".equals(e.getEventType())), "Outbox event for COMPANY_DELETED should exist");
 
-        companyService.delete(partner.getId());
+        companyService.delete(partner.getId(), testUser);
         customPropertyService.delete(prop.id());
     }
 
@@ -429,7 +439,7 @@ public class Phase6EndToEndIntegrationTest {
         assertEquals(outboxCountAfterFirst, outboxCountAfterRollback, "Failed transaction must NOT leave orphaned outbox rows");
 
         // Clean up
-        companyService.delete(first.getId());
+        companyService.delete(first.getId(), testUser);
     }
 
     @Test

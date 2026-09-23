@@ -8,7 +8,8 @@ import {
   ReportResponse,
   ReportRow,
   ReportFilterParams,
-  CustomReportRequest
+  CustomReportRequest,
+  DrilldownRequest
 } from '../../core/services/api/report-api.service';
 import { UserApiService, UserDto } from '../../core/services/api/user-api.service';
 import { AuthService } from '../../core/auth/auth.service';
@@ -22,33 +23,19 @@ import { STANDARD_DEAL_STAGES } from '../../shared/constants/deal-stage-options'
 export interface ReportDefinition {
   key: string;
   name: string;
-  category: 'COMPANIES' | 'CONTACTS' | 'DEALS' | 'ACTIVITIES' | 'EMAILS';
+  category: 'COMPANIES' | 'CONTACTS' | 'DEALS' | 'ACTIVITIES';
   description: string;
-  supportedFilters: ('dateRange' | 'stage' | 'owner' | 'industry' | 'lifecycleStage' | 'companyType' | 'activityType' | 'status' | 'direction' | 'recordType')[];
+  supportedFilters: ('dateRange' | 'stage' | 'owner' | 'industry' | 'lifecycleStage' | 'leadStatus' | 'companyType' | 'activityType' | 'status' | 'direction' | 'recordType')[];
 }
 
 export const REPORT_CATALOG: ReportDefinition[] = [
-  // ─── COMPANIES (5) ──────────────────────────────────────────────────────────
+  // ─── COMPANIES (3) ──────────────────────────────────────────────────────────
   {
-    key: 'companies-by-industry',
-    name: 'Companies by Industry',
+    key: 'companies-by-industry-lifecycle',
+    name: 'Companies by Industry & Lifecycle Stage',
     category: 'COMPANIES',
-    description: 'Number of companies grouped by their industry classification.',
+    description: 'Multi-dimensional analysis of companies distributed across industries and lifecycle stages.',
     supportedFilters: ['dateRange', 'industry', 'lifecycleStage', 'owner']
-  },
-  {
-    key: 'companies-by-lifecycle-stage',
-    name: 'Companies by Lifecycle Stage',
-    category: 'COMPANIES',
-    description: 'Companies distributed across lifecycle stages (Lead, Opportunity, Customer, etc.).',
-    supportedFilters: ['dateRange', 'lifecycleStage', 'industry', 'owner']
-  },
-  {
-    key: 'companies-by-company-type',
-    name: 'Companies by Company Type',
-    category: 'COMPANIES',
-    description: 'Companies grouped by organization type (Prospect, Partner, Vendor, etc.).',
-    supportedFilters: ['dateRange', 'companyType', 'lifecycleStage', 'owner']
   },
   {
     key: 'companies-created-over-time',
@@ -65,42 +52,63 @@ export const REPORT_CATALOG: ReportDefinition[] = [
     supportedFilters: ['dateRange', 'industry', 'lifecycleStage']
   },
 
-  // ─── CONTACTS (4) ───────────────────────────────────────────────────────────
+  // ─── CONTACTS (5) ───────────────────────────────────────────────────────────
   {
     key: 'contacts-by-lifecycle-stage',
     name: 'Contacts by Lifecycle Stage',
     category: 'CONTACTS',
     description: 'Contacts distributed across lifecycle stages.',
-    supportedFilters: ['dateRange', 'lifecycleStage', 'owner']
+    supportedFilters: ['dateRange', 'lifecycleStage', 'leadStatus', 'owner']
+  },
+  {
+    key: 'contacts-by-lead-status',
+    name: 'Contacts by Lead Status',
+    category: 'CONTACTS',
+    description: 'Contacts distributed across lead statuses (New, In progress, Connected, etc.).',
+    supportedFilters: ['dateRange', 'leadStatus', 'lifecycleStage', 'owner']
   },
   {
     key: 'contacts-by-company',
     name: 'Contacts by Company',
     category: 'CONTACTS',
     description: 'Number of contacts associated with each company.',
-    supportedFilters: ['dateRange', 'lifecycleStage', 'owner']
+    supportedFilters: ['dateRange', 'lifecycleStage', 'leadStatus', 'owner']
   },
   {
     key: 'contacts-created-over-time',
     name: 'Contacts Created Over Time',
     category: 'CONTACTS',
     description: 'Monthly contact creation activity over time using contact creation date.',
-    supportedFilters: ['dateRange', 'lifecycleStage', 'owner']
+    supportedFilters: ['dateRange', 'lifecycleStage', 'leadStatus', 'owner']
   },
   {
     key: 'contacts-by-owner',
     name: 'Contacts by Owner',
     category: 'CONTACTS',
     description: 'Contact count associated with each CRM owner.',
-    supportedFilters: ['dateRange', 'lifecycleStage']
+    supportedFilters: ['dateRange', 'lifecycleStage', 'leadStatus']
   },
 
-  // ─── DEALS (5) ─────────────────────────────────────────────────────────────
+  // ─── DEALS (6) ─────────────────────────────────────────────────────────────
   {
     key: 'deal-pipeline',
     name: 'Deal Pipeline',
     category: 'DEALS',
     description: 'Detailed analysis of deals currently in the pipeline by stage, value, and owner (filtered on creation date).',
+    supportedFilters: ['dateRange', 'stage', 'owner']
+  },
+  {
+    key: 'deals-created-over-time',
+    name: 'Deals Created Over Time',
+    category: 'DEALS',
+    description: 'Monthly deal creation volume over time using deal created date.',
+    supportedFilters: ['dateRange', 'stage', 'owner']
+  },
+  {
+    key: 'deals-by-stage',
+    name: 'Deals by Stage',
+    category: 'DEALS',
+    description: 'Total monetary value and deal counts across sales stages.',
     supportedFilters: ['dateRange', 'stage', 'owner']
   },
   {
@@ -167,43 +175,6 @@ export const REPORT_CATALOG: ReportDefinition[] = [
     category: 'ACTIVITIES',
     description: 'Monthly tracked email volume over time.',
     supportedFilters: ['dateRange', 'direction', 'owner']
-  },
-
-  // ─── EMAILS (5) ─────────────────────────────────────────────────────────────
-  {
-    key: 'sent-vs-received-emails',
-    name: 'Sent vs Received Emails',
-    category: 'EMAILS',
-    description: 'Tracked CRM email activity comparing inbound replies vs outbound sends.',
-    supportedFilters: ['dateRange', 'direction', 'owner']
-  },
-  {
-    key: 'email-activity-over-time',
-    name: 'Email Activity Over Time',
-    category: 'EMAILS',
-    description: 'Monthly tracked email communication volume over time.',
-    supportedFilters: ['dateRange', 'direction', 'owner']
-  },
-  {
-    key: 'email-activity-by-user',
-    name: 'Email Activity by User',
-    category: 'EMAILS',
-    description: 'Tracked email interactions categorized by CRM user.',
-    supportedFilters: ['dateRange', 'direction', 'owner']
-  },
-  {
-    key: 'email-threads',
-    name: 'Email Threads',
-    category: 'EMAILS',
-    description: 'All CRM-initiated email threads with message count, participants, and timeline.',
-    supportedFilters: ['dateRange', 'owner']
-  },
-  {
-    key: 'email-activity-by-crm-record',
-    name: 'Email Activity by CRM Record',
-    category: 'EMAILS',
-    description: 'Tracked email communications grouped by associated CRM record type.',
-    supportedFilters: ['dateRange', 'recordType']
   }
 ];
 
@@ -360,12 +331,26 @@ export const REPORT_CATALOG: ReportDefinition[] = [
                   <label class="filter-label">Lifecycle Stage</label>
                   <select class="filter-select" [(ngModel)]="filters.lifecycleStage">
                     <option value="">All Stages</option>
-                    <option value="Lead">Lead</option>
-                    <option value="Marketing Qualified Lead">Marketing Qualified Lead</option>
-                    <option value="Sales Qualified Lead">Sales Qualified Lead</option>
+                    <option value="New">New</option>
+                    <option value="Marketing Qualified">Marketing Qualified</option>
+                    <option value="Sales Qualified">Sales Qualified</option>
                     <option value="Opportunity">Opportunity</option>
                     <option value="Customer">Customer</option>
-                    <option value="Other">Other</option>
+                  </select>
+                </div>
+
+                <!-- Lead Status Filter -->
+                <div class="filter-field" *ngIf="hasFilter('leadStatus')">
+                  <label class="filter-label">Lead Status</label>
+                  <select class="filter-select" [(ngModel)]="filters.leadStatus">
+                    <option value="">All Statuses</option>
+                    <option value="New">New</option>
+                    <option value="In progress">In progress</option>
+                    <option value="Connected">Connected</option>
+                    <option value="Low engagement">Low engagement</option>
+                    <option value="High engagement">High engagement</option>
+                    <option value="Re-Marketing">Re-Marketing</option>
+                    <option value="Unqualified drop">Unqualified drop</option>
                   </select>
                 </div>
 
@@ -485,7 +470,11 @@ export const REPORT_CATALOG: ReportDefinition[] = [
                     </tr>
                   </thead>
                   <tbody>
-                    <tr *ngFor="let row of reportData()!.rows">
+                    <tr
+                      *ngFor="let row of reportData()!.rows"
+                      class="drillable-row"
+                      (click)="onRowClick(row)"
+                      title="Click to drill down into these records">
                       <td *ngFor="let header of reportData()!.headers">
                         <span [ngSwitch]="header">
                           <!-- Stage Badge -->
@@ -502,7 +491,7 @@ export const REPORT_CATALOG: ReportDefinition[] = [
                           </span>
                           <!-- Default Value -->
                           <span *ngSwitchDefault>
-                            {{ row.columns[header] !== null ? row.columns[header] : '—' }}
+                            {{ row.columns[header] !== null ? row.columns[header] : '&mdash;' }}
                           </span>
                         </span>
                       </td>
@@ -639,14 +628,124 @@ export const REPORT_CATALOG: ReportDefinition[] = [
           </div>
         </div>
       </div>
+
+      <!-- ─── DRILL-DOWN MODAL ──────────────────────────────────────────── -->
+      <div class="modal-backdrop" *ngIf="showDrilldownModal()" (click)="closeDrilldownModal($event)">
+        <div class="modal-box drilldown-modal" (click)="$event.stopPropagation()">
+          <!-- Header -->
+          <div class="modal-header">
+            <div class="modal-title-wrap">
+              <div class="modal-icon-badge" style="background: rgba(37,99,235,0.08);">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2">
+                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                </svg>
+              </div>
+              <div>
+                <h3 class="modal-title">Drill-Down Details</h3>
+                <p class="modal-subtitle" *ngIf="drilldownContext">{{ drilldownContext }}</p>
+              </div>
+            </div>
+            <button class="modal-close-btn" (click)="closeDrilldownModal(null)">&#x2715;</button>
+          </div>
+
+          <!-- Aggregates Strip inside modal -->
+          <div class="dd-aggregates" *ngIf="drilldownData()?.aggregates">
+            <div class="aggregate-pill" *ngFor="let key of getDrilldownAggregateKeys()">
+              <span class="aggregate-label">{{ key }}</span>
+              <span class="aggregate-value">{{ drilldownData()?.aggregates?.[key] }}</span>
+            </div>
+          </div>
+
+          <!-- Body -->
+          <div class="modal-body dd-body">
+            <!-- Loading -->
+            <div class="table-loading-state" *ngIf="drilldownLoading()">
+              <div class="loading-spinner"></div>
+              <p>Loading records...</p>
+            </div>
+
+            <!-- Error -->
+            <div class="table-error-state" *ngIf="!drilldownLoading() && drilldownError()">
+              <p class="error-msg">{{ drilldownError() }}</p>
+            </div>
+
+            <!-- Empty -->
+            <div class="table-empty-state" *ngIf="!drilldownLoading() && !drilldownError() && drilldownData()?.rows?.length === 0">
+              <p>No underlying records found for this slice.</p>
+            </div>
+
+            <!-- Table -->
+            <div class="table-responsive" *ngIf="!drilldownLoading() && !drilldownError() && drilldownData() && drilldownData()!.rows.length > 0">
+              <table class="crm-table">
+                <thead>
+                  <tr>
+                    <th *ngFor="let h of drilldownData()!.headers">{{ h }}</th>
+                    <th class="dd-action-col" *ngIf="drilldownHasEntityRows()">Navigate</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let row of drilldownData()!.rows">
+                    <td *ngFor="let h of drilldownData()!.headers">
+                      <span [ngSwitch]="h">
+                        <span *ngSwitchCase="'Stage'" class="badge badge-blue">{{ row.columns[h] }}</span>
+                        <span *ngSwitchCase="'Direction'" [class]="getDirectionBadgeClass(row.columns[h])">{{ row.columns[h] }}</span>
+                        <span *ngSwitchCase="'Status'" class="badge badge-gray">{{ row.columns[h] }}</span>
+                        <span *ngSwitchDefault>{{ row.columns[h] !== null ? row.columns[h] : '&mdash;' }}</span>
+                      </span>
+                    </td>
+                    <td *ngIf="drilldownHasEntityRows()">
+                      <a *ngIf="row.entityId"
+                         class="dd-nav-link"
+                         [href]="getEntityUrl(row)"
+                         target="_blank"
+                         title="Open record in new tab">View &rarr;</a>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Footer: pagination + export -->
+          <div class="modal-footer dd-footer">
+            <!-- Pagination -->
+            <div class="dd-pagination" *ngIf="drilldownData() && drilldownData()!.totalElements > 0">
+              <span class="pagination-info" style="font-size:11.5px;">
+                {{ getDrilldownPageStart() }}&ndash;{{ getDrilldownPageEnd() }} of {{ drilldownData()!.totalElements }}
+              </span>
+              <div class="page-nav-btns">
+                <button class="btn btn-ghost btn-sm" (click)="drilldownPage(0)" [disabled]="drilldownPageIndex() === 0">&laquo;</button>
+                <button class="btn btn-ghost btn-sm" (click)="drilldownPage(drilldownPageIndex() - 1)" [disabled]="drilldownPageIndex() === 0">&lsaquo;</button>
+                <span class="page-current">{{ drilldownPageIndex() + 1 }} / {{ drilldownData()!.totalPages || 1 }}</span>
+                <button class="btn btn-ghost btn-sm" (click)="drilldownPage(drilldownPageIndex() + 1)" [disabled]="drilldownPageIndex() + 1 >= drilldownData()!.totalPages">&rsaquo;</button>
+                <button class="btn btn-ghost btn-sm" (click)="drilldownPage(drilldownData()!.totalPages - 1)" [disabled]="drilldownPageIndex() + 1 >= drilldownData()!.totalPages">&raquo;</button>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 8px;">
+              <button class="btn btn-ghost" (click)="exportDrilldownToSheets()" [disabled]="drilldownExporting() || drilldownLoading()">
+                <span *ngIf="!drilldownExporting()">Export to Sheets</span>
+                <span *ngIf="drilldownExporting()">Exporting...</span>
+              </button>
+              <button class="btn btn-ghost" (click)="closeDrilldownModal(null)">Close</button>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   `,
   styles: [`
     .reports-container {
       display: flex;
       flex-direction: column;
-      gap: 16px;
-      padding-bottom: 32px;
+      gap: 14px;
+      height: 100%;
+      min-height: 0;
+      flex: 1;
+    }
+
+    .page-header {
+      flex-shrink: 0;
     }
 
     .tab-switcher {
@@ -696,20 +795,26 @@ export const REPORT_CATALOG: ReportDefinition[] = [
 
     .reports-layout {
       display: grid;
-      grid-template-columns: 240px 1fr;
+      grid-template-columns: 260px 1fr;
       gap: 16px;
-      align-items: start;
+      align-items: stretch;
+      flex: 1;
+      min-height: 0;
+      height: 100%;
+      overflow: hidden;
     }
 
     .reports-layout.builder-mode {
       display: flex;
       flex-direction: column;
       width: 100%;
+      overflow-y: auto;
     }
 
     @media (max-width: 900px) {
       .reports-layout {
         grid-template-columns: 1fr;
+        overflow-y: auto;
       }
     }
 
@@ -723,6 +828,32 @@ export const REPORT_CATALOG: ReportDefinition[] = [
       display: flex;
       flex-direction: column;
       gap: 10px;
+      height: 100%;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+    .reports-sidebar::-webkit-scrollbar,
+    .reports-content::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    .reports-sidebar::-webkit-scrollbar-track,
+    .reports-content::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .reports-sidebar::-webkit-scrollbar-thumb,
+    .reports-content::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+
+    .reports-sidebar::-webkit-scrollbar-thumb:hover,
+    .reports-content::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
     }
 
     .sidebar-search-input {
@@ -835,6 +966,11 @@ export const REPORT_CATALOG: ReportDefinition[] = [
       gap: 14px;
       min-width: 0;
       width: 100%;
+      height: 100%;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding-right: 4px;
     }
 
     .builder-content {
@@ -1372,6 +1508,76 @@ export const REPORT_CATALOG: ReportDefinition[] = [
       background: #f8fafc;
       border-top: 1px solid var(--border, #e2e8f0);
     }
+
+    /* ─── Drillable Table Rows ──────────────────────────────────────────────── */
+    .drillable-row {
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+    .drillable-row:hover {
+      background: #eff6ff !important;
+    }
+    .drillable-row:hover td {
+      color: #1d4ed8;
+    }
+
+    /* ─── Drill-Down Modal ──────────────────────────────────────────────────── */
+    .drilldown-modal {
+      width: min(90vw, 1000px);
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .dd-aggregates {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 24px;
+      background: #f0f9ff;
+      border-bottom: 1px solid #bae6fd;
+    }
+
+    .dd-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 24px !important;
+    }
+
+    .dd-footer {
+      justify-content: space-between !important;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .dd-pagination {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dd-action-col {
+      width: 72px;
+      text-align: center;
+    }
+
+    .dd-nav-link {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--primary, #2563eb);
+      text-decoration: none;
+      padding: 2px 8px;
+      border: 1px solid #bfdbfe;
+      border-radius: 4px;
+      background: #eff6ff;
+      transition: all 0.12s ease;
+    }
+    .dd-nav-link:hover {
+      background: #dbeafe;
+      border-color: #93c5fd;
+    }
   `]
 })
 export class ReportsPageComponent implements OnInit {
@@ -1389,8 +1595,7 @@ export class ReportsPageComponent implements OnInit {
     { id: 'COMPANIES', label: 'COMPANIES' },
     { id: 'CONTACTS', label: 'CONTACTS' },
     { id: 'DEALS', label: 'DEALS' },
-    { id: 'ACTIVITIES', label: 'ACTIVITIES' },
-    { id: 'EMAILS', label: 'EMAILS' }
+    { id: 'ACTIVITIES', label: 'ACTIVITIES' }
   ];
 
   // State signals
@@ -1409,6 +1614,19 @@ export class ReportsPageComponent implements OnInit {
     filterSummary: ''
   };
 
+  // ─── Drill-Down state ────────────────────────────────────────────────────────
+  showDrilldownModal = signal<boolean>(false);
+  drilldownData = signal<ReportResponse | null>(null);
+  drilldownLoading = signal<boolean>(false);
+  drilldownError = signal<string | null>(null);
+  drilldownExporting = signal<boolean>(false);
+  drilldownPageIndex = signal<number>(0);
+  drilldownPageSize = 25;
+  /** Human-readable description of what the user clicked, shown in the modal subtitle. */
+  drilldownContext = '';
+  /** Holds the last DrilldownRequest so pagination and export can re-use it. */
+  private _lastDrilldownReq: DrilldownRequest | null = null;
+
   // Users for dropdown filters
   users = signal<UserDto[]>([]);
 
@@ -1418,7 +1636,7 @@ export class ReportsPageComponent implements OnInit {
 
   // Search filter for report catalog
   searchQuery = '';
-  openCategories = signal<Set<string>>(new Set(['COMPANIES', 'CONTACTS', 'DEALS', 'ACTIVITIES', 'EMAILS']));
+  openCategories = signal<Set<string>>(new Set(['COMPANIES', 'CONTACTS', 'DEALS', 'ACTIVITIES']));
 
   // Predefined report filters
   filters: ReportFilterParams = {
@@ -1428,6 +1646,7 @@ export class ReportsPageComponent implements OnInit {
     ownerId: '',
     industry: '',
     lifecycleStage: '',
+    leadStatus: '',
     companyType: '',
     activityType: '',
     status: '',
@@ -1489,7 +1708,7 @@ export class ReportsPageComponent implements OnInit {
 
   onSearchChange(): void {
     if (this.searchQuery.trim()) {
-      this.openCategories.set(new Set(['COMPANIES', 'CONTACTS', 'DEALS', 'ACTIVITIES', 'EMAILS']));
+      this.openCategories.set(new Set(['COMPANIES', 'CONTACTS', 'DEALS', 'ACTIVITIES']));
     }
   }
 
@@ -1543,6 +1762,7 @@ export class ReportsPageComponent implements OnInit {
       ownerId: '',
       industry: '',
       lifecycleStage: '',
+      leadStatus: '',
       companyType: '',
       activityType: '',
       status: '',
@@ -1573,6 +1793,7 @@ export class ReportsPageComponent implements OnInit {
       ownerId: this.filters.ownerId || undefined,
       industry: this.filters.industry || undefined,
       lifecycleStage: this.filters.lifecycleStage || undefined,
+      leadStatus: this.filters.leadStatus || undefined,
       companyType: this.filters.companyType || undefined,
       activityType: this.filters.activityType || undefined,
       status: this.filters.status || undefined,
@@ -1610,17 +1831,23 @@ export class ReportsPageComponent implements OnInit {
         return [
           { label: 'Deal Stage', value: 'Stage' },
           { label: 'Deal Owner', value: 'Owner' },
+          { label: 'Created By', value: 'Created By' },
           { label: 'Company', value: 'Company' }
         ];
       case 'COMPANIES':
         return [
+          { label: 'Owner', value: 'Owner' },
+          { label: 'Created By', value: 'Created By' },
           { label: 'Industry', value: 'Industry' },
           { label: 'Lifecycle Stage', value: 'Lifecycle Stage' },
           { label: 'Company Type', value: 'Company Type' }
         ];
       case 'CONTACTS':
         return [
+          { label: 'Owner', value: 'Owner' },
+          { label: 'Created By', value: 'Created By' },
           { label: 'Lifecycle Stage', value: 'Lifecycle Stage' },
+          { label: 'Lead Status', value: 'Lead Status' },
           { label: 'Company', value: 'Company' }
         ];
       case 'ACTIVITIES':
@@ -1727,6 +1954,7 @@ export class ReportsPageComponent implements OnInit {
       if (this.filters.stage) filterItems.push(`Stage: ${this.filters.stage}`);
       if (this.filters.industry) filterItems.push(`Industry: ${this.filters.industry}`);
       if (this.filters.lifecycleStage) filterItems.push(`Lifecycle: ${this.filters.lifecycleStage}`);
+      if (this.filters.leadStatus) filterItems.push(`Lead Status: ${this.filters.leadStatus}`);
       if (this.filters.activityType) filterItems.push(`Type: ${this.filters.activityType}`);
       if (this.filters.status) filterItems.push(`Status: ${this.filters.status}`);
       if (this.filters.direction) filterItems.push(`Direction: ${this.filters.direction}`);
@@ -1789,6 +2017,7 @@ export class ReportsPageComponent implements OnInit {
           ownerId: this.filters.ownerId || undefined,
           industry: this.filters.industry || undefined,
           lifecycleStage: this.filters.lifecycleStage || undefined,
+          leadStatus: this.filters.leadStatus || undefined,
           companyType: this.filters.companyType || undefined,
           activityType: this.filters.activityType || undefined,
           status: this.filters.status || undefined,
@@ -1841,5 +2070,175 @@ export class ReportsPageComponent implements OnInit {
       this.exporting.set(false);
       this.toast.show('Failed to obtain Google authentication token.', 'error');
     }
+  }
+
+  // ─── Drill-Down Logic ────────────────────────────────────────────────────────
+
+  /**
+   * Called when a user clicks any row in the main report table.
+   * - For rows that carry a single entityId (detail-level reports), opens
+   *   the entity detail page in a new tab directly.
+   * - For aggregate rows (counts, totals by dimension), fires POST /reports/drilldown
+   *   and shows the result set in the drill-down modal.
+   */
+  onRowClick(row: ReportRow): void {
+    const rep = this.selectedReport();
+    if (!rep) return;
+
+    // Build context label from non-numeric dimension columns
+    const contextParts = Object.entries(row.columns)
+      .filter(([, v]) => v !== null && isNaN(Number(v)))
+      .map(([k, v]) => `${k}: ${v}`);
+    this.drilldownContext = contextParts.length > 0
+      ? contextParts.join('  •  ')
+      : rep.name;
+
+    // Build the rowContext map (string values only, skip pure numbers)
+    const rowContext: Record<string, string> = {};
+    for (const [k, v] of Object.entries(row.columns)) {
+      if (v !== null && v !== undefined) {
+        rowContext[k] = String(v);
+      }
+    }
+
+    const req: DrilldownRequest = {
+      reportKey: rep.key,
+      rowContext,
+      dateFrom:       this.filters.dateFrom       || undefined,
+      dateTo:         this.filters.dateTo         || undefined,
+      stage:          this.filters.stage          || undefined,
+      dealStage:      this.filters.stage          || undefined,
+      ownerId:        this.filters.ownerId        || undefined,
+      industry:       this.filters.industry       || undefined,
+      lifecycleStage: this.filters.lifecycleStage || undefined,
+      leadStatus:     this.filters.leadStatus     || undefined,
+      companyType:    this.filters.companyType    || undefined,
+      activityType:   this.filters.activityType   || undefined,
+      status:         this.filters.status         || undefined,
+      direction:      this.filters.direction      || undefined,
+      recordType:     this.filters.recordType     || undefined,
+      page: 0,
+      size: this.drilldownPageSize
+    };
+
+    this._lastDrilldownReq = req;
+    this.drilldownPageIndex.set(0);
+    this.drilldownData.set(null);
+    this.drilldownError.set(null);
+    this.drilldownLoading.set(true);
+    this.showDrilldownModal.set(true);
+
+    this.reportApi.executeDrilldown(req).subscribe({
+      next: res => {
+        this.drilldownLoading.set(false);
+        if (res.data) this.drilldownData.set(res.data);
+      },
+      error: () => {
+        this.drilldownLoading.set(false);
+        this.drilldownError.set('Failed to load drill-down records. Please try again.');
+      }
+    });
+  }
+
+  closeDrilldownModal(event: MouseEvent | null): void {
+    if (event) {
+      // Only close if clicking the backdrop itself
+      const target = event.target as HTMLElement;
+      if (!target.classList.contains('modal-backdrop')) return;
+    }
+    this.showDrilldownModal.set(false);
+    this.drilldownData.set(null);
+    this.drilldownError.set(null);
+    this._lastDrilldownReq = null;
+  }
+
+  drilldownPage(idx: number): void {
+    if (!this._lastDrilldownReq) return;
+    const req: DrilldownRequest = {
+      ...this._lastDrilldownReq,
+      page: idx,
+      size: this.drilldownPageSize
+    };
+    this._lastDrilldownReq = req;
+    this.drilldownPageIndex.set(idx);
+    this.drilldownLoading.set(true);
+    this.drilldownError.set(null);
+
+    this.reportApi.executeDrilldown(req).subscribe({
+      next: res => {
+        this.drilldownLoading.set(false);
+        if (res.data) this.drilldownData.set(res.data);
+      },
+      error: () => {
+        this.drilldownLoading.set(false);
+        this.drilldownError.set('Failed to load page. Please try again.');
+      }
+    });
+  }
+
+  async exportDrilldownToSheets(): Promise<void> {
+    if (!this._lastDrilldownReq) return;
+    this.drilldownExporting.set(true);
+    try {
+      const token = await this.auth.getGoogleDriveAccessToken();
+      if (!token) {
+        this.toast.show('Google authentication required to export.', 'error');
+        this.drilldownExporting.set(false);
+        return;
+      }
+      const payload: DrilldownRequest = { ...this._lastDrilldownReq, page: 0, size: 10000 };
+      this.reportApi.exportDrilldownToSheets(token, payload).subscribe({
+        next: res => {
+          this.drilldownExporting.set(false);
+          if (res.data) {
+            window.open(res.data, '_blank');
+            this.toast.show('Drill-down data exported to Google Sheets!', 'success');
+          }
+        },
+        error: (err: HttpErrorResponse) => {
+          this.drilldownExporting.set(false);
+          const msg = err.status === 403 ? 'Export permission denied.' : 'Export failed. Please try again.';
+          this.toast.show(msg, 'error');
+        }
+      });
+    } catch (e) {
+      this.drilldownExporting.set(false);
+      this.toast.show('Failed to obtain Google authentication token.', 'error');
+    }
+  }
+
+  getDrilldownAggregateKeys(): string[] {
+    const d = this.drilldownData();
+    if (!d?.aggregates) return [];
+    return Object.keys(d.aggregates);
+  }
+
+  drilldownHasEntityRows(): boolean {
+    return this.drilldownData()?.rows?.some(r => !!r.entityId) ?? false;
+  }
+
+  getEntityUrl(row: ReportRow): string {
+    const type = (row.entityType || '').toUpperCase();
+    const id = row.entityId;
+    if (!id) return '#';
+    switch (type) {
+      case 'DEAL':    return `/deals/${id}`;
+      case 'CONTACT': return `/contacts/${id}`;
+      case 'COMPANY': return `/companies/${id}`;
+      case 'ACTIVITY': return `/activities/${id}`;
+      default: return '#';
+    }
+  }
+
+  getDrilldownPageStart(): number {
+    const d = this.drilldownData();
+    if (!d || d.totalElements === 0) return 0;
+    return this.drilldownPageIndex() * this.drilldownPageSize + 1;
+  }
+
+  getDrilldownPageEnd(): number {
+    const d = this.drilldownData();
+    if (!d || d.totalElements === 0) return 0;
+    return Math.min((this.drilldownPageIndex() + 1) * this.drilldownPageSize, d.totalElements);
   }
 }

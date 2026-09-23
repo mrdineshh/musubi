@@ -25,6 +25,7 @@ public class ContactUpdateRequest {
     private String mobilePhone;
     private String jobTitle;
     private String lifecycleStage;
+    private String leadStatus;
     private String address;
     private String city;
     private String stateRegion;

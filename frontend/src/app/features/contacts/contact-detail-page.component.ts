@@ -13,6 +13,8 @@ import { CustomPropertiesPanelComponent } from '../../shared/components/custom-p
 import { CustomPropertyApiService } from '../../core/services/api/custom-property-api.service';
 import { ActivityTimelineComponent } from '../../shared/components/activity-timeline/activity-timeline.component';
 import { RelatedRecordsPanelComponent } from '../../shared/components/related-records/related-records-panel.component';
+import { OwnershipPanelComponent } from '../../shared/components/ownership-panel/ownership-panel.component';
+import { OwnerSummary } from '../../core/services/api/ownership-api.service';
 
 @Component({
   selector: 'crm-contact-detail-page',
@@ -21,7 +23,7 @@ import { RelatedRecordsPanelComponent } from '../../shared/components/related-re
     CommonModule, RouterModule, DatePipe,
     ContactFormComponent, ConfirmationDialogComponent,
     LoadingStateComponent, ErrorStateComponent, CustomPropertiesPanelComponent,
-    ActivityTimelineComponent, RelatedRecordsPanelComponent
+    ActivityTimelineComponent, RelatedRecordsPanelComponent, OwnershipPanelComponent
   ],
   template: `
     <div class="workspace-page-container">
@@ -78,6 +80,9 @@ import { RelatedRecordsPanelComponent } from '../../shared/components/related-re
           <div class="profile-badges-row">
             <span class="status-badge" [ngClass]="getLifecycleBadgeClass(contact()?.lifecycleStage)" *ngIf="contact()?.lifecycleStage">
               {{ contact()?.lifecycleStage }}
+            </span>
+            <span class="status-badge" [ngClass]="getLeadStatusBadgeClass(contact()?.leadStatus)" *ngIf="contact()?.leadStatus">
+              {{ contact()?.leadStatus }}
             </span>
           </div>
         </div>
@@ -148,6 +153,16 @@ import { RelatedRecordsPanelComponent } from '../../shared/components/related-re
               </span>
             </div>
 
+            <div class="property-row">
+              <span class="prop-label">Lead Status</span>
+              <span class="prop-value">
+                <span class="status-badge" [ngClass]="getLeadStatusBadgeClass(contact()?.leadStatus)" *ngIf="contact()?.leadStatus">
+                  {{ contact()?.leadStatus }}
+                </span>
+                <span *ngIf="!contact()?.leadStatus">—</span>
+              </span>
+            </div>
+
             <div class="property-row" *ngIf="contact()?.timeZone">
               <span class="prop-label">Time Zone</span>
               <span class="prop-value">{{ contact()?.timeZone }}</span>
@@ -163,6 +178,14 @@ import { RelatedRecordsPanelComponent } from '../../shared/components/related-re
             </div>
           </div>
         </div>
+
+        <!-- Ownership & Access Panel -->
+        <app-ownership-panel
+          objectType="contact"
+          [recordId]="contactId"
+          [owner]="contact()?.owner"
+          (ownerChanged)="onOwnerChanged($event)">
+        </app-ownership-panel>
 
         <!-- Custom Properties Panel -->
         <crm-custom-properties-panel
@@ -530,9 +553,29 @@ export class ContactDetailPageComponent implements OnInit {
   getLifecycleBadgeClass(stage?: string): string {
     if (!stage) return 'badge-gray';
     switch (stage.toLowerCase()) {
-      case 'lead': return 'badge-blue';
+      case 'new': return 'badge-blue';
+      case 'marketing qualified':
+      case 'marketing qualified lead': return 'badge-purple';
+      case 'sales qualified':
+      case 'sales qualified lead': return 'badge-indigo';
       case 'opportunity': return 'badge-amber';
       case 'customer': return 'badge-green';
+      default: return 'badge-gray';
+    }
+  }
+
+  getLeadStatusBadgeClass(status?: string): string {
+    if (!status) return 'badge-gray';
+    switch (status.toLowerCase()) {
+      case 'new': return 'badge-blue';
+      case 'in progress': return 'badge-amber';
+      case 'connected': return 'badge-connected';
+      case 'low engagement': return 'badge-low-engagement';
+      case 'high engagement': return 'badge-high-engagement';
+      case 're-marketing':
+      case 'remarketing': return 'badge-remarketing';
+      case 'unqualified drop':
+      case 'unqualified': return 'badge-unqualified';
       default: return 'badge-gray';
     }
   }
@@ -623,6 +666,10 @@ export class ContactDetailPageComponent implements OnInit {
 
   cancelDelete() {
     this.showDeleteConfirm.set(false);
+  }
+
+  onOwnerChanged(newOwner: OwnerSummary | null): void {
+    this.contact.update(c => c ? { ...c, owner: newOwner || undefined } : c);
   }
 
   deleteContact() {

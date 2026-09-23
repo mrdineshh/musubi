@@ -2,6 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClientService, ApiResponse, PagedApiResponse, QueryParams } from './api-client.service';
 
+import { OwnerSummary } from './ownership-api.service';
+
 export interface Deal {
   id: string;
   dealName: string;
@@ -10,8 +12,11 @@ export interface Deal {
   dealStage?: string;
   closeDate?: string;
   dealOwnerId?: string;
+  dealOwnerName?: string;
+  owner?: OwnerSummary;
   dealType?: string;
-  forecastAmount?: number;
+  topLine?: number;
+  bottomLine?: number;
   currency?: string;
   description?: string;
   companyId: string;
@@ -35,7 +40,8 @@ export interface DealCreateRequest {
   closeDate?: string;
   dealOwnerId?: string;
   dealType?: string;
-  forecastAmount?: number;
+  topLine?: number;
+  bottomLine?: number;
   currency?: string;
   description?: string;
 }

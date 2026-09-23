@@ -10,7 +10,10 @@ import com.econz.crm.contact.dto.ContactResponse;
 import com.econz.crm.contact.dto.ContactUpdateRequest;
 import com.econz.crm.event.CrmEventType;
 import com.econz.crm.outbox.OutboxService;
+import com.econz.crm.ownership.OwnershipService;
+import com.econz.crm.rbac.RbacService;
 import com.econz.crm.user.User;
+import com.econz.crm.user.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -18,8 +21,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -29,6 +31,9 @@ public class ContactService {
     private final CompanyService companyService;
     private final JdbcTemplate jdbcTemplate;
     private final OutboxService outboxService;
+    private final OwnershipService ownershipService;
+    private final UserRepository userRepository;
+    private final RbacService rbacService;
 
     // ─── Create ──────────────────────────────────────────────────────────────
 
@@ -36,6 +41,9 @@ public class ContactService {
     public ContactResponse create(ContactCreateRequest req, User actor) {
         Company company = companyService.findOrThrow(req.getCompanyId());
         checkEmailDuplicate(req.getEmail(), null);
+
+        // Resolve owner: explicit selection > default to actor
+        User owner = resolveOwner(req.getOwnerId(), actor);
 
         Contact contact = Contact.builder()
                 .firstName(req.getFirstName().trim())
@@ -46,37 +54,50 @@ public class ContactService {
                 .jobTitle(req.getJobTitle())
                 .company(company)
                 .lifecycleStage(req.getLifecycleStage())
+                .leadStatus(req.getLeadStatus())
                 .address(req.getAddress())
                 .city(req.getCity())
                 .stateRegion(req.getStateRegion())
                 .country(req.getCountry())
                 .postalCode(req.getPostalCode())
                 .timeZone(req.getTimeZone())
+                .owner(owner)
                 .createdBy(actor)
                 .updatedBy(actor)
                 .build();
 
-        ContactResponse response = ContactResponse.from(contactRepository.save(contact));
+        Contact saved = contactRepository.save(contact);
+        // Record initial ownership in history
+        ownershipService.recordInitialOwnership("CONTACT", saved.getId(), owner, actor);
+        ContactResponse response = ContactResponse.from(saved);
         outboxService.appendEvent(
                 CrmEventType.CONTACT_CREATED, "CONTACT", response.getId(),
                 actor.getId(),
                 java.util.Map.of("email", response.getEmail(),
-                        "companyId", response.getCompanyId() != null ? response.getCompanyId().toString() : ""));
+                        "firstName", response.getFirstName(),
+                        "lastName", response.getLastName()));
         return response;
     }
 
     // ─── Read ─────────────────────────────────────────────────────────────────
 
     @Transactional(readOnly = true)
-    public ContactResponse getById(UUID id) {
-        return ContactResponse.from(findOrThrow(id));
+    public ContactResponse getById(UUID id, User actor) {
+        Contact c = findOrThrow(id);
+        return ContactResponse.from(c);
     }
 
     @Transactional(readOnly = true)
     public Page<ContactResponse> getAll(String search, UUID companyId,
-                                        String lifecycleStage, Pageable pageable) {
+                                        String lifecycleStage, String leadStatus, String ownerId, User actor, Pageable pageable) {
+        UUID ownerUuid = parseOwnerFilter(ownerId);
+        boolean filterUnassigned = "unassigned".equalsIgnoreCase(ownerId);
+
         return contactRepository.findAllWithFilters(
-                blankToNull(search), companyId, blankToNull(lifecycleStage), pageable
+                blankToNull(search), companyId, blankToNull(lifecycleStage),
+                blankToNull(leadStatus),
+                ownerUuid, filterUnassigned,
+                pageable
         ).map(ContactResponse::from);
     }
 
@@ -110,16 +131,16 @@ public class ContactService {
             boolean inDeals = isContactInDeals(id);
             if (inDeals) {
                 throw new RelationshipConflictException(
-                    "Cannot change company: contact is associated with one or more deals. " +
+                    "Cannot change company for this contact: the contact is associated with one or more deals. " +
                     "Remove the contact from all deals first.");
             }
-            Company newCompany = companyService.findOrThrow(req.getCompanyId());
-            contact.setCompany(newCompany);
+            contact.setCompany(companyService.findOrThrow(req.getCompanyId()));
         }
         if (req.getPhone() != null)          contact.setPhone(req.getPhone());
         if (req.getMobilePhone() != null)    contact.setMobilePhone(req.getMobilePhone());
         if (req.getJobTitle() != null)       contact.setJobTitle(req.getJobTitle());
         if (req.getLifecycleStage() != null) contact.setLifecycleStage(req.getLifecycleStage());
+        if (req.getLeadStatus() != null)     contact.setLeadStatus(req.getLeadStatus());
         if (req.getAddress() != null)        contact.setAddress(req.getAddress());
         if (req.getCity() != null)           contact.setCity(req.getCity());
         if (req.getStateRegion() != null)    contact.setStateRegion(req.getStateRegion());
@@ -140,8 +161,8 @@ public class ContactService {
     // ─── Delete ───────────────────────────────────────────────────────────────
 
     @Transactional
-    public void delete(UUID id) {
-        findOrThrow(id);
+    public void delete(UUID id, User actor) {
+        Contact contact = findOrThrow(id);
 
         if (isContactInDeals(id)) {
             throw new RelationshipConflictException(
@@ -149,9 +170,10 @@ public class ContactService {
                 "Remove the contact from all deals first.");
         }
 
-        contactRepository.deleteById(id);
+        contactRepository.delete(contact);
         outboxService.appendEvent(
-                CrmEventType.CONTACT_DELETED, "CONTACT", id, null,
+                CrmEventType.CONTACT_DELETED, "CONTACT", id,
+                actor.getId(),
                 java.util.Map.of("deletedId", id.toString()));
     }
 
@@ -160,6 +182,28 @@ public class ContactService {
     public Contact findOrThrow(UUID id) {
         return contactRepository.findById(id)
                 .orElseThrow(() -> ResourceNotFoundException.of("Contact", "id", id));
+    }
+
+    private User resolveOwner(UUID ownerId, User actor) {
+        if (ownerId != null) {
+            if (ownerId.equals(actor.getId())) {
+                return actor;
+            }
+            rbacService.requirePermission(actor, "contact.assign_owner");
+            User explicitOwner = userRepository.findById(ownerId)
+                    .orElseThrow(() -> new ResourceNotFoundException("User not found: " + ownerId));
+            if (!explicitOwner.isActive()) {
+                throw new IllegalStateException("Cannot assign an inactive user as owner: " + explicitOwner.getEmail());
+            }
+            return explicitOwner;
+        }
+
+        return actor;
+    }
+
+    private UUID parseOwnerFilter(String ownerId) {
+        if (ownerId == null || ownerId.isBlank() || "unassigned".equalsIgnoreCase(ownerId)) return null;
+        try { return UUID.fromString(ownerId); } catch (IllegalArgumentException e) { return null; }
     }
 
     private void checkEmailDuplicate(String email, UUID excludeId) {
@@ -175,12 +219,13 @@ public class ContactService {
 
     private boolean isContactInDeals(UUID contactId) {
         Integer count = jdbcTemplate.queryForObject(
-            "SELECT COUNT(*) FROM deal_contacts WHERE contact_id = ?", Integer.class, contactId);
+            "SELECT COUNT(*) FROM deal_contacts WHERE contact_id = ?",
+            Integer.class, contactId);
         return count != null && count > 0;
     }
 
     private String normalizeEmail(String email) {
-        return email == null ? null : email.trim().toLowerCase();
+        return email != null ? email.trim().toLowerCase() : null;
     }
 
     private String blankToNull(String s) {

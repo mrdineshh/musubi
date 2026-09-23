@@ -244,9 +244,18 @@ export class DealsPageComponent implements OnInit {
       }
     },
     { key: 'closeDate', label: 'Close Date', type: 'date' },
-    { key: 'dealOwnerId', label: 'Deal Owner' },
+    {
+      key: 'owner',
+      label: 'Deal Owner',
+      render: (row: any) => {
+        const name = row.owner?.name || row.dealOwnerName;
+        if (!name) return '<span style="color: var(--text-muted);">Unassigned</span>';
+        return `<span>${name}</span>`;
+      }
+    },
     { key: 'dealType', label: 'Deal Type' },
-    { key: 'forecastAmount', label: 'Forecast Amount' },
+    { key: 'formattedTopLine', label: 'Top Line' },
+    { key: 'formattedBottomLine', label: 'Bottom Line' },
     { key: 'currency', label: 'Currency' },
     { key: 'description', label: 'Description' },
     { key: 'companyName', label: 'Company' },
@@ -355,6 +364,8 @@ export class DealsPageComponent implements OnInit {
           ...d,
           companyName: d.companyName || (d as any).company?.companyName || '—',
           formattedAmount: this.currencyPipe.transform(d.amount, d.currency || 'USD'),
+          formattedTopLine: d.topLine != null ? this.currencyPipe.transform(d.topLine, d.currency || 'USD') : '—',
+          formattedBottomLine: d.bottomLine != null ? this.currencyPipe.transform(d.bottomLine, d.currency || 'USD') : '—',
           contactNames: (d.contacts || []).map(c => `${c.firstName} ${c.lastName}`).join(', ') || '—',
           createdByName: d.createdByName || '—',
           updatedByName: d.updatedByName || '—'

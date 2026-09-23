@@ -32,8 +32,11 @@ public class DealCreateRequest {
     private UUID dealOwnerId;
     private String dealType;
 
-    @DecimalMin(value = "0.0", inclusive = true, message = "Forecast amount cannot be negative.")
-    private BigDecimal forecastAmount;
+    @DecimalMin(value = "0.0", inclusive = true, message = "Top line cannot be negative.")
+    private BigDecimal topLine;
+
+    @DecimalMin(value = "0.0", inclusive = true, message = "Bottom line cannot be negative.")
+    private BigDecimal bottomLine;
 
     private String currency;
     private String description;

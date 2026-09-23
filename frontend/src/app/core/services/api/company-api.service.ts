@@ -2,6 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClientService, ApiResponse, PagedApiResponse, QueryParams } from './api-client.service';
 
+import { OwnerSummary } from './ownership-api.service';
+
 export interface Company {
   id: string;
   companyName: string;
@@ -21,6 +23,7 @@ export interface Company {
   description?: string;
   linkedinCompanyPage?: string;
   lastContacted?: string;
+  owner?: OwnerSummary;
   createdAt: string;
   updatedAt: string;
   createdByName?: string;
@@ -44,12 +47,14 @@ export interface CompanyCreateRequest {
   lifecycleStage?: string;
   description?: string;
   linkedinCompanyPage?: string;
+  ownerId?: string | null;
 }
 
 export interface CompanyFilters extends QueryParams {
   industry?: string;
   companyType?: string;
   lifecycleStage?: string;
+  ownerId?: string;
 }
 
 @Injectable({ providedIn: 'root' })

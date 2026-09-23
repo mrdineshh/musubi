@@ -1,16 +1,14 @@
 package com.econz.crm.company;
 
 import com.econz.crm.common.export.GoogleSheetsExportService;
-
+import com.econz.crm.user.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -27,8 +25,6 @@ public class CompanyExportService {
         "Created At", "Updated At"
     };
 
-
-
     private String str(Object val) {
         return val != null ? val.toString() : "";
     }
@@ -38,10 +34,11 @@ public class CompanyExportService {
     }
 
     @Transactional(readOnly = true)
-    public String exportToGoogleSheets(String search, String industry, String companyType, String lifecycleStage, String googleToken) {
+    public String exportToGoogleSheets(String search, String industry, String companyType, String lifecycleStage, String googleToken, User actor) {
         List<Company> companies = companyRepository.findAllForExport(
             blankToNull(search), blankToNull(industry),
-            blankToNull(companyType), blankToNull(lifecycleStage)
+            blankToNull(companyType), blankToNull(lifecycleStage),
+            null, false
         );
 
         List<List<Object>> data = new ArrayList<>();
@@ -64,13 +61,13 @@ public class CompanyExportService {
             row.add(str(c.getLifecycleStage()));
             row.add(str(c.getDescription()));
             row.add(str(c.getLinkedinCompanyPage()));
-            row.add(c.getLastContacted() != null ? c.getLastContacted().toString() : "");
-            row.add(c.getCreatedAt() != null ? c.getCreatedAt().toString() : "");
-            row.add(c.getUpdatedAt() != null ? c.getUpdatedAt().toString() : "");
+            row.add(str(c.getLastContacted()));
+            row.add(str(c.getCreatedAt()));
+            row.add(str(c.getUpdatedAt()));
             data.add(row);
         }
 
-        String title = "Econz CRM - Companies - " + LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE);
+        String title = "Companies Export - " + LocalDate.now().format(DateTimeFormatter.ISO_DATE);
         return googleSheetsExportService.exportToSheets(googleToken, title, Arrays.asList(HEADERS), data);
     }
 }

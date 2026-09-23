@@ -9,6 +9,7 @@ import { ContactFormComponent } from '../../../contacts/components/contact-form/
 import { ToastService } from '../../../../core/services/toast.service';
 import { CustomPropertyFormFieldsComponent } from '../../../../shared/components/custom-properties/custom-property-form-fields.component';
 import { STANDARD_DEAL_STAGES } from '../../../../shared/constants/deal-stage-options';
+import { OwnerPickerComponent } from '../../../../shared/components/owner-picker/owner-picker.component';
 
 export interface DealFormPayload extends DealCreateRequest {
   customProperties?: Record<string, unknown>;
@@ -17,7 +18,7 @@ export interface DealFormPayload extends DealCreateRequest {
 @Component({
   selector: 'crm-deal-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, CompanyFormComponent, ContactFormComponent, CustomPropertyFormFieldsComponent],
+  imports: [CommonModule, ReactiveFormsModule, CompanyFormComponent, ContactFormComponent, CustomPropertyFormFieldsComponent, OwnerPickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form [formGroup]="form" (ngSubmit)="onSubmit()" class="crm-form" *ngIf="!showCompanyForm() && !showContactForm()">
@@ -36,6 +37,16 @@ export interface DealFormPayload extends DealCreateRequest {
           <div *ngIf="form.get('amount')?.invalid && form.get('amount')?.touched" class="form-error">
             Amount is required.
           </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="topLine">Top Line (Revenue)</label>
+          <input id="topLine" type="number" formControlName="topLine" class="input" min="0" placeholder="e.g. 1000000" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="bottomLine">Bottom Line (Profit)</label>
+          <input id="bottomLine" type="number" formControlName="bottomLine" class="input" min="0" placeholder="e.g. 200000" />
         </div>
 
         <div class="form-group">
@@ -114,6 +125,16 @@ export interface DealFormPayload extends DealCreateRequest {
             <option value="New Business">New Business</option>
             <option value="Existing Business">Existing Business</option>
           </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Deal Owner</label>
+          <app-owner-picker
+            formControlName="dealOwnerId"
+            [allowUnassigned]="true"
+            unassignedLabel="Current User (Default)"
+            placeholder="Select deal owner..."
+          ></app-owner-picker>
         </div>
 
         <div class="form-group form-group--full">
@@ -207,9 +228,10 @@ export class DealFormComponent implements OnInit {
     pipeline: [''],
     dealStage: ['', Validators.required],
     closeDate: ['', Validators.required],
-    dealOwner: [''],
+    dealOwnerId: [null],
     dealType: [''],
-    forecastAmount: [null],
+    topLine: [null, [Validators.min(0)]],
+    bottomLine: [null, [Validators.min(0)]],
     currency: ['USD'],
     description: [''],
     companyId: ['', Validators.required],
@@ -223,7 +245,8 @@ export class DealFormComponent implements OnInit {
       this.form.patchValue({
         ...this.initialData,
         companyId,
-        contactIds: this.initialData.contacts?.map((c: any) => c.id) || this.initialData.contactIds || []
+        contactIds: this.initialData.contacts?.map((c: any) => c.id) || this.initialData.contactIds || [],
+        dealOwnerId: this.initialData.owner?.id || this.initialData.dealOwnerId || null
       });
       if (companyId) {
         this.loadContactsForCompany(companyId);

@@ -1,0 +1,389 @@
+package com.econz.crm.ownership;
+
+import com.econz.crm.common.exception.ResourceNotFoundException;
+import com.econz.crm.company.Company;
+import com.econz.crm.company.CompanyRepository;
+import com.econz.crm.contact.Contact;
+import com.econz.crm.contact.ContactRepository;
+import com.econz.crm.deal.Deal;
+import com.econz.crm.deal.DealRepository;
+import com.econz.crm.ownership.dto.*;
+import com.econz.crm.user.User;
+import com.econz.crm.user.UserRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.*;
+
+/**
+ * Manages primary ownership (owner_id) for Companies and Contacts,
+ * and deal_owner_id for Deals — normalized as "owner" in all responses.
+ *
+ * All ownership changes are transactional and recorded in record_owner_history.
+ * Supported objectType values: company, contact, deal (case-insensitive input, stored as UPPER).
+ */
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class OwnershipService {
+
+    private static final List<String> VALID_OBJECT_TYPES = List.of("COMPANY", "CONTACT", "DEAL");
+
+    private final CompanyRepository companyRepository;
+    private final ContactRepository contactRepository;
+    private final DealRepository dealRepository;
+    private final UserRepository userRepository;
+    private final RecordOwnerHistoryRepository ownerHistoryRepository;
+
+    // ─── Assign / Reassign Owner ──────────────────────────────────────────────
+
+    @Transactional
+    public OwnerSummary assignOwner(String objectType, UUID recordId, AssignOwnerRequest req, User actor) {
+        String type = validateObjectType(objectType);
+
+        User previousOwner = getCurrentOwner(type, recordId);
+        User newOwner = null;
+
+        if (req.getOwnerId() != null) {
+            newOwner = userRepository.findById(req.getOwnerId())
+                    .orElseThrow(() -> new ResourceNotFoundException("User not found: " + req.getOwnerId()));
+            if (!newOwner.isActive()) {
+                throw new IllegalStateException("Cannot assign an inactive user as owner: " + newOwner.getEmail());
+            }
+        }
+
+        // Apply ownership change
+        switch (type) {
+            case "COMPANY" -> {
+                Company c = companyRepository.findById(recordId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Company not found: " + recordId));
+                c.setOwner(newOwner);
+                c.setUpdatedBy(actor);
+                companyRepository.save(c);
+            }
+            case "CONTACT" -> {
+                Contact ct = contactRepository.findById(recordId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Contact not found: " + recordId));
+                ct.setOwner(newOwner);
+                ct.setUpdatedBy(actor);
+                contactRepository.save(ct);
+            }
+            case "DEAL" -> {
+                Deal d = dealRepository.findById(recordId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Deal not found: " + recordId));
+                d.setDealOwner(newOwner);
+                d.setUpdatedBy(actor);
+                dealRepository.save(d);
+            }
+        }
+
+        // Record history transactionally
+        RecordOwnerHistory history = RecordOwnerHistory.builder()
+                .objectType(type)
+                .recordId(recordId)
+                .previousOwner(previousOwner)
+                .newOwner(newOwner)
+                .changedBy(actor)
+                .changeReason(req.getChangeReason() != null ? req.getChangeReason() : "Owner update")
+                .build();
+        ownerHistoryRepository.save(history);
+        log.info("Ownership changed: type={} record={} prevOwner={} newOwner={} by={}",
+                type, recordId,
+                previousOwner != null ? previousOwner.getEmail() : "none",
+                newOwner != null ? newOwner.getEmail() : "none",
+                actor.getEmail());
+
+        return newOwner != null
+                ? new OwnerSummary(newOwner.getId(), newOwner.getDisplayName(), newOwner.getEmail())
+                : null;
+    }
+
+    // ─── Bulk Reassignment ───────────────────────────────────────────────────
+
+    @Transactional
+    public BulkReassignResponse bulkReassign(BulkReassignRequest req, User actor) {
+        String type = validateObjectType(req.objectType());
+        User newOwner = null;
+
+        if (req.newOwnerId() != null) {
+            newOwner = userRepository.findById(req.newOwnerId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Target user not found: " + req.newOwnerId()));
+            if (!newOwner.isActive()) {
+                throw new IllegalStateException("Cannot assign an inactive user: " + newOwner.getEmail());
+            }
+        }
+
+        List<String> summaries = new ArrayList<>();
+        List<String> errors = new ArrayList<>();
+        int matched = 0;
+        int updated = 0;
+
+        String reason = req.changeReason() != null ? req.changeReason() : "Bulk reassignment";
+
+        switch (type) {
+            case "COMPANY" -> {
+                List<Company> companies;
+                if (req.recordIds() != null && !req.recordIds().isEmpty()) {
+                    companies = companyRepository.findAllById(req.recordIds());
+                } else if (req.currentOwnerId() != null) {
+                    companies = companyRepository.findByOwnerId(req.currentOwnerId());
+                } else {
+                    companies = List.of();
+                }
+
+                matched = companies.size();
+                for (Company c : companies) {
+                    summaries.add(c.getCompanyName() + " (" + c.getId() + ")");
+                    if (!req.dryRun()) {
+                        User prev = c.getOwner();
+                        c.setOwner(newOwner);
+                        c.setUpdatedBy(actor);
+                        companyRepository.save(c);
+
+                        ownerHistoryRepository.save(RecordOwnerHistory.builder()
+                                .objectType("COMPANY")
+                                .recordId(c.getId())
+                                .previousOwner(prev)
+                                .newOwner(newOwner)
+                                .changedBy(actor)
+                                .changeReason(reason)
+                                .build());
+                        updated++;
+                    }
+                }
+            }
+            case "CONTACT" -> {
+                List<Contact> contacts;
+                if (req.recordIds() != null && !req.recordIds().isEmpty()) {
+                    contacts = contactRepository.findAllById(req.recordIds());
+                } else if (req.currentOwnerId() != null) {
+                    contacts = contactRepository.findByOwnerId(req.currentOwnerId());
+                } else {
+                    contacts = List.of();
+                }
+
+                matched = contacts.size();
+                for (Contact ct : contacts) {
+                    summaries.add(ct.getFirstName() + " " + ct.getLastName() + " (" + ct.getId() + ")");
+                    if (!req.dryRun()) {
+                        User prev = ct.getOwner();
+                        ct.setOwner(newOwner);
+                        ct.setUpdatedBy(actor);
+                        contactRepository.save(ct);
+
+                        ownerHistoryRepository.save(RecordOwnerHistory.builder()
+                                .objectType("CONTACT")
+                                .recordId(ct.getId())
+                                .previousOwner(prev)
+                                .newOwner(newOwner)
+                                .changedBy(actor)
+                                .changeReason(reason)
+                                .build());
+                        updated++;
+                    }
+                }
+            }
+            case "DEAL" -> {
+                List<Deal> deals;
+                if (req.recordIds() != null && !req.recordIds().isEmpty()) {
+                    deals = dealRepository.findAllById(req.recordIds());
+                } else if (req.currentOwnerId() != null) {
+                    deals = dealRepository.findByDealOwnerId(req.currentOwnerId());
+                } else {
+                    deals = List.of();
+                }
+
+                matched = deals.size();
+                for (Deal d : deals) {
+                    summaries.add(d.getDealName() + " (" + d.getId() + ")");
+                    if (!req.dryRun()) {
+                        User prev = d.getDealOwner();
+                        d.setDealOwner(newOwner);
+                        d.setUpdatedBy(actor);
+                        dealRepository.save(d);
+
+                        ownerHistoryRepository.save(RecordOwnerHistory.builder()
+                                .objectType("DEAL")
+                                .recordId(d.getId())
+                                .previousOwner(prev)
+                                .newOwner(newOwner)
+                                .changedBy(actor)
+                                .changeReason(reason)
+                                .build());
+                        updated++;
+                    }
+                }
+            }
+        }
+
+        return new BulkReassignResponse(matched, updated, req.dryRun(), summaries, errors);
+    }
+
+    // ─── Ownership Transfer During User Deactivation ──────────────────────────
+
+    @Transactional
+    public BulkReassignResponse transferUserOwnership(UUID sourceUserId, OwnershipTransferRequest req, User actor) {
+        User sourceUser = userRepository.findById(sourceUserId)
+                .orElseThrow(() -> new ResourceNotFoundException("Source user not found: " + sourceUserId));
+
+        User targetUser = null;
+        if (req.targetOwnerId() != null) {
+            targetUser = userRepository.findById(req.targetOwnerId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Target user not found: " + req.targetOwnerId()));
+            if (!targetUser.isActive()) {
+                throw new IllegalStateException("Cannot transfer ownership to an inactive user: " + targetUser.getEmail());
+            }
+        }
+
+        String reason = req.changeReason() != null && !req.changeReason().isBlank()
+                ? req.changeReason()
+                : "Ownership transfer upon user deactivation (" + sourceUser.getEmail() + ")";
+
+        List<String> summaries = new ArrayList<>();
+        int matched = 0;
+        int updated = 0;
+
+        // 1. Companies
+        List<Company> companies = companyRepository.findByOwnerId(sourceUserId);
+        for (Company c : companies) {
+            c.setOwner(targetUser);
+            c.setUpdatedBy(actor);
+            companyRepository.save(c);
+            ownerHistoryRepository.save(RecordOwnerHistory.builder()
+                    .objectType("COMPANY")
+                    .recordId(c.getId())
+                    .previousOwner(sourceUser)
+                    .newOwner(targetUser)
+                    .changedBy(actor)
+                    .changeReason(reason)
+                    .build());
+            summaries.add("Company: " + c.getCompanyName());
+            updated++;
+        }
+        matched += companies.size();
+
+        // 2. Contacts
+        List<Contact> contacts = contactRepository.findByOwnerId(sourceUserId);
+        for (Contact ct : contacts) {
+            ct.setOwner(targetUser);
+            ct.setUpdatedBy(actor);
+            contactRepository.save(ct);
+            ownerHistoryRepository.save(RecordOwnerHistory.builder()
+                    .objectType("CONTACT")
+                    .recordId(ct.getId())
+                    .previousOwner(sourceUser)
+                    .newOwner(targetUser)
+                    .changedBy(actor)
+                    .changeReason(reason)
+                    .build());
+            summaries.add("Contact: " + ct.getFirstName() + " " + ct.getLastName());
+            updated++;
+        }
+        matched += contacts.size();
+
+        // 3. Deals
+        List<Deal> deals = dealRepository.findByDealOwnerId(sourceUserId);
+        for (Deal d : deals) {
+            d.setDealOwner(targetUser);
+            d.setUpdatedBy(actor);
+            dealRepository.save(d);
+            ownerHistoryRepository.save(RecordOwnerHistory.builder()
+                    .objectType("DEAL")
+                    .recordId(d.getId())
+                    .previousOwner(sourceUser)
+                    .newOwner(targetUser)
+                    .changedBy(actor)
+                    .changeReason(reason)
+                    .build());
+            summaries.add("Deal: " + d.getDealName());
+            updated++;
+        }
+        matched += deals.size();
+
+        log.info("Ownership transfer complete: source={} target={} totalTransferred={}",
+                sourceUser.getEmail(), targetUser != null ? targetUser.getEmail() : "unassigned", updated);
+
+        return new BulkReassignResponse(matched, updated, false, summaries, List.of());
+    }
+
+    // ─── Get Current Owner ────────────────────────────────────────────────────
+
+    @Transactional(readOnly = true)
+    public OwnerSummary getOwner(String objectType, UUID recordId) {
+        String type = validateObjectType(objectType);
+        User owner = getCurrentOwner(type, recordId);
+        return owner != null
+                ? new OwnerSummary(owner.getId(), owner.getDisplayName(), owner.getEmail())
+                : null;
+    }
+
+    // ─── Ownership History ────────────────────────────────────────────────────
+
+    @Transactional(readOnly = true)
+    public List<RecordOwnerHistoryDto> getOwnershipHistory(String objectType, UUID recordId) {
+        String type = validateObjectType(objectType);
+        return ownerHistoryRepository
+                .findByObjectTypeAndRecordIdOrderByCreatedAtDesc(type, recordId)
+                .stream()
+                .map(RecordOwnerHistoryDto::from)
+                .toList();
+    }
+
+    // ─── Record initial ownership (called on Company/Contact creation) ─────────
+
+    @Transactional
+    public void recordInitialOwnership(String objectType, UUID recordId, User owner, User actor) {
+        if (owner == null) return;
+        RecordOwnerHistory history = RecordOwnerHistory.builder()
+                .objectType(objectType)
+                .recordId(recordId)
+                .previousOwner(null)
+                .newOwner(owner)
+                .changedBy(actor)
+                .changeReason("Initial assignment")
+                .build();
+        ownerHistoryRepository.save(history);
+    }
+
+    // ─── Helpers ──────────────────────────────────────────────────────────────
+
+    /**
+     * Validates the objectType string (case-insensitive). Returns the canonical upper-case form.
+     * Supports both singular and plural forms (e.g. company/companies, contact/contacts, deal/deals).
+     */
+    public static String validateObjectType(String objectType) {
+        if (objectType == null) throw new IllegalArgumentException("Object type must not be null.");
+        String upper = objectType.trim().toUpperCase();
+        if ("COMPANIES".equals(upper)) upper = "COMPANY";
+        if ("CONTACTS".equals(upper)) upper = "CONTACT";
+        if ("DEALS".equals(upper)) upper = "DEAL";
+        if (!VALID_OBJECT_TYPES.contains(upper)) {
+            throw new IllegalArgumentException(
+                    "Unsupported object type: '" + objectType + "'. Valid types: company, contact, deal.");
+        }
+        return upper;
+    }
+
+    private User getCurrentOwner(String type, UUID recordId) {
+        return switch (type) {
+            case "COMPANY" -> {
+                Company c = companyRepository.findById(recordId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Company not found: " + recordId));
+                yield c.getOwner();
+            }
+            case "CONTACT" -> {
+                Contact ct = contactRepository.findById(recordId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Contact not found: " + recordId));
+                yield ct.getOwner();
+            }
+            case "DEAL" -> {
+                Deal d = dealRepository.findById(recordId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Deal not found: " + recordId));
+                yield d.getDealOwner();
+            }
+            default -> null;
+        };
+    }
+}

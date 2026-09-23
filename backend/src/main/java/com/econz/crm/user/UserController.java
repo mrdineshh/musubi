@@ -4,9 +4,7 @@ import com.econz.crm.auth.CurrentUser;
 import com.econz.crm.common.response.ApiResponse;
 import com.econz.crm.rbac.RbacService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Set;
@@ -26,28 +24,7 @@ public class UserController {
     @GetMapping("/me")
     public ApiResponse<CurrentUserResponse> getMe(@CurrentUser User currentUser) {
         String roleName = currentUser.getRole() != null ? currentUser.getRole().getName() : "USER";
-        Set<String> permissions = new java.util.HashSet<>();
-        if (currentUser.getRole() != null) {
-            permissions.addAll(currentUser.getRole().getPermissionNames());
-        }
-        if ("ADMIN".equals(roleName)) {
-            permissions.addAll(Set.of("company.view","company.create","company.edit","company.delete",
-                    "contact.view","contact.create","contact.edit","contact.delete",
-                    "deal.view","deal.create","deal.edit","deal.delete",
-                    "activity.view","activity.create","activity.edit","activity.delete",
-                    "activity.email.send","email.thread.view","email.thread.reply",
-                    "report.view","report.export","dashboard.view","admin.manage"));
-        } else if ("USER".equals(roleName) || currentUser.getRole() == null) {
-            permissions.addAll(Set.of("company.view","company.create","company.edit","company.delete",
-                    "contact.view","contact.create","contact.edit","contact.delete",
-                    "deal.view","deal.create","deal.edit","deal.delete",
-                    "activity.view","activity.create","activity.edit","activity.delete",
-                    "activity.email.send","email.thread.view","email.thread.reply",
-                    "report.view","report.export","dashboard.view"));
-        } else if ("VIEWER".equals(roleName)) {
-            permissions.addAll(Set.of("company.view", "contact.view", "deal.view",
-                    "activity.view", "email.thread.view", "report.view", "dashboard.view"));
-        }
+        Set<String> permissions = rbacService.getEffectivePermissions(currentUser);
 
         return ApiResponse.of(new CurrentUserResponse(
                 currentUser.getId().toString(),
@@ -61,19 +38,28 @@ public class UserController {
     }
 
     /**
-     * GET /api/v1/users — returns all CRM users (name + id) for dropdowns.
-     * Requires company.view permission — effectively any USER or ADMIN.
+     * GET /api/v1/users — returns CRM users (name + id + email + active status) for dropdowns/pickers.
+     * Supports ?activeOnly=true
      */
     @GetMapping
-    public ApiResponse<List<UserDto>> getAllUsers(@CurrentUser User currentUser) {
+    public ApiResponse<List<UserDto>> getAllUsers(
+            @RequestParam(required = false) Boolean activeOnly,
+            @CurrentUser User currentUser) {
         rbacService.requirePermission(currentUser, "company.view");
-        List<UserDto> users = userRepository.findAll().stream()
-            .map(u -> new UserDto(u.getId().toString(), u.getDisplayName(), u.getEmail()))
-            .toList();
+        List<User> list = Boolean.TRUE.equals(activeOnly)
+                ? userRepository.findByIsActiveTrueOrderByNameAsc()
+                : userRepository.findAll();
+        List<UserDto> users = list.stream()
+                .map(u -> new UserDto(u.getId().toString(), u.getDisplayName(), u.getEmail(), u.isActive()))
+                .toList();
         return ApiResponse.of(users);
     }
 
-    public record UserDto(String id, String name, String email) {}
+    public record UserDto(String id, String name, String email, boolean isActive) {
+        public UserDto(String id, String name, String email) {
+            this(id, name, email, true);
+        }
+    }
 
     public record CurrentUserResponse(
             String id,

@@ -803,18 +803,18 @@ textarea.input {
   letter-spacing: 0.02em;
 }
 
-/* Lifecycle stages & Deals stages */
+/* Lifecycle stages & Deals stages & Lead Statuses */
 .badge-lead, .badge-in-progress, .badge-blue {
   background-color: var(--primary-light);
   color: var(--primary);
 }
 
-.badge-won, .badge-customer, .badge-green {
+.badge-won, .badge-customer, .badge-connected, .badge-green {
   background-color: var(--success-light);
   color: var(--success);
 }
 
-.badge-lost, .badge-red {
+.badge-lost, .badge-unqualified, .badge-red {
   background-color: var(--danger-light);
   color: var(--danger);
 }
@@ -824,7 +824,27 @@ textarea.input {
   color: var(--warning);
 }
 
-.badge-other, .badge-mql, .badge-sql, .badge-gray {
+.badge-purple, .badge-high-engagement {
+  background-color: #f3e8ff;
+  color: #7e22ce;
+}
+
+.badge-indigo, .badge-mql {
+  background-color: #e0e7ff;
+  color: #4338ca;
+}
+
+.badge-orange, .badge-remarketing {
+  background-color: #ffedd5;
+  color: #c2410c;
+}
+
+.badge-teal {
+  background-color: #ccfbf1;
+  color: #0f766e;
+}
+
+.badge-other, .badge-sql, .badge-gray, .badge-low-engagement {
   background-color: #f1f5f9;
   color: #475569;
 }
