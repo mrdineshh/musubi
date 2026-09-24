@@ -1,6 +1,7 @@
 package com.econz.crm.deal;
 
 import com.econz.crm.company.Company;
+import com.econz.crm.team.Team;
 import com.econz.crm.user.User;
 import jakarta.persistence.*;
 import lombok.*;
@@ -84,4 +85,12 @@ public class Deal {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "updated_by")
     private User updatedBy;
+
+    /**
+     * The team this deal is assigned to for visibility and access purposes.
+     * Independent of dealOwner — both may be set simultaneously.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "assigned_team_id")
+    private Team assignedTeam;
 }

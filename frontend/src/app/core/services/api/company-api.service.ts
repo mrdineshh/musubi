@@ -3,6 +3,7 @@ import { Observable } from 'rxjs';
 import { ApiClientService, ApiResponse, PagedApiResponse, QueryParams } from './api-client.service';
 
 import { OwnerSummary } from './ownership-api.service';
+import { TeamSummaryDto } from './team-api.service';
 
 export interface Company {
   id: string;
@@ -24,8 +25,10 @@ export interface Company {
   linkedinCompanyPage?: string;
   lastContacted?: string;
   owner?: OwnerSummary;
+  assignedTeam?: TeamSummaryDto | null;
   createdAt: string;
   updatedAt: string;
+  createdById?: string;
   createdByName?: string;
   updatedByName?: string;
 }
@@ -48,6 +51,8 @@ export interface CompanyCreateRequest {
   description?: string;
   linkedinCompanyPage?: string;
   ownerId?: string | null;
+  assignedTeamId?: string | null;
+  unassignTeam?: boolean;
 }
 
 export interface CompanyFilters extends QueryParams {
@@ -55,6 +60,7 @@ export interface CompanyFilters extends QueryParams {
   companyType?: string;
   lifecycleStage?: string;
   ownerId?: string;
+  teamId?: string;
 }
 
 @Injectable({ providedIn: 'root' })

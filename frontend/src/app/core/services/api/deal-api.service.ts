@@ -3,6 +3,7 @@ import { Observable } from 'rxjs';
 import { ApiClientService, ApiResponse, PagedApiResponse, QueryParams } from './api-client.service';
 
 import { OwnerSummary } from './ownership-api.service';
+import { TeamSummaryDto } from './team-api.service';
 
 export interface Deal {
   id: string;
@@ -14,6 +15,7 @@ export interface Deal {
   dealOwnerId?: string;
   dealOwnerName?: string;
   owner?: OwnerSummary;
+  assignedTeam?: TeamSummaryDto | null;
   dealType?: string;
   topLine?: number;
   bottomLine?: number;
@@ -26,6 +28,7 @@ export interface Deal {
   contacts?: { id: string; firstName: string; lastName: string; email?: string; jobTitle?: string }[];
   createdAt: string;
   updatedAt: string;
+  createdById?: string;
   createdByName?: string;
   updatedByName?: string;
 }
@@ -39,6 +42,8 @@ export interface DealCreateRequest {
   dealStage?: string;
   closeDate?: string;
   dealOwnerId?: string;
+  assignedTeamId?: string | null;
+  unassignTeam?: boolean;
   dealType?: string;
   topLine?: number;
   bottomLine?: number;
@@ -53,6 +58,7 @@ export interface DealFilters extends QueryParams {
   dealStage?: string;
   dealType?: string;
   ownerId?: string;
+  teamId?: string;
 }
 
 @Injectable({ providedIn: 'root' })

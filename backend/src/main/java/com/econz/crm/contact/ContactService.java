@@ -1,6 +1,7 @@
 package com.econz.crm.contact;
 
 import com.econz.crm.common.exception.DuplicateResourceException;
+import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.common.exception.RelationshipConflictException;
 import com.econz.crm.common.exception.ResourceNotFoundException;
 import com.econz.crm.company.Company;
@@ -12,6 +13,9 @@ import com.econz.crm.event.CrmEventType;
 import com.econz.crm.outbox.OutboxService;
 import com.econz.crm.ownership.OwnershipService;
 import com.econz.crm.rbac.RbacService;
+import com.econz.crm.team.Team;
+import com.econz.crm.team.TeamMemberRepository;
+import com.econz.crm.team.TeamRepository;
 import com.econz.crm.user.User;
 import com.econz.crm.user.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +33,8 @@ public class ContactService {
 
     private final ContactRepository contactRepository;
     private final CompanyService companyService;
+    private final TeamRepository teamRepository;
+    private final TeamMemberRepository teamMemberRepository;
     private final JdbcTemplate jdbcTemplate;
     private final OutboxService outboxService;
     private final OwnershipService ownershipService;
@@ -44,6 +50,7 @@ public class ContactService {
 
         // Resolve owner: explicit selection > default to actor
         User owner = resolveOwner(req.getOwnerId(), actor);
+        Team assignedTeam = resolveAssignedTeam(req.getAssignedTeamId(), actor);
 
         Contact contact = Contact.builder()
                 .firstName(req.getFirstName().trim())
@@ -62,6 +69,7 @@ public class ContactService {
                 .postalCode(req.getPostalCode())
                 .timeZone(req.getTimeZone())
                 .owner(owner)
+                .assignedTeam(assignedTeam)
                 .createdBy(actor)
                 .updatedBy(actor)
                 .build();
@@ -89,14 +97,17 @@ public class ContactService {
 
     @Transactional(readOnly = true)
     public Page<ContactResponse> getAll(String search, UUID companyId,
-                                        String lifecycleStage, String leadStatus, String ownerId, User actor, Pageable pageable) {
+                                        String lifecycleStage, String leadStatus, String ownerId, String teamId, User actor, Pageable pageable) {
         UUID ownerUuid = parseOwnerFilter(ownerId);
         boolean filterUnassigned = "unassigned".equalsIgnoreCase(ownerId);
+        UUID teamUuid = parseTeamFilter(teamId);
+        boolean filterUnassignedTeam = "unassigned".equalsIgnoreCase(teamId);
 
         return contactRepository.findAllWithFilters(
                 blankToNull(search), companyId, blankToNull(lifecycleStage),
                 blankToNull(leadStatus),
                 ownerUuid, filterUnassigned,
+                teamUuid, filterUnassignedTeam,
                 pageable
         ).map(ContactResponse::from);
     }
@@ -148,6 +159,12 @@ public class ContactService {
         if (req.getPostalCode() != null)     contact.setPostalCode(req.getPostalCode());
         if (req.getTimeZone() != null)       contact.setTimeZone(req.getTimeZone());
 
+        if (Boolean.TRUE.equals(req.getUnassignTeam())) {
+            contact.setAssignedTeam(null);
+        } else if (req.getAssignedTeamId() != null) {
+            contact.setAssignedTeam(resolveAssignedTeam(req.getAssignedTeamId(), actor));
+        }
+
         contact.setUpdatedBy(actor);
 
         ContactResponse response = ContactResponse.from(contactRepository.save(contact));
@@ -195,6 +212,17 @@ public class ContactService {
             if (!explicitOwner.isActive()) {
                 throw new IllegalStateException("Cannot assign an inactive user as owner: " + explicitOwner.getEmail());
             }
+            // Gap 3: SALES_MANAGER can only assign ownership to members of their managed teams
+            if (rbacService.isSalesManager(actor)) {
+                boolean isManagedTeamMember = teamRepository
+                        .findActiveByManagerId(actor.getId(), null)
+                        .stream()
+                        .anyMatch(t -> teamMemberRepository.existsByTeamIdAndUserId(t.getId(), explicitOwner.getId()));
+                if (!isManagedTeamMember) {
+                    throw new ForbiddenException(
+                            "As a Sales Manager, you can only assign ownership to members of your managed teams.");
+                }
+            }
             return explicitOwner;
         }
 
@@ -204,6 +232,28 @@ public class ContactService {
     private UUID parseOwnerFilter(String ownerId) {
         if (ownerId == null || ownerId.isBlank() || "unassigned".equalsIgnoreCase(ownerId)) return null;
         try { return UUID.fromString(ownerId); } catch (IllegalArgumentException e) { return null; }
+    }
+
+    private UUID parseTeamFilter(String teamId) {
+        if (teamId == null || teamId.isBlank() || "unassigned".equalsIgnoreCase(teamId)) return null;
+        try { return UUID.fromString(teamId); } catch (IllegalArgumentException e) { return null; }
+    }
+
+    private Team resolveAssignedTeam(UUID teamId, User actor) {
+        if (teamId == null) return null;
+        // Gap 1: SALES_REPRESENTATIVE cannot assign records to any team
+        if (rbacService.isSalesRepresentative(actor)) {
+            throw new ForbiddenException("Sales representatives cannot assign records to teams.");
+        }
+        Team team = teamRepository.findById(teamId)
+                .orElseThrow(() -> new ResourceNotFoundException("Team not found: " + teamId));
+        if (!team.isActive()) {
+            throw new IllegalStateException("Cannot assign an inactive team: " + team.getName());
+        }
+        if (rbacService.isSalesManager(actor) && !team.getManager().getId().equals(actor.getId())) {
+            throw new ForbiddenException("You can only assign records to teams you manage.");
+        }
+        return team;
     }
 
     private void checkEmailDuplicate(String email, UUID excludeId) {

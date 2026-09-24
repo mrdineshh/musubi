@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClientService, ApiResponse } from './api-client.service';
+import { TeamSummaryDto } from './team-api.service';
 
 export interface UserDto {
   id: string;
@@ -18,6 +19,7 @@ export interface UserAdminDto {
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
+  primaryTeam?: TeamSummaryDto | null;
 }
 
 export interface RoleDto {
@@ -61,6 +63,14 @@ export class UserApiService {
   /** List active users only (for owner assignment and user selection) */
   listActive(): Observable<ApiResponse<UserDto[]>> {
     return this.list(true);
+  }
+
+  /**
+   * List users eligible for ownership assignment, scoped by the current user's role.
+   * Backend returns: ADMIN=all users, SALES_MANAGER=their team members, REP/VIEWER=self only.
+   */
+  listAssignable(): Observable<ApiResponse<UserDto[]>> {
+    return this.api.get<ApiResponse<UserDto[]>>('/users/assignable');
   }
 
   // NOTE: Teams module (e.g. getUserTeams) was removed from the active system and will be implemented in a future release.

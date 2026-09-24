@@ -44,12 +44,13 @@ public class ContactController {
             @RequestParam(required = false) UUID companyId,
             @RequestParam(required = false) String lifecycleStage,
             @RequestParam(required = false) String leadStatus,
-            @RequestParam(required = false) String ownerId) {
+            @RequestParam(required = false) String ownerId,
+            @RequestParam(required = false) String teamId) {
 
         rbacService.requirePermission(user, "contact.view");
         Pageable pageable = PageableUtils.build(page, size, sort, direction);
         return ResponseEntity.ok(
-            PagedApiResponse.of(contactService.getAll(search, companyId, lifecycleStage, leadStatus, ownerId, user, pageable))
+            PagedApiResponse.of(contactService.getAll(search, companyId, lifecycleStage, leadStatus, ownerId, teamId, user, pageable))
         );
     }
 

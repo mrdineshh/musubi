@@ -46,7 +46,7 @@ public class ActivityController {
             @PathVariable UUID id,
             @CurrentUser User currentUser) {
         rbacService.requirePermission(currentUser, "activity.view");
-        return ResponseEntity.ok(ApiResponse.of(activityService.getById(id)));
+        return ResponseEntity.ok(ApiResponse.of(activityService.getById(id, currentUser)));
     }
 
     /**
@@ -86,7 +86,7 @@ public class ActivityController {
             @RequestParam(required = false) ActivityType type,
             @CurrentUser User currentUser) {
         rbacService.requirePermission(currentUser, "activity.view");
-        return ResponseEntity.ok(ApiResponse.of(activityService.getActivitiesForEntity(entityType, entityId, type)));
+        return ResponseEntity.ok(ApiResponse.of(activityService.getActivitiesForEntity(entityType, entityId, type, currentUser)));
     }
 
     /**
@@ -98,7 +98,7 @@ public class ActivityController {
             @RequestParam(required = false) ActivityType type,
             @CurrentUser User currentUser) {
         rbacService.requirePermission(currentUser, "activity.view");
-        return ResponseEntity.ok(ApiResponse.of(activityService.getActivitiesForEntity(ObjectType.COMPANY, companyId, type)));
+        return ResponseEntity.ok(ApiResponse.of(activityService.getActivitiesForEntity(ObjectType.COMPANY, companyId, type, currentUser)));
     }
 
     /**
@@ -110,7 +110,7 @@ public class ActivityController {
             @RequestParam(required = false) ActivityType type,
             @CurrentUser User currentUser) {
         rbacService.requirePermission(currentUser, "activity.view");
-        return ResponseEntity.ok(ApiResponse.of(activityService.getActivitiesForEntity(ObjectType.CONTACT, contactId, type)));
+        return ResponseEntity.ok(ApiResponse.of(activityService.getActivitiesForEntity(ObjectType.CONTACT, contactId, type, currentUser)));
     }
 
     /**
@@ -122,6 +122,6 @@ public class ActivityController {
             @RequestParam(required = false) ActivityType type,
             @CurrentUser User currentUser) {
         rbacService.requirePermission(currentUser, "activity.view");
-        return ResponseEntity.ok(ApiResponse.of(activityService.getActivitiesForEntity(ObjectType.DEAL, dealId, type)));
+        return ResponseEntity.ok(ApiResponse.of(activityService.getActivitiesForEntity(ObjectType.DEAL, dealId, type, currentUser)));
     }
 }

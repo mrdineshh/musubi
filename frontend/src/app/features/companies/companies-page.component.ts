@@ -6,6 +6,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { CompanyApiService, Company, CompanyCreateRequest } from '../../core/services/api/company-api.service';
+import { TeamApiService } from '../../core/services/api/team-api.service';
 import { ToastService } from '../../core/services/toast.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { STANDARD_INDUSTRY_OPTIONS } from '../../shared/constants/industry-options';
@@ -202,6 +203,7 @@ function getLifecycleBadgeClass(stage?: string): string {
 })
 export class CompaniesPageComponent implements OnInit {
   private api = inject(CompanyApiService);
+  private teamApi = inject(TeamApiService);
   private toast = inject(ToastService);
   private router = inject(Router);
   private auth = inject(AuthService);
@@ -267,6 +269,14 @@ export class CompaniesPageComponent implements OnInit {
       }
     },
     {
+      key: 'assignedTeam',
+      label: 'Team',
+      render: (row: any) => {
+        if (!row.assignedTeam) return '<span style="color: var(--text-muted);">—</span>';
+        return `<span class="badge badge-blue" style="font-size: 11px; padding: 2px 6px;">${row.assignedTeam.name}</span>`;
+      }
+    },
+    {
       key: 'website',
       label: 'Website',
       render: (row: any) => {
@@ -308,7 +318,23 @@ export class CompaniesPageComponent implements OnInit {
 
   ngOnInit() {
     this.loadCustomPropertyDefs();
+    this.loadTeamOptions();
     this.loadData();
+  }
+
+  private loadTeamOptions() {
+    this.teamApi.getActiveTeamSummaries().subscribe({
+      next: (res) => {
+        const teamOpts = (res.data || []).map(t => ({ label: t.name, value: t.id }));
+        if (teamOpts.length > 0) {
+          this.filterConfigs = [
+            ...this.filterConfigs,
+            { key: 'teamId', label: 'Assigned Team', type: 'select', options: teamOpts }
+          ];
+        }
+      },
+      error: () => {}
+    });
   }
 
   /** Fetch COMPANY custom-property definitions once and append dynamic columns. */

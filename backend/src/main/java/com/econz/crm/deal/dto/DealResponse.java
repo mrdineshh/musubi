@@ -2,6 +2,7 @@ package com.econz.crm.deal.dto;
 
 import com.econz.crm.deal.Deal;
 import com.econz.crm.ownership.dto.OwnerSummary;
+import com.econz.crm.team.dto.TeamSummaryResponse;
 import lombok.Builder;
 import lombok.Data;
 
@@ -42,6 +43,8 @@ public class DealResponse {
      * Null when unassigned. Backward-compat dealOwnerId/dealOwnerName are preserved above.
      */
     private OwnerSummary owner;
+    /** Assigned team. Null when not assigned to any team. */
+    private TeamSummaryResponse assignedTeam;
 
     public static DealResponse from(Deal d) {
         List<ContactSummary> contacts = d.getDealContacts().stream()
@@ -78,6 +81,9 @@ public class DealResponse {
                 .updatedByName(d.getUpdatedBy() != null ? d.getUpdatedBy().getDisplayName() : null)
                 .owner(d.getDealOwner() != null
                         ? new OwnerSummary(d.getDealOwner().getId(), d.getDealOwner().getDisplayName(), d.getDealOwner().getEmail())
+                        : null)
+                .assignedTeam(d.getAssignedTeam() != null
+                        ? new TeamSummaryResponse(d.getAssignedTeam().getId(), d.getAssignedTeam().getName(), d.getAssignedTeam().isActive())
                         : null)
                 .build();
     }

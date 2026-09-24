@@ -46,8 +46,6 @@ public class FirebaseAuthFilter extends OncePerRequestFilter {
         }
 
         // Gmail Watch push endpoint is authenticated by Cloud Run OIDC
-        // (crm-gmail-pubsub-invoker service account) — not Firebase.
-        // Cloud Run validates the OIDC token before the request reaches this filter.
         if ("/api/v1/gmail/webhook".equals(path)) {
             chain.doFilter(request, response);
             return;
@@ -55,7 +53,7 @@ public class FirebaseAuthFilter extends OncePerRequestFilter {
 
         String authHeader = request.getHeader("Authorization");
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            sendError(response, HttpServletResponse.SC_UNAUTHORIZED, "UNAUTHORIZED",
+            sendError(request, response, HttpServletResponse.SC_UNAUTHORIZED, "UNAUTHORIZED",
                     "Missing or invalid Authorization header. Use: Authorization: Bearer <Firebase ID Token>");
             return;
         }
@@ -68,7 +66,7 @@ public class FirebaseAuthFilter extends OncePerRequestFilter {
             // Block deactivated accounts immediately
             if (!user.isActive()) {
                 log.warn("Blocked deactivated user: {}", user.getEmail());
-                sendError(response, HttpServletResponse.SC_FORBIDDEN, "FORBIDDEN",
+                sendError(request, response, HttpServletResponse.SC_FORBIDDEN, "FORBIDDEN",
                         "Your account has been deactivated. Please contact an administrator.");
                 return;
             }
@@ -76,12 +74,19 @@ public class FirebaseAuthFilter extends OncePerRequestFilter {
             request.setAttribute("authenticatedUser", user);
             chain.doFilter(request, response);
         } catch (UnauthorizedException ex) {
-            sendError(response, HttpServletResponse.SC_UNAUTHORIZED, "UNAUTHORIZED", ex.getMessage());
+            sendError(request, response, HttpServletResponse.SC_UNAUTHORIZED, "UNAUTHORIZED", ex.getMessage());
         }
     }
 
-    private void sendError(HttpServletResponse response, int status, String code, String message)
+    private void sendError(HttpServletRequest request, HttpServletResponse response, int status, String code, String message)
             throws IOException {
+        String origin = request.getHeader("Origin");
+        if (origin != null && !origin.isBlank()) {
+            response.setHeader("Access-Control-Allow-Origin", origin);
+            response.setHeader("Access-Control-Allow-Credentials", "true");
+            response.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, Accept, Origin, X-Requested-With");
+            response.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
+        }
         response.setStatus(status);
         response.setContentType("application/json;charset=UTF-8");
         String body = objectMapper.writeValueAsString(Map.of(

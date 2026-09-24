@@ -3,6 +3,9 @@ package com.econz.crm.rbac;
 import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.common.exception.ResourceNotFoundException;
 import com.econz.crm.rbac.dto.*;
+import com.econz.crm.team.TeamMemberRepository;
+import com.econz.crm.team.TeamRepository;
+import com.econz.crm.team.dto.TeamSummaryResponse;
 import com.econz.crm.user.User;
 import com.econz.crm.user.UserRepository;
 import com.econz.crm.user.UserService;
@@ -16,14 +19,19 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+
+
 @Service
 @RequiredArgsConstructor
 public class AdminService {
+
 
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final PermissionRepository permissionRepository;
     private final UserPermissionRepository userPermissionRepository;
+    private final TeamMemberRepository teamMemberRepository;
+    private final TeamRepository teamRepository;
     private final RbacService rbacService;
     private final JdbcTemplate jdbcTemplate;
 
@@ -92,6 +100,12 @@ public class AdminService {
             if (isBootstrapAdmin && Boolean.FALSE.equals(req.isActive())) {
                 throw new IllegalArgumentException("Cannot deactivate primary administrator account (" + user.getEmail() + ").");
             }
+            // Block deactivation if the user is an active team manager
+            if (Boolean.FALSE.equals(req.isActive()) && teamRepository.existsActiveByManagerId(user.getId())) {
+                throw new IllegalArgumentException(
+                        "Cannot deactivate '" + user.getDisplayName() + "' because they are currently managing one or more active teams. " +
+                        "Please reassign the team(s) to another manager first.");
+            }
             user.setActive(req.isActive());
         }
 
@@ -107,10 +121,25 @@ public class AdminService {
             if (isBootstrapAdmin && !"SUPER_ADMIN".equalsIgnoreCase(role.getName())) {
                 throw new IllegalArgumentException("Primary administrator account (" + user.getEmail() + ") must retain the SUPER_ADMIN role.");
             }
+
+            // Block role change if user manages active teams and the new role is not SALES_MANAGER
+            boolean newRoleIsSalesManager = "SALES_MANAGER".equalsIgnoreCase(role.getName());
+            if (!newRoleIsSalesManager && teamRepository.existsActiveByManagerId(user.getId())) {
+                throw new IllegalArgumentException(
+                        "Cannot change the role of '" + user.getDisplayName() + "' because they are currently managing one or more active teams. " +
+                        "Please reassign those teams to another manager before changing this user's role.");
+            }
+
             user.setRole(role);
         } else if (Boolean.TRUE.equals(req.unassignRole())) {
             if (isBootstrapAdmin) {
                 throw new IllegalArgumentException("Cannot remove role from primary administrator account (" + user.getEmail() + ").");
+            }
+            // Block role removal if user manages active teams
+            if (teamRepository.existsActiveByManagerId(user.getId())) {
+                throw new IllegalArgumentException(
+                        "Cannot remove the role of '" + user.getDisplayName() + "' because they are currently managing one or more active teams. " +
+                        "Please reassign those teams to another manager first.");
             }
             user.setRole(null);
         }
@@ -134,6 +163,13 @@ public class AdminService {
 
         if (actor != null && actor.getId().equals(userId)) {
             throw new IllegalArgumentException("You cannot delete your own account.");
+        }
+
+        // Block deletion if the user is an active team manager
+        if (teamRepository.existsActiveByManagerId(userId)) {
+            throw new IllegalArgumentException(
+                    "Cannot delete '" + user.getDisplayName() + "' because they are currently managing one or more active teams. " +
+                    "Please reassign those teams to another manager before deleting this user.");
         }
 
         // Find fallback primary administrator
@@ -270,6 +306,10 @@ public class AdminService {
     // ─── Mappers ──────────────────────────────────────────────────────────────
 
     private UserAdminResponse toUserAdminResponse(User u) {
+        TeamSummaryResponse primaryTeam = teamMemberRepository.findPrimaryByUserId(u.getId())
+                .map(tm -> new TeamSummaryResponse(tm.getTeam().getId(), tm.getTeam().getName(), tm.getTeam().isActive()))
+                .orElse(null);
+
         return new UserAdminResponse(
                 u.getId(),
                 u.getDisplayName(),
@@ -279,7 +319,8 @@ public class AdminService {
                 u.getRole() != null ? u.getRole().getId() : null,
                 u.isActive(),
                 u.getCreatedAt(),
-                u.getUpdatedAt()
+                u.getUpdatedAt(),
+                primaryTeam
         );
     }
 

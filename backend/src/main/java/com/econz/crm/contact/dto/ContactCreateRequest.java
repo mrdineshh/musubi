@@ -40,4 +40,9 @@ public class ContactCreateRequest {
      * Requires contact.assign_owner permission when a different user is specified.
      */
     private UUID ownerId;
+
+    /**
+     * Optional. Assigned team ID.
+     */
+    private UUID assignedTeamId;
 }

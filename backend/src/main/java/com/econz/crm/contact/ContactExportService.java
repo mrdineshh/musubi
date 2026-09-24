@@ -37,6 +37,7 @@ public class ContactExportService {
         List<Contact> contacts = contactRepository.findAllForExport(
             blankToNull(search), companyId, blankToNull(lifecycleStage),
             blankToNull(leadStatus),
+            null, false,
             null, false
         );
 

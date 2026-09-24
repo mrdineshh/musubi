@@ -47,12 +47,13 @@ public class DealController {
             @RequestParam(required = false) String pipeline,
             @RequestParam(required = false) String dealStage,
             @RequestParam(required = false) String dealType,
-            @RequestParam(required = false) UUID ownerId) {
+            @RequestParam(required = false) UUID ownerId,
+            @RequestParam(required = false) String teamId) {
 
         rbacService.requirePermission(user, "deal.view");
         Pageable pageable = PageableUtils.build(page, size, sort, direction);
         return ResponseEntity.ok(PagedApiResponse.of(
-            dealService.getAll(search, companyId, contactId, pipeline, dealStage, dealType, ownerId, user, pageable)
+            dealService.getAll(search, companyId, contactId, pipeline, dealStage, dealType, ownerId, teamId, user, pageable)
         ));
     }
 

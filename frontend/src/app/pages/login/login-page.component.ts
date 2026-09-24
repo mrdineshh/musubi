@@ -21,9 +21,23 @@ import { ToastService } from '../../core/services/toast.service';
           <p class="login-subtitle">Sign in to manage your pipeline</p>
         </div>
 
-        <div class="access-notice" *ngIf="accessDeniedMessage()" style="margin: 0 0 20px; padding: 12px 16px; background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 8px; color: #dc2626; font-size: 13px; line-height: 1.4;">
-          <strong>Access Restricted</strong>
-          <p style="margin: 4px 0 0;">{{ accessDeniedMessage() }}</p>
+        <!-- Clean Access Restricted Notice Banner -->
+        <div class="access-notice-card" *ngIf="accessDeniedMessage()" style="margin: 0 0 24px; padding: 14px 16px; background: rgba(239, 68, 68, 0.06); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 10px; display: flex; gap: 12px; align-items: flex-start;">
+          <div style="width: 28px; height: 28px; border-radius: 50%; background: rgba(239, 68, 68, 0.12); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #dc2626; margin-top: 1px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+          </div>
+          <div style="flex: 1;">
+            <div style="font-weight: 600; font-size: 13.5px; color: #b91c1c; margin-bottom: 3px;">
+              Access Restricted
+            </div>
+            <div style="font-size: 12.5px; color: #475569; line-height: 1.45;">
+              {{ accessDeniedMessage() }}
+            </div>
+          </div>
         </div>
 
         <div class="login-actions">
@@ -58,6 +72,8 @@ export class LoginPageComponent {
       this.accessDeniedMessage.set(null);
 
       await this.auth.signInWithGoogle();
+      const signedInUser = this.auth.user();
+      const userEmail = signedInUser?.email || '';
 
       // Bootstrap & verify CRM user profile
       try {
@@ -69,9 +85,9 @@ export class LoginPageComponent {
         if (!profile.isActive) {
           await this.auth.signOut();
           this.rbac.clearProfile();
-          const msg = 'Your account has been deactivated. Please contact an administrator.';
+          const msg = `The account associated with ${userEmail} has been deactivated. Please contact an administrator.`;
           this.accessDeniedMessage.set(msg);
-          this.toast.error(msg);
+          this.toast.error('Account deactivated');
           return;
         }
 
@@ -82,10 +98,19 @@ export class LoginPageComponent {
         await this.auth.signOut();
         this.rbac.clearProfile();
 
-        const serverMsg = profileErr?.error?.error?.message ?? profileErr?.error?.message ?? profileErr?.message;
-        const msg = serverMsg || 'Your email address is not registered in the CRM. Please contact an administrator.';
-        this.accessDeniedMessage.set(msg);
-        this.toast.error(msg);
+        const rawMsg: string = profileErr?.error?.error?.message ?? profileErr?.error?.message ?? '';
+        let cleanMsg = '';
+
+        if (rawMsg && !rawMsg.includes('Http failure') && !rawMsg.includes('http://') && !rawMsg.includes('https://') && !rawMsg.includes('0 Unknown Error')) {
+          cleanMsg = rawMsg;
+        } else if (userEmail) {
+          cleanMsg = `The email (${userEmail}) is not registered in the CRM. Please contact an administrator to request access.`;
+        } else {
+          cleanMsg = 'Your account is not registered in the CRM. Please contact an administrator to request access.';
+        }
+
+        this.accessDeniedMessage.set(cleanMsg);
+        this.toast.error('Access restricted');
       }
     } catch (error: any) {
       this.toast.error(error.message || 'Failed to sign in with Google.');

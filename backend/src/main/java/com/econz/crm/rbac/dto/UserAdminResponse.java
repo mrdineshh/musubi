@@ -1,5 +1,7 @@
 package com.econz.crm.rbac.dto;
 
+import com.econz.crm.team.dto.TeamSummaryResponse;
+
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -12,5 +14,6 @@ public record UserAdminResponse(
         UUID roleId,
         boolean isActive,
         LocalDateTime createdAt,
-        LocalDateTime updatedAt
+        LocalDateTime updatedAt,
+        TeamSummaryResponse primaryTeam
 ) {}

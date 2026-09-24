@@ -5,6 +5,8 @@ import { Company, CompanyCreateRequest } from '../../../../core/services/api/com
 import { STANDARD_INDUSTRY_OPTIONS } from '../../../../shared/constants/industry-options';
 import { CustomPropertyFormFieldsComponent } from '../../../../shared/components/custom-properties/custom-property-form-fields.component';
 import { OwnerPickerComponent } from '../../../../shared/components/owner-picker/owner-picker.component';
+import { TeamPickerComponent } from '../../../../shared/components/team-picker/team-picker.component';
+import { RbacService } from '../../../../core/auth/rbac.service';
 
 export interface CompanyFormPayload extends CompanyCreateRequest {
   customProperties?: Record<string, unknown>;
@@ -13,7 +15,7 @@ export interface CompanyFormPayload extends CompanyCreateRequest {
 @Component({
   selector: 'crm-company-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, CustomPropertyFormFieldsComponent, OwnerPickerComponent],
+  imports: [CommonModule, ReactiveFormsModule, CustomPropertyFormFieldsComponent, OwnerPickerComponent, TeamPickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form [formGroup]="form" (ngSubmit)="onSubmit()" class="crm-form">
@@ -80,6 +82,15 @@ export interface CompanyFormPayload extends CompanyCreateRequest {
             unassignedLabel="Current User (Default)"
             placeholder="Select owner..."
           ></app-owner-picker>
+        </div>
+
+        <div class="form-group" *ngIf="!rbac.isSalesRepresentative()">
+          <label class="form-label">Assigned Team</label>
+          <app-team-picker
+            formControlName="assignedTeamId"
+            [allowUnassigned]="true"
+            unassignedLabel="No Team Assigned"
+          ></app-team-picker>
         </div>
 
         <div class="form-group">
@@ -159,6 +170,7 @@ export class CompanyFormComponent implements OnInit {
   @ViewChild('customFields') customFieldsComponent?: CustomPropertyFormFieldsComponent;
 
   private fb = inject(FormBuilder);
+  rbac = inject(RbacService);
 
   industries = STANDARD_INDUSTRY_OPTIONS;
 
@@ -178,6 +190,7 @@ export class CompanyFormComponent implements OnInit {
     companyType: [''],
     lifecycleStage: [''],
     ownerId: [null],
+    assignedTeamId: [null],
     description: [''],
     linkedinCompanyPage: [''],
   });
@@ -186,7 +199,8 @@ export class CompanyFormComponent implements OnInit {
     if (this.initialData) {
       this.form.patchValue({
         ...this.initialData,
-        ownerId: this.initialData.owner?.id || null
+        ownerId: this.initialData.owner?.id || null,
+        assignedTeamId: this.initialData.assignedTeam?.id || null
       });
     }
   }
@@ -210,3 +224,4 @@ export class CompanyFormComponent implements OnInit {
     }
   }
 }
+

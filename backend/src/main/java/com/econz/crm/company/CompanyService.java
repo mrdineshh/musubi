@@ -1,6 +1,7 @@
 package com.econz.crm.company;
 
 import com.econz.crm.common.exception.DuplicateResourceException;
+import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.common.exception.RelationshipConflictException;
 import com.econz.crm.common.exception.ResourceNotFoundException;
 import com.econz.crm.company.dto.CompanyCreateRequest;
@@ -10,6 +11,9 @@ import com.econz.crm.event.CrmEventType;
 import com.econz.crm.outbox.OutboxService;
 import com.econz.crm.ownership.OwnershipService;
 import com.econz.crm.rbac.RbacService;
+import com.econz.crm.team.Team;
+import com.econz.crm.team.TeamMemberRepository;
+import com.econz.crm.team.TeamRepository;
 import com.econz.crm.user.User;
 import com.econz.crm.user.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +34,8 @@ import java.util.*;
 public class CompanyService {
 
     private final CompanyRepository companyRepository;
+    private final TeamRepository teamRepository;
+    private final TeamMemberRepository teamMemberRepository;
     private final JdbcTemplate jdbcTemplate;
     private final OutboxService outboxService;
     private final OwnershipService ownershipService;
@@ -46,6 +52,7 @@ public class CompanyService {
 
         // Resolve owner: explicit selection > default to actor
         User owner = resolveOwner(req.getOwnerId(), actor);
+        Team assignedTeam = resolveAssignedTeam(req.getAssignedTeamId(), actor);
 
         Company company = Company.builder()
                 .companyName(req.getCompanyName().trim())
@@ -66,6 +73,7 @@ public class CompanyService {
                 .linkedinCompanyPage(req.getLinkedinCompanyPage())
                 .lastContacted(req.getLastContacted())
                 .owner(owner)
+                .assignedTeam(assignedTeam)
                 .createdBy(actor)
                 .updatedBy(actor)
                 .build();
@@ -92,14 +100,17 @@ public class CompanyService {
 
     @Transactional(readOnly = true)
     public Page<CompanyResponse> getAll(String search, String industry, String companyType,
-                                        String lifecycleStage, String ownerId, User actor, Pageable pageable) {
+                                        String lifecycleStage, String ownerId, String teamId, User actor, Pageable pageable) {
         UUID ownerUuid = parseOwnerFilter(ownerId);
         boolean filterUnassigned = "unassigned".equalsIgnoreCase(ownerId);
+        UUID teamUuid = parseTeamFilter(teamId);
+        boolean filterUnassignedTeam = "unassigned".equalsIgnoreCase(teamId);
 
         return companyRepository.findAllWithFilters(
                 blankToNull(search), blankToNull(industry),
                 blankToNull(companyType), blankToNull(lifecycleStage),
                 ownerUuid, filterUnassigned,
+                teamUuid, filterUnassignedTeam,
                 pageable
         ).map(CompanyResponse::from);
     }
@@ -141,6 +152,12 @@ public class CompanyService {
         if (req.getLifecycleStage() != null)     company.setLifecycleStage(req.getLifecycleStage());
         if (req.getDescription() != null)        company.setDescription(req.getDescription());
         if (req.getLastContacted() != null)      company.setLastContacted(req.getLastContacted());
+
+        if (Boolean.TRUE.equals(req.getUnassignTeam())) {
+            company.setAssignedTeam(null);
+        } else if (req.getAssignedTeamId() != null) {
+            company.setAssignedTeam(resolveAssignedTeam(req.getAssignedTeamId(), actor));
+        }
 
         company.setUpdatedBy(actor);
 
@@ -199,6 +216,17 @@ public class CompanyService {
             if (!explicitOwner.isActive()) {
                 throw new IllegalStateException("Cannot assign an inactive user as owner: " + explicitOwner.getEmail());
             }
+            // Gap 3: SALES_MANAGER can only assign ownership to members of their managed teams
+            if (rbacService.isSalesManager(actor)) {
+                boolean isManagedTeamMember = teamRepository
+                        .findActiveByManagerId(actor.getId(), null)
+                        .stream()
+                        .anyMatch(t -> teamMemberRepository.existsByTeamIdAndUserId(t.getId(), explicitOwner.getId()));
+                if (!isManagedTeamMember) {
+                    throw new ForbiddenException(
+                            "As a Sales Manager, you can only assign ownership to members of your managed teams.");
+                }
+            }
             return explicitOwner;
         }
 
@@ -208,6 +236,28 @@ public class CompanyService {
     private UUID parseOwnerFilter(String ownerId) {
         if (ownerId == null || ownerId.isBlank() || "unassigned".equalsIgnoreCase(ownerId)) return null;
         try { return UUID.fromString(ownerId); } catch (IllegalArgumentException e) { return null; }
+    }
+
+    private UUID parseTeamFilter(String teamId) {
+        if (teamId == null || teamId.isBlank() || "unassigned".equalsIgnoreCase(teamId)) return null;
+        try { return UUID.fromString(teamId); } catch (IllegalArgumentException e) { return null; }
+    }
+
+    private Team resolveAssignedTeam(UUID teamId, User actor) {
+        if (teamId == null) return null;
+        // Gap 1: SALES_REPRESENTATIVE cannot assign records to any team
+        if (rbacService.isSalesRepresentative(actor)) {
+            throw new ForbiddenException("Sales representatives cannot assign records to teams.");
+        }
+        Team team = teamRepository.findById(teamId)
+                .orElseThrow(() -> new ResourceNotFoundException("Team not found: " + teamId));
+        if (!team.isActive()) {
+            throw new IllegalStateException("Cannot assign an inactive team: " + team.getName());
+        }
+        if (rbacService.isSalesManager(actor) && !team.getManager().getId().equals(actor.getId())) {
+            throw new ForbiddenException("You can only assign records to teams you manage.");
+        }
+        return team;
     }
 
     private void checkDomainDuplicate(String domain, UUID excludeId) {

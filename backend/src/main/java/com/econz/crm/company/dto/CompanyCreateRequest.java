@@ -42,4 +42,9 @@ public class CompanyCreateRequest {
      * Requires company.assign_owner permission when a different user is specified.
      */
     private java.util.UUID ownerId;
+
+    /**
+     * Optional. Assigned team ID.
+     */
+    private java.util.UUID assignedTeamId;
 }

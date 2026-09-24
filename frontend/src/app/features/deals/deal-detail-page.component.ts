@@ -137,6 +137,16 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
               <span class="prop-value">{{ deal()?.dealType || '—' }}</span>
             </div>
 
+            <div class="property-row">
+              <span class="prop-label">Assigned Team</span>
+              <span class="prop-value">
+                <span *ngIf="deal()?.assignedTeam" class="status-badge badge-blue">
+                  {{ deal()?.assignedTeam?.name }}
+                </span>
+                <span *ngIf="!deal()?.assignedTeam" style="color: var(--text-muted);">—</span>
+              </span>
+            </div>
+
             <div class="property-row" *ngIf="deal()?.closeDate">
               <span class="prop-label">Close Date</span>
               <span class="prop-value">{{ deal()?.closeDate | date:'mediumDate' }}</span>
@@ -163,7 +173,10 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
           objectType="deal"
           [recordId]="dealId"
           [owner]="deal()?.owner"
-          (ownerChanged)="onOwnerChanged($event)">
+          [assignedTeam]="deal()?.assignedTeam"
+          [createdById]="deal()?.createdById"
+          (ownerChanged)="onOwnerChanged($event)"
+          (teamChanged)="onTeamChanged($event)">
         </app-ownership-panel>
 
         <!-- Custom Properties Panel -->
@@ -615,6 +628,10 @@ export class DealDetailPageComponent implements OnInit {
 
   onOwnerChanged(newOwner: OwnerSummary | null): void {
     this.deal.update(d => d ? { ...d, owner: newOwner || undefined, dealOwnerId: newOwner?.id, dealOwnerName: newOwner?.name } : d);
+  }
+
+  onTeamChanged(newTeam: any): void {
+    this.deal.update(d => d ? { ...d, assignedTeam: newTeam || null } : d);
   }
 
   deleteDeal() {

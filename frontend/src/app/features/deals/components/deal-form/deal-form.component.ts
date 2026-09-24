@@ -7,9 +7,11 @@ import { Contact, ContactApiService, ContactCreateRequest } from '../../../../co
 import { CompanyFormComponent } from '../../../companies/components/company-form/company-form.component';
 import { ContactFormComponent } from '../../../contacts/components/contact-form/contact-form.component';
 import { ToastService } from '../../../../core/services/toast.service';
+import { RbacService } from '../../../../core/auth/rbac.service';
 import { CustomPropertyFormFieldsComponent } from '../../../../shared/components/custom-properties/custom-property-form-fields.component';
 import { STANDARD_DEAL_STAGES } from '../../../../shared/constants/deal-stage-options';
 import { OwnerPickerComponent } from '../../../../shared/components/owner-picker/owner-picker.component';
+import { TeamPickerComponent } from '../../../../shared/components/team-picker/team-picker.component';
 
 export interface DealFormPayload extends DealCreateRequest {
   customProperties?: Record<string, unknown>;
@@ -18,7 +20,7 @@ export interface DealFormPayload extends DealCreateRequest {
 @Component({
   selector: 'crm-deal-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, CompanyFormComponent, ContactFormComponent, CustomPropertyFormFieldsComponent, OwnerPickerComponent],
+  imports: [CommonModule, ReactiveFormsModule, CompanyFormComponent, ContactFormComponent, CustomPropertyFormFieldsComponent, OwnerPickerComponent, TeamPickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form [formGroup]="form" (ngSubmit)="onSubmit()" class="crm-form" *ngIf="!showCompanyForm() && !showContactForm()">
@@ -137,6 +139,15 @@ export interface DealFormPayload extends DealCreateRequest {
           ></app-owner-picker>
         </div>
 
+        <div class="form-group" *ngIf="!rbac.isSalesRepresentative()">
+          <label class="form-label">Assigned Team</label>
+          <app-team-picker
+            formControlName="assignedTeamId"
+            [allowUnassigned]="true"
+            unassignedLabel="No Team Assigned"
+          ></app-team-picker>
+        </div>
+
         <div class="form-group form-group--full">
           <label class="form-label" for="description">Description</label>
           <textarea id="description" formControlName="description" class="input" rows="3"></textarea>
@@ -210,6 +221,7 @@ export class DealFormComponent implements OnInit {
   private companyApi = inject(CompanyApiService);
   private contactApi = inject(ContactApiService);
   private toast = inject(ToastService);
+  rbac = inject(RbacService);
 
   readonly dealStages = STANDARD_DEAL_STAGES;
 
@@ -229,6 +241,7 @@ export class DealFormComponent implements OnInit {
     dealStage: ['', Validators.required],
     closeDate: ['', Validators.required],
     dealOwnerId: [null],
+    assignedTeamId: [null],
     dealType: [''],
     topLine: [null, [Validators.min(0)]],
     bottomLine: [null, [Validators.min(0)]],
@@ -246,7 +259,8 @@ export class DealFormComponent implements OnInit {
         ...this.initialData,
         companyId,
         contactIds: this.initialData.contacts?.map((c: any) => c.id) || this.initialData.contactIds || [],
-        dealOwnerId: this.initialData.owner?.id || this.initialData.dealOwnerId || null
+        dealOwnerId: this.initialData.owner?.id || this.initialData.dealOwnerId || null,
+        assignedTeamId: this.initialData.assignedTeam?.id || null
       });
       if (companyId) {
         this.loadContactsForCompany(companyId);

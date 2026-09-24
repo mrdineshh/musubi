@@ -1,5 +1,6 @@
 package com.econz.crm.ownership;
 
+import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.common.exception.ResourceNotFoundException;
 import com.econz.crm.company.Company;
 import com.econz.crm.company.CompanyRepository;
@@ -8,6 +9,7 @@ import com.econz.crm.contact.ContactRepository;
 import com.econz.crm.deal.Deal;
 import com.econz.crm.deal.DealRepository;
 import com.econz.crm.ownership.dto.*;
+import com.econz.crm.rbac.RbacService;
 import com.econz.crm.user.User;
 import com.econz.crm.user.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +38,7 @@ public class OwnershipService {
     private final DealRepository dealRepository;
     private final UserRepository userRepository;
     private final RecordOwnerHistoryRepository ownerHistoryRepository;
+    private final RbacService rbacService;
 
     // ─── Assign / Reassign Owner ──────────────────────────────────────────────
 
@@ -43,7 +46,19 @@ public class OwnershipService {
     public OwnerSummary assignOwner(String objectType, UUID recordId, AssignOwnerRequest req, User actor) {
         String type = validateObjectType(objectType);
 
+        // Security check: Only Super Admin, Admin, the record creator, or the existing primary owner can change/reassign ownership
         User previousOwner = getCurrentOwner(type, recordId);
+        User creator = getRecordCreator(type, recordId);
+
+        boolean isAdminOrSuper = rbacService.isSuperAdmin(actor) || rbacService.isAdmin(actor);
+        boolean isCreator = creator != null && actor != null && creator.getId().equals(actor.getId());
+        boolean isCurrentOwner = previousOwner != null && actor != null && previousOwner.getId().equals(actor.getId());
+
+        if (!isAdminOrSuper && !isCreator && !isCurrentOwner) {
+            throw new ForbiddenException(
+                    "Only administrators, the record creator, or the current primary owner can change or reassign its ownership.");
+        }
+
         User newOwner = null;
 
         if (req.getOwnerId() != null) {
@@ -382,6 +397,27 @@ public class OwnershipService {
                 Deal d = dealRepository.findById(recordId)
                         .orElseThrow(() -> new ResourceNotFoundException("Deal not found: " + recordId));
                 yield d.getDealOwner();
+            }
+            default -> null;
+        };
+    }
+
+    private User getRecordCreator(String type, UUID recordId) {
+        return switch (type) {
+            case "COMPANY" -> {
+                Company c = companyRepository.findById(recordId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Company not found: " + recordId));
+                yield c.getCreatedBy();
+            }
+            case "CONTACT" -> {
+                Contact ct = contactRepository.findById(recordId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Contact not found: " + recordId));
+                yield ct.getCreatedBy();
+            }
+            case "DEAL" -> {
+                Deal d = dealRepository.findById(recordId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Deal not found: " + recordId));
+                yield d.getCreatedBy();
             }
             default -> null;
         };

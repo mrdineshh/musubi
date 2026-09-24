@@ -45,6 +45,14 @@ export const routes: Routes = [
         path: 'reports',
         loadComponent: () => import('./features/reports/reports-page.component').then(m => m.ReportsPageComponent)
       },
+      {
+        path: 'teams',
+        loadComponent: () => import('./features/teams/teams-page.component').then(m => m.TeamsPageComponent)
+      },
+      {
+        path: 'teams/:id',
+        loadComponent: () => import('./features/teams/team-detail-page.component').then(m => m.TeamDetailPageComponent)
+      },
       // ─── Admin routes (ADMIN role only) ──────────────────────────────────────
       {
         path: 'admin',

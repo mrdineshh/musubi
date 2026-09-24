@@ -18,6 +18,10 @@ public interface DealRepository extends JpaRepository<Deal, UUID> {
 
     List<Deal> findByDealOwnerId(UUID dealOwnerId);
 
+    List<Deal> findByAssignedTeamId(UUID assignedTeamId);
+
+    Page<Deal> findByAssignedTeamId(UUID assignedTeamId, Pageable pageable);
+
     @Query("""
         SELECT DISTINCT d FROM Deal d
         LEFT JOIN d.dealContacts dc
@@ -28,6 +32,8 @@ public interface DealRepository extends JpaRepository<Deal, UUID> {
         AND (CAST(:dealStage AS string) IS NULL OR d.dealStage = :dealStage)
         AND (CAST(:dealType AS string) IS NULL OR d.dealType = :dealType)
         AND (CAST(:ownerId AS uuid) IS NULL OR d.dealOwner.id = :ownerId)
+        AND (:filterUnassignedTeam = FALSE OR d.assignedTeam IS NULL)
+        AND (CAST(:teamId AS uuid) IS NULL OR d.assignedTeam.id = :teamId)
         """)
     Page<Deal> findAllWithFilters(
         @Param("search") String search,
@@ -37,6 +43,8 @@ public interface DealRepository extends JpaRepository<Deal, UUID> {
         @Param("dealStage") String dealStage,
         @Param("dealType") String dealType,
         @Param("ownerId") UUID ownerId,
+        @Param("teamId") UUID teamId,
+        @Param("filterUnassignedTeam") boolean filterUnassignedTeam,
         Pageable pageable
     );
 
@@ -50,6 +58,8 @@ public interface DealRepository extends JpaRepository<Deal, UUID> {
         AND (CAST(:dealStage AS string) IS NULL OR d.dealStage = :dealStage)
         AND (CAST(:dealType AS string) IS NULL OR d.dealType = :dealType)
         AND (CAST(:ownerId AS uuid) IS NULL OR d.dealOwner.id = :ownerId)
+        AND (:filterUnassignedTeam = FALSE OR d.assignedTeam IS NULL)
+        AND (CAST(:teamId AS uuid) IS NULL OR d.assignedTeam.id = :teamId)
         ORDER BY d.createdAt DESC
         """)
     List<Deal> findAllForExport(
@@ -59,7 +69,9 @@ public interface DealRepository extends JpaRepository<Deal, UUID> {
         @Param("pipeline") String pipeline,
         @Param("dealStage") String dealStage,
         @Param("dealType") String dealType,
-        @Param("ownerId") UUID ownerId
+        @Param("ownerId") UUID ownerId,
+        @Param("teamId") UUID teamId,
+        @Param("filterUnassignedTeam") boolean filterUnassignedTeam
     );
 
     @Query("SELECT d FROM Deal d JOIN d.dealContacts dc WHERE dc.contact.id = :contactId")

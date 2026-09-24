@@ -6,6 +6,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom, forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { ContactApiService, Contact, ContactCreateRequest } from '../../core/services/api/contact-api.service';
+import { TeamApiService } from '../../core/services/api/team-api.service';
 import { ToastService } from '../../core/services/toast.service';
 import { CompanyApiService } from '../../core/services/api/company-api.service';
 import { AuthService } from '../../core/auth/auth.service';
@@ -316,6 +317,7 @@ function getLeadStatusBadgeClass(status?: string): string {
 export class ContactsPageComponent implements OnInit {
   private api = inject(ContactApiService);
   private companyApi = inject(CompanyApiService);
+  private teamApi = inject(TeamApiService);
   private toast = inject(ToastService);
   private router = inject(Router);
   private auth = inject(AuthService);
@@ -403,6 +405,14 @@ export class ContactsPageComponent implements OnInit {
       render: (row: any) => {
         if (!row.owner) return '<span style="color: var(--text-muted);">Unassigned</span>';
         return `<span>${row.owner.name}</span>`;
+      }
+    },
+    {
+      key: 'assignedTeam',
+      label: 'Team',
+      render: (row: any) => {
+        if (!row.assignedTeam) return '<span style="color: var(--text-muted);">—</span>';
+        return `<span class="badge badge-blue" style="font-size: 11px; padding: 2px 6px;">${row.assignedTeam.name}</span>`;
       }
     },
     {
@@ -509,8 +519,18 @@ export class ContactsPageComponent implements OnInit {
         }
         return f;
       });
+
+      // Load teams for filter
+      const teamRes = await firstValueFrom(this.teamApi.getActiveTeamSummaries());
+      const teamOptions = (teamRes.data || []).map(t => ({ label: t.name, value: t.id }));
+      if (teamOptions.length > 0 && !this.filterConfigs.some(f => f.key === 'teamId')) {
+        this.filterConfigs = [
+          ...this.filterConfigs,
+          { key: 'teamId', label: 'Assigned Team', type: 'select', options: teamOptions }
+        ];
+      }
     } catch (err) {
-      console.error('Failed to load companies for filter', err);
+      console.error('Failed to load filter options', err);
     }
   }
 

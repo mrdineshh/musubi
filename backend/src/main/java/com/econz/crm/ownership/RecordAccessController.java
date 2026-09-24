@@ -43,7 +43,6 @@ public class RecordAccessController {
             @PathVariable UUID id,
             @RequestBody AssignOwnerRequest req,
             @CurrentUser User actor) {
-        rbacService.requirePermission(actor, resolveAssignOwnerPermission(objectType));
         return ResponseEntity.ok(ApiResponse.of(ownershipService.assignOwner(objectType, id, req, actor)));
     }
 

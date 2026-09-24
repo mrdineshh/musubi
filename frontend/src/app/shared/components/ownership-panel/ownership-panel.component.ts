@@ -12,12 +12,18 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { Observable } from 'rxjs';
 import {
   OwnershipApiService,
   OwnerSummary,
   RecordOwnerHistoryDto,
   AssignOwnerRequest
 } from '../../../core/services/api/ownership-api.service';
+import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-api.service';
+import { CompanyApiService } from '../../../core/services/api/company-api.service';
+import { ContactApiService } from '../../../core/services/api/contact-api.service';
+import { DealApiService } from '../../../core/services/api/deal-api.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { RbacService } from '../../../core/auth/rbac.service';
 import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
@@ -25,7 +31,7 @@ import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
 @Component({
   selector: 'app-ownership-panel',
   standalone: true,
-  imports: [CommonModule, FormsModule, OwnerPickerComponent],
+  imports: [CommonModule, FormsModule, RouterModule, OwnerPickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ownership-panel">
@@ -110,6 +116,62 @@ import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
         </div>
       </div>
 
+      <!-- Section 2: Assigned Team (Below Primary Owner) -->
+      <div class="panel-section">
+        <div class="section-header">
+          <div class="header-title">
+            <svg class="section-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            <span>Assigned Team</span>
+          </div>
+          <button
+            *ngIf="canChangeTeam"
+            type="button"
+            class="btn-action-text"
+            (click)="openChangeTeamModal()"
+          >
+            Change
+          </button>
+        </div>
+
+        <div class="owner-card team-card" *ngIf="currentTeam; else noTeamTpl">
+          <span class="owner-avatar team-avatar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+          </span>
+          <div class="owner-details">
+            <a [routerLink]="['/teams', currentTeam.id]" class="owner-name team-link">{{ currentTeam.name }}</a>
+            <span class="owner-email" *ngIf="currentTeam.isActive !== false">Active Team</span>
+            <span class="owner-email text-danger" *ngIf="currentTeam.isActive === false">Inactive Team</span>
+          </div>
+        </div>
+
+        <ng-template #noTeamTpl>
+          <div class="owner-card unassigned-card">
+            <span class="owner-avatar unassigned-avatar">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
+            </span>
+            <div class="owner-details">
+              <span class="owner-name">Unassigned</span>
+              <span class="owner-email">No team assigned</span>
+            </div>
+          </div>
+        </ng-template>
+      </div>
+
       <!-- Modal: Change Owner -->
       <div class="modal-backdrop" *ngIf="showChangeOwnerModal">
         <div class="modal-dialog">
@@ -145,6 +207,40 @@ import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
               (click)="saveOwnerChange()"
             >
               {{ savingOwner ? 'Saving...' : 'Save Changes' }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal: Change Assigned Team -->
+      <div class="modal-backdrop" *ngIf="showChangeTeamModal">
+        <div class="modal-dialog">
+          <div class="modal-header">
+            <h3>Assign Team</h3>
+            <button type="button" class="btn-close" (click)="showChangeTeamModal = false">✕</button>
+          </div>
+          <div class="modal-body">
+            <div class="form-group">
+              <label>Select Team</label>
+              <select class="form-input" [(ngModel)]="selectedTeamId" [disabled]="loadingTeams">
+                <option value="">None (Unassigned)</option>
+                <option *ngFor="let t of availableTeams" [value]="t.id">{{ t.name }}</option>
+              </select>
+              <span *ngIf="loadingTeams" class="loading-state">Loading active teams...</span>
+            </div>
+            <p class="form-hint">
+              Assigning a team allows all members of that team to view and collaborate on this record.
+            </p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn-secondary" (click)="showChangeTeamModal = false">Cancel</button>
+            <button
+              type="button"
+              class="btn-primary"
+              [disabled]="savingTeam"
+              (click)="saveTeamChange()"
+            >
+              {{ savingTeam ? 'Saving...' : 'Save Changes' }}
             </button>
           </div>
         </div>
@@ -213,7 +309,7 @@ import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
       text-decoration: underline;
     }
 
-    /* Owner Card */
+    /* Owner & Team Card */
     .owner-card {
       display: flex;
       align-items: center;
@@ -238,6 +334,25 @@ import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
       text-transform: uppercase;
     }
 
+    .team-avatar {
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      color: #ffffff;
+    }
+
+    .team-link {
+      color: var(--primary, #2563eb);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .team-link:hover {
+      text-decoration: underline;
+    }
+
+    .text-danger {
+      color: #ef4444;
+    }
+
     .unassigned-avatar {
       background: var(--border, #e2e8f0);
       color: var(--text-muted, #94a3b8);
@@ -251,9 +366,12 @@ import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
     }
 
     .owner-name {
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 600;
       color: var(--text-primary, #0f172a);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .owner-email {
@@ -264,40 +382,43 @@ import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
       text-overflow: ellipsis;
     }
 
-    /* History */
+    /* History Toggle */
     .history-toggle {
       display: flex;
       align-items: center;
       justify-content: space-between;
       margin-top: 10px;
-      padding-top: 8px;
+      padding-top: 10px;
       border-top: 1px dashed var(--border, #e2e8f0);
       cursor: pointer;
-      font-size: 12px;
-      color: var(--text-muted, #64748b);
-      transition: color 0.15s ease;
-    }
-
-    .history-toggle:hover {
-      color: var(--text-primary, #0f172a);
+      user-select: none;
     }
 
     .toggle-label {
       display: flex;
       align-items: center;
       gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary, #475569);
+    }
+
+    .clock-icon {
+      color: var(--text-muted, #94a3b8);
     }
 
     .chevron-icon {
-      transition: transform 0.2s ease;
+      color: var(--text-muted, #94a3b8);
+      transition: transform var(--transition, 0.15s ease);
     }
 
     .chevron-icon.rotated {
       transform: rotate(180deg);
     }
 
+    /* History List */
     .history-list {
-      margin-top: 8px;
+      margin-top: 10px;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -310,10 +431,6 @@ import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
       display: flex;
       gap: 10px;
       font-size: 12px;
-      padding: 6px 8px;
-      background: var(--bg-surface-hover, #f8fafc);
-      border: 1px solid var(--border-light, #f1f5f9);
-      border-radius: 6px;
     }
 
     .history-dot {
@@ -366,6 +483,13 @@ import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
       padding: 6px 0;
     }
 
+    .form-hint {
+      font-size: 11.5px;
+      color: var(--text-muted, #64748b);
+      margin: 4px 0 0;
+      line-height: 1.35;
+    }
+
     /* Modals */
     .modal-backdrop {
       position: fixed;
@@ -382,11 +506,11 @@ import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
     .modal-dialog {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e8f0);
-      border-radius: var(--radius-lg, 10px);
+      border-radius: 12px;
       width: 100%;
-      max-width: 440px;
-      box-shadow: var(--shadow-lg, 0 10px 15px -3px rgba(0, 0, 0, 0.08));
-      overflow: hidden;
+      max-width: 480px;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.06);
+      overflow: visible;
       animation: modalFadeIn 0.15s ease;
     }
 
@@ -399,12 +523,12 @@ import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 14px 18px;
+      padding: 16px 22px;
       border-bottom: 1px solid var(--border, #e2e8f0);
     }
 
     .modal-header h3 {
-      font-size: 15px;
+      font-size: 16px;
       font-weight: 600;
       color: var(--text-primary, #0f172a);
       margin: 0;
@@ -423,10 +547,11 @@ import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
     }
 
     .modal-body {
-      padding: 18px;
+      padding: 20px 22px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 16px;
+      overflow: visible;
     }
 
     .form-group {
@@ -443,7 +568,7 @@ import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
 
     .form-input {
       background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e8f0);
+      border: 1px solid var(--border, #cbd5e1);
       border-radius: var(--radius-sm, 5px);
       padding: 7px 10px;
       color: var(--text-primary, #0f172a);
@@ -509,6 +634,10 @@ import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
 })
 export class OwnershipPanelComponent implements OnInit, OnChanges {
   private ownershipApi = inject(OwnershipApiService);
+  private teamApi = inject(TeamApiService);
+  private companyApi = inject(CompanyApiService);
+  private contactApi = inject(ContactApiService);
+  private dealApi = inject(DealApiService);
   private toast = inject(ToastService);
   private rbac = inject(RbacService);
   private cdr = inject(ChangeDetectorRef);
@@ -516,20 +645,31 @@ export class OwnershipPanelComponent implements OnInit, OnChanges {
   @Input({ required: true }) objectType!: 'company' | 'contact' | 'deal';
   @Input({ required: true }) recordId!: string;
   @Input() owner?: OwnerSummary | null;
+  @Input() assignedTeam?: TeamSummaryDto | null;
+  @Input() createdById?: string | null;
 
   @Output() ownerChanged = new EventEmitter<OwnerSummary | null>();
+  @Output() teamChanged = new EventEmitter<TeamSummaryDto | null>();
 
   currentOwner: OwnerSummary | null = null;
+  currentTeam: TeamSummaryDto | null = null;
   historyList: RecordOwnerHistoryDto[] = [];
 
   showHistory = false;
   historyLoading = false;
 
-  // Modals state
+  // Modals state: Owner
   showChangeOwnerModal = false;
   newOwnerId: string | null = null;
   changeReason = '';
   savingOwner = false;
+
+  // Modals state: Team
+  showChangeTeamModal = false;
+  selectedTeamId = '';
+  availableTeams: TeamSummaryDto[] = [];
+  loadingTeams = false;
+  savingTeam = false;
 
   private avatarColors = [
     '#3b82f6', '#8b5cf6', '#ec4899', '#f97316', '#10b981',
@@ -537,17 +677,39 @@ export class OwnershipPanelComponent implements OnInit, OnChanges {
   ];
 
   get canAssignOwner(): boolean {
-    return this.rbac.can(`${this.objectType}.assign_owner`) || this.rbac.isAdmin();
+    if (this.rbac.isAdmin()) {
+      return true;
+    }
+    const currentUserId = this.rbac.profile()?.id;
+    if (currentUserId) {
+      if (this.createdById && currentUserId === this.createdById) {
+        return true;
+      }
+      if (this.currentOwner?.id && currentUserId === this.currentOwner.id) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  get canChangeTeam(): boolean {
+    if (this.rbac.isSalesRepresentative() || this.rbac.isViewer()) return false;
+    return this.rbac.can(`${this.objectType}.edit`) || this.rbac.isAdmin() || this.rbac.isSalesManager();
   }
 
   ngOnInit(): void {
     this.currentOwner = this.owner ?? null;
+    this.currentTeam = this.assignedTeam ?? null;
     this.loadData();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['owner']) {
       this.currentOwner = this.owner ?? null;
+      this.cdr.markForCheck();
+    }
+    if (changes['assignedTeam']) {
+      this.currentTeam = this.assignedTeam ?? null;
       this.cdr.markForCheck();
     }
     if (changes['recordId'] && !changes['recordId'].isFirstChange()) {
@@ -612,6 +774,67 @@ export class OwnershipPanelComponent implements OnInit, OnChanges {
       error: (err) => {
         this.savingOwner = false;
         const msg = err.error?.message || 'Failed to update owner.';
+        this.toast.error(msg);
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  // ─── Team Change ────────────────────────────────────────────────────────────
+
+  openChangeTeamModal(): void {
+    this.selectedTeamId = this.currentTeam ? this.currentTeam.id : '';
+    this.showChangeTeamModal = true;
+    this.loadAvailableTeams();
+    this.cdr.markForCheck();
+  }
+
+  loadAvailableTeams(): void {
+    if (this.availableTeams.length > 0) return;
+    this.loadingTeams = true;
+    this.teamApi.getActiveTeamSummaries().subscribe({
+      next: (res) => {
+        this.availableTeams = res.data || [];
+        this.loadingTeams = false;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.loadingTeams = false;
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  saveTeamChange(): void {
+    this.savingTeam = true;
+    const teamId = this.selectedTeamId || null;
+    const body: any = {
+      assignedTeamId: teamId,
+      unassignTeam: !teamId
+    };
+
+    let updateReq: Observable<any>;
+    if (this.objectType === 'company') {
+      updateReq = this.companyApi.update(this.recordId, body);
+    } else if (this.objectType === 'contact') {
+      updateReq = this.contactApi.update(this.recordId, body);
+    } else {
+      updateReq = this.dealApi.update(this.recordId, body);
+    }
+
+    updateReq.subscribe({
+      next: (res: any) => {
+        const record = res.data;
+        this.currentTeam = record?.assignedTeam || null;
+        this.showChangeTeamModal = false;
+        this.savingTeam = false;
+        this.teamChanged.emit(this.currentTeam);
+        this.toast.success('Assigned team updated successfully.');
+        this.cdr.markForCheck();
+      },
+      error: (err: any) => {
+        this.savingTeam = false;
+        const msg = err.error?.message || 'Failed to update assigned team.';
         this.toast.error(msg);
         this.cdr.markForCheck();
       }

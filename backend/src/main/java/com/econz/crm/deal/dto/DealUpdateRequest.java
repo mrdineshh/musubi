@@ -40,4 +40,7 @@ public class DealUpdateRequest {
 
     private String currency;
     private String description;
+
+    private UUID assignedTeamId;
+    private Boolean unassignTeam;
 }

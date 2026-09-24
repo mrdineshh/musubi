@@ -22,6 +22,10 @@ public interface CompanyRepository extends JpaRepository<Company, UUID> {
 
     List<Company> findByOwnerId(UUID ownerId);
 
+    List<Company> findByAssignedTeamId(UUID assignedTeamId);
+
+    Page<Company> findByAssignedTeamId(UUID assignedTeamId, Pageable pageable);
+
     @Query("""
         SELECT c FROM Company c
         WHERE (CAST(:search AS string) IS NULL OR LOWER(c.companyName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
@@ -31,6 +35,8 @@ public interface CompanyRepository extends JpaRepository<Company, UUID> {
         AND (CAST(:lifecycleStage AS string) IS NULL OR c.lifecycleStage = :lifecycleStage)
         AND (:filterUnassigned = FALSE OR c.owner IS NULL)
         AND (CAST(:ownerId AS uuid) IS NULL OR c.owner.id = :ownerId)
+        AND (:filterUnassignedTeam = FALSE OR c.assignedTeam IS NULL)
+        AND (CAST(:teamId AS uuid) IS NULL OR c.assignedTeam.id = :teamId)
         """)
     Page<Company> findAllWithFilters(
         @Param("search") String search,
@@ -39,6 +45,8 @@ public interface CompanyRepository extends JpaRepository<Company, UUID> {
         @Param("lifecycleStage") String lifecycleStage,
         @Param("ownerId") UUID ownerId,
         @Param("filterUnassigned") boolean filterUnassigned,
+        @Param("teamId") UUID teamId,
+        @Param("filterUnassignedTeam") boolean filterUnassignedTeam,
         Pageable pageable
     );
 
@@ -51,6 +59,8 @@ public interface CompanyRepository extends JpaRepository<Company, UUID> {
         AND (CAST(:lifecycleStage AS string) IS NULL OR c.lifecycleStage = :lifecycleStage)
         AND (:filterUnassigned = FALSE OR c.owner IS NULL)
         AND (CAST(:ownerId AS uuid) IS NULL OR c.owner.id = :ownerId)
+        AND (:filterUnassignedTeam = FALSE OR c.assignedTeam IS NULL)
+        AND (CAST(:teamId AS uuid) IS NULL OR c.assignedTeam.id = :teamId)
         ORDER BY c.createdAt DESC
         """)
     List<Company> findAllForExport(
@@ -59,6 +69,8 @@ public interface CompanyRepository extends JpaRepository<Company, UUID> {
         @Param("companyType") String companyType,
         @Param("lifecycleStage") String lifecycleStage,
         @Param("ownerId") UUID ownerId,
-        @Param("filterUnassigned") boolean filterUnassigned
+        @Param("filterUnassigned") boolean filterUnassigned,
+        @Param("teamId") UUID teamId,
+        @Param("filterUnassignedTeam") boolean filterUnassignedTeam
     );
 }

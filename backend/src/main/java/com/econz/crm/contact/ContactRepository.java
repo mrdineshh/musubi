@@ -24,6 +24,10 @@ public interface ContactRepository extends JpaRepository<Contact, UUID> {
 
     List<Contact> findByOwnerId(UUID ownerId);
 
+    List<Contact> findByAssignedTeamId(UUID assignedTeamId);
+
+    Page<Contact> findByAssignedTeamId(UUID assignedTeamId, Pageable pageable);
+
     boolean existsByCompanyId(UUID companyId);
 
     @Query("""
@@ -36,6 +40,8 @@ public interface ContactRepository extends JpaRepository<Contact, UUID> {
         AND (CAST(:leadStatus AS string) IS NULL OR c.leadStatus = :leadStatus)
         AND (:filterUnassigned = FALSE OR c.owner IS NULL)
         AND (CAST(:ownerId AS uuid) IS NULL OR c.owner.id = :ownerId)
+        AND (:filterUnassignedTeam = FALSE OR c.assignedTeam IS NULL)
+        AND (CAST(:teamId AS uuid) IS NULL OR c.assignedTeam.id = :teamId)
         """)
     Page<Contact> findAllWithFilters(
         @Param("search") String search,
@@ -44,6 +50,8 @@ public interface ContactRepository extends JpaRepository<Contact, UUID> {
         @Param("leadStatus") String leadStatus,
         @Param("ownerId") UUID ownerId,
         @Param("filterUnassigned") boolean filterUnassigned,
+        @Param("teamId") UUID teamId,
+        @Param("filterUnassignedTeam") boolean filterUnassignedTeam,
         Pageable pageable
     );
 
@@ -57,6 +65,8 @@ public interface ContactRepository extends JpaRepository<Contact, UUID> {
         AND (CAST(:leadStatus AS string) IS NULL OR c.leadStatus = :leadStatus)
         AND (:filterUnassigned = FALSE OR c.owner IS NULL)
         AND (CAST(:ownerId AS uuid) IS NULL OR c.owner.id = :ownerId)
+        AND (:filterUnassignedTeam = FALSE OR c.assignedTeam IS NULL)
+        AND (CAST(:teamId AS uuid) IS NULL OR c.assignedTeam.id = :teamId)
         ORDER BY c.createdAt DESC
         """)
     List<Contact> findAllForExport(
@@ -65,6 +75,8 @@ public interface ContactRepository extends JpaRepository<Contact, UUID> {
         @Param("lifecycleStage") String lifecycleStage,
         @Param("leadStatus") String leadStatus,
         @Param("ownerId") UUID ownerId,
-        @Param("filterUnassigned") boolean filterUnassigned
+        @Param("filterUnassigned") boolean filterUnassigned,
+        @Param("teamId") UUID teamId,
+        @Param("filterUnassignedTeam") boolean filterUnassignedTeam
     );
 }

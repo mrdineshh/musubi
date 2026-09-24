@@ -40,4 +40,5 @@ public class DealCreateRequest {
 
     private String currency;
     private String description;
+    private UUID assignedTeamId;
 }

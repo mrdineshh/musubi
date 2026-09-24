@@ -1,6 +1,7 @@
 package com.econz.crm.contact;
 
 import com.econz.crm.company.Company;
+import com.econz.crm.team.Team;
 import com.econz.crm.user.User;
 import jakarta.persistence.*;
 import lombok.*;
@@ -84,6 +85,14 @@ public class Contact {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id")
     private User owner;
+
+    /**
+     * The team this contact is assigned to for visibility and access purposes.
+     * Independent of owner_id — both may be set simultaneously.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "assigned_team_id")
+    private Team assignedTeam;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by")

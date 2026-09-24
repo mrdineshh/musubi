@@ -163,6 +163,16 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
               </span>
             </div>
 
+            <div class="property-row">
+              <span class="prop-label">Assigned Team</span>
+              <span class="prop-value">
+                <span *ngIf="contact()?.assignedTeam" class="status-badge badge-blue">
+                  {{ contact()?.assignedTeam?.name }}
+                </span>
+                <span *ngIf="!contact()?.assignedTeam" style="color: var(--text-muted);">—</span>
+              </span>
+            </div>
+
             <div class="property-row" *ngIf="contact()?.timeZone">
               <span class="prop-label">Time Zone</span>
               <span class="prop-value">{{ contact()?.timeZone }}</span>
@@ -184,7 +194,10 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
           objectType="contact"
           [recordId]="contactId"
           [owner]="contact()?.owner"
-          (ownerChanged)="onOwnerChanged($event)">
+          [assignedTeam]="contact()?.assignedTeam"
+          [createdById]="contact()?.createdById"
+          (ownerChanged)="onOwnerChanged($event)"
+          (teamChanged)="onTeamChanged($event)">
         </app-ownership-panel>
 
         <!-- Custom Properties Panel -->
@@ -670,6 +683,10 @@ export class ContactDetailPageComponent implements OnInit {
 
   onOwnerChanged(newOwner: OwnerSummary | null): void {
     this.contact.update(c => c ? { ...c, owner: newOwner || undefined } : c);
+  }
+
+  onTeamChanged(newTeam: any): void {
+    this.contact.update(c => c ? { ...c, assignedTeam: newTeam || null } : c);
   }
 
   deleteContact() {

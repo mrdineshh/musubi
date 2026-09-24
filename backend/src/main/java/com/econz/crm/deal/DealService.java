@@ -1,5 +1,6 @@
 package com.econz.crm.deal;
 
+import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.common.exception.RelationshipConflictException;
 import com.econz.crm.common.exception.ResourceNotFoundException;
 import com.econz.crm.company.Company;
@@ -13,6 +14,9 @@ import com.econz.crm.event.CrmEventType;
 import com.econz.crm.outbox.OutboxService;
 import com.econz.crm.ownership.OwnershipService;
 import com.econz.crm.rbac.RbacService;
+import com.econz.crm.team.Team;
+import com.econz.crm.team.TeamMemberRepository;
+import com.econz.crm.team.TeamRepository;
 import com.econz.crm.user.User;
 import com.econz.crm.user.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +34,8 @@ public class DealService {
     private final DealRepository dealRepository;
     private final CompanyService companyService;
     private final ContactRepository contactRepository;
+    private final TeamRepository teamRepository;
+    private final TeamMemberRepository teamMemberRepository;
     private final UserRepository userRepository;
     private final OutboxService outboxService;
     private final OwnershipService ownershipService;
@@ -41,6 +47,7 @@ public class DealService {
     public DealResponse create(DealCreateRequest req, User actor) {
         Company company = companyService.findOrThrow(req.getCompanyId());
         User dealOwner = resolveOwner(req.getDealOwnerId(), actor);
+        Team assignedTeam = resolveAssignedTeam(req.getAssignedTeamId(), actor);
 
         // Validate all contactIds belong to company
         List<Contact> contacts = resolveAndValidateContacts(req.getContactIds(), company);
@@ -53,6 +60,7 @@ public class DealService {
                 .dealStage(req.getDealStage())
                 .closeDate(req.getCloseDate())
                 .dealOwner(dealOwner)
+                .assignedTeam(assignedTeam)
                 .dealType(req.getDealType())
                 .topLine(req.getTopLine())
                 .bottomLine(req.getBottomLine())
@@ -92,10 +100,14 @@ public class DealService {
     @Transactional(readOnly = true)
     public Page<DealResponse> getAll(String search, UUID companyId, UUID contactId,
                                      String pipeline, String dealStage, String dealType,
-                                     UUID ownerId, User actor, Pageable pageable) {
+                                     UUID ownerId, String teamId, User actor, Pageable pageable) {
+        UUID teamUuid = parseTeamFilter(teamId);
+        boolean filterUnassignedTeam = "unassigned".equalsIgnoreCase(teamId);
+
         return dealRepository.findAllWithFilters(
                 blankToNull(search), companyId, contactId, blankToNull(pipeline),
                 blankToNull(dealStage), blankToNull(dealType), ownerId,
+                teamUuid, filterUnassignedTeam,
                 pageable
         ).map(DealResponse::from);
     }
@@ -169,6 +181,13 @@ public class DealService {
         if (req.getBottomLine() != null)    deal.setBottomLine(req.getBottomLine());
         if (req.getCurrency() != null)      deal.setCurrency(req.getCurrency());
         if (req.getDescription() != null)   deal.setDescription(req.getDescription());
+
+        if (Boolean.TRUE.equals(req.getUnassignTeam())) {
+            deal.setAssignedTeam(null);
+        } else if (req.getAssignedTeamId() != null) {
+            deal.setAssignedTeam(resolveAssignedTeam(req.getAssignedTeamId(), actor));
+        }
+
         if (req.getDealOwnerId() != null) {
             User owner = userRepository.findById(req.getDealOwnerId())
                     .orElseThrow(() -> ResourceNotFoundException.of("User", "id", req.getDealOwnerId()));
@@ -216,6 +235,17 @@ public class DealService {
             if (!explicitOwner.isActive()) {
                 throw new IllegalStateException("Cannot assign an inactive user as owner: " + explicitOwner.getEmail());
             }
+            // Gap 3: SALES_MANAGER can only assign ownership to members of their managed teams
+            if (rbacService.isSalesManager(actor)) {
+                boolean isManagedTeamMember = teamRepository
+                        .findActiveByManagerId(actor.getId(), null)
+                        .stream()
+                        .anyMatch(t -> teamMemberRepository.existsByTeamIdAndUserId(t.getId(), explicitOwner.getId()));
+                if (!isManagedTeamMember) {
+                    throw new ForbiddenException(
+                            "As a Sales Manager, you can only assign ownership to members of your managed teams.");
+                }
+            }
             return explicitOwner;
         }
 
@@ -237,5 +267,27 @@ public class DealService {
 
     private String blankToNull(String s) {
         return (s == null || s.isBlank()) ? null : s;
+    }
+
+    private UUID parseTeamFilter(String teamId) {
+        if (teamId == null || teamId.isBlank() || "unassigned".equalsIgnoreCase(teamId)) return null;
+        try { return UUID.fromString(teamId); } catch (IllegalArgumentException e) { return null; }
+    }
+
+    private Team resolveAssignedTeam(UUID teamId, User actor) {
+        if (teamId == null) return null;
+        // Gap 1: SALES_REPRESENTATIVE cannot assign records to any team
+        if (rbacService.isSalesRepresentative(actor)) {
+            throw new ForbiddenException("Sales representatives cannot assign records to teams.");
+        }
+        Team team = teamRepository.findById(teamId)
+                .orElseThrow(() -> new ResourceNotFoundException("Team not found: " + teamId));
+        if (!team.isActive()) {
+            throw new IllegalStateException("Cannot assign an inactive team: " + team.getName());
+        }
+        if (rbacService.isSalesManager(actor) && !team.getManager().getId().equals(actor.getId())) {
+            throw new ForbiddenException("You can only assign records to teams you manage.");
+        }
+        return team;
     }
 }

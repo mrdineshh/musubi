@@ -38,4 +38,7 @@ public class CompanyUpdateRequest {
     private String description;
     private String linkedinCompanyPage;
     private LocalDateTime lastContacted;
+
+    private java.util.UUID assignedTeamId;
+    private Boolean unassignTeam;
 }

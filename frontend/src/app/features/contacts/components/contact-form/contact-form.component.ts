@@ -5,8 +5,10 @@ import { Contact, ContactCreateRequest } from '../../../../core/services/api/con
 import { Company, CompanyApiService, CompanyCreateRequest } from '../../../../core/services/api/company-api.service';
 import { CompanyFormComponent } from '../../../companies/components/company-form/company-form.component';
 import { ToastService } from '../../../../core/services/toast.service';
+import { RbacService } from '../../../../core/auth/rbac.service';
 import { CustomPropertyFormFieldsComponent } from '../../../../shared/components/custom-properties/custom-property-form-fields.component';
 import { OwnerPickerComponent } from '../../../../shared/components/owner-picker/owner-picker.component';
+import { TeamPickerComponent } from '../../../../shared/components/team-picker/team-picker.component';
 
 export interface ContactFormPayload extends ContactCreateRequest {
   customProperties?: Record<string, unknown>;
@@ -15,7 +17,7 @@ export interface ContactFormPayload extends ContactCreateRequest {
 @Component({
   selector: 'crm-contact-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, CompanyFormComponent, CustomPropertyFormFieldsComponent, OwnerPickerComponent],
+  imports: [CommonModule, ReactiveFormsModule, CompanyFormComponent, CustomPropertyFormFieldsComponent, OwnerPickerComponent, TeamPickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form [formGroup]="form" (ngSubmit)="onSubmit()" class="crm-form" *ngIf="!showCompanyForm()">
@@ -112,6 +114,15 @@ export interface ContactFormPayload extends ContactCreateRequest {
           ></app-owner-picker>
         </div>
 
+        <div class="form-group" *ngIf="!rbac.isSalesRepresentative()">
+          <label class="form-label">Assigned Team</label>
+          <app-team-picker
+            formControlName="assignedTeamId"
+            [allowUnassigned]="true"
+            unassignedLabel="No Team Assigned"
+          ></app-team-picker>
+        </div>
+
         <div class="form-group">
           <label class="form-label" for="address">Address</label>
           <input id="address" type="text" formControlName="address" class="input" />
@@ -192,6 +203,7 @@ export class ContactFormComponent implements OnInit {
   private fb = inject(FormBuilder);
   private companyApi = inject(CompanyApiService);
   private toast = inject(ToastService);
+  rbac = inject(RbacService);
 
   companies = signal<Company[]>([]);
   showCompanyForm = signal(false);
@@ -214,6 +226,7 @@ export class ContactFormComponent implements OnInit {
     timeZone: [''],
     companyId: ['', Validators.required],
     ownerId: [null],
+    assignedTeamId: [null],
   });
 
   ngOnInit(): void {
@@ -222,7 +235,8 @@ export class ContactFormComponent implements OnInit {
       this.form.patchValue({
         ...this.initialData,
         companyId: this.initialData.company?.id || this.initialData.companyId || '',
-        ownerId: this.initialData.owner?.id || null
+        ownerId: this.initialData.owner?.id || null,
+        assignedTeamId: this.initialData.assignedTeam?.id || null
       });
     }
   }

@@ -125,6 +125,16 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
             </div>
 
             <div class="property-row">
+              <span class="prop-label">Assigned Team</span>
+              <span class="prop-value">
+                <span *ngIf="company()?.assignedTeam" class="status-badge badge-blue">
+                  {{ company()?.assignedTeam?.name }}
+                </span>
+                <span *ngIf="!company()?.assignedTeam" style="color: var(--text-muted);">—</span>
+              </span>
+            </div>
+
+            <div class="property-row">
               <span class="prop-label">Employees</span>
               <span class="prop-value">{{ company()?.numberOfEmployees || '—' }}</span>
             </div>
@@ -160,7 +170,10 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
           objectType="company"
           [recordId]="companyId"
           [owner]="company()?.owner"
-          (ownerChanged)="onOwnerChanged($event)">
+          [assignedTeam]="company()?.assignedTeam"
+          [createdById]="company()?.createdById"
+          (ownerChanged)="onOwnerChanged($event)"
+          (teamChanged)="onTeamChanged($event)">
         </app-ownership-panel>
 
         <!-- Custom Properties Panel -->
@@ -618,6 +631,10 @@ export class CompanyDetailPageComponent implements OnInit {
 
   onOwnerChanged(newOwner: OwnerSummary | null): void {
     this.company.update(c => c ? { ...c, owner: newOwner || undefined } : c);
+  }
+
+  onTeamChanged(newTeam: any): void {
+    this.company.update(c => c ? { ...c, assignedTeam: newTeam || null } : c);
   }
 
   deleteCompany() {

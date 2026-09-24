@@ -38,7 +38,8 @@ public class DealExportService {
         List<Deal> deals = dealRepository.findAllForExport(
             blankToNull(search), companyId, contactId,
             blankToNull(pipeline), blankToNull(dealStage),
-            blankToNull(dealType), ownerId
+            blankToNull(dealType), ownerId,
+            null, false
         );
 
         List<List<Object>> data = new ArrayList<>();

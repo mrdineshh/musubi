@@ -95,6 +95,7 @@ import { ToastService } from '../../core/services/toast.service';
               <tr style="background: var(--surface-alt, rgba(0,0,0,0.02));">
                 <th style="padding: 14px 20px; text-align: left; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); border-bottom: 1px solid var(--border);">User</th>
                 <th style="padding: 14px 20px; text-align: left; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); border-bottom: 1px solid var(--border);">Role</th>
+                <th style="padding: 14px 20px; text-align: left; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); border-bottom: 1px solid var(--border);">Primary Team</th>
                 <th style="padding: 14px 20px; text-align: left; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); border-bottom: 1px solid var(--border);">Status</th>
                 <th style="padding: 14px 20px; text-align: left; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); border-bottom: 1px solid var(--border);">Joined</th>
                 <th style="padding: 14px 20px; text-align: left; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); border-bottom: 1px solid var(--border);">Actions</th>
@@ -135,6 +136,14 @@ import { ToastService } from '../../core/services/toast.service';
                       {{ formatRoleName(role.name) }}
                     </option>
                   </select>
+                </td>
+
+                <!-- Primary Team -->
+                <td style="padding: 14px 20px;">
+                  <span *ngIf="user.primaryTeam" class="badge badge-blue" style="font-size: 11px; padding: 2px 8px; border-radius: 12px; font-weight: 500; background: rgba(59, 130, 246, 0.1); color: #2563eb;">
+                    {{ user.primaryTeam.name }}
+                  </span>
+                  <span *ngIf="!user.primaryTeam" style="color: var(--text-muted); font-size: 12px;">—</span>
                 </td>
 
                 <!-- Active Status Toggle -->
@@ -295,7 +304,7 @@ export class AdminUsersPageComponent implements OnInit {
   rbac = inject(RbacService);
   private toast = inject(ToastService);
 
-  private readonly BOOTSTRAP_ADMIN_EMAILS = ['pardhesh.m@econz.net', 'dinesh.h@econz.net'];
+  private readonly BOOTSTRAP_ADMIN_EMAILS = ['pardhesh.m@econz.net'];
 
   users = signal<UserAdminDto[]>([]);
   roles = signal<RoleDto[]>([]);

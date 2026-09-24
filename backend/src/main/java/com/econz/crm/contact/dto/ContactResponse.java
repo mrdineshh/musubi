@@ -2,6 +2,7 @@ package com.econz.crm.contact.dto;
 
 import com.econz.crm.contact.Contact;
 import com.econz.crm.ownership.dto.OwnerSummary;
+import com.econz.crm.team.dto.TeamSummaryResponse;
 import lombok.Builder;
 import lombok.Data;
 
@@ -37,6 +38,8 @@ public class ContactResponse {
     private String updatedByName;
     /** Primary owner. Null when unassigned. */
     private OwnerSummary owner;
+    /** Assigned team. Null when not assigned to any team. */
+    private TeamSummaryResponse assignedTeam;
 
     public static ContactResponse from(Contact c) {
         return ContactResponse.builder()
@@ -65,6 +68,9 @@ public class ContactResponse {
                 .updatedByName(c.getUpdatedBy() != null ? c.getUpdatedBy().getDisplayName() : null)
                 .owner(c.getOwner() != null
                         ? new OwnerSummary(c.getOwner().getId(), c.getOwner().getDisplayName(), c.getOwner().getEmail())
+                        : null)
+                .assignedTeam(c.getAssignedTeam() != null
+                        ? new TeamSummaryResponse(c.getAssignedTeam().getId(), c.getAssignedTeam().getName(), c.getAssignedTeam().isActive())
                         : null)
                 .build();
     }

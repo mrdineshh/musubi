@@ -1,5 +1,6 @@
 package com.econz.crm.activity;
 
+import com.econz.crm.access.RecordAccessService;
 import com.econz.crm.activity.dto.ActivityCreateRequest;
 import com.econz.crm.activity.dto.ActivityResponse;
 import com.econz.crm.activity.dto.ActivityUpdateRequest;
@@ -9,6 +10,7 @@ import com.econz.crm.association.AssociationService;
 import com.econz.crm.association.ObjectType;
 import com.econz.crm.association.dto.AssociationRef;
 import com.econz.crm.association.dto.AssociationResponse;
+import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.common.exception.ResourceNotFoundException;
 import com.econz.crm.email.EmailThread;
 import com.econz.crm.email.EmailThreadAssociation;
@@ -38,6 +40,7 @@ public class ActivityService {
     private final OutboxService outboxService;
     private final EmailThreadRepository emailThreadRepository;
     private final EmailThreadAssociationRepository emailThreadAssociationRepository;
+    private final RecordAccessService recordAccessService;
 
     @Transactional
     public ActivityResponse create(ActivityCreateRequest req, User currentUser) {
@@ -115,15 +118,23 @@ public class ActivityService {
     }
 
     @Transactional(readOnly = true)
-    public ActivityResponse getById(UUID id) {
+    public ActivityResponse getById(UUID id, User actor) {
         Activity activity = activityRepository.findById(id)
                 .orElseThrow(() -> ResourceNotFoundException.of("Activity", "id", id));
+        if (actor != null && !recordAccessService.canAccessActivity(actor, activity)) {
+            throw new ForbiddenException("You do not have access to this activity.");
+        }
         List<AssociationResponse> associations = associationRepository
                 .findByFromObjectTypeAndFromRecordId(ObjectType.ACTIVITY, activity.getId())
                 .stream()
                 .map(associationService::mapToResponse)
                 .collect(Collectors.toList());
         return ActivityResponse.from(activity, associations);
+    }
+
+    @Transactional(readOnly = true)
+    public ActivityResponse getById(UUID id) {
+        return getById(id, null);
     }
 
     @Transactional
@@ -283,13 +294,14 @@ public class ActivityService {
     }
 
     @Transactional(readOnly = true)
-    public List<ActivityResponse> getActivitiesForEntity(ObjectType entityType, UUID entityId, ActivityType activityType) {
+    public List<ActivityResponse> getActivitiesForEntity(ObjectType entityType, UUID entityId, ActivityType activityType, User actor) {
         associationService.validateEntityExists(entityType, entityId);
 
         String typeStr = activityType != null ? activityType.name() : null;
         List<Activity> activities = activityRepository.findActivitiesForEntity(entityType.name(), entityId, typeStr);
 
         return activities.stream()
+                .filter(a -> actor == null || recordAccessService.canAccessActivity(actor, a))
                 .map(a -> {
                     List<AssociationResponse> associations = associationRepository
                             .findByFromObjectTypeAndFromRecordId(ObjectType.ACTIVITY, a.getId())
@@ -299,5 +311,10 @@ public class ActivityService {
                     return ActivityResponse.from(a, associations);
                 })
                 .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<ActivityResponse> getActivitiesForEntity(ObjectType entityType, UUID entityId, ActivityType activityType) {
+        return getActivitiesForEntity(entityType, entityId, activityType, null);
     }
 }

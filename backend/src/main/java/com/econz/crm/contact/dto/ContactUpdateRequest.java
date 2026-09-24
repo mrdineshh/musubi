@@ -32,4 +32,7 @@ public class ContactUpdateRequest {
     private String country;
     private String postalCode;
     private String timeZone;
+
+    private UUID assignedTeamId;
+    private Boolean unassignTeam;
 }

@@ -38,6 +38,7 @@ public class CompanyExportService {
         List<Company> companies = companyRepository.findAllForExport(
             blankToNull(search), blankToNull(industry),
             blankToNull(companyType), blankToNull(lifecycleStage),
+            null, false,
             null, false
         );
 

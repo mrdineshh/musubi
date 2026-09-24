@@ -1,5 +1,6 @@
 package com.econz.crm.company;
 
+import com.econz.crm.team.Team;
 import com.econz.crm.user.User;
 import jakarta.persistence.*;
 import lombok.*;
@@ -89,6 +90,16 @@ public class Company {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id")
     private User owner;
+
+    /**
+     * The team this company is assigned to for visibility and access purposes.
+     * Independent of owner_id — both may be set simultaneously.
+     * Nullable: records without a team assignment are accessible only to their owner and admins.
+     * If the assigned team is deactivated, RecordAccessService treats this as if unassigned.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "assigned_team_id")
+    private Team assignedTeam;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by")

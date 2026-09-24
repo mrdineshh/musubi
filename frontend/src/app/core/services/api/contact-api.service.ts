@@ -3,6 +3,7 @@ import { Observable } from 'rxjs';
 import { ApiClientService, ApiResponse, PagedApiResponse, QueryParams } from './api-client.service';
 
 import { OwnerSummary } from './ownership-api.service';
+import { TeamSummaryDto } from './team-api.service';
 
 export interface Contact {
   id: string;
@@ -25,8 +26,10 @@ export interface Contact {
   postalCode?: string;
   timeZone?: string;
   owner?: OwnerSummary;
+  assignedTeam?: TeamSummaryDto | null;
   createdAt: string;
   updatedAt: string;
+  createdById?: string;
   createdByName?: string;
   updatedByName?: string;
 }
@@ -48,6 +51,8 @@ export interface ContactCreateRequest {
   postalCode?: string;
   timeZone?: string;
   ownerId?: string | null;
+  assignedTeamId?: string | null;
+  unassignTeam?: boolean;
 }
 
 export interface ContactFilters extends QueryParams {
@@ -55,6 +60,7 @@ export interface ContactFilters extends QueryParams {
   lifecycleStage?: string;
   leadStatus?: string;
   ownerId?: string;
+  teamId?: string;
 }
 
 @Injectable({ providedIn: 'root' })
