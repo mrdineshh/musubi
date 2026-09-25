@@ -10,14 +10,19 @@ import com.econz.crm.association.AssociationService;
 import com.econz.crm.association.ObjectType;
 import com.econz.crm.association.dto.AssociationRef;
 import com.econz.crm.association.dto.AssociationResponse;
+import com.econz.crm.audit.AuditLogService;
 import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.common.exception.ResourceNotFoundException;
+import com.econz.crm.company.CompanyRepository;
+import com.econz.crm.contact.ContactRepository;
+import com.econz.crm.deal.DealRepository;
 import com.econz.crm.email.EmailThread;
 import com.econz.crm.email.EmailThreadAssociation;
 import com.econz.crm.email.EmailThreadAssociationRepository;
 import com.econz.crm.email.EmailThreadRepository;
 import com.econz.crm.event.CrmEventType;
 import com.econz.crm.outbox.OutboxService;
+import com.econz.crm.rbac.RbacService;
 import com.econz.crm.user.User;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -41,6 +46,11 @@ public class ActivityService {
     private final EmailThreadRepository emailThreadRepository;
     private final EmailThreadAssociationRepository emailThreadAssociationRepository;
     private final RecordAccessService recordAccessService;
+    private final RbacService rbacService;
+    private final CompanyRepository companyRepository;
+    private final ContactRepository contactRepository;
+    private final DealRepository dealRepository;
+    private final AuditLogService auditLogService;
 
     @Transactional
     public ActivityResponse create(ActivityCreateRequest req, User currentUser) {
@@ -54,6 +64,32 @@ public class ActivityService {
         // Validate all target entities exist
         for (AssociationRef ref : req.getAssociations()) {
             associationService.validateEntityExists(ref.getObjectType(), ref.getRecordId());
+        }
+
+        // Validate target record activity permissions
+        if (currentUser != null && !rbacService.isAdmin(currentUser)) {
+            boolean hasPermission = false;
+            for (AssociationRef ref : req.getAssociations()) {
+                boolean allowed = switch (ref.getObjectType()) {
+                    case COMPANY -> companyRepository.findById(ref.getRecordId())
+                            .map(c -> recordAccessService.canActivityOnCompany(currentUser, c))
+                            .orElse(false);
+                    case CONTACT -> contactRepository.findById(ref.getRecordId())
+                            .map(c -> recordAccessService.canActivityOnContact(currentUser, c))
+                            .orElse(false);
+                    case DEAL -> dealRepository.findById(ref.getRecordId())
+                            .map(d -> recordAccessService.canActivityOnDeal(currentUser, d))
+                            .orElse(false);
+                    default -> false;
+                };
+                if (allowed) {
+                    hasPermission = true;
+                    break;
+                }
+            }
+            if (!hasPermission) {
+                throw new ForbiddenException("You do not have permission to log activities on the associated record(s).");
+            }
         }
 
         LocalDateTime activityDate = req.getActivityDate() != null
@@ -114,6 +150,13 @@ public class ActivityService {
                 currentUser != null ? currentUser.getId() : null,
                 Map.of("activityType", savedActivity.getActivityType().name(),
                         "subject", savedActivity.getSubject() != null ? savedActivity.getSubject() : ""));
+        auditLogService.log(currentUser, "ACTIVITY_CREATED", "ACTIVITY", savedActivity.getId(),
+                "Activity created: [" + savedActivity.getActivityType().name() + "] " +
+                        (savedActivity.getSubject() != null ? savedActivity.getSubject() : ""),
+                null,
+                Map.of("type", savedActivity.getActivityType().name(),
+                        "subject", savedActivity.getSubject() != null ? savedActivity.getSubject() : ""),
+                null);
         return response;
     }
 
@@ -141,6 +184,10 @@ public class ActivityService {
     public ActivityResponse update(UUID id, ActivityUpdateRequest req, User currentUser) {
         Activity activity = activityRepository.findById(id)
                 .orElseThrow(() -> ResourceNotFoundException.of("Activity", "id", id));
+
+        if (currentUser != null && !recordAccessService.canAccessActivity(currentUser, activity)) {
+            throw new ForbiddenException("You do not have permission to update this activity.");
+        }
 
         if (req.getSubject() != null) activity.setSubject(req.getSubject());
         if (req.getActivityDate() != null) activity.setActivityDate(req.getActivityDate());
@@ -215,6 +262,10 @@ public class ActivityService {
                 currentUser != null ? currentUser.getId() : null,
                 Map.of("activityType", saved.getActivityType().name(),
                         "subject", saved.getSubject() != null ? saved.getSubject() : ""));
+        auditLogService.log(currentUser, "ACTIVITY_UPDATED", "ACTIVITY", id,
+                "Activity updated: [" + saved.getActivityType().name() + "] " +
+                        (saved.getSubject() != null ? saved.getSubject() : ""),
+                null, null, null);
         return response;
     }
 
@@ -278,19 +329,34 @@ public class ActivityService {
     }
 
     @Transactional
-    public void delete(UUID id) {
+    public void delete(UUID id, User currentUser) {
         Activity activity = activityRepository.findById(id)
                 .orElseThrow(() -> ResourceNotFoundException.of("Activity", "id", id));
+
+        if (currentUser != null && !recordAccessService.canAccessActivity(currentUser, activity)) {
+            throw new ForbiddenException("You do not have permission to delete this activity.");
+        }
 
         // Delete associated links
         associationRepository.deleteByFromObjectTypeAndFromRecordId(ObjectType.ACTIVITY, id);
         associationRepository.deleteByToObjectTypeAndToRecordId(ObjectType.ACTIVITY, id);
 
+        String actType = activity.getActivityType().name();
+        String actSubject = activity.getSubject() != null ? activity.getSubject() : "";
         activityRepository.delete(activity);
         outboxService.appendEvent(
                 CrmEventType.ACTIVITY_DELETED, "ACTIVITY", id, null,
                 Map.of("deletedId", id.toString(),
                         "activityType", activity.getActivityType().name()));
+        auditLogService.log(currentUser, "ACTIVITY_DELETED", "ACTIVITY", id,
+                "Activity deleted: [" + actType + "] " + actSubject,
+                Map.of("id", id.toString(), "type", actType, "subject", actSubject),
+                null, null);
+    }
+
+    @Transactional
+    public void delete(UUID id) {
+        delete(id, null);
     }
 
     @Transactional(readOnly = true)

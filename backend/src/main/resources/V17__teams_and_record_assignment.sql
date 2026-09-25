@@ -69,6 +69,8 @@ INSERT INTO permissions (id, name, description, module) VALUES
         'View teams and their basic information', 'TEAM'),
     (uuid_generate_v4(), 'team.edit',
         'Edit team name and description', 'TEAM'),
+    (uuid_generate_v4(), 'team.delete',
+        'Permanently delete a team and remove all memberships and record associations', 'TEAM'),
     (uuid_generate_v4(), 'team.activate',
         'Reactivate a deactivated team', 'TEAM'),
     (uuid_generate_v4(), 'team.deactivate',

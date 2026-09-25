@@ -1,5 +1,7 @@
 package com.econz.crm.company;
 
+import com.econz.crm.access.RecordAccessService;
+import com.econz.crm.audit.AuditLogService;
 import com.econz.crm.common.exception.DuplicateResourceException;
 import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.common.exception.RelationshipConflictException;
@@ -16,6 +18,9 @@ import com.econz.crm.team.TeamMemberRepository;
 import com.econz.crm.team.TeamRepository;
 import com.econz.crm.user.User;
 import com.econz.crm.user.UserRepository;
+import com.econz.crm.user.UserVisibilityConfig;
+import com.econz.crm.user.UserVisibilityConfigRepository;
+import com.econz.crm.user.UserVisibilityService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -41,6 +46,10 @@ public class CompanyService {
     private final OwnershipService ownershipService;
     private final UserRepository userRepository;
     private final RbacService rbacService;
+    private final RecordAccessService recordAccessService;
+    private final UserVisibilityConfigRepository visibilityConfigRepository;
+    private final UserVisibilityService visibilityService;
+    private final AuditLogService auditLogService;
 
     // ─── Create ──────────────────────────────────────────────────────────────
 
@@ -87,6 +96,13 @@ public class CompanyService {
                 actor.getId(),
                 java.util.Map.of("companyName", response.getCompanyName(),
                         "domain", response.getDomain() != null ? response.getDomain() : ""));
+        auditLogService.log(actor, "COMPANY_CREATED", "COMPANY", saved.getId(),
+                "Company created: " + saved.getCompanyName(),
+                null,
+                java.util.Map.of("companyName", saved.getCompanyName(),
+                        "domain", saved.getDomain() != null ? saved.getDomain() : "",
+                        "ownerId", owner.getId().toString()),
+                null);
         return response;
     }
 
@@ -95,7 +111,11 @@ public class CompanyService {
     @Transactional(readOnly = true)
     public CompanyResponse getById(UUID id, User actor) {
         Company c = findOrThrow(id);
-        return CompanyResponse.from(c);
+        // Enforce visibility: non-admins must pass access check
+        if (!rbacService.isAdmin(actor) && !recordAccessService.canViewCompany(actor, c)) {
+            throw new ForbiddenException("You do not have access to this company.");
+        }
+        return CompanyResponse.from(c, actor, recordAccessService, rbacService);
     }
 
     @Transactional(readOnly = true)
@@ -106,13 +126,30 @@ public class CompanyService {
         UUID teamUuid = parseTeamFilter(teamId);
         boolean filterUnassignedTeam = "unassigned".equalsIgnoreCase(teamId);
 
-        return companyRepository.findAllWithFilters(
+        // Resolve visibility flags — Admin/Super Admin always bypass with canSeeAll=true
+        boolean canSeeAll, canSeeOwned, canSeeCreated, canSeeShared, canSeeTeam;
+        if (rbacService.isAdmin(actor)) {
+            canSeeAll = true; canSeeOwned = true; canSeeCreated = true;
+            canSeeShared = true; canSeeTeam = true;
+        } else {
+            UserVisibilityConfig cfg = visibilityConfigRepository.findByUserId(actor.getId())
+                    .orElse(visibilityService.buildDefaultConfig(actor));
+            canSeeAll = cfg.isCanSeeAll();
+            canSeeOwned = cfg.isCanSeeOwned();
+            canSeeCreated = cfg.isCanSeeCreated();
+            canSeeShared = cfg.isCanSeeShared();
+            canSeeTeam = cfg.isCanSeeTeam();
+        }
+
+        return companyRepository.findAllVisibilityScoped(
+                actor.getId(),
+                canSeeAll, canSeeOwned, canSeeCreated, canSeeShared, canSeeTeam,
                 blankToNull(search), blankToNull(industry),
                 blankToNull(companyType), blankToNull(lifecycleStage),
                 ownerUuid, filterUnassigned,
                 teamUuid, filterUnassignedTeam,
                 pageable
-        ).map(CompanyResponse::from);
+        ).map(c -> CompanyResponse.from(c, actor, recordAccessService, rbacService));
     }
 
     // ─── Update ───────────────────────────────────────────────────────────────
@@ -120,6 +157,11 @@ public class CompanyService {
     @Transactional
     public CompanyResponse update(UUID id, CompanyUpdateRequest req, User actor) {
         Company company = findOrThrow(id);
+
+        // Enforce edit access — non-admins must have edit path via ownership/sharing/team
+        if (!rbacService.isAdmin(actor) && !recordAccessService.canEditCompany(actor, company)) {
+            throw new ForbiddenException("You do not have permission to edit this company.");
+        }
 
         if (req.getCompanyName() != null) {
             if (req.getCompanyName().isBlank()) {
@@ -153,19 +195,26 @@ public class CompanyService {
         if (req.getDescription() != null)        company.setDescription(req.getDescription());
         if (req.getLastContacted() != null)      company.setLastContacted(req.getLastContacted());
 
-        if (Boolean.TRUE.equals(req.getUnassignTeam())) {
-            company.setAssignedTeam(null);
-        } else if (req.getAssignedTeamId() != null) {
-            company.setAssignedTeam(resolveAssignedTeam(req.getAssignedTeamId(), actor));
+        // Team assignment: Sales Representatives cannot change team — skip silently
+        if (!rbacService.isSalesRepresentative(actor)) {
+            if (Boolean.TRUE.equals(req.getUnassignTeam())) {
+                company.setAssignedTeam(null);
+            } else if (req.getAssignedTeamId() != null) {
+                company.setAssignedTeam(resolveAssignedTeam(req.getAssignedTeamId(), actor));
+            }
         }
 
         company.setUpdatedBy(actor);
 
-        CompanyResponse response = CompanyResponse.from(companyRepository.save(company));
+        Company updatedCompany = companyRepository.save(company);
+        CompanyResponse response = CompanyResponse.from(updatedCompany);
         outboxService.appendEvent(
                 CrmEventType.COMPANY_UPDATED, "COMPANY", response.getId(),
                 actor.getId(),
                 java.util.Map.of("companyName", response.getCompanyName()));
+        auditLogService.log(actor, "COMPANY_UPDATED", "COMPANY", id,
+                "Company updated: " + updatedCompany.getCompanyName(),
+                null, null, null);
         return response;
     }
 
@@ -191,11 +240,16 @@ public class CompanyService {
                     "Cannot delete company: it has " + dealCount + " associated deal(s). Remove them first.");
         }
 
+        String companyName = company.getCompanyName();
         companyRepository.delete(company);
         outboxService.appendEvent(
                 CrmEventType.COMPANY_DELETED, "COMPANY", id,
                 actor.getId(),
                 java.util.Map.of("deletedId", id.toString()));
+        auditLogService.log(actor, "COMPANY_DELETED", "COMPANY", id,
+                "Company deleted: " + companyName,
+                java.util.Map.of("id", id.toString(), "name", companyName),
+                null, null);
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────────────

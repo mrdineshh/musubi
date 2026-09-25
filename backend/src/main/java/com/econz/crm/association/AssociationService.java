@@ -32,6 +32,8 @@ public class AssociationService {
     private final DealRepository dealRepository;
     private final EntityManager entityManager;
     private final OutboxService outboxService;
+    private final com.econz.crm.access.RecordAccessService recordAccessService;
+    private final com.econz.crm.rbac.RbacService rbacService;
 
     @Transactional
     public AssociationResponse create(CreateAssociationRequest req) {
@@ -82,10 +84,15 @@ public class AssociationService {
 
     @Transactional(readOnly = true)
     public List<AssociationResponse> getAssociationsForRecord(ObjectType objectType, UUID recordId) {
+        return getAssociationsForRecord(objectType, recordId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AssociationResponse> getAssociationsForRecord(ObjectType objectType, UUID recordId, com.econz.crm.user.User actor) {
         validateEntityExists(objectType, recordId);
         return associationRepository.findAllForRecord(objectType, recordId)
                 .stream()
-                .map(a -> mapToResponseForRecord(a, objectType, recordId))
+                .map(a -> mapToResponseForRecord(a, objectType, recordId, actor))
                 .collect(Collectors.toList());
     }
 
@@ -171,6 +178,33 @@ public class AssociationService {
         }
     }
 
+    public Boolean canViewTarget(ObjectType targetType, UUID targetId, com.econz.crm.user.User actor) {
+        if (actor == null) return true;
+        if (rbacService.isAdmin(actor)) return true;
+        try {
+            switch (targetType) {
+                case COMPANY:
+                    return companyRepository.findById(targetId)
+                            .map(c -> recordAccessService.canViewCompany(actor, c))
+                            .orElse(false);
+                case CONTACT:
+                    return contactRepository.findById(targetId)
+                            .map(c -> recordAccessService.canViewContact(actor, c))
+                            .orElse(false);
+                case DEAL:
+                    return dealRepository.findById(targetId)
+                            .map(d -> recordAccessService.canViewDeal(actor, d))
+                            .orElse(false);
+                case ACTIVITY:
+                    return recordAccessService.canAccessActivityById(actor, targetId);
+                default:
+                    return true;
+            }
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     public AssociationResponse mapToResponse(Association a) {
         String targetName = resolveDisplayName(a.getToObjectType(), a.getToRecordId());
         return AssociationResponse.builder()
@@ -188,6 +222,10 @@ public class AssociationService {
     }
 
     public AssociationResponse mapToResponseForRecord(Association a, ObjectType currentType, UUID currentId) {
+        return mapToResponseForRecord(a, currentType, currentId, null);
+    }
+
+    public AssociationResponse mapToResponseForRecord(Association a, ObjectType currentType, UUID currentId, com.econz.crm.user.User actor) {
         ObjectType targetType;
         UUID targetId;
 
@@ -200,6 +238,7 @@ public class AssociationService {
         }
 
         String targetName = resolveDisplayName(targetType, targetId);
+        Boolean canView = canViewTarget(targetType, targetId, actor);
 
         return AssociationResponse.builder()
                 .id(a.getId())
@@ -212,6 +251,7 @@ public class AssociationService {
                 .targetObjectType(targetType)
                 .targetRecordId(targetId)
                 .targetDisplayName(targetName)
+                .canView(canView)
                 .build();
     }
 }

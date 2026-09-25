@@ -59,20 +59,58 @@ export interface EmailTimeSeriesPoint {
   totalCount: number;
 }
 
+/** Generic breakdown metric for owner/team/role-specific charts. */
+export interface BreakdownMetric {
+  id: string;
+  label: string;
+  count: number;
+  secondaryCount?: number;
+  totalAmount?: string;
+  totalAmountRaw?: number;
+  color: string;
+}
+
 export interface DashboardResponse {
+  // Common KPIs
   kpis: DashboardKpis;
+
+  // Common charts
   dealsByStage: StageMetric[];
   dealValueByStage: StageMetric[];
+  activitiesByType: TypeCount[];
+
+  // Time-series charts
   companiesCreatedOverTime: TimeSeriesPoint[];
   contactsCreatedOverTime: TimeSeriesPoint[];
   dealsCreatedOverTime: TimeSeriesPoint[];
-  activitiesByType: TypeCount[];
   activitiesOverTime: TimeSeriesPoint[];
+
+  // Email charts
   sentVsReceivedEmails: DirectionCount[];
   emailActivityOverTime: EmailTimeSeriesPoint[];
+
+  // Role-specific: Breakdown by owner/rep (SALES_MANAGER, ADMIN, SUPER_ADMIN)
+  dealsByOwner?: BreakdownMetric[];
+  dealValueByOwner?: BreakdownMetric[];
+  activitiesByOwner?: BreakdownMetric[];
+
+  // Role-specific: Team breakdowns (ADMIN, SUPER_ADMIN, SALES_MANAGER)
+  dealValueByTeam?: BreakdownMetric[];
+
+  // Role-specific: Super Admin user/system stats
+  usersByRole?: BreakdownMetric[];
+  activitiesByRole?: BreakdownMetric[];
+  recordsCreatedByRole?: BreakdownMetric[];
+
+  // Metadata
   dateFrom: string;
   dateTo: string;
   asOf: string;
+
+  /** The current user's role — used by frontend to render role-specific sections. */
+  userRole: string;
+
+  /** Human-readable data scope explanation for the banner. */
   dataScopeNotice: string;
 }
 

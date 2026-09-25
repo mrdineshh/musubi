@@ -31,6 +31,10 @@ export interface Deal {
   createdById?: string;
   createdByName?: string;
   updatedByName?: string;
+  canView?: boolean;
+  canEdit?: boolean;
+  canDelete?: boolean;
+  canActivity?: boolean;
 }
 
 export interface DealCreateRequest {

@@ -36,32 +36,64 @@ public class DashboardService {
             effectiveTo = temp;
         }
 
-        log.info("Loading dashboard metrics: user={} from={} to={}",
-                currentUser.getEmail(), effectiveFrom, effectiveTo);
+        String userRole = currentUser.getRole() != null ? currentUser.getRole().getName() : "UNKNOWN";
 
-        // 1. Current-State KPIs (Accessible CRM data)
+        log.info("Loading dashboard metrics: user={} role={} from={} to={}",
+                currentUser.getEmail(), userRole, effectiveFrom, effectiveTo);
+
+        // ── Common: KPIs (always present, always visibility-scoped) ──────────
         DashboardKpisDto kpis = queryService.computeKpis(currentUser);
 
-        // 2. Deals by Stage & Deal Value by Stage
+        // ── Common: Deals by Stage & Deal Value by Stage ──────────────────────
         List<StageMetricDto> stageMetrics = queryService.computeDealsByStage(effectiveFrom, effectiveTo, currentUser);
 
-        // 3. Time Series Growth (Companies, Contacts, Deals)
-        List<TimeSeriesPointDto> compOverTime = queryService.computeCompaniesOverTime(effectiveFrom, effectiveTo, currentUser);
-        List<TimeSeriesPointDto> contOverTime = queryService.computeContactsOverTime(effectiveFrom, effectiveTo, currentUser);
+        // ── Common: Time-Series Growth ────────────────────────────────────────
+        List<TimeSeriesPointDto> compOverTime  = queryService.computeCompaniesOverTime(effectiveFrom, effectiveTo, currentUser);
+        List<TimeSeriesPointDto> contOverTime  = queryService.computeContactsOverTime(effectiveFrom, effectiveTo, currentUser);
         List<TimeSeriesPointDto> dealsOverTime = queryService.computeDealsOverTime(effectiveFrom, effectiveTo, currentUser);
 
-        // 4. Activities by Type & Activities Over Time
-        List<TypeCountDto> actByType = queryService.computeActivitiesByType(effectiveFrom, effectiveTo, currentUser);
+        // ── Common: Activities ────────────────────────────────────────────────
+        List<TypeCountDto> actByType      = queryService.computeActivitiesByType(effectiveFrom, effectiveTo, currentUser);
         List<TimeSeriesPointDto> actOverTime = queryService.computeActivitiesOverTime(effectiveFrom, effectiveTo, currentUser);
 
-        // 5. Emails (Sent vs Received & Email Activity Over Time)
-        List<DirectionCountDto> emailsByDir = queryService.computeSentVsReceivedEmails(effectiveFrom, effectiveTo, currentUser);
-        List<EmailTimeSeriesPointDto> emailOverTime = queryService.computeEmailActivityOverTime(effectiveFrom, effectiveTo, currentUser);
+        // ── Common: Emails ────────────────────────────────────────────────────
+        List<DirectionCountDto> emailsByDir          = queryService.computeSentVsReceivedEmails(effectiveFrom, effectiveTo, currentUser);
+        List<EmailTimeSeriesPointDto> emailOverTime  = queryService.computeEmailActivityOverTime(effectiveFrom, effectiveTo, currentUser);
+
+        // ── Role-specific: Breakdowns ─────────────────────────────────────────
+        // Included for: SALES_MANAGER, ADMIN, SUPER_ADMIN (by owner/rep)
+        boolean isAdminLike = rbacService.isAdmin(currentUser);
+        boolean isSalesManager = rbacService.isSalesManager(currentUser);
+        boolean isSuperAdmin = rbacService.isSuperAdmin(currentUser);
+
+        List<BreakdownMetricDto> dealsByOwner        = null;
+        List<BreakdownMetricDto> dealValueByOwner    = null;
+        List<BreakdownMetricDto> activitiesByOwner   = null;
+        List<BreakdownMetricDto> dealValueByTeam     = null;
+        List<BreakdownMetricDto> usersByRole         = null;
+        List<BreakdownMetricDto> activitiesByRole    = null;
+        List<BreakdownMetricDto> recordsCreatedByRole = null;
+
+        if (isAdminLike || isSalesManager) {
+            dealsByOwner      = queryService.computeDealsByOwner(effectiveFrom, effectiveTo, currentUser);
+            dealValueByOwner  = dealsByOwner; // dealsByOwner DTO carries both count and value
+            activitiesByOwner = queryService.computeActivitiesByOwner(effectiveFrom, effectiveTo, currentUser);
+            dealValueByTeam   = queryService.computeDealValueByTeam(effectiveFrom, effectiveTo, currentUser);
+        }
+
+        if (isSuperAdmin) {
+            usersByRole          = queryService.computeUsersByRole();
+            activitiesByRole     = queryService.computeActivitiesByRole(effectiveFrom, effectiveTo);
+            recordsCreatedByRole = queryService.computeRecordsCreatedByRole(effectiveFrom, effectiveTo);
+        }
+
+        // ── Scope notice (role-aware) ─────────────────────────────────────────
+        String scopeNotice = buildScopeNotice(userRole);
 
         return DashboardResponse.builder()
                 .kpis(kpis)
                 .dealsByStage(stageMetrics)
-                .dealValueByStage(stageMetrics) // stageMetrics contains both count and totalAmount
+                .dealValueByStage(stageMetrics)
                 .companiesCreatedOverTime(compOverTime)
                 .contactsCreatedOverTime(contOverTime)
                 .dealsCreatedOverTime(dealsOverTime)
@@ -69,10 +101,32 @@ public class DashboardService {
                 .activitiesOverTime(actOverTime)
                 .sentVsReceivedEmails(emailsByDir)
                 .emailActivityOverTime(emailOverTime)
+                // Role-specific breakdowns
+                .dealsByOwner(dealsByOwner)
+                .dealValueByOwner(dealValueByOwner)
+                .activitiesByOwner(activitiesByOwner)
+                .dealValueByTeam(dealValueByTeam)
+                .usersByRole(usersByRole)
+                .activitiesByRole(activitiesByRole)
+                .recordsCreatedByRole(recordsCreatedByRole)
+                // Metadata
                 .dateFrom(effectiveFrom.format(ISO_FMT))
                 .dateTo(effectiveTo.format(ISO_FMT))
                 .asOf(LocalDateTime.now().format(AS_OF_FMT))
-                .dataScopeNotice("Dashboard data is based on the records you have access to.")
+                .userRole(userRole)
+                .dataScopeNotice(scopeNotice)
                 .build();
+    }
+
+    private String buildScopeNotice(String roleName) {
+        if (roleName == null) return "Dashboard data is based on the records you have access to.";
+        return switch (roleName.toUpperCase()) {
+            case "SUPER_ADMIN" ->
+                "You have organization-wide system access. Metrics reflect the complete CRM dataset available to your role.";
+            case "ADMIN" ->
+                "You have organization-wide access. Dashboard metrics and visualizations reflect all accessible CRM records and activities.";
+            default ->
+                "Dashboard data is based on your role, permissions, and record visibility settings. Only records you are authorized to access are included in these metrics and visualizations.";
+        };
     }
 }

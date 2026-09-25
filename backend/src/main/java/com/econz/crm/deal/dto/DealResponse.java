@@ -45,6 +45,11 @@ public class DealResponse {
     private OwnerSummary owner;
     /** Assigned team. Null when not assigned to any team. */
     private TeamSummaryResponse assignedTeam;
+    /** Dynamic permissions evaluated for the requesting actor */
+    private Boolean canView;
+    private Boolean canEdit;
+    private Boolean canDelete;
+    private Boolean canActivity;
 
     public static DealResponse from(Deal d) {
         List<ContactSummary> contacts = d.getDealContacts().stream()
@@ -86,6 +91,20 @@ public class DealResponse {
                         ? new TeamSummaryResponse(d.getAssignedTeam().getId(), d.getAssignedTeam().getName(), d.getAssignedTeam().isActive())
                         : null)
                 .build();
+    }
+
+    public static DealResponse from(Deal d, com.econz.crm.user.User actor,
+                                    com.econz.crm.access.RecordAccessService accessService,
+                                    com.econz.crm.rbac.RbacService rbacService) {
+        DealResponse res = from(d);
+        if (actor != null && accessService != null && rbacService != null) {
+            boolean isAdmin = rbacService.isAdmin(actor);
+            res.setCanView(isAdmin || accessService.canViewDeal(actor, d));
+            res.setCanEdit(isAdmin || accessService.canEditDeal(actor, d));
+            res.setCanDelete(isAdmin || rbacService.hasPermission(actor, "deal.delete"));
+            res.setCanActivity(isAdmin || accessService.canActivityOnDeal(actor, d));
+        }
+        return res;
     }
 
     /**

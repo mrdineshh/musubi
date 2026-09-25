@@ -1,10 +1,11 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, inject } from '@angular/core';
 import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { ObjectType } from '../../../core/services/api/association-api.service';
 import { Company } from '../../../core/services/api/company-api.service';
 import { Contact } from '../../../core/services/api/contact-api.service';
 import { Deal } from '../../../core/services/api/deal-api.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { getDealStageBadgeClass } from '../../constants/deal-stage-options';
 
 @Component({
@@ -34,14 +35,24 @@ import { getDealStageBadgeClass } from '../../constants/deal-stage-options';
         </div>
 
         <div *ngIf="company" class="related-items-list">
-          <div class="record-mini-card">
+          <div 
+            class="record-mini-card" 
+            [class.record-restricted]="company.canView === false"
+            (click)="onRecordClick('COMPANY', company, $event)"
+            tabindex="0"
+            (keydown.enter)="onRecordClick('COMPANY', company, $event)">
             <div class="record-mini-avatar avatar-company">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"></path><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"></path></svg>
             </div>
             <div class="record-mini-info">
-              <a [routerLink]="['/companies', company.id]" class="record-mini-name">
-                {{ company.companyName }}
-              </a>
+              <div class="record-mini-name-row">
+                <span class="record-mini-name">
+                  {{ company.companyName }}
+                </span>
+                <span *ngIf="company.canView === false" class="lock-indicator" title="Access restricted">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                </span>
+              </div>
               <div class="record-mini-sub" *ngIf="company.domain || company.industry">
                 {{ company.domain || company.industry }}
               </div>
@@ -66,14 +77,25 @@ import { getDealStageBadgeClass } from '../../constants/deal-stage-options';
         </div>
 
         <div *ngIf="contacts.length > 0" class="related-items-list">
-          <div *ngFor="let contact of contacts.slice(0, 4)" class="record-mini-card">
+          <div 
+            *ngFor="let contact of contacts.slice(0, 4)" 
+            class="record-mini-card"
+            [class.record-restricted]="contact.canView === false"
+            (click)="onRecordClick('CONTACT', contact, $event)"
+            tabindex="0"
+            (keydown.enter)="onRecordClick('CONTACT', contact, $event)">
             <div class="record-mini-avatar avatar-contact">
               {{ getInitials(contact.firstName, contact.lastName) }}
             </div>
             <div class="record-mini-info">
-              <a [routerLink]="['/contacts', contact.id]" class="record-mini-name">
-                {{ contact.firstName }} {{ contact.lastName }}
-              </a>
+              <div class="record-mini-name-row">
+                <span class="record-mini-name">
+                  {{ contact.firstName }} {{ contact.lastName }}
+                </span>
+                <span *ngIf="contact.canView === false" class="lock-indicator" title="Access restricted">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                </span>
+              </div>
               <div class="record-mini-sub">
                 {{ contact.jobTitle || 'Contact' }} <span *ngIf="contact.email">· {{ contact.email }}</span>
               </div>
@@ -102,14 +124,25 @@ import { getDealStageBadgeClass } from '../../constants/deal-stage-options';
         </div>
 
         <div *ngIf="deals.length > 0" class="related-items-list">
-          <div *ngFor="let deal of deals.slice(0, 4)" class="record-mini-card">
+          <div 
+            *ngFor="let deal of deals.slice(0, 4)" 
+            class="record-mini-card"
+            [class.record-restricted]="deal.canView === false"
+            (click)="onRecordClick('DEAL', deal, $event)"
+            tabindex="0"
+            (keydown.enter)="onRecordClick('DEAL', deal, $event)">
             <div class="record-mini-avatar avatar-deal">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
             </div>
             <div class="record-mini-info">
-              <a [routerLink]="['/deals', deal.id]" class="record-mini-name">
-                {{ deal.dealName }}
-              </a>
+              <div class="record-mini-name-row">
+                <span class="record-mini-name">
+                  {{ deal.dealName }}
+                </span>
+                <span *ngIf="deal.canView === false" class="lock-indicator" title="Access restricted">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                </span>
+              </div>
               <div class="record-deal-meta">
                 <span class="deal-amount">{{ deal.amount ? (deal.amount | currency:deal.currency:'symbol':'1.0-0') : '—' }}</span>
                 <span class="status-badge" [ngClass]="getStageBadgeClass(deal.dealStage)" style="font-size: 10px; padding: 1px 5px;">
@@ -194,11 +227,17 @@ import { getDealStageBadgeClass } from '../../constants/deal-stage-options';
       border: 1px solid #e2e8f0;
       border-radius: var(--radius-sm);
       transition: all var(--transition);
+      cursor: pointer;
+      user-select: none;
     }
     .record-mini-card:hover {
       background: #ffffff;
       border-color: #cbd5e1;
       box-shadow: var(--shadow-sm);
+    }
+    .record-restricted {
+      background: #fafaf9;
+      border-color: #e2e8f0;
     }
     .record-mini-avatar {
       width: 26px;
@@ -219,19 +258,31 @@ import { getDealStageBadgeClass } from '../../constants/deal-stage-options';
       flex: 1;
       min-width: 0;
     }
+    .record-mini-name-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
     .record-mini-name {
-      display: block;
       font-size: 12.5px;
       font-weight: 600;
       color: var(--text-primary);
-      text-decoration: none;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .record-mini-name:hover {
+    .record-mini-card:hover .record-mini-name {
       color: var(--primary);
-      text-decoration: underline;
+    }
+    .lock-indicator {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #dc2626;
+      background: #fee2e2;
+      border-radius: 3px;
+      padding: 1px 3px;
+      flex-shrink: 0;
     }
     .record-mini-sub {
       font-size: 11px;
@@ -275,6 +326,9 @@ import { getDealStageBadgeClass } from '../../constants/deal-stage-options';
   `]
 })
 export class RelatedRecordsPanelComponent {
+  private router = inject(Router);
+  private toast = inject(ToastService);
+
   @Input({ required: true }) currentType!: ObjectType;
   @Input({ required: true }) currentId!: string;
   @Input() currentDisplayName?: string;
@@ -282,6 +336,21 @@ export class RelatedRecordsPanelComponent {
   @Input() company: Company | null = null;
   @Input() contacts: Contact[] = [];
   @Input() deals: Deal[] = [];
+
+  onRecordClick(type: 'COMPANY' | 'CONTACT' | 'DEAL', record: any, event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (record?.canView === false) {
+      this.toast.error("You don't have the necessary permission to view this record. Please contact an administrator.");
+      return;
+    }
+
+    const path = type === 'COMPANY' ? ['/companies', record.id]
+               : type === 'CONTACT' ? ['/contacts', record.id]
+               : ['/deals', record.id];
+    this.router.navigate(path);
+  }
 
   getInitials(first?: string, last?: string): string {
     return `${first?.charAt(0) || ''}${last?.charAt(0) || ''}`.toUpperCase() || 'C';
@@ -291,3 +360,4 @@ export class RelatedRecordsPanelComponent {
     return getDealStageBadgeClass(stage);
   }
 }
+

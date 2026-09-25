@@ -1,5 +1,7 @@
 package com.econz.crm.deal;
 
+import com.econz.crm.access.RecordAccessService;
+import com.econz.crm.audit.AuditLogService;
 import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.common.exception.RelationshipConflictException;
 import com.econz.crm.common.exception.ResourceNotFoundException;
@@ -19,6 +21,9 @@ import com.econz.crm.team.TeamMemberRepository;
 import com.econz.crm.team.TeamRepository;
 import com.econz.crm.user.User;
 import com.econz.crm.user.UserRepository;
+import com.econz.crm.user.UserVisibilityConfig;
+import com.econz.crm.user.UserVisibilityConfigRepository;
+import com.econz.crm.user.UserVisibilityService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -40,6 +45,10 @@ public class DealService {
     private final OutboxService outboxService;
     private final OwnershipService ownershipService;
     private final RbacService rbacService;
+    private final RecordAccessService recordAccessService;
+    private final UserVisibilityConfigRepository visibilityConfigRepository;
+    private final UserVisibilityService visibilityService;
+    private final AuditLogService auditLogService;
 
     // ─── Create ───────────────────────────────────────────────────────────────
 
@@ -86,6 +95,13 @@ public class DealService {
                 actor.getId(),
                 java.util.Map.of("dealName", response.getDealName(),
                         "companyId", response.getCompanyId() != null ? response.getCompanyId().toString() : ""));
+        auditLogService.log(actor, "DEAL_CREATED", "DEAL", saved.getId(),
+                "Deal created: " + saved.getDealName(),
+                null,
+                java.util.Map.of("dealName", saved.getDealName(),
+                        "ownerId", dealOwner.getId().toString(),
+                        "companyId", saved.getCompany().getId().toString()),
+                null);
         return response;
     }
 
@@ -94,7 +110,10 @@ public class DealService {
     @Transactional(readOnly = true)
     public DealResponse getById(UUID id, User actor) {
         Deal d = findOrThrow(id);
-        return DealResponse.from(d);
+        if (!rbacService.isAdmin(actor) && !recordAccessService.canViewDeal(actor, d)) {
+            throw new ForbiddenException("You do not have access to this deal.");
+        }
+        return DealResponse.from(d, actor, recordAccessService, rbacService);
     }
 
     @Transactional(readOnly = true)
@@ -104,25 +123,51 @@ public class DealService {
         UUID teamUuid = parseTeamFilter(teamId);
         boolean filterUnassignedTeam = "unassigned".equalsIgnoreCase(teamId);
 
-        return dealRepository.findAllWithFilters(
+        boolean canSeeAll, canSeeOwned, canSeeCreated, canSeeShared, canSeeTeam;
+        if (rbacService.isAdmin(actor)) {
+            canSeeAll = true; canSeeOwned = true; canSeeCreated = true;
+            canSeeShared = true; canSeeTeam = true;
+        } else {
+            UserVisibilityConfig cfg = visibilityConfigRepository.findByUserId(actor.getId())
+                    .orElse(visibilityService.buildDefaultConfig(actor));
+            canSeeAll = cfg.isCanSeeAll();
+            canSeeOwned = cfg.isCanSeeOwned();
+            canSeeCreated = cfg.isCanSeeCreated();
+            canSeeShared = cfg.isCanSeeShared();
+            canSeeTeam = cfg.isCanSeeTeam();
+        }
+
+        return dealRepository.findAllVisibilityScoped(
+                actor.getId(),
+                canSeeAll, canSeeOwned, canSeeCreated, canSeeShared, canSeeTeam,
                 blankToNull(search), companyId, contactId, blankToNull(pipeline),
                 blankToNull(dealStage), blankToNull(dealType), ownerId,
                 teamUuid, filterUnassignedTeam,
                 pageable
-        ).map(DealResponse::from);
+        ).map(d -> DealResponse.from(d, actor, recordAccessService, rbacService));
     }
 
     @Transactional(readOnly = true)
     public List<DealResponse> getByCompanyId(UUID companyId) {
+        return getByCompanyId(companyId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<DealResponse> getByCompanyId(UUID companyId, User actor) {
         companyService.findOrThrow(companyId);
         return dealRepository.findByCompanyId(companyId).stream()
-                .map(DealResponse::from).toList();
+                .map(d -> DealResponse.from(d, actor, recordAccessService, rbacService)).toList();
     }
 
     @Transactional(readOnly = true)
     public List<DealResponse> getByContactId(UUID contactId) {
+        return getByContactId(contactId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<DealResponse> getByContactId(UUID contactId, User actor) {
         return dealRepository.findByContactId(contactId).stream()
-                .map(DealResponse::from).toList();
+                .map(d -> DealResponse.from(d, actor, recordAccessService, rbacService)).toList();
     }
 
     // ─── Update ───────────────────────────────────────────────────────────────
@@ -130,6 +175,11 @@ public class DealService {
     @Transactional
     public DealResponse update(UUID id, DealUpdateRequest req, User actor) {
         Deal deal = findOrThrow(id);
+
+        // Enforce edit access
+        if (!rbacService.isAdmin(actor) && !recordAccessService.canEditDeal(actor, deal)) {
+            throw new ForbiddenException("You do not have permission to edit this deal.");
+        }
 
         if (req.getDealName() != null) {
             if (req.getDealName().isBlank()) throw new IllegalArgumentException("Deal name cannot be blank.");
@@ -182,10 +232,13 @@ public class DealService {
         if (req.getCurrency() != null)      deal.setCurrency(req.getCurrency());
         if (req.getDescription() != null)   deal.setDescription(req.getDescription());
 
-        if (Boolean.TRUE.equals(req.getUnassignTeam())) {
-            deal.setAssignedTeam(null);
-        } else if (req.getAssignedTeamId() != null) {
-            deal.setAssignedTeam(resolveAssignedTeam(req.getAssignedTeamId(), actor));
+        // Team assignment: Sales Representatives cannot change team
+        if (!rbacService.isSalesRepresentative(actor)) {
+            if (Boolean.TRUE.equals(req.getUnassignTeam())) {
+                deal.setAssignedTeam(null);
+            } else if (req.getAssignedTeamId() != null) {
+                deal.setAssignedTeam(resolveAssignedTeam(req.getAssignedTeamId(), actor));
+            }
         }
 
         if (req.getDealOwnerId() != null) {
@@ -196,11 +249,15 @@ public class DealService {
 
         deal.setUpdatedBy(actor);
 
-        DealResponse response = DealResponse.from(dealRepository.save(deal));
+        Deal updatedDeal = dealRepository.save(deal);
+        DealResponse response = DealResponse.from(updatedDeal);
         outboxService.appendEvent(
                 CrmEventType.DEAL_UPDATED, "DEAL", response.getId(),
                 actor.getId(),
                 java.util.Map.of("dealName", response.getDealName()));
+        auditLogService.log(actor, "DEAL_UPDATED", "DEAL", id,
+                "Deal updated: " + updatedDeal.getDealName(),
+                null, null, null);
         return response;
     }
 
@@ -210,11 +267,16 @@ public class DealService {
     public void delete(UUID id, User actor) {
         Deal deal = findOrThrow(id);
         UUID deletedId = deal.getId();
+        String dealName = deal.getDealName();
         dealRepository.delete(deal);
         outboxService.appendEvent(
                 CrmEventType.DEAL_DELETED, "DEAL", deletedId, null,
                 java.util.Map.of("deletedId", deletedId.toString(),
                         "dealName", deal.getDealName()));
+        auditLogService.log(actor, "DEAL_DELETED", "DEAL", deletedId,
+                "Deal deleted: " + dealName,
+                java.util.Map.of("id", deletedId.toString(), "name", dealName),
+                null, null);
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────────────

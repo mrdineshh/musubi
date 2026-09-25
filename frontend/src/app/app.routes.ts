@@ -64,6 +64,10 @@ export const routes: Routes = [
             loadComponent: () => import('./admin/users/admin-users-page.component').then(m => m.AdminUsersPageComponent)
           },
           {
+            path: 'visibility',
+            loadComponent: () => import('./admin/visibility/admin-visibility-page.component').then(m => m.AdminVisibilityPageComponent)
+          },
+          {
             path: 'properties',
             loadComponent: () => import('./admin/properties/admin-properties-page.component').then(m => m.AdminPropertiesPageComponent)
           },

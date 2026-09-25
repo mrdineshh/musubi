@@ -110,7 +110,7 @@ public class CompanyController {
     public ResponseEntity<ApiResponse<List<ContactResponse>>> getContacts(
             @PathVariable UUID id, @CurrentUser User user) {
         rbacService.requirePermission(user, "contact.view");
-        return ResponseEntity.ok(ApiResponse.of(contactService.getByCompanyId(id)));
+        return ResponseEntity.ok(ApiResponse.of(contactService.getByCompanyId(id, user)));
     }
 
     // ─── GET /api/v1/companies/{id}/deals ─────────────────────────────────────
@@ -118,6 +118,6 @@ public class CompanyController {
     public ResponseEntity<ApiResponse<List<DealResponse>>> getDeals(
             @PathVariable UUID id, @CurrentUser User user) {
         rbacService.requirePermission(user, "deal.view");
-        return ResponseEntity.ok(ApiResponse.of(dealService.getByCompanyId(id)));
+        return ResponseEntity.ok(ApiResponse.of(dealService.getByCompanyId(id, user)));
     }
 }

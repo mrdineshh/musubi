@@ -32,6 +32,10 @@ export interface Contact {
   createdById?: string;
   createdByName?: string;
   updatedByName?: string;
+  canView?: boolean;
+  canEdit?: boolean;
+  canDelete?: boolean;
+  canActivity?: boolean;
 }
 
 export interface ContactCreateRequest {

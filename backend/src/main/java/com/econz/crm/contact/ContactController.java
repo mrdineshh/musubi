@@ -29,8 +29,8 @@ public class ContactController {
     private final ContactService contactService;
     private final ContactExportService exportService;
     private final DealService dealService;
-    private final com.econz.crm.company.CompanyService companyService;
     private final RbacService rbacService;
+    private final com.econz.crm.access.RecordAccessService recordAccessService;
 
     // ─── GET /api/v1/contacts ─────────────────────────────────────────────────
     @GetMapping
@@ -110,7 +110,10 @@ public class ContactController {
             @PathVariable UUID id, @CurrentUser User user) {
         rbacService.requirePermission(user, "contact.view");
         Contact contact = contactService.findOrThrow(id);
-        CompanyResponse companyResponse = companyService.getById(contact.getCompany().getId(), user);
+        if (contact.getCompany() == null) {
+            return ResponseEntity.ok(ApiResponse.of(null));
+        }
+        CompanyResponse companyResponse = CompanyResponse.from(contact.getCompany(), user, recordAccessService, rbacService);
         return ResponseEntity.ok(ApiResponse.of(companyResponse));
     }
 
@@ -119,6 +122,6 @@ public class ContactController {
     public ResponseEntity<ApiResponse<List<DealResponse>>> getDeals(
             @PathVariable UUID id, @CurrentUser User user) {
         rbacService.requirePermission(user, "deal.view");
-        return ResponseEntity.ok(ApiResponse.of(dealService.getByContactId(id)));
+        return ResponseEntity.ok(ApiResponse.of(dealService.getByContactId(id, user)));
     }
 }

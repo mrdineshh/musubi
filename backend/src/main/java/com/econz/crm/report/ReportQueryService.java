@@ -1,5 +1,7 @@
 package com.econz.crm.report;
 
+import com.econz.crm.access.VisibilityScopeHelper;
+import com.econz.crm.access.VisibilityScopeHelper.VisibilityFlags;
 import com.econz.crm.activity.Activity;
 import com.econz.crm.activity.ActivityType;
 import com.econz.crm.company.Company;
@@ -35,6 +37,8 @@ public class ReportQueryService {
 
     @PersistenceContext
     private final EntityManager em;
+
+    private final VisibilityScopeHelper visibilityScopeHelper;
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd MMM yyyy");
     private static final DateTimeFormatter DATETIME_FMT = DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm");
@@ -1001,7 +1005,11 @@ public class ReportQueryService {
         CriteriaQuery<Company> cq = cb.createQuery(Company.class);
         Root<Company> root = cq.from(Company.class);
 
+        VisibilityFlags vf = visibilityScopeHelper.resolveFlags(user);
+
         List<Predicate> predicates = new ArrayList<>();
+        // Visibility scoping — mirrors findAllVisibilityScoped in CompanyRepository
+        predicates.add(visibilityScopeHelper.companyVisibilityPredicate(cb, cq, root, vf));
         if (req.getDateFrom() != null) {
             predicates.add(cb.greaterThanOrEqualTo(root.get("createdAt"), req.getDateFrom().atStartOfDay()));
         }
@@ -1021,9 +1029,7 @@ public class ReportQueryService {
             predicates.add(cb.equal(root.get("owner").get("id"), req.getOwnerId()));
         }
 
-        if (!predicates.isEmpty()) {
-            cq.where(predicates.toArray(new Predicate[0]));
-        }
+        cq.where(predicates.toArray(new Predicate[0]));
         cq.orderBy(cb.desc(root.get("createdAt")));
 
         return em.createQuery(cq).getResultList();
@@ -1034,7 +1040,11 @@ public class ReportQueryService {
         CriteriaQuery<Contact> cq = cb.createQuery(Contact.class);
         Root<Contact> root = cq.from(Contact.class);
 
+        VisibilityFlags vf = visibilityScopeHelper.resolveFlags(user);
+
         List<Predicate> predicates = new ArrayList<>();
+        // Visibility scoping — mirrors findAllVisibilityScoped in ContactRepository
+        predicates.add(visibilityScopeHelper.contactVisibilityPredicate(cb, cq, root, vf));
         if (req.getDateFrom() != null) {
             predicates.add(cb.greaterThanOrEqualTo(root.get("createdAt"), req.getDateFrom().atStartOfDay()));
         }
@@ -1054,9 +1064,7 @@ public class ReportQueryService {
             predicates.add(cb.equal(root.get("owner").get("id"), req.getOwnerId()));
         }
 
-        if (!predicates.isEmpty()) {
-            cq.where(predicates.toArray(new Predicate[0]));
-        }
+        cq.where(predicates.toArray(new Predicate[0]));
         cq.orderBy(cb.desc(root.get("createdAt")));
 
         return em.createQuery(cq).getResultList();
@@ -1067,7 +1075,11 @@ public class ReportQueryService {
         CriteriaQuery<Deal> cq = cb.createQuery(Deal.class);
         Root<Deal> root = cq.from(Deal.class);
 
+        VisibilityFlags vf = visibilityScopeHelper.resolveFlags(user);
+
         List<Predicate> predicates = new ArrayList<>();
+        // Visibility scoping — mirrors findAllVisibilityScoped in DealRepository
+        predicates.add(visibilityScopeHelper.dealVisibilityPredicate(cb, cq, root, vf));
         // Date range applies to deal.createdAt (NOT closeDate!)
         if (req.getDateFrom() != null) {
             predicates.add(cb.greaterThanOrEqualTo(root.get("createdAt"), req.getDateFrom().atStartOfDay()));
@@ -1086,9 +1098,7 @@ public class ReportQueryService {
             predicates.add(cb.equal(root.get("company").get("id"), req.getCompanyId()));
         }
 
-        if (!predicates.isEmpty()) {
-            cq.where(predicates.toArray(new Predicate[0]));
-        }
+        cq.where(predicates.toArray(new Predicate[0]));
         cq.orderBy(cb.desc(root.get("createdAt")));
 
         return em.createQuery(cq).getResultList();
@@ -1099,7 +1109,11 @@ public class ReportQueryService {
         CriteriaQuery<Activity> cq = cb.createQuery(Activity.class);
         Root<Activity> root = cq.from(Activity.class);
 
+        VisibilityFlags vf = visibilityScopeHelper.resolveFlags(user);
+
         List<Predicate> predicates = new ArrayList<>();
+        // Visibility scoping — activities are scoped by createdBy for non-admin users
+        predicates.add(visibilityScopeHelper.activityVisibilityPredicate(cb, root, vf));
         if (req.getDateFrom() != null) {
             predicates.add(cb.greaterThanOrEqualTo(root.get("activityDate"), req.getDateFrom().atStartOfDay()));
         }
@@ -1133,9 +1147,7 @@ public class ReportQueryService {
             predicates.add(cb.equal(root.get("createdBy").get("id"), ownerOrUserId));
         }
 
-        if (!predicates.isEmpty()) {
-            cq.where(predicates.toArray(new Predicate[0]));
-        }
+        cq.where(predicates.toArray(new Predicate[0]));
         cq.orderBy(cb.desc(root.get("activityDate")), cb.desc(root.get("createdAt")));
 
         return em.createQuery(cq).getResultList();
@@ -1146,7 +1158,13 @@ public class ReportQueryService {
         CriteriaQuery<EmailThread> cq = cb.createQuery(EmailThread.class);
         Root<EmailThread> root = cq.from(EmailThread.class);
 
+        VisibilityFlags vf = visibilityScopeHelper.resolveFlags(user);
+
         List<Predicate> predicates = new ArrayList<>();
+        // Email threads: scoped by initiatedBy when not admin
+        if (!vf.canSeeAll() && vf.actorId() != null) {
+            predicates.add(cb.equal(root.get("initiatedBy").get("id"), vf.actorId()));
+        }
         if (req.getDateFrom() != null) {
             predicates.add(cb.greaterThanOrEqualTo(root.get("createdAt"), req.getDateFrom().atStartOfDay()));
         }

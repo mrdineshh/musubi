@@ -2,6 +2,7 @@ package com.econz.crm.rbac;
 
 import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.common.exception.ResourceNotFoundException;
+import com.econz.crm.audit.AuditLogService;
 import com.econz.crm.rbac.dto.*;
 import com.econz.crm.team.TeamMemberRepository;
 import com.econz.crm.team.TeamRepository;
@@ -9,6 +10,7 @@ import com.econz.crm.team.dto.TeamSummaryResponse;
 import com.econz.crm.user.User;
 import com.econz.crm.user.UserRepository;
 import com.econz.crm.user.UserService;
+import com.econz.crm.user.UserVisibilityService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -34,6 +36,8 @@ public class AdminService {
     private final TeamRepository teamRepository;
     private final RbacService rbacService;
     private final JdbcTemplate jdbcTemplate;
+    private final UserVisibilityService userVisibilityService;
+    private final AuditLogService auditLogService;
 
     // ─── Users ────────────────────────────────────────────────────────────────
 
@@ -65,7 +69,15 @@ public class AdminService {
                 .isActive(true)
                 .build();
 
-        return toUserAdminResponse(userRepository.save(newUser));
+        User saved = userRepository.save(newUser);
+        // Seed default visibility config based on the assigned role
+        userVisibilityService.seedDefaultConfig(saved);
+        auditLogService.log(actor, "USER_CREATED", "USER", saved.getId(),
+                "User created: " + saved.getDisplayName() + " (" + saved.getEmail() + ") with role " + role.getName(),
+                null,
+                java.util.Map.of("email", saved.getEmail(), "role", role.getName()),
+                null);
+        return toUserAdminResponse(saved);
     }
 
     @Transactional
@@ -144,7 +156,11 @@ public class AdminService {
             user.setRole(null);
         }
 
-        return toUserAdminResponse(userRepository.save(user));
+        UserAdminResponse result = toUserAdminResponse(userRepository.save(user));
+        auditLogService.log(actor, "USER_UPDATED", "USER", userId,
+                "User updated: " + user.getDisplayName() + " (" + user.getEmail() + ")",
+                null, null, null);
+        return result;
     }
 
     @Transactional
@@ -215,7 +231,13 @@ public class AdminService {
             jdbcTemplate.update("UPDATE audit_logs SET actor_user_id = NULL WHERE actor_user_id = ?", userId);
         } catch (Exception ignored) {}
 
+        String deletedName = user.getDisplayName();
+        String deletedEmail = user.getEmail();
         userRepository.delete(user);
+        auditLogService.log(actor, "USER_DELETED", "USER", userId,
+                "User deleted: " + deletedName + " (" + deletedEmail + ")",
+                java.util.Map.of("id", userId.toString(), "name", deletedName, "email", deletedEmail),
+                null, null);
     }
 
     // ─── Roles ────────────────────────────────────────────────────────────────
@@ -244,7 +266,14 @@ public class AdminService {
         List<Permission> permissions = permissionRepository.findAllById(req.permissionIds());
         role.setPermissions(new HashSet<>(permissions));
 
-        return toRoleResponse(roleRepository.save(role));
+        Role savedRole = roleRepository.save(role);
+        auditLogService.log(actor, "ROLE_PERMISSIONS_UPDATED", "ROLE", roleId,
+                "Role permissions updated for: " + role.getName(),
+                null,
+                java.util.Map.of("roleName", role.getName(),
+                        "permissionCount", String.valueOf(permissions.size())),
+                null);
+        return toRoleResponse(savedRole);
     }
 
     // ─── Permissions ──────────────────────────────────────────────────────────
@@ -294,13 +323,25 @@ public class AdminService {
         userPerm.setGranted(req.granted());
         userPerm = userPermissionRepository.save(userPerm);
 
+        auditLogService.log(actor, "USER_PERMISSION_OVERRIDE_SET", "USER", userId,
+                (req.granted() ? "Granted" : "Revoked") + " permission '" + permission.getName() + "' for user " +
+                        user.getDisplayName() + " (" + user.getEmail() + ")",
+                null,
+                java.util.Map.of("permissionName", permission.getName(), "granted", String.valueOf(req.granted())),
+                null);
         return toUserPermissionResponse(userPerm);
     }
 
     @Transactional
     public void removeUserPermissionOverride(UUID userId, UUID permissionId) {
         userPermissionRepository.findByUserIdAndPermissionId(userId, permissionId)
-                .ifPresent(userPermissionRepository::delete);
+                .ifPresent(up -> {
+                    auditLogService.log(null, "USER_PERMISSION_OVERRIDE_REMOVED", "USER", userId,
+                            "Permission override removed: '" + up.getPermission().getName() + "' for user " + userId,
+                            java.util.Map.of("permissionName", up.getPermission().getName()),
+                            null, null);
+                    userPermissionRepository.delete(up);
+                });
     }
 
     // ─── Mappers ──────────────────────────────────────────────────────────────

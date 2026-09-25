@@ -71,7 +71,7 @@ public class ActivityController {
             @PathVariable UUID id,
             @CurrentUser User currentUser) {
         rbacService.requirePermission(currentUser, "activity.delete");
-        activityService.delete(id);
+        activityService.delete(id, currentUser);
         return ResponseEntity.ok(ApiResponse.of(null));
     }
 

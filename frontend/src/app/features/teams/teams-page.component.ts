@@ -185,6 +185,18 @@ import { TeamFormModalComponent } from './team-form-modal.component';
                         <polyline points="22 4 12 14.01 9 11.01"></polyline>
                       </svg>
                     </button>
+
+                    <button
+                      *ngIf="isAdmin || rbac.can('team.delete')"
+                      class="btn-action btn-danger-action"
+                      (click)="deleteTeam(team)"
+                      title="Delete Team Permanently"
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="3 6 5 6 21 6"></polyline>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                      </svg>
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -663,6 +675,22 @@ export class TeamsPageComponent implements OnInit {
       },
       error: (err) => {
         this.toast.error(`Failed to ${action} team: ` + (err.error?.message || err.message));
+      }
+    });
+  }
+
+  deleteTeam(team: TeamDetailDto): void {
+    if (!confirm(`Are you sure you want to permanently delete team "${team.name}"?\n\nThis will remove all team memberships and clear team connections from all records. This action cannot be undone.`)) {
+      return;
+    }
+
+    this.teamApi.deleteTeam(team.id).subscribe({
+      next: () => {
+        this.toast.success(`Team "${team.name}" deleted successfully.`);
+        this.loadTeams();
+      },
+      error: (err) => {
+        this.toast.error('Failed to delete team: ' + (err.error?.message || err.message));
       }
     });
   }

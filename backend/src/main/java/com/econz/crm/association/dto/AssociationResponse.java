@@ -25,4 +25,5 @@ public class AssociationResponse {
     private ObjectType targetObjectType;
     private UUID targetRecordId;
     private String targetDisplayName;
+    private Boolean canView;
 }

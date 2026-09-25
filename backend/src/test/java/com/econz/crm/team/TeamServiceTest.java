@@ -49,6 +49,9 @@ public class TeamServiceTest {
     @Mock
     private DealRepository dealRepository;
 
+    @Mock
+    private com.econz.crm.sharing.RecordTeamAccessRepository recordTeamAccessRepository;
+
     @InjectMocks
     private TeamService teamService;
 
@@ -228,5 +231,40 @@ public class TeamServiceTest {
 
         assertThrows(ForbiddenException.class, () ->
                 teamService.addMember(teamId, req, managerUser));
+    }
+
+    @Test
+    @DisplayName("deleteTeam - Admin deletes team, cleans up records, memberships, and shares")
+    void deleteTeam_admin_success() {
+        UUID teamId = UUID.randomUUID();
+        Team team = Team.builder()
+                .id(teamId)
+                .name("Team To Delete")
+                .manager(managerUser)
+                .isActive(true)
+                .build();
+
+        when(rbacService.isAdmin(adminActor)).thenReturn(true);
+        when(teamRepository.findByIdWithManager(teamId)).thenReturn(Optional.of(team));
+
+        teamService.deleteTeam(teamId, adminActor);
+
+        verify(companyRepository).clearAssignedTeam(teamId);
+        verify(contactRepository).clearAssignedTeam(teamId);
+        verify(dealRepository).clearAssignedTeam(teamId);
+        verify(recordTeamAccessRepository).deleteByTeamId(teamId);
+        verify(teamMemberRepository).deleteByTeamId(teamId);
+        verify(teamRepository).delete(team);
+    }
+
+    @Test
+    @DisplayName("deleteTeam - Non-admin without team.delete permission throws ForbiddenException")
+    void deleteTeam_nonAdmin_checksPermission() {
+        UUID teamId = UUID.randomUUID();
+        when(rbacService.isAdmin(repUser)).thenReturn(false);
+        doThrow(new ForbiddenException("Access denied")).when(rbacService).requirePermission(repUser, "team.delete");
+
+        assertThrows(ForbiddenException.class, () -> teamService.deleteTeam(teamId, repUser));
+        verify(teamRepository, never()).delete(any());
     }
 }

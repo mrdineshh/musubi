@@ -50,4 +50,8 @@ public interface TeamMemberRepository extends JpaRepository<TeamMember, UUID> {
 
     /** Count members of a team. */
     long countByTeamId(UUID teamId);
+
+    @Modifying
+    @Query("DELETE FROM TeamMember tm WHERE tm.team.id = :teamId")
+    void deleteByTeamId(@Param("teamId") UUID teamId);
 }

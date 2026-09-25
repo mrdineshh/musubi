@@ -40,6 +40,11 @@ public class ContactResponse {
     private OwnerSummary owner;
     /** Assigned team. Null when not assigned to any team. */
     private TeamSummaryResponse assignedTeam;
+    /** Dynamic permissions evaluated for the requesting actor */
+    private Boolean canView;
+    private Boolean canEdit;
+    private Boolean canDelete;
+    private Boolean canActivity;
 
     public static ContactResponse from(Contact c) {
         return ContactResponse.builder()
@@ -73,5 +78,19 @@ public class ContactResponse {
                         ? new TeamSummaryResponse(c.getAssignedTeam().getId(), c.getAssignedTeam().getName(), c.getAssignedTeam().isActive())
                         : null)
                 .build();
+    }
+
+    public static ContactResponse from(Contact c, com.econz.crm.user.User actor,
+                                       com.econz.crm.access.RecordAccessService accessService,
+                                       com.econz.crm.rbac.RbacService rbacService) {
+        ContactResponse res = from(c);
+        if (actor != null && accessService != null && rbacService != null) {
+            boolean isAdmin = rbacService.isAdmin(actor);
+            res.setCanView(isAdmin || accessService.canViewContact(actor, c));
+            res.setCanEdit(isAdmin || accessService.canEditContact(actor, c));
+            res.setCanDelete(isAdmin || rbacService.hasPermission(actor, "contact.delete"));
+            res.setCanActivity(isAdmin || accessService.canActivityOnContact(actor, c));
+        }
+        return res;
     }
 }

@@ -104,6 +104,19 @@ public class TeamController {
         return ResponseEntity.ok(ApiResponse.of(teamService.setTeamActive(id, req, actor)));
     }
 
+    /**
+     * DELETE /api/v1/teams/{id}
+     * Permanently deletes a team and removes all memberships and record connections.
+     * Admin and Super Admin only.
+     */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<ApiResponse<Void>> deleteTeam(
+            @PathVariable UUID id,
+            @CurrentUser User actor) {
+        teamService.deleteTeam(id, actor);
+        return ResponseEntity.ok(ApiResponse.of(null));
+    }
+
     // ─── Members ─────────────────────────────────────────────────────────────
 
     /**

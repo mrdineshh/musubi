@@ -735,6 +735,175 @@ import { ToastService } from '../../core/services/toast.service';
           </div>
         </section>
 
+        <!-- ─── ROW 4: ROLE-SPECIFIC BREAKDOWNS ─────────────────────────── -->
+        <!-- Visible to: SALES_MANAGER, ADMIN, SUPER_ADMIN -->
+        <section class="charts-2col"
+          *ngIf="d.userRole === 'SALES_MANAGER' || d.userRole === 'ADMIN' || d.userRole === 'SUPER_ADMIN'">
+
+          <!-- Deals by Owner / Sales Rep -->
+          <div class="chart-card" *ngIf="d.dealsByOwner && d.dealsByOwner.length > 0">
+            <div class="chart-card-header">
+              <div class="card-title-group">
+                <h3 class="card-title">Deals by Owner</h3>
+                <span class="card-subtitle">Deal count per sales representative (period-scoped)</span>
+              </div>
+            </div>
+            <div class="breakdown-chart">
+              <div class="breakdown-row" *ngFor="let item of (d.dealsByOwner | slice:0:10)">
+                <span class="breakdown-label" [title]="item.label">{{ item.label }}</span>
+                <div class="breakdown-bar-track">
+                  <div class="breakdown-bar"
+                    [style.width.%]="getMaxBreakdownCount(d.dealsByOwner) > 0 ? (item.count * 100) / getMaxBreakdownCount(d.dealsByOwner) : 0"
+                    [style.background]="item.color">
+                  </div>
+                </div>
+                <span class="breakdown-val">{{ item.count }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Activities by Owner / Sales Rep -->
+          <div class="chart-card" *ngIf="d.activitiesByOwner && d.activitiesByOwner.length > 0">
+            <div class="chart-card-header">
+              <div class="card-title-group">
+                <h3 class="card-title">Activities by Rep</h3>
+                <span class="card-subtitle">Activity log count per team member (period-scoped)</span>
+              </div>
+            </div>
+            <div class="breakdown-chart">
+              <div class="breakdown-row" *ngFor="let item of (d.activitiesByOwner | slice:0:10)">
+                <span class="breakdown-label" [title]="item.label">{{ item.label }}</span>
+                <div class="breakdown-bar-track">
+                  <div class="breakdown-bar"
+                    [style.width.%]="getMaxBreakdownCount(d.activitiesByOwner) > 0 ? (item.count * 100) / getMaxBreakdownCount(d.activitiesByOwner) : 0"
+                    [style.background]="item.color">
+                  </div>
+                </div>
+                <span class="breakdown-val">{{ item.count }}</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Team breakdown (ADMIN, SUPER_ADMIN) -->
+        <section class="charts-2col"
+          *ngIf="(d.userRole === 'ADMIN' || d.userRole === 'SUPER_ADMIN') && d.dealValueByTeam && d.dealValueByTeam.length > 0">
+
+          <!-- Deal Count by Team -->
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <div class="card-title-group">
+                <h3 class="card-title">Deals by Team</h3>
+                <span class="card-subtitle">Deal count grouped by assigned team</span>
+              </div>
+            </div>
+            <div class="breakdown-chart">
+              <div class="breakdown-row" *ngFor="let item of (d.dealValueByTeam | slice:0:10)">
+                <span class="breakdown-label" [title]="item.label">{{ item.label }}</span>
+                <div class="breakdown-bar-track">
+                  <div class="breakdown-bar"
+                    [style.width.%]="getMaxBreakdownCount(d.dealValueByTeam) > 0 ? (item.count * 100) / getMaxBreakdownCount(d.dealValueByTeam) : 0"
+                    [style.background]="item.color">
+                  </div>
+                </div>
+                <span class="breakdown-val">{{ item.count }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Deal Value by Team -->
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <div class="card-title-group">
+                <h3 class="card-title">Deal Value by Team</h3>
+                <span class="card-subtitle">Total deal value grouped by assigned team</span>
+              </div>
+            </div>
+            <div class="breakdown-chart">
+              <div class="breakdown-row" *ngFor="let item of (d.dealValueByTeam | slice:0:10)">
+                <span class="breakdown-label" [title]="item.label">{{ item.label }}</span>
+                <div class="breakdown-bar-track">
+                  <div class="breakdown-bar"
+                    [style.width.%]="getMaxBreakdownRaw(d.dealValueByTeam) > 0 ? (item.totalAmountRaw! * 100) / getMaxBreakdownRaw(d.dealValueByTeam) : 0"
+                    [style.background]="item.color">
+                  </div>
+                </div>
+                <span class="breakdown-val" [title]="item.totalAmount">{{ item.totalAmount }}</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Super Admin: Users/Activities/Records by Role -->
+        <section class="charts-3col" *ngIf="d.userRole === 'SUPER_ADMIN' && d.usersByRole && d.usersByRole.length > 0">
+
+          <!-- Users by Role -->
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <div class="card-title-group">
+                <h3 class="card-title">Users by Role</h3>
+                <span class="card-subtitle">Active users per role</span>
+              </div>
+            </div>
+            <div class="breakdown-chart">
+              <div class="breakdown-row" *ngFor="let item of d.usersByRole">
+                <span class="breakdown-label" [title]="item.label">{{ item.label }}</span>
+                <div class="breakdown-bar-track">
+                  <div class="breakdown-bar"
+                    [style.width.%]="getMaxBreakdownCount(d.usersByRole) > 0 ? (item.count * 100) / getMaxBreakdownCount(d.usersByRole) : 0"
+                    [style.background]="item.color">
+                  </div>
+                </div>
+                <span class="breakdown-val">{{ item.count }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Activities by Role -->
+          <div class="chart-card" *ngIf="d.activitiesByRole && d.activitiesByRole.length > 0">
+            <div class="chart-card-header">
+              <div class="card-title-group">
+                <h3 class="card-title">Activities by Role</h3>
+                <span class="card-subtitle">Activity log count per role group</span>
+              </div>
+            </div>
+            <div class="breakdown-chart">
+              <div class="breakdown-row" *ngFor="let item of d.activitiesByRole">
+                <span class="breakdown-label" [title]="item.label">{{ item.label }}</span>
+                <div class="breakdown-bar-track">
+                  <div class="breakdown-bar"
+                    [style.width.%]="getMaxBreakdownCount(d.activitiesByRole) > 0 ? (item.count * 100) / getMaxBreakdownCount(d.activitiesByRole) : 0"
+                    [style.background]="item.color">
+                  </div>
+                </div>
+                <span class="breakdown-val">{{ item.count }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Records Created by Role -->
+          <div class="chart-card" *ngIf="d.recordsCreatedByRole && d.recordsCreatedByRole.length > 0">
+            <div class="chart-card-header">
+              <div class="card-title-group">
+                <h3 class="card-title">Records Created by Role</h3>
+                <span class="card-subtitle">Total records (companies + contacts + deals) created per role</span>
+              </div>
+            </div>
+            <div class="breakdown-chart">
+              <div class="breakdown-row" *ngFor="let item of d.recordsCreatedByRole">
+                <span class="breakdown-label" [title]="item.label">{{ item.label }}</span>
+                <div class="breakdown-bar-track">
+                  <div class="breakdown-bar"
+                    [style.width.%]="getMaxBreakdownCount(d.recordsCreatedByRole) > 0 ? (item.count * 100) / getMaxBreakdownCount(d.recordsCreatedByRole) : 0"
+                    [style.background]="item.color">
+                  </div>
+                </div>
+                <span class="breakdown-val">{{ item.count | number }}</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
       </div>
     </div>
   `,
@@ -1072,6 +1241,19 @@ import { ToastService } from '../../core/services/toast.service';
 
     @media (max-width: 1100px) {
       .charts-3col {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .charts-2col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      width: 100%;
+    }
+
+    @media (max-width: 900px) {
+      .charts-2col {
         grid-template-columns: 1fr;
       }
     }
@@ -1529,6 +1711,54 @@ import { ToastService } from '../../core/services/toast.service';
       margin-bottom: 14px;
     }
 
+    /* ─── Breakdown (horizontal bar) Charts ──────────────────────────────── */
+    .breakdown-chart {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 4px;
+    }
+
+    .breakdown-row {
+      display: grid;
+      grid-template-columns: 140px 1fr 80px;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .breakdown-label {
+      font-size: 12px;
+      color: #374151;
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .breakdown-bar-track {
+      background: #f1f5f9;
+      border-radius: 4px;
+      height: 10px;
+      overflow: hidden;
+    }
+
+    .breakdown-bar {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+      min-width: 2px;
+    }
+
+    .breakdown-val {
+      font-size: 12px;
+      font-weight: 600;
+      color: #1e293b;
+      text-align: right;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .chart-body-skel {
       width: 100%;
       height: 140px;
@@ -1540,6 +1770,18 @@ export class DashboardPageComponent implements OnInit {
   private api = inject(DashboardApiService);
   private toast = inject(ToastService);
   public rbac = inject(RbacService);
+
+  /** Returns the max count across a breakdown list (for bar width scaling). */
+  getMaxBreakdownCount(items: { count: number }[] | null | undefined): number {
+    if (!items || items.length === 0) return 1;
+    return Math.max(...items.map(i => i.count), 1);
+  }
+
+  /** Returns the max totalAmountRaw across a breakdown list (for value bar scaling). */
+  getMaxBreakdownRaw(items: { totalAmountRaw?: number }[] | null | undefined): number {
+    if (!items || items.length === 0) return 1;
+    return Math.max(...items.map(i => i.totalAmountRaw ?? 0), 1);
+  }
 
   data = signal<DashboardResponse | null>(null);
   loading = signal<boolean>(true);

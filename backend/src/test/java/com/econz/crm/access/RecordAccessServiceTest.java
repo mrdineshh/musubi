@@ -10,9 +10,15 @@ import com.econz.crm.contact.ContactRepository;
 import com.econz.crm.deal.DealRepository;
 import com.econz.crm.rbac.RbacService;
 import com.econz.crm.rbac.Role;
+import com.econz.crm.sharing.RecordTeamAccess;
+import com.econz.crm.sharing.RecordTeamAccessRepository;
+import com.econz.crm.sharing.RecordUserShareRepository;
 import com.econz.crm.team.Team;
 import com.econz.crm.team.TeamMemberRepository;
 import com.econz.crm.user.User;
+import com.econz.crm.user.UserVisibilityConfig;
+import com.econz.crm.user.UserVisibilityConfigRepository;
+import com.econz.crm.user.UserVisibilityService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -20,6 +26,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 
 import java.util.List;
 import java.util.Optional;
@@ -29,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 public class RecordAccessServiceTest {
 
     @Mock
@@ -36,6 +45,18 @@ public class RecordAccessServiceTest {
 
     @Mock
     private TeamMemberRepository teamMemberRepository;
+
+    @Mock
+    private RecordTeamAccessRepository recordTeamAccessRepo;
+
+    @Mock
+    private RecordUserShareRepository recordUserShareRepo;
+
+    @Mock
+    private UserVisibilityConfigRepository visibilityConfigRepo;
+
+    @Mock
+    private UserVisibilityService visibilityService;
 
     @Mock
     private AssociationRepository associationRepository;
@@ -56,6 +77,7 @@ public class RecordAccessServiceTest {
     private User regularUser;
     private Team activeTeam;
     private Team inactiveTeam;
+    private UserVisibilityConfig defaultConfig;
 
     @BeforeEach
     void setUp() {
@@ -67,6 +89,19 @@ public class RecordAccessServiceTest {
 
         activeTeam = Team.builder().id(UUID.randomUUID()).name("Active Team").isActive(true).build();
         inactiveTeam = Team.builder().id(UUID.randomUUID()).name("Inactive Team").isActive(false).build();
+
+        defaultConfig = UserVisibilityConfig.builder()
+                .userId(regularUser.getId())
+                .canSeeAll(false)
+                .canSeeOwned(true)
+                .canSeeCreated(true)
+                .canSeeTeam(true)
+                .canSeeShared(true)
+                .build();
+
+        when(visibilityConfigRepo.findByUserId(regularUser.getId())).thenReturn(Optional.of(defaultConfig));
+        when(rbacService.hasPermission(regularUser, "company.view")).thenReturn(true);
+        when(rbacService.hasPermission(regularUser, "activity.view")).thenReturn(true);
     }
 
     @Test
@@ -92,14 +127,25 @@ public class RecordAccessServiceTest {
     }
 
     @Test
-    @DisplayName("canAccessCompany - Member of assigned active team has access")
+    @DisplayName("canAccessCompany - Member of team with record access has access")
     void canAccessCompany_teamMember_returnsTrue() {
+        UUID companyId = UUID.randomUUID();
         Company company = Company.builder()
-                .id(UUID.randomUUID())
+                .id(companyId)
                 .companyName("Acme Corp")
                 .assignedTeam(activeTeam)
                 .build();
         when(rbacService.isAdmin(regularUser)).thenReturn(false);
+
+        RecordTeamAccess rta = RecordTeamAccess.builder()
+                .team(activeTeam)
+                .objectType("COMPANY")
+                .recordId(companyId)
+                .canView(true)
+                .build();
+
+        when(recordTeamAccessRepo.findByObjectTypeAndRecordId("COMPANY", companyId))
+                .thenReturn(List.of(rta));
         when(teamMemberRepository.existsByTeamIdAndUserId(activeTeam.getId(), regularUser.getId())).thenReturn(true);
 
         assertTrue(recordAccessService.canAccessCompany(regularUser, company));
@@ -108,12 +154,23 @@ public class RecordAccessServiceTest {
     @Test
     @DisplayName("canAccessCompany - Member of inactive team is denied access")
     void canAccessCompany_inactiveTeam_returnsFalse() {
+        UUID companyId = UUID.randomUUID();
         Company company = Company.builder()
-                .id(UUID.randomUUID())
+                .id(companyId)
                 .companyName("Acme Corp")
                 .assignedTeam(inactiveTeam)
                 .build();
         when(rbacService.isAdmin(regularUser)).thenReturn(false);
+
+        RecordTeamAccess rta = RecordTeamAccess.builder()
+                .team(inactiveTeam)
+                .objectType("COMPANY")
+                .recordId(companyId)
+                .canView(true)
+                .build();
+
+        when(recordTeamAccessRepo.findByObjectTypeAndRecordId("COMPANY", companyId))
+                .thenReturn(List.of(rta));
 
         assertFalse(recordAccessService.canAccessCompany(regularUser, company));
     }
@@ -121,15 +178,17 @@ public class RecordAccessServiceTest {
     @Test
     @DisplayName("canAccessCompany - Non-owner and non-team-member is denied access")
     void canAccessCompany_unrelatedUser_returnsFalse() {
+        UUID companyId = UUID.randomUUID();
         User otherOwner = User.builder().id(UUID.randomUUID()).build();
         Company company = Company.builder()
-                .id(UUID.randomUUID())
+                .id(companyId)
                 .companyName("Acme Corp")
                 .owner(otherOwner)
                 .assignedTeam(activeTeam)
                 .build();
         when(rbacService.isAdmin(regularUser)).thenReturn(false);
-        when(teamMemberRepository.existsByTeamIdAndUserId(activeTeam.getId(), regularUser.getId())).thenReturn(false);
+        when(recordTeamAccessRepo.findByObjectTypeAndRecordId("COMPANY", companyId))
+                .thenReturn(List.of());
 
         assertFalse(recordAccessService.canAccessCompany(regularUser, company));
     }

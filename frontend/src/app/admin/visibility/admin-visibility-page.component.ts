@@ -1,0 +1,1110 @@
+import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterModule } from '@angular/router';
+import { forkJoin } from 'rxjs';
+import { UserApiService, UserAdminDto } from '../../core/services/api/user-api.service';
+import {
+  VisibilityApiService,
+  UserVisibilityConfig,
+  UpdateVisibilityRequest
+} from '../../core/services/api/visibility-api.service';
+import { RbacService } from '../../core/auth/rbac.service';
+import { ToastService } from '../../core/services/toast.service';
+
+interface VisibilityOption {
+  key: keyof UpdateVisibilityRequest;
+  label: string;
+  description: string;
+  iconType: 'created' | 'owned' | 'shared' | 'team' | 'all';
+}
+
+@Component({
+  selector: 'crm-admin-visibility-page',
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterModule],
+  template: `
+    <div class="visibility-page-container">
+      <!-- Top Page Header -->
+      <div class="page-header">
+        <div class="header-left">
+          <div class="breadcrumbs">
+            <span class="breadcrumb-root">Administration</span>
+            <span class="breadcrumb-sep">›</span>
+            <span class="breadcrumb-current">Visibility</span>
+          </div>
+          <h1 class="page-title">Record Visibility</h1>
+          <p class="page-subtitle">
+            Configure record visibility controls to determine which categories of records users can access across the CRM.
+          </p>
+        </div>
+      </div>
+
+      <!-- Main 2-Column Layout -->
+      <div class="visibility-layout">
+        <!-- ── Left Column: User Selector & Search ────────────────────────────── -->
+        <div class="users-sidebar-card">
+          <div class="sidebar-header">
+            <h3 class="sidebar-title">Select User</h3>
+            <span class="users-count" *ngIf="!loadingUsers()">{{ filteredUsers().length }} users</span>
+          </div>
+
+          <div class="search-box">
+            <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              type="text"
+              class="search-input"
+              placeholder="Search by name or email..."
+              [ngModel]="searchQuery()"
+              (ngModelChange)="searchQuery.set($event)"
+            />
+          </div>
+
+          <div class="users-list" *ngIf="!loadingUsers(); else loadingUsersTpl">
+            <div
+              *ngFor="let user of filteredUsers()"
+              class="user-list-item"
+              [class.selected]="selectedUser()?.id === user.id"
+              (click)="selectUser(user)"
+            >
+              <div class="user-avatar" [style.background-color]="getAvatarBg(user.name || user.email)">
+                {{ getInitials(user.name || user.email) }}
+              </div>
+              <div class="user-info">
+                <div class="user-name-row">
+                  <span class="user-name">{{ user.name || user.email }}</span>
+                  <span class="role-badge" [ngClass]="getRoleBadgeClass(user.roleName)">
+                    {{ formatRoleName(user.roleName) }}
+                  </span>
+                </div>
+                <span class="user-email">{{ user.email }}</span>
+              </div>
+            </div>
+
+            <div class="empty-users" *ngIf="filteredUsers().length === 0">
+              <p>No users matching "{{ searchQuery() }}"</p>
+            </div>
+          </div>
+
+          <ng-template #loadingUsersTpl>
+            <div class="loading-users">
+              <div class="spinner"></div>
+              <span>Loading users...</span>
+            </div>
+          </ng-template>
+        </div>
+
+        <!-- ── Right Column: Visibility Configuration Panel ──────────────────── -->
+        <div class="config-main-card">
+          <div *ngIf="selectedUser(); else noUserSelectedTpl">
+            <!-- User Info Bar -->
+            <div class="config-header">
+              <div class="config-user-identity">
+                <div class="user-avatar-lg" [style.background-color]="getAvatarBg(selectedUser()?.name || selectedUser()?.email || '')">
+                  {{ getInitials(selectedUser()?.name || selectedUser()?.email || '') }}
+                </div>
+                <div>
+                  <h2 class="config-user-name">{{ selectedUser()?.name || selectedUser()?.email }}</h2>
+                  <div class="config-user-meta">
+                    <span>{{ selectedUser()?.email }}</span>
+                    <span class="meta-dot">•</span>
+                    <span class="role-badge" [ngClass]="getRoleBadgeClass(selectedUser()?.roleName || '')">
+                      {{ formatRoleName(selectedUser()?.roleName || '') }}
+                    </span>
+                    <span class="meta-dot" *ngIf="selectedUser()?.primaryTeam?.name">•</span>
+                    <span class="team-badge" *ngIf="selectedUser()?.primaryTeam?.name">
+                      {{ selectedUser()?.primaryTeam?.name }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Admin Lock Indicator -->
+              <div class="admin-locked-pill" *ngIf="selectedConfig()?.isAdminLocked">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                </svg>
+                <span>Full System Access</span>
+              </div>
+            </div>
+
+            <!-- Loading Config State -->
+            <div class="loading-config" *ngIf="loadingConfig()">
+              <div class="spinner"></div>
+              <span>Loading visibility settings...</span>
+            </div>
+
+            <div *ngIf="!loadingConfig() && selectedConfig()">
+              <!-- Admin Banner -->
+              <div class="admin-notice-banner" *ngIf="selectedConfig()?.isAdminLocked">
+                <div class="notice-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                  </svg>
+                </div>
+                <div class="notice-text">
+                  <h4>Administrative Unrestricted Access</h4>
+                  <p>
+                    Administrators and Super Administrators permanently have visibility into all records across the CRM.
+                    Their visibility settings cannot be restricted.
+                  </p>
+                </div>
+              </div>
+
+              <!-- Options Grid / List -->
+              <div class="options-container">
+                <div class="options-header">
+                  <h3>Record Access Categories</h3>
+                  <p>Select which record categories this user is authorized to view and interact with.</p>
+                </div>
+
+                <div class="options-list">
+                  <div
+                    *ngFor="let opt of visibilityOptions"
+                    class="option-card"
+                    [class.option-active]="getFlag(opt.key)"
+                    [class.option-locked]="selectedConfig()?.isAdminLocked"
+                  >
+                    <div class="option-icon-box" [ngSwitch]="opt.iconType">
+                      <!-- Created -->
+                      <svg *ngSwitchCase="'created'" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                      </svg>
+                      <!-- Owned -->
+                      <svg *ngSwitchCase="'owned'" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                        <circle cx="12" cy="7" r="4"/>
+                      </svg>
+                      <!-- Shared -->
+                      <svg *ngSwitchCase="'shared'" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/>
+                        <circle cx="18" cy="19" r="3"/>
+                        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+                        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+                      </svg>
+                      <!-- Team -->
+                      <svg *ngSwitchCase="'team'" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                        <circle cx="9" cy="7" r="4"/>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                      </svg>
+                      <!-- All -->
+                      <svg *ngSwitchCase="'all'" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"/>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                      </svg>
+                    </div>
+
+                    <div class="option-details">
+                      <div class="option-title-row">
+                        <span class="option-title">{{ opt.label }}</span>
+                        <span class="option-pill" *ngIf="opt.key === 'canSeeAll' && getFlag('canSeeAll')">Broadest Access</span>
+                      </div>
+                      <p class="option-description">{{ opt.description }}</p>
+                    </div>
+
+                    <div class="option-control">
+                      <label class="toggle-switch">
+                        <input
+                          type="checkbox"
+                          [checked]="getFlag(opt.key)"
+                          [disabled]="selectedConfig()?.isAdminLocked || saving()"
+                          (change)="onToggleFlag(opt.key, $event)"
+                        />
+                        <span class="toggle-slider"></span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Footer / Action Area -->
+                <div class="config-footer" *ngIf="!selectedConfig()?.isAdminLocked">
+                  <div class="footer-status" *ngIf="lastSavedAt()">
+                    <span>Last updated: {{ lastSavedAt() | date:'mediumTime' }}</span>
+                  </div>
+                  <div class="footer-status" *ngIf="!lastSavedAt()">
+                    <span>Changes take effect immediately across all records.</span>
+                  </div>
+                  <button
+                    type="button"
+                    class="btn btn-primary"
+                    [disabled]="saving() || !hasPendingChanges()"
+                    (click)="saveConfig()"
+                  >
+                    <span *ngIf="saving()" class="spinner-inline"></span>
+                    {{ saving() ? 'Saving...' : 'Save Visibility Settings' }}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <ng-template #noUserSelectedTpl>
+            <div class="empty-selection-card">
+              <div class="empty-icon">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              </div>
+              <h3>Select a User</h3>
+              <p>Choose a user from the list on the left to review or configure their record visibility rules.</p>
+            </div>
+          </ng-template>
+        </div>
+      </div>
+    </div>
+  `,
+  styles: [`
+    .visibility-page-container {
+      padding: 24px 32px;
+      max-width: 1360px;
+      margin: 0 auto;
+      font-family: inherit;
+    }
+
+    .page-header {
+      margin-bottom: 24px;
+    }
+
+    .breadcrumbs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-muted, #64748b);
+      margin-bottom: 6px;
+    }
+
+    .breadcrumb-root {
+      color: var(--text-secondary, #475569);
+      font-weight: 500;
+    }
+
+    .breadcrumb-sep {
+      color: var(--text-muted, #94a3b8);
+    }
+
+    .breadcrumb-current {
+      color: var(--primary, #2563eb);
+      font-weight: 600;
+    }
+
+    .page-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text-primary, #0f172a);
+      margin: 0 0 6px 0;
+      letter-spacing: -0.02em;
+    }
+
+    .page-subtitle {
+      font-size: 13.5px;
+      color: var(--text-secondary, #475569);
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    /* ── 2-Column Grid Layout ── */
+    .visibility-layout {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .visibility-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ── Users Sidebar Card ── */
+    .users-sidebar-card {
+      background: var(--bg-surface, #ffffff);
+      border: 1px solid var(--border, #e2e8f0);
+      border-radius: var(--radius-lg, 12px);
+      box-shadow: var(--shadow-sm, 0 1px 2px 0 rgba(0, 0, 0, 0.04));
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 200px);
+      position: sticky;
+      top: 24px;
+    }
+
+    .sidebar-header {
+      padding: 16px 18px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border, #f1f5f9);
+    }
+
+    .sidebar-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary, #0f172a);
+      margin: 0;
+    }
+
+    .users-count {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-muted, #64748b);
+      background: var(--bg-base, #f8fafc);
+      padding: 2px 8px;
+      border-radius: 12px;
+    }
+
+    .search-box {
+      padding: 10px 14px;
+      position: relative;
+      border-bottom: 1px solid var(--border, #f1f5f9);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 24px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted, #94a3b8);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px 12px 8px 32px;
+      background: var(--bg-base, #f8fafc);
+      border: 1px solid var(--border, #cbd5e1);
+      border-radius: var(--radius-sm, 6px);
+      font-size: 12.5px;
+      color: var(--text-primary, #0f172a);
+      outline: none;
+      transition: all 0.15s ease;
+    }
+
+    .search-input:focus {
+      border-color: var(--primary, #2563eb);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+      background: #ffffff;
+    }
+
+    .users-list {
+      overflow-y: auto;
+      flex: 1;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .user-list-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      border: 1px solid transparent;
+    }
+
+    .user-list-item:hover {
+      background: var(--bg-surface-hover, #f8fafc);
+    }
+
+    .user-list-item.selected {
+      background: var(--primary-light, rgba(37, 99, 235, 0.08));
+      border-color: var(--primary-light, rgba(37, 99, 235, 0.25));
+    }
+
+    .user-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 600;
+      flex-shrink: 0;
+      text-transform: uppercase;
+    }
+
+    .user-avatar-lg {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 600;
+      flex-shrink: 0;
+      text-transform: uppercase;
+    }
+
+    .user-info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .user-name-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .user-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary, #0f172a);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .user-email {
+      font-size: 11.5px;
+      color: var(--text-muted, #64748b);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .role-badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    .badge-super-admin { background: #fdf2f8; color: #db2777; border: 1px solid #fbcfe8; }
+    .badge-admin       { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
+    .badge-manager     { background: #f5f3ff; color: #7c3aed; border: 1px solid #ddd6fe; }
+    .badge-rep         { background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; }
+    .badge-viewer      { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+
+    .team-badge {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--primary, #2563eb);
+      background: rgba(37, 99, 235, 0.08);
+      padding: 1px 8px;
+      border-radius: 4px;
+    }
+
+    .empty-users {
+      padding: 24px 16px;
+      text-align: center;
+      color: var(--text-muted, #94a3b8);
+      font-size: 12.5px;
+    }
+
+    .loading-users, .loading-config {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 40px 20px;
+      color: var(--text-muted, #64748b);
+      font-size: 13px;
+    }
+
+    /* ── Main Configuration Card ── */
+    .config-main-card {
+      background: var(--bg-surface, #ffffff);
+      border: 1px solid var(--border, #e2e8f0);
+      border-radius: var(--radius-lg, 12px);
+      box-shadow: var(--shadow-sm, 0 1px 2px 0 rgba(0, 0, 0, 0.04));
+      overflow: hidden;
+    }
+
+    .config-header {
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border, #e2e8f0);
+      background: var(--bg-surface, #ffffff);
+    }
+
+    .config-user-identity {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .config-user-name {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-primary, #0f172a);
+      margin: 0 0 4px 0;
+    }
+
+    .config-user-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text-muted, #64748b);
+      flex-wrap: wrap;
+    }
+
+    .meta-dot {
+      color: var(--border, #cbd5e1);
+    }
+
+    .admin-locked-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #b45309;
+      background: #fef3c7;
+      border: 1px solid #fde68a;
+      padding: 5px 12px;
+      border-radius: 20px;
+    }
+
+    /* Admin notice banner */
+    .admin-notice-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      margin: 20px 24px 0;
+      padding: 16px 18px;
+      background: #fefce8;
+      border: 1px solid #fef08a;
+      border-radius: var(--radius-md, 8px);
+      color: #854d0e;
+    }
+
+    .notice-icon {
+      color: #ca8a04;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .notice-text h4 {
+      font-size: 13.5px;
+      font-weight: 600;
+      margin: 0 0 4px 0;
+    }
+
+    .notice-text p {
+      font-size: 12.5px;
+      margin: 0;
+      line-height: 1.45;
+      color: #a16207;
+    }
+
+    /* Options Section */
+    .options-container {
+      padding: 24px;
+    }
+
+    .options-header {
+      margin-bottom: 18px;
+    }
+
+    .options-header h3 {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary, #0f172a);
+      margin: 0 0 4px 0;
+    }
+
+    .options-header p {
+      font-size: 12.5px;
+      color: var(--text-secondary, #475569);
+      margin: 0;
+    }
+
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .option-card {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 14px 16px;
+      background: var(--bg-surface, #ffffff);
+      border: 1px solid var(--border, #e2e8f0);
+      border-radius: var(--radius-md, 8px);
+      transition: all 0.15s ease;
+    }
+
+    .option-card:hover:not(.option-locked) {
+      border-color: var(--border-hover, #cbd5e1);
+      box-shadow: var(--shadow-sm, 0 1px 2px 0 rgba(0, 0, 0, 0.04));
+    }
+
+    .option-card.option-active {
+      background: rgba(37, 99, 235, 0.02);
+      border-color: rgba(37, 99, 235, 0.35);
+    }
+
+    .option-card.option-locked {
+      background: #fafafa;
+      opacity: 0.85;
+    }
+
+    .option-icon-box {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-base, #f1f5f9);
+      color: var(--text-secondary, #475569);
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .option-active .option-icon-box {
+      background: var(--primary-light, rgba(37, 99, 235, 0.1));
+      color: var(--primary, #2563eb);
+    }
+
+    .option-details {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .option-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 2px;
+    }
+
+    .option-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary, #0f172a);
+    }
+
+    .option-pill {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #7c3aed;
+      background: #f5f3ff;
+      border: 1px solid #ddd6fe;
+      padding: 1px 6px;
+      border-radius: 10px;
+    }
+
+    .option-description {
+      font-size: 12px;
+      color: var(--text-secondary, #64748b);
+      margin: 0;
+      line-height: 1.4;
+    }
+
+    .option-control {
+      flex-shrink: 0;
+    }
+
+    /* ── iOS-style Toggle Switch ── */
+    .toggle-switch {
+      position: relative;
+      display: inline-block;
+      width: 42px;
+      height: 24px;
+      cursor: pointer;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      background-color: #cbd5e1;
+      border-radius: 24px;
+      transition: 0.2s ease;
+    }
+
+    .toggle-slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      border-radius: 50%;
+      transition: 0.2s ease;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    .toggle-switch input:checked + .toggle-slider {
+      background-color: var(--primary, #2563eb);
+    }
+
+    .toggle-switch input:focus + .toggle-slider {
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
+    }
+
+    .toggle-switch input:checked + .toggle-slider:before {
+      transform: translateX(18px);
+    }
+
+    .toggle-switch input:disabled + .toggle-slider {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* ── Footer / Actions ── */
+    .config-footer {
+      margin-top: 24px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border, #e2e8f0);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .footer-status {
+      font-size: 12px;
+      color: var(--text-muted, #64748b);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: var(--radius-sm, 6px);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      border: 1px solid transparent;
+      font-family: inherit;
+    }
+
+    .btn-primary {
+      background: var(--primary, #2563eb);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover, #1d4ed8);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* ── Empty Selection ── */
+    .empty-selection-card {
+      padding: 60px 24px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      color: var(--text-muted, #64748b);
+    }
+
+    .empty-icon {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: var(--bg-base, #f1f5f9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted, #94a3b8);
+      margin-bottom: 4px;
+    }
+
+    .empty-selection-card h3 {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary, #0f172a);
+      margin: 0;
+    }
+
+    .empty-selection-card p {
+      font-size: 13px;
+      color: var(--text-secondary, #64748b);
+      max-width: 360px;
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--border, #cbd5e1);
+      border-top-color: var(--primary, #2563eb);
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+    }
+
+    .spinner-inline {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      display: inline-block;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+  `]
+})
+export class AdminVisibilityPageComponent implements OnInit {
+  private userApi = inject(UserApiService);
+  private visApi = inject(VisibilityApiService);
+  private route = inject(ActivatedRoute);
+  private toast = inject(ToastService);
+  rbac = inject(RbacService);
+
+  users = signal<UserAdminDto[]>([]);
+  loadingUsers = signal(true);
+  searchQuery = signal('');
+
+  selectedUser = signal<UserAdminDto | null>(null);
+  selectedConfig = signal<UserVisibilityConfig | null>(null);
+  loadingConfig = signal(false);
+  saving = signal(false);
+  lastSavedAt = signal<Date | null>(null);
+
+  // Form state
+  formValues = signal<UpdateVisibilityRequest>({
+    canSeeCreated: false,
+    canSeeOwned: false,
+    canSeeShared: false,
+    canSeeTeam: false,
+    canSeeAll: false
+  });
+
+  readonly visibilityOptions: VisibilityOption[] = [
+    {
+      key: 'canSeeCreated',
+      label: 'Created Records',
+      description: 'Allows the user to view records they personally created in the system.',
+      iconType: 'created'
+    },
+    {
+      key: 'canSeeOwned',
+      label: 'Owned Records',
+      description: 'Allows the user to view records where they are designated as the primary owner.',
+      iconType: 'owned'
+    },
+    {
+      key: 'canSeeShared',
+      label: 'Shared Records',
+      description: 'Allows the user to view records explicitly shared with them via user-level sharing.',
+      iconType: 'shared'
+    },
+    {
+      key: 'canSeeTeam',
+      label: 'Team Records',
+      description: 'Allows the user to view records shared with or assigned to teams they belong to.',
+      iconType: 'team'
+    },
+    {
+      key: 'canSeeAll',
+      label: 'All Records',
+      description: 'Provides unrestricted access to all records in the CRM regardless of assignment.',
+      iconType: 'all'
+    }
+  ];
+
+  filteredUsers = computed(() => {
+    const list = this.users();
+    const query = this.searchQuery().trim().toLowerCase();
+    if (!query) return list;
+    return list.filter(u =>
+      (u.name && u.name.toLowerCase().includes(query)) ||
+      (u.email && u.email.toLowerCase().includes(query)) ||
+      (u.roleName && u.roleName.toLowerCase().includes(query))
+    );
+  });
+
+  ngOnInit(): void {
+    this.loadUsers();
+  }
+
+  loadUsers(): void {
+    this.loadingUsers.set(true);
+    this.userApi.adminListUsers().subscribe({
+      next: (res) => {
+        const userList = res.data || [];
+        this.users.set(userList);
+        this.loadingUsers.set(false);
+
+        // Check if query param userId is present
+        const targetUserId = this.route.snapshot.queryParamMap.get('userId');
+        if (targetUserId) {
+          const match = userList.find(u => u.id === targetUserId);
+          if (match) {
+            this.selectUser(match);
+            return;
+          }
+        }
+
+        // Auto-select first non-admin user or first user if available
+        if (userList.length > 0) {
+          const nonAdmin = userList.find(u => u.roleName !== 'SUPER_ADMIN' && u.roleName !== 'ADMIN');
+          this.selectUser(nonAdmin || userList[0]);
+        }
+      },
+      error: () => {
+        this.loadingUsers.set(false);
+        this.toast.error('Failed to load users list.');
+      }
+    });
+  }
+
+  selectUser(user: UserAdminDto): void {
+    if (this.selectedUser()?.id === user.id && this.selectedConfig()) return;
+    this.selectedUser.set(user);
+    this.loadUserConfig(user.id);
+  }
+
+  loadUserConfig(userId: string): void {
+    this.loadingConfig.set(true);
+    this.visApi.getVisibilityConfig(userId).subscribe({
+      next: (res) => {
+        const cfg = res.data;
+        this.selectedConfig.set(cfg);
+        this.formValues.set({
+          canSeeCreated: cfg.canSeeCreated,
+          canSeeOwned: cfg.canSeeOwned,
+          canSeeShared: cfg.canSeeShared,
+          canSeeTeam: cfg.canSeeTeam,
+          canSeeAll: cfg.canSeeAll
+        });
+        this.loadingConfig.set(false);
+      },
+      error: (err) => {
+        this.loadingConfig.set(false);
+        this.toast.error(err.error?.message || 'Failed to load user visibility settings.');
+      }
+    });
+  }
+
+  getFlag(key: keyof UpdateVisibilityRequest): boolean {
+    return this.formValues()[key];
+  }
+
+  onToggleFlag(key: keyof UpdateVisibilityRequest, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    this.formValues.update(vals => ({
+      ...vals,
+      [key]: checked
+    }));
+  }
+
+  hasPendingChanges(): boolean {
+    const orig = this.selectedConfig();
+    const curr = this.formValues();
+    if (!orig) return false;
+    return (
+      orig.canSeeCreated !== curr.canSeeCreated ||
+      orig.canSeeOwned !== curr.canSeeOwned ||
+      orig.canSeeShared !== curr.canSeeShared ||
+      orig.canSeeTeam !== curr.canSeeTeam ||
+      orig.canSeeAll !== curr.canSeeAll
+    );
+  }
+
+  saveConfig(): void {
+    const user = this.selectedUser();
+    if (!user || this.selectedConfig()?.isAdminLocked) return;
+
+    this.saving.set(true);
+    const req = this.formValues();
+
+    this.visApi.updateVisibilityConfig(user.id, req).subscribe({
+      next: (res) => {
+        this.selectedConfig.set(res.data);
+        this.saving.set(false);
+        this.lastSavedAt.set(new Date());
+        this.toast.success(`Visibility settings updated for ${user.name || user.email}.`);
+      },
+      error: (err) => {
+        this.saving.set(false);
+        this.toast.error(err.error?.message || 'Failed to update visibility settings.');
+      }
+    });
+  }
+
+  // ─── Visual Helpers ─────────────────────────────────────────────────────────
+
+  formatRoleName(roleName?: string | null): string {
+    if (!roleName) return 'User';
+    switch (roleName) {
+      case 'SUPER_ADMIN': return 'Super Admin';
+      case 'ADMIN': return 'Admin';
+      case 'SALES_MANAGER': return 'Sales Manager';
+      case 'SALES_REPRESENTATIVE': return 'Sales Rep';
+      case 'VIEWER': return 'Viewer';
+      default: return roleName;
+    }
+  }
+
+  getRoleBadgeClass(roleName?: string | null): string {
+    switch (roleName) {
+      case 'SUPER_ADMIN': return 'badge-super-admin';
+      case 'ADMIN': return 'badge-admin';
+      case 'SALES_MANAGER': return 'badge-manager';
+      case 'SALES_REPRESENTATIVE': return 'badge-rep';
+      default: return 'badge-viewer';
+    }
+  }
+
+  getAvatarBg(name: string): string {
+    const colors = [
+      '#3b82f6', '#8b5cf6', '#ec4899', '#f97316', '#10b981',
+      '#06b6d4', '#6366f1', '#14b8a6', '#f59e0b', '#ef4444'
+    ];
+    let hash = 0;
+    for (let i = 0; i < name.length; i++) {
+      hash = name.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    return colors[Math.abs(hash) % colors.length];
+  }
+
+  getInitials(name: string): string {
+    if (!name) return 'U';
+    const parts = name.trim().split(/\s+/);
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+    return name.slice(0, 2).toUpperCase();
+  }
+}

@@ -42,6 +42,11 @@ public class CompanyResponse {
     private OwnerSummary owner;
     /** Assigned team. Null when not assigned to any team. */
     private TeamSummaryResponse assignedTeam;
+    /** Dynamic permissions evaluated for the requesting actor */
+    private Boolean canView;
+    private Boolean canEdit;
+    private Boolean canDelete;
+    private Boolean canActivity;
 
     public static CompanyResponse from(Company c) {
         return CompanyResponse.builder()
@@ -76,5 +81,19 @@ public class CompanyResponse {
                         ? new TeamSummaryResponse(c.getAssignedTeam().getId(), c.getAssignedTeam().getName(), c.getAssignedTeam().isActive())
                         : null)
                 .build();
+    }
+
+    public static CompanyResponse from(Company c, com.econz.crm.user.User actor,
+                                       com.econz.crm.access.RecordAccessService accessService,
+                                       com.econz.crm.rbac.RbacService rbacService) {
+        CompanyResponse res = from(c);
+        if (actor != null && accessService != null && rbacService != null) {
+            boolean isAdmin = rbacService.isAdmin(actor);
+            res.setCanView(isAdmin || accessService.canViewCompany(actor, c));
+            res.setCanEdit(isAdmin || accessService.canEditCompany(actor, c));
+            res.setCanDelete(isAdmin || rbacService.hasPermission(actor, "company.delete"));
+            res.setCanActivity(isAdmin || accessService.canActivityOnCompany(actor, c));
+        }
+        return res;
     }
 }

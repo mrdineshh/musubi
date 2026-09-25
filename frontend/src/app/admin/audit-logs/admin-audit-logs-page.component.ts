@@ -38,13 +38,56 @@ import { ToastService } from '../../core/services/toast.service';
             <label class="form-label">Action</label>
             <select class="input" [(ngModel)]="filterAction" (change)="applyFilters()">
               <option value="">All Actions</option>
-              <option value="CREATE">CREATE</option>
-              <option value="UPDATE">UPDATE</option>
-              <option value="DELETE">DELETE</option>
-              <option value="ASSIGN_OWNER">ASSIGN_OWNER</option>
-              <option value="BULK_REASSIGN">BULK_REASSIGN</option>
-              <option value="LOGIN">LOGIN</option>
-              <option value="LOGIN_FAILED">LOGIN_FAILED</option>
+              <optgroup label="Contacts">
+                <option value="CONTACT_CREATED">CONTACT_CREATED</option>
+                <option value="CONTACT_UPDATED">CONTACT_UPDATED</option>
+                <option value="CONTACT_DELETED">CONTACT_DELETED</option>
+              </optgroup>
+              <optgroup label="Companies">
+                <option value="COMPANY_CREATED">COMPANY_CREATED</option>
+                <option value="COMPANY_UPDATED">COMPANY_UPDATED</option>
+                <option value="COMPANY_DELETED">COMPANY_DELETED</option>
+              </optgroup>
+              <optgroup label="Deals">
+                <option value="DEAL_CREATED">DEAL_CREATED</option>
+                <option value="DEAL_UPDATED">DEAL_UPDATED</option>
+                <option value="DEAL_DELETED">DEAL_DELETED</option>
+              </optgroup>
+              <optgroup label="Activities">
+                <option value="ACTIVITY_CREATED">ACTIVITY_CREATED</option>
+                <option value="ACTIVITY_UPDATED">ACTIVITY_UPDATED</option>
+                <option value="ACTIVITY_DELETED">ACTIVITY_DELETED</option>
+              </optgroup>
+              <optgroup label="Teams">
+                <option value="TEAM_CREATED">TEAM_CREATED</option>
+                <option value="TEAM_UPDATED">TEAM_UPDATED</option>
+                <option value="TEAM_DELETED">TEAM_DELETED</option>
+                <option value="TEAM_ACTIVATED">TEAM_ACTIVATED</option>
+                <option value="TEAM_DEACTIVATED">TEAM_DEACTIVATED</option>
+                <option value="TEAM_MANAGER_CHANGED">TEAM_MANAGER_CHANGED</option>
+                <option value="TEAM_MEMBER_ADDED">TEAM_MEMBER_ADDED</option>
+                <option value="TEAM_MEMBER_REMOVED">TEAM_MEMBER_REMOVED</option>
+              </optgroup>
+              <optgroup label="Sharing">
+                <option value="RECORD_USER_SHARE_GRANTED">USER SHARE GRANTED</option>
+                <option value="RECORD_USER_SHARE_UPDATED">USER SHARE UPDATED</option>
+                <option value="RECORD_USER_SHARE_REVOKED">USER SHARE REVOKED</option>
+                <option value="RECORD_TEAM_ACCESS_GRANTED">TEAM ACCESS GRANTED</option>
+                <option value="RECORD_TEAM_ACCESS_UPDATED">TEAM ACCESS UPDATED</option>
+                <option value="RECORD_TEAM_ACCESS_REVOKED">TEAM ACCESS REVOKED</option>
+              </optgroup>
+              <optgroup label="Users &amp; Permissions">
+                <option value="USER_CREATED">USER_CREATED</option>
+                <option value="USER_UPDATED">USER_UPDATED</option>
+                <option value="USER_DELETED">USER_DELETED</option>
+                <option value="USER_PERMISSION_OVERRIDE_SET">PERMISSION OVERRIDE SET</option>
+                <option value="USER_PERMISSION_OVERRIDE_REMOVED">PERMISSION OVERRIDE REMOVED</option>
+                <option value="USER_VISIBILITY_UPDATED">VISIBILITY UPDATED</option>
+                <option value="ROLE_PERMISSIONS_UPDATED">ROLE_PERMISSIONS_UPDATED</option>
+              </optgroup>
+              <optgroup label="Ownership">
+                <option value="OWNERSHIP_CHANGED">OWNERSHIP_CHANGED</option>
+              </optgroup>
             </select>
           </div>
 
@@ -53,12 +96,13 @@ import { ToastService } from '../../core/services/toast.service';
             <label class="form-label">Object Type</label>
             <select class="input" [(ngModel)]="filterObjectType" (change)="applyFilters()">
               <option value="">All Objects</option>
-              <option value="COMPANY">COMPANY</option>
               <option value="CONTACT">CONTACT</option>
+              <option value="COMPANY">COMPANY</option>
               <option value="DEAL">DEAL</option>
+              <option value="ACTIVITY">ACTIVITY</option>
+              <option value="TEAM">TEAM</option>
               <option value="USER">USER</option>
-              <option value="PERMISSION">PERMISSION</option>
-              <option value="SETTINGS">SETTINGS</option>
+              <option value="ROLE">ROLE</option>
             </select>
           </div>
 
@@ -290,15 +334,20 @@ export class AdminAuditLogsPageComponent implements OnInit {
   }
 
   getActionBadgeColor(action: string): string {
-    switch (action) {
-      case 'CREATE': return 'rgba(16,185,129,0.12)';
-      case 'UPDATE': return 'rgba(37,99,235,0.12)';
-      case 'DELETE': return 'rgba(239,68,68,0.12)';
-      case 'ASSIGN_OWNER':
-      case 'BULK_REASSIGN': return 'rgba(245,158,11,0.12)';
-      case 'LOGIN': return 'rgba(6,182,212,0.12)';
-      case 'LOGIN_FAILED': return 'rgba(239,68,68,0.2)';
-      default: return 'rgba(148,163,184,0.12)';
+    if (!action) return 'rgba(148,163,184,0.12)';
+    const a = action.toUpperCase();
+    if (a.endsWith('_CREATED') || a.endsWith('_ADDED') || a.endsWith('_GRANTED') || a === 'TEAM_ACTIVATED') {
+      return 'rgba(16,185,129,0.15)';
     }
+    if (a.endsWith('_UPDATED') || a.endsWith('_CHANGED') || a === 'TEAM_DEACTIVATED' || a === 'OWNERSHIP_CHANGED') {
+      return 'rgba(37,99,235,0.15)';
+    }
+    if (a.endsWith('_DELETED') || a.endsWith('_REMOVED') || a.endsWith('_REVOKED')) {
+      return 'rgba(239,68,68,0.15)';
+    }
+    if (a.includes('PERMISSION') || a.includes('VISIBILITY') || a.includes('ROLE')) {
+      return 'rgba(245,158,11,0.15)';
+    }
+    return 'rgba(148,163,184,0.12)';
   }
 }

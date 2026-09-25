@@ -100,6 +100,11 @@ export class TeamApiService {
     return this.api.patch<ApiResponse<TeamDetailDto>>(`/teams/${id}/status`, req);
   }
 
+  /** Delete a team permanently */
+  deleteTeam(id: string): Observable<ApiResponse<void>> {
+    return this.api.delete<ApiResponse<void>>(`/teams/${id}`);
+  }
+
   /** Get team member list */
   getTeamMembers(id: string): Observable<ApiResponse<TeamMemberDto[]>> {
     return this.api.get<ApiResponse<TeamMemberDto[]>>(`/teams/${id}/members`);

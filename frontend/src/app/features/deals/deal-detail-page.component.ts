@@ -40,11 +40,11 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
         </div>
 
         <div class="workspace-actions" *ngIf="deal() && !loading()">
-          <button class="btn btn-ghost btn-sm" (click)="openEdit()">
+          <button *ngIf="deal()?.canEdit !== false" class="btn btn-ghost btn-sm" (click)="openEdit()">
             <svg class="btn-icon-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
             Edit
           </button>
-          <button class="btn btn-danger btn-sm" (click)="confirmDelete()">
+          <button *ngIf="deal()?.canDelete !== false" class="btn btn-danger btn-sm" (click)="confirmDelete()">
             <svg class="btn-icon-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
             Delete
           </button>
@@ -168,7 +168,7 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
           </div>
         </div>
 
-        <!-- Ownership & Access Panel -->
+        <!-- Ownership, Sharing & Team Access Panel -->
         <app-ownership-panel
           objectType="deal"
           [recordId]="dealId"
@@ -213,7 +213,10 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
         <crm-activity-timeline
           entityType="DEAL"
           [entityId]="dealId"
-          [entityDisplayName]="deal()?.dealName">
+          [entityDisplayName]="deal()?.dealName"
+          [canCreate]="deal()?.canActivity !== false"
+          [canEdit]="deal()?.canActivity !== false"
+          [canDelete]="deal()?.canActivity !== false">
         </crm-activity-timeline>
       </div>
 
@@ -553,8 +556,14 @@ export class DealDetailPageComponent implements OnInit {
         this.deal.set(res.data);
         this.loadRelations();
       },
-      error: () => {
-        this.error.set('Failed to load deal details.');
+      error: (err: HttpErrorResponse) => {
+        if (err?.status === 403) {
+          this.error.set("You don't have the necessary permission to view this deal. Please contact an administrator.");
+        } else if (err?.status === 404) {
+          this.error.set('Deal not found.');
+        } else {
+          this.error.set('Failed to load deal details.');
+        }
         this.loading.set(false);
       }
     });

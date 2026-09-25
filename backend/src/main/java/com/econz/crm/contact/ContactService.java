@@ -1,5 +1,7 @@
 package com.econz.crm.contact;
 
+import com.econz.crm.access.RecordAccessService;
+import com.econz.crm.audit.AuditLogService;
 import com.econz.crm.common.exception.DuplicateResourceException;
 import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.common.exception.RelationshipConflictException;
@@ -18,6 +20,9 @@ import com.econz.crm.team.TeamMemberRepository;
 import com.econz.crm.team.TeamRepository;
 import com.econz.crm.user.User;
 import com.econz.crm.user.UserRepository;
+import com.econz.crm.user.UserVisibilityConfig;
+import com.econz.crm.user.UserVisibilityConfigRepository;
+import com.econz.crm.user.UserVisibilityService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -40,6 +45,10 @@ public class ContactService {
     private final OwnershipService ownershipService;
     private final UserRepository userRepository;
     private final RbacService rbacService;
+    private final RecordAccessService recordAccessService;
+    private final UserVisibilityConfigRepository visibilityConfigRepository;
+    private final UserVisibilityService visibilityService;
+    private final AuditLogService auditLogService;
 
     // ─── Create ──────────────────────────────────────────────────────────────
 
@@ -84,6 +93,13 @@ public class ContactService {
                 java.util.Map.of("email", response.getEmail(),
                         "firstName", response.getFirstName(),
                         "lastName", response.getLastName()));
+        auditLogService.log(actor, "CONTACT_CREATED", "CONTACT", saved.getId(),
+                "Contact created: " + saved.getFirstName() + " " + saved.getLastName() + " (" + saved.getEmail() + ")",
+                null,
+                java.util.Map.of("email", saved.getEmail(), "firstName", saved.getFirstName(),
+                        "lastName", saved.getLastName(),
+                        "ownerId", owner.getId().toString()),
+                null);
         return response;
     }
 
@@ -92,7 +108,10 @@ public class ContactService {
     @Transactional(readOnly = true)
     public ContactResponse getById(UUID id, User actor) {
         Contact c = findOrThrow(id);
-        return ContactResponse.from(c);
+        if (!rbacService.isAdmin(actor) && !recordAccessService.canViewContact(actor, c)) {
+            throw new ForbiddenException("You do not have access to this contact.");
+        }
+        return ContactResponse.from(c, actor, recordAccessService, rbacService);
     }
 
     @Transactional(readOnly = true)
@@ -103,20 +122,41 @@ public class ContactService {
         UUID teamUuid = parseTeamFilter(teamId);
         boolean filterUnassignedTeam = "unassigned".equalsIgnoreCase(teamId);
 
-        return contactRepository.findAllWithFilters(
+        boolean canSeeAll, canSeeOwned, canSeeCreated, canSeeShared, canSeeTeam;
+        if (rbacService.isAdmin(actor)) {
+            canSeeAll = true; canSeeOwned = true; canSeeCreated = true;
+            canSeeShared = true; canSeeTeam = true;
+        } else {
+            UserVisibilityConfig cfg = visibilityConfigRepository.findByUserId(actor.getId())
+                    .orElse(visibilityService.buildDefaultConfig(actor));
+            canSeeAll = cfg.isCanSeeAll();
+            canSeeOwned = cfg.isCanSeeOwned();
+            canSeeCreated = cfg.isCanSeeCreated();
+            canSeeShared = cfg.isCanSeeShared();
+            canSeeTeam = cfg.isCanSeeTeam();
+        }
+
+        return contactRepository.findAllVisibilityScoped(
+                actor.getId(),
+                canSeeAll, canSeeOwned, canSeeCreated, canSeeShared, canSeeTeam,
                 blankToNull(search), companyId, blankToNull(lifecycleStage),
                 blankToNull(leadStatus),
                 ownerUuid, filterUnassigned,
                 teamUuid, filterUnassignedTeam,
                 pageable
-        ).map(ContactResponse::from);
+        ).map(c -> ContactResponse.from(c, actor, recordAccessService, rbacService));
     }
 
     @Transactional(readOnly = true)
     public List<ContactResponse> getByCompanyId(UUID companyId) {
+        return getByCompanyId(companyId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ContactResponse> getByCompanyId(UUID companyId, User actor) {
         companyService.findOrThrow(companyId); // 404 if company not found
         return contactRepository.findByCompanyId(companyId)
-                .stream().map(ContactResponse::from).toList();
+                .stream().map(c -> ContactResponse.from(c, actor, recordAccessService, rbacService)).toList();
     }
 
     // ─── Update ───────────────────────────────────────────────────────────────
@@ -124,6 +164,11 @@ public class ContactService {
     @Transactional
     public ContactResponse update(UUID id, ContactUpdateRequest req, User actor) {
         Contact contact = findOrThrow(id);
+
+        // Enforce edit access
+        if (!rbacService.isAdmin(actor) && !recordAccessService.canEditContact(actor, contact)) {
+            throw new ForbiddenException("You do not have permission to edit this contact.");
+        }
 
         if (req.getFirstName() != null) {
             if (req.getFirstName().isBlank()) throw new IllegalArgumentException("First name cannot be blank.");
@@ -159,19 +204,26 @@ public class ContactService {
         if (req.getPostalCode() != null)     contact.setPostalCode(req.getPostalCode());
         if (req.getTimeZone() != null)       contact.setTimeZone(req.getTimeZone());
 
-        if (Boolean.TRUE.equals(req.getUnassignTeam())) {
-            contact.setAssignedTeam(null);
-        } else if (req.getAssignedTeamId() != null) {
-            contact.setAssignedTeam(resolveAssignedTeam(req.getAssignedTeamId(), actor));
+        // Team assignment: Sales Representatives cannot change team
+        if (!rbacService.isSalesRepresentative(actor)) {
+            if (Boolean.TRUE.equals(req.getUnassignTeam())) {
+                contact.setAssignedTeam(null);
+            } else if (req.getAssignedTeamId() != null) {
+                contact.setAssignedTeam(resolveAssignedTeam(req.getAssignedTeamId(), actor));
+            }
         }
 
         contact.setUpdatedBy(actor);
 
-        ContactResponse response = ContactResponse.from(contactRepository.save(contact));
+        Contact updatedContact = contactRepository.save(contact);
+        ContactResponse response = ContactResponse.from(updatedContact);
         outboxService.appendEvent(
                 CrmEventType.CONTACT_UPDATED, "CONTACT", response.getId(),
                 actor.getId(),
                 java.util.Map.of("email", response.getEmail()));
+        auditLogService.log(actor, "CONTACT_UPDATED", "CONTACT", id,
+                "Contact updated: " + updatedContact.getFirstName() + " " + updatedContact.getLastName() + " (" + updatedContact.getEmail() + ")",
+                null, null, null);
         return response;
     }
 
@@ -187,11 +239,17 @@ public class ContactService {
                 "Remove the contact from all deals first.");
         }
 
+        String contactName = contact.getFirstName() + " " + contact.getLastName();
+        String contactEmail = contact.getEmail();
         contactRepository.delete(contact);
         outboxService.appendEvent(
                 CrmEventType.CONTACT_DELETED, "CONTACT", id,
                 actor.getId(),
                 java.util.Map.of("deletedId", id.toString()));
+        auditLogService.log(actor, "CONTACT_DELETED", "CONTACT", id,
+                "Contact deleted: " + contactName + " (" + contactEmail + ")",
+                java.util.Map.of("id", id.toString(), "name", contactName, "email", contactEmail),
+                null, null);
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────────────

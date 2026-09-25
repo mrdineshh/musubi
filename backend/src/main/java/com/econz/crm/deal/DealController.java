@@ -4,9 +4,7 @@ import com.econz.crm.auth.CurrentUser;
 import com.econz.crm.common.pagination.PageableUtils;
 import com.econz.crm.common.response.ApiResponse;
 import com.econz.crm.common.response.PagedApiResponse;
-import com.econz.crm.company.CompanyService;
 import com.econz.crm.company.dto.CompanyResponse;
-import com.econz.crm.contact.ContactService;
 import com.econz.crm.contact.dto.ContactResponse;
 import com.econz.crm.deal.dto.DealCreateRequest;
 import com.econz.crm.deal.dto.DealResponse;
@@ -29,9 +27,8 @@ public class DealController {
 
     private final DealService dealService;
     private final DealExportService exportService;
-    private final CompanyService companyService;
-    private final ContactService contactService;
     private final RbacService rbacService;
+    private final com.econz.crm.access.RecordAccessService recordAccessService;
 
     // ─── GET /api/v1/deals ────────────────────────────────────────────────────
     @GetMapping
@@ -116,7 +113,10 @@ public class DealController {
             @PathVariable UUID id, @CurrentUser User user) {
         rbacService.requirePermission(user, "deal.view");
         Deal deal = dealService.findOrThrow(id);
-        CompanyResponse company = companyService.getById(deal.getCompany().getId(), user);
+        if (deal.getCompany() == null) {
+            return ResponseEntity.ok(ApiResponse.of(null));
+        }
+        CompanyResponse company = CompanyResponse.from(deal.getCompany(), user, recordAccessService, rbacService);
         return ResponseEntity.ok(ApiResponse.of(company));
     }
 
@@ -127,7 +127,7 @@ public class DealController {
         rbacService.requirePermission(user, "deal.view");
         Deal deal = dealService.findOrThrow(id);
         List<ContactResponse> contacts = deal.getDealContacts().stream()
-                .map(dc -> contactService.getById(dc.getContact().getId(), user))
+                .map(dc -> ContactResponse.from(dc.getContact(), user, recordAccessService, rbacService))
                 .toList();
         return ResponseEntity.ok(ApiResponse.of(contacts));
     }

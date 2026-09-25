@@ -2,6 +2,7 @@ package com.econz.crm.team;
 
 import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.common.exception.ResourceNotFoundException;
+import com.econz.crm.audit.AuditLogService;
 import com.econz.crm.company.CompanyRepository;
 import com.econz.crm.company.dto.CompanyResponse;
 import com.econz.crm.contact.ContactRepository;
@@ -41,6 +42,8 @@ public class TeamService {
     private final CompanyRepository companyRepository;
     private final ContactRepository contactRepository;
     private final DealRepository dealRepository;
+    private final com.econz.crm.sharing.RecordTeamAccessRepository recordTeamAccessRepository;
+    private final AuditLogService auditLogService;
 
     // ─── Team Lifecycle ───────────────────────────────────────────────────────
 
@@ -82,6 +85,12 @@ public class TeamService {
         log.info("Team created: id={} name={} manager={} by={}", team.getId(), team.getName(),
                 manager.getEmail(), actor.getEmail());
 
+        auditLogService.log(actor, "TEAM_CREATED", "TEAM", team.getId(),
+                "Team created: " + team.getName() + " (manager: " + manager.getDisplayName() + ")",
+                null,
+                java.util.Map.of("name", team.getName(), "managerId", manager.getId().toString()),
+                null);
+
         List<TeamMemberResponse> members = buildMemberResponses(team.getId(), team.getManager().getId());
         return TeamDetailResponse.from(team, members);
     }
@@ -109,6 +118,9 @@ public class TeamService {
         team = teamRepository.save(team);
 
         log.info("Team updated: id={} by={}", teamId, actor.getEmail());
+        auditLogService.log(actor, "TEAM_UPDATED", "TEAM", teamId,
+                "Team updated: " + team.getName(),
+                null, null, null);
         List<TeamMemberResponse> members = buildMemberResponses(team.getId(), team.getManager().getId());
         return TeamDetailResponse.from(team, members);
     }
@@ -143,6 +155,11 @@ public class TeamService {
 
         log.info("Team manager changed: teamId={} from={} to={} by={}",
                 teamId, previousManager.getEmail(), newManager.getEmail(), actor.getEmail());
+        auditLogService.log(actor, "TEAM_MANAGER_CHANGED", "TEAM", teamId,
+                "Team manager changed from " + previousManager.getDisplayName() + " to " + newManager.getDisplayName() + " on team " + team.getName(),
+                java.util.Map.of("previousManagerId", previousManager.getId().toString()),
+                java.util.Map.of("newManagerId", newManager.getId().toString()),
+                null);
 
         List<TeamMemberResponse> members = buildMemberResponses(team.getId(), team.getManager().getId());
         return TeamDetailResponse.from(team, members);
@@ -173,8 +190,48 @@ public class TeamService {
         team = teamRepository.save(team);
 
         log.info("Team status changed: id={} isActive={} by={}", teamId, req.isActive(), actor.getEmail());
+        auditLogService.log(actor, req.isActive() ? "TEAM_ACTIVATED" : "TEAM_DEACTIVATED", "TEAM", teamId,
+                "Team " + (req.isActive() ? "activated" : "deactivated") + ": " + team.getName(),
+                null, null, null);
         List<TeamMemberResponse> members = buildMemberResponses(team.getId(), team.getManager().getId());
         return TeamDetailResponse.from(team, members);
+    }
+
+    /**
+     * Permanently deletes a team and removes all connections:
+     *   - Unassigns primary team assignment from companies, contacts, and deals.
+     *   - Removes all team-level record access shares (record_team_access).
+     *   - Removes all team memberships (team_members).
+     *   - Deletes the team entity.
+     * Requires: team.delete permission (Admin and Super Admin only).
+     */
+    @Transactional
+    public void deleteTeam(UUID teamId, User actor) {
+        if (!rbacService.isAdmin(actor)) {
+            rbacService.requirePermission(actor, "team.delete");
+        }
+        Team team = findTeamOrThrow(teamId);
+
+        // 1. Unassign primary team from all records
+        companyRepository.clearAssignedTeam(teamId);
+        contactRepository.clearAssignedTeam(teamId);
+        dealRepository.clearAssignedTeam(teamId);
+
+        // 2. Remove all record_team_access shares for this team
+        recordTeamAccessRepository.deleteByTeamId(teamId);
+
+        // 3. Remove all team memberships
+        teamMemberRepository.deleteByTeamId(teamId);
+
+        // 4. Delete the team entity
+        String teamName = team.getName();
+        teamRepository.delete(team);
+
+        log.info("Team deleted permanently: id={} name={} by={}", teamId, teamName, actor.getEmail());
+        auditLogService.log(actor, "TEAM_DELETED", "TEAM", teamId,
+                "Team permanently deleted: " + teamName,
+                java.util.Map.of("id", teamId.toString(), "name", teamName),
+                null, null);
     }
 
     // ─── Membership ───────────────────────────────────────────────────────────
@@ -210,6 +267,11 @@ public class TeamService {
         membership = teamMemberRepository.save(membership);
 
         log.info("Member added: teamId={} userId={} by={}", teamId, req.userId(), actor.getEmail());
+        auditLogService.log(actor, "TEAM_MEMBER_ADDED", "TEAM", teamId,
+                "Member added to team " + team.getName() + ": " + targetUser.getDisplayName() + " (" + targetUser.getEmail() + ")",
+                null,
+                java.util.Map.of("userId", targetUser.getId().toString(), "userEmail", targetUser.getEmail()),
+                null);
         return TeamMemberResponse.from(membership, team.getManager().getId());
     }
 
@@ -239,6 +301,10 @@ public class TeamService {
 
         teamMemberRepository.delete(membership);
         log.info("Member removed: teamId={} userId={} by={}", teamId, userId, actor.getEmail());
+        auditLogService.log(actor, "TEAM_MEMBER_REMOVED", "TEAM", teamId,
+                "Member removed from team " + team.getName() + ": user " + userId,
+                java.util.Map.of("userId", userId.toString()),
+                null, null);
     }
 
     /**

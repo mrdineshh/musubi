@@ -2,6 +2,7 @@ package com.econz.crm.ownership;
 
 import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.common.exception.ResourceNotFoundException;
+import com.econz.crm.audit.AuditLogService;
 import com.econz.crm.company.Company;
 import com.econz.crm.company.CompanyRepository;
 import com.econz.crm.contact.Contact;
@@ -39,6 +40,7 @@ public class OwnershipService {
     private final UserRepository userRepository;
     private final RecordOwnerHistoryRepository ownerHistoryRepository;
     private final RbacService rbacService;
+    private final AuditLogService auditLogService;
 
     // ─── Assign / Reassign Owner ──────────────────────────────────────────────
 
@@ -109,6 +111,13 @@ public class OwnershipService {
                 previousOwner != null ? previousOwner.getEmail() : "none",
                 newOwner != null ? newOwner.getEmail() : "none",
                 actor.getEmail());
+        auditLogService.log(actor, "OWNERSHIP_CHANGED", type, recordId,
+                "Ownership changed on " + type + " " + recordId + ": " +
+                        (previousOwner != null ? previousOwner.getDisplayName() : "none") + " -> " +
+                        (newOwner != null ? newOwner.getDisplayName() : "unassigned"),
+                previousOwner != null ? java.util.Map.of("ownerId", previousOwner.getId().toString(), "ownerEmail", previousOwner.getEmail()) : null,
+                newOwner != null ? java.util.Map.of("ownerId", newOwner.getId().toString(), "ownerEmail", newOwner.getEmail()) : null,
+                null);
 
         return newOwner != null
                 ? new OwnerSummary(newOwner.getId(), newOwner.getDisplayName(), newOwner.getEmail())

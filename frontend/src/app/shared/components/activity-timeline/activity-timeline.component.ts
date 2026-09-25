@@ -46,7 +46,7 @@ type TimelineItem =
       </div>
 
       <!-- ─── QUICK ACTION BUTTONS BAR ────────────────────────────────────── -->
-      <div class="quick-actions-bar" *ngIf="canCreate">
+      <div class="quick-actions-bar" *ngIf="effectiveCanCreate">
         <button type="button" class="quick-action-tile tile-note" (click)="openComposerWithType('NOTE')">
           <div class="quick-action-icon icon-note">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -172,7 +172,7 @@ type TimelineItem =
         </div>
         <p class="empty-title">No {{ selectedTab() === 'ALL' ? 'activities' : selectedTab().toLowerCase() + 's' }} logged yet</p>
         <p class="empty-subtitle">Log notes, calls, tasks, and emails to keep a full timeline of interactions.</p>
-        <button *ngIf="canCreate" class="btn btn-primary btn-sm" (click)="openComposerWithType('NOTE')" style="margin-top: 8px;">
+        <button *ngIf="effectiveCanCreate" class="btn btn-primary btn-sm" (click)="openComposerWithType('NOTE')" style="margin-top: 8px;">
           Log Activity
         </button>
       </div>
@@ -185,7 +185,7 @@ type TimelineItem =
           <crm-email-thread
             *ngIf="item.kind === 'thread'"
             [threadActivities]="item.activities"
-            [canReply]="canCreate"
+            [canReply]="effectiveCanCreate"
             (reply)="openReplyComposer($event)"
             (messageClick)="openDetailModal($event)">
           </crm-email-thread>
@@ -194,8 +194,8 @@ type TimelineItem =
           <crm-activity-item
             *ngIf="item.kind === 'activity'"
             [activity]="item.activity"
-            [canEdit]="canEdit"
-            [canDelete]="canDelete"
+            [canEdit]="effectiveCanEdit"
+            [canDelete]="effectiveCanDelete"
             (activityClick)="openDetailModal($event)"
             (edit)="openEdit($event)"
             (delete)="confirmDelete($event)">
@@ -228,7 +228,7 @@ type TimelineItem =
       <crm-activity-detail-modal
         *ngIf="selectedActivityForDetail()"
         [activity]="selectedActivityForDetail()!"
-        [canEdit]="canEdit"
+        [canEdit]="effectiveCanEdit"
         (close)="closeDetailModal()"
         (reply)="onReplyFromDetail($event)"
         (edit)="onEditFromDetail($event)">
@@ -485,9 +485,21 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
   selectedActivityForDetail = signal<ActivityResponse | null>(null);
   deleting = signal(false);
 
-  canCreate = true;
-  canEdit = true;
-  canDelete = true;
+  @Input() canCreate = true;
+  @Input() canEdit = true;
+  @Input() canDelete = true;
+
+  get effectiveCanCreate(): boolean {
+    return this.canCreate && this.rbac.can('activity.create');
+  }
+
+  get effectiveCanEdit(): boolean {
+    return this.canEdit && this.rbac.can('activity.edit');
+  }
+
+  get effectiveCanDelete(): boolean {
+    return this.canDelete && this.rbac.can('activity.delete');
+  }
 
   filteredActivities = computed(() => {
     const list = this.allActivities();
@@ -524,7 +536,7 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
       items.push({ kind: 'thread', gmailThreadId, activities: msgs, sortDate: latestDate });
     }
 
-    // Sort all items together by most-recent first
+    // Convert thread map entries to thread timeline items
     return items.sort((a, b) => b.sortDate - a.sortDate);
   });
 
@@ -538,9 +550,6 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
   });
 
   ngOnInit() {
-    this.canCreate = this.rbac.can('activity.create');
-    this.canEdit = this.rbac.can('activity.edit');
-    this.canDelete = this.rbac.can('activity.delete');
     this.loadActivities();
   }
 

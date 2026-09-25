@@ -20,13 +20,32 @@ import {
   RecordOwnerHistoryDto,
   AssignOwnerRequest
 } from '../../../core/services/api/ownership-api.service';
+import {
+  SharingApiService,
+  TeamAccessSummary,
+  UserShareSummary,
+  AddTeamAccessRequest,
+  UpdateTeamAccessRequest,
+  AddUserShareRequest,
+  UpdateUserShareRequest
+} from '../../../core/services/api/sharing-api.service';
 import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-api.service';
+import { UserApiService, UserDto } from '../../../core/services/api/user-api.service';
 import { CompanyApiService } from '../../../core/services/api/company-api.service';
 import { ContactApiService } from '../../../core/services/api/contact-api.service';
 import { DealApiService } from '../../../core/services/api/deal-api.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { RbacService } from '../../../core/auth/rbac.service';
 import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
+
+export interface UnifiedTeamItem {
+  teamId: string;
+  teamName: string;
+  canEdit: boolean;
+  canActivity: boolean;
+  isPrimary: boolean;
+  isActive?: boolean;
+}
 
 @Component({
   selector: 'app-ownership-panel',
@@ -35,7 +54,10 @@ import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ownership-panel">
-      <!-- Section 1: Primary Owner -->
+
+      <!-- ══════════════════════════════════════════════════════════════ -->
+      <!-- 1. PRIMARY OWNER SECTION                                       -->
+      <!-- ══════════════════════════════════════════════════════════════ -->
       <div class="panel-section">
         <div class="section-header">
           <div class="header-title">
@@ -55,27 +77,27 @@ import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
           </button>
         </div>
 
-        <div class="owner-card" *ngIf="currentOwner; else noOwnerTpl">
-          <span class="owner-avatar" [style.background-color]="getAvatarBg(currentOwner.name)">
+        <div class="record-card" *ngIf="currentOwner; else noOwnerTpl">
+          <span class="avatar-circle" [style.background-color]="getAvatarBg(currentOwner.name)">
             {{ getInitials(currentOwner.name) }}
           </span>
-          <div class="owner-details">
-            <span class="owner-name">{{ currentOwner.name }}</span>
-            <span class="owner-email">{{ currentOwner.email }}</span>
+          <div class="card-details">
+            <span class="card-title">{{ currentOwner.name }}</span>
+            <span class="card-subtitle">{{ currentOwner.email }}</span>
           </div>
         </div>
 
         <ng-template #noOwnerTpl>
-          <div class="owner-card unassigned-card">
-            <span class="owner-avatar unassigned-avatar">
+          <div class="record-card unassigned-card">
+            <span class="avatar-circle unassigned-avatar">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                 <circle cx="12" cy="7" r="4"></circle>
               </svg>
             </span>
-            <div class="owner-details">
-              <span class="owner-name">Unassigned</span>
-              <span class="owner-email">No primary owner assigned</span>
+            <div class="card-details">
+              <span class="card-title">Unassigned</span>
+              <span class="card-subtitle">No primary owner assigned</span>
             </div>
           </div>
         </ng-template>
@@ -116,65 +138,211 @@ import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
         </div>
       </div>
 
-      <!-- Section 2: Assigned Team (Below Primary Owner) -->
+      <!-- ══════════════════════════════════════════════════════════════ -->
+      <!-- 2. SHARED USERS SECTION (Between Primary Owner & Assigned Team)-->
+      <!-- ══════════════════════════════════════════════════════════════ -->
       <div class="panel-section">
         <div class="section-header">
           <div class="header-title">
-            <svg class="section-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-              <circle cx="9" cy="7" r="4"></circle>
-              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            <svg class="section-icon icon-share" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
             </svg>
-            <span>Assigned Team</span>
+            <span>Shared Users</span>
+            <span class="count-pill" *ngIf="userSharesList.length > 0">{{ userSharesList.length }}</span>
           </div>
           <button
-            *ngIf="canChangeTeam"
+            *ngIf="canManageUserShares"
             type="button"
             class="btn-action-text"
-            (click)="openChangeTeamModal()"
+            (click)="openAddUserModal()"
           >
-            Change
+            + Add User
           </button>
         </div>
 
-        <div class="owner-card team-card" *ngIf="currentTeam; else noTeamTpl">
-          <span class="owner-avatar team-avatar">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <div class="loading-state" *ngIf="loadingSharing">
+          <span class="spinner-sm"></span> Loading sharing details…
+        </div>
+
+        <div class="empty-state-card" *ngIf="!loadingSharing && userSharesList.length === 0">
+          <p>Not shared with any specific users.</p>
+        </div>
+
+        <div class="items-list" *ngIf="!loadingSharing && userSharesList.length > 0">
+          <div class="share-row" *ngFor="let u of userSharesList">
+            <span class="avatar-circle" [style.background-color]="getAvatarBg(u.userName)">
+              {{ getInitials(u.userName) }}
+            </span>
+            <div class="share-content">
+              <div class="share-title-row">
+                <span class="share-name">{{ u.userName }}</span>
+                <span class="share-tag" *ngIf="u.shareTitle">{{ u.shareTitle }}</span>
+              </div>
+              <span class="share-subtitle">{{ u.userEmail }}</span>
+
+              <!-- Permissions Checkboxes -->
+              <div class="permissions-row">
+                <!-- View: always locked ON -->
+                <label class="perm-checkbox locked" title="View permission is always enabled">
+                  <input type="checkbox" [checked]="true" disabled />
+                  <span>View</span>
+                  <span class="lock-icon">🔒</span>
+                </label>
+                <!-- Edit -->
+                <label class="perm-checkbox" [class.readonly-chip]="!canManageUserShares">
+                  <input
+                    type="checkbox"
+                    [checked]="u.canEdit"
+                    [disabled]="!canManageUserShares || savingUserId === u.userId"
+                    (change)="toggleUserFlag(u, 'canEdit', $event)"
+                  />
+                  <span>Edit</span>
+                </label>
+                <!-- Activity Access -->
+                <label class="perm-checkbox" [class.readonly-chip]="!canManageUserShares">
+                  <input
+                    type="checkbox"
+                    [checked]="u.canActivity"
+                    [disabled]="!canManageUserShares || savingUserId === u.userId"
+                    (change)="toggleUserFlag(u, 'canActivity', $event)"
+                  />
+                  <span>Activity</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Remove Button -->
+            <button
+              *ngIf="canManageUserShares"
+              type="button"
+              class="btn-remove"
+              title="Remove share"
+              [disabled]="savingUserId === u.userId"
+              (click)="removeUserShare(u)"
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════════════════════ -->
+      <!-- 3. UNIFIED TEAMS SECTION                                       -->
+      <!-- ══════════════════════════════════════════════════════════════ -->
+      <div class="panel-section">
+        <div class="section-header">
+          <div class="header-title">
+            <svg class="section-icon icon-team" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
               <circle cx="9" cy="7" r="4"></circle>
               <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
               <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
             </svg>
-          </span>
-          <div class="owner-details">
-            <a [routerLink]="['/teams', currentTeam.id]" class="owner-name team-link">{{ currentTeam.name }}</a>
-            <span class="owner-email" *ngIf="currentTeam.isActive !== false">Active Team</span>
-            <span class="owner-email text-danger" *ngIf="currentTeam.isActive === false">Inactive Team</span>
+            <span>Teams</span>
+            <span class="count-pill" *ngIf="allAssignedTeams.length > 0">{{ allAssignedTeams.length }}</span>
           </div>
+          <button
+            *ngIf="canManageTeamAccess"
+            type="button"
+            class="btn-action-text"
+            (click)="openAddTeamModal()"
+          >
+            + Assign Team
+          </button>
         </div>
 
-        <ng-template #noTeamTpl>
-          <div class="owner-card unassigned-card">
-            <span class="owner-avatar unassigned-avatar">
+        <div class="loading-state" *ngIf="loadingSharing">
+          <span class="spinner-sm"></span> Loading teams…
+        </div>
+
+        <div class="empty-state-card" *ngIf="!loadingSharing && allAssignedTeams.length === 0">
+          <p>No teams assigned to this record.</p>
+        </div>
+
+        <div class="items-list" *ngIf="!loadingSharing && allAssignedTeams.length > 0">
+          <div class="share-row" *ngFor="let t of allAssignedTeams" [class.primary-row]="t.isPrimary">
+            <span class="avatar-circle" [class.team-avatar]="t.isPrimary" [class.team-avatar-sm]="!t.isPrimary">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                <circle cx="9" cy="7" r="4"></circle>
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
               </svg>
             </span>
-            <div class="owner-details">
-              <span class="owner-name">Unassigned</span>
-              <span class="owner-email">No team assigned</span>
+            <div class="share-content">
+              <div class="share-title-row">
+                <a [routerLink]="['/teams', t.teamId]" class="share-name team-link">{{ t.teamName }}</a>
+                <span class="primary-team-pill" *ngIf="t.isPrimary">★ Primary Team</span>
+                <span class="status-pill" *ngIf="!t.isActive">Inactive</span>
+              </div>
+
+              <!-- Set as Primary checkbox for non-primary teams -->
+              <div class="primary-toggle-row" *ngIf="!t.isPrimary && canManageTeamAccess">
+                <label class="perm-checkbox set-primary-chip" title="Click to make this the primary assigned team">
+                  <input
+                    type="checkbox"
+                    [checked]="false"
+                    [disabled]="savingTeam"
+                    (change)="setAsPrimary(t)"
+                  />
+                  <span>Set as Primary</span>
+                </label>
+              </div>
+
+              <!-- Permissions Checkboxes -->
+              <div class="permissions-row">
+                <!-- View: always locked ON -->
+                <label class="perm-checkbox locked" title="View permission is always enabled">
+                  <input type="checkbox" [checked]="true" disabled />
+                  <span>View</span>
+                  <span class="lock-icon">🔒</span>
+                </label>
+                <!-- Edit -->
+                <label class="perm-checkbox" [class.readonly-chip]="!canManageTeamAccess">
+                  <input
+                    type="checkbox"
+                    [checked]="t.canEdit"
+                    [disabled]="!canManageTeamAccess || savingTeamId === t.teamId"
+                    (change)="toggleTeamFlag(t, 'canEdit', $event)"
+                  />
+                  <span>Edit</span>
+                </label>
+                <!-- Activity Access -->
+                <label class="perm-checkbox" [class.readonly-chip]="!canManageTeamAccess">
+                  <input
+                    type="checkbox"
+                    [checked]="t.canActivity"
+                    [disabled]="!canManageTeamAccess || savingTeamId === t.teamId"
+                    (change)="toggleTeamFlag(t, 'canActivity', $event)"
+                  />
+                  <span>Activity</span>
+                </label>
+              </div>
             </div>
+
+            <!-- Remove Button -->
+            <button
+              *ngIf="canManageTeamAccess"
+              type="button"
+              class="btn-remove"
+              title="Remove team"
+              [disabled]="savingTeamId === t.teamId || savingTeam"
+              (click)="removeTeam(t)"
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
           </div>
-        </ng-template>
+        </div>
       </div>
 
-      <!-- Modal: Change Owner -->
-      <div class="modal-backdrop" *ngIf="showChangeOwnerModal">
-        <div class="modal-dialog">
+      <!-- ══════════════════════════════════════════════════════════════ -->
+      <!-- MODAL 1: CHANGE PRIMARY OWNER                                  -->
+      <!-- ══════════════════════════════════════════════════════════════ -->
+      <div class="modal-backdrop" *ngIf="showChangeOwnerModal" (click)="showChangeOwnerModal = false">
+        <div class="modal-dialog" (click)="$event.stopPropagation()">
           <div class="modal-header">
             <h3>Change Owner</h3>
             <button type="button" class="btn-close" (click)="showChangeOwnerModal = false">✕</button>
@@ -212,46 +380,144 @@ import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
         </div>
       </div>
 
-      <!-- Modal: Change Assigned Team -->
-      <div class="modal-backdrop" *ngIf="showChangeTeamModal">
-        <div class="modal-dialog">
+      <!-- ══════════════════════════════════════════════════════════════ -->
+      <!-- MODAL 2: SHARE WITH USER                                       -->
+      <!-- ══════════════════════════════════════════════════════════════ -->
+      <div class="modal-backdrop" *ngIf="showAddUserModal" (click)="showAddUserModal = false">
+        <div class="modal-dialog" (click)="$event.stopPropagation()">
           <div class="modal-header">
-            <h3>Assign Team</h3>
-            <button type="button" class="btn-close" (click)="showChangeTeamModal = false">✕</button>
+            <h3>Share with User</h3>
+            <button type="button" class="btn-close" (click)="showAddUserModal = false">✕</button>
           </div>
           <div class="modal-body">
             <div class="form-group">
-              <label>Select Team</label>
-              <select class="form-input" [(ngModel)]="selectedTeamId" [disabled]="loadingTeams">
-                <option value="">None (Unassigned)</option>
-                <option *ngFor="let t of availableTeams" [value]="t.id">{{ t.name }}</option>
+              <label>Select User <span class="text-danger">*</span></label>
+              <select class="form-input" [(ngModel)]="newShareUserId" [disabled]="loadingActiveUsers">
+                <option value="">— Select a user to share with —</option>
+                <option *ngFor="let u of eligibleUsersForShare" [value]="u.id">
+                  {{ u.name || u.email }} ({{ u.email }})
+                </option>
               </select>
-              <span *ngIf="loadingTeams" class="loading-state">Loading active teams...</span>
+              <span *ngIf="loadingActiveUsers" class="loading-hint">Loading active users...</span>
             </div>
-            <p class="form-hint">
-              Assigning a team allows all members of that team to view and collaborate on this record.
-            </p>
+
+            <div class="form-group">
+              <label>Share Title / Role <span class="text-optional">(Optional)</span></label>
+              <input
+                type="text"
+                class="form-input"
+                placeholder="e.g. Collaborator, Reviewer, Contributor"
+                [(ngModel)]="newShareUserTitle"
+              />
+            </div>
+
+            <div class="form-group">
+              <label>Permissions</label>
+              <div class="modal-perm-boxes">
+                <label class="modal-perm-chip locked" title="View permission is always required">
+                  <input type="checkbox" [checked]="true" disabled />
+                  <span>View Access</span>
+                  <span class="chip-lock">🔒 Locked</span>
+                </label>
+                <label class="modal-perm-chip">
+                  <input type="checkbox" [(ngModel)]="newShareUserEdit" />
+                  <span>Edit Access</span>
+                </label>
+                <label class="modal-perm-chip">
+                  <input type="checkbox" [(ngModel)]="newShareUserActivity" />
+                  <span>Activity Access</span>
+                </label>
+              </div>
+            </div>
           </div>
           <div class="modal-footer">
-            <button type="button" class="btn-secondary" (click)="showChangeTeamModal = false">Cancel</button>
+            <button type="button" class="btn-secondary" (click)="showAddUserModal = false">Cancel</button>
             <button
               type="button"
               class="btn-primary"
-              [disabled]="savingTeam"
-              (click)="saveTeamChange()"
+              [disabled]="!newShareUserId || submittingShare"
+              (click)="submitAddUserShare()"
             >
-              {{ savingTeam ? 'Saving...' : 'Save Changes' }}
+              {{ submittingShare ? 'Sharing...' : 'Share' }}
             </button>
           </div>
         </div>
       </div>
+
+      <!-- ══════════════════════════════════════════════════════════════ -->
+      <!-- MODAL 3: ASSIGN TEAM (Unified with Primary checkbox & perms)   -->
+      <!-- ══════════════════════════════════════════════════════════════ -->
+      <div class="modal-backdrop" *ngIf="showAddTeamModal" (click)="showAddTeamModal = false">
+        <div class="modal-dialog" (click)="$event.stopPropagation()">
+          <div class="modal-header">
+            <h3>Assign Team</h3>
+            <button type="button" class="btn-close" (click)="showAddTeamModal = false">✕</button>
+          </div>
+          <div class="modal-body">
+            <div class="form-group">
+              <label>Select Team <span class="text-danger">*</span></label>
+              <select class="form-input" [(ngModel)]="newTeamAccessId" [disabled]="loadingTeamAccessOptions">
+                <option value="">— Select a team —</option>
+                <option *ngFor="let t of eligibleTeamsForAccess" [value]="t.id">
+                  {{ t.name }}
+                </option>
+              </select>
+              <span *ngIf="loadingTeamAccessOptions" class="loading-hint">Loading eligible teams...</span>
+              <p class="form-hint" *ngIf="isSalesManagerOnly()">
+                As a Sales Manager, you can only assign teams you manage.
+              </p>
+            </div>
+
+            <div class="form-group">
+              <label class="modal-perm-chip" style="cursor: pointer;">
+                <input type="checkbox" [(ngModel)]="newTeamIsPrimary" />
+                <span style="font-weight: 600;">Set as Primary Team</span>
+              </label>
+              <p class="form-hint" style="margin-left: 24px;">
+                When checked, sets this team as the primary assigned team for this record.
+              </p>
+            </div>
+
+            <div class="form-group">
+              <label>Permissions</label>
+              <div class="modal-perm-boxes">
+                <label class="modal-perm-chip locked" title="View permission is always required">
+                  <input type="checkbox" [checked]="true" disabled />
+                  <span>View Access</span>
+                  <span class="chip-lock">🔒 Locked</span>
+                </label>
+                <label class="modal-perm-chip">
+                  <input type="checkbox" [(ngModel)]="newTeamAccessEdit" />
+                  <span>Edit Access</span>
+                </label>
+                <label class="modal-perm-chip">
+                  <input type="checkbox" [(ngModel)]="newTeamAccessActivity" />
+                  <span>Activity Access</span>
+                </label>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn-secondary" (click)="showAddTeamModal = false">Cancel</button>
+            <button
+              type="button"
+              class="btn-primary"
+              [disabled]="!newTeamAccessId || submittingTeamAccess"
+              (click)="submitAddTeamAccess()"
+            >
+              {{ submittingTeamAccess ? 'Saving...' : 'Assign Team' }}
+            </button>
+          </div>
+        </div>
+      </div>
+
     </div>
   `,
   styles: [`
     .ownership-panel {
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
       font-family: inherit;
     }
 
@@ -261,6 +527,7 @@ import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
       border-radius: var(--radius-md, 8px);
       padding: 14px 16px;
       box-shadow: var(--shadow-sm, 0 1px 2px 0 rgba(0, 0, 0, 0.04));
+      transition: border-color 0.15s ease;
     }
 
     .section-header {
@@ -274,17 +541,55 @@ import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
       display: flex;
       align-items: center;
       gap: 8px;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 600;
       color: var(--text-primary, #0f172a);
     }
 
     .section-icon {
       color: var(--primary, #2563eb);
+      flex-shrink: 0;
     }
 
-    .count-badge {
-      background: var(--primary-light, rgba(37, 99, 235, 0.1));
+    .icon-share { color: #8b5cf6; }
+    .icon-team { color: #0284c7; }
+
+    /* ── Unified Teams Sub-sections ── */
+    .teams-subsection {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .teams-divider {
+      border: none;
+      border-top: 1px dashed var(--border, #e2e8f0);
+      margin: 10px 0;
+    }
+
+    .subsection-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .subsection-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary, #475569);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .subsection-label-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .count-pill {
+      background: rgba(37, 99, 235, 0.1);
       color: var(--primary, #2563eb);
       font-size: 11px;
       font-weight: 600;
@@ -296,12 +601,12 @@ import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
       background: none;
       border: none;
       color: var(--primary, #2563eb);
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
       padding: 2px 6px;
       border-radius: 4px;
-      transition: all var(--transition, 0.15s ease);
+      transition: all 0.15s ease;
     }
 
     .btn-action-text:hover {
@@ -309,8 +614,8 @@ import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
       text-decoration: underline;
     }
 
-    /* Owner & Team Card */
-    .owner-card {
+    /* ── Record & Team Cards ── */
+    .record-card {
       display: flex;
       align-items: center;
       gap: 12px;
@@ -320,23 +625,31 @@ import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
       border-radius: var(--radius-sm, 6px);
     }
 
-    .owner-avatar {
+    .avatar-circle {
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 34px;
-      height: 34px;
+      width: 32px;
+      height: 32px;
       border-radius: 50%;
       color: #fff;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 600;
       flex-shrink: 0;
       text-transform: uppercase;
     }
 
     .team-avatar {
-      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
       color: #ffffff;
+    }
+
+    .team-avatar-sm {
+      width: 28px;
+      height: 28px;
+      background: rgba(5, 150, 105, 0.15);
+      color: #059669;
+      border-radius: 6px;
     }
 
     .team-link {
@@ -349,23 +662,23 @@ import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
       text-decoration: underline;
     }
 
-    .text-danger {
-      color: #ef4444;
-    }
+    .text-success { color: #059669; }
+    .text-danger { color: #ef4444; }
+    .text-optional { font-size: 11px; font-weight: normal; color: var(--text-muted, #94a3b8); }
 
     .unassigned-avatar {
       background: var(--border, #e2e8f0);
       color: var(--text-muted, #94a3b8);
     }
 
-    .owner-details {
+    .card-details {
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      line-height: 1.25;
+      line-height: 1.3;
     }
 
-    .owner-name {
+    .card-title {
       font-size: 13px;
       font-weight: 600;
       color: var(--text-primary, #0f172a);
@@ -374,7 +687,7 @@ import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
       text-overflow: ellipsis;
     }
 
-    .owner-email {
+    .card-subtitle {
       font-size: 11.5px;
       color: var(--text-muted, #64748b);
       white-space: nowrap;
@@ -382,7 +695,221 @@ import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
       text-overflow: ellipsis;
     }
 
-    /* History Toggle */
+    /* ── Items List & Rows ── */
+    .items-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .share-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 9px 10px;
+      background: var(--bg-surface-hover, #f8fafc);
+      border: 1px solid var(--border, #e2e8f0);
+      border-radius: var(--radius-sm, 6px);
+      transition: border-color 0.15s ease;
+    }
+
+    .share-row:hover {
+      border-color: var(--border-hover, #cbd5e1);
+    }
+
+    .share-content {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .share-title-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .share-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary, #0f172a);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .share-tag {
+      font-size: 10px;
+      font-weight: 600;
+      background: rgba(139, 92, 246, 0.1);
+      color: #7c3aed;
+      padding: 1px 6px;
+      border-radius: 10px;
+    }
+
+    .status-pill {
+      font-size: 10px;
+      font-weight: 600;
+      background: #fee2e2;
+      color: #dc2626;
+      padding: 1px 6px;
+      border-radius: 10px;
+    }
+
+    .primary-team-pill {
+      font-size: 10px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+      color: #ffffff;
+      padding: 1px 7px;
+      border-radius: 10px;
+    }
+
+    .primary-row {
+      border-color: #93c5fd;
+      background: rgba(239, 246, 255, 0.6);
+    }
+
+    .primary-toggle-row {
+      margin-top: 3px;
+    }
+
+    .set-primary-chip {
+      background: #f1f5f9;
+      color: #475569;
+      font-size: 10.5px;
+      padding: 1px 6px;
+    }
+
+    .set-primary-chip:hover {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+
+    .share-subtitle {
+      font-size: 11px;
+      color: var(--text-muted, #64748b);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ── Permissions Checkbox Chips ── */
+    .permissions-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+
+    .perm-checkbox {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border, #cbd5e1);
+      background: #ffffff;
+      color: var(--text-secondary, #475569);
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+
+    .perm-checkbox input[type="checkbox"] {
+      width: 12px;
+      height: 12px;
+      accent-color: var(--primary, #2563eb);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .perm-checkbox.locked {
+      background: rgba(37, 99, 235, 0.06);
+      border-color: rgba(37, 99, 235, 0.25);
+      color: var(--primary, #2563eb);
+      cursor: default;
+    }
+
+    .perm-checkbox.locked input {
+      cursor: not-allowed;
+    }
+
+    .readonly-chip {
+      cursor: default;
+      opacity: 0.75;
+    }
+
+    .lock-icon {
+      font-size: 9px;
+    }
+
+    .btn-remove {
+      background: none;
+      border: 1px solid transparent;
+      color: var(--text-muted, #94a3b8);
+      width: 24px;
+      height: 24px;
+      border-radius: 4px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+      margin-top: 2px;
+    }
+
+    .btn-remove:hover:not(:disabled) {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #ef4444;
+    }
+
+    .btn-remove:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    /* ── Empty & Loading states ── */
+    .empty-state-card {
+      padding: 8px 0;
+    }
+
+    .empty-state-card p {
+      font-size: 12px;
+      color: var(--text-muted, #94a3b8);
+      font-style: italic;
+      margin: 0;
+    }
+
+    .loading-state {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-muted, #64748b);
+      padding: 6px 0;
+    }
+
+    .spinner-sm {
+      width: 12px;
+      height: 12px;
+      border: 2px solid var(--border, #cbd5e1);
+      border-top-color: var(--primary, #2563eb);
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      display: inline-block;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Ownership History ── */
     .history-toggle {
       display: flex;
       align-items: center;
@@ -403,26 +930,19 @@ import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
       color: var(--text-secondary, #475569);
     }
 
-    .clock-icon {
-      color: var(--text-muted, #94a3b8);
-    }
-
+    .clock-icon { color: var(--text-muted, #94a3b8); }
     .chevron-icon {
       color: var(--text-muted, #94a3b8);
-      transition: transform var(--transition, 0.15s ease);
+      transition: transform 0.15s ease;
     }
+    .chevron-icon.rotated { transform: rotate(180deg); }
 
-    .chevron-icon.rotated {
-      transform: rotate(180deg);
-    }
-
-    /* History List */
     .history-list {
       margin-top: 10px;
       display: flex;
       flex-direction: column;
       gap: 8px;
-      max-height: 200px;
+      max-height: 180px;
       overflow-y: auto;
       padding-right: 4px;
     }
@@ -456,51 +976,28 @@ import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
       color: var(--text-primary, #0f172a);
     }
 
-    .history-time {
-      font-size: 11px;
-      color: var(--text-muted, #94a3b8);
-    }
+    .history-time { font-size: 11px; color: var(--text-muted, #94a3b8); }
+    .history-sub, .history-meta { font-size: 11px; color: var(--text-muted, #64748b); }
+    .history-reason { color: var(--text-secondary, #475569); }
+    .empty-state-sm { font-size: 12px; color: var(--text-muted, #94a3b8); font-style: italic; }
 
-    .history-sub, .history-meta {
-      font-size: 11px;
-      color: var(--text-muted, #64748b);
-    }
-
-    .history-reason {
-      color: var(--text-secondary, #475569);
-    }
-
-    .empty-state-sm {
-      font-size: 12px;
-      color: var(--text-muted, #94a3b8);
-      font-style: italic;
-      padding: 4px 0;
-    }
-
-    .loading-state {
-      font-size: 12px;
-      color: var(--text-muted, #94a3b8);
-      padding: 6px 0;
-    }
-
-    .form-hint {
-      font-size: 11.5px;
-      color: var(--text-muted, #64748b);
-      margin: 4px 0 0;
-      line-height: 1.35;
-    }
-
-    /* Modals */
+    /* ── Modals ── */
     .modal-backdrop {
       position: fixed;
       inset: 0;
       z-index: 9999;
-      background: var(--bg-overlay, rgba(15, 23, 42, 0.4));
+      background: rgba(15, 23, 42, 0.45);
       backdrop-filter: blur(2px);
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 16px;
+      animation: modalFadeIn 0.15s ease;
+    }
+
+    @keyframes modalFadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
     }
 
     .modal-dialog {
@@ -508,27 +1005,21 @@ import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
       border: 1px solid var(--border, #e2e8f0);
       border-radius: 12px;
       width: 100%;
-      max-width: 480px;
+      max-width: 460px;
       box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.06);
       overflow: visible;
-      animation: modalFadeIn 0.15s ease;
-    }
-
-    @keyframes modalFadeIn {
-      from { opacity: 0; transform: scale(0.96); }
-      to { opacity: 1; transform: scale(1); }
     }
 
     .modal-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 16px 22px;
+      padding: 16px 20px;
       border-bottom: 1px solid var(--border, #e2e8f0);
     }
 
     .modal-header h3 {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 600;
       color: var(--text-primary, #0f172a);
       margin: 0;
@@ -541,46 +1032,97 @@ import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
       font-size: 16px;
       cursor: pointer;
     }
-
-    .btn-close:hover {
-      color: var(--text-primary, #0f172a);
-    }
+    .btn-close:hover { color: var(--text-primary, #0f172a); }
 
     .modal-body {
-      padding: 20px 22px;
+      padding: 18px 20px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
-      overflow: visible;
+      gap: 14px;
     }
 
     .form-group {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
 
     .form-group label {
       font-size: 12px;
-      font-weight: 500;
+      font-weight: 600;
       color: var(--text-secondary, #475569);
     }
 
     .form-input {
+      width: 100%;
+      box-sizing: border-box;
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #cbd5e1);
-      border-radius: var(--radius-sm, 5px);
-      padding: 7px 10px;
+      border-radius: var(--radius-sm, 6px);
+      padding: 8px 10px;
       color: var(--text-primary, #0f172a);
-      font-size: 12.5px;
+      font-size: 13px;
       outline: none;
       font-family: inherit;
-      transition: border-color var(--transition, 0.15s ease), box-shadow var(--transition, 0.15s ease);
+      transition: all 0.15s ease;
     }
 
     .form-input:focus {
       border-color: var(--primary, #2563eb);
-      box-shadow: var(--shadow-glow, 0 0 0 2.5px rgba(37, 99, 235, 0.15));
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+    }
+
+    .form-hint, .loading-hint {
+      font-size: 11.5px;
+      color: var(--text-muted, #64748b);
+      margin: 2px 0 0;
+      line-height: 1.35;
+    }
+
+    .modal-perm-boxes {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .modal-perm-chip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border, #cbd5e1);
+      background: #ffffff;
+      cursor: pointer;
+      font-size: 12.5px;
+      color: var(--text-primary, #0f172a);
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+
+    .modal-perm-chip:hover:not(.locked) {
+      border-color: var(--primary, #2563eb);
+      background: var(--primary-light, rgba(37, 99, 235, 0.04));
+    }
+
+    .modal-perm-chip.locked {
+      background: rgba(37, 99, 235, 0.06);
+      border-color: rgba(37, 99, 235, 0.25);
+      color: var(--primary, #2563eb);
+      cursor: default;
+    }
+
+    .modal-perm-chip input[type="checkbox"] {
+      width: 14px;
+      height: 14px;
+      accent-color: var(--primary, #2563eb);
+    }
+
+    .chip-lock {
+      margin-left: auto;
+      font-size: 11px;
+      font-weight: 500;
     }
 
     .modal-footer {
@@ -588,21 +1130,23 @@ import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
       align-items: center;
       justify-content: flex-end;
       gap: 10px;
-      padding: 12px 18px;
+      padding: 12px 20px;
       border-top: 1px solid var(--border, #e2e8f0);
       background: var(--bg-base, #f8fafc);
+      border-bottom-left-radius: 12px;
+      border-bottom-right-radius: 12px;
     }
 
     .btn-secondary {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e8f0);
       color: var(--text-secondary, #475569);
-      padding: 6px 14px;
-      border-radius: var(--radius-sm, 5px);
+      padding: 7px 14px;
+      border-radius: 6px;
       font-size: 12.5px;
       font-weight: 500;
       cursor: pointer;
-      transition: all var(--transition, 0.15s ease);
+      transition: all 0.15s ease;
     }
 
     .btn-secondary:hover {
@@ -614,10 +1158,10 @@ import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
       background: var(--primary, #2563eb);
       border: 1px solid var(--primary, #2563eb);
       color: #ffffff;
-      padding: 6px 14px;
-      border-radius: var(--radius-sm, 5px);
+      padding: 7px 16px;
+      border-radius: 6px;
       font-size: 12.5px;
-      font-weight: 500;
+      font-weight: 600;
       cursor: pointer;
       transition: background 0.15s ease;
     }
@@ -634,7 +1178,9 @@ import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
 })
 export class OwnershipPanelComponent implements OnInit, OnChanges {
   private ownershipApi = inject(OwnershipApiService);
+  private sharingApi = inject(SharingApiService);
   private teamApi = inject(TeamApiService);
+  private userApi = inject(UserApiService);
   private companyApi = inject(CompanyApiService);
   private contactApi = inject(ContactApiService);
   private dealApi = inject(DealApiService);
@@ -651,51 +1197,106 @@ export class OwnershipPanelComponent implements OnInit, OnChanges {
   @Output() ownerChanged = new EventEmitter<OwnerSummary | null>();
   @Output() teamChanged = new EventEmitter<TeamSummaryDto | null>();
 
+  // State: Owner
   currentOwner: OwnerSummary | null = null;
-  currentTeam: TeamSummaryDto | null = null;
   historyList: RecordOwnerHistoryDto[] = [];
-
   showHistory = false;
   historyLoading = false;
-
-  // Modals state: Owner
   showChangeOwnerModal = false;
   newOwnerId: string | null = null;
   changeReason = '';
   savingOwner = false;
 
-  // Modals state: Team
+  // State: Assigned Team
+  currentTeam: TeamSummaryDto | null = null;
   showChangeTeamModal = false;
   selectedTeamId = '';
   availableTeams: TeamSummaryDto[] = [];
   loadingTeams = false;
   savingTeam = false;
 
-  private avatarColors = [
-    '#3b82f6', '#8b5cf6', '#ec4899', '#f97316', '#10b981',
-    '#06b6d4', '#6366f1', '#14b8a6', '#f59e0b', '#ef4444'
-  ];
+  // State: Sharing (Shared Users & Team Access)
+  loadingSharing = false;
+  teamAccessList: TeamAccessSummary[] = [];
+  userSharesList: UserShareSummary[] = [];
+  savingUserId: string | null = null;
+  savingTeamId: string | null = null;
 
+  // State: Modal Share User
+  showAddUserModal = false;
+  activeUsers: UserDto[] = [];
+  loadingActiveUsers = false;
+  newShareUserId = '';
+  newShareUserTitle = '';
+  newShareUserEdit = false;
+  newShareUserActivity = false;
+  submittingShare = false;
+
+  // State: Modal Team Access
+  showAddTeamModal = false;
+  teamAccessOptions: TeamSummaryDto[] = [];
+  loadingTeamAccessOptions = false;
+  newTeamAccessId = '';
+  newTeamAccessEdit = false;
+  newTeamAccessActivity = false;
+  newTeamIsPrimary = false;
+  submittingTeamAccess = false;
+
+  // ─── Authorization Getters ───────────────────────────────────────────────────
+
+  /**
+   * Super Admin, Admin, Creator, or current Owner can assign ownership.
+   */
   get canAssignOwner(): boolean {
-    if (this.rbac.isAdmin()) {
-      return true;
-    }
+    if (this.rbac.isAdmin()) return true;
     const currentUserId = this.rbac.profile()?.id;
     if (currentUserId) {
-      if (this.createdById && currentUserId === this.createdById) {
-        return true;
-      }
-      if (this.currentOwner?.id && currentUserId === this.currentOwner.id) {
-        return true;
-      }
+      if (this.createdById && currentUserId === this.createdById) return true;
+      if (this.currentOwner?.id && currentUserId === this.currentOwner.id) return true;
     }
     return false;
   }
 
+  /**
+   * Only Super Admin, Admin, and the Primary Owner can manage individual user shares.
+   * Record creator is NOT allowed unless they are also the Primary Owner.
+   */
+  get canManageUserShares(): boolean {
+    if (this.rbac.isAdmin()) return true;
+    const currentUserId = this.rbac.profile()?.id;
+    return !!currentUserId && !!this.currentOwner?.id && currentUserId === this.currentOwner.id;
+  }
+
+  /**
+   * Assigned team can be changed by Super Admin, Admin, Sales Manager, or user with {type}.edit permission.
+   */
   get canChangeTeam(): boolean {
     if (this.rbac.isSalesRepresentative() || this.rbac.isViewer()) return false;
-    return this.rbac.can(`${this.objectType}.edit`) || this.rbac.isAdmin() || this.rbac.isSalesManager();
+    return this.rbac.isAdmin() || this.rbac.isSalesManager() || this.rbac.can(`${this.objectType}.edit`);
   }
+
+  /**
+   * Team access can be managed by Super Admin, Admin (any active team), or Sales Manager (managed teams only).
+   * Primary Owner and Record Creator are explicitly excluded.
+   */
+  get canManageTeamAccess(): boolean {
+    return this.rbac.isAdmin() || this.rbac.isSalesManager();
+  }
+
+  // ─── Filtered Options for Modals ───────────────────────────────────────────
+
+  get eligibleUsersForShare(): UserDto[] {
+    const primaryOwnerId = this.currentOwner?.id;
+    const alreadySharedIds = new Set(this.userSharesList.map(u => u.userId));
+    return this.activeUsers.filter(u => u.id !== primaryOwnerId && !alreadySharedIds.has(u.id));
+  }
+
+  get eligibleTeamsForAccess(): TeamSummaryDto[] {
+    const alreadyAddedTeamIds = new Set(this.teamAccessList.map(t => t.teamId));
+    return this.teamAccessOptions.filter(t => !alreadyAddedTeamIds.has(t.id));
+  }
+
+  // ─── Lifecycle ─────────────────────────────────────────────────────────────
 
   ngOnInit(): void {
     this.currentOwner = this.owner ?? null;
@@ -720,6 +1321,7 @@ export class OwnershipPanelComponent implements OnInit, OnChanges {
   loadData(): void {
     if (!this.recordId) return;
     this.loadHistory();
+    this.loadSharing();
   }
 
   loadHistory(): void {
@@ -737,6 +1339,22 @@ export class OwnershipPanelComponent implements OnInit, OnChanges {
     });
   }
 
+  loadSharing(): void {
+    this.loadingSharing = true;
+    this.sharingApi.getSharing(this.objectType, this.recordId).subscribe({
+      next: (res) => {
+        this.teamAccessList = res.data?.teams || [];
+        this.userSharesList = res.data?.users || [];
+        this.loadingSharing = false;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.loadingSharing = false;
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
   toggleHistory(): void {
     this.showHistory = !this.showHistory;
     if (this.showHistory && this.historyList.length === 0) {
@@ -745,7 +1363,7 @@ export class OwnershipPanelComponent implements OnInit, OnChanges {
     this.cdr.markForCheck();
   }
 
-  // ─── Owner Change ───────────────────────────────────────────────────────────
+  // ─── Owner Actions ─────────────────────────────────────────────────────────
 
   openChangeOwnerModal(): void {
     this.newOwnerId = this.currentOwner ? this.currentOwner.id : null;
@@ -769,18 +1387,18 @@ export class OwnershipPanelComponent implements OnInit, OnChanges {
         this.ownerChanged.emit(this.currentOwner);
         this.toast.success('Owner updated successfully.');
         this.loadHistory();
+        this.loadSharing();
         this.cdr.markForCheck();
       },
       error: (err) => {
         this.savingOwner = false;
-        const msg = err.error?.message || 'Failed to update owner.';
-        this.toast.error(msg);
+        this.toast.error(err.error?.message || 'Failed to update owner.');
         this.cdr.markForCheck();
       }
     });
   }
 
-  // ─── Team Change ────────────────────────────────────────────────────────────
+  // ─── Assigned Team Actions ─────────────────────────────────────────────────
 
   openChangeTeamModal(): void {
     this.selectedTeamId = this.currentTeam ? this.currentTeam.id : '';
@@ -790,75 +1408,438 @@ export class OwnershipPanelComponent implements OnInit, OnChanges {
   }
 
   loadAvailableTeams(): void {
-    if (this.availableTeams.length > 0) return;
+    // Always reload so modal reflects correct options
     this.loadingTeams = true;
-    this.teamApi.getActiveTeamSummaries().subscribe({
-      next: (res) => {
-        this.availableTeams = res.data || [];
-        this.loadingTeams = false;
-        this.cdr.markForCheck();
-      },
-      error: () => {
-        this.loadingTeams = false;
-        this.cdr.markForCheck();
-      }
-    });
+    if (this.rbac.isAdmin()) {
+      // Admin / Super Admin: all active teams
+      this.teamApi.getActiveTeamSummaries().subscribe({
+        next: (res) => {
+          this.availableTeams = res.data || [];
+          this.loadingTeams = false;
+          this.cdr.markForCheck();
+        },
+        error: () => {
+          this.loadingTeams = false;
+          this.cdr.markForCheck();
+        }
+      });
+    } else if (this.rbac.isSalesManager()) {
+      // Sales Manager: only active teams they manage
+      const currentUserId = this.rbac.profile()?.id;
+      this.teamApi.getTeams('', false).subscribe({
+        next: (res) => {
+          const allTeams = res.data || [];
+          this.availableTeams = allTeams
+            .filter(t => t.isActive && t.manager?.id === currentUserId)
+            .map(t => ({ id: t.id, name: t.name, isActive: t.isActive }));
+          this.loadingTeams = false;
+          this.cdr.markForCheck();
+        },
+        error: () => {
+          this.loadingTeams = false;
+          this.cdr.markForCheck();
+        }
+      });
+    } else {
+      this.availableTeams = [];
+      this.loadingTeams = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  isSalesManagerOnly(): boolean {
+    return this.rbac.isSalesManager() && !this.rbac.isAdmin();
   }
 
   saveTeamChange(): void {
     this.savingTeam = true;
     const teamId = this.selectedTeamId || null;
-    const body: any = {
-      assignedTeamId: teamId,
-      unassignTeam: !teamId
-    };
+    const unassignTeam = !teamId;
 
-    let updateReq: Observable<any>;
+    let updateObs: Observable<any>;
     if (this.objectType === 'company') {
-      updateReq = this.companyApi.update(this.recordId, body);
+      updateObs = this.companyApi.update(this.recordId, { assignedTeamId: teamId, unassignTeam });
     } else if (this.objectType === 'contact') {
-      updateReq = this.contactApi.update(this.recordId, body);
+      updateObs = this.contactApi.update(this.recordId, { assignedTeamId: teamId, unassignTeam });
     } else {
-      updateReq = this.dealApi.update(this.recordId, body);
+      updateObs = this.dealApi.update(this.recordId, { assignedTeamId: teamId, unassignTeam });
     }
 
-    updateReq.subscribe({
-      next: (res: any) => {
-        const record = res.data;
-        this.currentTeam = record?.assignedTeam || null;
+    updateObs.subscribe({
+      next: (res) => {
+        this.currentTeam = res.data?.assignedTeam || (teamId ? this.availableTeams.find(t => t.id === teamId) || null : null);
         this.showChangeTeamModal = false;
         this.savingTeam = false;
         this.teamChanged.emit(this.currentTeam);
-        this.toast.success('Assigned team updated successfully.');
+        this.toast.success(unassignTeam ? 'Team unassigned successfully.' : 'Team assigned successfully.');
         this.cdr.markForCheck();
       },
-      error: (err: any) => {
+      error: (err) => {
         this.savingTeam = false;
-        const msg = err.error?.message || 'Failed to update assigned team.';
-        this.toast.error(msg);
+        this.toast.error(err.error?.message || 'Failed to update team.');
         this.cdr.markForCheck();
       }
     });
   }
 
-  // ─── Helpers ──────────────────────────────────────────────────────────────
+  // ─── User Shares Actions ───────────────────────────────────────────────────
 
-  getInitials(name: string): string {
-    if (!name) return '?';
-    const parts = name.trim().split(/\s+/);
-    if (parts.length >= 2) {
-      return (parts[0][0] + parts[1][0]).toUpperCase();
-    }
-    return name.slice(0, 2).toUpperCase();
+  openAddUserModal(): void {
+    this.newShareUserId = '';
+    this.newShareUserTitle = '';
+    this.newShareUserEdit = false;
+    this.newShareUserActivity = false;
+    this.showAddUserModal = true;
+    this.loadActiveUsers();
+    this.cdr.markForCheck();
   }
 
+  loadActiveUsers(): void {
+    if (this.activeUsers.length > 0) return;
+    this.loadingActiveUsers = true;
+    this.userApi.listActive().subscribe({
+      next: (res) => {
+        this.activeUsers = res.data || [];
+        this.loadingActiveUsers = false;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.loadingActiveUsers = false;
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  submitAddUserShare(): void {
+    if (!this.newShareUserId) return;
+    this.submittingShare = true;
+
+    const req: AddUserShareRequest = {
+      userId: this.newShareUserId,
+      shareTitle: this.newShareUserTitle.trim() || undefined,
+      canEdit: this.newShareUserEdit,
+      canActivity: this.newShareUserActivity
+    };
+
+    this.sharingApi.addOrUpdateUserShare(this.objectType, this.recordId, req).subscribe({
+      next: (res) => {
+        this.userSharesList = [res.data, ...this.userSharesList.filter(u => u.userId !== res.data.userId)];
+        this.submittingShare = false;
+        this.showAddUserModal = false;
+        this.toast.success(`Record shared with ${res.data.userName}.`);
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        this.submittingShare = false;
+        this.toast.error(err.error?.message || 'Failed to share record.');
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  toggleUserFlag(user: UserShareSummary, flag: 'canEdit' | 'canActivity', event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    this.savingUserId = user.userId;
+
+    const req: UpdateUserShareRequest = {
+      shareTitle: user.shareTitle,
+      canEdit: flag === 'canEdit' ? checked : user.canEdit,
+      canActivity: flag === 'canActivity' ? checked : user.canActivity
+    };
+
+    this.sharingApi.updateUserShare(this.objectType, this.recordId, user.userId, req).subscribe({
+      next: (res) => {
+        this.userSharesList = this.userSharesList.map(u => u.userId === user.userId ? res.data : u);
+        this.savingUserId = null;
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        this.toast.error(err.error?.message || 'Failed to update share permissions.');
+        this.savingUserId = null;
+        this.loadSharing();
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  removeUserShare(user: UserShareSummary): void {
+    if (!confirm(`Remove sharing access for ${user.userName}?`)) return;
+    this.savingUserId = user.userId;
+
+    this.sharingApi.removeUserShare(this.objectType, this.recordId, user.userId).subscribe({
+      next: () => {
+        this.userSharesList = this.userSharesList.filter(u => u.userId !== user.userId);
+        this.savingUserId = null;
+        this.toast.success('User share removed.');
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        this.toast.error(err.error?.message || 'Failed to remove user share.');
+        this.savingUserId = null;
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  // ─── Team Access Actions ───────────────────────────────────────────────────
+
+  get allAssignedTeams(): UnifiedTeamItem[] {
+    const list: UnifiedTeamItem[] = [];
+    const seenIds = new Set<string>();
+
+    for (const t of this.teamAccessList) {
+      seenIds.add(t.teamId);
+      list.push({
+        teamId: t.teamId,
+        teamName: t.teamName,
+        canEdit: t.canEdit,
+        canActivity: t.canActivity,
+        isPrimary: this.currentTeam?.id === t.teamId,
+        isActive: t.isActive
+      });
+    }
+
+    if (this.currentTeam && !seenIds.has(this.currentTeam.id)) {
+      list.unshift({
+        teamId: this.currentTeam.id,
+        teamName: this.currentTeam.name,
+        canEdit: true,
+        canActivity: true,
+        isPrimary: true,
+        isActive: this.currentTeam.isActive
+      });
+    }
+
+    return list.sort((a, b) => {
+      if (a.isPrimary) return -1;
+      if (b.isPrimary) return 1;
+      return a.teamName.localeCompare(b.teamName);
+    });
+  }
+
+  openAddTeamModal(): void {
+    this.newTeamAccessId = '';
+    this.newTeamAccessEdit = true;
+    this.newTeamAccessActivity = true;
+    this.newTeamIsPrimary = !this.currentTeam;
+    this.showAddTeamModal = true;
+    this.loadTeamAccessOptions();
+    this.cdr.markForCheck();
+  }
+
+  loadTeamAccessOptions(): void {
+    this.loadingTeamAccessOptions = true;
+
+    if (this.rbac.isAdmin()) {
+      // Admin/Super Admin can assign any active team
+      this.teamApi.getActiveTeamSummaries().subscribe({
+        next: (res) => {
+          this.teamAccessOptions = res.data || [];
+          this.loadingTeamAccessOptions = false;
+          this.cdr.markForCheck();
+        },
+        error: () => {
+          this.loadingTeamAccessOptions = false;
+          this.cdr.markForCheck();
+        }
+      });
+    } else if (this.rbac.isSalesManager()) {
+      // Sales Managers can only assign teams they manage
+      const currentUserId = this.rbac.profile()?.id;
+      this.teamApi.getTeams('', false).subscribe({
+        next: (res) => {
+          const allTeams = res.data || [];
+          this.teamAccessOptions = allTeams
+            .filter(t => t.isActive && t.manager?.id === currentUserId)
+            .map(t => ({ id: t.id, name: t.name, isActive: t.isActive }));
+          this.loadingTeamAccessOptions = false;
+          this.cdr.markForCheck();
+        },
+        error: () => {
+          this.loadingTeamAccessOptions = false;
+          this.cdr.markForCheck();
+        }
+      });
+    }
+  }
+
+  submitAddTeamAccess(): void {
+    if (!this.newTeamAccessId) return;
+    this.submittingTeamAccess = true;
+
+    const teamId = this.newTeamAccessId;
+    const isPrimary = this.newTeamIsPrimary;
+    const selectedTeamObj = this.teamAccessOptions.find(t => t.id === teamId);
+    const teamName = selectedTeamObj ? selectedTeamObj.name : 'Team';
+
+    const req: AddTeamAccessRequest = {
+      teamId: teamId,
+      canEdit: this.newTeamAccessEdit,
+      canActivity: this.newTeamAccessActivity
+    };
+
+    this.sharingApi.addOrUpdateTeamAccess(this.objectType, this.recordId, req).subscribe({
+      next: (res) => {
+        this.teamAccessList = [res.data, ...this.teamAccessList.filter(t => t.teamId !== res.data.teamId)];
+
+        if (isPrimary) {
+          let updateObs: Observable<any>;
+          if (this.objectType === 'company') {
+            updateObs = this.companyApi.update(this.recordId, { assignedTeamId: teamId });
+          } else if (this.objectType === 'contact') {
+            updateObs = this.contactApi.update(this.recordId, { assignedTeamId: teamId });
+          } else {
+            updateObs = this.dealApi.update(this.recordId, { assignedTeamId: teamId });
+          }
+
+          updateObs.subscribe({
+            next: (recordRes: any) => {
+              this.currentTeam = recordRes.data?.assignedTeam || { id: res.data.teamId, name: res.data.teamName, isActive: true };
+              this.teamChanged.emit(this.currentTeam);
+              this.submittingTeamAccess = false;
+              this.showAddTeamModal = false;
+              this.toast.success(`Team assigned and set as primary: ${res.data.teamName}.`);
+              this.cdr.markForCheck();
+            },
+            error: () => {
+              this.submittingTeamAccess = false;
+              this.showAddTeamModal = false;
+              this.toast.success(`Team access granted to ${res.data.teamName}.`);
+              this.cdr.markForCheck();
+            }
+          });
+        } else {
+          this.submittingTeamAccess = false;
+          this.showAddTeamModal = false;
+          this.toast.success(`Team access granted to ${res.data.teamName}.`);
+          this.cdr.markForCheck();
+        }
+      },
+      error: (err) => {
+        this.submittingTeamAccess = false;
+        this.toast.error(err.error?.message || 'Failed to add team access.');
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  setAsPrimary(team: UnifiedTeamItem): void {
+    this.savingTeam = true;
+    let updateObs: Observable<any>;
+    if (this.objectType === 'company') {
+      updateObs = this.companyApi.update(this.recordId, { assignedTeamId: team.teamId });
+    } else if (this.objectType === 'contact') {
+      updateObs = this.contactApi.update(this.recordId, { assignedTeamId: team.teamId });
+    } else {
+      updateObs = this.dealApi.update(this.recordId, { assignedTeamId: team.teamId });
+    }
+
+    updateObs.subscribe({
+      next: (res: any) => {
+        this.currentTeam = res.data?.assignedTeam || { id: team.teamId, name: team.teamName, isActive: team.isActive };
+        this.savingTeam = false;
+        this.teamChanged.emit(this.currentTeam);
+        this.toast.success(`${team.teamName} is now the primary team.`);
+        this.cdr.markForCheck();
+      },
+      error: (err: any) => {
+        this.savingTeam = false;
+        this.toast.error(err.error?.message || 'Failed to set primary team.');
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  toggleTeamFlag(team: UnifiedTeamItem, flag: 'canEdit' | 'canActivity', event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    this.savingTeamId = team.teamId;
+
+    const req: UpdateTeamAccessRequest = {
+      canEdit: flag === 'canEdit' ? checked : team.canEdit,
+      canActivity: flag === 'canActivity' ? checked : team.canActivity
+    };
+
+    this.sharingApi.updateTeamAccess(this.objectType, this.recordId, team.teamId, req).subscribe({
+      next: (res) => {
+        this.teamAccessList = this.teamAccessList.map(t => t.teamId === team.teamId ? res.data : t);
+        this.savingTeamId = null;
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        this.toast.error(err.error?.message || 'Failed to update team access.');
+        this.savingTeamId = null;
+        this.loadSharing();
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  removeTeam(team: UnifiedTeamItem): void {
+    if (!confirm(`Remove access for team "${team.teamName}"?`)) return;
+    this.savingTeamId = team.teamId;
+
+    const unassignPrimary = team.isPrimary;
+
+    this.sharingApi.removeTeamAccess(this.objectType, this.recordId, team.teamId).subscribe({
+      next: () => {
+        this.teamAccessList = this.teamAccessList.filter(t => t.teamId !== team.teamId);
+        this.savingTeamId = null;
+
+        if (unassignPrimary) {
+          let updateObs: Observable<any>;
+          if (this.objectType === 'company') {
+            updateObs = this.companyApi.update(this.recordId, { assignedTeamId: null, unassignTeam: true });
+          } else if (this.objectType === 'contact') {
+            updateObs = this.contactApi.update(this.recordId, { assignedTeamId: null, unassignTeam: true });
+          } else {
+            updateObs = this.dealApi.update(this.recordId, { assignedTeamId: null, unassignTeam: true });
+          }
+
+          updateObs.subscribe({
+            next: () => {
+              this.currentTeam = null;
+              this.teamChanged.emit(null);
+              this.toast.success('Team access and primary assignment removed.');
+              this.cdr.markForCheck();
+            },
+            error: () => {
+              this.toast.success('Team access removed.');
+              this.cdr.markForCheck();
+            }
+          });
+        } else {
+          this.toast.success('Team access removed.');
+          this.cdr.markForCheck();
+        }
+      },
+      error: (err) => {
+        this.toast.error(err.error?.message || 'Failed to remove team access.');
+        this.savingTeamId = null;
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  // ─── Helpers ───────────────────────────────────────────────────────────────
+
   getAvatarBg(name: string): string {
-    if (!name) return '#64748b';
+    const colors = [
+      '#3b82f6', '#8b5cf6', '#ec4899', '#f97316', '#10b981',
+      '#06b6d4', '#6366f1', '#14b8a6', '#f59e0b', '#ef4444'
+    ];
     let hash = 0;
-    for (let i = 0; i < name.length; i++) {
+    for (let i = 0; i < (name || '').length; i++) {
       hash = name.charCodeAt(i) + ((hash << 5) - hash);
     }
-    const idx = Math.abs(hash) % this.avatarColors.length;
-    return this.avatarColors[idx];
+    return colors[Math.abs(hash) % colors.length];
+  }
+
+  getInitials(name: string): string {
+    if (!name) return 'U';
+    const parts = name.trim().split(/\s+/);
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+    return name.slice(0, 2).toUpperCase();
   }
 }

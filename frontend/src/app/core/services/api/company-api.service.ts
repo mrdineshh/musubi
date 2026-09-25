@@ -31,6 +31,10 @@ export interface Company {
   createdById?: string;
   createdByName?: string;
   updatedByName?: string;
+  canView?: boolean;
+  canEdit?: boolean;
+  canDelete?: boolean;
+  canActivity?: boolean;
 }
 
 export interface CompanyCreateRequest {
@@ -87,12 +91,12 @@ export class CompanyApiService {
     return this.api.delete<void>(`/companies/${id}`);
   }
 
-  getContacts(id: string): Observable<ApiResponse<unknown[]>> {
-    return this.api.get<ApiResponse<unknown[]>>(`/companies/${id}/contacts`);
+  getContacts(id: string): Observable<ApiResponse<any[]>> {
+    return this.api.get<ApiResponse<any[]>>(`/companies/${id}/contacts`);
   }
 
-  getDeals(id: string): Observable<ApiResponse<unknown[]>> {
-    return this.api.get<ApiResponse<unknown[]>>(`/companies/${id}/deals`);
+  getDeals(id: string): Observable<ApiResponse<any[]>> {
+    return this.api.get<ApiResponse<any[]>>(`/companies/${id}/deals`);
   }
 
   exportToGoogleSheets(googleToken: string, params?: CompanyFilters): Observable<ApiResponse<string>> {

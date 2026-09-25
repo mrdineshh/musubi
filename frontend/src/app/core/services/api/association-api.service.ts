@@ -29,6 +29,7 @@ export interface AssociationResponse {
   targetObjectType?: ObjectType;
   targetRecordId?: string;
   targetDisplayName?: string;
+  canView?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })

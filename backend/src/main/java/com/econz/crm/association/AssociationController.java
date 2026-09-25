@@ -39,7 +39,7 @@ public class AssociationController {
             @PathVariable ObjectType objectType,
             @PathVariable UUID recordId,
             @CurrentUser User user) {
-        return ResponseEntity.ok(ApiResponse.of(associationService.getAssociationsForRecord(objectType, recordId)));
+        return ResponseEntity.ok(ApiResponse.of(associationService.getAssociationsForRecord(objectType, recordId, user)));
     }
 
     /**

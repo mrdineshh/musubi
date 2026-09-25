@@ -80,4 +80,11 @@ public interface TeamRepository extends JpaRepository<Team, UUID> {
      */
     @Query("SELECT COUNT(t) > 0 FROM Team t WHERE t.manager.id = :managerId AND t.isActive = TRUE")
     boolean existsActiveByManagerId(@Param("managerId") UUID managerId);
+
+    /**
+     * Used by RecordSharingService to validate that a Sales Manager is assigning
+     * a team they manage (active or not — existence check only).
+     */
+    @Query("SELECT COUNT(t) > 0 FROM Team t WHERE t.id = :teamId AND t.manager.id = :managerId")
+    boolean existsByIdAndManagerId(@Param("teamId") UUID teamId, @Param("managerId") UUID managerId);
 }

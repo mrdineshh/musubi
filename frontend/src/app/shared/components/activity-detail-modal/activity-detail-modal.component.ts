@@ -1,6 +1,6 @@
 import { Component, Input, Output, EventEmitter, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { ActivityResponse, ActivityType } from '../../../core/services/api/activity-api.service';
 import { parseUtcDate } from '../../utils/date.utils';
 import { ToastService } from '../../../core/services/toast.service';
@@ -173,14 +173,21 @@ import { ToastService } from '../../../core/services/toast.service';
           <div class="associations-section" *ngIf="activity.associations && activity.associations.length > 0">
             <h4 class="section-title">Associated Records</h4>
             <div class="assoc-pills-wrap">
-              <a
+              <div
                 *ngFor="let assoc of activity.associations"
-                [routerLink]="getAssocLink(assoc)"
+                (click)="onAssocClick(assoc, $event)"
                 class="assoc-pill"
-                [ngClass]="'assoc-' + assoc.toObjectType.toLowerCase()">
+                [class.assoc-restricted]="assoc.canView === false"
+                [ngClass]="'assoc-' + assoc.toObjectType.toLowerCase()"
+                tabindex="0"
+                (keydown.enter)="onAssocClick(assoc, $event)"
+                style="cursor: pointer;">
                 <span class="assoc-type-badge">{{ assoc.toObjectType }}</span>
                 <span class="assoc-name">{{ assoc.targetDisplayName || assoc.toRecordId }}</span>
-              </a>
+                <span *ngIf="assoc.canView === false" class="lock-indicator" style="margin-left: 4px; display: inline-flex; align-items: center; color: #dc2626;">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                </span>
+              </div>
             </div>
           </div>
 
@@ -622,6 +629,9 @@ import { ToastService } from '../../../core/services/toast.service';
   `]
 })
 export class ActivityDetailModalComponent {
+  private router = inject(Router);
+  private toast = inject(ToastService);
+
   @Input({ required: true }) activity!: ActivityResponse;
   @Input() canEdit = false;
 
@@ -633,6 +643,18 @@ export class ActivityDetailModalComponent {
     if ((event.target as HTMLElement).classList.contains('modal-backdrop')) {
       this.close.emit();
     }
+  }
+
+  onAssocClick(assoc: any, event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    if (assoc.canView === false) {
+      this.toast.error("You don't have the necessary permission to view this record. Please contact an administrator.");
+      return;
+    }
+    const link = this.getAssocLink(assoc);
+    this.router.navigate(link);
+    this.close.emit();
   }
 
   formatFullDate(dateStr?: string): string {

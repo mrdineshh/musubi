@@ -39,6 +39,8 @@ public class OwnershipServiceUnitTest {
     private UserRepository userRepository;
     @Mock
     private RecordOwnerHistoryRepository ownerHistoryRepository;
+    @Mock
+    private com.econz.crm.rbac.RbacService rbacService;
 
     @InjectMocks
     private OwnershipService ownershipService;
