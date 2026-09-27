@@ -2,6 +2,8 @@ package com.econz.crm.dashboard;
 
 import com.econz.crm.dashboard.dto.*;
 import com.econz.crm.rbac.RbacService;
+import com.econz.crm.team.Team;
+import com.econz.crm.team.TeamRepository;
 import com.econz.crm.user.User;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -10,6 +12,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Collections;
 import java.util.List;
 
 @Service
@@ -19,6 +22,7 @@ public class DashboardService {
 
     private final DashboardQueryService queryService;
     private final RbacService rbacService;
+    private final TeamRepository teamRepository;
 
     private static final DateTimeFormatter ISO_FMT = DateTimeFormatter.ISO_LOCAL_DATE;
     private static final DateTimeFormatter AS_OF_FMT = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm:ss");
@@ -36,79 +40,184 @@ public class DashboardService {
             effectiveTo = temp;
         }
 
-        String userRole = currentUser.getRole() != null ? currentUser.getRole().getName() : "UNKNOWN";
+        String userRole = currentUser.getRole() != null ? currentUser.getRole().getName().toUpperCase() : "UNKNOWN";
 
-        log.info("Loading dashboard metrics: user={} role={} from={} to={}",
+        log.info("Loading role-based dashboard: user={} role={} from={} to={}",
                 currentUser.getEmail(), userRole, effectiveFrom, effectiveTo);
 
-        // ── Common: KPIs (always present, always visibility-scoped) ──────────
+        // ── 1. Common KPIs (All 5 Roles, Visibility-Scoped) ───────────────────
         DashboardKpisDto kpis = queryService.computeKpis(currentUser);
 
-        // ── Common: Deals by Stage & Deal Value by Stage ──────────────────────
+        // ── 2. Common Pipeline Charts ─────────────────────────────────────────
         List<StageMetricDto> stageMetrics = queryService.computeDealsByStage(effectiveFrom, effectiveTo, currentUser);
 
-        // ── Common: Time-Series Growth ────────────────────────────────────────
-        List<TimeSeriesPointDto> compOverTime  = queryService.computeCompaniesOverTime(effectiveFrom, effectiveTo, currentUser);
-        List<TimeSeriesPointDto> contOverTime  = queryService.computeContactsOverTime(effectiveFrom, effectiveTo, currentUser);
-        List<TimeSeriesPointDto> dealsOverTime = queryService.computeDealsOverTime(effectiveFrom, effectiveTo, currentUser);
-
-        // ── Common: Activities ────────────────────────────────────────────────
-        List<TypeCountDto> actByType      = queryService.computeActivitiesByType(effectiveFrom, effectiveTo, currentUser);
+        // ── 3. Common Activity Over Time ──────────────────────────────────────
         List<TimeSeriesPointDto> actOverTime = queryService.computeActivitiesOverTime(effectiveFrom, effectiveTo, currentUser);
 
-        // ── Common: Emails ────────────────────────────────────────────────────
-        List<DirectionCountDto> emailsByDir          = queryService.computeSentVsReceivedEmails(effectiveFrom, effectiveTo, currentUser);
-        List<EmailTimeSeriesPointDto> emailOverTime  = queryService.computeEmailActivityOverTime(effectiveFrom, effectiveTo, currentUser);
+        // Initialize role-specific fields
+        List<TypeCountDto> actByType = null;
+        List<DirectionCountDto> emailsByDir = null;
+        List<EmailTimeSeriesPointDto> emailOverTime = null;
 
-        // ── Role-specific: Breakdowns ─────────────────────────────────────────
-        // Included for: SALES_MANAGER, ADMIN, SUPER_ADMIN (by owner/rep)
-        boolean isAdminLike = rbacService.isAdmin(currentUser);
-        boolean isSalesManager = rbacService.isSalesManager(currentUser);
-        boolean isSuperAdmin = rbacService.isSuperAdmin(currentUser);
+        List<TimeSeriesPointDto> compOverTime = null;
+        List<TimeSeriesPointDto> contOverTime = null;
+        List<TimeSeriesPointDto> dealsOverTime = null;
 
-        List<BreakdownMetricDto> dealsByOwner        = null;
-        List<BreakdownMetricDto> dealValueByOwner    = null;
-        List<BreakdownMetricDto> activitiesByOwner   = null;
-        List<BreakdownMetricDto> dealValueByTeam     = null;
-        List<BreakdownMetricDto> usersByRole         = null;
-        List<BreakdownMetricDto> activitiesByRole    = null;
+        List<TimeSeriesPointDto> compCreatedByMe = null;
+        List<TimeSeriesPointDto> contCreatedByMe = null;
+        List<TimeSeriesPointDto> dealsCreatedByMe = null;
+
+        List<BreakdownMetricDto> contactsByLifecycleStage = null;
+        List<BreakdownMetricDto> companiesByIndustry = null;
+
+        List<BreakdownMetricDto> dealsByOwner = null;
+        List<BreakdownMetricDto> dealValueByOwner = null;
+        List<BreakdownMetricDto> activitiesByOwner = null;
+        List<BreakdownMetricDto> dealValueByTeam = null;
+
+        List<BreakdownMetricDto> usersByRole = null;
+        List<BreakdownMetricDto> activitiesByRole = null;
+        List<BreakdownMetricDto> compByRole = null;
+        List<BreakdownMetricDto> contByRole = null;
+        List<BreakdownMetricDto> dealsByRole = null;
         List<BreakdownMetricDto> recordsCreatedByRole = null;
 
-        if (isAdminLike || isSalesManager) {
-            dealsByOwner      = queryService.computeDealsByOwner(effectiveFrom, effectiveTo, currentUser);
-            dealValueByOwner  = dealsByOwner; // dealsByOwner DTO carries both count and value
-            activitiesByOwner = queryService.computeActivitiesByOwner(effectiveFrom, effectiveTo, currentUser);
-            dealValueByTeam   = queryService.computeDealValueByTeam(effectiveFrom, effectiveTo, currentUser);
+        List<TeamAnalyticsDto> teamAnalytics = null;
+
+        switch (userRole) {
+            case "SUPER_ADMIN" -> {
+                // Activity & Email
+                actByType = queryService.computeActivitiesByType(effectiveFrom, effectiveTo, currentUser);
+                emailOverTime = queryService.computeEmailActivityOverTime(effectiveFrom, effectiveTo, currentUser);
+
+                // Org Record Creation Over Time
+                compOverTime = queryService.computeCompaniesOverTime(effectiveFrom, effectiveTo, currentUser);
+                contOverTime = queryService.computeContactsOverTime(effectiveFrom, effectiveTo, currentUser);
+                dealsOverTime = queryService.computeDealsOverTime(effectiveFrom, effectiveTo, currentUser);
+
+                // Owner & Team Breakdowns
+                dealsByOwner = queryService.computeDealsByOwner(effectiveFrom, effectiveTo, currentUser);
+                dealValueByOwner = dealsByOwner;
+                dealValueByTeam = queryService.computeDealValueByTeam(effectiveFrom, effectiveTo, currentUser);
+
+                // Role Analytics
+                usersByRole = queryService.computeUsersByRole();
+                activitiesByRole = queryService.computeActivitiesByRole(effectiveFrom, effectiveTo);
+                compByRole = queryService.computeCompaniesCreatedByRole(effectiveFrom, effectiveTo);
+                contByRole = queryService.computeContactsCreatedByRole(effectiveFrom, effectiveTo);
+                dealsByRole = queryService.computeDealsCreatedByRole(effectiveFrom, effectiveTo);
+                recordsCreatedByRole = queryService.computeRecordsCreatedByRole(effectiveFrom, effectiveTo);
+
+                // Interactive Team Creation Analytics (all active teams)
+                List<Team> allActiveTeams = teamRepository.findAllActive();
+                teamAnalytics = queryService.computeTeamAnalytics(allActiveTeams, effectiveFrom, effectiveTo, currentUser);
+            }
+
+            case "ADMIN" -> {
+                // Activity & Email
+                actByType = queryService.computeActivitiesByType(effectiveFrom, effectiveTo, currentUser);
+                emailOverTime = queryService.computeEmailActivityOverTime(effectiveFrom, effectiveTo, currentUser);
+
+                // Org Record Creation Over Time
+                compOverTime = queryService.computeCompaniesOverTime(effectiveFrom, effectiveTo, currentUser);
+                contOverTime = queryService.computeContactsOverTime(effectiveFrom, effectiveTo, currentUser);
+                dealsOverTime = queryService.computeDealsOverTime(effectiveFrom, effectiveTo, currentUser);
+
+                // Owner & Team Breakdowns
+                dealsByOwner = queryService.computeDealsByOwner(effectiveFrom, effectiveTo, currentUser);
+                dealValueByOwner = dealsByOwner;
+                dealValueByTeam = queryService.computeDealValueByTeam(effectiveFrom, effectiveTo, currentUser);
+
+                // Role Analytics
+                usersByRole = queryService.computeUsersByRole();
+                compByRole = queryService.computeCompaniesCreatedByRole(effectiveFrom, effectiveTo);
+                contByRole = queryService.computeContactsCreatedByRole(effectiveFrom, effectiveTo);
+                dealsByRole = queryService.computeDealsCreatedByRole(effectiveFrom, effectiveTo);
+                recordsCreatedByRole = queryService.computeRecordsCreatedByRole(effectiveFrom, effectiveTo);
+
+                // Interactive Team Creation Analytics (all active teams)
+                List<Team> allActiveTeams = teamRepository.findAllActive();
+                teamAnalytics = queryService.computeTeamAnalytics(allActiveTeams, effectiveFrom, effectiveTo, currentUser);
+            }
+
+            case "SALES_MANAGER" -> {
+                // Personal Record Creation ("Created by Me")
+                compCreatedByMe = queryService.computeCompaniesCreatedByMeOverTime(effectiveFrom, effectiveTo, currentUser);
+                contCreatedByMe = queryService.computeContactsCreatedByMeOverTime(effectiveFrom, effectiveTo, currentUser);
+                dealsCreatedByMe = queryService.computeDealsCreatedByMeOverTime(effectiveFrom, effectiveTo, currentUser);
+
+                // Team Performance Analytics (Active teams where this manager is manager OR member)
+                List<Team> managedTeams = teamRepository.findActiveByManagerId(currentUser.getId(), null);
+                List<Team> memberTeams = teamRepository.findActiveTeamsForUser(currentUser.getId(), null);
+                java.util.Set<java.util.UUID> seenTeamIds = new java.util.HashSet<>();
+                List<Team> distinctTeams = new java.util.ArrayList<>();
+                for (Team t : managedTeams) {
+                    if (seenTeamIds.add(t.getId())) {
+                        distinctTeams.add(t);
+                    }
+                }
+                for (Team t : memberTeams) {
+                    if (seenTeamIds.add(t.getId())) {
+                        distinctTeams.add(t);
+                    }
+                }
+                teamAnalytics = queryService.computeTeamAnalytics(distinctTeams, effectiveFrom, effectiveTo, currentUser);
+            }
+
+            case "SALES_REPRESENTATIVE" -> {
+                // Personal Record Creation ("Created by Me")
+                compCreatedByMe = queryService.computeCompaniesCreatedByMeOverTime(effectiveFrom, effectiveTo, currentUser);
+                contCreatedByMe = queryService.computeContactsCreatedByMeOverTime(effectiveFrom, effectiveTo, currentUser);
+                dealsCreatedByMe = queryService.computeDealsCreatedByMeOverTime(effectiveFrom, effectiveTo, currentUser);
+            }
+
+            case "VIEWER" -> {
+                // Viewer General Visualizations
+                actByType = queryService.computeActivitiesByType(effectiveFrom, effectiveTo, currentUser);
+                contactsByLifecycleStage = queryService.computeContactsByLifecycleStage(effectiveFrom, effectiveTo, currentUser);
+                companiesByIndustry = queryService.computeCompaniesByIndustry(effectiveFrom, effectiveTo, currentUser);
+            }
+
+            default -> {
+                log.warn("Unrecognized role: {}", userRole);
+            }
         }
 
-        if (isSuperAdmin) {
-            usersByRole          = queryService.computeUsersByRole();
-            activitiesByRole     = queryService.computeActivitiesByRole(effectiveFrom, effectiveTo);
-            recordsCreatedByRole = queryService.computeRecordsCreatedByRole(effectiveFrom, effectiveTo);
-        }
-
-        // ── Scope notice (role-aware) ─────────────────────────────────────────
         String scopeNotice = buildScopeNotice(userRole);
 
         return DashboardResponse.builder()
                 .kpis(kpis)
                 .dealsByStage(stageMetrics)
                 .dealValueByStage(stageMetrics)
+                .activitiesOverTime(actOverTime)
+                .activitiesByType(actByType)
+                .sentVsReceivedEmails(emailsByDir)
+                .emailActivityOverTime(emailOverTime)
+                // Org Record Creation
                 .companiesCreatedOverTime(compOverTime)
                 .contactsCreatedOverTime(contOverTime)
                 .dealsCreatedOverTime(dealsOverTime)
-                .activitiesByType(actByType)
-                .activitiesOverTime(actOverTime)
-                .sentVsReceivedEmails(emailsByDir)
-                .emailActivityOverTime(emailOverTime)
-                // Role-specific breakdowns
+                // Personal Record Creation ("Created by Me")
+                .companiesCreatedByMeOverTime(compCreatedByMe)
+                .contactsCreatedByMeOverTime(contCreatedByMe)
+                .dealsCreatedByMeOverTime(dealsCreatedByMe)
+                // Viewer Specific
+                .contactsByLifecycleStage(contactsByLifecycleStage)
+                .companiesByIndustry(companiesByIndustry)
+                // Role Analytics
+                .usersByRole(usersByRole)
+                .activitiesByRole(activitiesByRole)
+                .companiesCreatedByRole(compByRole)
+                .contactsCreatedByRole(contByRole)
+                .dealsCreatedByRole(dealsByRole)
+                .recordsCreatedByRole(recordsCreatedByRole)
+                // Owner & Team
                 .dealsByOwner(dealsByOwner)
                 .dealValueByOwner(dealValueByOwner)
                 .activitiesByOwner(activitiesByOwner)
                 .dealValueByTeam(dealValueByTeam)
-                .usersByRole(usersByRole)
-                .activitiesByRole(activitiesByRole)
-                .recordsCreatedByRole(recordsCreatedByRole)
+                // Team Analytics
+                .teamAnalytics(teamAnalytics)
                 // Metadata
                 .dateFrom(effectiveFrom.format(ISO_FMT))
                 .dateTo(effectiveTo.format(ISO_FMT))
@@ -124,7 +233,13 @@ public class DashboardService {
             case "SUPER_ADMIN" ->
                 "You have organization-wide system access. Metrics reflect the complete CRM dataset available to your role.";
             case "ADMIN" ->
-                "You have organization-wide access. Dashboard metrics and visualizations reflect all accessible CRM records and activities.";
+                "You have organization-wide operational access. Dashboard metrics and visualizations reflect all accessible CRM records and activities.";
+            case "SALES_MANAGER" ->
+                "Manager Dashboard. Metrics reflect records within your visibility scope and active managed teams.";
+            case "SALES_REPRESENTATIVE" ->
+                "Sales Representative Dashboard. Metrics and personal creation analytics reflect your assigned pipeline and activity.";
+            case "VIEWER" ->
+                "Viewer Dashboard. Metrics and distribution analytics reflect read-only records within your visibility scope.";
             default ->
                 "Dashboard data is based on your role, permissions, and record visibility settings. Only records you are authorized to access are included in these metrics and visualizations.";
         };

@@ -16,42 +16,47 @@ public class DashboardResponse {
     // ── Common: KPIs (all roles, visibility-scoped) ───────────────────────────
     private DashboardKpisDto kpis;
 
-    // ── Common: Always-present charts ────────────────────────────────────────
+    // ── Common: Pipeline & Activity ──────────────────────────────────────────
     private List<StageMetricDto> dealsByStage;
     private List<StageMetricDto> dealValueByStage;
     private List<TypeCountDto> activitiesByType;
-
-    // ── Time-series charts (shown based on role) ──────────────────────────────
-    private List<TimeSeriesPointDto> companiesCreatedOverTime;
-    private List<TimeSeriesPointDto> contactsCreatedOverTime;
-    private List<TimeSeriesPointDto> dealsCreatedOverTime;
     private List<TimeSeriesPointDto> activitiesOverTime;
 
-    // ── Email charts ──────────────────────────────────────────────────────────
+    // ── Email charts (Super Admin) ────────────────────────────────────────────
     private List<DirectionCountDto> sentVsReceivedEmails;
     private List<EmailTimeSeriesPointDto> emailActivityOverTime;
 
-    // ── Role-specific: Breakdowns by owner/rep (SALES_MANAGER, ADMIN, SUPER_ADMIN) ─
-    /** Number of deals per owner/rep (visibility-scoped). */
-    private List<BreakdownMetricDto> dealsByOwner;
-    /** Deal value per owner/rep (visibility-scoped). */
-    private List<BreakdownMetricDto> dealValueByOwner;
-    /** Activity counts per owner/rep (visibility-scoped). */
-    private List<BreakdownMetricDto> activitiesByOwner;
+    // ── Organization Record Creation (Admin, Super Admin) ─────────────────────
+    private List<TimeSeriesPointDto> companiesCreatedOverTime;
+    private List<TimeSeriesPointDto> contactsCreatedOverTime;
+    private List<TimeSeriesPointDto> dealsCreatedOverTime;
 
-    // ── Role-specific: Team breakdowns (ADMIN, SUPER_ADMIN, SALES_MANAGER) ────
-    /** Record counts grouped by team (visibility-scoped). */
+    // ── Personal Record Creation: "Created by Me" (Sales Rep, Sales Manager) ──
+    private List<TimeSeriesPointDto> companiesCreatedByMeOverTime;
+    private List<TimeSeriesPointDto> contactsCreatedByMeOverTime;
+    private List<TimeSeriesPointDto> dealsCreatedByMeOverTime;
+
+    // ── Viewer Specific Visualizations ───────────────────────────────────────
+    private List<BreakdownMetricDto> contactsByLifecycleStage;
+    private List<BreakdownMetricDto> companiesByIndustry;
+
+    // ── Role Breakdowns (Admin, Super Admin) ──────────────────────────────────
+    private List<BreakdownMetricDto> usersByRole;
+    private List<BreakdownMetricDto> activitiesByRole;
+    private List<BreakdownMetricDto> companiesCreatedByRole;
+    private List<BreakdownMetricDto> contactsCreatedByRole;
+    private List<BreakdownMetricDto> dealsCreatedByRole;
+    private List<BreakdownMetricDto> recordsCreatedByRole;
+
+    // ── Owner / Rep & Team Breakdowns (Super Admin, Admin) ────────────────────
+    private List<BreakdownMetricDto> dealsByOwner;
+    private List<BreakdownMetricDto> dealValueByOwner;
+    private List<BreakdownMetricDto> activitiesByOwner;
     private List<BreakdownMetricDto> recordsByTeam;
-    /** Deal value grouped by team (visibility-scoped). */
     private List<BreakdownMetricDto> dealValueByTeam;
 
-    // ── Role-specific: User distribution (SUPER_ADMIN only) ──────────────────
-    /** User count by role. */
-    private List<BreakdownMetricDto> usersByRole;
-    /** Activity count by role. */
-    private List<BreakdownMetricDto> activitiesByRole;
-    /** Record creation counts by role. */
-    private List<BreakdownMetricDto> recordsCreatedByRole;
+    // ── Interactive Team Analytics (Sales Manager, Admin, Super Admin) ────────
+    private List<TeamAnalyticsDto> teamAnalytics;
 
     // ── Metadata ──────────────────────────────────────────────────────────────
     private String dateFrom;

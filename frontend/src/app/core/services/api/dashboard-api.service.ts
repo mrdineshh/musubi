@@ -8,12 +8,15 @@ export interface DashboardKpis {
   totalDeals: number;
   totalDealValue: number;
   totalDealValueFormatted: string;
-  totalTopLine?: number;
-  totalTopLineFormatted?: string;
-  totalBottomLine?: number;
-  totalBottomLineFormatted?: string;
-  totalActivities: number;
-  trackedEmails: number;
+  totalTopLine: number;
+  totalTopLineFormatted: string;
+  totalBottomLine: number;
+  totalBottomLineFormatted: string;
+  totalOpenDeals: number;
+  dealWinRate: number;
+  dealWinRateFormatted: string;
+  averageDealValue: number;
+  averageDealValueFormatted: string;
 }
 
 export interface StageMetric {
@@ -70,37 +73,64 @@ export interface BreakdownMetric {
   color: string;
 }
 
+/** Team performance & creation analytics for managed/accessible teams. */
+export interface TeamAnalytics {
+  teamId: string;
+  teamName: string;
+  activitiesByRep: BreakdownMetric[];
+  dealsByRep: BreakdownMetric[];
+  dealValueByRep: BreakdownMetric[];
+  teamPipeline: StageMetric[];
+  companiesCreated: number;
+  contactsCreated: number;
+  dealsCreated: number;
+}
+
 export interface DashboardResponse {
-  // Common KPIs
+  // Common KPIs (8 topics, all roles)
   kpis: DashboardKpis;
 
-  // Common charts
+  // Common pipeline charts
   dealsByStage: StageMetric[];
   dealValueByStage: StageMetric[];
-  activitiesByType: TypeCount[];
 
-  // Time-series charts
-  companiesCreatedOverTime: TimeSeriesPoint[];
-  contactsCreatedOverTime: TimeSeriesPoint[];
-  dealsCreatedOverTime: TimeSeriesPoint[];
+  // Activity & Email charts
+  activitiesByType?: TypeCount[];
   activitiesOverTime: TimeSeriesPoint[];
+  sentVsReceivedEmails?: DirectionCount[];
+  emailActivityOverTime?: EmailTimeSeriesPoint[];
 
-  // Email charts
-  sentVsReceivedEmails: DirectionCount[];
-  emailActivityOverTime: EmailTimeSeriesPoint[];
+  // Organization Record Creation (Admin, Super Admin)
+  companiesCreatedOverTime?: TimeSeriesPoint[];
+  contactsCreatedOverTime?: TimeSeriesPoint[];
+  dealsCreatedOverTime?: TimeSeriesPoint[];
 
-  // Role-specific: Breakdown by owner/rep (SALES_MANAGER, ADMIN, SUPER_ADMIN)
+  // Personal Record Creation: "Created by Me" (Sales Rep, Sales Manager)
+  companiesCreatedByMeOverTime?: TimeSeriesPoint[];
+  contactsCreatedByMeOverTime?: TimeSeriesPoint[];
+  dealsCreatedByMeOverTime?: TimeSeriesPoint[];
+
+  // Viewer Specific Visualizations
+  contactsByLifecycleStage?: BreakdownMetric[];
+  companiesByIndustry?: BreakdownMetric[];
+
+  // Role Analytics (Admin, Super Admin)
+  usersByRole?: BreakdownMetric[];
+  activitiesByRole?: BreakdownMetric[];
+  companiesCreatedByRole?: BreakdownMetric[];
+  contactsCreatedByRole?: BreakdownMetric[];
+  dealsCreatedByRole?: BreakdownMetric[];
+  recordsCreatedByRole?: BreakdownMetric[];
+
+  // Owner / Rep & Team Breakdowns (Super Admin, Admin)
   dealsByOwner?: BreakdownMetric[];
   dealValueByOwner?: BreakdownMetric[];
   activitiesByOwner?: BreakdownMetric[];
-
-  // Role-specific: Team breakdowns (ADMIN, SUPER_ADMIN, SALES_MANAGER)
+  recordsByTeam?: BreakdownMetric[];
   dealValueByTeam?: BreakdownMetric[];
 
-  // Role-specific: Super Admin user/system stats
-  usersByRole?: BreakdownMetric[];
-  activitiesByRole?: BreakdownMetric[];
-  recordsCreatedByRole?: BreakdownMetric[];
+  // Team Analytics (Sales Manager, Admin, Super Admin)
+  teamAnalytics?: TeamAnalytics[];
 
   // Metadata
   dateFrom: string;

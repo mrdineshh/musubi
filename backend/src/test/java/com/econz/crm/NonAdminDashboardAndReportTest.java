@@ -70,13 +70,10 @@ public class NonAdminDashboardAndReportTest {
         assertNotNull(response, "Dashboard response must not be null");
         assertNotNull(response.getKpis(), "KPIs must not be null");
         assertNotNull(response.getDealsByStage(), "Deals by stage must not be null");
-        assertNotNull(response.getCompaniesCreatedOverTime(), "Companies over time must not be null");
-        assertNotNull(response.getContactsCreatedOverTime(), "Contacts over time must not be null");
-        assertNotNull(response.getDealsCreatedOverTime(), "Deals over time must not be null");
-        assertNotNull(response.getActivitiesByType(), "Activities by type must not be null");
+        assertNotNull(response.getCompaniesCreatedByMeOverTime(), "My companies over time must not be null");
+        assertNotNull(response.getContactsCreatedByMeOverTime(), "My contacts over time must not be null");
+        assertNotNull(response.getDealsCreatedByMeOverTime(), "My deals over time must not be null");
         assertNotNull(response.getActivitiesOverTime(), "Activities over time must not be null");
-        assertNotNull(response.getSentVsReceivedEmails(), "Emails sent/received must not be null");
-        assertNotNull(response.getEmailActivityOverTime(), "Email over time must not be null");
 
         // Execute Reports
         ReportResponse dealPipeline = reportService.getPredefinedReport(

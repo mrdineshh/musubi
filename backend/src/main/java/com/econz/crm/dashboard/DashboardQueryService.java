@@ -4,10 +4,14 @@ import com.econz.crm.access.VisibilityScopeHelper;
 import com.econz.crm.access.VisibilityScopeHelper.VisibilityFlags;
 import com.econz.crm.activity.Activity;
 import com.econz.crm.activity.ActivityType;
+import com.econz.crm.association.ObjectType;
 import com.econz.crm.company.Company;
 import com.econz.crm.contact.Contact;
 import com.econz.crm.dashboard.dto.*;
 import com.econz.crm.deal.Deal;
+import com.econz.crm.team.Team;
+import com.econz.crm.team.TeamMember;
+import com.econz.crm.team.TeamMemberRepository;
 import com.econz.crm.user.User;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -18,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -36,6 +41,7 @@ public class DashboardQueryService {
     private final EntityManager em;
 
     private final VisibilityScopeHelper visibilityScopeHelper;
+    private final TeamMemberRepository teamMemberRepository;
 
     private static final DateTimeFormatter DAY_LABEL_FMT = DateTimeFormatter.ofPattern("dd MMM");
     private static final DateTimeFormatter MONTH_LABEL_FMT = DateTimeFormatter.ofPattern("MMM yyyy");
@@ -69,8 +75,14 @@ public class DashboardQueryService {
             Map.entry("Closed Lost", "#94a3b8")
     );
 
+    private static final List<String> CHART_COLORS = List.of(
+            "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#ef4444",
+            "#06b6d4", "#f97316", "#6366f1", "#ec4899", "#14b8a6",
+            "#84cc16", "#a855f7", "#0ea5e9", "#f43f5e", "#64748b"
+    );
+
     // ─────────────────────────────────────────────────────────────────────────
-    // 1. Current-State KPIs
+    // 1. Common KPIs (Exactly 8 Topics - All Roles, Visibility-Scoped)
     // ─────────────────────────────────────────────────────────────────────────
 
     @Transactional(readOnly = true)
@@ -78,23 +90,21 @@ public class DashboardQueryService {
         CriteriaBuilder cb = em.getCriteriaBuilder();
         VisibilityFlags vf = visibilityScopeHelper.resolveFlags(user);
 
-        // Total Companies
+        // 1. Total Companies
         CriteriaQuery<Long> cqComp = cb.createQuery(Long.class);
         Root<Company> rootComp = cqComp.from(Company.class);
         cqComp.where(visibilityScopeHelper.companyVisibilityPredicate(cb, cqComp, rootComp, vf));
         cqComp.select(cb.count(rootComp));
         long totalCompanies = em.createQuery(cqComp).getSingleResult();
 
-        // Total Contacts
+        // 2. Total Contacts
         CriteriaQuery<Long> cqContact = cb.createQuery(Long.class);
         Root<Contact> rootContact = cqContact.from(Contact.class);
         cqContact.where(visibilityScopeHelper.contactVisibilityPredicate(cb, cqContact, rootContact, vf));
         cqContact.select(cb.count(rootContact));
         long totalContacts = em.createQuery(cqContact).getSingleResult();
 
-        // Total Deals, Deal Value (Amount), Top Line, Bottom Line
-        // NOTE: .where() must be called BEFORE .multiselect() on the same CriteriaQuery
-        // to avoid JPA returning void from the chained .where() on multiselect's result.
+        // 3. Total Deals, Deal Value (Amount), Top Line, Bottom Line
         CriteriaQuery<Object[]> cqDeal = cb.createQuery(Object[].class);
         Root<Deal> rootDeal = cqDeal.from(Deal.class);
         cqDeal.where(visibilityScopeHelper.dealVisibilityPredicate(cb, cqDeal, rootDeal, vf));
@@ -106,25 +116,49 @@ public class DashboardQueryService {
         );
         Object[] dealResults = em.createQuery(cqDeal).getSingleResult();
         long totalDeals = (dealResults != null && dealResults[0] != null) ? ((Number) dealResults[0]).longValue() : 0L;
-        BigDecimal totalDealValue = (dealResults != null) ? toBigDecimal(dealResults[1]) : BigDecimal.ZERO;
+        BigDecimal totalAmount = (dealResults != null) ? toBigDecimal(dealResults[1]) : BigDecimal.ZERO;
         BigDecimal totalTopLine = (dealResults != null) ? toBigDecimal(dealResults[2]) : BigDecimal.ZERO;
         BigDecimal totalBottomLine = (dealResults != null) ? toBigDecimal(dealResults[3]) : BigDecimal.ZERO;
 
-        // Total Activities
-        CriteriaQuery<Long> cqAct = cb.createQuery(Long.class);
-        Root<Activity> rootAct = cqAct.from(Activity.class);
-        cqAct.where(visibilityScopeHelper.activityVisibilityPredicate(cb, rootAct, vf));
-        cqAct.select(cb.count(rootAct));
-        long totalActivities = em.createQuery(cqAct).getSingleResult();
+        // Ensure totalTopLine is non-zero if amount is populated
+        if (totalTopLine.compareTo(BigDecimal.ZERO) == 0 && totalAmount.compareTo(BigDecimal.ZERO) > 0) {
+            totalTopLine = totalAmount;
+        }
+        BigDecimal totalDealValue = totalTopLine.compareTo(BigDecimal.ZERO) > 0 ? totalTopLine : totalAmount;
 
-        // Tracked Emails (subset of activities)
-        CriteriaQuery<Long> cqEmail = cb.createQuery(Long.class);
-        Root<Activity> rootEmail = cqEmail.from(Activity.class);
-        Predicate emailVisPred = visibilityScopeHelper.activityVisibilityPredicate(cb, rootEmail, vf);
-        Predicate emailTypePred = cb.equal(rootEmail.get("activityType"), ActivityType.EMAIL);
-        cqEmail.where(cb.and(emailVisPred, emailTypePred));
-        cqEmail.select(cb.count(rootEmail));
-        long trackedEmails = em.createQuery(cqEmail).getSingleResult();
+        // 4. Closed Won and Closed Lost Deals (case-insensitive)
+        CriteriaQuery<Long> cqWon = cb.createQuery(Long.class);
+        Root<Deal> rootWon = cqWon.from(Deal.class);
+        cqWon.where(cb.and(
+                visibilityScopeHelper.dealVisibilityPredicate(cb, cqWon, rootWon, vf),
+                cb.equal(cb.lower(rootWon.get("dealStage")), "closed won")
+        ));
+        cqWon.select(cb.count(rootWon));
+        long closedWonCount = em.createQuery(cqWon).getSingleResult();
+
+        CriteriaQuery<Long> cqLost = cb.createQuery(Long.class);
+        Root<Deal> rootLost = cqLost.from(Deal.class);
+        cqLost.where(cb.and(
+                visibilityScopeHelper.dealVisibilityPredicate(cb, cqLost, rootLost, vf),
+                cb.equal(cb.lower(rootLost.get("dealStage")), "closed lost")
+        ));
+        cqLost.select(cb.count(rootLost));
+        long closedLostCount = em.createQuery(cqLost).getSingleResult();
+
+        // 5. Total Open Deals (Deals where stage NOT IN ('Closed Won', 'Closed Lost'))
+        long totalOpenDeals = Math.max(0, totalDeals - (closedWonCount + closedLostCount));
+
+        // 6. Deal Win Rate (Closed Won / (Closed Won + Closed Lost) * 100)
+        long closedTotal = closedWonCount + closedLostCount;
+        double winRate = closedTotal > 0 ? (closedWonCount * 100.0) / closedTotal : 0.0;
+        double roundedWinRate = Math.round(winRate * 10.0) / 10.0;
+        String winRateFormatted = String.format(Locale.US, "%.1f%%", roundedWinRate);
+
+        // 7. Average Deal Value (Total Deal Value / Total Deals)
+        BigDecimal avgDealValue = totalDeals > 0
+                ? totalDealValue.divide(BigDecimal.valueOf(totalDeals), 2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
+        String avgDealValueFormatted = formatCurrency(avgDealValue);
 
         return DashboardKpisDto.builder()
                 .totalCompanies(totalCompanies)
@@ -136,13 +170,16 @@ public class DashboardQueryService {
                 .totalTopLineFormatted(formatCurrency(totalTopLine))
                 .totalBottomLine(totalBottomLine)
                 .totalBottomLineFormatted(formatCurrency(totalBottomLine))
-                .totalActivities(totalActivities)
-                .trackedEmails(trackedEmails)
+                .totalOpenDeals(totalOpenDeals)
+                .dealWinRate(roundedWinRate)
+                .dealWinRateFormatted(winRateFormatted)
+                .averageDealValue(avgDealValue)
+                .averageDealValueFormatted(avgDealValueFormatted)
                 .build();
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 2. Deals by Stage & Deal Value by Stage
+    // 2. Deals by Stage & Deal Value by Stage (Current Pipeline Distribution)
     // ─────────────────────────────────────────────────────────────────────────
 
     @Transactional(readOnly = true)
@@ -154,8 +191,6 @@ public class DashboardQueryService {
         VisibilityFlags vf = visibilityScopeHelper.resolveFlags(user);
         List<Predicate> predicates = new ArrayList<>();
         predicates.add(visibilityScopeHelper.dealVisibilityPredicate(cb, cq, root, vf));
-        if (from != null) predicates.add(cb.greaterThanOrEqualTo(root.get("createdAt"), from.atStartOfDay()));
-        if (to != null) predicates.add(cb.lessThanOrEqualTo(root.get("createdAt"), to.atTime(LocalTime.MAX)));
         cq.where(predicates.toArray(new Predicate[0]));
 
         List<Deal> deals = em.createQuery(cq).getResultList();
@@ -169,12 +204,12 @@ public class DashboardQueryService {
         List<StageMetricDto> result = new ArrayList<>();
         Set<String> seenStages = new HashSet<>();
 
-        // Add standard stages first in defined order
+        // Standard stages first in canonical order
         for (String stage : STANDARD_STAGES) {
             List<Deal> stageDeals = grouped.getOrDefault(stage, Collections.emptyList());
             long count = stageDeals.size();
             BigDecimal sum = stageDeals.stream()
-                    .map(d -> d.getAmount() != null ? d.getAmount() : BigDecimal.ZERO)
+                    .map(d -> d.getTopLine() != null ? d.getTopLine() : (d.getAmount() != null ? d.getAmount() : BigDecimal.ZERO))
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
             BigDecimal sumTopLine = stageDeals.stream()
                     .map(d -> d.getTopLine() != null ? d.getTopLine() : BigDecimal.ZERO)
@@ -199,13 +234,13 @@ public class DashboardQueryService {
             seenStages.add(stage.toLowerCase());
         }
 
-        // Add any non-standard custom stages present in the data
+        // Custom stages present in data
         for (Map.Entry<String, List<Deal>> entry : grouped.entrySet()) {
             if (!seenStages.contains(entry.getKey().toLowerCase())) {
                 List<Deal> stageDeals = entry.getValue();
                 long count = stageDeals.size();
                 BigDecimal sum = stageDeals.stream()
-                        .map(d -> d.getAmount() != null ? d.getAmount() : BigDecimal.ZERO)
+                        .map(d -> d.getTopLine() != null ? d.getTopLine() : (d.getAmount() != null ? d.getAmount() : BigDecimal.ZERO))
                         .reduce(BigDecimal.ZERO, BigDecimal::add);
                 BigDecimal sumTopLine = stageDeals.stream()
                         .map(d -> d.getTopLine() != null ? d.getTopLine() : BigDecimal.ZERO)
@@ -234,7 +269,7 @@ public class DashboardQueryService {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 3. Time Series Growth (Companies, Contacts, Deals)
+    // 3. Organization Record Creation Over Time
     // ─────────────────────────────────────────────────────────────────────────
 
     @Transactional(readOnly = true)
@@ -292,7 +327,71 @@ public class DashboardQueryService {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 4. Activities by Type & Activities Over Time
+    // 4. Personal "Created by Me" Time-Series (Dynamic CURRENT_USER)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @Transactional(readOnly = true)
+    public List<TimeSeriesPointDto> computeCompaniesCreatedByMeOverTime(LocalDate from, LocalDate to, User user) {
+        if (user == null || user.getId() == null) return Collections.emptyList();
+        CriteriaBuilder cb = em.getCriteriaBuilder();
+        CriteriaQuery<LocalDateTime> cq = cb.createQuery(LocalDateTime.class);
+        Root<Company> root = cq.from(Company.class);
+
+        VisibilityFlags vf = visibilityScopeHelper.resolveFlags(user);
+        cq.select(root.get("createdAt"));
+        List<Predicate> predicates = new ArrayList<>();
+        predicates.add(visibilityScopeHelper.companyVisibilityPredicate(cb, cq, root, vf));
+        predicates.add(cb.equal(root.get("createdBy").get("id"), user.getId()));
+        if (from != null) predicates.add(cb.greaterThanOrEqualTo(root.get("createdAt"), from.atStartOfDay()));
+        if (to != null) predicates.add(cb.lessThanOrEqualTo(root.get("createdAt"), to.atTime(LocalTime.MAX)));
+        cq.where(predicates.toArray(new Predicate[0]));
+
+        List<LocalDateTime> dates = em.createQuery(cq).getResultList();
+        return generateTimeSeries(from, to, dates);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TimeSeriesPointDto> computeContactsCreatedByMeOverTime(LocalDate from, LocalDate to, User user) {
+        if (user == null || user.getId() == null) return Collections.emptyList();
+        CriteriaBuilder cb = em.getCriteriaBuilder();
+        CriteriaQuery<LocalDateTime> cq = cb.createQuery(LocalDateTime.class);
+        Root<Contact> root = cq.from(Contact.class);
+
+        VisibilityFlags vf = visibilityScopeHelper.resolveFlags(user);
+        cq.select(root.get("createdAt"));
+        List<Predicate> predicates = new ArrayList<>();
+        predicates.add(visibilityScopeHelper.contactVisibilityPredicate(cb, cq, root, vf));
+        predicates.add(cb.equal(root.get("createdBy").get("id"), user.getId()));
+        if (from != null) predicates.add(cb.greaterThanOrEqualTo(root.get("createdAt"), from.atStartOfDay()));
+        if (to != null) predicates.add(cb.lessThanOrEqualTo(root.get("createdAt"), to.atTime(LocalTime.MAX)));
+        cq.where(predicates.toArray(new Predicate[0]));
+
+        List<LocalDateTime> dates = em.createQuery(cq).getResultList();
+        return generateTimeSeries(from, to, dates);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TimeSeriesPointDto> computeDealsCreatedByMeOverTime(LocalDate from, LocalDate to, User user) {
+        if (user == null || user.getId() == null) return Collections.emptyList();
+        CriteriaBuilder cb = em.getCriteriaBuilder();
+        CriteriaQuery<LocalDateTime> cq = cb.createQuery(LocalDateTime.class);
+        Root<Deal> root = cq.from(Deal.class);
+
+        VisibilityFlags vf = visibilityScopeHelper.resolveFlags(user);
+        cq.select(root.get("createdAt"));
+        List<Predicate> predicates = new ArrayList<>();
+        predicates.add(visibilityScopeHelper.dealVisibilityPredicate(cb, cq, root, vf));
+        predicates.add(cb.equal(root.get("createdBy").get("id"), user.getId()));
+        if (from != null) predicates.add(cb.greaterThanOrEqualTo(root.get("createdAt"), from.atStartOfDay()));
+        if (to != null) predicates.add(cb.lessThanOrEqualTo(root.get("createdAt"), to.atTime(LocalTime.MAX)));
+        cq.where(predicates.toArray(new Predicate[0]));
+
+        List<LocalDateTime> dates = em.createQuery(cq).getResultList();
+        return generateTimeSeries(from, to, dates);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 5. Activities (by Type & Over Time)
     // ─────────────────────────────────────────────────────────────────────────
 
     @Transactional(readOnly = true)
@@ -354,7 +453,7 @@ public class DashboardQueryService {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 5. Emails (Sent vs Received & Email Activity Over Time)
+    // 6. Emails (Sent vs Received & Email Activity Over Time)
     // ─────────────────────────────────────────────────────────────────────────
 
     @Transactional(readOnly = true)
@@ -384,7 +483,6 @@ public class DashboardQueryService {
             return dir != null && dir.equalsIgnoreCase("RECEIVED");
         }).count();
 
-        // If some emails don't have explicit direction, default to sent or calculate remaining
         if (sentCount + receivedCount < total && sentCount == 0 && receivedCount == 0) {
             sentCount = total;
         }
@@ -425,7 +523,6 @@ public class DashboardQueryService {
         cq.where(predicates.toArray(new Predicate[0]));
 
         List<Activity> emails = em.createQuery(cq).getResultList();
-
         boolean isDaily = (from != null && to != null) && from.plusDays(45).isAfter(to);
 
         if (isDaily && from != null && to != null) {
@@ -480,6 +577,582 @@ public class DashboardQueryService {
             }
             return points;
         }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 7. Viewer Specific: Contacts by Lifecycle Stage & Companies by Industry
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @Transactional(readOnly = true)
+    public List<BreakdownMetricDto> computeContactsByLifecycleStage(LocalDate from, LocalDate to, User user) {
+        CriteriaBuilder cb = em.getCriteriaBuilder();
+        CriteriaQuery<Contact> cq = cb.createQuery(Contact.class);
+        Root<Contact> root = cq.from(Contact.class);
+
+        VisibilityFlags vf = visibilityScopeHelper.resolveFlags(user);
+        List<Predicate> predicates = new ArrayList<>();
+        predicates.add(visibilityScopeHelper.contactVisibilityPredicate(cb, cq, root, vf));
+        cq.where(predicates.toArray(new Predicate[0]));
+
+        List<Contact> contacts = em.createQuery(cq).getResultList();
+        Map<String, Long> counts = contacts.stream()
+                .collect(Collectors.groupingBy(
+                        c -> (c.getLifecycleStage() != null && !c.getLifecycleStage().isBlank())
+                                ? c.getLifecycleStage().trim()
+                                : "Lead",
+                        Collectors.counting()
+                ));
+
+        List<BreakdownMetricDto> result = new ArrayList<>();
+        int colorIdx = 0;
+        for (Map.Entry<String, Long> entry : counts.entrySet()) {
+            result.add(BreakdownMetricDto.builder()
+                    .id(entry.getKey())
+                    .label(entry.getKey())
+                    .count(entry.getValue())
+                    .color(CHART_COLORS.get(colorIdx % CHART_COLORS.size()))
+                    .build());
+            colorIdx++;
+        }
+        result.sort(Comparator.comparingLong(BreakdownMetricDto::getCount).reversed());
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    public List<BreakdownMetricDto> computeCompaniesByIndustry(LocalDate from, LocalDate to, User user) {
+        CriteriaBuilder cb = em.getCriteriaBuilder();
+        CriteriaQuery<Company> cq = cb.createQuery(Company.class);
+        Root<Company> root = cq.from(Company.class);
+
+        VisibilityFlags vf = visibilityScopeHelper.resolveFlags(user);
+        List<Predicate> predicates = new ArrayList<>();
+        predicates.add(visibilityScopeHelper.companyVisibilityPredicate(cb, cq, root, vf));
+        cq.where(predicates.toArray(new Predicate[0]));
+
+        List<Company> companies = em.createQuery(cq).getResultList();
+        Map<String, Long> counts = companies.stream()
+                .collect(Collectors.groupingBy(
+                        c -> (c.getIndustry() != null && !c.getIndustry().isBlank())
+                                ? c.getIndustry().trim()
+                                : "Other",
+                        Collectors.counting()
+                ));
+
+        List<BreakdownMetricDto> result = new ArrayList<>();
+        int colorIdx = 0;
+        for (Map.Entry<String, Long> entry : counts.entrySet()) {
+            result.add(BreakdownMetricDto.builder()
+                    .id(entry.getKey())
+                    .label(entry.getKey())
+                    .count(entry.getValue())
+                    .color(CHART_COLORS.get(colorIdx % CHART_COLORS.size()))
+                    .build());
+            colorIdx++;
+        }
+        result.sort(Comparator.comparingLong(BreakdownMetricDto::getCount).reversed());
+        return result;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 8. Breakdown by Owner / Rep & Team (Visibility-Scoped)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @Transactional(readOnly = true)
+    public List<BreakdownMetricDto> computeDealsByOwner(LocalDate from, LocalDate to, User user) {
+        CriteriaBuilder cb = em.getCriteriaBuilder();
+        CriteriaQuery<Deal> cq = cb.createQuery(Deal.class);
+        Root<Deal> root = cq.from(Deal.class);
+
+        VisibilityFlags vf = visibilityScopeHelper.resolveFlags(user);
+        List<Predicate> predicates = new ArrayList<>();
+        predicates.add(visibilityScopeHelper.dealVisibilityPredicate(cb, cq, root, vf));
+        cq.where(predicates.toArray(new Predicate[0]));
+
+        List<Deal> deals = em.createQuery(cq).getResultList();
+
+        Map<String, List<Deal>> byOwner = new LinkedHashMap<>();
+        for (Deal d : deals) {
+            String ownerLabel = (d.getDealOwner() != null)
+                    ? d.getDealOwner().getDisplayName()
+                    : "Unassigned";
+            String ownerId = (d.getDealOwner() != null)
+                    ? d.getDealOwner().getId().toString()
+                    : "unassigned";
+            byOwner.computeIfAbsent(ownerId + "|" + ownerLabel, k -> new ArrayList<>()).add(d);
+        }
+
+        List<BreakdownMetricDto> result = new ArrayList<>();
+        int colorIdx = 0;
+        for (Map.Entry<String, List<Deal>> entry : byOwner.entrySet()) {
+            String[] keyParts = entry.getKey().split("\\|", 2);
+            List<Deal> ownerDeals = entry.getValue();
+            BigDecimal total = ownerDeals.stream()
+                    .map(d -> d.getTopLine() != null ? d.getTopLine() : (d.getAmount() != null ? d.getAmount() : BigDecimal.ZERO))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            long closedWon = ownerDeals.stream()
+                    .filter(d -> "Closed Won".equalsIgnoreCase(d.getDealStage())).count();
+            result.add(BreakdownMetricDto.builder()
+                    .id(keyParts[0])
+                    .label(keyParts.length > 1 ? keyParts[1] : keyParts[0])
+                    .count(ownerDeals.size())
+                    .secondaryCount(closedWon)
+                    .totalAmountRaw(total.doubleValue())
+                    .totalAmount(formatCurrency(total))
+                    .color(CHART_COLORS.get(colorIdx % CHART_COLORS.size()))
+                    .build());
+            colorIdx++;
+        }
+        result.sort(Comparator.comparingLong(BreakdownMetricDto::getCount).reversed());
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    public List<BreakdownMetricDto> computeActivitiesByOwner(LocalDate from, LocalDate to, User user) {
+        CriteriaBuilder cb = em.getCriteriaBuilder();
+        CriteriaQuery<Activity> cq = cb.createQuery(Activity.class);
+        Root<Activity> root = cq.from(Activity.class);
+
+        VisibilityFlags vf = visibilityScopeHelper.resolveFlags(user);
+        List<Predicate> predicates = new ArrayList<>();
+        predicates.add(visibilityScopeHelper.activityVisibilityPredicate(cb, root, vf));
+        if (from != null) predicates.add(cb.greaterThanOrEqualTo(root.get("activityDate"), from.atStartOfDay()));
+        if (to != null) predicates.add(cb.lessThanOrEqualTo(root.get("activityDate"), to.atTime(LocalTime.MAX)));
+        cq.where(predicates.toArray(new Predicate[0]));
+
+        List<Activity> activities = em.createQuery(cq).getResultList();
+
+        Map<String, List<Activity>> byCreator = new LinkedHashMap<>();
+        for (Activity a : activities) {
+            String creatorLabel = (a.getCreatedBy() != null)
+                    ? a.getCreatedBy().getDisplayName()
+                    : "Unknown";
+            String creatorId = (a.getCreatedBy() != null)
+                    ? a.getCreatedBy().getId().toString()
+                    : "unknown";
+            byCreator.computeIfAbsent(creatorId + "|" + creatorLabel, k -> new ArrayList<>()).add(a);
+        }
+
+        List<BreakdownMetricDto> result = new ArrayList<>();
+        int colorIdx = 0;
+        for (Map.Entry<String, List<Activity>> entry : byCreator.entrySet()) {
+            String[] keyParts = entry.getKey().split("\\|", 2);
+            result.add(BreakdownMetricDto.builder()
+                    .id(keyParts[0])
+                    .label(keyParts.length > 1 ? keyParts[1] : keyParts[0])
+                    .count(entry.getValue().size())
+                    .color(CHART_COLORS.get(colorIdx % CHART_COLORS.size()))
+                    .build());
+            colorIdx++;
+        }
+        result.sort(Comparator.comparingLong(BreakdownMetricDto::getCount).reversed());
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    public List<BreakdownMetricDto> computeDealValueByTeam(LocalDate from, LocalDate to, User user) {
+        CriteriaBuilder cb = em.getCriteriaBuilder();
+        CriteriaQuery<Deal> cq = cb.createQuery(Deal.class);
+        Root<Deal> root = cq.from(Deal.class);
+
+        VisibilityFlags vf = visibilityScopeHelper.resolveFlags(user);
+        List<Predicate> predicates = new ArrayList<>();
+        predicates.add(visibilityScopeHelper.dealVisibilityPredicate(cb, cq, root, vf));
+        predicates.add(cb.isNotNull(root.get("assignedTeam")));
+        cq.where(predicates.toArray(new Predicate[0]));
+
+        List<Deal> deals = em.createQuery(cq).getResultList();
+
+        Map<String, List<Deal>> byTeam = new LinkedHashMap<>();
+        for (Deal d : deals) {
+            if (d.getAssignedTeam() != null && d.getAssignedTeam().isActive() && d.getAssignedTeam().getName() != null) {
+                byTeam.computeIfAbsent(d.getAssignedTeam().getName(), k -> new ArrayList<>()).add(d);
+            }
+        }
+
+        List<BreakdownMetricDto> result = new ArrayList<>();
+        int colorIdx = 0;
+        for (Map.Entry<String, List<Deal>> entry : byTeam.entrySet()) {
+            List<Deal> teamDeals = entry.getValue();
+            BigDecimal total = teamDeals.stream()
+                    .map(d -> d.getTopLine() != null ? d.getTopLine() : (d.getAmount() != null ? d.getAmount() : BigDecimal.ZERO))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            result.add(BreakdownMetricDto.builder()
+                    .id(entry.getKey())
+                    .label(entry.getKey())
+                    .count(teamDeals.size())
+                    .totalAmountRaw(total.doubleValue())
+                    .totalAmount(formatCurrency(total))
+                    .color(CHART_COLORS.get(colorIdx % CHART_COLORS.size()))
+                    .build());
+            colorIdx++;
+        }
+        result.sort(Comparator.comparingLong(BreakdownMetricDto::getCount).reversed());
+        return result;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 9. Role Analytics (Super Admin & Admin)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @Transactional(readOnly = true)
+    public List<BreakdownMetricDto> computeUsersByRole() {
+        List<Object[]> rows = em.createQuery(
+                "SELECT u.role.name, COUNT(u) FROM User u WHERE u.isActive = true GROUP BY u.role.name",
+                Object[].class
+        ).getResultList();
+
+        List<BreakdownMetricDto> result = new ArrayList<>();
+        int colorIdx = 0;
+        for (Object[] row : rows) {
+            String roleName = row[0] != null ? (String) row[0] : "No Role";
+            long count = ((Number) row[1]).longValue();
+            result.add(BreakdownMetricDto.builder()
+                    .id(roleName)
+                    .label(formatRoleName(roleName))
+                    .count(count)
+                    .color(CHART_COLORS.get(colorIdx % CHART_COLORS.size()))
+                    .build());
+            colorIdx++;
+        }
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    public List<BreakdownMetricDto> computeActivitiesByRole(LocalDate from, LocalDate to) {
+        String jpql = "SELECT u.role.name, COUNT(a) FROM Activity a " +
+                "JOIN a.createdBy u " +
+                "WHERE 1=1" +
+                (from != null ? " AND a.activityDate >= :from" : "") +
+                (to != null ? " AND a.activityDate <= :to" : "") +
+                " GROUP BY u.role.name";
+
+        var query = em.createQuery(jpql, Object[].class);
+        if (from != null) query.setParameter("from", from.atStartOfDay());
+        if (to != null) query.setParameter("to", to.atTime(LocalTime.MAX));
+        List<Object[]> rows = query.getResultList();
+
+        List<BreakdownMetricDto> result = new ArrayList<>();
+        int colorIdx = 0;
+        for (Object[] row : rows) {
+            String roleName = row[0] != null ? (String) row[0] : "Unknown";
+            long count = ((Number) row[1]).longValue();
+            result.add(BreakdownMetricDto.builder()
+                    .id(roleName)
+                    .label(formatRoleName(roleName))
+                    .count(count)
+                    .color(CHART_COLORS.get(colorIdx % CHART_COLORS.size()))
+                    .build());
+            colorIdx++;
+        }
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    public List<BreakdownMetricDto> computeCompaniesCreatedByRole(LocalDate from, LocalDate to) {
+        String jpql = "SELECT u.role.name, COUNT(c) FROM Company c JOIN c.createdBy u WHERE 1=1" +
+                (from != null ? " AND c.createdAt >= :from" : "") +
+                (to != null ? " AND c.createdAt <= :to" : "") +
+                " GROUP BY u.role.name";
+        var query = em.createQuery(jpql, Object[].class);
+        if (from != null) query.setParameter("from", from.atStartOfDay());
+        if (to != null) query.setParameter("to", to.atTime(LocalTime.MAX));
+        List<Object[]> rows = query.getResultList();
+
+        List<BreakdownMetricDto> result = new ArrayList<>();
+        int colorIdx = 0;
+        for (Object[] row : rows) {
+            String roleName = row[0] != null ? (String) row[0] : "Unknown";
+            long count = ((Number) row[1]).longValue();
+            result.add(BreakdownMetricDto.builder()
+                    .id(roleName)
+                    .label(formatRoleName(roleName))
+                    .count(count)
+                    .color(CHART_COLORS.get(colorIdx % CHART_COLORS.size()))
+                    .build());
+            colorIdx++;
+        }
+        result.sort(Comparator.comparingLong(BreakdownMetricDto::getCount).reversed());
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    public List<BreakdownMetricDto> computeContactsCreatedByRole(LocalDate from, LocalDate to) {
+        String jpql = "SELECT u.role.name, COUNT(ct) FROM Contact ct JOIN ct.createdBy u WHERE 1=1" +
+                (from != null ? " AND ct.createdAt >= :from" : "") +
+                (to != null ? " AND ct.createdAt <= :to" : "") +
+                " GROUP BY u.role.name";
+        var query = em.createQuery(jpql, Object[].class);
+        if (from != null) query.setParameter("from", from.atStartOfDay());
+        if (to != null) query.setParameter("to", to.atTime(LocalTime.MAX));
+        List<Object[]> rows = query.getResultList();
+
+        List<BreakdownMetricDto> result = new ArrayList<>();
+        int colorIdx = 0;
+        for (Object[] row : rows) {
+            String roleName = row[0] != null ? (String) row[0] : "Unknown";
+            long count = ((Number) row[1]).longValue();
+            result.add(BreakdownMetricDto.builder()
+                    .id(roleName)
+                    .label(formatRoleName(roleName))
+                    .count(count)
+                    .color(CHART_COLORS.get(colorIdx % CHART_COLORS.size()))
+                    .build());
+            colorIdx++;
+        }
+        result.sort(Comparator.comparingLong(BreakdownMetricDto::getCount).reversed());
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    public List<BreakdownMetricDto> computeDealsCreatedByRole(LocalDate from, LocalDate to) {
+        String jpql = "SELECT u.role.name, COUNT(d) FROM Deal d JOIN d.createdBy u WHERE 1=1" +
+                (from != null ? " AND d.createdAt >= :from" : "") +
+                (to != null ? " AND d.createdAt <= :to" : "") +
+                " GROUP BY u.role.name";
+        var query = em.createQuery(jpql, Object[].class);
+        if (from != null) query.setParameter("from", from.atStartOfDay());
+        if (to != null) query.setParameter("to", to.atTime(LocalTime.MAX));
+        List<Object[]> rows = query.getResultList();
+
+        List<BreakdownMetricDto> result = new ArrayList<>();
+        int colorIdx = 0;
+        for (Object[] row : rows) {
+            String roleName = row[0] != null ? (String) row[0] : "Unknown";
+            long count = ((Number) row[1]).longValue();
+            result.add(BreakdownMetricDto.builder()
+                    .id(roleName)
+                    .label(formatRoleName(roleName))
+                    .count(count)
+                    .color(CHART_COLORS.get(colorIdx % CHART_COLORS.size()))
+                    .build());
+            colorIdx++;
+        }
+        result.sort(Comparator.comparingLong(BreakdownMetricDto::getCount).reversed());
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    public List<BreakdownMetricDto> computeRecordsCreatedByRole(LocalDate from, LocalDate to) {
+        List<BreakdownMetricDto> comp = computeCompaniesCreatedByRole(from, to);
+        List<BreakdownMetricDto> cont = computeContactsCreatedByRole(from, to);
+        List<BreakdownMetricDto> deals = computeDealsCreatedByRole(from, to);
+
+        Map<String, Long> totals = new LinkedHashMap<>();
+        for (BreakdownMetricDto b : comp) totals.put(b.getId(), totals.getOrDefault(b.getId(), 0L) + b.getCount());
+        for (BreakdownMetricDto b : cont) totals.put(b.getId(), totals.getOrDefault(b.getId(), 0L) + b.getCount());
+        for (BreakdownMetricDto b : deals) totals.put(b.getId(), totals.getOrDefault(b.getId(), 0L) + b.getCount());
+
+        List<BreakdownMetricDto> result = new ArrayList<>();
+        int colorIdx = 0;
+        for (Map.Entry<String, Long> entry : totals.entrySet()) {
+            result.add(BreakdownMetricDto.builder()
+                    .id(entry.getKey())
+                    .label(formatRoleName(entry.getKey()))
+                    .count(entry.getValue())
+                    .color(CHART_COLORS.get(colorIdx % CHART_COLORS.size()))
+                    .build());
+            colorIdx++;
+        }
+        result.sort(Comparator.comparingLong(BreakdownMetricDto::getCount).reversed());
+        return result;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 10. Interactive Team Analytics (Sales Manager Managed Teams & Admin)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @Transactional(readOnly = true)
+    public List<TeamAnalyticsDto> computeTeamAnalytics(List<Team> teams, LocalDate from, LocalDate to, User user) {
+        if (teams == null || teams.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        VisibilityFlags vf = visibilityScopeHelper.resolveFlags(user);
+        List<TeamAnalyticsDto> analyticsList = new ArrayList<>();
+
+        for (Team team : teams) {
+            UUID teamId = team.getId();
+            List<TeamMember> members = teamMemberRepository.findByTeamId(teamId);
+
+            // 1. Gather all record IDs belonging to this team (Deals, Companies, Contacts assigned to teamId)
+            List<UUID> teamDealIds = em.createQuery(
+                    "SELECT d.id FROM Deal d WHERE d.assignedTeam.id = :teamId", UUID.class)
+                    .setParameter("teamId", teamId)
+                    .getResultList();
+
+            List<UUID> teamCompanyIds = em.createQuery(
+                    "SELECT c.id FROM Company c WHERE c.assignedTeam.id = :teamId", UUID.class)
+                    .setParameter("teamId", teamId)
+                    .getResultList();
+
+            List<UUID> teamContactIds = em.createQuery(
+                    "SELECT ct.id FROM Contact ct WHERE ct.assignedTeam.id = :teamId", UUID.class)
+                    .setParameter("teamId", teamId)
+                    .getResultList();
+
+            Set<UUID> allTeamRecordIds = new HashSet<>();
+            allTeamRecordIds.addAll(teamDealIds);
+            allTeamRecordIds.addAll(teamCompanyIds);
+            allTeamRecordIds.addAll(teamContactIds);
+
+            // 1b. Activities by Rep for this team (EXCLUSIVELY activities linked to this team's records)
+            List<BreakdownMetricDto> activitiesByRep = new ArrayList<>();
+            Map<UUID, Long> repActCounts = new HashMap<>();
+
+            if (!allTeamRecordIds.isEmpty()) {
+                List<UUID> forwardActIds = em.createQuery(
+                        "SELECT a.fromRecordId FROM Association a WHERE a.fromObjectType = :actType AND a.toRecordId IN :recordIds", UUID.class)
+                        .setParameter("actType", ObjectType.ACTIVITY)
+                        .setParameter("recordIds", allTeamRecordIds)
+                        .getResultList();
+
+                List<UUID> reverseActIds = em.createQuery(
+                        "SELECT a.toRecordId FROM Association a WHERE a.toObjectType = :actType AND a.fromRecordId IN :recordIds", UUID.class)
+                        .setParameter("actType", ObjectType.ACTIVITY)
+                        .setParameter("recordIds", allTeamRecordIds)
+                        .getResultList();
+
+                Set<UUID> distinctActIds = new HashSet<>();
+                distinctActIds.addAll(forwardActIds);
+                distinctActIds.addAll(reverseActIds);
+
+                if (!distinctActIds.isEmpty()) {
+                    CriteriaBuilder cb = em.getCriteriaBuilder();
+                    CriteriaQuery<Activity> cqAct = cb.createQuery(Activity.class);
+                    Root<Activity> rootAct = cqAct.from(Activity.class);
+
+                    List<Predicate> actPreds = new ArrayList<>();
+                    actPreds.add(visibilityScopeHelper.activityVisibilityPredicate(cb, rootAct, vf));
+                    actPreds.add(rootAct.get("id").in(distinctActIds));
+                    if (from != null) actPreds.add(cb.greaterThanOrEqualTo(rootAct.get("activityDate"), from.atStartOfDay()));
+                    if (to != null) actPreds.add(cb.lessThanOrEqualTo(rootAct.get("activityDate"), to.atTime(LocalTime.MAX)));
+                    cqAct.where(actPreds.toArray(new Predicate[0]));
+
+                    List<Activity> teamActs = em.createQuery(cqAct).getResultList();
+                    for (Activity a : teamActs) {
+                        if (a.getCreatedBy() != null) {
+                            repActCounts.put(a.getCreatedBy().getId(), repActCounts.getOrDefault(a.getCreatedBy().getId(), 0L) + 1);
+                        }
+                    }
+                }
+            }
+
+            int actColorIdx = 0;
+            for (TeamMember m : members) {
+                User u = m.getUser();
+                long count = repActCounts.getOrDefault(u.getId(), 0L);
+                activitiesByRep.add(BreakdownMetricDto.builder()
+                        .id(u.getId().toString())
+                        .label(u.getDisplayName())
+                        .count(count)
+                        .color(CHART_COLORS.get(actColorIdx % CHART_COLORS.size()))
+                        .build());
+                actColorIdx++;
+            }
+            activitiesByRep.sort(Comparator.comparingLong(BreakdownMetricDto::getCount).reversed());
+
+            // 2. Deals for this team (EXCLUSIVELY assigned to this team)
+            CriteriaBuilder cb = em.getCriteriaBuilder();
+            CriteriaQuery<Deal> cqDeal = cb.createQuery(Deal.class);
+            Root<Deal> rootDeal = cqDeal.from(Deal.class);
+
+            List<Predicate> dealPreds = new ArrayList<>();
+            dealPreds.add(visibilityScopeHelper.dealVisibilityPredicate(cb, cqDeal, rootDeal, vf));
+            dealPreds.add(cb.equal(rootDeal.get("assignedTeam").get("id"), teamId));
+            cqDeal.where(dealPreds.toArray(new Predicate[0]));
+
+            List<Deal> teamDeals = em.createQuery(cqDeal).getResultList();
+
+            // Deals by Rep & Deal Value by Rep (from deals assigned to this team)
+            Map<UUID, List<Deal>> byOwner = teamDeals.stream()
+                    .filter(d -> d.getDealOwner() != null)
+                    .collect(Collectors.groupingBy(d -> d.getDealOwner().getId()));
+
+            List<BreakdownMetricDto> dealsByRep = new ArrayList<>();
+            List<BreakdownMetricDto> dealValueByRep = new ArrayList<>();
+            int colorIdx = 0;
+            for (TeamMember m : members) {
+                User u = m.getUser();
+                List<Deal> uDeals = byOwner.getOrDefault(u.getId(), Collections.emptyList());
+                BigDecimal sum = uDeals.stream()
+                        .map(d -> d.getTopLine() != null ? d.getTopLine() : (d.getAmount() != null ? d.getAmount() : BigDecimal.ZERO))
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+                dealsByRep.add(BreakdownMetricDto.builder()
+                        .id(u.getId().toString())
+                        .label(u.getDisplayName())
+                        .count(uDeals.size())
+                        .color(CHART_COLORS.get(colorIdx % CHART_COLORS.size()))
+                        .build());
+
+                dealValueByRep.add(BreakdownMetricDto.builder()
+                        .id(u.getId().toString())
+                        .label(u.getDisplayName())
+                        .count(uDeals.size())
+                        .totalAmountRaw(sum.doubleValue())
+                        .totalAmount(formatCurrency(sum))
+                        .color(CHART_COLORS.get(colorIdx % CHART_COLORS.size()))
+                        .build());
+                colorIdx++;
+            }
+            dealsByRep.sort(Comparator.comparingLong(BreakdownMetricDto::getCount).reversed());
+            dealValueByRep.sort(Comparator.comparingDouble(BreakdownMetricDto::getTotalAmountRaw).reversed());
+
+            // Team Pipeline (stage distribution of deals assigned to this team)
+            Map<String, List<Deal>> byStage = teamDeals.stream()
+                    .collect(Collectors.groupingBy(d -> d.getDealStage() != null && !d.getDealStage().isBlank() ? d.getDealStage().trim() : "Lead"));
+
+            List<StageMetricDto> teamPipeline = new ArrayList<>();
+            long totalTeamDeals = teamDeals.size();
+            for (String stage : STANDARD_STAGES) {
+                List<Deal> sDeals = byStage.getOrDefault(stage, Collections.emptyList());
+                BigDecimal sum = sDeals.stream()
+                        .map(d -> d.getTopLine() != null ? d.getTopLine() : (d.getAmount() != null ? d.getAmount() : BigDecimal.ZERO))
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+                double pct = totalTeamDeals > 0 ? (sDeals.size() * 100.0) / totalTeamDeals : 0.0;
+                teamPipeline.add(StageMetricDto.builder()
+                        .stage(stage)
+                        .count(sDeals.size())
+                        .totalAmount(sum)
+                        .totalAmountFormatted(formatCurrency(sum))
+                        .percentage(Math.round(pct * 10.0) / 10.0)
+                        .color(STAGE_COLORS.getOrDefault(stage, "#3b82f6"))
+                        .build());
+            }
+
+            // Team Creation Analytics: Companies, Contacts, Deals assigned to this team
+            CriteriaQuery<Long> cqComp = cb.createQuery(Long.class);
+            Root<Company> rootComp = cqComp.from(Company.class);
+            List<Predicate> compPreds = new ArrayList<>();
+            compPreds.add(visibilityScopeHelper.companyVisibilityPredicate(cb, cqComp, rootComp, vf));
+            compPreds.add(cb.equal(rootComp.get("assignedTeam").get("id"), teamId));
+            cqComp.where(compPreds.toArray(new Predicate[0]));
+            cqComp.select(cb.count(rootComp));
+            long compCreated = em.createQuery(cqComp).getSingleResult();
+
+            CriteriaQuery<Long> cqCont = cb.createQuery(Long.class);
+            Root<Contact> rootCont = cqCont.from(Contact.class);
+            List<Predicate> contPreds = new ArrayList<>();
+            contPreds.add(visibilityScopeHelper.contactVisibilityPredicate(cb, cqCont, rootCont, vf));
+            contPreds.add(cb.equal(rootCont.get("assignedTeam").get("id"), teamId));
+            cqCont.where(contPreds.toArray(new Predicate[0]));
+            cqCont.select(cb.count(rootCont));
+            long contCreated = em.createQuery(cqCont).getSingleResult();
+
+            analyticsList.add(TeamAnalyticsDto.builder()
+                    .teamId(teamId.toString())
+                    .teamName(team.getName())
+                    .activitiesByRep(activitiesByRep)
+                    .dealsByRep(dealsByRep)
+                    .dealValueByRep(dealValueByRep)
+                    .teamPipeline(teamPipeline)
+                    .companiesCreated(compCreated)
+                    .contactsCreated(contCreated)
+                    .dealsCreated(teamDeals.size())
+                    .build());
+        }
+
+        return analyticsList;
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -540,289 +1213,6 @@ public class DashboardQueryService {
         return BigDecimal.ZERO;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 6. Role-Specific: Deals by Owner / Deal Value by Owner
-    // ─────────────────────────────────────────────────────────────────────────
-
-    private static final List<String> CHART_COLORS = List.of(
-            "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#ef4444",
-            "#06b6d4", "#f97316", "#6366f1", "#ec4899", "#14b8a6"
-    );
-
-    /**
-     * Deals grouped by owner within the user's accessible dataset.
-     * Returns count and deal value per owner, sorted by count descending.
-     */
-    @Transactional(readOnly = true)
-    public List<BreakdownMetricDto> computeDealsByOwner(LocalDate from, LocalDate to, User user) {
-        CriteriaBuilder cb = em.getCriteriaBuilder();
-        CriteriaQuery<Deal> cq = cb.createQuery(Deal.class);
-        Root<Deal> root = cq.from(Deal.class);
-
-        VisibilityFlags vf = visibilityScopeHelper.resolveFlags(user);
-        List<Predicate> predicates = new ArrayList<>();
-        predicates.add(visibilityScopeHelper.dealVisibilityPredicate(cb, cq, root, vf));
-        if (from != null) predicates.add(cb.greaterThanOrEqualTo(root.get("createdAt"), from.atStartOfDay()));
-        if (to != null) predicates.add(cb.lessThanOrEqualTo(root.get("createdAt"), to.atTime(LocalTime.MAX)));
-        cq.where(predicates.toArray(new Predicate[0]));
-
-        List<Deal> deals = em.createQuery(cq).getResultList();
-
-        // Group by owner
-        Map<String, List<Deal>> byOwner = new LinkedHashMap<>();
-        for (Deal d : deals) {
-            String ownerLabel = (d.getDealOwner() != null)
-                    ? d.getDealOwner().getDisplayName()
-                    : "Unassigned";
-            String ownerId = (d.getDealOwner() != null)
-                    ? d.getDealOwner().getId().toString()
-                    : "unassigned";
-            byOwner.computeIfAbsent(ownerId + "|" + ownerLabel, k -> new ArrayList<>()).add(d);
-        }
-
-        List<BreakdownMetricDto> result = new ArrayList<>();
-        int colorIdx = 0;
-        for (Map.Entry<String, List<Deal>> entry : byOwner.entrySet()) {
-            String[] keyParts = entry.getKey().split("\\|", 2);
-            List<Deal> ownerDeals = entry.getValue();
-            BigDecimal total = ownerDeals.stream()
-                    .map(d -> d.getAmount() != null ? d.getAmount() : BigDecimal.ZERO)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-            long closedWon = ownerDeals.stream()
-                    .filter(d -> "Closed Won".equalsIgnoreCase(d.getDealStage())).count();
-            result.add(BreakdownMetricDto.builder()
-                    .id(keyParts[0])
-                    .label(keyParts.length > 1 ? keyParts[1] : keyParts[0])
-                    .count(ownerDeals.size())
-                    .secondaryCount(closedWon)
-                    .totalAmountRaw(total.doubleValue())
-                    .totalAmount(formatCurrency(total))
-                    .color(CHART_COLORS.get(colorIdx % CHART_COLORS.size()))
-                    .build());
-            colorIdx++;
-        }
-        result.sort(Comparator.comparingLong(BreakdownMetricDto::getCount).reversed());
-        return result;
-    }
-
-    /**
-     * Activity counts grouped by creator within the user's accessible dataset.
-     */
-    @Transactional(readOnly = true)
-    public List<BreakdownMetricDto> computeActivitiesByOwner(LocalDate from, LocalDate to, User user) {
-        CriteriaBuilder cb = em.getCriteriaBuilder();
-        CriteriaQuery<Activity> cq = cb.createQuery(Activity.class);
-        Root<Activity> root = cq.from(Activity.class);
-
-        VisibilityFlags vf = visibilityScopeHelper.resolveFlags(user);
-        List<Predicate> predicates = new ArrayList<>();
-        predicates.add(visibilityScopeHelper.activityVisibilityPredicate(cb, root, vf));
-        if (from != null) predicates.add(cb.greaterThanOrEqualTo(root.get("activityDate"), from.atStartOfDay()));
-        if (to != null) predicates.add(cb.lessThanOrEqualTo(root.get("activityDate"), to.atTime(LocalTime.MAX)));
-        cq.where(predicates.toArray(new Predicate[0]));
-
-        List<Activity> activities = em.createQuery(cq).getResultList();
-
-        Map<String, List<Activity>> byCreator = new LinkedHashMap<>();
-        for (Activity a : activities) {
-            String creatorLabel = (a.getCreatedBy() != null)
-                    ? a.getCreatedBy().getDisplayName()
-                    : "Unknown";
-            String creatorId = (a.getCreatedBy() != null)
-                    ? a.getCreatedBy().getId().toString()
-                    : "unknown";
-            byCreator.computeIfAbsent(creatorId + "|" + creatorLabel, k -> new ArrayList<>()).add(a);
-        }
-
-        List<BreakdownMetricDto> result = new ArrayList<>();
-        int colorIdx = 0;
-        for (Map.Entry<String, List<Activity>> entry : byCreator.entrySet()) {
-            String[] keyParts = entry.getKey().split("\\|", 2);
-            result.add(BreakdownMetricDto.builder()
-                    .id(keyParts[0])
-                    .label(keyParts.length > 1 ? keyParts[1] : keyParts[0])
-                    .count(entry.getValue().size())
-                    .color(CHART_COLORS.get(colorIdx % CHART_COLORS.size()))
-                    .build());
-            colorIdx++;
-        }
-        result.sort(Comparator.comparingLong(BreakdownMetricDto::getCount).reversed());
-        return result;
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // 7. Role-Specific: Records by Team / Deal Value by Team
-    // (ADMIN and SUPER_ADMIN — canSeeAll=true so visibility is unrestricted)
-    // ─────────────────────────────────────────────────────────────────────────
-
-    /**
-     * Deal count and value grouped by the deal's assigned team.
-     * For admin-level users — visibility predicate is conjunction() so all deals included.
-     */
-    @Transactional(readOnly = true)
-    public List<BreakdownMetricDto> computeDealValueByTeam(LocalDate from, LocalDate to, User user) {
-        CriteriaBuilder cb = em.getCriteriaBuilder();
-        CriteriaQuery<Deal> cq = cb.createQuery(Deal.class);
-        Root<Deal> root = cq.from(Deal.class);
-
-        VisibilityFlags vf = visibilityScopeHelper.resolveFlags(user);
-        List<Predicate> predicates = new ArrayList<>();
-        predicates.add(visibilityScopeHelper.dealVisibilityPredicate(cb, cq, root, vf));
-        if (from != null) predicates.add(cb.greaterThanOrEqualTo(root.get("createdAt"), from.atStartOfDay()));
-        if (to != null) predicates.add(cb.lessThanOrEqualTo(root.get("createdAt"), to.atTime(LocalTime.MAX)));
-        cq.where(predicates.toArray(new Predicate[0]));
-
-        List<Deal> deals = em.createQuery(cq).getResultList();
-
-        Map<String, List<Deal>> byTeam = new LinkedHashMap<>();
-        for (Deal d : deals) {
-            String teamLabel = (d.getAssignedTeam() != null)
-                    ? d.getAssignedTeam().getName()
-                    : "No Team";
-            String teamId = (d.getAssignedTeam() != null)
-                    ? d.getAssignedTeam().getId().toString()
-                    : "none";
-            byTeam.computeIfAbsent(teamId + "|" + teamLabel, k -> new ArrayList<>()).add(d);
-        }
-
-        List<BreakdownMetricDto> result = new ArrayList<>();
-        int colorIdx = 0;
-        for (Map.Entry<String, List<Deal>> entry : byTeam.entrySet()) {
-            String[] keyParts = entry.getKey().split("\\|", 2);
-            List<Deal> teamDeals = entry.getValue();
-            BigDecimal total = teamDeals.stream()
-                    .map(d -> d.getAmount() != null ? d.getAmount() : BigDecimal.ZERO)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-            result.add(BreakdownMetricDto.builder()
-                    .id(keyParts[0])
-                    .label(keyParts.length > 1 ? keyParts[1] : keyParts[0])
-                    .count(teamDeals.size())
-                    .totalAmountRaw(total.doubleValue())
-                    .totalAmount(formatCurrency(total))
-                    .color(CHART_COLORS.get(colorIdx % CHART_COLORS.size()))
-                    .build());
-            colorIdx++;
-        }
-        result.sort(Comparator.comparingLong(BreakdownMetricDto::getCount).reversed());
-        return result;
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // 8. Role-Specific: Super Admin — Users by Role, Activities by Role
-    // ─────────────────────────────────────────────────────────────────────────
-
-    /**
-     * Count of users grouped by role (Super Admin only).
-     */
-    @Transactional(readOnly = true)
-    public List<BreakdownMetricDto> computeUsersByRole() {
-        List<Object[]> rows = em.createQuery(
-                "SELECT u.role.name, COUNT(u) FROM User u WHERE u.isActive = true GROUP BY u.role.name",
-                Object[].class
-        ).getResultList();
-
-        List<BreakdownMetricDto> result = new ArrayList<>();
-        int colorIdx = 0;
-        for (Object[] row : rows) {
-            String roleName = row[0] != null ? (String) row[0] : "No Role";
-            long count = ((Number) row[1]).longValue();
-            result.add(BreakdownMetricDto.builder()
-                    .id(roleName)
-                    .label(formatRoleName(roleName))
-                    .count(count)
-                    .color(CHART_COLORS.get(colorIdx % CHART_COLORS.size()))
-                    .build());
-            colorIdx++;
-        }
-        return result;
-    }
-
-    /**
-     * Activity counts grouped by the creator's role (Super Admin only).
-     */
-    @Transactional(readOnly = true)
-    public List<BreakdownMetricDto> computeActivitiesByRole(LocalDate from, LocalDate to) {
-        List<Predicate> predicates = new ArrayList<>();
-        String jpql = "SELECT u.role.name, COUNT(a) FROM Activity a " +
-                "JOIN a.createdBy u " +
-                "WHERE 1=1" +
-                (from != null ? " AND a.activityDate >= :from" : "") +
-                (to != null ? " AND a.activityDate <= :to" : "") +
-                " GROUP BY u.role.name";
-
-        var query = em.createQuery(jpql, Object[].class);
-        if (from != null) query.setParameter("from", from.atStartOfDay());
-        if (to != null) query.setParameter("to", to.atTime(LocalTime.MAX));
-        List<Object[]> rows = query.getResultList();
-
-        List<BreakdownMetricDto> result = new ArrayList<>();
-        int colorIdx = 0;
-        for (Object[] row : rows) {
-            String roleName = row[0] != null ? (String) row[0] : "Unknown";
-            long count = ((Number) row[1]).longValue();
-            result.add(BreakdownMetricDto.builder()
-                    .id(roleName)
-                    .label(formatRoleName(roleName))
-                    .count(count)
-                    .color(CHART_COLORS.get(colorIdx % CHART_COLORS.size()))
-                    .build());
-            colorIdx++;
-        }
-        return result;
-    }
-
-    /**
-     * Records created by role (companies + contacts + deals) — Super Admin only.
-     */
-    @Transactional(readOnly = true)
-    public List<BreakdownMetricDto> computeRecordsCreatedByRole(LocalDate from, LocalDate to) {
-        // companies by role
-        String compJpql = "SELECT u.role.name, COUNT(c) FROM Company c JOIN c.createdBy u WHERE 1=1" +
-                (from != null ? " AND c.createdAt >= :from" : "") +
-                (to != null ? " AND c.createdAt <= :to" : "") +
-                " GROUP BY u.role.name";
-        // contacts by role
-        String contJpql = "SELECT u.role.name, COUNT(ct) FROM Contact ct JOIN ct.createdBy u WHERE 1=1" +
-                (from != null ? " AND ct.createdAt >= :from" : "") +
-                (to != null ? " AND ct.createdAt <= :to" : "") +
-                " GROUP BY u.role.name";
-        // deals by role
-        String dealJpql = "SELECT u.role.name, COUNT(d) FROM Deal d JOIN d.createdBy u WHERE 1=1" +
-                (from != null ? " AND d.createdAt >= :from" : "") +
-                (to != null ? " AND d.createdAt <= :to" : "") +
-                " GROUP BY u.role.name";
-
-        Map<String, long[]> roleTotals = new LinkedHashMap<>();
-        for (String jpql : new String[]{compJpql, contJpql, dealJpql}) {
-            var q = em.createQuery(jpql, Object[].class);
-            if (from != null) q.setParameter("from", from.atStartOfDay());
-            if (to != null) q.setParameter("to", to.atTime(LocalTime.MAX));
-            for (Object[] row : q.getResultList()) {
-                String roleName = row[0] != null ? (String) row[0] : "Unknown";
-                long count = ((Number) row[1]).longValue();
-                roleTotals.computeIfAbsent(roleName, k -> new long[1])[0] += count;
-            }
-        }
-
-        List<BreakdownMetricDto> result = new ArrayList<>();
-        int colorIdx = 0;
-        for (Map.Entry<String, long[]> entry : roleTotals.entrySet()) {
-            result.add(BreakdownMetricDto.builder()
-                    .id(entry.getKey())
-                    .label(formatRoleName(entry.getKey()))
-                    .count(entry.getValue()[0])
-                    .color(CHART_COLORS.get(colorIdx % CHART_COLORS.size()))
-                    .build());
-            colorIdx++;
-        }
-        result.sort(Comparator.comparingLong(BreakdownMetricDto::getCount).reversed());
-        return result;
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Helpers
-    // ─────────────────────────────────────────────────────────────────────────
-
     private String formatRoleName(String roleName) {
         if (roleName == null) return "Unknown";
         return switch (roleName.toUpperCase()) {
@@ -835,4 +1225,3 @@ public class DashboardQueryService {
         };
     }
 }
-

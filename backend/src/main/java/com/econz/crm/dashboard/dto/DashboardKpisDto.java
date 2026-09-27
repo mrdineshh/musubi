@@ -21,6 +21,9 @@ public class DashboardKpisDto {
     private String totalTopLineFormatted;
     private BigDecimal totalBottomLine;
     private String totalBottomLineFormatted;
-    private long totalActivities;
-    private long trackedEmails;
+    private long totalOpenDeals;
+    private double dealWinRate;
+    private String dealWinRateFormatted;
+    private BigDecimal averageDealValue;
+    private String averageDealValueFormatted;
 }

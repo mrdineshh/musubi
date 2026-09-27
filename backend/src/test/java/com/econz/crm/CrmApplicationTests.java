@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest
 @ContextConfiguration(initializers = CrmApplicationTests.EnvInitializer.class)
-class CrmApplicationTests {
+public class CrmApplicationTests {
 
     public static class EnvInitializer implements ApplicationContextInitializer<ConfigurableApplicationContext> {
         @Override
