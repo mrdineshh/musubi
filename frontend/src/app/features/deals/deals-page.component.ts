@@ -11,6 +11,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { CompanyApiService } from '../../core/services/api/company-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { CustomPropertyApiService, CustomPropertyDef } from '../../core/services/api/custom-property-api.service';
+import { ViewTabsComponent } from '../../shared/components/view-tabs/view-tabs.component';
 
 // Shared Components
 import { DataTableComponent, TableColumn } from '../../shared/components/data-table/data-table.component';
@@ -34,10 +35,17 @@ type ViewState = 'list' | 'create' | 'edit';
     FormsModule,
     DataTableComponent, SearchBarComponent, PaginationComponent, ConfirmationDialogComponent,
     LoadingStateComponent, EmptyStateComponent, ErrorStateComponent, FilterPanelComponent,
-    DealFormComponent
+    DealFormComponent, ViewTabsComponent
   ],
   providers: [CurrencyPipe],
   template: `
+
+    <!-- Saved View tabs -->
+    <crm-view-tabs
+      objectType="DEAL"
+      [loading]="loading()"
+      (viewSelected)="onViewSelected($event)">
+    </crm-view-tabs>
 
     <div class="page-header">
       <div>
@@ -95,9 +103,9 @@ type ViewState = 'list' | 'create' | 'edit';
       
       <!-- List View -->
       <ng-container *ngSwitchCase="'list'">
-        <crm-loading-state *ngIf="loading() && !deals().length"></crm-loading-state>
+        <crm-loading-state *ngIf="loading()" message="Loading deals..."></crm-loading-state>
         
-        <crm-error-state *ngIf="error()" [message]="error()!" (retry)="loadData()"></crm-error-state>
+        <crm-error-state *ngIf="!loading() && error()" [message]="error()!" (retry)="loadData()"></crm-error-state>
 
         <ng-container *ngIf="!loading() && !error() && deals().length === 0">
           <crm-empty-state 
@@ -108,7 +116,7 @@ type ViewState = 'list' | 'create' | 'edit';
           </crm-empty-state>
         </ng-container>
 
-        <ng-container *ngIf="deals().length > 0">
+        <ng-container *ngIf="!loading() && !error() && deals().length > 0">
           <crm-data-table
             [rows]="tableData()"
             [columns]="columns"
@@ -196,6 +204,7 @@ export class DealsPageComponent implements OnInit {
   tableData = signal<any[]>([]);
   totalElements = signal(0);
   totalPages = signal(0);
+  activeViewId = signal<string | null>(null);
   
   // Params
   page = signal(0);
@@ -375,6 +384,7 @@ export class DealsPageComponent implements OnInit {
       size: this.size(),
       search: this.search(),
       sort: this.sortColumn() + ',' + this.sortDirection(),
+      ...(this.activeViewId() ? { viewId: this.activeViewId()! } : {}),
       ...this.filterValues()
     }).subscribe({
       next: (res) => {
@@ -407,6 +417,12 @@ export class DealsPageComponent implements OnInit {
 
   onSearch(term: string) {
     this.search.set(term);
+    this.page.set(0);
+    this.loadData();
+  }
+
+  onViewSelected(viewId: string | null) {
+    this.activeViewId.set(viewId);
     this.page.set(0);
     this.loadData();
   }

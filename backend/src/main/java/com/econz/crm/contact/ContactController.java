@@ -32,7 +32,7 @@ public class ContactController {
     private final RbacService rbacService;
     private final com.econz.crm.access.RecordAccessService recordAccessService;
 
-    // ─── GET /api/v1/contacts ─────────────────────────────────────────────────
+    // ─── GET /api/v1/contacts ────────────────────────────────────────────────
     @GetMapping
     public ResponseEntity<PagedApiResponse<ContactResponse>> list(
             @CurrentUser User user,
@@ -45,12 +45,13 @@ public class ContactController {
             @RequestParam(required = false) String lifecycleStage,
             @RequestParam(required = false) String leadStatus,
             @RequestParam(required = false) String ownerId,
-            @RequestParam(required = false) String teamId) {
+            @RequestParam(required = false) String teamId,
+            @RequestParam(required = false) UUID viewId) {
 
         rbacService.requirePermission(user, "contact.view");
         Pageable pageable = PageableUtils.build(page, size, sort, direction);
         return ResponseEntity.ok(
-            PagedApiResponse.of(contactService.getAll(search, companyId, lifecycleStage, leadStatus, ownerId, teamId, user, pageable))
+            PagedApiResponse.of(contactService.getAll(search, companyId, lifecycleStage, leadStatus, ownerId, teamId, viewId, user, pageable))
         );
     }
 

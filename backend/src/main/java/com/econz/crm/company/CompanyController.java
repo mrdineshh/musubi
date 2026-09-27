@@ -46,12 +46,13 @@ public class CompanyController {
             @RequestParam(required = false) String companyType,
             @RequestParam(required = false) String lifecycleStage,
             @RequestParam(required = false) String ownerId,
-            @RequestParam(required = false) String teamId) {
+            @RequestParam(required = false) String teamId,
+            @RequestParam(required = false) UUID viewId) {
 
         rbacService.requirePermission(user, "company.view");
         Pageable pageable = PageableUtils.build(page, size, sort, direction);
         return ResponseEntity.ok(
-            PagedApiResponse.of(companyService.getAll(search, industry, companyType, lifecycleStage, ownerId, teamId, user, pageable))
+            PagedApiResponse.of(companyService.getAll(search, industry, companyType, lifecycleStage, ownerId, teamId, viewId, user, pageable))
         );
     }
 

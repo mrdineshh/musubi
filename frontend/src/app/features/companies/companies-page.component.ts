@@ -11,6 +11,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { STANDARD_INDUSTRY_OPTIONS } from '../../shared/constants/industry-options';
 import { CustomPropertyApiService, CustomPropertyDef } from '../../core/services/api/custom-property-api.service';
+import { ViewTabsComponent } from '../../shared/components/view-tabs/view-tabs.component';
 
 // Shared Components
 import { DataTableComponent, TableColumn } from '../../shared/components/data-table/data-table.component';
@@ -54,9 +55,16 @@ function getLifecycleBadgeClass(stage?: string): string {
     FormsModule,
     DataTableComponent, SearchBarComponent, PaginationComponent, ConfirmationDialogComponent,
     LoadingStateComponent, EmptyStateComponent, ErrorStateComponent, FilterPanelComponent,
-    CompanyFormComponent
+    CompanyFormComponent, ViewTabsComponent
   ],
   template: `
+
+    <!-- Saved View tabs -->
+    <crm-view-tabs
+      objectType="COMPANY"
+      [loading]="loading()"
+      (viewSelected)="onViewSelected($event)">
+    </crm-view-tabs>
 
     <div class="page-header">
       <div>
@@ -114,9 +122,9 @@ function getLifecycleBadgeClass(stage?: string): string {
       
       <!-- List View -->
       <ng-container *ngSwitchCase="'list'">
-        <crm-loading-state *ngIf="loading() && !companies().length"></crm-loading-state>
+        <crm-loading-state *ngIf="loading()" message="Loading companies..."></crm-loading-state>
         
-        <crm-error-state *ngIf="error()" [message]="error()!" (retry)="loadData()"></crm-error-state>
+        <crm-error-state *ngIf="!loading() && error()" [message]="error()!" (retry)="loadData()"></crm-error-state>
 
         <ng-container *ngIf="!loading() && !error() && companies().length === 0">
           <crm-empty-state 
@@ -127,7 +135,7 @@ function getLifecycleBadgeClass(stage?: string): string {
           </crm-empty-state>
         </ng-container>
 
-        <ng-container *ngIf="companies().length > 0">
+        <ng-container *ngIf="!loading() && !error() && companies().length > 0">
           <crm-data-table
             [rows]="companies()"
             [columns]="columns"
@@ -214,6 +222,7 @@ export class CompaniesPageComponent implements OnInit {
   totalElements = signal(0);
   totalPages = signal(0);
   customPropDefs = signal<CustomPropertyDef[]>([]);
+  activeViewId = signal<string | null>(null);
   
   // Params
   page = signal(0);
@@ -398,6 +407,7 @@ export class CompaniesPageComponent implements OnInit {
       size: this.size(),
       search: this.search(),
       sort: this.sortColumn() + ',' + this.sortDirection(),
+      ...(this.activeViewId() ? { viewId: this.activeViewId()! } : {}),
       ...this.filterValues()
     }).subscribe({
       next: (res) => {
@@ -423,6 +433,12 @@ export class CompaniesPageComponent implements OnInit {
 
   onSearch(term: string) {
     this.search.set(term);
+    this.page.set(0);
+    this.loadData();
+  }
+
+  onViewSelected(viewId: string | null) {
+    this.activeViewId.set(viewId);
     this.page.set(0);
     this.loadData();
   }

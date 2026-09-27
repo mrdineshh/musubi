@@ -58,6 +58,10 @@ export class ApiClientService {
     return this.http.post<T>(`${this.base}${path}`, body);
   }
 
+  postWithQuery<T>(path: string, body: unknown, query?: QueryParams): Observable<T> {
+    return this.http.post<T>(`${this.base}${path}`, body, { params: this.buildParams(query) });
+  }
+
   postWithHeaders<T>(path: string, body: unknown, headers: Record<string, string>, query?: QueryParams): Observable<T> {
     return this.http.post<T>(`${this.base}${path}`, body, {
       headers,
@@ -71,6 +75,10 @@ export class ApiClientService {
 
   put<T>(path: string, body: unknown): Observable<T> {
     return this.http.put<T>(`${this.base}${path}`, body);
+  }
+
+  putWithQuery<T>(path: string, body: unknown, query?: QueryParams): Observable<T> {
+    return this.http.put<T>(`${this.base}${path}`, body, { params: this.buildParams(query) });
   }
 
   delete<T>(path: string): Observable<T> {

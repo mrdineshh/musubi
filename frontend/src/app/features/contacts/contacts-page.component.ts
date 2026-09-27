@@ -11,6 +11,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { CompanyApiService } from '../../core/services/api/company-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { CustomPropertyApiService, CustomPropertyDef } from '../../core/services/api/custom-property-api.service';
+import { ViewTabsComponent } from '../../shared/components/view-tabs/view-tabs.component';
 
 // Shared Components
 import { DataTableComponent, TableColumn } from '../../shared/components/data-table/data-table.component';
@@ -78,9 +79,16 @@ function getLeadStatusBadgeClass(status?: string): string {
     FormsModule,
     DataTableComponent, SearchBarComponent, PaginationComponent, ConfirmationDialogComponent,
     LoadingStateComponent, EmptyStateComponent, ErrorStateComponent, FilterPanelComponent,
-    ContactFormComponent
+    ContactFormComponent, ViewTabsComponent
   ],
   template: `
+
+    <!-- Saved View tabs -->
+    <crm-view-tabs
+      objectType="CONTACT"
+      [loading]="loading()"
+      (viewSelected)="onViewSelected($event)">
+    </crm-view-tabs>
 
     <div class="page-header">
       <div>
@@ -138,9 +146,9 @@ function getLeadStatusBadgeClass(status?: string): string {
       
       <!-- List View -->
       <ng-container *ngSwitchCase="'list'">
-        <crm-loading-state *ngIf="loading() && !contacts().length"></crm-loading-state>
+        <crm-loading-state *ngIf="loading()" message="Loading contacts..."></crm-loading-state>
         
-        <crm-error-state *ngIf="error()" [message]="error()!" (retry)="loadData()"></crm-error-state>
+        <crm-error-state *ngIf="!loading() && error()" [message]="error()!" (retry)="loadData()"></crm-error-state>
 
         <ng-container *ngIf="!loading() && !error() && contacts().length === 0">
           <crm-empty-state 
@@ -151,7 +159,7 @@ function getLeadStatusBadgeClass(status?: string): string {
           </crm-empty-state>
         </ng-container>
 
-        <ng-container *ngIf="contacts().length > 0">
+        <ng-container *ngIf="!loading() && !error() && contacts().length > 0">
           <crm-data-table
             [rows]="tableData()"
             [columns]="columns"
@@ -328,6 +336,7 @@ export class ContactsPageComponent implements OnInit {
   tableData = signal<any[]>([]); // flattened data for table
   totalElements = signal(0);
   totalPages = signal(0);
+  activeViewId = signal<string | null>(null);
   
   // Params
   page = signal(0);
@@ -543,6 +552,7 @@ export class ContactsPageComponent implements OnInit {
       size: this.size(),
       search: this.search(),
       sort: this.sortColumn() + ',' + this.sortDirection(),
+      ...(this.activeViewId() ? { viewId: this.activeViewId()! } : {}),
       ...this.filterValues()
     }).subscribe({
       next: (res) => {
@@ -572,6 +582,12 @@ export class ContactsPageComponent implements OnInit {
 
   onSearch(term: string) {
     this.search.set(term);
+    this.page.set(0);
+    this.loadData();
+  }
+
+  onViewSelected(viewId: string | null) {
+    this.activeViewId.set(viewId);
     this.page.set(0);
     this.loadData();
   }
