@@ -50,6 +50,46 @@ export interface UpdateUserRoleRequest {
   email?: string;
 }
 
+export interface UserTeamMembershipDto {
+  teamId: string;
+  teamName: string;
+  teamDescription: string | null;
+  isPrimary: boolean;
+  isManager: boolean;
+  managerName: string | null;
+  isTeamActive: boolean;
+  joinedAt: string;
+}
+
+export interface UserProfileVisibilityDto {
+  userId: string;
+  canSeeCreated: boolean;
+  canSeeOwned: boolean;
+  canSeeShared: boolean;
+  canSeeTeam: boolean;
+  canSeeAll: boolean;
+  isAdminLocked: boolean;
+}
+
+export interface UserProfileDto {
+  id: string;
+  name: string;
+  email: string;
+  profilePicture: string | null;
+  role: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  teams: UserTeamMembershipDto[];
+  visibility: UserProfileVisibilityDto;
+  permissions: string[];
+}
+
+export interface UpdateUserProfileRequest {
+  name: string;
+  profilePicture?: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class UserApiService {
   private api = inject(ApiClientService);
@@ -73,7 +113,22 @@ export class UserApiService {
     return this.api.get<ApiResponse<UserDto[]>>('/users/assignable');
   }
 
-  // NOTE: Teams module (e.g. getUserTeams) was removed from the active system and will be implemented in a future release.
+  // ─── Profile endpoints ───────────────────────────────────────────────────
+
+  /** Get full profile of current authenticated user */
+  getMyProfile(): Observable<ApiResponse<UserProfileDto>> {
+    return this.api.get<ApiResponse<UserProfileDto>>('/users/me/profile');
+  }
+
+  /** Update current user's profile info (name, profile picture) */
+  updateMyProfile(req: UpdateUserProfileRequest): Observable<ApiResponse<UserProfileDto>> {
+    return this.api.patch<ApiResponse<UserProfileDto>>('/users/me/profile', req);
+  }
+
+  /** Set or clear user's primary team */
+  setPrimaryTeam(userId: string, teamId: string | null): Observable<ApiResponse<void>> {
+    return this.api.patch<ApiResponse<void>>(`/users/${userId}/primary-team`, { teamId });
+  }
 
   // ─── Admin endpoints ─────────────────────────────────────────────────────
 

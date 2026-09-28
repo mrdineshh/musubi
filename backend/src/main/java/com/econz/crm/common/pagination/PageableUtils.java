@@ -13,6 +13,21 @@ public final class PageableUtils {
 
     private PageableUtils() {}
 
+    public static Sort buildSort(String sort, String direction) {
+        if (sort != null && !sort.isBlank()) {
+            String[] parts = sort.split(",");
+            String sortField = parts[0].trim();
+            String sortDirection = parts.length > 1 ? parts[1].trim() : direction;
+
+            if (ALLOWED_SORT_FIELDS.contains(sortField)) {
+                Sort.Direction dir = "desc".equalsIgnoreCase(sortDirection)
+                        ? Sort.Direction.DESC : Sort.Direction.ASC;
+                return Sort.by(dir, sortField);
+            }
+        }
+        return Sort.by(Sort.Direction.DESC, "createdAt");
+    }
+
     /**
      * Builds a validated Pageable from API query parameters.
      * Enforces: max page size, allowed sort fields, and default sort direction.
@@ -25,21 +40,6 @@ public final class PageableUtils {
             page = 0;
         }
 
-        if (sort != null && !sort.isBlank()) {
-            String[] parts = sort.split(",");
-            String sortField = parts[0].trim();
-            String sortDirection = parts.length > 1 ? parts[1].trim() : direction;
-
-            if (!ALLOWED_SORT_FIELDS.contains(sortField)) {
-                throw new IllegalArgumentException(
-                    "Invalid sort field '" + sortField + "'. Allowed fields: createdAt, updatedAt.");
-            }
-            Sort.Direction dir = "desc".equalsIgnoreCase(sortDirection)
-                    ? Sort.Direction.DESC : Sort.Direction.ASC;
-            return PageRequest.of(page, size, Sort.by(dir, sortField));
-        }
-
-        // Default: sort by createdAt DESC
-        return PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        return PageRequest.of(page, size, buildSort(sort, direction));
     }
 }

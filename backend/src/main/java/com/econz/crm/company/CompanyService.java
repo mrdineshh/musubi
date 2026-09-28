@@ -254,6 +254,88 @@ public class CompanyService {
         };
     }
 
+    @Transactional(readOnly = true)
+    public List<Company> getForExport(String search, String industry, String companyType,
+                                      String lifecycleStage, String ownerId, String teamId,
+                                      UUID viewId, String sort, String direction, User actor) {
+        UUID ownerUuid = parseOwnerFilter(ownerId);
+        boolean filterUnassigned = "unassigned".equalsIgnoreCase(ownerId);
+        UUID teamUuid = parseTeamFilter(teamId);
+        boolean filterUnassignedTeam = "unassigned".equalsIgnoreCase(teamId);
+
+        boolean canSeeAll, canSeeOwned, canSeeCreated, canSeeShared, canSeeTeam;
+        if (rbacService.isAdmin(actor)) {
+            canSeeAll = true; canSeeOwned = true; canSeeCreated = true;
+            canSeeShared = true; canSeeTeam = true;
+        } else {
+            UserVisibilityConfig cfg = visibilityConfigRepository.findByUserId(actor.getId())
+                    .orElse(visibilityService.buildDefaultConfig(actor));
+            canSeeAll = cfg.isCanSeeAll();
+            canSeeOwned = cfg.isCanSeeOwned();
+            canSeeCreated = cfg.isCanSeeCreated();
+            canSeeShared = cfg.isCanSeeShared();
+            canSeeTeam = cfg.isCanSeeTeam();
+        }
+
+        final boolean fCanSeeAll = canSeeAll, fCanSeeOwned = canSeeOwned,
+            fCanSeeCreated = canSeeCreated, fCanSeeShared = canSeeShared, fCanSeeTeam = canSeeTeam;
+        final UUID actorId = actor.getId();
+
+        Specification<Company> visibilitySpec = (root, query, cb) -> {
+            var predicates = new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
+            if (fCanSeeAll) { predicates.add(cb.conjunction()); }
+            else {
+                var orParts = new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
+                if (fCanSeeOwned) orParts.add(cb.equal(root.get("owner").get("id"), actorId));
+                if (fCanSeeCreated) orParts.add(cb.equal(root.get("createdBy").get("id"), actorId));
+                if (fCanSeeShared) {
+                    var sub = query.subquery(com.econz.crm.sharing.RecordUserShare.class);
+                    var rus = sub.from(com.econz.crm.sharing.RecordUserShare.class);
+                    sub.select(rus).where(
+                        cb.equal(rus.get("objectType"), "COMPANY"),
+                        cb.equal(rus.get("recordId"), root.get("id")),
+                        cb.equal(rus.get("user").get("id"), actorId)
+                    );
+                    orParts.add(cb.exists(sub));
+                }
+                if (fCanSeeTeam) {
+                    var sub = query.subquery(com.econz.crm.sharing.RecordTeamAccess.class);
+                    var rta = sub.from(com.econz.crm.sharing.RecordTeamAccess.class);
+                    var tm = sub.from(com.econz.crm.team.TeamMember.class);
+                    sub.select(rta).where(
+                        cb.equal(rta.get("objectType"), "COMPANY"),
+                        cb.equal(rta.get("recordId"), root.get("id")),
+                        cb.equal(tm.get("team").get("id"), rta.get("team").get("id")),
+                        cb.equal(tm.get("user").get("id"), actorId),
+                        cb.isTrue(rta.get("team").get("isActive"))
+                    );
+                    orParts.add(cb.exists(sub));
+                }
+                if (orParts.isEmpty()) return cb.disjunction();
+                predicates.add(cb.or(orParts.toArray(new jakarta.persistence.criteria.Predicate[0])));
+            }
+            return predicates.isEmpty() ? cb.conjunction()
+                : cb.and(predicates.toArray(new jakarta.persistence.criteria.Predicate[0]));
+        };
+
+        Specification<Company> urlFilterSpec = buildUrlFilterSpec(
+                search, industry, companyType, lifecycleStage,
+                ownerUuid, filterUnassigned, teamUuid, filterUnassignedTeam);
+
+        Specification<Company> combined = visibilitySpec.and(urlFilterSpec);
+        if (viewId != null) {
+            SavedView view = savedViewService.findOrThrow(viewId);
+            if (!savedViewAccessService.canReadView(actor, view)) {
+                throw new ForbiddenException("You do not have access to this view.");
+            }
+            Specification<Company> viewSpec = viewFilterExecutor.buildSpec(view, "COMPANY", actor.getId());
+            combined = combined.and(viewSpec);
+        }
+
+        org.springframework.data.domain.Sort sortObj = com.econz.crm.common.pagination.PageableUtils.buildSort(sort, direction);
+        return companyRepository.findAll(combined, sortObj);
+    }
+
     // ─── Update ───────────────────────────────────────────────────────────────
 
     @Transactional

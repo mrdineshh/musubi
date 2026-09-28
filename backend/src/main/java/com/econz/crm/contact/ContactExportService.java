@@ -14,7 +14,8 @@ import java.util.*;
 @RequiredArgsConstructor
 public class ContactExportService {
 
-    private final ContactRepository contactRepository;
+    private final ContactService contactService;
+    private final com.econz.crm.view.SavedViewService savedViewService;
     private final GoogleSheetsExportService googleSheetsExportService;
 
     private static final String[] HEADERS = {
@@ -28,17 +29,13 @@ public class ContactExportService {
         return val != null ? val.toString() : "";
     }
 
-    private String blankToNull(String s) {
-        return (s == null || s.isBlank()) ? null : s;
-    }
-
     @Transactional(readOnly = true)
-    public String exportToGoogleSheets(String search, UUID companyId, String lifecycleStage, String leadStatus, String googleToken, User actor) {
-        List<Contact> contacts = contactRepository.findAllForExport(
-            blankToNull(search), companyId, blankToNull(lifecycleStage),
-            blankToNull(leadStatus),
-            null, false,
-            null, false
+    public String exportToGoogleSheets(String search, String sort, String direction,
+                                        UUID companyId, String lifecycleStage, String leadStatus,
+                                        String ownerId, String teamId, UUID viewId,
+                                        String googleToken, User actor) {
+        List<Contact> contacts = contactService.getForExport(
+            search, companyId, lifecycleStage, leadStatus, ownerId, teamId, viewId, sort, direction, actor
         );
 
         List<List<Object>> data = new ArrayList<>();
@@ -66,7 +63,14 @@ public class ContactExportService {
             data.add(row);
         }
 
-        String title = "Econz CRM - Contacts - " + LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE);
+        String viewSuffix = "";
+        if (viewId != null) {
+            try {
+                viewSuffix = " (" + savedViewService.findOrThrow(viewId).getName() + ")";
+            } catch (Exception ignored) {}
+        }
+
+        String title = "Econz CRM - Contacts" + viewSuffix + " - " + LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE);
         return googleSheetsExportService.exportToSheets(googleToken, title, Arrays.asList(HEADERS), data);
     }
 }

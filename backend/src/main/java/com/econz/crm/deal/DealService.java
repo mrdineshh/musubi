@@ -215,6 +215,96 @@ public class DealService {
     }
 
     @Transactional(readOnly = true)
+    public List<Deal> getForExport(String search, UUID companyId, UUID contactId,
+                                   String pipeline, String dealStage, String dealType,
+                                   UUID ownerId, String teamId, UUID viewId,
+                                   String sort, String direction, User actor) {
+        UUID teamUuid = parseTeamFilter(teamId);
+        boolean filterUnassignedTeam = "unassigned".equalsIgnoreCase(teamId);
+
+        boolean canSeeAll, canSeeOwned, canSeeCreated, canSeeShared, canSeeTeam;
+        if (rbacService.isAdmin(actor)) {
+            canSeeAll = true; canSeeOwned = true; canSeeCreated = true;
+            canSeeShared = true; canSeeTeam = true;
+        } else {
+            UserVisibilityConfig cfg = visibilityConfigRepository.findByUserId(actor.getId())
+                    .orElse(visibilityService.buildDefaultConfig(actor));
+            canSeeAll = cfg.isCanSeeAll();
+            canSeeOwned = cfg.isCanSeeOwned();
+            canSeeCreated = cfg.isCanSeeCreated();
+            canSeeShared = cfg.isCanSeeShared();
+            canSeeTeam = cfg.isCanSeeTeam();
+        }
+
+        final boolean fCanSeeAll = canSeeAll, fCanSeeOwned = canSeeOwned,
+            fCanSeeCreated = canSeeCreated, fCanSeeShared = canSeeShared, fCanSeeTeam = canSeeTeam;
+        final UUID actorId = actor.getId();
+
+        Specification<Deal> visibilitySpec = (root, query, cb) -> {
+            if (fCanSeeAll) return cb.conjunction();
+            var orParts = new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
+            if (fCanSeeOwned)   orParts.add(cb.equal(root.get("dealOwner").get("id"), actorId));
+            if (fCanSeeCreated) orParts.add(cb.equal(root.get("createdBy").get("id"), actorId));
+            if (fCanSeeShared) {
+                var sub = query.subquery(com.econz.crm.sharing.RecordUserShare.class);
+                var rus = sub.from(com.econz.crm.sharing.RecordUserShare.class);
+                sub.select(rus).where(cb.equal(rus.get("objectType"), "DEAL"),
+                    cb.equal(rus.get("recordId"), root.get("id")),
+                    cb.equal(rus.get("user").get("id"), actorId));
+                orParts.add(cb.exists(sub));
+            }
+            if (fCanSeeTeam) {
+                var sub = query.subquery(com.econz.crm.sharing.RecordTeamAccess.class);
+                var rta = sub.from(com.econz.crm.sharing.RecordTeamAccess.class);
+                var tm = sub.from(com.econz.crm.team.TeamMember.class);
+                sub.select(rta).where(cb.equal(rta.get("objectType"), "DEAL"),
+                    cb.equal(rta.get("recordId"), root.get("id")),
+                    cb.equal(tm.get("team").get("id"), rta.get("team").get("id")),
+                    cb.equal(tm.get("user").get("id"), actorId),
+                    cb.isTrue(rta.get("team").get("isActive")));
+                orParts.add(cb.exists(sub));
+            }
+            if (orParts.isEmpty()) return cb.disjunction();
+            return cb.or(orParts.toArray(new jakarta.persistence.criteria.Predicate[0]));
+        };
+
+        Specification<Deal> urlSpec = (root, query, cb) -> {
+            var preds = new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
+            if (search != null && !search.isBlank())
+                preds.add(cb.like(cb.lower(root.get("dealName")), "%" + search.toLowerCase() + "%"));
+            if (companyId != null)  preds.add(cb.equal(root.get("company").get("id"), companyId));
+            if (contactId != null) {
+                var sub = query.subquery(com.econz.crm.deal.DealContact.class);
+                var dc = sub.from(com.econz.crm.deal.DealContact.class);
+                sub.select(dc).where(cb.equal(dc.get("deal").get("id"), root.get("id")),
+                                     cb.equal(dc.get("contact").get("id"), contactId));
+                preds.add(cb.exists(sub));
+            }
+            if (pipeline != null)   preds.add(cb.equal(root.get("pipeline"), pipeline));
+            if (dealStage != null)  preds.add(cb.equal(root.get("dealStage"), dealStage));
+            if (dealType != null)   preds.add(cb.equal(root.get("dealType"), dealType));
+            if (ownerId != null)    preds.add(cb.equal(root.get("dealOwner").get("id"), ownerId));
+            if (filterUnassignedTeam) preds.add(cb.isNull(root.get("assignedTeam")));
+            else if (teamUuid != null) preds.add(cb.equal(root.get("assignedTeam").get("id"), teamUuid));
+            return preds.isEmpty() ? cb.conjunction()
+                : cb.and(preds.toArray(new jakarta.persistence.criteria.Predicate[0]));
+        };
+
+        Specification<Deal> combined = visibilitySpec.and(urlSpec);
+        if (viewId != null) {
+            SavedView view = savedViewService.findOrThrow(viewId);
+            if (!savedViewAccessService.canReadView(actor, view)) {
+                throw new ForbiddenException("You do not have access to this view.");
+            }
+            Specification<Deal> viewSpec = viewFilterExecutor.buildSpec(view, "DEAL", actor.getId());
+            combined = combined.and(viewSpec);
+        }
+
+        org.springframework.data.domain.Sort sortObj = com.econz.crm.common.pagination.PageableUtils.buildSort(sort, direction);
+        return dealRepository.findAll(combined, sortObj);
+    }
+
+    @Transactional(readOnly = true)
     public List<DealResponse> getByCompanyId(UUID companyId) {
         return getByCompanyId(companyId, null);
     }

@@ -15,7 +15,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class DealExportService {
 
-    private final DealRepository dealRepository;
+    private final DealService dealService;
+    private final com.econz.crm.view.SavedViewService savedViewService;
     private final GoogleSheetsExportService googleSheetsExportService;
 
     private static final String[] HEADERS = {
@@ -28,18 +29,13 @@ public class DealExportService {
         return val != null ? val.toString() : "";
     }
 
-    private String blankToNull(String s) {
-        return (s == null || s.isBlank()) ? null : s;
-    }
-
     @Transactional(readOnly = true)
-    public String exportToGoogleSheets(String search, UUID companyId, UUID contactId, String pipeline,
-                                        String dealStage, String dealType, UUID ownerId, String googleToken, User actor) {
-        List<Deal> deals = dealRepository.findAllForExport(
-            blankToNull(search), companyId, contactId,
-            blankToNull(pipeline), blankToNull(dealStage),
-            blankToNull(dealType), ownerId,
-            null, false
+    public String exportToGoogleSheets(String search, String sort, String direction,
+                                        UUID companyId, UUID contactId, String pipeline,
+                                        String dealStage, String dealType, UUID ownerId, String teamId,
+                                        UUID viewId, String googleToken, User actor) {
+        List<Deal> deals = dealService.getForExport(
+            search, companyId, contactId, pipeline, dealStage, dealType, ownerId, teamId, viewId, sort, direction, actor
         );
 
         List<List<Object>> data = new ArrayList<>();
@@ -68,7 +64,14 @@ public class DealExportService {
             data.add(row);
         }
 
-        String title = "Econz CRM - Deals - " + LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE);
+        String viewSuffix = "";
+        if (viewId != null) {
+            try {
+                viewSuffix = " (" + savedViewService.findOrThrow(viewId).getName() + ")";
+            } catch (Exception ignored) {}
+        }
+
+        String title = "Econz CRM - Deals" + viewSuffix + " - " + LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE);
         return googleSheetsExportService.exportToSheets(googleToken, title, Arrays.asList(HEADERS), data);
     }
 }

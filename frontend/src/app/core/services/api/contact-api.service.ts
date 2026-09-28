@@ -65,6 +65,7 @@ export interface ContactFilters extends QueryParams {
   leadStatus?: string;
   ownerId?: string;
   teamId?: string;
+  viewId?: string;
 }
 
 @Injectable({ providedIn: 'root' })

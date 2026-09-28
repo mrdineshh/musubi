@@ -61,15 +61,21 @@ public class DealController {
             @CurrentUser User user,
             @RequestHeader("Google-Access-Token") String googleToken,
             @RequestParam(required = false) String search,
+            @RequestParam(required = false) String sort,
+            @RequestParam(defaultValue = "desc") String direction,
             @RequestParam(required = false) UUID companyId,
             @RequestParam(required = false) UUID contactId,
             @RequestParam(required = false) String pipeline,
             @RequestParam(required = false) String dealStage,
             @RequestParam(required = false) String dealType,
-            @RequestParam(required = false) UUID ownerId) {
+            @RequestParam(required = false) UUID ownerId,
+            @RequestParam(required = false) String teamId,
+            @RequestParam(required = false) UUID viewId) {
 
         rbacService.requirePermission(user, "deal.export");
-        String url = exportService.exportToGoogleSheets(search, companyId, contactId, pipeline, dealStage, dealType, ownerId, googleToken, user);
+        String url = exportService.exportToGoogleSheets(
+            search, sort, direction, companyId, contactId, pipeline, dealStage, dealType, ownerId, teamId, viewId, googleToken, user
+        );
         return ResponseEntity.ok(ApiResponse.of(url));
     }
 

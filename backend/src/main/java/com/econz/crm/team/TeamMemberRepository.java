@@ -17,8 +17,8 @@ public interface TeamMemberRepository extends JpaRepository<TeamMember, UUID> {
     @Query("SELECT tm FROM TeamMember tm JOIN FETCH tm.user WHERE tm.team.id = :teamId ORDER BY tm.joinedAt ASC")
     List<TeamMember> findByTeamId(@Param("teamId") UUID teamId);
 
-    /** All team memberships for a user. */
-    @Query("SELECT tm FROM TeamMember tm JOIN FETCH tm.team WHERE tm.user.id = :userId")
+    /** All team memberships for a user with team and team manager fetched. */
+    @Query("SELECT tm FROM TeamMember tm JOIN FETCH tm.team t LEFT JOIN FETCH t.manager WHERE tm.user.id = :userId ORDER BY tm.joinedAt ASC")
     List<TeamMember> findByUserId(@Param("userId") UUID userId);
 
     /** The user's current primary team membership (at most one due to DB index). */

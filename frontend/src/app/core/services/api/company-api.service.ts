@@ -65,6 +65,7 @@ export interface CompanyFilters extends QueryParams {
   lifecycleStage?: string;
   ownerId?: string;
   teamId?: string;
+  viewId?: string;
 }
 
 @Injectable({ providedIn: 'root' })

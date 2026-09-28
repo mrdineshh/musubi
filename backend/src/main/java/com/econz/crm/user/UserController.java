@@ -3,9 +3,18 @@ package com.econz.crm.user;
 import com.econz.crm.auth.CurrentUser;
 import com.econz.crm.common.response.ApiResponse;
 import com.econz.crm.rbac.RbacService;
+import com.econz.crm.team.Team;
+import com.econz.crm.team.TeamMember;
+import com.econz.crm.team.TeamMemberRepository;
 import com.econz.crm.team.TeamService;
 import com.econz.crm.team.dto.SetPrimaryTeamRequest;
+import com.econz.crm.user.dto.UpdateUserProfileRequest;
+import com.econz.crm.user.dto.UserProfileResponse;
+import com.econz.crm.user.dto.UserTeamMembershipDto;
+import com.econz.crm.user.dto.UserVisibilityConfigResponse;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -20,6 +29,8 @@ public class UserController {
     private final UserRepository userRepository;
     private final RbacService rbacService;
     private final TeamService teamService;
+    private final TeamMemberRepository teamMemberRepository;
+    private final UserVisibilityService userVisibilityService;
 
     /**
      * GET /api/v1/users/me — returns the authenticated user's profile, role and permissions.
@@ -39,6 +50,71 @@ public class UserController {
                 permissions,
                 currentUser.isActive()
         ));
+    }
+
+    /**
+     * GET /api/v1/users/me/profile — returns rich profile details including teams,
+     * visibility configuration, effective permissions, and timestamps.
+     */
+    @GetMapping("/me/profile")
+    @Transactional(readOnly = true)
+    public ApiResponse<UserProfileResponse> getMyProfile(@CurrentUser User currentUser) {
+        return ApiResponse.of(buildUserProfile(currentUser));
+    }
+
+    /**
+     * PATCH /api/v1/users/me/profile — updates the authenticated user's profile information (name, avatar).
+     */
+    @PatchMapping("/me/profile")
+    @Transactional
+    public ApiResponse<UserProfileResponse> updateMyProfile(
+            @Valid @RequestBody UpdateUserProfileRequest req,
+            @CurrentUser User currentUser) {
+        currentUser.setName(req.name().trim());
+        if (req.profilePicture() != null) {
+            currentUser.setProfilePicture(req.profilePicture().trim().isEmpty() ? null : req.profilePicture().trim());
+        }
+        User saved = userRepository.save(currentUser);
+        return ApiResponse.of(buildUserProfile(saved));
+    }
+
+    private UserProfileResponse buildUserProfile(User user) {
+        String roleName = user.getRole() != null ? user.getRole().getName() : "NO_ROLE";
+        Set<String> permissions = rbacService.getEffectivePermissions(user);
+        UserVisibilityConfigResponse visibility = userVisibilityService.getVisibilityConfig(user.getId(), user);
+
+        List<TeamMember> memberships = teamMemberRepository.findByUserId(user.getId());
+        List<UserTeamMembershipDto> teamDtos = memberships.stream()
+                .map(tm -> {
+                    Team team = tm.getTeam();
+                    boolean isManager = team.getManager() != null && team.getManager().getId().equals(user.getId());
+                    String managerName = team.getManager() != null ? team.getManager().getDisplayName() : "None";
+                    return new UserTeamMembershipDto(
+                            team.getId(),
+                            team.getName(),
+                            team.getDescription(),
+                            tm.isPrimary(),
+                            isManager,
+                            managerName,
+                            team.isActive(),
+                            tm.getJoinedAt()
+                    );
+                })
+                .toList();
+
+        return new UserProfileResponse(
+                user.getId(),
+                user.getName(),
+                user.getEmail(),
+                user.getProfilePicture(),
+                roleName,
+                user.isActive(),
+                user.getCreatedAt(),
+                user.getUpdatedAt(),
+                teamDtos,
+                visibility,
+                permissions
+        );
     }
 
     /**

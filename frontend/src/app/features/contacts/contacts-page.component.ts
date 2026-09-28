@@ -778,6 +778,8 @@ export class ContactsPageComponent implements OnInit {
       const token = await this.auth.getGoogleDriveAccessToken();
       this.api.exportToGoogleSheets(token, {
         search: this.search(),
+        sort: this.sortColumn() + ',' + this.sortDirection(),
+        ...(this.activeViewId() ? { viewId: this.activeViewId()! } : {}),
         ...this.filterValues()
       }).subscribe({
         next: (res) => {

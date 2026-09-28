@@ -63,6 +63,7 @@ export interface DealFilters extends QueryParams {
   dealType?: string;
   ownerId?: string;
   teamId?: string;
+  viewId?: string;
 }
 
 @Injectable({ providedIn: 'root' })

@@ -61,12 +61,19 @@ public class ContactController {
             @CurrentUser User user,
             @RequestHeader("Google-Access-Token") String googleToken,
             @RequestParam(required = false) String search,
+            @RequestParam(required = false) String sort,
+            @RequestParam(defaultValue = "desc") String direction,
             @RequestParam(required = false) UUID companyId,
             @RequestParam(required = false) String lifecycleStage,
-            @RequestParam(required = false) String leadStatus) {
+            @RequestParam(required = false) String leadStatus,
+            @RequestParam(required = false) String ownerId,
+            @RequestParam(required = false) String teamId,
+            @RequestParam(required = false) UUID viewId) {
 
         rbacService.requirePermission(user, "contact.export");
-        String url = exportService.exportToGoogleSheets(search, companyId, lifecycleStage, leadStatus, googleToken, user);
+        String url = exportService.exportToGoogleSheets(
+            search, sort, direction, companyId, lifecycleStage, leadStatus, ownerId, teamId, viewId, googleToken, user
+        );
         return ResponseEntity.ok(ApiResponse.of(url));
     }
 

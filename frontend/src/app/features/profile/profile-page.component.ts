@@ -1,0 +1,1509 @@
+import { Component, OnInit, inject, signal, computed, ChangeDetectionStrategy } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { UserApiService, UserProfileDto, UpdateUserProfileRequest } from '../../core/services/api/user-api.service';
+import { RbacService } from '../../core/auth/rbac.service';
+import { ToastService } from '../../core/services/toast.service';
+
+interface VisibilityDimension {
+  key: string;
+  name: string;
+  description: string;
+  granted: boolean;
+  icon: string;
+  badgeText: string;
+}
+
+@Component({
+  selector: 'crm-profile-page',
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="profile-page-container">
+      <!-- Breadcrumbs Header -->
+      <div class="page-header-row">
+        <div class="breadcrumbs">
+          <a routerLink="/dashboard" class="breadcrumb-link">CRM</a>
+          <span class="breadcrumb-sep">/</span>
+          <span class="breadcrumb-current">User Profile</span>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-secondary" (click)="loadProfile()" [disabled]="loading()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" [class.spin]="loading()">
+              <path d="M23 4v6h-6"></path>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
+            Refresh
+          </button>
+          <button class="btn btn-primary" (click)="openEditModal()" [disabled]="!profile()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+            </svg>
+            Edit Profile
+          </button>
+        </div>
+      </div>
+
+      <!-- Loading State -->
+      <div class="loading-state-card" *ngIf="loading()">
+        <div class="spinner"></div>
+        <p>Loading user profile & access details...</p>
+      </div>
+
+      <!-- Profile Content -->
+      <div class="profile-content" *ngIf="!loading() && profile() as user">
+        <!-- Hero Identity Banner Card -->
+        <div class="hero-card">
+          <div class="hero-body">
+            <div class="hero-info">
+              <div class="name-row">
+                <h1 class="user-display-name">{{ user.name || 'CRM User' }}</h1>
+                <span class="status-pill" [class.status-active]="user.isActive" [class.status-inactive]="!user.isActive">
+                  <span class="status-dot"></span>
+                  {{ user.isActive ? 'Active Account' : 'Inactive Account' }}
+                </span>
+              </div>
+
+              <div class="meta-row">
+                <div class="meta-item">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                    <polyline points="22,6 12,13 2,6"></polyline>
+                  </svg>
+                  <span>{{ user.email }}</span>
+                </div>
+                <div class="meta-item" *ngIf="primaryTeam()">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="9" cy="7" r="4"></circle>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                  </svg>
+                  <span>Primary Team: <strong>{{ primaryTeam()?.teamName }}</strong></span>
+                </div>
+                <div class="meta-item" *ngIf="user.createdAt">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                  </svg>
+                  <span>Member Since {{ user.createdAt | date:'mediumDate' }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="hero-stats">
+              <div class="stat-box">
+                <span class="stat-value">{{ user.teams.length }}</span>
+                <span class="stat-label">Teams</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-value">{{ activeVisibilityCount() }}/5</span>
+                <span class="stat-label">Access Scopes</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Navigation Tabs -->
+          <div class="profile-tabs">
+            <button
+              class="tab-btn"
+              [class.active]="activeTab() === 'teams'"
+              (click)="activeTab.set('teams')"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
+              Teams & Memberships
+              <span class="tab-badge" *ngIf="user.teams.length">{{ user.teams.length }}</span>
+            </button>
+
+            <button
+              class="tab-btn"
+              [class.active]="activeTab() === 'visibility'"
+              (click)="activeTab.set('visibility')"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              Record Access & Visibility
+            </button>
+
+            <button
+              class="tab-btn"
+              [class.active]="activeTab() === 'details'"
+              (click)="activeTab.set('details')"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="16" x2="12" y2="12"></line>
+                <line x1="12" y1="8" x2="12.01" y2="8"></line>
+              </svg>
+              Account Details
+            </button>
+          </div>
+        </div>
+
+        <!-- ── TAB 1: TEAMS & MEMBERSHIPS ────────────────────────────────────── -->
+        <div class="tab-pane" *ngIf="activeTab() === 'teams'">
+          <div class="section-card">
+            <div class="section-header">
+              <div>
+                <h3 class="section-title">Assigned Teams</h3>
+                <p class="section-subtitle">
+                  Teams you belong to determine which team records and shared activities you can collaborate on. You can configure your Primary Team below.
+                </p>
+              </div>
+              <span class="count-pill">{{ user.teams.length }} {{ (user.teams.length === 1) ? 'Team' : 'Teams' }}</span>
+            </div>
+
+            <!-- Teams List -->
+            <div class="teams-grid" *ngIf="user.teams && user.teams.length > 0; else noTeamsTpl">
+              <div
+                *ngFor="let team of user.teams"
+                class="team-card"
+                [class.is-primary-team]="team.isPrimary"
+              >
+                <div class="team-card-top">
+                  <div class="team-avatar-box">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                      <circle cx="9" cy="7" r="4"></circle>
+                      <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                      <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>
+                  </div>
+
+                  <div class="team-title-wrap">
+                    <div class="team-title-row">
+                      <h4 class="team-name">{{ team.teamName }}</h4>
+                      <span class="badge-primary-star" *ngIf="team.isPrimary">
+                        ★ Primary Team
+                      </span>
+                    </div>
+                    <p class="team-desc" *ngIf="team.teamDescription">{{ team.teamDescription }}</p>
+                    <p class="team-desc empty" *ngIf="!team.teamDescription">No description provided</p>
+                  </div>
+                </div>
+
+                <div class="team-meta-list">
+                  <div class="meta-row-item">
+                    <span class="meta-label">Role in Team:</span>
+                    <span class="badge-tag" [class.badge-manager]="team.isManager" [class.badge-member]="!team.isManager">
+                      <svg *ngIf="team.isManager" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                      </svg>
+                      {{ team.isManager ? 'Team Manager' : 'Team Member' }}
+                    </span>
+                  </div>
+
+                  <div class="meta-row-item" *ngIf="team.managerName">
+                    <span class="meta-label">Team Manager:</span>
+                    <span class="meta-val font-medium">{{ team.managerName }}</span>
+                  </div>
+
+                  <div class="meta-row-item">
+                    <span class="meta-label">Status:</span>
+                    <span class="team-status-dot" [class.active]="team.isTeamActive"></span>
+                    <span class="meta-val">{{ team.isTeamActive ? 'Active Team' : 'Inactive Team' }}</span>
+                  </div>
+
+                  <div class="meta-row-item" *ngIf="team.joinedAt">
+                    <span class="meta-label">Joined:</span>
+                    <span class="meta-val text-muted">{{ team.joinedAt | date:'mediumDate' }}</span>
+                  </div>
+                </div>
+
+                <div class="team-card-actions">
+                  <button
+                    *ngIf="!team.isPrimary"
+                    class="btn btn-outline-primary btn-sm w-full"
+                    [disabled]="settingPrimary()"
+                    (click)="setAsPrimaryTeam(team.teamId)"
+                  >
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                    </svg>
+                    Set as Primary Team
+                  </button>
+
+                  <div *ngIf="team.isPrimary" class="primary-active-box">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    <span>Default Team for New Records</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <ng-template #noTeamsTpl>
+              <div class="empty-state-box">
+                <div class="empty-icon-wrap">
+                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="9" cy="7" r="4"></circle>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                  </svg>
+                </div>
+                <h4>No Team Memberships</h4>
+                <p>
+                  You are not currently assigned to any team in Econz CRM. Team assignments allow you to view records assigned to your team and collaborate with team members. Please contact a CRM Administrator if you need team access.
+                </p>
+              </div>
+            </ng-template>
+          </div>
+        </div>
+
+        <!-- ── TAB 2: RECORD ACCESS & VISIBILITY ────────────────────────────── -->
+        <div class="tab-pane" *ngIf="activeTab() === 'visibility'">
+          <div class="section-card">
+            <div class="section-header">
+              <div>
+                <h3 class="section-title">Record Visibility Scopes</h3>
+                <p class="section-subtitle">
+                  Visibility controls define which record categories (Deals, Companies, and Contacts) are visible to your account.
+                </p>
+              </div>
+              <div class="admin-locked-tag" *ngIf="user.visibility.isAdminLocked">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+                Admin Policy Override Active
+              </div>
+            </div>
+
+            <!-- Admin Notice Banner with clean single-line inline text -->
+            <div class="admin-notice" *ngIf="user.visibility.isAdminLocked">
+              <div class="admin-notice-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                </svg>
+              </div>
+              <div class="admin-notice-text">
+                <strong>Unrestricted Organization Visibility</strong>
+                <p>Because your role is <strong>{{ formatRole(user.role) }}</strong>, you automatically receive full visibility into all records across the CRM regardless of assignment or ownership.</p>
+              </div>
+            </div>
+
+            <!-- Visibility Scopes Grid -->
+            <div class="scopes-grid">
+              <div
+                *ngFor="let dim of visibilityDimensions()"
+                class="scope-card"
+                [class.scope-granted]="dim.granted"
+                [class.scope-restricted]="!dim.granted"
+              >
+                <div class="scope-header">
+                  <div class="scope-icon-box" [ngSwitch]="dim.icon">
+                    <!-- Created -->
+                    <svg *ngSwitchCase="'created'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <line x1="12" y1="5" x2="12" y2="19"></line>
+                      <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    <!-- Owned -->
+                    <svg *ngSwitchCase="'owned'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                      <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                    <!-- Shared -->
+                    <svg *ngSwitchCase="'shared'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="18" cy="5" r="3"></circle>
+                      <circle cx="6" cy="12" r="3"></circle>
+                      <circle cx="18" cy="19" r="3"></circle>
+                      <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                      <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                    </svg>
+                    <!-- Team -->
+                    <svg *ngSwitchCase="'team'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                      <circle cx="9" cy="7" r="4"></circle>
+                      <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                      <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>
+                    <!-- All -->
+                    <svg *ngSwitchCase="'all'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <line x1="2" y1="12" x2="22" y2="12"></line>
+                      <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                    </svg>
+                  </div>
+
+                  <span class="scope-status-pill" [class.status-granted]="dim.granted" [class.status-restricted]="!dim.granted">
+                    <svg *ngIf="dim.granted" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    <svg *ngIf="!dim.granted" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <line x1="18" y1="6" x2="6" y2="18"></line>
+                      <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                    {{ dim.badgeText }}
+                  </span>
+                </div>
+
+                <h4 class="scope-name">{{ dim.name }}</h4>
+                <p class="scope-desc">{{ dim.description }}</p>
+              </div>
+            </div>
+
+            <!-- Footer Explanation -->
+            <div class="scopes-footer">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="16" x2="12" y2="12"></line>
+                <line x1="12" y1="8" x2="12.01" y2="8"></line>
+              </svg>
+              <span>Record visibility settings are centrally configured by CRM Administrators in <strong>Admin › Record Visibility</strong>.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── TAB 3: ACCOUNT DETAILS ──────────────────────────────────────── -->
+        <div class="tab-pane" *ngIf="activeTab() === 'details'">
+          <div class="section-card">
+            <div class="section-header">
+              <div>
+                <h3 class="section-title">Account Information</h3>
+                <p class="section-subtitle">Account identifiers and profile audit timestamps.</p>
+              </div>
+              <button class="btn btn-secondary btn-sm" (click)="openEditModal()">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                </svg>
+                Edit Information
+              </button>
+            </div>
+
+            <div class="details-grid">
+              <div class="detail-item">
+                <span class="detail-label">Full Display Name</span>
+                <span class="detail-value font-semibold">{{ user.name || 'Not configured' }}</span>
+              </div>
+
+              <div class="detail-item">
+                <span class="detail-label">Email Address</span>
+                <span class="detail-value">{{ user.email }}</span>
+              </div>
+
+              <div class="detail-item">
+                <span class="detail-label">System User ID</span>
+                <span class="detail-value font-mono text-xs">{{ user.id }}</span>
+              </div>
+
+              <div class="detail-item">
+                <span class="detail-label">Account Creation Date</span>
+                <span class="detail-value">{{ user.createdAt ? (user.createdAt | date:'medium') : 'N/A' }}</span>
+              </div>
+
+              <div class="detail-item">
+                <span class="detail-label">Last Profile Update</span>
+                <span class="detail-value">{{ user.updatedAt ? (user.updatedAt | date:'medium') : 'N/A' }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── EDIT PROFILE MODAL ─────────────────────────────────────────────── -->
+      <div class="modal-backdrop" *ngIf="showEditModal()" (click)="closeEditModal()">
+        <div class="modal-dialog" (click)="$event.stopPropagation()">
+          <div class="modal-header">
+            <div>
+              <h3 class="modal-title">Edit Profile Information</h3>
+              <p class="modal-subtitle">Update your display name.</p>
+            </div>
+            <button class="btn-close" (click)="closeEditModal()" aria-label="Close">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+
+          <form (ngSubmit)="saveProfile()" #profileForm="ngForm">
+            <div class="modal-body">
+              <!-- Display Name Input -->
+              <div class="form-group">
+                <label for="edit-name" class="form-label">
+                  Display Name <span class="required">*</span>
+                </label>
+                <input
+                  id="edit-name"
+                  type="text"
+                  name="editName"
+                  class="form-input"
+                  placeholder="e.g. Pardhesh M"
+                  [(ngModel)]="editName"
+                  required
+                  maxlength="255"
+                />
+              </div>
+
+              <!-- Read-only Email Field -->
+              <div class="form-group">
+                <label class="form-label">Email Address (Managed by Identity Provider)</label>
+                <input
+                  type="text"
+                  class="form-input read-only-input"
+                  [value]="editEmail"
+                  disabled
+                  readonly
+                />
+              </div>
+            </div>
+
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" (click)="closeEditModal()" [disabled]="saving()">
+                Cancel
+              </button>
+              <button type="submit" class="btn btn-primary" [disabled]="saving() || !editName.trim()">
+                <svg *ngIf="saving()" class="spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"></circle>
+                </svg>
+                {{ saving() ? 'Saving Changes...' : 'Save Profile' }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  `,
+  styles: [`
+    .profile-page-container {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+    }
+
+    /* ── Header Row ──────────────────────────────────────────────────────── */
+    .page-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .breadcrumbs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-muted, #64748b);
+    }
+
+    .breadcrumb-link {
+      color: var(--primary, #2563eb);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .breadcrumb-link:hover {
+      text-decoration: underline;
+    }
+
+    .breadcrumb-sep {
+      color: var(--text-muted, #94a3b8);
+    }
+
+    .breadcrumb-current {
+      font-weight: 600;
+      color: var(--text-primary, #1e293b);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* ── Loading Card ────────────────────────────────────────────────────── */
+    .loading-state-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-surface, #ffffff);
+      border: 1px solid var(--border, #e2e8f0);
+      border-radius: var(--radius-lg, 12px);
+      padding: 60px 20px;
+      gap: 16px;
+      color: var(--text-secondary, #64748b);
+    }
+
+    .spinner {
+      width: 32px;
+      height: 32px;
+      border: 3px solid rgba(37, 99, 235, 0.15);
+      border-top-color: var(--primary, #2563eb);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .spin {
+      animation: spin 0.8s linear infinite;
+    }
+
+    /* ── Hero Identity Card ──────────────────────────────────────────────── */
+    .hero-card {
+      background: var(--bg-surface, #ffffff);
+      border: 1px solid var(--border, #e2e8f0);
+      border-radius: var(--radius-lg, 12px);
+      box-shadow: var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.05));
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+
+    .hero-body {
+      padding: 24px 28px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .hero-info {
+      flex: 1;
+      min-width: 280px;
+    }
+
+    .name-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .user-display-name {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-primary, #0f172a);
+      margin: 0;
+      letter-spacing: -0.02em;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 9999px;
+    }
+
+    .status-pill.status-active {
+      background: rgba(16, 185, 129, 0.1);
+      color: #059669;
+    }
+
+    .status-pill.status-inactive {
+      background: rgba(239, 68, 68, 0.1);
+      color: #dc2626;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      color: var(--text-secondary, #64748b);
+      font-size: 13px;
+    }
+
+    .meta-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hero-stats {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .stat-box {
+      background: var(--bg-base, #f8fafc);
+      border: 1px solid var(--border, #e2e8f0);
+      border-radius: var(--radius-md, 8px);
+      padding: 10px 18px;
+      text-align: center;
+      min-width: 90px;
+    }
+
+    .stat-value {
+      display: block;
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--text-primary, #0f172a);
+      line-height: 1.2;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted, #94a3b8);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    /* ── Tab Navigation Bar ──────────────────────────────────────────────── */
+    .profile-tabs {
+      display: flex;
+      border-top: 1px solid var(--border, #e2e8f0);
+      background: var(--bg-surface, #ffffff);
+      padding: 0 16px;
+      gap: 4px;
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 16px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-secondary, #64748b);
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .tab-btn:hover {
+      color: var(--primary, #2563eb);
+    }
+
+    .tab-btn.active {
+      color: var(--primary, #2563eb);
+      border-bottom-color: var(--primary, #2563eb);
+    }
+
+    .tab-badge {
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 9999px;
+      background: rgba(37, 99, 235, 0.1);
+      color: var(--primary, #2563eb);
+    }
+
+    /* ── Section Cards ───────────────────────────────────────────────────── */
+    .section-card {
+      background: var(--bg-surface, #ffffff);
+      border: 1px solid var(--border, #e2e8f0);
+      border-radius: var(--radius-lg, 12px);
+      box-shadow: var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.05));
+      padding: 24px 28px;
+      margin-bottom: 24px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border, #e2e8f0);
+    }
+
+    .section-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-primary, #0f172a);
+      margin: 0 0 4px;
+      letter-spacing: -0.01em;
+    }
+
+    .section-subtitle {
+      font-size: 13px;
+      color: var(--text-secondary, #64748b);
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    .count-pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      background: var(--bg-base, #f1f5f9);
+      color: var(--text-secondary, #475569);
+      white-space: nowrap;
+    }
+
+    /* ── Teams Grid ──────────────────────────────────────────────────────── */
+    .teams-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 18px;
+    }
+
+    .team-card {
+      background: var(--bg-surface, #ffffff);
+      border: 1.5px solid var(--border, #e2e8f0);
+      border-radius: var(--radius-md, 10px);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: all 0.2s ease;
+    }
+
+    .team-card:hover {
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      border-color: #cbd5e1;
+    }
+
+    .team-card.is-primary-team {
+      border-color: #10b981;
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.02) 0%, #ffffff 100%);
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.2);
+    }
+
+    .team-card-top {
+      display: flex;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .team-avatar-box {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      background: rgba(37, 99, 235, 0.08);
+      color: var(--primary, #2563eb);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .team-card.is-primary-team .team-avatar-box {
+      background: rgba(16, 185, 129, 0.12);
+      color: #059669;
+    }
+
+    .team-title-wrap {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .team-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .team-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary, #0f172a);
+      margin: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .badge-primary-star {
+      font-size: 11px;
+      font-weight: 700;
+      color: #047857;
+      background: rgba(16, 185, 129, 0.14);
+      padding: 2px 7px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .team-desc {
+      font-size: 12.5px;
+      color: var(--text-secondary, #64748b);
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    .team-desc.empty {
+      font-style: italic;
+      color: var(--text-muted, #94a3b8);
+    }
+
+    .team-meta-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px 0;
+      border-top: 1px solid var(--border, #f1f5f9);
+      border-bottom: 1px solid var(--border, #f1f5f9);
+      margin-bottom: 14px;
+      font-size: 12.5px;
+    }
+
+    .meta-row-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .meta-label {
+      color: var(--text-muted, #64748b);
+    }
+
+    .meta-val {
+      color: var(--text-primary, #1e293b);
+    }
+
+    .font-medium {
+      font-weight: 500;
+    }
+
+    .badge-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    .badge-manager {
+      background: rgba(147, 51, 234, 0.1);
+      color: #7e22ce;
+    }
+
+    .badge-member {
+      background: var(--bg-base, #f1f5f9);
+      color: var(--text-secondary, #475569);
+    }
+
+    .team-status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #94a3b8;
+      display: inline-block;
+      margin-right: 4px;
+    }
+
+    .team-status-dot.active {
+      background: #10b981;
+    }
+
+    .team-card-actions {
+      margin-top: auto;
+    }
+
+    .primary-active-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 12px;
+      background: rgba(16, 185, 129, 0.08);
+      color: #047857;
+      border-radius: var(--radius-sm, 6px);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .btn-outline-primary {
+      background: transparent;
+      border: 1px solid var(--primary, #2563eb);
+      color: var(--primary, #2563eb);
+      font-weight: 600;
+      border-radius: var(--radius-sm, 6px);
+      transition: all 0.15s ease;
+    }
+
+    .btn-outline-primary:hover:not(:disabled) {
+      background: rgba(37, 99, 235, 0.06);
+    }
+
+    .w-full {
+      width: 100%;
+    }
+
+    .empty-state-box {
+      text-align: center;
+      padding: 48px 24px;
+      color: var(--text-secondary, #64748b);
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    .empty-icon-wrap {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: var(--bg-base, #f1f5f9);
+      color: var(--text-muted, #94a3b8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 16px;
+    }
+
+    .empty-state-box h4 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary, #0f172a);
+      margin: 0 0 8px;
+    }
+
+    .empty-state-box p {
+      font-size: 13px;
+      line-height: 1.5;
+      margin: 0;
+    }
+
+    /* ── Visibility Scopes ───────────────────────────────────────────────── */
+    .admin-locked-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #7e22ce;
+      background: rgba(147, 51, 234, 0.08);
+      border: 1px solid rgba(147, 51, 234, 0.2);
+      padding: 4px 10px;
+      border-radius: 9999px;
+    }
+
+    .admin-notice {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 16px 20px;
+      border-radius: var(--radius-md, 8px);
+      background: rgba(37, 99, 235, 0.05);
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      margin-bottom: 24px;
+    }
+
+    .admin-notice-icon {
+      color: var(--primary, #2563eb);
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .admin-notice-text {
+      flex: 1;
+    }
+
+    .admin-notice-text strong {
+      display: block;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary, #0f172a);
+      margin-bottom: 4px;
+    }
+
+    .admin-notice-text p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-secondary, #475569);
+      line-height: 1.5;
+    }
+
+    .scopes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .scope-card {
+      border: 1.5px solid var(--border, #e2e8f0);
+      border-radius: var(--radius-md, 10px);
+      padding: 18px;
+      background: var(--bg-surface, #ffffff);
+      transition: all 0.15s ease;
+    }
+
+    .scope-card.scope-granted {
+      border-color: rgba(16, 185, 129, 0.4);
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.03) 0%, #ffffff 100%);
+    }
+
+    .scope-card.scope-restricted {
+      border-color: var(--border, #e2e8f0);
+      background: var(--bg-base, #f8fafc);
+      opacity: 0.85;
+    }
+
+    .scope-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .scope-icon-box {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(37, 99, 235, 0.08);
+      color: var(--primary, #2563eb);
+    }
+
+    .scope-card.scope-granted .scope-icon-box {
+      background: rgba(16, 185, 129, 0.12);
+      color: #059669;
+    }
+
+    .scope-card.scope-restricted .scope-icon-box {
+      background: rgba(148, 163, 184, 0.15);
+      color: #64748b;
+    }
+
+    .scope-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 9999px;
+    }
+
+    .scope-status-pill.status-granted {
+      background: rgba(16, 185, 129, 0.12);
+      color: #047857;
+    }
+
+    .scope-status-pill.status-restricted {
+      background: rgba(148, 163, 184, 0.15);
+      color: #64748b;
+    }
+
+    .scope-name {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text-primary, #0f172a);
+      margin: 0 0 6px;
+    }
+
+    .scope-desc {
+      font-size: 12.5px;
+      color: var(--text-secondary, #64748b);
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    .scopes-footer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text-muted, #64748b);
+      padding-top: 16px;
+      border-top: 1px solid var(--border, #f1f5f9);
+    }
+
+    /* ── Details Grid ────────────────────────────────────────────────────── */
+    .details-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 18px;
+    }
+
+    .detail-item {
+      padding: 14px;
+      background: var(--bg-base, #f8fafc);
+      border: 1px solid var(--border, #e2e8f0);
+      border-radius: var(--radius-md, 8px);
+    }
+
+    .detail-label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted, #64748b);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+
+    .detail-value {
+      font-size: 13.5px;
+      color: var(--text-primary, #0f172a);
+      word-break: break-all;
+    }
+
+    .font-semibold {
+      font-weight: 600;
+    }
+
+    .font-mono {
+      font-family: monospace;
+    }
+
+    .text-xs {
+      font-size: 12px;
+    }
+
+    /* ── Modal Dialog ────────────────────────────────────────────────────── */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(4px);
+      z-index: 999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-dialog {
+      background: var(--bg-surface, #ffffff);
+      border-radius: var(--radius-lg, 12px);
+      width: 100%;
+      max-width: 460px;
+      box-shadow: var(--shadow-lg, 0 20px 25px -5px rgba(0, 0, 0, 0.1));
+      display: flex;
+      flex-direction: column;
+      max-height: 90vh;
+      animation: modalEnter 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes modalEnter {
+      from {
+        opacity: 0;
+        transform: scale(0.96) translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    .modal-header {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border, #e2e8f0);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-primary, #0f172a);
+      margin: 0 0 4px;
+    }
+
+    .modal-subtitle {
+      font-size: 12.5px;
+      color: var(--text-secondary, #64748b);
+      margin: 0;
+    }
+
+    .btn-close {
+      background: transparent;
+      border: none;
+      color: var(--text-muted, #94a3b8);
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-close:hover {
+      color: var(--text-primary, #0f172a);
+      background: var(--bg-base, #f1f5f9);
+    }
+
+    .modal-body {
+      padding: 20px 24px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary, #1e293b);
+    }
+
+    .required {
+      color: var(--danger, #ef4444);
+    }
+
+    .form-input {
+      height: 38px;
+      padding: 0 12px;
+      border: 1px solid var(--border, #cbd5e1);
+      border-radius: var(--radius-sm, 6px);
+      font-size: 13px;
+      color: var(--text-primary, #0f172a);
+      background: #ffffff;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .form-input:focus {
+      border-color: var(--primary, #2563eb);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .read-only-input {
+      background: var(--bg-base, #f1f5f9);
+      color: var(--text-secondary, #64748b);
+      cursor: not-allowed;
+      border-color: var(--border, #e2e8f0);
+    }
+
+    .modal-footer {
+      padding: 16px 24px;
+      border-top: 1px solid var(--border, #e2e8f0);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      background: var(--bg-base, #f8fafc);
+      border-bottom-left-radius: var(--radius-lg, 12px);
+      border-bottom-right-radius: var(--radius-lg, 12px);
+    }
+
+    @media (max-width: 768px) {
+      .hero-body {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 20px 16px;
+      }
+      .hero-stats {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .stat-box {
+        flex: 1;
+      }
+      .teams-grid, .scopes-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  `]
+})
+export class ProfilePageComponent implements OnInit {
+  private userApi = inject(UserApiService);
+  private rbacService = inject(RbacService);
+  private toast = inject(ToastService);
+
+  loading = signal(true);
+  saving = signal(false);
+  settingPrimary = signal(false);
+  showEditModal = signal(false);
+  activeTab = signal<'teams' | 'visibility' | 'details'>('teams');
+
+  profile = signal<UserProfileDto | null>(null);
+
+  // Edit form model
+  editName = '';
+  editEmail = '';
+
+  primaryTeam = computed(() => {
+    const teams = this.profile()?.teams;
+    return teams?.find(t => t.isPrimary) || null;
+  });
+
+  activeVisibilityCount = computed(() => {
+    const vis = this.profile()?.visibility;
+    if (!vis) return 0;
+    let count = 0;
+    if (vis.canSeeCreated) count++;
+    if (vis.canSeeOwned) count++;
+    if (vis.canSeeShared) count++;
+    if (vis.canSeeTeam) count++;
+    if (vis.canSeeAll) count++;
+    return count;
+  });
+
+  visibilityDimensions = computed<VisibilityDimension[]>(() => {
+    const vis = this.profile()?.visibility;
+    if (!vis) return [];
+
+    return [
+      {
+        key: 'canSeeCreated',
+        name: 'Created Records',
+        description: 'Enables access to records originally created by your user account across all modules.',
+        granted: vis.canSeeCreated,
+        icon: 'created',
+        badgeText: vis.canSeeCreated ? 'Granted' : 'Restricted'
+      },
+      {
+        key: 'canSeeOwned',
+        name: 'Owned Records',
+        description: 'Enables access to records where you are designated as the primary account owner.',
+        granted: vis.canSeeOwned,
+        icon: 'owned',
+        badgeText: vis.canSeeOwned ? 'Granted' : 'Restricted'
+      },
+      {
+        key: 'canSeeShared',
+        name: 'Shared Records',
+        description: 'Enables access to records explicitly shared with your account with view/edit scopes.',
+        granted: vis.canSeeShared,
+        icon: 'shared',
+        badgeText: vis.canSeeShared ? 'Granted' : 'Restricted'
+      },
+      {
+        key: 'canSeeTeam',
+        name: 'Team Records',
+        description: 'Enables access to records belonging to any active team in which you hold membership.',
+        granted: vis.canSeeTeam,
+        icon: 'team',
+        badgeText: vis.canSeeTeam ? 'Granted' : 'Restricted'
+      },
+      {
+        key: 'canSeeAll',
+        name: 'All Organization Records',
+        description: 'Enterprise global access: view all active records across the entire CRM organization.',
+        granted: vis.canSeeAll,
+        icon: 'all',
+        badgeText: vis.canSeeAll ? 'Full Access' : 'Restricted'
+      }
+    ];
+  });
+
+  ngOnInit(): void {
+    this.loadProfile();
+  }
+
+  loadProfile(): void {
+    this.loading.set(true);
+    this.userApi.getMyProfile().subscribe({
+      next: (res) => {
+        this.profile.set(res.data);
+        this.loading.set(false);
+      },
+      error: (err) => {
+        console.error('Failed to load profile:', err);
+        this.toast.error('Failed to load user profile details');
+        this.loading.set(false);
+      }
+    });
+  }
+
+  openEditModal(): void {
+    const user = this.profile();
+    if (!user) return;
+    this.editName = user.name || '';
+    this.editEmail = user.email || '';
+    this.showEditModal.set(true);
+  }
+
+  closeEditModal(): void {
+    this.showEditModal.set(false);
+  }
+
+  saveProfile(): void {
+    if (!this.editName.trim()) {
+      this.toast.error('Display Name cannot be empty');
+      return;
+    }
+
+    this.saving.set(true);
+    const req: UpdateUserProfileRequest = {
+      name: this.editName.trim()
+    };
+
+    this.userApi.updateMyProfile(req).subscribe({
+      next: (res) => {
+        this.profile.set(res.data);
+        this.saving.set(false);
+        this.showEditModal.set(false);
+        this.toast.success('Profile updated successfully');
+        this.rbacService.loadProfile();
+      },
+      error: (err) => {
+        console.error('Failed to update profile:', err);
+        this.saving.set(false);
+        this.toast.error(err?.error?.message || 'Failed to update profile');
+      }
+    });
+  }
+
+  setAsPrimaryTeam(teamId: string): void {
+    const user = this.profile();
+    if (!user) return;
+
+    this.settingPrimary.set(true);
+    this.userApi.setPrimaryTeam(user.id, teamId).subscribe({
+      next: () => {
+        this.settingPrimary.set(false);
+        this.toast.success('Primary team updated');
+        if (this.profile()) {
+          const updatedTeams = this.profile()!.teams.map(t => ({
+            ...t,
+            isPrimary: t.teamId === teamId
+          }));
+          this.profile.update(p => p ? { ...p, teams: updatedTeams } : null);
+        }
+      },
+      error: (err) => {
+        console.error('Failed to set primary team:', err);
+        this.settingPrimary.set(false);
+        this.toast.error(err?.error?.message || 'Failed to set primary team');
+      }
+    });
+  }
+
+  formatRole(role: string | null | undefined): string {
+    if (!role) return 'User';
+    switch (role) {
+      case 'SUPER_ADMIN': return 'Super Administrator';
+      case 'ADMIN': return 'Administrator';
+      case 'SALES_MANAGER': return 'Sales Manager';
+      case 'SALES_REPRESENTATIVE': return 'Sales Representative';
+      case 'VIEWER': return 'Viewer';
+      default: return role.replace(/_/g, ' ');
+    }
+  }
+}
