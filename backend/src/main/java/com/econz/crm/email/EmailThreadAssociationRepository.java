@@ -10,4 +10,8 @@ public interface EmailThreadAssociationRepository extends JpaRepository<EmailThr
     List<EmailThreadAssociation> findByThreadId(UUID threadId);
 
     List<EmailThreadAssociation> findByThread(EmailThread thread);
+
+    boolean existsByThreadAndObjectTypeAndRecordId(EmailThread thread, String objectType, UUID recordId);
+
+    void deleteByThreadAndObjectTypeAndRecordId(EmailThread thread, String objectType, UUID recordId);
 }

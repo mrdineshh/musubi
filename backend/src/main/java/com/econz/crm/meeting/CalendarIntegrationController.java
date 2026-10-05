@@ -1,0 +1,419 @@
+package com.econz.crm.meeting;
+
+import com.econz.crm.auth.CurrentUser;
+import com.econz.crm.common.exception.UnauthorizedException;
+import com.econz.crm.common.response.ApiResponse;
+import com.econz.crm.email.UserOAuthToken;
+import com.econz.crm.email.UserOAuthTokenRepository;
+import com.econz.crm.user.User;
+import lombok.*;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * REST API for Google Calendar integration management.
+ *
+ * Endpoints:
+ *   POST   /api/v1/integrations/google/calendar/connect     Connect Google Calendar (uses stored OAuth token or supplied token).
+ *   DELETE /api/v1/integrations/google/calendar/disconnect  Disconnect Google Calendar.
+ *   GET    /api/v1/integrations/google/calendar/status      Get integration status.
+ *   POST   /api/v1/integrations/google/calendar/sync        Trigger manual sync.
+ */
+@RestController
+@RequestMapping("/api/v1/integrations/google/calendar")
+@RequiredArgsConstructor
+@Slf4j
+public class CalendarIntegrationController {
+
+    private final GoogleCalendarIntegrationStateRepository integrationStateRepository;
+    private final GoogleCalendarWatchStateRepository watchStateRepository;
+    private final CalendarSyncService calendarSyncService;
+    private final CalendarAutoSetupService calendarAutoSetupService;
+    private final UserOAuthTokenRepository userOAuthTokenRepository;
+    private final MeetingRepository meetingRepository;
+    private final MeetingAttendeeRepository meetingAttendeeRepository;
+    private final MeetingService meetingService;
+    private final MeetingContactMatcher contactMatcher;
+
+    // ─── Connect ──────────────────────────────────────────────────────────────
+
+    /**
+     * Connect the current user's Google Calendar to Econz CRM.
+     * If googleAccessToken is not provided in the request body, resolves the stored
+     * token from user_oauth_tokens (saved during Google sign-in or Gmail auto-sync).
+     */
+    @PostMapping("/connect")
+    public ResponseEntity<ApiResponse<CalendarStatusResponse>> connect(
+            @RequestBody(required = false) ConnectRequest req,
+            @CurrentUser User user) {
+
+        String accessToken = (req != null && req.getGoogleAccessToken() != null && !req.getGoogleAccessToken().isBlank())
+                ? req.getGoogleAccessToken()
+                : userOAuthTokenRepository.findByUserId(user.getId())
+                        .map(UserOAuthToken::getAccessToken)
+                        .orElse(null);
+
+        if (accessToken == null || accessToken.isBlank()) {
+            throw new UnauthorizedException("No Google OAuth access token found for user. Please sign in with Google.");
+        }
+
+        calendarSyncService.storeToken(user, accessToken);
+        calendarAutoSetupService.autoSetupCalendar(user, accessToken);
+
+        GoogleCalendarIntegrationState state = integrationStateRepository.findByUserId(user.getId())
+                .orElse(GoogleCalendarIntegrationState.builder()
+                        .user(user)
+                        .calendarEmail(user.getEmail())
+                        .calendarId("primary")
+                        .integrationStatus(CalendarIntegrationStatus.CONNECTED)
+                        .connectedAt(Instant.now())
+                        .build());
+
+        log.info("[CalendarIntegrationController] Calendar connected/verified for user={}", user.getId());
+        return ResponseEntity.ok(ApiResponse.of(buildStatusResponse(state)));
+    }
+
+    // ─── Disconnect ───────────────────────────────────────────────────────────
+
+    @DeleteMapping("/disconnect")
+    public ResponseEntity<ApiResponse<Map<String, String>>> disconnect(@CurrentUser User user) {
+        integrationStateRepository.findByUserId(user.getId()).ifPresent(state -> {
+            state.setIntegrationStatus(CalendarIntegrationStatus.DISCONNECTED);
+            integrationStateRepository.save(state);
+        });
+
+        // Stop the watch channel
+        watchStateRepository.findByUserId(user.getId()).ifPresent(watch -> {
+            watch.setWatchActive(false);
+            watchStateRepository.save(watch);
+        });
+
+        log.info("[CalendarIntegrationController] Calendar disconnected for user={}", user.getId());
+        return ResponseEntity.ok(ApiResponse.of(Map.of("status", "DISCONNECTED")));
+    }
+
+    // ─── Status ───────────────────────────────────────────────────────────────
+
+    @GetMapping("/status")
+    public ResponseEntity<ApiResponse<CalendarStatusResponse>> getStatus(@CurrentUser User user) {
+        GoogleCalendarIntegrationState state = integrationStateRepository.findByUserId(user.getId())
+                .orElse(null);
+        if (state == null) {
+            return ResponseEntity.ok(ApiResponse.of(CalendarStatusResponse.notConnected()));
+        }
+        return ResponseEntity.ok(ApiResponse.of(buildStatusResponse(state)));
+    }
+
+    // ─── Manual sync trigger ──────────────────────────────────────────────────
+
+    @PostMapping("/sync")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> triggerSync(
+            @RequestHeader(value = "Google-Access-Token", required = false) String googleToken,
+            @CurrentUser User user) {
+        if (googleToken != null && !googleToken.isBlank()) {
+            calendarSyncService.storeToken(user, googleToken);
+        }
+        CalendarSyncService.SyncOutcome outcome = calendarSyncService.syncForUser(user);
+        Map<String, Object> body = new java.util.LinkedHashMap<>();
+        body.put("status", outcome.ok() ? "ok" : "error");
+        body.put("processed", outcome.processed());
+        body.put("error", outcome.error());
+        body.put("authExpired", !outcome.ok() && outcome.error() != null && outcome.error().contains("Re-authorize"));
+        return ResponseEntity.ok(ApiResponse.of(body));
+    }
+
+
+    // ─── Context Lookup for Chrome Extension ──────────────────────────────────
+
+    /**
+     * Resolves context for an opened event in Google Calendar:
+     * - Returns the linked Meeting if already tracked in CRM.
+     * - Resolves attendee emails against CRM Contacts and CRM Users.
+     * - Highlights unknown external attendees with "+ Add as Contact" opportunity.
+     * - Automatically excludes CRM Users from external attendee recommendations.
+     */
+    @GetMapping("/context")
+    public ResponseEntity<ApiResponse<CalendarEventContextResponse>> getEventContext(
+            @RequestParam(required = false) String eventId,
+            @RequestParam(required = false) String title,
+            @RequestParam(required = false, defaultValue = "primary") String calendarId,
+            @RequestParam(required = false) String organizerEmail,
+            @RequestParam(required = false) List<String> attendeeEmails,
+            @CurrentUser User user) {
+
+        Meeting meeting = null;
+        if (eventId != null && !eventId.isBlank()) {
+            meeting = meetingRepository.findByGoogleCalendarIdAndGoogleEventId(calendarId, eventId)
+                    .or(() -> meetingRepository.findByGoogleEventId(eventId))
+                    .orElse(null);
+        }
+
+        if (meeting == null && title != null && !title.isBlank()) {
+            List<Meeting> titleMatches = meetingRepository.findByTitleIgnoreCaseAndOrganizerEmailIgnoreCase(title.trim(), user.getEmail());
+            if (!titleMatches.isEmpty()) {
+                meeting = titleMatches.get(0);
+            } else {
+                List<Meeting> globalMatches = meetingRepository.findByTitleIgnoreCase(title.trim());
+                if (!globalMatches.isEmpty()) {
+                    meeting = globalMatches.get(0);
+                }
+            }
+        }
+
+        if (meeting != null) {
+            meetingService.relinkUnknownAttendees(meeting);
+        }
+        com.econz.crm.meeting.dto.MeetingResponse meetingResponse = meeting != null ? meetingService.getById(meeting.getId(), user) : null;
+
+        java.util.List<MatchedAttendeeDto> resolvedAttendees = new java.util.ArrayList<>();
+        java.util.List<MatchedAttendeeDto> crmContactAttendees = new java.util.ArrayList<>();
+        java.util.List<MatchedAttendeeDto> crmUserAttendees = new java.util.ArrayList<>();
+        java.util.List<MatchedAttendeeDto> unknownAttendees = new java.util.ArrayList<>();
+        java.util.Set<String> processedEmails = new java.util.HashSet<>();
+
+        String effOrganizerEmail = (meeting != null && meeting.getOrganizerEmail() != null)
+                ? meeting.getOrganizerEmail()
+                : (organizerEmail != null && !organizerEmail.isBlank() ? organizerEmail.trim() : user.getEmail());
+
+        MatchedAttendeeDto organizerDto = null;
+        if (effOrganizerEmail != null && !effOrganizerEmail.isBlank()) {
+            var orgRes = contactMatcher.resolve(effOrganizerEmail, null);
+            if (orgRes.type() == MeetingContactMatcher.ResolutionType.CRM_CONTACT && orgRes.contact() != null) {
+                var c = orgRes.contact();
+                organizerDto = MatchedAttendeeDto.builder()
+                        .email(effOrganizerEmail)
+                        .displayName(c.getFirstName() + (c.getLastName() != null ? " " + c.getLastName() : ""))
+                        .resolutionType("CRM_CONTACT")
+                        .contactId(c.getId())
+                        .companyName(c.getCompany() != null ? c.getCompany().getCompanyName() : null)
+                        .jobTitle(c.getJobTitle())
+                        .phone(c.getPhone() != null ? c.getPhone() : c.getMobilePhone())
+                        .organizer(true)
+                        .build();
+            } else if (orgRes.type() == MeetingContactMatcher.ResolutionType.CRM_USER && orgRes.crmUser() != null) {
+                organizerDto = MatchedAttendeeDto.builder()
+                        .email(effOrganizerEmail)
+                        .displayName(orgRes.crmUser().getDisplayName())
+                        .resolutionType("CRM_USER")
+                        .userId(orgRes.crmUser().getId())
+                        .organizer(true)
+                        .build();
+            } else {
+                organizerDto = MatchedAttendeeDto.builder()
+                        .email(effOrganizerEmail)
+                        .displayName(effOrganizerEmail)
+                        .resolutionType("EXTERNAL_UNKNOWN")
+                        .organizer(true)
+                        .build();
+            }
+        }
+
+        // If meeting is tracked in CRM, include all its attendees first
+        if (meetingResponse != null) {
+            if (meetingResponse.getCrmContactAttendees() != null) {
+                for (com.econz.crm.meeting.dto.MeetingResponse.AttendeeDto a : meetingResponse.getCrmContactAttendees()) {
+                    if (a.getEmail() != null && processedEmails.add(a.getEmail().toLowerCase())) {
+                        MatchedAttendeeDto dto = MatchedAttendeeDto.builder()
+                                .email(a.getEmail())
+                                .displayName(a.getDisplayName() != null ? a.getDisplayName() : a.getContactName())
+                                .resolutionType("CRM_CONTACT")
+                                .contactId(a.getContactId())
+                                .meetingAttendeeId(a.getId())
+                                .companyName(a.getCompanyName())
+                                .jobTitle(a.getJobTitle())
+                                .phone(a.getPhone())
+                                .organizer(a.getEmail().equalsIgnoreCase(effOrganizerEmail))
+                                .build();
+                        crmContactAttendees.add(dto);
+                        resolvedAttendees.add(dto);
+                    }
+                }
+            }
+            if (meetingResponse.getCrmUserAttendees() != null) {
+                for (com.econz.crm.meeting.dto.MeetingResponse.AttendeeDto a : meetingResponse.getCrmUserAttendees()) {
+                    if (a.getEmail() != null && processedEmails.add(a.getEmail().toLowerCase())) {
+                        MatchedAttendeeDto dto = MatchedAttendeeDto.builder()
+                                .email(a.getEmail())
+                                .displayName(a.getDisplayName() != null ? a.getDisplayName() : a.getCrmUserName())
+                                .resolutionType("CRM_USER")
+                                .userId(a.getCrmUserId())
+                                .meetingAttendeeId(a.getId())
+                                .organizer(a.getEmail().equalsIgnoreCase(effOrganizerEmail))
+                                .build();
+                        crmUserAttendees.add(dto);
+                        resolvedAttendees.add(dto);
+                    }
+                }
+            }
+            if (meetingResponse.getUnknownAttendees() != null) {
+                for (com.econz.crm.meeting.dto.MeetingResponse.AttendeeDto a : meetingResponse.getUnknownAttendees()) {
+                    if (a.getEmail() != null && processedEmails.add(a.getEmail().toLowerCase())) {
+                        MatchedAttendeeDto dto = MatchedAttendeeDto.builder()
+                                .email(a.getEmail())
+                                .displayName(a.getDisplayName())
+                                .resolutionType("EXTERNAL_UNKNOWN")
+                                .meetingAttendeeId(a.getId())
+                                .organizer(a.getEmail().equalsIgnoreCase(effOrganizerEmail))
+                                .build();
+                        unknownAttendees.add(dto);
+                        resolvedAttendees.add(dto);
+                    }
+                }
+            }
+        }
+
+        // Build a lookup map from email → MeetingAttendee for the tracked meeting.
+        // This ensures DOM-resolved attendees get their meetingAttendeeId populated,
+        // allowing the extension to call ADD_ATTENDEE_AS_CONTACT with a valid attendeeId.
+        java.util.Map<String, MeetingAttendee> existingAttendeeByEmail = new java.util.HashMap<>();
+        if (meeting != null) {
+            meetingAttendeeRepository.findByMeetingId(meeting.getId()).forEach(ma -> {
+                if (ma.getEmail() != null) {
+                    existingAttendeeByEmail.put(ma.getEmail().toLowerCase(), ma);
+                }
+            });
+        }
+
+        // Also resolve any incoming attendee emails from Google Calendar DOM
+        if (attendeeEmails != null) {
+            for (String email : attendeeEmails) {
+                if (email == null || email.isBlank()) continue;
+                String normalized = MeetingContactMatcher.normalizeEmail(email);
+                if (normalized == null || !processedEmails.add(normalized)) continue;
+
+                // Look up existing MeetingAttendee record (gives us the attendeeId for linking)
+                MeetingAttendee existingAttendee = existingAttendeeByEmail.get(normalized);
+
+                var res = contactMatcher.resolve(email, null);
+                boolean isOrg = email.equalsIgnoreCase(effOrganizerEmail);
+                if (res.type() == MeetingContactMatcher.ResolutionType.CRM_CONTACT && res.contact() != null) {
+                    var c = res.contact();
+                    var dto = MatchedAttendeeDto.builder()
+                            .email(email)
+                            .displayName(c.getFirstName() + (c.getLastName() != null ? " " + c.getLastName() : ""))
+                            .resolutionType("CRM_CONTACT")
+                            .contactId(c.getId())
+                            .companyName(c.getCompany() != null ? c.getCompany().getCompanyName() : null)
+                            .jobTitle(c.getJobTitle())
+                            .phone(c.getPhone() != null ? c.getPhone() : c.getMobilePhone())
+                            .meetingAttendeeId(existingAttendee != null ? existingAttendee.getId() : null)
+                            .organizer(isOrg)
+                            .build();
+                    crmContactAttendees.add(dto);
+                    resolvedAttendees.add(dto);
+                } else if (res.type() == MeetingContactMatcher.ResolutionType.CRM_USER && res.crmUser() != null) {
+                    var dto = MatchedAttendeeDto.builder()
+                            .email(email)
+                            .displayName(res.crmUser().getDisplayName())
+                            .resolutionType("CRM_USER")
+                            .userId(res.crmUser().getId())
+                            .meetingAttendeeId(existingAttendee != null ? existingAttendee.getId() : null)
+                            .organizer(isOrg)
+                            .build();
+                    crmUserAttendees.add(dto);
+                    resolvedAttendees.add(dto);
+                } else if (res.type() == MeetingContactMatcher.ResolutionType.EXTERNAL_UNKNOWN) {
+                    var dto = MatchedAttendeeDto.builder()
+                            .email(email)
+                            .displayName(existingAttendee != null ? existingAttendee.getDisplayName() : null)
+                            .resolutionType("EXTERNAL_UNKNOWN")
+                            // meetingAttendeeId is critical — it lets the extension link the contact to the meeting
+                            .meetingAttendeeId(existingAttendee != null ? existingAttendee.getId() : null)
+                            .organizer(isOrg)
+                            .build();
+                    unknownAttendees.add(dto);
+                    resolvedAttendees.add(dto);
+                }
+            }
+        }
+
+        return ResponseEntity.ok(ApiResponse.of(CalendarEventContextResponse.builder()
+                .trackedInCrm(meeting != null)
+                .meeting(meetingResponse)
+                .organizer(organizerDto)
+                .crmContactAttendees(crmContactAttendees)
+                .crmUserAttendees(crmUserAttendees)
+                .unknownAttendees(unknownAttendees)
+                .attendees(resolvedAttendees)
+                .build()));
+    }
+
+    // ─── Helper ───────────────────────────────────────────────────────────────
+
+    private CalendarStatusResponse buildStatusResponse(GoogleCalendarIntegrationState state) {
+        return CalendarStatusResponse.builder()
+                .connected(state.getIntegrationStatus() == CalendarIntegrationStatus.CONNECTED)
+                .integrationStatus(state.getIntegrationStatus().name())
+                .calendarEmail(state.getCalendarEmail())
+                .lastSuccessfulSync(state.getLastSuccessfulSync())
+                .lastErrorMessage(state.getLastErrorMessage())
+                .build();
+    }
+
+    // ─── DTOs ─────────────────────────────────────────────────────────────────
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    public static class ConnectRequest {
+        private String googleAccessToken;
+        private String calendarEmail;
+        private String grantedScopes;
+    }
+
+    @Getter
+    @Builder
+    @AllArgsConstructor
+    @NoArgsConstructor
+    public static class CalendarStatusResponse {
+        private boolean connected;
+        private String integrationStatus;
+        private String calendarEmail;
+        private Instant lastSuccessfulSync;
+        private String lastErrorMessage;
+
+        public static CalendarStatusResponse notConnected() {
+            return CalendarStatusResponse.builder()
+                    .connected(false)
+                    .integrationStatus("NOT_CONNECTED")
+                    .build();
+        }
+    }
+
+    @Getter
+    @Builder
+    @AllArgsConstructor
+    @NoArgsConstructor
+    public static class CalendarEventContextResponse {
+        private boolean trackedInCrm;
+        private com.econz.crm.meeting.dto.MeetingResponse meeting;
+        private MatchedAttendeeDto organizer;
+        private java.util.List<MatchedAttendeeDto> crmContactAttendees;
+        private java.util.List<MatchedAttendeeDto> crmUserAttendees;
+        private java.util.List<MatchedAttendeeDto> unknownAttendees;
+        private java.util.List<MatchedAttendeeDto> attendees;
+    }
+
+    @Getter
+    @Setter
+    @Builder
+    @AllArgsConstructor
+    @NoArgsConstructor
+    public static class MatchedAttendeeDto {
+        private String email;
+        private String displayName;
+        private String resolutionType; // CRM_CONTACT, CRM_USER, EXTERNAL_UNKNOWN
+        private java.util.UUID contactId;
+        private java.util.UUID userId;
+        private String jobTitle;
+        private String companyName;
+        private String phone;
+        private boolean organizer;
+        private java.util.UUID meetingAttendeeId;
+    }
+}

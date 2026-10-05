@@ -1,0 +1,458 @@
+package com.econz.crm.email;
+
+import com.econz.crm.activity.Activity;
+import com.econz.crm.activity.ActivityRepository;
+import com.econz.crm.association.AssociationRepository;
+import com.econz.crm.association.ObjectType;
+import com.econz.crm.common.exception.ForbiddenException;
+import com.econz.crm.common.exception.ResourceNotFoundException;
+import com.econz.crm.event.CrmEventType;
+import com.econz.crm.outbox.OutboxService;
+import com.econz.crm.rbac.RbacService;
+import com.econz.crm.user.User;
+import com.google.api.client.googleapis.auth.oauth2.GoogleCredential;
+import com.google.api.client.googleapis.javanet.GoogleNetHttpTransport;
+import com.google.api.client.googleapis.json.GoogleJsonResponseException;
+import com.google.api.client.json.jackson2.JacksonFactory;
+import com.google.api.services.gmail.Gmail;
+import com.google.api.services.gmail.model.Message;
+import com.google.api.services.gmail.model.Thread;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.io.IOException;
+import java.security.GeneralSecurityException;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.*;
+
+/**
+ * Service for Email Synchronization, Gmail Deletion Detection, Reconciliation,
+ * and Integration Health Monitoring (V3 spec §13, §15, §17.5).
+ */
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class EmailSyncService {
+
+    private final EmailThreadRepository emailThreadRepository;
+    private final EmailMessageRepository emailMessageRepository;
+    private final ActivityRepository activityRepository;
+    private final AssociationRepository associationRepository;
+    private final GmailIntegrationStateRepository gmailIntegrationStateRepository;
+    private final UserOAuthTokenRepository userOAuthTokenRepository;
+    private final OutboxService outboxService;
+    private final RbacService rbacService;
+    private final org.springframework.beans.factory.ObjectProvider<com.econz.crm.communication.GmailService> gmailServiceProvider;
+
+    private static final String APPLICATION_NAME = "Econz CRM";
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Deletion Synchronization (Spec §13.2, §17.5)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Synchronizes the deletion of a Gmail message in CRM.
+     * Marks the email_messages record as DELETED, updates deleted_at timestamp,
+     * deletes the associated CRM Activity so it no longer appears on timelines,
+     * recalculates thread counters, and emits the EMAIL_MESSAGE_DELETED outbox event.
+     *
+     * @param gmailMessageId provider message ID deleted in Gmail
+     * @param actor optional user who triggered or observed the sync
+     */
+    @Transactional
+    public boolean syncMessageDeletion(String gmailMessageId, User actor) {
+        Optional<EmailMessage> msgOpt = emailMessageRepository.findByGmailMessageId(gmailMessageId);
+        if (msgOpt.isEmpty()) {
+            log.debug("[EmailSyncService] syncMessageDeletion: gmailMessageId={} not tracked in CRM", gmailMessageId);
+            return false;
+        }
+
+        EmailMessage msg = msgOpt.get();
+        if (msg.getMessageState() == MessageState.DELETED) {
+            log.debug("[EmailSyncService] syncMessageDeletion: gmailMessageId={} already marked DELETED", gmailMessageId);
+            return true;
+        }
+
+        log.info("[EmailSyncService] Syncing deletion for messageId={} gmailMessageId={}",
+                msg.getId(), gmailMessageId);
+
+        // 1. Mark EmailMessage as DELETED
+        msg.setMessageState(MessageState.DELETED);
+        msg.setDeletedAt(LocalDateTime.now(ZoneOffset.UTC));
+
+        // 2. Delete the mirror Activity so it disappears from CRM Activity Timeline
+        Activity activity = msg.getActivity();
+        if (activity != null) {
+            UUID actId = activity.getId();
+            try {
+                // Detach message from activity first so FK constraint is clean
+                msg.setActivity(null);
+                emailMessageRepository.saveAndFlush(msg);
+
+                // Delete activity and associations
+                associationRepository.deleteByFromObjectTypeAndFromRecordId(ObjectType.ACTIVITY, actId);
+                associationRepository.deleteByToObjectTypeAndToRecordId(ObjectType.ACTIVITY, actId);
+                activityRepository.deleteById(actId);
+
+                outboxService.appendEvent(
+                        CrmEventType.ACTIVITY_DELETED, "ACTIVITY", actId, actor != null ? actor.getId() : null,
+                        Map.of("deletedId", actId.toString(),
+                                "activityType", "EMAIL",
+                                "reason", "GMAIL_MESSAGE_DELETED")
+                );
+            } catch (Exception e) {
+                log.warn("[EmailSyncService] Could not clean activityId={} for deleted message: {}",
+                        actId, e.getMessage());
+            }
+        }
+
+        emailMessageRepository.saveAndFlush(msg);
+
+        // 3. Update parent thread counters and status
+        EmailThread thread = msg.getThread();
+        if (thread != null) {
+            List<EmailMessage> remainingActive = emailMessageRepository.findActiveByThreadId(thread.getId());
+            thread.setMessageCount(remainingActive.size());
+
+            if (remainingActive.isEmpty()) {
+                thread.setStatus(EmailThreadStatus.DELETED);
+                log.info("[EmailSyncService] All messages in threadId={} deleted — marking thread DELETED", thread.getId());
+            } else {
+                Optional<EmailMessage> latest = emailMessageRepository.findLatestActiveByThreadId(thread.getId());
+                latest.ifPresent(l -> thread.setLastMessageAt(l.getSentAt()));
+            }
+            emailThreadRepository.save(thread);
+        }
+
+        // 4. Emit EMAIL_MESSAGE_DELETED outbox event (Spec §15.1)
+        outboxService.appendEvent(
+                CrmEventType.EMAIL_MESSAGE_DELETED, "EMAIL_MESSAGE", msg.getId(),
+                actor != null ? actor.getId() : null,
+                Map.of(
+                        "emailMessageId", msg.getId().toString(),
+                        "gmailMessageId", gmailMessageId,
+                        "crmThreadId", thread != null ? thread.getId().toString() : "",
+                        "detectedAt", LocalDateTime.now(ZoneOffset.UTC).toString()
+                )
+        );
+
+        return true;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Force Message / Thread Sync (Spec §14.2)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * POST /api/v1/email/threads/{threadId}/sync
+     * Force synchronizes a CRM thread against Gmail.
+     */
+    @Transactional
+    public SyncResult syncThread(UUID threadId, User actor) {
+        rbacService.requirePermission(actor, "activity.view");
+
+        EmailThread thread = emailThreadRepository.findById(threadId)
+                .orElseThrow(() -> new ResourceNotFoundException("Email thread not found: " + threadId));
+
+        return syncThreadInternal(thread, actor);
+    }
+
+    /**
+     * Force synchronizes a thread using either a CRM UUID or a Gmail Thread ID.
+     */
+    @Transactional
+    public SyncResult syncThreadByIdOrGmailId(String idOrGmailThreadId, User actor) {
+        rbacService.requirePermission(actor, "activity.view");
+
+        Optional<EmailThread> threadOpt = emailThreadRepository.findByGmailThreadId(idOrGmailThreadId);
+        if (threadOpt.isEmpty()) {
+            try {
+                UUID id = UUID.fromString(idOrGmailThreadId);
+                threadOpt = emailThreadRepository.findById(id);
+            } catch (IllegalArgumentException ignored) {}
+        }
+
+        EmailThread thread = threadOpt.orElseThrow(
+                () -> new ResourceNotFoundException("Email thread not found: " + idOrGmailThreadId));
+
+        return syncThreadInternal(thread, actor);
+    }
+
+    private SyncResult syncThreadInternal(EmailThread thread, User actor) {
+        if (thread.getGmailThreadId() == null || thread.getGmailThreadId().isBlank()) {
+            return SyncResult.builder()
+                    .threadId(thread.getId())
+                    .status("SKIPPED")
+                    .message("Thread does not have a Gmail thread ID")
+                    .build();
+        }
+
+        String accessToken = resolveAccessToken(actor);
+        if (accessToken == null) {
+            recordSyncFailure(actor, "No active Gmail OAuth access token found for user", false);
+            throw new ForbiddenException("No Gmail access token found. Please authenticate your Google account.");
+        }
+
+        Gmail gmail = buildGmailClient(accessToken);
+
+        // Reconcile thread: fetches all missing messages FULL and processes deletions
+        var gs = gmailServiceProvider.getIfAvailable();
+        if (gs != null) {
+            gs.reconcileThread(thread, gmail, actor);
+        } else {
+            reconcileThreadWithGmail(thread, gmail, actor);
+        }
+
+        List<EmailMessage> activeAfter = emailMessageRepository.findActiveByThreadId(thread.getId());
+        return SyncResult.builder()
+                .threadId(thread.getId())
+                .status(thread.getStatus() != null ? thread.getStatus().name() : "ACTIVE")
+                .activeMessageCount(activeAfter.size())
+                .message("Thread synchronized successfully")
+                .build();
+    }
+
+    /**
+     * POST /api/v1/email/messages/{messageId}/sync
+     * Force synchronizes an individual email message against Gmail.
+     */
+    @Transactional
+    public SyncResult syncMessage(UUID messageId, User actor) {
+        rbacService.requirePermission(actor, "activity.view");
+
+        EmailMessage msg = emailMessageRepository.findById(messageId)
+                .orElseThrow(() -> new ResourceNotFoundException("Email message not found: " + messageId));
+
+        String accessToken = resolveAccessToken(actor);
+        if (accessToken == null) {
+            recordSyncFailure(actor, "No active Gmail OAuth access token found for user", false);
+            throw new ForbiddenException("No Gmail access token found. Please re-authenticate your Google account.");
+        }
+
+        Gmail gmail = buildGmailClient(accessToken);
+
+        try {
+            Message gmailMsg = gmail.users().messages().get("me", msg.getGmailMessageId())
+                    .setFormat("METADATA")
+                    .execute();
+
+            if (gmailMsg != null) {
+                if (msg.getMessageState() != MessageState.ACTIVE) {
+                    msg.setMessageState(MessageState.ACTIVE);
+                    msg.setDeletedAt(null);
+                    emailMessageRepository.save(msg);
+                }
+                recordSyncSuccess(actor, null);
+                return SyncResult.builder()
+                        .messageId(msg.getId())
+                        .status("ACTIVE")
+                        .message("Message is active in Gmail")
+                        .build();
+            }
+        } catch (GoogleJsonResponseException e) {
+            if (e.getStatusCode() == 404) {
+                syncMessageDeletion(msg.getGmailMessageId(), actor);
+                recordSyncSuccess(actor, null);
+                return SyncResult.builder()
+                        .messageId(msg.getId())
+                        .status("DELETED")
+                        .message("Message was deleted in Gmail and CRM state was synchronized")
+                        .build();
+            }
+            recordSyncFailure(actor, "Gmail API error: " + e.getMessage(), e.getStatusCode() == 401);
+            throw new RuntimeException("Gmail API error: " + e.getMessage(), e);
+        } catch (IOException e) {
+            recordSyncFailure(actor, "Network error: " + e.getMessage(), false);
+            throw new RuntimeException("Network error while syncing message: " + e.getMessage(), e);
+        }
+
+        return SyncResult.builder().messageId(msg.getId()).status("UNKNOWN").build();
+    }
+
+    /**
+     * Reconciles a single tracked CRM thread against Gmail API thread state.
+     * Detects missing messages to import and deleted messages to remove.
+     */
+    @Transactional
+    public SyncResult reconcileThreadWithGmail(EmailThread thread, Gmail gmail, User user) {
+        try {
+            Thread gmailThread = gmail.users().threads().get("me", thread.getGmailThreadId())
+                    .setFormat("METADATA")
+                    .execute();
+
+            if (gmailThread == null || gmailThread.getMessages() == null || gmailThread.getMessages().isEmpty()) {
+                // Thread is empty or deleted in Gmail
+                markAllThreadMessagesDeleted(thread, user);
+                recordSyncSuccess(user, null);
+                return SyncResult.builder()
+                        .threadId(thread.getId())
+                        .status("DELETED")
+                        .message("Thread was deleted in Gmail")
+                        .build();
+            }
+
+            Set<String> gmailMessageIds = new HashSet<>();
+            for (Message m : gmailThread.getMessages()) {
+                gmailMessageIds.add(m.getId());
+            }
+
+            // Check existing CRM messages for this thread
+            List<EmailMessage> crmMessages = emailMessageRepository.findByThreadId(thread.getId());
+            int deletedCount = 0;
+
+            for (EmailMessage crmMsg : crmMessages) {
+                if (crmMsg.getMessageState() == MessageState.ACTIVE
+                        && !gmailMessageIds.contains(crmMsg.getGmailMessageId())) {
+                    // Message was deleted in Gmail!
+                    syncMessageDeletion(crmMsg.getGmailMessageId(), user);
+                    deletedCount++;
+                }
+            }
+
+            // Update thread state
+            List<EmailMessage> activeAfter = emailMessageRepository.findActiveByThreadId(thread.getId());
+            thread.setMessageCount(activeAfter.size());
+            if (activeAfter.isEmpty()) {
+                thread.setStatus(EmailThreadStatus.DELETED);
+            } else {
+                thread.setStatus(EmailThreadStatus.ACTIVE);
+            }
+            emailThreadRepository.save(thread);
+
+            recordSyncSuccess(user, null);
+
+            return SyncResult.builder()
+                    .threadId(thread.getId())
+                    .status(thread.getStatus().name())
+                    .activeMessageCount(activeAfter.size())
+                    .deletedCount(deletedCount)
+                    .message("Thread synchronized successfully")
+                    .build();
+
+        } catch (GoogleJsonResponseException e) {
+            if (e.getStatusCode() == 404) {
+                // Thread not found in Gmail -> mark deleted
+                markAllThreadMessagesDeleted(thread, user);
+                recordSyncSuccess(user, null);
+                return SyncResult.builder()
+                        .threadId(thread.getId())
+                        .status("DELETED")
+                        .message("Thread not found in Gmail (404)")
+                        .build();
+            }
+            recordSyncFailure(user, "Gmail API error: " + e.getMessage(), e.getStatusCode() == 401);
+            throw new RuntimeException("Failed to reconcile thread: " + e.getMessage(), e);
+        } catch (IOException e) {
+            recordSyncFailure(user, "IO error: " + e.getMessage(), false);
+            throw new RuntimeException("IO error reconciling thread: " + e.getMessage(), e);
+        }
+    }
+
+    private void markAllThreadMessagesDeleted(EmailThread thread, User actor) {
+        List<EmailMessage> msgs = emailMessageRepository.findByThreadId(thread.getId());
+        for (EmailMessage m : msgs) {
+            if (m.getMessageState() != MessageState.DELETED) {
+                syncMessageDeletion(m.getGmailMessageId(), actor);
+            }
+        }
+        thread.setStatus(EmailThreadStatus.DELETED);
+        thread.setMessageCount(0);
+        emailThreadRepository.save(thread);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Integration Health & State Tracking (Spec §6.4, §17.5)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @Transactional
+    public void recordSyncSuccess(User user, String gmailAddress) {
+        if (user == null) return;
+        GmailIntegrationState state = gmailIntegrationStateRepository.findByUserId(user.getId())
+                .orElseGet(() -> GmailIntegrationState.builder()
+                        .user(user)
+                        .gmailAddress(gmailAddress != null ? gmailAddress : user.getEmail())
+                        .build());
+
+        state.setIntegrationStatus(GmailIntegrationStatus.CONNECTED);
+        state.setLastSuccessfulSync(LocalDateTime.now(ZoneOffset.UTC));
+        state.setLastErrorMessage(null);
+        if (gmailAddress != null) {
+            state.setGmailAddress(gmailAddress);
+        }
+        gmailIntegrationStateRepository.save(state);
+    }
+
+    @Transactional
+    public void recordSyncFailure(User user, String errorMessage, boolean isAuthError) {
+        if (user == null) return;
+        GmailIntegrationState state = gmailIntegrationStateRepository.findByUserId(user.getId())
+                .orElseGet(() -> GmailIntegrationState.builder()
+                        .user(user)
+                        .gmailAddress(user.getEmail())
+                        .build());
+
+        state.setIntegrationStatus(isAuthError ? GmailIntegrationStatus.SCOPE_INCOMPLETE : GmailIntegrationStatus.ERROR);
+        state.setLastErrorMessage(errorMessage);
+        gmailIntegrationStateRepository.save(state);
+
+        // Emit EMAIL_SYNC_FAILED outbox event (Spec §15.1)
+        outboxService.appendEvent(
+                CrmEventType.EMAIL_SYNC_FAILED, "GMAIL_INTEGRATION", user.getId(), user.getId(),
+                Map.of(
+                        "userId", user.getId().toString(),
+                        "userEmail", user.getEmail() != null ? user.getEmail() : "",
+                        "errorMessage", errorMessage != null ? errorMessage : "Unknown error",
+                        "occurredAt", LocalDateTime.now(ZoneOffset.UTC).toString()
+                )
+        );
+    }
+
+    public GmailIntegrationState getIntegrationStatus(User user) {
+        return gmailIntegrationStateRepository.findByUserId(user.getId())
+                .orElseGet(() -> GmailIntegrationState.builder()
+                        .user(user)
+                        .gmailAddress(user.getEmail())
+                        .integrationStatus(GmailIntegrationStatus.DISCONNECTED)
+                        .build());
+    }
+
+    public String resolveAccessToken(User user) {
+        if (user == null) return null;
+        return userOAuthTokenRepository.findByUserId(user.getId())
+                .map(UserOAuthToken::getAccessToken)
+                .orElse(null);
+    }
+
+    @SuppressWarnings("deprecation")
+    public Gmail buildGmailClient(String accessToken) {
+        try {
+            GoogleCredential credential = new GoogleCredential().setAccessToken(accessToken);
+            return new Gmail.Builder(
+                    GoogleNetHttpTransport.newTrustedTransport(),
+                    JacksonFactory.getDefaultInstance(),
+                    credential)
+                    .setApplicationName(APPLICATION_NAME)
+                    .build();
+        } catch (GeneralSecurityException | IOException e) {
+            throw new IllegalStateException("Failed to build Gmail client: " + e.getMessage(), e);
+        }
+    }
+
+    // ── DTOs ─────────────────────────────────────────────────────────────────
+
+    @lombok.Data
+    @lombok.Builder
+    @lombok.NoArgsConstructor
+    @lombok.AllArgsConstructor
+    public static class SyncResult {
+        private UUID threadId;
+        private UUID messageId;
+        private String status;
+        private int activeMessageCount;
+        private int deletedCount;
+        private String message;
+    }
+}

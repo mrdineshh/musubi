@@ -12,6 +12,7 @@ export interface SendEmailRequest {
   bcc?: string;
   subject: string;
   body: string;
+  bodyHtml?: string;
   associations: AssociationRef[];
   // Phase 7: reply threading fields (only present when replying)
   replyToGmailMessageId?: string;
@@ -20,13 +21,27 @@ export interface SendEmailRequest {
 
 export interface EmailMessageSummary {
   id: string;
-  gmailMessageId: string;
+  gmailMessageId?: string;
+  rfcMessageId?: string;
+  inReplyTo?: string;
   direction: 'SENT' | 'RECEIVED';
   fromAddress?: string;
   toAddresses?: string;
   ccAddresses?: string;
+  bccAddresses?: string;
   snippet?: string;
+  bodyHtml?: string;
+  bodyText?: string;
+  webSource?: string;
+  messageState?: string;
+  attachmentMetadata?: string;
   sentAt?: string;
+}
+
+export interface ThreadAssociationSummary {
+  id: string;
+  objectType: string;
+  recordId: string;
 }
 
 export interface EmailThreadResponse {
@@ -36,8 +51,16 @@ export interface EmailThreadResponse {
   externalParticipantEmail: string;
   messageCount: number;
   lastMessageAt?: string;
+  status?: string;
+
+  primaryContactId?: string;
+  primaryContactName?: string;
+  primaryContactEmail?: string;
+  ownerUserId?: string;
+  ownerName?: string;
+
   messages: EmailMessageSummary[];
-  associations: { objectType: string; recordId: string }[];
+  associations: ThreadAssociationSummary[];
 }
 
 export interface SendEmailResponse {
@@ -69,12 +92,86 @@ export class CommunicationApiService {
   }
 
   /**
-   * Fetch a complete email thread with all messages ordered chronologically.
-   * Used by the email-thread conversation UI component.
-   * GET /api/v1/email/threads/{gmailThreadId}
+   * Connects Google Gmail & Google Calendar services in the CRM backend.
+   * Auto-sets up OAuth token storage, Gmail watch, Calendar push notifications, and calendar sync.
    */
-  getEmailThread(gmailThreadId: string): Observable<ApiResponse<EmailThreadResponse>> {
-    return this.api.get<ApiResponse<EmailThreadResponse>>(`/email/threads/${gmailThreadId}`);
+  connectGoogleServices(googleAccessToken: string): Observable<any> {
+    return this.api.post<any>('/gmail/watch', { googleAccessToken });
+  }
+
+  /**
+   * Fetch a complete email thread with all messages ordered chronologically.
+   * Supports CRM thread UUID or Gmail thread ID.
+   * GET /api/v1/email/threads/{idOrGmailThreadId}
+   */
+  getEmailThread(idOrGmailThreadId: string): Observable<ApiResponse<EmailThreadResponse>> {
+    return this.api.get<ApiResponse<EmailThreadResponse>>(`/email/threads/${idOrGmailThreadId}`);
+  }
+
+  /**
+   * Add a polymorphic association to an email thread.
+   * POST /api/v1/email/threads/{threadId}/associations
+   */
+  addThreadAssociation(threadId: string, objectType: string, recordId: string): Observable<ApiResponse<ThreadAssociationSummary>> {
+    return this.api.post<ApiResponse<ThreadAssociationSummary>>(`/email/threads/${threadId}/associations`, {
+      objectType,
+      recordId
+    });
+  }
+
+  /**
+   * Remove a polymorphic association from an email thread.
+   * DELETE /api/v1/email/threads/{threadId}/associations/{objectType}/{recordId}
+   */
+  removeThreadAssociation(threadId: string, objectType: string, recordId: string): Observable<ApiResponse<void>> {
+    return this.api.delete<ApiResponse<void>>(`/email/threads/${threadId}/associations/${objectType}/${recordId}`);
+  }
+
+  /**
+   * Force synchronize a CRM thread against Gmail.
+   * POST /api/v1/email/threads/{threadId}/sync
+   */
+  syncThread(threadId: string, googleAccessToken?: string): Observable<ApiResponse<any>> {
+    return this.api.post<ApiResponse<any>>(`/email/threads/${threadId}/sync`, googleAccessToken ? { googleAccessToken } : {});
+  }
+
+  /**
+   * Force synchronize an individual email message against Gmail.
+   * POST /api/v1/email/messages/{messageId}/sync
+   */
+  syncMessage(messageId: string): Observable<ApiResponse<any>> {
+    return this.api.post<ApiResponse<any>>(`/email/messages/${messageId}/sync`, {});
+  }
+
+  /**
+   * Get user's Gmail connection health and sync status.
+   * GET /api/v1/email/integration/status
+   */
+  getIntegrationStatus(): Observable<ApiResponse<any>> {
+    return this.api.get<ApiResponse<any>>('/email/integration/status');
+  }
+
+  /**
+   * Reply to a thread.
+   * POST /api/v1/email/threads/{threadId}/reply
+   */
+  replyToThread(threadId: string, req: SendEmailRequest): Observable<ApiResponse<SendEmailResponse>> {
+    return this.api.post<ApiResponse<SendEmailResponse>>(`/email/threads/${threadId}/reply`, req);
+  }
+
+  /**
+   * Reply-all to a thread.
+   * POST /api/v1/email/threads/{threadId}/reply-all
+   */
+  replyAllToThread(threadId: string, req: SendEmailRequest): Observable<ApiResponse<SendEmailResponse>> {
+    return this.api.post<ApiResponse<SendEmailResponse>>(`/email/threads/${threadId}/reply-all`, req);
+  }
+
+  /**
+   * Forward a thread.
+   * POST /api/v1/email/threads/{threadId}/forward
+   */
+  forwardThread(threadId: string, req: SendEmailRequest): Observable<ApiResponse<SendEmailResponse>> {
+    return this.api.post<ApiResponse<SendEmailResponse>>(`/email/threads/${threadId}/forward`, req);
   }
 }
-

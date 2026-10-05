@@ -44,6 +44,9 @@ public class SendEmailRequest {
     @NotBlank(message = "body is required")
     private String body;
 
+    /** Optional rich HTML body with styled mentions, links, and formatting. */
+    private String bodyHtml;
+
     /**
      * CRM associations the resulting EMAIL activity should be linked to.
      * At least one is required for new thread sends.

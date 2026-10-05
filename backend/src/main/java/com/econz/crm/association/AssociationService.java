@@ -126,27 +126,19 @@ public class AssociationService {
     }
 
     public void validateEntityExists(ObjectType objectType, UUID recordId) {
-        boolean exists;
-        switch (objectType) {
-            case COMPANY:
-                exists = companyRepository.existsById(recordId);
-                break;
-            case CONTACT:
-                exists = contactRepository.existsById(recordId);
-                break;
-            case DEAL:
-                exists = dealRepository.existsById(recordId);
-                break;
-            case ACTIVITY:
+        boolean exists = switch (objectType) {
+            case COMPANY -> companyRepository.existsById(recordId);
+            case CONTACT -> contactRepository.existsById(recordId);
+            case DEAL -> dealRepository.existsById(recordId);
+            case ACTIVITY -> {
                 // Check in activities table via native query / entity manager to avoid circular dependencies
                 Number count = (Number) entityManager.createNativeQuery(
                         "SELECT COUNT(1) FROM activities WHERE id = :id"
                 ).setParameter("id", recordId).getSingleResult();
-                exists = count != null && count.longValue() > 0;
-                break;
-            default:
-                throw new IllegalArgumentException("Unknown ObjectType: " + objectType);
-        }
+                yield count != null && count.longValue() > 0;
+            }
+            default -> throw new IllegalArgumentException("Unknown ObjectType: " + objectType);
+        };
 
         if (!exists) {
             throw ResourceNotFoundException.of(objectType.name(), "id", recordId);
@@ -155,24 +147,19 @@ public class AssociationService {
 
     public String resolveDisplayName(ObjectType objectType, UUID recordId) {
         try {
-            switch (objectType) {
-                case COMPANY:
-                    return companyRepository.findById(recordId)
-                            .map(c -> c.getCompanyName())
-                            .orElse(null);
-                case CONTACT:
-                    return contactRepository.findById(recordId)
-                            .map(c -> ((c.getFirstName() != null ? c.getFirstName() : "") + " " + (c.getLastName() != null ? c.getLastName() : "")).trim())
-                            .orElse(null);
-                case DEAL:
-                    return dealRepository.findById(recordId)
-                            .map(d -> d.getDealName())
-                            .orElse(null);
-                case ACTIVITY:
-                    return "Activity " + recordId;
-                default:
-                    return null;
-            }
+            return switch (objectType) {
+                case COMPANY -> companyRepository.findById(recordId)
+                        .map(c -> c.getCompanyName())
+                        .orElse(null);
+                case CONTACT -> contactRepository.findById(recordId)
+                        .map(c -> ((c.getFirstName() != null ? c.getFirstName() : "") + " " + (c.getLastName() != null ? c.getLastName() : "")).trim())
+                        .orElse(null);
+                case DEAL -> dealRepository.findById(recordId)
+                        .map(d -> d.getDealName())
+                        .orElse(null);
+                case ACTIVITY -> "Activity " + recordId;
+                default -> null;
+            };
         } catch (Exception e) {
             return null;
         }
@@ -182,24 +169,19 @@ public class AssociationService {
         if (actor == null) return true;
         if (rbacService.isAdmin(actor)) return true;
         try {
-            switch (targetType) {
-                case COMPANY:
-                    return companyRepository.findById(targetId)
-                            .map(c -> recordAccessService.canViewCompany(actor, c))
-                            .orElse(false);
-                case CONTACT:
-                    return contactRepository.findById(targetId)
-                            .map(c -> recordAccessService.canViewContact(actor, c))
-                            .orElse(false);
-                case DEAL:
-                    return dealRepository.findById(targetId)
-                            .map(d -> recordAccessService.canViewDeal(actor, d))
-                            .orElse(false);
-                case ACTIVITY:
-                    return recordAccessService.canAccessActivityById(actor, targetId);
-                default:
-                    return true;
-            }
+            return switch (targetType) {
+                case COMPANY -> companyRepository.findById(targetId)
+                        .map(c -> recordAccessService.canViewCompany(actor, c))
+                        .orElse(false);
+                case CONTACT -> contactRepository.findById(targetId)
+                        .map(c -> recordAccessService.canViewContact(actor, c))
+                        .orElse(false);
+                case DEAL -> dealRepository.findById(targetId)
+                        .map(d -> recordAccessService.canViewDeal(actor, d))
+                        .orElse(false);
+                case ACTIVITY -> recordAccessService.canAccessActivityById(actor, targetId);
+                default -> true;
+            };
         } catch (Exception e) {
             return false;
         }

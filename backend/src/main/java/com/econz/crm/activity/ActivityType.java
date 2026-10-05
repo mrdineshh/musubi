@@ -4,5 +4,6 @@ public enum ActivityType {
     NOTE,
     CALL,
     EMAIL,
-    TASK
+    TASK,
+    MEETING
 }

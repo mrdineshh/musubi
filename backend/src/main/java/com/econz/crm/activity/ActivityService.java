@@ -51,6 +51,8 @@ public class ActivityService {
     private final ContactRepository contactRepository;
     private final DealRepository dealRepository;
     private final AuditLogService auditLogService;
+    private final com.econz.crm.meeting.MeetingRepository meetingRepository;
+    private final com.econz.crm.meeting.MeetingService meetingService;
 
     @Transactional
     public ActivityResponse create(ActivityCreateRequest req, User currentUser) {
@@ -160,6 +162,19 @@ public class ActivityService {
         return response;
     }
 
+    private ActivityResponse toResponse(Activity activity, List<AssociationResponse> associations, User actor) {
+        ActivityResponse response = ActivityResponse.from(activity, associations);
+        if (activity.getActivityType() == ActivityType.MEETING) {
+            try {
+                meetingRepository.findByActivityId(activity.getId())
+                        .ifPresent(m -> response.setMeeting(meetingService.getById(m.getId(), actor)));
+            } catch (Exception e) {
+                log.debug("[ActivityService] Could not load meeting for activity {}: {}", activity.getId(), e.getMessage());
+            }
+        }
+        return response;
+    }
+
     @Transactional(readOnly = true)
     public ActivityResponse getById(UUID id, User actor) {
         Activity activity = activityRepository.findById(id)
@@ -172,7 +187,7 @@ public class ActivityService {
                 .stream()
                 .map(associationService::mapToResponse)
                 .collect(Collectors.toList());
-        return ActivityResponse.from(activity, associations);
+        return toResponse(activity, associations, actor);
     }
 
     @Transactional(readOnly = true)
@@ -374,7 +389,7 @@ public class ActivityService {
                             .stream()
                             .map(associationService::mapToResponse)
                             .collect(Collectors.toList());
-                    return ActivityResponse.from(a, associations);
+                    return toResponse(a, associations, actor);
                 })
                 .collect(Collectors.toList());
     }

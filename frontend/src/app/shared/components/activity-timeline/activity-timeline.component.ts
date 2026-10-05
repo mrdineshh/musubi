@@ -78,6 +78,18 @@ type TimelineItem =
           <span class="quick-action-label">Task</span>
         </button>
 
+        <button type="button" class="quick-action-tile tile-meeting" (click)="openComposerWithType('MEETING')">
+          <div class="quick-action-icon icon-meeting">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+          </div>
+          <span class="quick-action-label">Meeting</span>
+        </button>
+
         <button type="button" class="quick-action-tile tile-email" (click)="openComposerWithType('EMAIL')">
           <div class="quick-action-icon icon-email">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -119,6 +131,13 @@ type TimelineItem =
             [class.active]="selectedTab() === 'TASK'" 
             (click)="setTab('TASK')">
             Tasks ({{ getCountForType('TASK') }})
+          </button>
+          <button 
+            type="button"
+            class="filter-pill" 
+            [class.active]="selectedTab() === 'MEETING'" 
+            (click)="setTab('MEETING')">
+            Meetings ({{ getCountForType('MEETING') }})
           </button>
           <button 
             type="button"
@@ -187,7 +206,8 @@ type TimelineItem =
             [threadActivities]="item.activities"
             [canReply]="effectiveCanCreate"
             (reply)="openReplyComposer($event)"
-            (messageClick)="openDetailModal($event)">
+            (messageClick)="openDetailModal($event)"
+            (threadSynced)="loadActivities()">
           </crm-email-thread>
 
           <!-- Standalone activity (note, call, task, non-threaded email) -->
@@ -291,7 +311,7 @@ type TimelineItem =
     /* ─── Quick Actions Bar ─────────────────────────────────────────────── */
     .quick-actions-bar {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: 8px;
     }
     .quick-action-tile {
@@ -325,6 +345,7 @@ type TimelineItem =
     .icon-note { background: #2563eb; }
     .icon-call { background: #16a34a; }
     .icon-task { background: #ea580c; }
+    .icon-meeting { background: #4f46e5; }
     .icon-email { background: #9333ea; }
 
     .quick-action-label {
@@ -667,7 +688,10 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
       : (activity.emailTo || '');
     const emailTo = this.extractPureEmail(rawTo) || rawTo.trim();
 
-    const s = activity.subject || '';
+    let s = (activity.subject || '').trim();
+    if (s.includes('Imported via Store in CRM') || s.toLowerCase() === 'email' || s.includes('(No text content)')) {
+      s = '';
+    }
     const subj = s.startsWith('Re: ') ? s : (s ? `Re: ${s}` : '');
 
     const participants = new Set<string>();

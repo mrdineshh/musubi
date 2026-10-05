@@ -1,0 +1,744 @@
+Econz CRM
+Email Integration V3
+Gmail + Chrome Extension + CRM Activity & Ownership Architecture
+Document Property
+Value
+Document Status
+Proposed V3 Architecture & Technical Specification
+Baseline System
+Econz CRM current production architecture
+Frontend
+Angular 21 + TypeScript
+Backend
+Java 21 + Spring Boot 3.3.0
+Database
+Google Cloud SQL PostgreSQL
+Authentication
+Firebase Authentication / Google Sign-In
+Messaging
+Google Cloud Pub/Sub + Transactional Outbox
+Email Provider
+Gmail API
+Browser Extension
+Chrome Extension, embedded in Gmail UI
+Purpose: Define the V3 email integration as an evolution of the current CRM design, preserving the existing CRM security, ownership, sharing, activity, association, and event-streaming systems while changing how Gmail conversations are discovered, routed, stored, and participated in.
+Document Structure
+Current CRM and Email Architecture
+V3 Objectives and Target Operating Model
+Functional Requirements and Business Rules
+Target Architecture
+End-to-End Email Flows
+Database Design and Schema Changes
+Google OAuth, Gmail Scopes and Permissions
+CRM RBAC, Record Access and Activity Permissions
+Backend Architecture and Code Changes
+Chrome Extension Architecture
+CRM Frontend Email Experience
+Email Threading, RFC Handling and Gmail Fidelity
+Synchronization, Deletion and Reliability
+API Specification
+Outbox / Pub/Sub Events
+Security, Privacy and Audit
+Implementation Plan and Migration
+Testing and Acceptance Criteria
+Open Design Decisions / Implementation Notes
+1. Current CRM and Email Architecture
+1.1 Current CRM Baseline
+The existing CRM is an enterprise CRM built around Angular 21/TypeScript, Java 21/Spring Boot 3.3.0, PostgreSQL on Cloud SQL, Firebase Authentication, polymorphic associations, Activities, teams, record sharing, RBAC, and a transactional Outbox/Pub/Sub event mesh.
+Current subsystem
+Existing design to preserve
+Identity
+Firebase Authentication mapped to users.firebase_uid; users have unique email and role.
+RBAC
+Roles, role_permissions, user_permissions and default-deny permission gates.
+Record access
+RecordAccessService evaluates ownership, creator, all-access, team access and direct sharing.
+Contacts
+Contact has unique email, company, owner_id and assigned_team_id.
+Activities
+NOTE, CALL, TASK, EMAIL; every activity is associated with at least one CRM record.
+Associations
+Polymorphic associations table supports Company, Contact, Deal and Activity relationships.
+Sharing
+record_team_access and record_user_shares include can_view, can_edit and can_activity.
+Ownership
+record_owner_history records ownership transfers.
+Events
+Transactional outbox -> Pub/Sub -> idempotent worker.
+Frontend
+Activity timeline already groups EMAIL activities by gmailThreadId.
+1.2 Current Email Implementation
+The current email implementation is centered on Gmail API access from the backend. It contains email_threads, email_thread_associations, email_messages, Gmail watch state, OAuth token storage, Gmail webhook processing, watch renewal and daily reconciliation.
+Current component
+Current responsibility
+V3 treatment
+GmailService
+MIME send, Gmail API operations, inbound processing
+Retain and refactor into shared email service
+email_threads
+CRM conversation/thread representation
+Retain concept; make thread user/mailbox independent
+email_thread_associations
+Authoritative thread associations
+Retain, with Contact as initial extension-created association
+email_messages
+RFC/Gmail message metadata
+Retain and expand for Gmail fidelity/sync metadata
+Gmail Watch
+Push notifications for tracked Gmail mail
+Rework as supporting synchronization, not the primary CRM discovery gate
+Gmail webhook
+Processes Gmail history updates
+Retain for synchronization where useful
+Reconciliation
+Recovers missed messages
+Retain/rework for extension and mailbox synchronization
+Body cleansing
+Strips signatures/quotes
+Change: CRM should preserve/display complete Gmail content
+Current-state constraint: the existing email design treats the CRM email thread as the gatekeeper for inbound processing. V3 changes this so incoming Gmail mail can first be discovered by the Chrome extension, resolved against the Contact/owner model, and then admitted into CRM according to ownership and Activity permissions.
+2. V3 Objectives and Target Operating Model
+2.1 Target Model
+V3 moves the primary user-facing Gmail bridge from a backend-only mailbox watch model to a Chrome extension embedded inside Gmail. The extension has mailbox access and provides CRM actions directly in Gmail.
+Target path:
+Gmail → Chrome Extension → CRM Contact/Owner Resolution → CRM Activity/Thread → CRM Permissions/Sharing → Gmail/CRM participation
+2.2 Core Principles
+One Contact has exactly one primary owner at a time.
+The Contact owner can change; the new owner can access historical CRM email threads associated with that Contact.
+Contact identity is resolved by one unique email address per Contact.
+Incoming mail to a Contact owned by the current Gmail user is automatically logged.
+Unknown contacts are created through the extension; the current user becomes primary owner unless the user assigns the Contact differently during creation.
+If an existing Contact is owned by another user, the extension provides Loop In Owner; the owner receives the actual email in Gmail and the CRM keeps one shared thread.
+Only users permitted by the existing CRM activity visibility/sharing model may see or participate in CRM email activities.
+Email composed from CRM is automatically tracked; Gmail-originated email is explicitly stored using Store in CRM.
+Store in CRM imports the complete Gmail thread.
+CRM email composition should behave like Gmail for reply, reply all, forward, CC, BCC, attachments and related actions.
+CRM does not model Gmail archive/labels; Gmail remains the mailbox system of record for mailbox operations.
+Deleting an email from Gmail should remove its CRM representation through synchronization.
+Attachments may initially be represented by Gmail metadata/download links rather than copied into CRM storage.
+Additional Company/Deal associations are added from CRM after the initial Gmail-to-Contact mapping.
+3. Functional Requirements and Business Rules
+3.1 Incoming Email Routing
+Scenario
+Extension behavior
+CRM behavior
+Contact exists; current user is primary owner
+Automatically identify Contact and CRM status
+Log/display email in Contact activity and shared thread
+Contact does not exist
+Show Contact not found; allow Add Contact
+Create Contact, assign current user as owner, import complete thread, log activity
+Contact exists; no owner
+Show no owner; allow user to reflect/store email and assign Contact to a user
+Associate email to Contact and make assigned user the owner if selected
+Contact owned by another user
+Show owner and Loop In Owner action
+Owner receives actual email; CRM maintains one conversation thread
+Email already tracked
+Show CRM state and avoid duplicate creation
+Synchronize into existing thread/activity
+3.2 Outgoing Email
+Email sent from CRM is sent using the logged-in user's Gmail account and is automatically tracked.
+Email sent from normal Gmail is not required to be stored; the extension exposes Store in CRM.
+Store in CRM maps the message/thread to the matched Contact and imports the complete Gmail thread.
+For a new recipient not in CRM, the extension can offer contact creation but must not force CRM storage.
+Once a Gmail thread is stored, subsequent messages are synchronized without creating duplicate CRM threads.
+3.3 Ownership and Historical Visibility
+Ownership controls routing of new incoming email. Ownership does not erase historical CRM email visibility. When Contact ownership changes, future incoming routing follows the new owner and the new owner can access historical CRM email threads associated with the Contact, subject to the existing CRM access model.
+3.4 Participation
+The primary owner may follow and participate in the email activity. Other users can see or participate only when the existing record sharing/team access model grants the required activity access. V3 does not introduce a separate email visibility model.
+3.5 Internal Collaboration
+CRM users can add internal notes/comments to email activities.
+Users can mention CRM users with @ mentions in internal CRM collaboration content.
+Internal notes are never sent to the external email recipient.
+4. Target Architecture
+4.1 Logical Architecture
+Layer
+V3 components
+Responsibility
+Gmail
+Gmail mailbox + Gmail API
+Actual email delivery, mailbox state, message/thread identifiers and attachments.
+Chrome
+Econz CRM Chrome Extension
+Detect messages, show CRM state, Contact matching, Store in CRM, Add Contact, Loop In Owner and Gmail-side actions.
+CRM Frontend
+Angular 21
+Full CRM email thread view, compose/reply/reply-all/forward, associations, activity timeline, internal notes.
+API Security
+Firebase JWT + RBAC
+Authenticate extension/CRM requests and enforce existing permissions.
+Email Backend
+GmailService / EmailThreadService / EmailSyncService
+Gmail API, RFC threading, persistence, synchronization and participant handling.
+Access
+RecordAccessService
+Reuse existing ownership/team/shared activity access rules.
+CRM Domain
+Contact/Activity/Association services
+Resolve Contact, create/assign owner, create activities and associations.
+Event Mesh
+Outbox + Pub/Sub + Worker
+Reliable asynchronous propagation and idempotent processing.
+Database
+Cloud SQL PostgreSQL
+CRM records, threads, messages, sync state and collaboration metadata.
+4.2 Target Flow
+The extension is the discovery and interaction layer for Gmail-originated mail. The backend remains authoritative for CRM records, ownership, permissions, associations, thread persistence and synchronization. Gmail remains authoritative for actual mailbox delivery and Gmail message state.
+5. End-to-End Email Flows
+5.1 Incoming Mail — Existing Contact, Current User Owns Contact
+Client sends an email to the CRM user's Gmail address.
+Chrome extension observes the new Gmail message/thread.
+Extension sends the sender email and Gmail message/thread identifiers to CRM.
+CRM resolves the unique Contact by exact email address.
+CRM verifies that the current CRM user is the Contact owner.
+CRM checks whether the message already exists in email_messages.
+If new, CRM persists the message and creates the EMAIL Activity.
+Activity is associated with the Contact and the existing email thread.
+Extension shows CRM-linked state in Gmail.
+The message appears in the Contact Activity Timeline and CRM Email Thread view.
+5.2 Incoming Mail — Unknown Contact
+Extension identifies that sender email does not match a CRM Contact.
+Extension displays Contact not found.
+User chooses Add Contact and fills required Contact fields.
+CRM creates the Contact and assigns the current user as primary owner.
+CRM creates/imports the complete Gmail thread.
+Each applicable message becomes an EMAIL Activity linked to the Contact.
+Future messages are automatically recognized as belonging to the CRM thread.
+5.3 Incoming Mail — Contact Owned by Another User
+Extension matches sender to an existing Contact.
+CRM identifies another user as the primary owner.
+Extension displays the Contact and owner and provides Loop In Owner.
+Current user selects Loop In Owner.
+CRM/Gmail flow ensures the owner receives the actual email in their Gmail inbox.
+The existing Gmail conversation remains one thread.
+The CRM records the conversation against the Contact and makes it available according to the existing activity access rules.
+The owner can continue the conversation from Gmail or CRM using their own Gmail account.
+5.4 Store Existing Gmail Thread
+User opens a Gmail conversation that is not tracked in CRM.
+Extension displays Store in CRM.
+User selects Store in CRM.
+CRM resolves the Contact by exact sender/participant email mapping.
+CRM imports the complete Gmail thread.
+Initial CRM association is the Contact.
+Additional Company/Deal/other associations can later be added from CRM.
+5.5 CRM-Initiated Email
+User composes an email from a CRM record.
+CRM validates activity.create and record activity access.
+Backend sends the email through the user's Gmail account.
+CRM persists the EmailThread/EmailMessage/Activity in the same logical transaction where possible.
+Subsequent Gmail replies synchronize into the same CRM thread.
+6. Database Design and Schema Changes
+6.1 Existing Tables to Reuse
+Table
+V3 role
+users
+CRM identity and Gmail identity mapping.
+contacts
+Unique client email, primary owner, company relationship.
+activities
+EMAIL activities and internal CRM notes/comments.
+associations
+Additional Company/Deal/Activity relationships.
+record_team_access
+Team-level visibility and can_activity.
+record_user_shares
+Direct visibility and can_activity.
+record_owner_history
+Owner reassignment history.
+user_oauth_tokens
+Gmail OAuth credentials.
+outbox_events
+Reliable email/domain event publication.
+processed_events
+Idempotent event processing.
+audit_logs
+Email/contact/ownership audit trail.
+6.2 V3 Email Data Model
+The existing email tables should be evolved rather than duplicated. The key architectural change is that an EmailThread represents a CRM conversation and is not conceptually owned by one Gmail mailbox.
+Table
+V3 changes / additions
+email_threads
+Keep stable CRM thread identity; Gmail thread ID should not be the only identity. Add CRM thread UUID as authoritative identity and support cross-user Gmail participants.
+email_thread_associations
+Keep. Contact is the initial association when a thread is stored through the extension. Later CRM associations can be added according to existing rules.
+email_messages
+Keep authoritative Gmail/RFC metadata. Store Gmail message ID, Gmail thread ID, RFC Message-ID, In-Reply-To, References, direction, sender, recipients, timestamps and sync/deletion state.
+gmail_watch_state
+Retain only as a supporting synchronization mechanism if backend Gmail watches remain enabled for connected users.
+user_oauth_tokens
+Retain; ensure Gmail scopes required by V3 are stored and encrypted/write-only.
+6.3 Recommended New/Extended Fields
+Entity
+Field
+Purpose
+email_threads
+crm_thread_id / existing UUID
+Stable CRM conversation identity independent of Gmail mailbox.
+email_threads
+primary_contact_id (optional FK)
+Fast routing/lookup to the initial Contact; authoritative association remains email_thread_associations.
+email_threads
+status
+ACTIVE / DELETED / SYNC_ERROR as required.
+email_messages
+gmail_history_id
+Synchronization cursor context where needed.
+email_messages
+message_state
+ACTIVE / DELETED / SYNC_PENDING / SYNC_ERROR.
+email_messages
+web_source
+CRM / GMAIL_EXTENSION / GMAIL_SYNC.
+email_messages
+raw_headers or structured header metadata
+Preserve Gmail/RFC fidelity without relying only on Activity mirror columns.
+email_messages
+body_html / body_text or message-content reference
+Support complete Gmail-style rendering.
+email_messages
+attachment_metadata
+Gmail attachment IDs, names, MIME types and size/download metadata.
+email_messages
+deleted_at
+Track Gmail-originated deletion synchronization.
+6.4 Extension Identity / Sync State
+The exact persistence strategy for extension installation state should be finalized during implementation. If needed, introduce a lightweight user-level integration table rather than coupling extension identity to Gmail thread records.
+Possible table
+Purpose
+gmail_integration_state
+User-level connection/permission/scope status, connected Gmail address, last successful sync/check timestamp and integration status.
+gmail_extension_installations (optional)
+Chrome installation/device metadata only if operational support requires it; do not store mailbox content here.
+6.5 Data Integrity Rules
+Contact.email must remain unique.
+gmail_message_id must remain unique for a synchronized Gmail message.
+A CRM email thread must have a stable UUID independent of Gmail thread ID.
+One EmailMessage belongs to exactly one CRM EmailThread.
+Every CRM EMAIL Activity must remain associated with at least one CRM record; extension-created email is initially associated with the Contact.
+Thread synchronization must be idempotent.
+Deleting a Gmail message must mark/remove its CRM representation according to the final retention policy; it must not silently create a second copy.
+7. Google OAuth, Gmail Scopes and Permissions
+7.1 Existing Authentication
+CRM authentication continues to use Firebase Authentication with Google Sign-In. The user's Firebase identity maps to the users table. The Gmail identity is the same account used by the CRM user.
+7.2 Required Gmail Access
+Scope / permission
+Purpose
+gmail.readonly
+Read mailbox messages, threads, headers, bodies and metadata required for CRM synchronization.
+gmail.send
+Send CRM-originated messages using the user's Gmail account.
+gmail.modify
+Required if the implementation needs Gmail message modification actions such as manipulating message state or related mailbox operations.
+Pub/Sub publishing / watch permission
+Required only for the backend Gmail watch path that remains enabled; Gmail watch publishes notifications to the configured Pub/Sub topic.
+The exact OAuth scope set should be minimized to the actions actually implemented. Users must explicitly consent to the requested Gmail permissions.
+7.3 Token Handling
+Access and refresh tokens remain server-side and encrypted/protected.
+Tokens must never be returned in API responses.
+The extension should use authenticated CRM APIs rather than storing long-lived Gmail refresh tokens in browser storage.
+Short-lived extension session credentials should be derived from the existing Firebase-authenticated user session.
+8. CRM RBAC, Record Access and Activity Permissions
+8.1 Reuse Existing Security Model
+V3 must use the current RbacService and RecordAccessService. It must not introduce a parallel email authorization model.
+Action
+Required permission / access
+View CRM email activity
+activity.view + record visibility
+Send/reply from CRM
+activity.create + record activity access
+Edit email associations
+activity.edit and association.create where applicable
+Delete CRM activity
+activity.delete
+Create Contact from extension
+contact.create + applicable record creation rules
+Reassign Contact owner
+ownership.reassign or the existing owner-management rule
+Team activity participation
+record_team_access.can_activity plus existing visibility permission path
+Direct shared participation
+record_user_shares.can_activity plus existing visibility permission path
+8.2 Routing vs Visibility
+Routing and visibility are deliberately separate. Contact ownership determines which user receives owner-specific incoming mail routing. Existing CRM access rules determine who can view or participate in the resulting CRM activity. V3 does not change the current ownership/team/sharing logic.
+8.3 Owner Transfer
+When a Contact changes owner, the new owner can access historical email threads associated with that Contact through the normal CRM record access path. New incoming mail is routed according to the new owner.
+9. Backend Architecture and Code Changes
+9.1 Package-Level Evolution
+Existing package
+V3 change
+communication
+Refactor Gmail API client, MIME creation, extension ingestion endpoints and synchronization.
+email
+Expand thread/message domain, cross-user thread handling, sync/deletion logic and thread APIs.
+contact
+Add extension-oriented contact resolution/create/owner routing operations.
+activity
+Support complete email metadata/content and internal collaboration/@mentions as needed.
+access
+No conceptual redesign; expose reusable checks for extension requests.
+sharing
+No conceptual redesign; enforce can_activity for email participation.
+ownership
+Reuse ownership transfer and owner history.
+association
+Use Contact as initial association and existing association APIs for later links.
+outbox
+Add email synchronization and CRM email events.
+audit
+Audit extension actions, contact creation, owner routing and email actions.
+9.2 Core Services
+Service
+Responsibility
+EmailIntegrationService
+Coordinates extension/Gmail/CRM email operations.
+EmailThreadService
+Creates, resolves, merges and retrieves CRM email threads.
+EmailMessageService
+Persists Gmail messages, RFC metadata, content and sync state.
+GmailService
+Gmail API client: send/get/list/history/thread operations and MIME.
+GmailSyncService
+Incremental synchronization, deletion detection and reconciliation.
+EmailRoutingService
+Resolve Contact and owner; determine automatic log vs Loop In Owner.
+EmailAccessService
+Centralize email-specific calls into existing RbacService + RecordAccessService.
+ExtensionService
+Validate extension requests, user session, Gmail identity and action payloads.
+9.3 Contact Resolution Algorithm
+Normalize sender email address.
+Look up contacts.email using exact unique match.
+If no Contact: return CONTACT_NOT_FOUND and extension presents Add Contact.
+If Contact exists and owner_id equals current user: AUTO_LOG.
+If Contact exists and owner_id is null: return CONTACT_NO_OWNER and allow assignment/store flow.
+If Contact exists and owner_id differs: return OWNER_MISMATCH and provide Loop In Owner.
+For every action, apply current CRM permission and record access checks.
+9.4 Gmail Thread Resolution
+Gmail thread ID remains an important provider identifier but is no longer sufficient as the CRM primary key. The backend should resolve messages using Gmail message ID first, then provider thread ID and RFC headers, while the CRM EmailThread UUID remains the authoritative CRM conversation identity.
+10. Chrome Extension Architecture
+10.1 Extension Role
+The Chrome extension is the CRM bridge inside Gmail. It should not become a second CRM backend. It reads Gmail UI/mailbox context, calls authenticated CRM APIs, and renders CRM state/actions inside Gmail.
+10.2 Extension Components
+Component
+Responsibility
+Gmail Content/UI integration
+Detect Gmail message/thread context and render CRM sidebar/actions.
+Auth bridge
+Use the same Google/Firebase identity and obtain authenticated CRM session.
+CRM API client
+Call Contact resolution, thread state, Store in CRM, Loop In Owner and sync endpoints.
+Context parser
+Extract sender, recipients, message/thread identifiers and subject from Gmail context.
+CRM sidebar
+Show Contact, owner, CRM status, actions and links.
+Action controller
+Execute Add Contact, Store in CRM, Loop In Owner and Open in CRM.
+Error/retry layer
+Handle expired sessions, API errors, duplicate requests and transient Gmail state.
+10.3 Gmail UI Experience
+The extension should appear as a Gmail-integrated sidebar/panel rather than a separate application.
+Gmail state
+Suggested extension UI
+Owned CRM Contact
+CRM Contact + owner + Stored/Tracking status + Open in CRM
+Unknown Contact
+Contact not found + Add Contact + Store in CRM
+No Contact Owner
+No primary owner + Assign/Store flow
+Owned by another user
+Contact + current owner + Loop In Owner
+Stored thread
+CRM thread status + Open in CRM
+Outgoing untracked mail
+Store in CRM
+10.4 Extension Security
+Do not trust email addresses, message IDs or Contact IDs supplied by the browser.
+Backend must resolve and validate the user identity and all CRM record access.
+Do not store refresh tokens in extension local storage.
+Use HTTPS-only CRM APIs.
+Protect against duplicate action submission and replay using idempotency keys where appropriate.
+Do not persist complete mailbox content in extension storage unless explicitly required.
+11. CRM Frontend Email Experience
+11.1 Email Thread View
+The existing Activity Timeline should evolve from grouped EMAIL activities into a Gmail-like conversation presentation while preserving the Activity model.
+Chronological thread view.
+Expand/collapse individual messages.
+Full HTML/text body rendering.
+Sender, recipients, CC/BCC and timestamp.
+Reply, Reply All and Forward.
+Compose new email.
+CC/BCC editing.
+Attachment metadata and download links.
+Open Gmail action where appropriate.
+Contact/Company/Deal association controls.
+Internal notes and @ mentions.
+11.2 Gmail-Like Actions
+Action
+V3 expectation
+Reply
+Reply using current user's Gmail account and preserve RFC threading.
+Reply All
+Preserve original To/Cc participants and add current user as sender.
+Forward
+Create a new outbound message with forwarded content/attachments as supported.
+CC/BCC
+Allow recipient editing subject to Gmail/API limits.
+Attachments
+Upload/send through Gmail; display/download via Gmail metadata/link.
+Compose
+Start a new email from a CRM record; automatically track.
+Internal note
+CRM-only note; never transmitted to Gmail.
+@mention
+Notify/tag CRM users in internal collaboration content.
+12. Email Threading, RFC Handling and Gmail Fidelity
+12.1 RFC Threading
+Outbound replies must continue to use RFC 5322-style Message-ID, In-Reply-To and References headers so external mail clients keep the conversation threaded. The backend should resolve the parent EmailMessage and build the complete ancestor References chain.
+12.2 Gmail Fidelity
+V3 should not use the current aggressive signature/quote stripping as the canonical displayed content. The authoritative message should retain enough original content to render the Gmail conversation faithfully. If a compact timeline preview is required, a derived preview can be stored separately.
+12.3 Cross-User Participation
+A CRM thread may contain messages sent/received through more than one CRM user's Gmail account. Therefore, the data model and services must not assume that the Gmail thread belongs permanently to the initiating user's mailbox.
+12.4 Deduplication
+gmail_message_id is the primary provider-level deduplication key.
+RFC Message-ID is retained for cross-mailbox/thread correlation.
+CRM thread UUID is the application-level conversation key.
+Extension Store in CRM must be idempotent.
+Gmail synchronization and webhook processing must be idempotent.
+13. Synchronization, Deletion and Reliability
+13.1 Synchronization Sources
+Source
+Purpose
+Chrome extension
+Immediate Gmail UI context, incoming/outgoing discovery and user actions.
+Gmail API
+Authoritative message/thread content, send operations and mailbox state.
+Gmail watch/Pub/Sub
+Near-real-time backend notifications if retained.
+Daily reconciliation
+Recovery from missed extension/webhook/network events.
+13.2 Gmail Deletion
+When a Gmail message is deleted, synchronization must detect the deletion and remove or mark the corresponding CRM email message according to the final retention rule. The CRM should not retain a stale visible email indefinitely after Gmail deletion.
+13.3 Non-Modeled Gmail Operations
+Archive, labels and other mailbox organization actions remain Gmail concerns and are not mirrored as CRM Activity state unless a future requirement explicitly introduces them.
+13.4 Failure Handling
+Use idempotency keys for extension mutation requests.
+Use processed_events for Pub/Sub consumers.
+Use Outbox events for CRM mutations that require asynchronous downstream work.
+Return clear action states such as STORED, ALREADY_STORED, OWNER_MISMATCH, CONTACT_NOT_FOUND and SYNC_PENDING.
+Do not lose a CRM email because an asynchronous notification failed; persist the CRM transaction before publishing the event.
+14. API Specification
+14.1 Extension APIs
+Method
+Endpoint
+Purpose
+POST
+/api/v1/email/extension/resolve
+Resolve sender/message context to Contact, owner and CRM state.
+POST
+/api/v1/email/extension/store
+Store/import the complete Gmail thread for a Contact.
+POST
+/api/v1/email/extension/contact
+Create a Contact from Gmail context.
+POST
+/api/v1/email/extension/loop-in-owner
+Loop the Contact owner into the Gmail conversation.
+GET
+/api/v1/email/extension/status
+Return CRM tracking status for current Gmail thread/message.
+14.2 CRM Email APIs
+Method
+Endpoint
+Purpose
+POST
+/api/v1/communications/email/send
+Compose/send tracked email from CRM.
+GET
+/api/v1/email/threads/{crmThreadId}
+Retrieve full CRM email thread.
+POST
+/api/v1/email/threads/{crmThreadId}/reply
+Reply to thread.
+POST
+/api/v1/email/threads/{crmThreadId}/reply-all
+Reply all.
+POST
+/api/v1/email/threads/{crmThreadId}/forward
+Forward.
+POST
+/api/v1/email/messages/{messageId}/sync
+Force synchronization of a Gmail message.
+POST
+/api/v1/gmail/watch
+Set up/renew Gmail watch if retained.
+GET
+/api/v1/gmail/watch
+Read watch status.
+DELETE
+/api/v1/gmail/watch
+Stop watch.
+POST
+/api/v1/gmail/webhook
+Receive Gmail Pub/Sub notification if retained.
+14.3 API Security
+Every extension and CRM API request must pass Firebase authentication and the existing RBAC/record-access checks. The extension must never be granted a bypass around CRM authorization.
+15. Outbox / Pub/Sub Events
+15.1 Events
+Event
+When emitted
+EMAIL_SENT
+CRM successfully creates a sent email Activity/message.
+EMAIL_RECEIVED
+New inbound message becomes a CRM email activity.
+EMAIL_STORED
+User explicitly stores a Gmail thread in CRM.
+EMAIL_THREAD_CREATED
+New CRM thread is established.
+EMAIL_MESSAGE_DELETED
+Gmail deletion is reflected in CRM.
+CONTACT_CREATED_FROM_EMAIL
+Extension creates a Contact from Gmail.
+EMAIL_OWNER_ROUTED
+Loop In Owner routing succeeds.
+EMAIL_SYNC_FAILED
+Non-transient or terminal synchronization failure.
+15.2 Event Envelope
+Use the existing CrmEventEnvelope/outbox_events structure. Include event_id, event_type, aggregate_type, aggregate_id, actor_user_id where applicable, occurred_at and a versioned payload. Consumers must use processed_events for idempotency.
+16. Security, Privacy and Audit
+16.1 Mailbox Access
+The user explicitly grants Gmail access to the integration. Because the extension/backend can inspect mailbox content, implementation must limit CRM persistence to the messages/threads required by the defined routing and Store in CRM behavior.
+16.2 CRM Data Isolation
+A user cannot access another user's CRM email simply because the user can technically observe a Gmail message.
+CRM visibility is determined by existing Contact/record access and activity permissions.
+Loop In Owner must not grant the current user additional CRM visibility beyond existing rules.
+Internal notes and @ mentions remain CRM-only.
+16.3 Audit
+Action
+Audit information
+Contact created from Gmail
+Actor, Contact, source Gmail address, timestamp.
+Email stored
+Actor, Contact, Gmail thread/message, timestamp.
+Loop In Owner
+Actor, Contact, previous/current owner, Gmail thread, timestamp.
+Owner change
+Existing record_owner_history + audit log.
+CRM send/reply/forward
+Actor, CRM thread, Gmail message ID, action, timestamp.
+Email deletion sync
+Message/thread, Gmail source, timestamp.
+17. Implementation Plan and Migration
+17.1 Phase A — Data Model
+Evolve email_threads to make CRM thread identity authoritative.
+Add message synchronization/content/attachment metadata fields.
+Add indexes and uniqueness constraints for Gmail message ID and Contact email.
+Add integration state fields/table if required.
+Create Flyway migrations and backfill existing threads without losing history.
+17.2 Phase B — Backend
+Refactor GmailService into reusable send/read/thread operations.
+Implement Contact email resolution.
+Implement extension status/store/contact/loop-in APIs.
+Implement cross-user CRM thread handling.
+Integrate RecordAccessService and existing activity permissions.
+Implement full message persistence and Gmail deletion synchronization.
+Implement idempotency and reconciliation.
+17.3 Phase C — Chrome Extension
+Create Chrome extension shell and Gmail integration surface.
+Implement authenticated CRM API client.
+Implement sender/thread context extraction.
+Implement Contact/owner status panel.
+Implement Add Contact.
+Implement Store in CRM.
+Implement Loop In Owner.
+Implement Open in CRM and tracked-state indicators.
+17.4 Phase D — CRM Frontend
+Upgrade EmailThreadComponent for full Gmail-style rendering.
+Implement Reply, Reply All and Forward.
+Implement CC/BCC and attachments.
+Implement internal notes and @ mentions.
+Implement association management.
+Ensure activity timeline grouping remains compatible with the new CRM thread identity.
+17.5 Phase E — Synchronization / Reliability
+Enable Gmail push/watch only where required.
+Implement reconciliation.
+Implement deletion synchronization.
+Add outbox events and idempotent consumers.
+Add operational monitoring and audit visibility.
+18. Testing and Acceptance Criteria
+18.1 Functional Tests
+Known Contact + current user owner automatically logs inbound mail.
+Unknown sender can be added as Contact and complete thread is imported.
+Contact with no owner can be assigned and email reflected.
+Contact owned by another user exposes Loop In Owner.
+Owner receives the actual Gmail message after Loop In Owner.
+One conversation remains one CRM thread across multiple participating Gmail users.
+Store in CRM imports the complete Gmail thread.
+CRM-originated email is automatically tracked.
+Gmail-originated outgoing email can be manually stored.
+Reply, Reply All and Forward preserve correct recipients and RFC threading.
+CC/BCC and attachments work.
+Internal notes and @ mentions remain CRM-only.
+Gmail deletion synchronizes to CRM.
+18.2 Security Tests
+User without activity.view cannot view email activity.
+User without activity.create cannot send/reply.
+Team user with can_activity can participate when existing visibility rules allow.
+Direct share with can_activity grants activity participation only when normal visibility rules pass.
+A user cannot use extension APIs to bypass Contact/Activity access.
+Tokens never appear in extension payloads, API responses or logs.
+18.3 Reliability Tests
+Duplicate extension Store in CRM requests do not create duplicate messages.
+Duplicate Gmail webhook notifications are idempotent.
+Outbox retries do not duplicate downstream actions.
+Temporary Gmail/API failure does not lose persisted CRM state.
+Reconciliation restores missed messages.
+Cross-user replies do not create duplicate CRM threads.
+19. Open Design Decisions / Implementation Notes
+The following items should be finalized during implementation without changing the target operating model:
+Exact Gmail API strategy for extension-assisted mailbox reading versus backend Gmail watch/history synchronization.
+Exact mechanism used by Loop In Owner to deliver the original client email to the Contact owner while preserving the same conversation.
+Whether Gmail watch/webhook remains enabled for every connected user or is used only as a server-side recovery/synchronization path.
+Exact storage format for complete HTML/text message content and attachment metadata.
+Whether Gmail deletion removes rows or soft-deletes CRM messages. The user requirement is that deleted Gmail mail should no longer remain as an active CRM email.
+Exact Chrome extension authentication bridge implementation while keeping the same Google/Firebase account identity.
+Exact Gmail API permissions needed for the final set of supported mailbox actions; request only the minimum required scopes.
+Whether extension installation/device state needs persistence beyond user-level Gmail integration state.
+20. V3 Architecture Summary
+Email Integration V3 changes the email system from a primarily backend-driven, CRM-thread-gated Gmail ingestion model into a Gmail-integrated CRM workflow driven by the Chrome extension and governed by the existing CRM ownership, sharing and activity-permission model.
+Area
+V3 direction
+Discovery
+Chrome extension observes Gmail context and initiates CRM resolution.
+Identity
+Exact unique Contact email address.
+Routing
+Contact primary owner determines owner-specific handling.
+Unknown Contact
+Extension creates Contact and imports complete thread.
+Owner mismatch
+Loop In Owner delivers the actual email to the Contact owner and keeps one conversation.
+Thread identity
+CRM UUID is authoritative; Gmail IDs remain provider identifiers.
+CRM activity
+Each tracked email remains an EMAIL Activity associated with CRM records.
+Visibility
+Existing RBAC + RecordAccessService + team/user can_activity.
+Participation
+Owner and authorized shared/team users can participate.
+Sending
+User's Gmail account sends CRM email.
+Gmail-originated mail
+Explicit Store in CRM action.
+CRM-originated mail
+Automatically tracked.
+Rendering
+Full Gmail-like message content and actions.
+Mailbox state
+Gmail remains authoritative; only deletion is synchronized into CRM per requirement.
+Reliability
+Outbox, Pub/Sub, idempotency and reconciliation retained.
+This V3 design intentionally builds on the current Econz CRM architecture instead of creating a separate email security, ownership, activity, or association system.
+Appendix A — Baseline Source Documents
+This specification was designed against the supplied current CRM System Architecture & Technical Specification and the supplied current Email Integration Architecture & Technical Specification. It preserves their existing terminology and architecture where the V3 requirements do not require change.
+Key baseline elements include Angular 21, Java 21/Spring Boot 3.3.0, PostgreSQL/Cloud SQL, Firebase Authentication, Activities, Associations, RecordAccessService, Teams, ownership, Outbox/Pub/Sub, Gmail API, email_threads, email_messages and Gmail synchronization.

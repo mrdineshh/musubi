@@ -10,7 +10,6 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-import java.util.Arrays;
 import java.util.List;
 
 @Configuration
@@ -35,12 +34,15 @@ public class WebMvcConfig implements WebMvcConfigurer {
     public CorsFilter corsFilter() {
         CorsConfiguration configuration = new CorsConfiguration();
 
-        // Parse comma-separated origins from config
-        List<String> origins = Arrays.stream(allowedOrigins.split(","))
-                .map(String::trim)
-                .filter(s -> !s.isEmpty())
-                .toList();
-        configuration.setAllowedOrigins(origins);
+        // Support localhost, production Cloud Run URLs, Chrome extension origin, and Gmail web client
+        configuration.setAllowedOriginPatterns(List.of(
+                "http://localhost:*",
+                "http://127.0.0.1:*",
+                "https://mail.google.com",
+                "chrome-extension://*",
+                "https://*.run.app",
+                "https://*.a.run.app"
+        ));
 
         configuration.setAllowedMethods(List.of("GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"));
 
@@ -50,6 +52,8 @@ public class WebMvcConfig implements WebMvcConfigurer {
                 "Authorization",
                 "Content-Type",
                 "Accept",
+                "Origin",
+                "X-Requested-With",
                 "Google-Access-Token"
         ));
 

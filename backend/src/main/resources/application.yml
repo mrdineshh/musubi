@@ -112,3 +112,13 @@ app:
       # How often reconciliation runs (ms). Default: 24 hours.
       interval-ms: ${GMAIL_RECONCILIATION_INTERVAL_MS:86400000}
 
+  calendar:
+    # Google Calendar Push Notification webhook URL (must be HTTPS, publicly accessible).
+    # In Cloud Run: set CALENDAR_WEBHOOK_URL to backend service URL + /api/v1/integrations/google/calendar/webhook
+    webhook:
+      url: ${CALENDAR_WEBHOOK_URL:https://econz-crm-backend-399149856825.asia-south1.run.app/api/v1/integrations/google/calendar/webhook}
+    watch:
+      # How often the renewal scheduler polls for expiring watch channels (ms). Default: 6 hours.
+      renewal-interval-ms: ${CALENDAR_WATCH_RENEWAL_INTERVAL_MS:21600000}
+      # Renew channels expiring within this many hours. Default: 48.
+      renewal-threshold-hours: ${CALENDAR_WATCH_RENEWAL_THRESHOLD_HOURS:48}

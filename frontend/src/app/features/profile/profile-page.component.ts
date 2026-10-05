@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { UserApiService, UserProfileDto, UpdateUserProfileRequest } from '../../core/services/api/user-api.service';
+import { MeetingApiService, CalendarStatusResponse } from '../../core/services/api/meeting-api.service';
+import { AuthService } from '../../core/auth/auth.service';
 import { RbacService } from '../../core/auth/rbac.service';
 import { ToastService } from '../../core/services/toast.service';
 
@@ -135,6 +137,21 @@ interface VisibilityDimension {
                 <circle cx="12" cy="12" r="3"></circle>
               </svg>
               Record Access & Visibility
+            </button>
+
+            <button
+              class="tab-btn"
+              [class.active]="activeTab() === 'integrations'"
+              (click)="activeTab.set('integrations')"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+              Google Integrations
+              <span class="tab-badge" *ngIf="calendarStatus()?.connected" style="background:#dcfce7; color:#15803d;">Connected</span>
             </button>
 
             <button
@@ -409,6 +426,97 @@ interface VisibilityDimension {
               <div class="detail-item">
                 <span class="detail-label">Last Profile Update</span>
                 <span class="detail-value">{{ user.updatedAt ? (user.updatedAt | date:'medium') : 'N/A' }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── TAB 4: GOOGLE INTEGRATIONS ────────────────────────────────────── -->
+        <div class="tab-pane" *ngIf="activeTab() === 'integrations'">
+          <div class="section-card">
+            <div class="section-header">
+              <div>
+                <h3 class="section-title">Google Workspace & Calendar Integration</h3>
+                <p class="section-subtitle">
+                  Connect your Google account to enable bidirectional synchronization of Meetings, Google Meet conferences, and Gmail communication.
+                </p>
+              </div>
+            </div>
+
+            <div class="integrations-grid" style="display: grid; grid-template-columns: 1fr; gap: 16px; margin-top: 16px;">
+              <!-- Calendar Card -->
+              <div class="integration-item-card" style="border: 1px solid var(--border, #e2e8f0); border-radius: var(--radius-md, 8px); padding: 18px; background: #fff; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;">
+                <div style="display: flex; gap: 14px; align-items: center;">
+                  <div style="width: 42px; height: 42px; border-radius: 8px; background: #eef2ff; color: #4f46e5; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                  </div>
+                  <div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                      <h4 style="margin: 0; font-size: 15px; font-weight: 600; color: var(--text-primary, #0f172a);">Google Calendar & Meetings</h4>
+                      <span class="status-pill" [class.status-active]="calendarStatus()?.connected" [class.status-inactive]="!calendarStatus()?.connected">
+                        <span class="status-dot"></span>
+                        {{ calendarStatus()?.connected ? 'Connected' : 'Not Connected' }}
+                      </span>
+                    </div>
+                    <p style="margin: 4px 0 0 0; font-size: 13px; color: var(--text-secondary, #64748b);">
+                      Sync meetings, auto-generate Google Meet links, and invite attendees directly from CRM timelines.
+                    </p>
+                    <div *ngIf="calendarStatus()?.connected" style="margin-top: 6px; font-size: 11.5px; color: var(--text-muted, #94a3b8);">
+                      <span *ngIf="calendarStatus()?.calendarEmail">Connected as: <strong>{{ calendarStatus()?.calendarEmail }}</strong></span>
+                      <span *ngIf="calendarStatus()?.lastSuccessfulSync" style="margin-left: 10px;">Last Synced: {{ calendarStatus()?.lastSuccessfulSync | date:'medium' }}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div style="display: flex; gap: 8px; align-items: center;">
+                  <button
+                    *ngIf="calendarStatus()?.connected"
+                    class="btn btn-secondary btn-sm"
+                    (click)="syncCalendar()"
+                    [disabled]="syncingCalendar()">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" [class.spin]="syncingCalendar()"><path d="M23 4v6h-6"></path><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+                    {{ syncingCalendar() ? 'Syncing...' : 'Sync Now' }}
+                  </button>
+
+                  <button
+                    *ngIf="!calendarStatus()?.connected"
+                    class="btn btn-primary btn-sm"
+                    (click)="connectCalendar()"
+                    [disabled]="calendarLoading()">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+                    Connect Calendar
+                  </button>
+
+                  <button
+                    *ngIf="calendarStatus()?.connected"
+                    class="btn btn-secondary btn-sm"
+                    style="color: var(--danger, #ef4444);"
+                    (click)="disconnectCalendar()"
+                    [disabled]="calendarLoading()">
+                    Disconnect
+                  </button>
+                </div>
+              </div>
+
+              <!-- Gmail Card -->
+              <div class="integration-item-card" style="border: 1px solid var(--border, #e2e8f0); border-radius: var(--radius-md, 8px); padding: 18px; background: #fff; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;">
+                <div style="display: flex; gap: 14px; align-items: center;">
+                  <div style="width: 42px; height: 42px; border-radius: 8px; background: #faf5ff; color: #7c3aed; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                  </div>
+                  <div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                      <h4 style="margin: 0; font-size: 15px; font-weight: 600; color: var(--text-primary, #0f172a);">Gmail & Email Threading</h4>
+                      <span class="status-pill status-active">
+                        <span class="status-dot"></span>
+                        Active
+                      </span>
+                    </div>
+                    <p style="margin: 4px 0 0 0; font-size: 13px; color: var(--text-secondary, #64748b);">
+                      Send emails, view threaded replies, and sync customer communication natively from CRM timelines.
+                    </p>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -1333,15 +1441,20 @@ interface VisibilityDimension {
 export class ProfilePageComponent implements OnInit {
   private userApi = inject(UserApiService);
   private rbacService = inject(RbacService);
+  private meetingApi = inject(MeetingApiService);
+  private authService = inject(AuthService);
   private toast = inject(ToastService);
 
   loading = signal(true);
   saving = signal(false);
   settingPrimary = signal(false);
   showEditModal = signal(false);
-  activeTab = signal<'teams' | 'visibility' | 'details'>('teams');
+  activeTab = signal<'teams' | 'visibility' | 'integrations' | 'details'>('teams');
 
   profile = signal<UserProfileDto | null>(null);
+  calendarStatus = signal<CalendarStatusResponse | null>(null);
+  calendarLoading = signal(false);
+  syncingCalendar = signal(false);
 
   // Edit form model
   editName = '';
@@ -1414,6 +1527,7 @@ export class ProfilePageComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadProfile();
+    this.loadCalendarStatus();
   }
 
   loadProfile(): void {
@@ -1427,6 +1541,83 @@ export class ProfilePageComponent implements OnInit {
         console.error('Failed to load profile:', err);
         this.toast.error('Failed to load user profile details');
         this.loading.set(false);
+      }
+    });
+  }
+
+  loadCalendarStatus(): void {
+    this.meetingApi.getCalendarStatus().subscribe({
+      next: (res) => {
+        this.calendarStatus.set(res.data);
+      },
+      error: (err) => {
+        console.debug('Calendar status not available:', err);
+      }
+    });
+  }
+
+  async syncCalendar(): Promise<void> {
+    this.syncingCalendar.set(true);
+    let googleToken: string | undefined;
+    try {
+      googleToken = await this.authService.getGmailAccessToken();
+    } catch {
+      // User cancelled — proceed without token; backend uses stored token
+    }
+    this.meetingApi.syncCalendar(googleToken).subscribe({
+      next: (res: any) => {
+        this.syncingCalendar.set(false);
+        const authExpired = res?.data?.authExpired;
+        if (authExpired) {
+          this.toast.error('Google session expired. Please reconnect Google Calendar.');
+        } else {
+          this.toast.success('Google Calendar sync completed');
+        }
+        this.loadCalendarStatus();
+      },
+      error: (err: any) => {
+        this.syncingCalendar.set(false);
+        this.toast.error(err.error?.message || 'Failed to sync Google Calendar');
+      }
+    });
+  }
+
+  async connectCalendar(): Promise<void> {
+    this.calendarLoading.set(true);
+    try {
+      const token = await this.authService.getGmailAccessToken();
+      this.meetingApi.connectCalendar(token).subscribe({
+        next: (res) => {
+          this.calendarLoading.set(false);
+          this.calendarStatus.set(res.data);
+          this.toast.success('Google Calendar connected successfully');
+        },
+        error: (err) => {
+          this.calendarLoading.set(false);
+          this.toast.error(err.error?.message || 'Failed to connect Google Calendar');
+        }
+      });
+    } catch (e: any) {
+      this.calendarLoading.set(false);
+      this.toast.error(e?.message || 'Google authentication required');
+    }
+  }
+
+  disconnectCalendar(): void {
+    if (!confirm('Are you sure you want to disconnect Google Calendar integration?')) return;
+    this.calendarLoading.set(true);
+    this.meetingApi.disconnectCalendar().subscribe({
+      next: () => {
+        this.calendarLoading.set(false);
+        this.calendarStatus.set({
+          connected: false,
+          integrationStatus: 'DISCONNECTED'
+        });
+        this.toast.success('Google Calendar disconnected');
+      },
+      error: (err) => {
+        this.calendarLoading.set(false);
+        this.toast.error(err.error?.message || 'Failed to disconnect Google Calendar');
       }
     });
   }

@@ -1,7 +1,11 @@
 import { Component, Input, Output, EventEmitter, signal, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { ActivityResponse } from '../../../core/services/api/activity-api.service';
 import { ObjectType } from '../../../core/services/api/association-api.service';
+import { CommunicationApiService } from '../../../core/services/api/communication-api.service';
+import { AuthService } from '../../../core/auth/auth.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { parseUtcDate } from '../../utils/date.utils';
 
 export interface ReplyContext {
@@ -10,6 +14,8 @@ export interface ReplyContext {
   emailTo: string;
   emailCc?: string;
   subject: string;
+  bodyQuote?: string;
+  replyMode?: 'REPLY' | 'REPLY_ALL' | 'FORWARD';
   threadAssociations?: {
     objectType: ObjectType;
     recordId: string;
@@ -28,7 +34,7 @@ export interface ReplyContext {
       <div class="thread-header" (click)="toggleExpanded()">
         <div class="thread-header-left">
           <div class="thread-icon">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
               <polyline points="22,6 12,13 2,6"></polyline>
             </svg>
@@ -39,7 +45,21 @@ export interface ReplyContext {
           </div>
         </div>
         <div class="thread-header-right">
-          <span class="thread-count-badge">{{ messages().length }} messages</span>
+          <button *ngIf="gmailThreadId()" type="button" class="btn-sync-thread" [disabled]="syncing()" (click)="syncThread($event)" title="Sync thread with Gmail">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" [class.spin]="syncing()">
+              <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
+            </svg>
+            {{ syncing() ? 'Syncing...' : 'Sync' }}
+          </button>
+          <button *ngIf="gmailThreadId()" type="button" class="btn-open-gmail" (click)="openInGmail($event)" title="Open thread in Gmail">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <line x1="10" y1="14" x2="21" y2="3"></line>
+            </svg>
+            Gmail
+          </button>
+          <span class="thread-count-badge">{{ messages().length }} {{ messages().length === 1 ? 'message' : 'messages' }}</span>
           <span class="thread-last-date">{{ lastDate() }}</span>
           <div class="thread-chevron" [class.expanded]="expanded()">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -52,46 +72,98 @@ export interface ReplyContext {
       <!-- Thread messages (shown when expanded) -->
       <div class="thread-messages" *ngIf="expanded()">
         <div
-          *ngFor="let msg of sortedMessages(); let last = last"
-          class="thread-message-row"
-          [class.last-message]="last"
-          (click)="onMessageClick(msg)">
+          *ngFor="let msg of sortedMessages(); let i = index; let last = last"
+          class="thread-message-item"
+          [class.last-message]="last">
 
-          <!-- Direction badge + sender line -->
-          <div class="message-header-row">
-            <span class="direction-badge" [class.sent]="msg.emailDirection === 'SENT'" [class.received]="msg.emailDirection === 'RECEIVED'">
-              <span *ngIf="msg.emailDirection === 'SENT'">↗ {{ getSenderDisplay(msg) }} → {{ getRecipientDisplay(msg) }}</span>
-              <span *ngIf="msg.emailDirection === 'RECEIVED'">↙ {{ getSenderDisplay(msg) }} → {{ getRecipientDisplay(msg) }}</span>
-            </span>
-            <span class="message-date">{{ formatDate(msg.activityDate || msg.createdAt) }}</span>
+          <!-- Message Header Box -->
+          <div class="message-box-header" (click)="toggleMessageOpen(msg.id)">
+            <div class="message-sender-avatar">
+              {{ getInitials(getSenderDisplay(msg)) }}
+            </div>
+
+            <div class="message-meta-area">
+              <div class="message-meta-top">
+                <span class="message-sender-name">{{ getSenderDisplay(msg) }}</span>
+                <span class="direction-pill" [class.sent]="msg.emailDirection === 'SENT'" [class.received]="msg.emailDirection === 'RECEIVED'">
+                  {{ msg.emailDirection === 'SENT' ? '↗ Sent' : '↙ Received' }}
+                </span>
+                <span class="message-date-str">{{ formatDate(msg.activityDate || msg.createdAt) }}</span>
+              </div>
+              <div class="message-recipients-str">
+                to {{ getRecipientDisplay(msg) }}
+                <span *ngIf="msg.emailCc" class="cc-inline">| cc: {{ msg.emailCc }}</span>
+              </div>
+            </div>
+
+            <div class="message-expand-btn">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" [style.transform]="isMessageOpen(msg.id) ? 'rotate(180deg)' : 'none'" style="transition: transform 0.2s;">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </div>
           </div>
 
-          <!-- Message subject (only if different from thread subject) -->
-          <div class="message-subject" *ngIf="msg.subject && msg.subject !== subject()">
-            {{ msg.subject }}
+          <!-- Message Body Content (Expandable or preview) -->
+          <div class="message-box-body" *ngIf="isMessageOpen(msg.id) || last">
+            <div class="message-subject-line" *ngIf="msg.subject && msg.subject !== subject()">
+              <strong>Subject:</strong> {{ msg.subject }}
+            </div>
+
+            <!-- Full HTML / text content -->
+            <div class="message-body-text" *ngIf="msg.body">
+              <div [innerHTML]="sanitizeHtml(msg.body)"></div>
+            </div>
+
+            <div class="message-actions-subbar" *ngIf="canReply">
+              <button class="btn-sub-reply" (click)="onReplyToMessage(msg, 'REPLY')" title="Reply to sender">
+                ↩ Reply
+              </button>
+              <button class="btn-sub-reply" (click)="onReplyToMessage(msg, 'REPLY_ALL')" title="Reply to all participants">
+                ⇇ Reply All
+              </button>
+              <button class="btn-sub-reply" (click)="onReplyToMessage(msg, 'FORWARD')" title="Forward email">
+                ↪ Forward
+              </button>
+              <button class="btn-sub-link" (click)="onMessageClick(msg)">
+                View details
+              </button>
+            </div>
           </div>
 
-          <!-- Message body preview -->
-          <div class="message-body-preview" *ngIf="msg.body">
-            {{ truncate(msg.body, 120) }}
+          <!-- Collapsed snippet -->
+          <div class="message-collapsed-preview" *ngIf="!isMessageOpen(msg.id) && !last" (click)="toggleMessageOpen(msg.id)">
+            {{ truncate(msg.body || 'No content preview', 100) }}
           </div>
 
-          <!-- Click to view details hint -->
-          <div class="message-view-hint">Click to view full details</div>
-
-          <!-- Separator line (not on last) -->
-          <div class="message-separator" *ngIf="!last"></div>
+          <div class="message-divider" *ngIf="!last"></div>
         </div>
 
-        <!-- Reply button at bottom of thread -->
+        <!-- Reply bar at bottom of thread -->
         <div class="thread-reply-bar" *ngIf="canReply">
-          <button class="btn-reply" (click)="onReplyClick()">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="9 17 4 12 9 7"></polyline>
-              <path d="M20 18v-2a4 4 0 0 0-4-4H4"></path>
-            </svg>
-            Reply to this thread
-          </button>
+          <div class="thread-actions-group">
+            <button class="btn-reply btn-reply-primary" (click)="onReplyClick('REPLY')">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="9 17 4 12 9 7"></polyline>
+                <path d="M20 18v-2a4 4 0 0 0-4-4H4"></path>
+              </svg>
+              Reply
+            </button>
+            <button class="btn-reply btn-reply-secondary" (click)="onReplyClick('REPLY_ALL')">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="7 17 2 12 7 7"></polyline>
+                <polyline points="12 17 7 12 12 7"></polyline>
+                <path d="M22 18v-2a4 4 0 0 0-4-4H2"></path>
+              </svg>
+              Reply All
+            </button>
+            <button class="btn-reply btn-reply-secondary" (click)="onReplyClick('FORWARD')">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="15 17 20 12 15 7"></polyline>
+                <path d="M4 18v-2a4 4 0 0 1 4-4h12"></path>
+              </svg>
+              Forward
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -103,10 +175,10 @@ export interface ReplyContext {
       border-radius: 10px;
       overflow: hidden;
       transition: box-shadow 0.2s;
-      margin-bottom: 2px;
+      margin-bottom: 8px;
     }
     .email-thread-card:hover {
-      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+      box-shadow: 0 3px 12px rgba(0,0,0,0.06);
     }
 
     .thread-header {
@@ -128,11 +200,11 @@ export interface ReplyContext {
       min-width: 0;
     }
     .thread-icon {
-      width: 30px;
-      height: 30px;
+      width: 32px;
+      height: 32px;
       background: #ede9fe;
       color: #7c3aed;
-      border-radius: 7px;
+      border-radius: 8px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -162,12 +234,58 @@ export interface ReplyContext {
       gap: 8px;
       flex-shrink: 0;
     }
+    .btn-sync-thread {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #0284c7;
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      padding: 2px 7px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-sync-thread:hover:not(:disabled) {
+      background: #e0f2fe;
+      border-color: #7dd3fc;
+    }
+    .btn-sync-thread:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+    .spin {
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      100% { transform: rotate(360deg); }
+    }
+    .btn-open-gmail {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #ea4335;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      padding: 2px 7px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-open-gmail:hover {
+      background: #fee2e2;
+      border-color: #fca5a5;
+    }
     .thread-count-badge {
       background: #ede9fe;
       color: #7c3aed;
       font-size: 11px;
       font-weight: 600;
-      padding: 2px 7px;
+      padding: 2px 8px;
       border-radius: 20px;
       white-space: nowrap;
     }
@@ -184,95 +302,220 @@ export interface ReplyContext {
       transform: rotate(180deg);
     }
 
-    /* Messages */
+    /* Messages Container */
     .thread-messages {
       border-top: 1px solid #f1f5f9;
-      padding: 0 14px 12px;
+      padding: 6px 14px 12px;
+      background: #fafafa;
     }
-    .thread-message-row {
-      padding: 10px 0 0;
+    .thread-message-item {
+      margin-top: 6px;
+      background: #ffffff;
+      border: 1px solid #eef2f6;
+      border-radius: 8px;
+      overflow: hidden;
     }
-    .message-header-row {
+    .message-box-header {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 4px;
+      gap: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.15s;
     }
-    .direction-badge {
+    .message-box-header:hover {
+      background: #f8fafc;
+    }
+    .message-sender-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #e0e7ff;
+      color: #4338ca;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .message-meta-area {
+      flex: 1;
+      min-width: 0;
+    }
+    .message-meta-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .message-sender-name {
       font-size: 12px;
       font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 20px;
+      color: #1e293b;
     }
-    .direction-badge.sent {
+    .direction-pill {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 10px;
+    }
+    .direction-pill.sent {
       background: #f3e8ff;
       color: #7c3aed;
     }
-    .direction-badge.received {
+    .direction-pill.received {
       background: #e0f2fe;
       color: #0369a1;
     }
-    .message-date {
+    .message-date-str {
       font-size: 11px;
       color: #94a3b8;
-      white-space: nowrap;
+      margin-left: auto;
     }
-    .message-subject {
-      font-size: 12px;
-      font-weight: 600;
-      color: #475569;
-      margin-bottom: 3px;
-    }
-    .message-body-preview {
-      font-size: 12px;
+    .message-recipients-str {
+      font-size: 11px;
       color: #64748b;
-      line-height: 1.5;
+      margin-top: 2px;
     }
-    .message-view-hint {
+    .cc-inline {
+      margin-left: 6px;
+      color: #94a3b8;
+    }
+    .message-expand-btn {
+      color: #94a3b8;
+      padding: 2px;
+    }
+    .message-box-body {
+      padding: 10px 14px 12px;
+      border-top: 1px solid #f8fafc;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #334155;
+    }
+    .message-subject-line {
+      font-size: 12px;
+      color: #475569;
+      margin-bottom: 8px;
+    }
+    .message-body-text {
+      word-break: break-word;
+    }
+    .message-collapsed-preview {
+      padding: 0 14px 8px 48px;
+      font-size: 12px;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+    .message-actions-subbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 12px;
+      padding-top: 8px;
+      border-top: 1px dashed #f1f5f9;
+    }
+    .btn-sub-reply {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 500;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-sub-reply:hover {
+      background: #ede9fe;
+      color: #7c3aed;
+      border-color: #c4b5fd;
+    }
+    .btn-sub-link {
+      background: transparent;
+      border: none;
       font-size: 11px;
       color: #8b5cf6;
-      font-weight: 500;
-      margin-top: 4px;
-      opacity: 0.85;
+      cursor: pointer;
+      margin-left: auto;
     }
-    .thread-message-row:hover .message-view-hint {
-      opacity: 1;
+    .btn-sub-link:hover {
       text-decoration: underline;
-    }
-    .message-separator {
-      border-top: 1px dashed #f1f5f9;
-      margin-top: 10px;
     }
 
     /* Reply bar */
     .thread-reply-bar {
       padding-top: 12px;
-      margin-top: 4px;
-      border-top: 1px solid #f1f5f9;
+      margin-top: 6px;
       display: flex;
       justify-content: flex-end;
     }
-    .btn-reply {
+    .thread-actions-group {
       display: flex;
       align-items: center;
+      gap: 8px;
+    }
+    .btn-reply {
+      display: inline-flex;
+      align-items: center;
       gap: 5px;
-      padding: 6px 12px;
-      background: #7c3aed;
-      color: #fff;
-      border: none;
+      padding: 6px 14px;
       border-radius: 6px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
-      transition: background 0.15s;
+      transition: all 0.15s ease;
+      border: none;
     }
-    .btn-reply:hover {
+    .btn-reply-primary {
+      background: #7c3aed;
+      color: #ffffff;
+    }
+    .btn-reply-primary:hover {
       background: #6d28d9;
+    }
+    .btn-reply-secondary:hover {
+      background: #f8fafc;
+      border-color: #94a3b8;
+    }
+
+    /* Mention Tag Chips */
+    .mention-tag-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none !important;
+      line-height: 1.4;
+      transition: opacity 0.15s;
+    }
+    .mention-tag-link:hover {
+      opacity: 0.85;
+    }
+    .mention-tag-link.mention-at {
+      background: #eff6ff;
+      color: #2563eb !important;
+      border: 1px solid #bfdbfe;
+    }
+    .mention-tag-link.mention-plus {
+      background: #f0fdf4;
+      color: #16a34a !important;
+      border: 1px solid #bbf7d0;
     }
   `]
 })
 export class EmailThreadComponent {
+  private sanitizer = inject(DomSanitizer);
+  private communicationApi = inject(CommunicationApiService);
+  private toast = inject(ToastService);
+  private authService = inject(AuthService);
+
   /** All EMAIL activities that share the same gmailThreadId, sorted desc by date. */
   @Input({ required: true }) threadActivities: ActivityResponse[] = [];
   /** Whether the current user can reply (has activity.create permission). */
@@ -280,11 +523,27 @@ export class EmailThreadComponent {
 
   @Output() reply = new EventEmitter<ReplyContext>();
   @Output() messageClick = new EventEmitter<ActivityResponse>();
+  @Output() threadSynced = new EventEmitter<void>();
 
   expanded = signal(false);
+  openMessageIds = signal<Set<string>>(new Set());
+  syncing = signal(false);
 
   toggleExpanded() {
     this.expanded.update(v => !v);
+  }
+
+  toggleMessageOpen(id: string) {
+    this.openMessageIds.update(set => {
+      const next = new Set(set);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  isMessageOpen(id: string): boolean {
+    return this.openMessageIds().has(id);
   }
 
   messages = computed(() => this.threadActivities);
@@ -303,7 +562,6 @@ export class EmailThreadComponent {
   });
 
   participant = computed(() => {
-    // Find the external participant email
     for (const a of this.threadActivities) {
       if (a.emailDirection === 'SENT' && a.emailTo) return a.emailTo;
       if (a.emailDirection === 'RECEIVED' && a.emailFrom) return a.emailFrom;
@@ -321,50 +579,103 @@ export class EmailThreadComponent {
     return last ? this.formatDate(last.activityDate || last.createdAt) : '';
   });
 
+  gmailThreadId = computed(() => {
+    const first = this.threadActivities.find(a => !!a.gmailThreadId);
+    return first?.gmailThreadId || '';
+  });
+
+  openInGmail(event: MouseEvent) {
+    event.stopPropagation();
+    const id = this.gmailThreadId();
+    if (id) {
+      window.open(`https://mail.google.com/mail/u/0/#inbox/${id}`, '_blank', 'noopener,noreferrer');
+    }
+  }
+
+  async syncThread(event: MouseEvent) {
+    event.stopPropagation();
+    const threadId = this.gmailThreadId();
+    if (!threadId || this.syncing()) return;
+
+    this.syncing.set(true);
+
+    let googleAccessToken: string | undefined;
+    try {
+      googleAccessToken = await this.authService.getGmailAccessToken();
+    } catch (e) {
+      console.debug('Optional Google token prompt skipped/failed:', e);
+    }
+
+    this.communicationApi.syncThread(threadId, googleAccessToken).subscribe({
+      next: (res) => {
+        this.syncing.set(false);
+        this.toast.success(res.data?.message || 'Thread synchronized with Gmail');
+        this.threadSynced.emit();
+      },
+      error: (err) => {
+        this.syncing.set(false);
+        this.toast.error(err.error?.message || err.error?.error?.message || 'Failed to sync thread');
+      }
+    });
+  }
+
   onMessageClick(msg: ActivityResponse) {
     this.messageClick.emit(msg);
   }
 
-  onReplyClick() {
+  onReplyClick(mode: 'REPLY' | 'REPLY_ALL' | 'FORWARD' = 'REPLY') {
     const msgs = this.sortedMessages();
     const lastMsg = msgs[msgs.length - 1];
-    if (!lastMsg?.gmailThreadId) return;
+    if (!lastMsg) return;
+    this.onReplyToMessage(lastMsg, mode);
+  }
 
-    const rawTo = this.participant() || (lastMsg.emailDirection === 'RECEIVED'
-      ? (lastMsg.emailFrom || '')
-      : (lastMsg.emailTo || ''));
-    const emailTo = this.extractPureEmail(rawTo) || rawTo.trim();
+  onReplyToMessage(msg: ActivityResponse, mode: 'REPLY' | 'REPLY_ALL' | 'FORWARD') {
+    const msgs = this.sortedMessages();
+    const targetMsg = msg || msgs[msgs.length - 1];
+    if (!targetMsg?.gmailThreadId) return;
 
-    // Collect other participants for CC (excluding the To address)
-    const participants = new Set<string>();
-    const cleanTo = emailTo.toLowerCase();
+    let emailTo = '';
+    let emailCc = '';
+    let subject = this.subject();
 
-    for (const m of msgs) {
-      if (m.emailFrom) {
-        const email = this.extractPureEmail(m.emailFrom);
-        if (email && email !== cleanTo) {
-          participants.add(email);
+    const rawSender = targetMsg.emailDirection === 'RECEIVED' ? (targetMsg.emailFrom || '') : (targetMsg.emailTo || '');
+    const cleanSender = this.extractPureEmail(rawSender) || rawSender.trim();
+
+    if (mode === 'REPLY') {
+      emailTo = cleanSender;
+      if (!subject.toLowerCase().startsWith('re:')) subject = `Re: ${subject}`;
+    } else if (mode === 'REPLY_ALL') {
+      emailTo = cleanSender;
+      const participants = new Set<string>();
+      const cleanTo = emailTo.toLowerCase();
+
+      for (const m of msgs) {
+        if (m.emailFrom) {
+          const em = this.extractPureEmail(m.emailFrom);
+          if (em && em !== cleanTo) participants.add(em);
+        }
+        if (m.emailTo) {
+          m.emailTo.split(',').forEach(e => {
+            const em = this.extractPureEmail(e);
+            if (em && em !== cleanTo) participants.add(em);
+          });
+        }
+        if (m.emailCc) {
+          m.emailCc.split(',').forEach(e => {
+            const em = this.extractPureEmail(e);
+            if (em && em !== cleanTo) participants.add(em);
+          });
         }
       }
-      if (m.emailTo) {
-        m.emailTo.split(',').forEach(e => {
-          const email = this.extractPureEmail(e);
-          if (email && email !== cleanTo) {
-            participants.add(email);
-          }
-        });
-      }
-      if (m.emailCc) {
-        m.emailCc.split(',').forEach(e => {
-          const email = this.extractPureEmail(e);
-          if (email && email !== cleanTo) {
-            participants.add(email);
-          }
-        });
-      }
+      emailCc = Array.from(participants).join(', ');
+      if (!subject.toLowerCase().startsWith('re:')) subject = `Re: ${subject}`;
+    } else if (mode === 'FORWARD') {
+      emailTo = '';
+      if (!subject.toLowerCase().startsWith('fwd:')) subject = `Fwd: ${subject}`;
     }
 
-    // Extract all unified associations from the thread messages
+    // Extract unified associations
     const threadAssocs: { objectType: ObjectType; recordId: string; name: string; isThreadLocked?: boolean }[] = [];
     const seenAssocKeys = new Set<string>();
     for (const m of this.threadActivities) {
@@ -384,14 +695,49 @@ export class EmailThreadComponent {
       }
     }
 
+    const bodyQuote = '';
+
     this.reply.emit({
-      gmailThreadId: lastMsg.gmailThreadId,
-      replyToGmailMessageId: lastMsg.gmailMessageId || '',
+      gmailThreadId: targetMsg.gmailThreadId,
+      replyToGmailMessageId: targetMsg.gmailMessageId || '',
       emailTo,
-      emailCc: Array.from(participants).join(', '),
-      subject: this.subject(),
+      emailCc,
+      subject,
+      bodyQuote: '',
+      replyMode: mode,
       threadAssociations: threadAssocs
     });
+  }
+
+  sanitizeHtml(content: string): SafeHtml {
+    if (!content) return '';
+
+    let formatted = content;
+    // Auto-link @mentions or +mentions if plain text
+    if (!content.includes('<a ') && !content.includes('class="mention-tag')) {
+      // Auto-link @email
+      formatted = formatted.replace(/(?:^|\s)@([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/gi, (m, email) => {
+        return ` <a href="mailto:${email}" class="mention-tag-link mention-at">@${email}</a>`;
+      });
+      // Auto-link +email
+      formatted = formatted.replace(/(?:^|\s)\+([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/gi, (m, email) => {
+        return ` <a href="mailto:${email}" class="mention-tag-link mention-plus">+${email}</a>`;
+      });
+      // Convert newlines if not already wrapped in paragraphs/divs/breaks
+      if (!formatted.includes('<p') && !formatted.includes('<div') && !formatted.includes('<br')) {
+        formatted = formatted.replace(/\n/g, '<br/>');
+      }
+    }
+
+    return this.sanitizer.bypassSecurityTrustHtml(formatted);
+  }
+
+  getInitials(name: string): string {
+    if (!name) return 'U';
+    const clean = name.replace(/<[^>]+>/g, '').trim();
+    const parts = clean.split(/\s+/);
+    if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+    return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
   }
 
   private extractPureEmail(str: string): string | null {

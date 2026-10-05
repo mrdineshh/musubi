@@ -1,20 +1,32 @@
 package com.econz.crm.email;
 
 import com.econz.crm.auth.CurrentUser;
+import com.econz.crm.common.exception.ResourceNotFoundException;
+import com.econz.crm.common.response.ApiResponse;
+import com.econz.crm.contact.Contact;
+import com.econz.crm.rbac.RbacService;
 import com.econz.crm.user.User;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
- * REST endpoint to fetch a complete email thread with all its messages.
- * Used by the frontend EmailThreadComponent to render the conversation view.
+ * REST controller for CRM email threads, messages, and polymorphic associations.
+ * Used by frontend EmailThreadComponent and email thread views.
  */
 @RestController
 @RequestMapping("/api/v1/email/threads")
@@ -24,61 +36,263 @@ public class EmailThreadController {
     private final EmailThreadRepository emailThreadRepository;
     private final EmailThreadAssociationRepository emailThreadAssociationRepository;
     private final EmailMessageRepository emailMessageRepository;
+    private final EmailSyncService emailSyncService;
+    private final com.econz.crm.communication.GmailService gmailService;
+    private final RbacService rbacService;
 
     /**
-     * Returns a thread and all its messages ordered chronologically.
-     * Used by the frontend to render the conversation box.
+     * Fetch a complete thread and all its messages ordered chronologically.
+     * Supports lookup by CRM thread UUID or Gmail thread ID.
      */
-    @GetMapping("/{gmailThreadId}")
-    public ResponseEntity<EmailThreadResponse> getThread(
-            @PathVariable String gmailThreadId,
+    @GetMapping("/{idOrGmailThreadId}")
+    @Transactional(readOnly = true)
+    public ResponseEntity<ApiResponse<EmailThreadResponse>> getThread(
+            @PathVariable String idOrGmailThreadId,
             @CurrentUser User currentUser) {
 
-        return emailThreadRepository.findByGmailThreadId(gmailThreadId)
-                .map(thread -> {
-                    List<EmailMessageSummary> messages = emailMessageRepository
-                            .findByGmailThreadIdOrderBySentAtAsc(gmailThreadId)
-                            .stream()
-                            .map(m -> EmailMessageSummary.builder()
-                                    .id(m.getId())
-                                    .gmailMessageId(m.getGmailMessageId())
-                                    .direction(m.getDirection())
-                                    .fromAddress(m.getFromAddress())
-                                    .toAddresses(m.getToAddresses())
-                                    .ccAddresses(m.getCcAddresses())
-                                    .snippet(m.getSnippet())
-                                    .sentAt(m.getSentAt())
-                                    .build())
-                            .toList();
+        rbacService.requirePermission(currentUser, "activity.view");
 
-                    List<ThreadAssociationSummary> associations = emailThreadAssociationRepository
-                            .findByThread(thread)
-                            .stream()
-                            .map(a -> ThreadAssociationSummary.builder()
-                                    .objectType(a.getObjectType())
-                                    .recordId(a.getRecordId())
-                                    .build())
-                            .toList();
+        Optional<EmailThread> threadOpt = emailThreadRepository.findByGmailThreadId(idOrGmailThreadId);
+        if (threadOpt.isEmpty()) {
+            try {
+                UUID id = UUID.fromString(idOrGmailThreadId);
+                threadOpt = emailThreadRepository.findById(id);
+            } catch (IllegalArgumentException ignored) {}
+        }
 
-                    EmailThreadResponse response = EmailThreadResponse.builder()
-                            .id(thread.getId())
-                            .gmailThreadId(thread.getGmailThreadId())
-                            .subject(thread.getSubject())
-                            .externalParticipantEmail(thread.getExternalParticipantEmail())
-                            .messageCount(thread.getMessageCount())
-                            .lastMessageAt(thread.getLastMessageAt())
-                            .messages(messages)
-                            .associations(associations)
-                            .build();
+        if (threadOpt.isEmpty()) {
+            throw new ResourceNotFoundException("Email thread not found: " + idOrGmailThreadId);
+        }
 
-                    return ResponseEntity.ok(response);
-                })
-                .orElse(ResponseEntity.notFound().build());
+        EmailThread thread = threadOpt.get();
+
+        List<EmailMessageSummary> messages = emailMessageRepository
+                .findByThreadIdOrderBySentAtAsc(thread.getId())
+                .stream()
+                .map(m -> EmailMessageSummary.builder()
+                        .id(m.getId())
+                        .gmailMessageId(m.getGmailMessageId())
+                        .rfcMessageId(m.getRfcMessageId())
+                        .inReplyTo(m.getInReplyTo())
+                        .direction(m.getDirection())
+                        .fromAddress(m.getFromAddress())
+                        .toAddresses(m.getToAddresses())
+                        .ccAddresses(m.getCcAddresses())
+                        .bccAddresses(m.getBccAddresses())
+                        .snippet(m.getSnippet())
+                        .bodyHtml(m.getBodyHtml())
+                        .bodyText(m.getBodyText())
+                        .webSource(m.getWebSource() != null ? m.getWebSource().name() : "CRM")
+                        .messageState(m.getMessageState() != null ? m.getMessageState().name() : "ACTIVE")
+                        .attachmentMetadata(m.getAttachmentMetadata())
+                        .sentAt(m.getSentAt())
+                        .build())
+                .toList();
+
+        List<ThreadAssociationSummary> associations = emailThreadAssociationRepository
+                .findByThread(thread)
+                .stream()
+                .map(a -> ThreadAssociationSummary.builder()
+                        .id(a.getId())
+                        .objectType(a.getObjectType())
+                        .recordId(a.getRecordId())
+                        .build())
+                .toList();
+
+        Contact primary = thread.getPrimaryContact();
+
+        EmailThreadResponse response = EmailThreadResponse.builder()
+                .id(thread.getId())
+                .gmailThreadId(thread.getGmailThreadId())
+                .subject(thread.getSubject())
+                .externalParticipantEmail(thread.getExternalParticipantEmail())
+                .messageCount(thread.getMessageCount())
+                .lastMessageAt(thread.getLastMessageAt())
+                .status(thread.getStatus() != null ? thread.getStatus().name() : "ACTIVE")
+                .primaryContactId(primary != null ? primary.getId() : null)
+                .primaryContactName(primary != null ? primary.getFirstName() + " " + primary.getLastName() : null)
+                .primaryContactEmail(primary != null ? primary.getEmail() : null)
+                .ownerUserId(primary != null && primary.getOwner() != null ? primary.getOwner().getId() : null)
+                .ownerName(primary != null && primary.getOwner() != null ? primary.getOwner().getDisplayName() : null)
+                .messages(messages)
+                .associations(associations)
+                .build();
+
+        return ResponseEntity.ok(ApiResponse.of(response));
     }
 
-    // ── Response DTOs ────────────────────────────────────────────────────────
+    /**
+     * Add a polymorphic association to an email thread (e.g. link Company or Deal).
+     */
+    @PostMapping("/{threadId}/associations")
+    @Transactional
+    public ResponseEntity<ApiResponse<ThreadAssociationSummary>> addAssociation(
+            @PathVariable UUID threadId,
+            @Valid @RequestBody AddAssociationRequest req,
+            @CurrentUser User currentUser) {
 
-    @Data @Builder
+        rbacService.requirePermission(currentUser, "activity.edit");
+
+        EmailThread thread = emailThreadRepository.findById(threadId)
+                .orElseThrow(() -> new ResourceNotFoundException("Email thread not found: " + threadId));
+
+        String objType = req.getObjectType().toUpperCase().trim();
+        boolean exists = emailThreadAssociationRepository
+                .existsByThreadAndObjectTypeAndRecordId(thread, objType, req.getRecordId());
+
+        if (exists) {
+            EmailThreadAssociation assoc = emailThreadAssociationRepository
+                    .findByThread(thread).stream()
+                    .filter(a -> a.getObjectType().equals(objType) && a.getRecordId().equals(req.getRecordId()))
+                    .findFirst()
+                    .orElseThrow();
+
+            return ResponseEntity.ok(ApiResponse.of(ThreadAssociationSummary.builder()
+                    .id(assoc.getId())
+                    .objectType(assoc.getObjectType())
+                    .recordId(assoc.getRecordId())
+                    .build()));
+        }
+
+        EmailThreadAssociation newAssoc = EmailThreadAssociation.builder()
+                .thread(thread)
+                .objectType(objType)
+                .recordId(req.getRecordId())
+                .build();
+
+        newAssoc = emailThreadAssociationRepository.save(newAssoc);
+
+        return ResponseEntity.status(201).body(ApiResponse.of(ThreadAssociationSummary.builder()
+                .id(newAssoc.getId())
+                .objectType(newAssoc.getObjectType())
+                .recordId(newAssoc.getRecordId())
+                .build()));
+    }
+
+    /**
+     * Delete a polymorphic association from an email thread.
+     */
+    @DeleteMapping("/{threadId}/associations/{objectType}/{recordId}")
+    @Transactional
+    public ResponseEntity<ApiResponse<Void>> removeAssociation(
+            @PathVariable UUID threadId,
+            @PathVariable String objectType,
+            @PathVariable UUID recordId,
+            @CurrentUser User currentUser) {
+
+        rbacService.requirePermission(currentUser, "activity.edit");
+
+        EmailThread thread = emailThreadRepository.findById(threadId)
+                .orElseThrow(() -> new ResourceNotFoundException("Email thread not found: " + threadId));
+
+        emailThreadAssociationRepository
+                .deleteByThreadAndObjectTypeAndRecordId(thread, objectType.toUpperCase().trim(), recordId);
+
+        return ResponseEntity.ok(ApiResponse.of(null));
+    }
+
+    /**
+     * Force synchronize a thread against Gmail.
+     * Supports CRM thread UUID or Gmail thread ID string.
+     * POST /api/v1/email/threads/{idOrGmailThreadId}/sync
+     */
+    @PostMapping("/{idOrGmailThreadId}/sync")
+    public ResponseEntity<ApiResponse<EmailSyncService.SyncResult>> syncThread(
+            @PathVariable String idOrGmailThreadId,
+            @RequestBody(required = false) Map<String, String> body,
+            @CurrentUser User currentUser) {
+        if (body != null && body.containsKey("googleAccessToken") && body.get("googleAccessToken") != null && !body.get("googleAccessToken").isBlank()) {
+            gmailService.upsertOAuthToken(currentUser, body.get("googleAccessToken"));
+        }
+        EmailSyncService.SyncResult result = emailSyncService.syncThreadByIdOrGmailId(idOrGmailThreadId, currentUser);
+        return ResponseEntity.ok(ApiResponse.of(result));
+    }
+
+    /**
+     * Force synchronize a specific message against Gmail.
+     * POST /api/v1/email/messages/{messageId}/sync
+     */
+    @PostMapping("/api/v1/email/messages/{messageId}/sync")
+    public ResponseEntity<ApiResponse<EmailSyncService.SyncResult>> syncMessage(
+            @PathVariable UUID messageId,
+            @CurrentUser User currentUser) {
+        EmailSyncService.SyncResult result = emailSyncService.syncMessage(messageId, currentUser);
+        return ResponseEntity.ok(ApiResponse.of(result));
+    }
+
+    /**
+     * Get user's Gmail integration and sync health status.
+     * GET /api/v1/email/integration/status
+     */
+    @GetMapping("/api/v1/email/integration/status")
+    public ResponseEntity<ApiResponse<GmailIntegrationState>> getIntegrationStatus(
+            @CurrentUser User currentUser) {
+        GmailIntegrationState state = emailSyncService.getIntegrationStatus(currentUser);
+        return ResponseEntity.ok(ApiResponse.of(state));
+    }
+
+    /**
+     * Direct reply to thread.
+     * POST /api/v1/email/threads/{threadId}/reply
+     */
+    @PostMapping("/{threadId}/reply")
+    public ResponseEntity<ApiResponse<com.econz.crm.communication.dto.SendEmailResponse>> replyToThread(
+            @PathVariable UUID threadId,
+            @Valid @RequestBody com.econz.crm.communication.dto.SendEmailRequest req,
+            @CurrentUser User currentUser) {
+
+        rbacService.requirePermission(currentUser, "activity.create");
+        EmailThread thread = emailThreadRepository.findById(threadId)
+                .orElseThrow(() -> new ResourceNotFoundException("Email thread not found: " + threadId));
+
+        req.setReplyToGmailThreadId(thread.getGmailThreadId());
+        com.econz.crm.communication.dto.SendEmailResponse resp = gmailService.sendEmail(req, currentUser);
+        return ResponseEntity.status(201).body(ApiResponse.of(resp));
+    }
+
+    /**
+     * Direct reply-all to thread.
+     * POST /api/v1/email/threads/{threadId}/reply-all
+     */
+    @PostMapping("/{threadId}/reply-all")
+    public ResponseEntity<ApiResponse<com.econz.crm.communication.dto.SendEmailResponse>> replyAllToThread(
+            @PathVariable UUID threadId,
+            @Valid @RequestBody com.econz.crm.communication.dto.SendEmailRequest req,
+            @CurrentUser User currentUser) {
+
+        rbacService.requirePermission(currentUser, "activity.create");
+        EmailThread thread = emailThreadRepository.findById(threadId)
+                .orElseThrow(() -> new ResourceNotFoundException("Email thread not found: " + threadId));
+
+        req.setReplyToGmailThreadId(thread.getGmailThreadId());
+        com.econz.crm.communication.dto.SendEmailResponse resp = gmailService.sendEmail(req, currentUser);
+        return ResponseEntity.status(201).body(ApiResponse.of(resp));
+    }
+
+    /**
+     * Forward email thread.
+     * POST /api/v1/email/threads/{threadId}/forward
+     */
+    @PostMapping("/{threadId}/forward")
+    public ResponseEntity<ApiResponse<com.econz.crm.communication.dto.SendEmailResponse>> forwardThread(
+            @PathVariable UUID threadId,
+            @Valid @RequestBody com.econz.crm.communication.dto.SendEmailRequest req,
+            @CurrentUser User currentUser) {
+
+        rbacService.requirePermission(currentUser, "activity.create");
+        emailThreadRepository.findById(threadId)
+                .orElseThrow(() -> new ResourceNotFoundException("Email thread not found: " + threadId));
+
+        com.econz.crm.communication.dto.SendEmailResponse resp = gmailService.sendEmail(req, currentUser);
+        return ResponseEntity.status(201).body(ApiResponse.of(resp));
+    }
+
+    // ── DTOs ─────────────────────────────────────────────────────────────────
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
     public static class EmailThreadResponse {
         private UUID id;
         private String gmailThreadId;
@@ -86,25 +300,59 @@ public class EmailThreadController {
         private String externalParticipantEmail;
         private int messageCount;
         private LocalDateTime lastMessageAt;
+        private String status;
+
+        private UUID primaryContactId;
+        private String primaryContactName;
+        private String primaryContactEmail;
+        private UUID ownerUserId;
+        private String ownerName;
+
         private List<EmailMessageSummary> messages;
         private List<ThreadAssociationSummary> associations;
     }
 
-    @Data @Builder
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
     public static class EmailMessageSummary {
         private UUID id;
         private String gmailMessageId;
-        private String direction;  // SENT | RECEIVED
+        private String rfcMessageId;
+        private String inReplyTo;
+        private String direction;
         private String fromAddress;
         private String toAddresses;
         private String ccAddresses;
+        private String bccAddresses;
         private String snippet;
+        private String bodyHtml;
+        private String bodyText;
+        private String webSource;
+        private String messageState;
+        private String attachmentMetadata;
         private LocalDateTime sentAt;
     }
 
-    @Data @Builder
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
     public static class ThreadAssociationSummary {
+        private UUID id;
         private String objectType;
+        private UUID recordId;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class AddAssociationRequest {
+        @NotBlank(message = "objectType is required")
+        private String objectType;
+
+        @NotNull(message = "recordId is required")
         private UUID recordId;
     }
 }

@@ -2,8 +2,9 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClientService, ApiResponse } from './api-client.service';
 import { AssociationRef, AssociationResponse, ObjectType } from './association-api.service';
+import { MeetingResponse } from './meeting-api.service';
 
-export type ActivityType = 'NOTE' | 'CALL' | 'EMAIL' | 'TASK';
+export type ActivityType = 'NOTE' | 'CALL' | 'EMAIL' | 'TASK' | 'MEETING';
 
 export interface ActivityResponse {
   id: string;
@@ -32,6 +33,7 @@ export interface ActivityResponse {
   emailDirection?: 'SENT' | 'RECEIVED';
   metadata?: Record<string, unknown>;
   associations?: AssociationResponse[];
+  meeting?: MeetingResponse;
 }
 
 export interface ActivityCreateRequest {

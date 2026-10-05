@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { RbacService } from '../../core/auth/rbac.service';
 import { ToastService } from '../../core/services/toast.service';
+import { CommunicationApiService } from '../../core/services/api/communication-api.service';
 
 @Component({
   selector: 'crm-login-page',
@@ -62,6 +63,7 @@ export class LoginPageComponent {
   private rbac = inject(RbacService);
   private router = inject(Router);
   private toast = inject(ToastService);
+  private communicationApi = inject(CommunicationApiService);
 
   loading = signal(false);
   accessDeniedMessage = signal<string | null>(null);
@@ -71,7 +73,7 @@ export class LoginPageComponent {
       this.loading.set(true);
       this.accessDeniedMessage.set(null);
 
-      await this.auth.signInWithGoogle();
+      const googleToken = await this.auth.signInWithGoogle();
       const signedInUser = this.auth.user();
       const userEmail = signedInUser?.email || '';
 
@@ -89,6 +91,14 @@ export class LoginPageComponent {
           this.accessDeniedMessage.set(msg);
           this.toast.error('Account deactivated');
           return;
+        }
+
+        // Auto-connect Google services (Gmail + Calendar) in background
+        if (googleToken) {
+          this.communicationApi.connectGoogleServices(googleToken).subscribe({
+            next: () => console.log('[LoginPage] Google services auto-connected successfully.'),
+            error: (err: any) => console.warn('[LoginPage] Google services auto-connect background warning:', err)
+          });
         }
 
         this.toast.success('Signed in successfully');

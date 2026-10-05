@@ -54,6 +54,8 @@ public class ActivityResponse {
 
     private List<AssociationResponse> associations;
 
+    private com.econz.crm.meeting.dto.MeetingResponse meeting;
+
     public static ActivityResponse from(Activity a, List<AssociationResponse> associations) {
         return ActivityResponse.builder()
                 .id(a.getId())

@@ -17,6 +17,16 @@ public interface AssociationRepository extends JpaRepository<Association, UUID> 
             String associationType
     );
 
+    boolean existsByFromObjectTypeAndFromRecordIdAndToObjectTypeAndToRecordId(
+            ObjectType fromObjectType, UUID fromRecordId,
+            ObjectType toObjectType, UUID toRecordId
+    );
+
+    void deleteByFromObjectTypeAndFromRecordIdAndToObjectTypeAndToRecordId(
+            ObjectType fromObjectType, UUID fromRecordId,
+            ObjectType toObjectType, UUID toRecordId
+    );
+
     List<Association> findByFromObjectTypeAndFromRecordId(ObjectType fromObjectType, UUID fromRecordId);
 
     List<Association> findByToObjectTypeAndToRecordId(ObjectType toObjectType, UUID toRecordId);

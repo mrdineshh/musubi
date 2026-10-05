@@ -519,6 +519,17 @@ public class CompanyService {
         }
     }
 
+    /**
+     * Find a company by exact normalized domain.
+     * Used by the Chrome extension for domain-based company suggestion.
+     * Returns empty if no match — caller decides whether to suggest.
+     */
+    public Optional<Company> findByDomain(String domain, User actor) {
+        if (domain == null || domain.isBlank()) return Optional.empty();
+        String normalized = domain.trim().toLowerCase().replaceAll("^www\\.", "");
+        return companyRepository.findByDomainIgnoreCase(normalized);
+    }
+
     private String normalizeDomain(String domain) {
         if (domain == null || domain.isBlank()) return null;
         return domain.trim().toLowerCase()

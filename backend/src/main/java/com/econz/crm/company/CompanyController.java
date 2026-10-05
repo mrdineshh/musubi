@@ -128,4 +128,27 @@ public class CompanyController {
         rbacService.requirePermission(user, "deal.view");
         return ResponseEntity.ok(ApiResponse.of(dealService.getByCompanyId(id, user)));
     }
+
+    // ─── GET /api/v1/companies/by-domain?domain=acme.com ──────────────────────
+    /**
+     * Used by the Chrome extension to match an attendee's email domain to a CRM Company.
+     * Returns the matching Company (if any) — used for domain-based suggestion only.
+     * The user must still explicitly confirm the selection; the extension never auto-assigns.
+     */
+    @GetMapping("/by-domain")
+    public ResponseEntity<ApiResponse<java.util.Map<String, Object>>> getByDomain(
+            @RequestParam String domain,
+            @CurrentUser User user) {
+        rbacService.requirePermission(user, "company.view");
+        String normalizedDomain = domain.trim().toLowerCase().replaceAll("^www\\.", "");
+        return companyService.findByDomain(normalizedDomain, user)
+                .map(c -> {
+                    java.util.Map<String, Object> result = new java.util.LinkedHashMap<>();
+                    result.put("id", c.getId());
+                    result.put("companyName", c.getCompanyName());
+                    result.put("domain", c.getDomain());
+                    return ResponseEntity.ok(ApiResponse.of(result));
+                })
+                .orElseGet(() -> ResponseEntity.ok(ApiResponse.of(null)));
+    }
 }

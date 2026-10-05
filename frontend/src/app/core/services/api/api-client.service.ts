@@ -85,6 +85,10 @@ export class ApiClientService {
     return this.http.delete<T>(`${this.base}${path}`);
   }
 
+  deleteWithHeaders<T>(path: string, headers: Record<string, string>): Observable<T> {
+    return this.http.delete<T>(`${this.base}${path}`, { headers });
+  }
+
   getBlob(path: string, query?: QueryParams): Observable<Blob> {
     return this.http.get(`${this.base}${path}`, {
       params: this.buildParams(query),

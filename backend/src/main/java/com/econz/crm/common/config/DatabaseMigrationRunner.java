@@ -1,0 +1,109 @@
+package com.econz.crm.common.config;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * Ensures database schema migrations (such as V22 Email V3 data model) are automatically
+ * applied against the connected database on application startup.
+ */
+@Component
+@RequiredArgsConstructor
+@Slf4j
+public class DatabaseMigrationRunner implements ApplicationRunner {
+
+    private final JdbcTemplate jdbcTemplate;
+
+    @Override
+    public void run(ApplicationArguments args) {
+        log.info("[DatabaseMigrationRunner] Checking database schema version...");
+
+        try {
+            // 1. Check activities_activity_type_check constraint
+            try {
+                jdbcTemplate.execute("ALTER TABLE activities DROP CONSTRAINT IF EXISTS activities_activity_type_check");
+                jdbcTemplate.execute("ALTER TABLE activities ADD CONSTRAINT activities_activity_type_check CHECK (activity_type IN ('NOTE','CALL','EMAIL','TASK','MEETING'))");
+                log.info("[DatabaseMigrationRunner] activities_activity_type_check constraint updated to include MEETING.");
+            } catch (Exception ex) {
+                log.warn("[DatabaseMigrationRunner] Notice on activities_activity_type_check update: {}", ex.getMessage());
+            }
+
+            // 2. Check if V22 columns are already present
+            Integer v22Count = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM information_schema.columns WHERE table_name = 'email_threads' AND column_name = 'primary_contact_id'",
+                    Integer.class
+            );
+
+            if (v22Count == null || v22Count == 0) {
+                log.info("[DatabaseMigrationRunner] Applying V22__email_v3_data_model.sql...");
+                applyScript("V22__email_v3_data_model.sql");
+                log.info("[DatabaseMigrationRunner] V22 migration applied successfully.");
+            } else {
+                log.info("[DatabaseMigrationRunner] V22 schema is already up to date.");
+            }
+
+            // 3. Check if V23 meetings table exists
+            Integer v23Count = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM information_schema.tables WHERE table_name = 'meetings'",
+                    Integer.class
+            );
+
+            if (v23Count == null || v23Count == 0) {
+                log.info("[DatabaseMigrationRunner] Applying V23__meetings_and_calendar_integration.sql...");
+                applyScript("V23__meetings_and_calendar_integration.sql");
+                log.info("[DatabaseMigrationRunner] V23 migration applied successfully.");
+            } else {
+                log.info("[DatabaseMigrationRunner] V23 schema is already up to date.");
+            }
+        } catch (Exception e) {
+            log.error("[DatabaseMigrationRunner] Error verifying or applying migration: {}", e.getMessage(), e);
+        }
+    }
+
+    private void applyScript(String scriptName) {
+        try {
+            ClassPathResource resource = new ClassPathResource(scriptName);
+            if (!resource.exists()) {
+                log.warn("[DatabaseMigrationRunner] Script resource {} not found on classpath.", scriptName);
+                return;
+            }
+
+            String sql;
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(resource.getInputStream(), StandardCharsets.UTF_8))) {
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    String trimmed = line.trim();
+                    if (!trimmed.startsWith("--")) {
+                        sb.append(line).append("\n");
+                    }
+                }
+                sql = sb.toString();
+            }
+
+            // Split by semicolon
+            String[] statements = sql.split(";");
+            for (String statement : statements) {
+                String trimmed = statement.trim();
+                if (!trimmed.isEmpty()) {
+                    try {
+                        jdbcTemplate.execute(trimmed);
+                    } catch (Exception ex) {
+                        log.warn("[DatabaseMigrationRunner] Warning executing statement: {}. Error: {}", trimmed, ex.getMessage());
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.error("[DatabaseMigrationRunner] Failed to apply script {}: {}", scriptName, e.getMessage(), e);
+        }
+    }
+}

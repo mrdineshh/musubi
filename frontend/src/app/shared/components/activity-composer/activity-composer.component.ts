@@ -1,15 +1,24 @@
-import { Component, Input, Output, EventEmitter, OnInit, inject, signal, computed } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, inject, signal, computed, ViewChild, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivityApiService, ActivityCreateRequest, ActivityResponse, ActivityType, ActivityUpdateRequest } from '../../../core/services/api/activity-api.service';
+import { MeetingApiService, MeetingCreateRequest, MeetingUpdateRequest, MeetingResponse } from '../../../core/services/api/meeting-api.service';
 import { AssociationRef, ObjectType } from '../../../core/services/api/association-api.service';
 import { CompanyApiService, Company } from '../../../core/services/api/company-api.service';
 import { ContactApiService, Contact } from '../../../core/services/api/contact-api.service';
 import { DealApiService, Deal } from '../../../core/services/api/deal-api.service';
+import { UserApiService, UserDto } from '../../../core/services/api/user-api.service';
 import { CommunicationApiService, SendEmailRequest } from '../../../core/services/api/communication-api.service';
 import { ReplyContext } from '../email-thread/email-thread.component';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
+
+export interface MentionCandidate {
+  id: string;
+  name: string;
+  email?: string;
+  type: 'CONTACT' | 'USER';
+}
 
 export interface AssociatedRecordItem {
   objectType: ObjectType;
@@ -66,6 +75,14 @@ export interface ToRecipientItem {
           </button>
           <button
             type="button"
+            class="tab-pill tab-pill--meeting"
+            [class.active]="activeType() === 'MEETING'"
+            (click)="selectType('MEETING')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            Meeting
+          </button>
+          <button
+            type="button"
             class="tab-pill tab-pill--email"
             [class.active]="activeType() === 'EMAIL'"
             (click)="selectType('EMAIL')">
@@ -91,7 +108,7 @@ export interface ToRecipientItem {
             [(ngModel)]="subject"
             name="subject"
             [placeholder]="getSubjectPlaceholder()"
-            [required]="activeType() === 'TASK' || activeType() === 'EMAIL'" />
+            [required]="activeType() === 'TASK' || activeType() === 'EMAIL' || activeType() === 'MEETING'" />
         </div>
 
         <!-- CALL SPECIFIC FIELDS -->
@@ -137,6 +154,92 @@ export interface ToRecipientItem {
               <option value="COMPLETED">Completed</option>
               <option value="DEFERRED">Deferred</option>
             </select>
+          </div>
+        </div>
+
+        <!-- MEETING SPECIFIC FIELDS -->
+        <div *ngIf="activeType() === 'MEETING'" class="meeting-composer-fields" style="margin-bottom: 12px;">
+          <div class="send-email-notice" style="background:#eef2ff; border-color:#c7d2fe; color:#3730a3; margin-bottom: 10px;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            This meeting will be synced with your Google Calendar and invitations will be sent to attendees.
+          </div>
+
+          <!-- Date / Time row -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+            <div class="form-group" style="margin: 0;">
+              <label class="form-label" style="font-size: 12px; margin-bottom: 4px; display: block;">Start Time <span class="required-star">*</span></label>
+              <input type="datetime-local" class="form-control form-control-sm" [(ngModel)]="meetingStartTime" name="meetingStartTime" required />
+            </div>
+            <div class="form-group" style="margin: 0;">
+              <label class="form-label" style="font-size: 12px; margin-bottom: 4px; display: block;">End Time <span class="required-star">*</span></label>
+              <input type="datetime-local" class="form-control form-control-sm" [(ngModel)]="meetingEndTime" name="meetingEndTime" required />
+            </div>
+          </div>
+
+          <!-- Location & Google Meet row -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+            <div class="form-group" style="margin: 0;">
+              <label class="form-label" style="font-size: 12px; margin-bottom: 4px; display: block;">Location Type</label>
+              <select class="form-control form-control-sm" [(ngModel)]="meetingLocationType" name="meetingLocationType">
+                <option value="GOOGLE_MEET">🎥 Google Meet Video</option>
+                <option value="PHYSICAL">🏢 In-Person / Physical</option>
+                <option value="PHONE">📞 Phone Call</option>
+                <option value="OTHER">🌐 Other</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin: 0;">
+              <label class="form-label" style="font-size: 12px; margin-bottom: 4px; display: block;">
+                {{ meetingLocationType === 'GOOGLE_MEET' ? 'Google Meet Conference' : (meetingLocationType === 'PHONE' ? 'Phone Number' : 'Location / Room') }}
+              </label>
+              <div *ngIf="meetingLocationType === 'GOOGLE_MEET'" class="meet-auto-pill">
+                <span class="meet-dot"></span>
+                <span>Auto-generates Google Meet link</span>
+              </div>
+              <input
+                *ngIf="meetingLocationType !== 'GOOGLE_MEET'"
+                type="text"
+                class="form-control form-control-sm"
+                [(ngModel)]="meetingLocation"
+                name="meetingLocation"
+                [placeholder]="meetingLocationType === 'PHONE' ? '+1 (555) 000-0000' : 'e.g. Conference Room A or Client Office'" />
+            </div>
+          </div>
+
+          <!-- Attendees Selector -->
+          <div class="form-group" style="margin-bottom: 10px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <label class="form-label" style="font-size: 12px; margin: 0;">Attendees</label>
+              <select *ngIf="availableContactsForMeeting().length > 0" class="contact-email-select" (change)="onMeetingContactSelect($event)">
+                <option value="">+ Add contact attendee...</option>
+                <option *ngFor="let c of availableContactsForMeeting()" [value]="c.email">
+                  {{ c.name }} ({{ c.email }})
+                </option>
+              </select>
+            </div>
+
+            <div class="recipient-input-box" (click)="onMeetingAttendeeBoxClick($event)">
+              <div class="recipient-chips-list">
+                <span
+                  *ngFor="let att of meetingAttendees()"
+                  class="recipient-chip">
+                  <span class="recipient-chip-text">{{ att.displayName ? (att.displayName + ' <' + att.email + '>') : att.email }}</span>
+                  <button
+                    type="button"
+                    class="recipient-chip-remove"
+                    (click)="$event.stopPropagation(); removeMeetingAttendee(att)"
+                    title="Remove attendee">×</button>
+                </span>
+                <input
+                  #meetingAttendeeInput
+                  type="text"
+                  class="recipient-inline-input"
+                  [(ngModel)]="manualMeetingAttendeeInput"
+                  name="manualMeetingAttendeeInput"
+                  (keydown)="onMeetingAttendeeKeydown($event)"
+                  (blur)="addManualMeetingAttendee()"
+                  [placeholder]="meetingAttendees().length === 0 ? 'Select contact or type email and press Enter' : ''" />
+              </div>
+            </div>
           </div>
         </div>
 
@@ -199,14 +302,84 @@ export interface ToRecipientItem {
           </div>
         </div>
 
-        <!-- BODY / NOTES TEXTAREA -->
+        <!-- BODY / NOTES TEXTAREA WITH FORMATTING TOOLBAR & MENTION AUTOCOMPLETE -->
         <div class="form-group" style="margin-bottom: 14px;">
-          <textarea
-            class="form-control"
-            rows="4"
-            [(ngModel)]="body"
-            name="body"
-            [placeholder]="getBodyPlaceholder()"></textarea>
+          <div class="composer-body-wrapper">
+            <!-- Formatting & Mention Toolbar -->
+            <div class="composer-toolbar">
+              <div class="toolbar-group">
+                <button type="button" class="tool-btn" (click)="applyFormat('bold')" title="Bold (Ctrl+B)">
+                  <strong>B</strong>
+                </button>
+                <button type="button" class="tool-btn" (click)="applyFormat('italic')" title="Italic (Ctrl+I)">
+                  <em>I</em>
+                </button>
+                <button type="button" class="tool-btn" (click)="applyFormat('underline')" title="Underline (Ctrl+U)">
+                  <u>U</u>
+                </button>
+              </div>
+              <div class="toolbar-divider"></div>
+              <div class="toolbar-group">
+                <button type="button" class="tool-btn" (click)="applyFormat('bullet')" title="Bulleted list">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+                </button>
+                <button type="button" class="tool-btn" (click)="applyFormat('number')" title="Numbered list">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="10" y1="6" x2="21" y2="6"></line><line x1="10" y1="12" x2="21" y2="12"></line><line x1="10" y1="18" x2="21" y2="18"></line><path d="M4 6h1v4"></path><path d="M4 10h2"></path><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"></path></svg>
+                </button>
+                <button type="button" class="tool-btn" (click)="applyFormat('link')" title="Insert Link (Ctrl+K)">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+                </button>
+              </div>
+              <div class="toolbar-divider"></div>
+              <div class="toolbar-group">
+                <button type="button" class="tool-btn mention-tool-btn" (click)="triggerMention('@')" title="Mention a team member or contact (@)">
+                  <span class="mention-sym">@</span> Mention
+                </button>
+                <button type="button" class="tool-btn contact-tool-btn" (click)="triggerMention('+')" title="Add contact and mention in email (+)">
+                  <span class="mention-sym">+</span> Add Contact
+                </button>
+              </div>
+            </div>
+
+            <!-- Textarea Container -->
+            <div class="textarea-relative-container">
+              <textarea
+                #bodyTextarea
+                class="form-control composer-textarea"
+                rows="4"
+                [(ngModel)]="body"
+                name="body"
+                (input)="onBodyInput($event)"
+                (keydown)="onBodyKeydown($event)"
+                [placeholder]="getBodyPlaceholder()"></textarea>
+
+              <!-- Mentions Autocomplete Popup -->
+              <div *ngIf="showMentionPopup() && filteredMentions().length > 0" class="mention-autocomplete-dropdown">
+                <div class="mention-dropdown-header">
+                  <span>{{ mentionTrigger() === '@' ? 'Mention Person' : 'Add Recipient' }}</span>
+                  <span class="mention-dropdown-tip">↑↓ navigate · Enter select</span>
+                </div>
+                <div class="mention-dropdown-list">
+                  <div
+                    *ngFor="let m of filteredMentions(); let idx = index"
+                    class="mention-dropdown-item"
+                    [class.active]="idx === mentionSelectedIndex()"
+                    (mousedown)="selectMention(m, $event)">
+                    <div class="mention-avatar" [ngClass]="'avatar-' + m.type.toLowerCase()">
+                      {{ m.name.charAt(0).toUpperCase() }}
+                    </div>
+                    <div class="mention-info">
+                      <span class="mention-name">{{ m.name }}</span>
+                      <span class="mention-sub" *ngIf="m.email">{{ m.email }}</span>
+                    </div>
+                    <span class="mention-badge" [ngClass]="'badge-' + m.type.toLowerCase()">
+                      {{ m.type === 'USER' ? 'Team' : 'Contact' }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- ASSOCIATED RECORDS SECTION -->
@@ -282,19 +455,24 @@ export interface ToRecipientItem {
             <button
               type="submit"
               class="btn btn-sm"
-              [class.btn-primary]="activeType() !== 'EMAIL'"
+              [class.btn-primary]="activeType() !== 'EMAIL' && activeType() !== 'MEETING'"
               [class.btn-send-email]="activeType() === 'EMAIL'"
+              [class.btn-save-meeting]="activeType() === 'MEETING'"
               [disabled]="submitting() || !isValid()">
               <ng-container *ngIf="!submitting()">
                 <ng-container *ngIf="editActivity">Update Activity</ng-container>
-                <ng-container *ngIf="!editActivity && activeType() !== 'EMAIL'">Save {{ activeType() }}</ng-container>
+                <ng-container *ngIf="!editActivity && activeType() !== 'EMAIL' && activeType() !== 'MEETING'">Save {{ activeType() }}</ng-container>
+                <ng-container *ngIf="!editActivity && activeType() === 'MEETING'">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:5px;"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                  Schedule Meeting
+                </ng-container>
                 <ng-container *ngIf="!editActivity && activeType() === 'EMAIL'">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:5px;"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
                   Send Email
                 </ng-container>
               </ng-container>
               <ng-container *ngIf="submitting()">
-                {{ activeType() === 'EMAIL' ? 'Sending...' : 'Saving...' }}
+                {{ activeType() === 'EMAIL' ? 'Sending...' : (activeType() === 'MEETING' ? 'Scheduling...' : 'Saving...') }}
               </ng-container>
             </button>
           </div>
@@ -362,10 +540,47 @@ export interface ToRecipientItem {
       border-color: #fed7aa;
       background: #fff7ed;
     }
+    .tab-pill--meeting.active {
+      color: #4f46e5;
+      border-color: #c7d2fe;
+      background: #eef2ff;
+    }
     .tab-pill--email.active {
       color: #7c3aed;
       border-color: #ddd6fe;
       background: #f5f3ff;
+    }
+
+    .btn-save-meeting {
+      background: linear-gradient(135deg, #4f46e5, #6366f1);
+      color: #fff;
+      border: none;
+      display: inline-flex;
+      align-items: center;
+    }
+    .btn-save-meeting:hover:not(:disabled) {
+      background: linear-gradient(135deg, #4338ca, #4f46e5);
+    }
+    .btn-save-meeting:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .meet-auto-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      background: #eef2ff;
+      border: 1px solid #c7d2fe;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      color: #3730a3;
+      font-weight: 500;
+    }
+    .meet-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #4f46e5;
+      box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.2);
     }
 
     .btn-close-composer {
@@ -708,6 +923,194 @@ export interface ToRecipientItem {
       padding-top: 14px;
       border-top: 1px solid var(--border-light);
     }
+
+    /* Formatting & Mention Toolbar */
+    .composer-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 8px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    }
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+    .toolbar-divider {
+      width: 1px;
+      height: 18px;
+      background: #e2e8f0;
+      margin: 0 4px;
+    }
+    .tool-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 4px 7px;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tool-btn:hover {
+      background: #ffffff;
+      border-color: #cbd5e1;
+      color: var(--text-primary);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+    .tool-btn.mention-tool-btn {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #2563eb;
+      background: #eff6ff;
+      border-color: #bfdbfe;
+    }
+    .tool-btn.mention-tool-btn:hover {
+      background: #dbeafe;
+      border-color: #93c5fd;
+    }
+    .tool-btn.contact-tool-btn {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #16a34a;
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+    }
+    .tool-btn.contact-tool-btn:hover {
+      background: #dcfce7;
+      border-color: #86efac;
+    }
+    .mention-sym {
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    /* Textarea container */
+    .textarea-relative-container {
+      position: relative;
+    }
+    .composer-textarea {
+      border-top-left-radius: 0 !important;
+      border-top-right-radius: 0 !important;
+      min-height: 100px;
+    }
+
+    /* Mention Autocomplete Dropdown */
+    .mention-autocomplete-dropdown {
+      position: absolute;
+      bottom: 100%;
+      left: 8px;
+      margin-bottom: 6px;
+      width: 290px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.08);
+      z-index: 100;
+      overflow: hidden;
+      animation: popoverFadeIn 0.15s ease;
+    }
+    @keyframes popoverFadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .mention-dropdown-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 10px;
+      background: #f8fafc;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .mention-dropdown-tip {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+    .mention-dropdown-list {
+      max-height: 200px;
+      overflow-y: auto;
+      padding: 4px 0;
+    }
+    .mention-dropdown-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .mention-dropdown-item:hover,
+    .mention-dropdown-item.active {
+      background: #eff6ff;
+    }
+    .mention-avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .avatar-user {
+      background: #ede9fe;
+      color: #7c3aed;
+    }
+    .avatar-contact {
+      background: #dbeafe;
+      color: #2563eb;
+    }
+    .mention-info {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      overflow: hidden;
+    }
+    .mention-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mention-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mention-badge {
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+    .badge-user {
+      background: #ede9fe;
+      color: #7c3aed;
+    }
+    .badge-contact {
+      background: #dbeafe;
+      color: #2563eb;
+    }
   `]
 })
 export class ActivityComposerComponent implements OnInit {
@@ -721,12 +1124,16 @@ export class ActivityComposerComponent implements OnInit {
   @Output() saved = new EventEmitter<ActivityResponse>();
   @Output() cancelled = new EventEmitter<void>();
 
+  @ViewChild('bodyTextarea') bodyTextareaRef?: ElementRef<HTMLTextAreaElement>;
+
   private api = inject(ActivityApiService);
+  private meetingApi = inject(MeetingApiService);
   private communicationApi = inject(CommunicationApiService);
   private authService = inject(AuthService);
   private companyApi = inject(CompanyApiService);
   private contactApi = inject(ContactApiService);
   private dealApi = inject(DealApiService);
+  private userApi = inject(UserApiService);
   private toast = inject(ToastService);
 
   activeType = signal<ActivityType>('NOTE');
@@ -735,6 +1142,84 @@ export class ActivityComposerComponent implements OnInit {
   // Form Fields
   subject = '';
   body = '';
+
+  // Meeting fields
+  meetingStartTime = '';
+  meetingEndTime = '';
+  meetingLocationType: 'GOOGLE_MEET' | 'PHYSICAL' | 'PHONE' | 'OTHER' = 'GOOGLE_MEET';
+  meetingLocation = '';
+  meetingAttendees = signal<{ email: string; displayName?: string }[]>([]);
+  manualMeetingAttendeeInput = '';
+  meetingInternalNote = '';
+
+  availableContactsForMeeting = computed(() => {
+    const currentAttendees = this.meetingAttendees();
+    const selectedEmails = new Set(currentAttendees.map(a => a.email.toLowerCase()));
+    return this.relatedContacts().filter(c => !selectedEmails.has(c.email.toLowerCase()));
+  });
+
+  // Mentions Autocomplete State
+  allUsers = signal<UserDto[]>([]);
+  showMentionPopup = signal(false);
+  mentionQuery = signal('');
+  mentionTrigger = signal<'@' | '+'>('@');
+  mentionSelectedIndex = signal(0);
+  mentionStartPos = 0;
+
+  filteredMentions = computed<MentionCandidate[]>(() => {
+    const rawQ = this.mentionQuery().toLowerCase().trim();
+    // Strip leading @ or + if present in query
+    const q = rawQ.startsWith('@') || rawQ.startsWith('+') ? rawQ.substring(1).trim() : rawQ;
+    const trigger = this.mentionTrigger();
+    const result: MentionCandidate[] = [];
+    const seenEmails = new Set<string>();
+
+    // 1. Related & loaded contacts
+    this.relatedContacts().forEach(c => {
+      if (!c.email || seenEmails.has(c.email.toLowerCase())) return;
+      if (!q || c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q)) {
+        seenEmails.add(c.email.toLowerCase());
+        result.push({
+          id: c.id,
+          name: c.name,
+          email: c.email,
+          type: 'CONTACT'
+        });
+      }
+    });
+
+    // 2. CRM Users / Team Members
+    this.allUsers().forEach(u => {
+      const uEmail = u.email;
+      if (!uEmail || seenEmails.has(uEmail.toLowerCase())) return;
+      const uName = u.name || uEmail.split('@')[0];
+      if (!q || uName.toLowerCase().includes(q) || uEmail.toLowerCase().includes(q)) {
+        seenEmails.add(uEmail.toLowerCase());
+        result.push({
+          id: u.id,
+          name: uName,
+          email: uEmail,
+          type: 'USER'
+        });
+      }
+    });
+
+    // 3. Custom / typed email candidate (e.g. @pardhesh@gmail.com or +pardhesh@gmail.com)
+    if (q && q.length > 1) {
+      const isEmail = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(q) || q.includes('@');
+      const alreadyExists = result.some(r => r.email?.toLowerCase() === q.toLowerCase() || r.name.toLowerCase() === q.toLowerCase());
+      if (!alreadyExists) {
+        result.unshift({
+          id: 'custom-' + q,
+          name: isEmail ? q : `${trigger}${q}`,
+          email: isEmail ? q : undefined,
+          type: trigger === '+' ? 'CONTACT' : 'USER'
+        });
+      }
+    }
+
+    return result.slice(0, 8);
+  });
 
   // Call fields
   callDirection = 'OUTBOUND';
@@ -782,6 +1267,17 @@ export class ActivityComposerComponent implements OnInit {
     } else if (this.defaultType) {
       this.activeType.set(this.defaultType);
     }
+
+    // Load active CRM users for @ mentions
+    this.userApi.listActive().subscribe({
+      next: (res) => {
+        if (res.data) this.allUsers.set(res.data);
+      }
+    });
+
+    // NOTE: contacts are no longer preloaded globally. Recipient/mention candidates are
+    // scoped to the current record context (see loadAssociatedRecordsAndCandidates).
+
     this.initForm();
     this.loadAssociatedRecordsAndCandidates();
   }
@@ -804,8 +1300,8 @@ export class ActivityComposerComponent implements OnInit {
       if (this.replyContext.emailCc) {
         this.emailCc = this.replyContext.emailCc;
       }
-      const s = this.replyContext.subject || '';
-      this.subject = s.startsWith('Re: ') ? s : (s ? `Re: ${s}` : '');
+      this.subject = this.replyContext.subject || '';
+      this.body = '';
     } else if (this.editActivity) {
       this.activeType.set(this.editActivity.activityType);
       this.subject = this.editActivity.subject || '';
@@ -830,11 +1326,65 @@ export class ActivityComposerComponent implements OnInit {
       }
       this.emailCc = this.editActivity.emailCc || '';
       this.emailBcc = this.editActivity.emailBcc || '';
+
+      // Populate meeting fields when editing a MEETING activity
+      const editMeeting = this.editActivity.meeting as MeetingResponse | undefined;
+      if (this.editActivity.activityType === 'MEETING' && editMeeting) {
+        // Internal note is stored in activity.body; calendar description is in meeting.description
+        this.body = editMeeting.description || '';
+        this.meetingInternalNote = this.editActivity.body || '';
+        this.meetingLocation = editMeeting.location || '';
+        this.meetingLocationType = (editMeeting.locationType as any) || 'PHYSICAL';
+        // Convert ISO UTC times to local datetime-local format (YYYY-MM-DDTHH:mm)
+        if (editMeeting.startTime) {
+          const start = new Date(editMeeting.startTime);
+          const pad = (n: number) => n.toString().padStart(2, '0');
+          this.meetingStartTime = `${start.getFullYear()}-${pad(start.getMonth()+1)}-${pad(start.getDate())}T${pad(start.getHours())}:${pad(start.getMinutes())}`;
+        }
+        if (editMeeting.endTime) {
+          const end = new Date(editMeeting.endTime);
+          const pad = (n: number) => n.toString().padStart(2, '0');
+          this.meetingEndTime = `${end.getFullYear()}-${pad(end.getMonth()+1)}-${pad(end.getDate())}T${pad(end.getHours())}:${pad(end.getMinutes())}`;
+        }
+        // Populate attendees: contact + user + external attendees
+        const existingEmails = new Set<string>();
+        const attendees: { email: string; displayName?: string }[] = [];
+        [
+          ...(editMeeting.crmContactAttendees || []),
+          ...(editMeeting.crmUserAttendees || []),
+          ...(editMeeting.unknownAttendees || [])
+        ].forEach(a => {
+          if (a.email && !existingEmails.has(a.email.toLowerCase())) {
+            existingEmails.add(a.email.toLowerCase());
+            attendees.push({ email: a.email, displayName: a.displayName || a.contactName || a.crmUserName || undefined });
+          }
+        });
+        this.meetingAttendees.set(attendees);
+        // Do NOT call initDefaultMeetingTimes() — times are already set from the meeting
+        return;
+      }
     } else {
       if (this.defaultType) {
         this.activeType.set(this.defaultType);
       }
     }
+    this.initDefaultMeetingTimes();
+  }
+
+  private initDefaultMeetingTimes() {
+    const now = new Date();
+    const minutes = now.getMinutes();
+    const roundedMinutes = minutes < 30 ? 30 : 60;
+    const start = new Date(now);
+    start.setMinutes(roundedMinutes, 0, 0);
+    const end = new Date(start.getTime() + 30 * 60000);
+
+    const pad = (n: number) => n.toString().padStart(2, '0');
+    const formatDt = (d: Date) =>
+      `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+    this.meetingStartTime = formatDt(start);
+    this.meetingEndTime = formatDt(end);
   }
 
   loadAssociatedRecordsAndCandidates() {
@@ -944,6 +1494,10 @@ export class ActivityComposerComponent implements OnInit {
                   name: name,
                   contactId: res.data.id,
                   isFixed: true
+                }]);
+                this.meetingAttendees.set([{
+                  email: res.data.email,
+                  displayName: name
                 }]);
               }
             }
@@ -1228,8 +1782,104 @@ export class ActivityComposerComponent implements OnInit {
     }
   }
 
+  onMeetingContactSelect(event: Event) {
+    const select = event.target as HTMLSelectElement;
+    const selectedEmail = select.value;
+    if (!selectedEmail) return;
+
+    const contact = this.relatedContacts().find(c => c.email.toLowerCase() === selectedEmail.toLowerCase());
+    const pureEmail = this.extractPureEmail(selectedEmail) || selectedEmail.trim();
+
+    if (!this.meetingAttendees().some(a => a.email.toLowerCase() === pureEmail.toLowerCase())) {
+      this.meetingAttendees.update(items => [
+        ...items,
+        {
+          email: pureEmail,
+          displayName: contact ? contact.name : undefined
+        }
+      ]);
+    }
+
+    // Auto-associate contact
+    if (contact) {
+      const alreadySelected = this.selectedAssociations().some(
+        a => a.objectType === 'CONTACT' && a.recordId === contact.id
+      );
+      if (!alreadySelected) {
+        this.selectedAssociations.update(items => [
+          ...items,
+          {
+            objectType: 'CONTACT',
+            recordId: contact.id,
+            name: contact.name
+          }
+        ]);
+      }
+    }
+
+    select.value = '';
+  }
+
+  removeMeetingAttendee(att: { email: string; displayName?: string }) {
+    this.meetingAttendees.update(items => items.filter(a => a.email.toLowerCase() !== att.email.toLowerCase()));
+  }
+
+  onMeetingAttendeeBoxClick(event: MouseEvent) {
+    const target = event.currentTarget as HTMLElement;
+    const input = target.querySelector('input');
+    if (input) {
+      input.focus();
+    }
+  }
+
+  onMeetingAttendeeKeydown(event: KeyboardEvent) {
+    if (event.key === 'Enter' || event.key === ',') {
+      event.preventDefault();
+      this.addManualMeetingAttendee();
+    }
+  }
+
+  addManualMeetingAttendee() {
+    const val = this.manualMeetingAttendeeInput.trim();
+    if (!val) return;
+
+    const parts = val.split(',').map(p => p.trim()).filter(Boolean);
+    for (const part of parts) {
+      const pure = this.extractPureEmail(part) || part;
+      if (pure && !this.meetingAttendees().some(a => a.email.toLowerCase() === pure.toLowerCase())) {
+        const contact = this.relatedContacts().find(c => c.email.toLowerCase() === pure.toLowerCase());
+        this.meetingAttendees.update(items => [
+          ...items,
+          {
+            email: pure,
+            displayName: contact ? contact.name : undefined
+          }
+        ]);
+        if (contact) {
+          const alreadySelected = this.selectedAssociations().some(
+            a => a.objectType === 'CONTACT' && a.recordId === contact.id
+          );
+          if (!alreadySelected) {
+            this.selectedAssociations.update(assocs => [
+              ...assocs,
+              {
+                objectType: 'CONTACT',
+                recordId: contact.id,
+                name: contact.name
+              }
+            ]);
+          }
+        }
+      }
+    }
+    this.manualMeetingAttendeeInput = '';
+  }
+
   selectType(type: ActivityType) {
     this.activeType.set(type);
+    if (type === 'MEETING' && (!this.meetingStartTime || !this.meetingEndTime)) {
+      this.initDefaultMeetingTimes();
+    }
   }
 
   getSubjectPlaceholder(): string {
@@ -1237,23 +1887,362 @@ export class ActivityComposerComponent implements OnInit {
       case 'NOTE': return 'Note Title / Subject (optional)';
       case 'CALL': return 'Call Subject (e.g. Follow-up demo call)';
       case 'TASK': return 'Task Title / Subject (required)';
+      case 'MEETING': return 'Meeting Title / Summary (e.g. Product Demo & Discussion)';
       case 'EMAIL': return 'Email Subject (required)';
+      default: return 'Subject';
     }
   }
 
   getBodyPlaceholder(): string {
     switch (this.activeType()) {
-      case 'NOTE': return 'Write note details here...';
+      case 'NOTE': return 'Write note details here... Use @ to mention team/contact or + to add';
       case 'CALL': return 'Call notes, key discussion points, or next steps...';
       case 'TASK': return 'Task description or instructions...';
-      case 'EMAIL': return 'Email body content...';
+      case 'MEETING': return 'Meeting agenda and description for Google Calendar... Use @ or + to mention/add attendees';
+      case 'EMAIL': return 'Email body content... Use @ or + to mention/add recipients';
+      default: return 'Details...';
     }
+  }
+
+  onBodyInput(event: Event) {
+    const textarea = this.bodyTextareaRef?.nativeElement;
+    if (!textarea) return;
+    const cursorPos = textarea.selectionStart;
+    const textBeforeCursor = textarea.value.substring(0, cursorPos);
+
+    // Match trailing @name, @email@domain.com, +name, or +email@domain.com
+    // The query can include @ for email addresses (e.g. @user@gmail.com or +user@gmail.com)
+    const match = textBeforeCursor.match(/(?:^|\s)([@+])([a-zA-Z0-9._%+\-@]*)$/);
+    if (match) {
+      const triggerChar = match[1] as '@' | '+';
+      const rawQuery = match[2] || '';
+      // If user typed @someEmail@domain.com — the query is someEmail@domain.com
+      // Strip leading @ or + if present in query
+      const query = (rawQuery.startsWith('@') || rawQuery.startsWith('+')) ? rawQuery.substring(1) : rawQuery;
+      this.mentionTrigger.set(triggerChar);
+      this.mentionQuery.set(query);
+      this.mentionStartPos = cursorPos - rawQuery.length - 1;
+      this.mentionSelectedIndex.set(0);
+      this.showMentionPopup.set(true);
+    } else {
+      this.showMentionPopup.set(false);
+    }
+  }
+
+  onBodyKeydown(event: KeyboardEvent) {
+    if (this.showMentionPopup() && this.filteredMentions().length > 0) {
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        this.mentionSelectedIndex.update(idx => (idx + 1) % this.filteredMentions().length);
+        return;
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        this.mentionSelectedIndex.update(idx => (idx - 1 + this.filteredMentions().length) % this.filteredMentions().length);
+        return;
+      } else if (event.key === 'Enter' || event.key === 'Tab') {
+        event.preventDefault();
+        const candidate = this.filteredMentions()[this.mentionSelectedIndex()];
+        if (candidate) {
+          this.selectMention(candidate);
+        }
+        return;
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        this.showMentionPopup.set(false);
+        return;
+      }
+    }
+
+    // Keyboard formatting shortcuts
+    if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey) {
+      if (event.key.toLowerCase() === 'b') {
+        event.preventDefault();
+        this.applyFormat('bold');
+      } else if (event.key.toLowerCase() === 'i') {
+        event.preventDefault();
+        this.applyFormat('italic');
+      } else if (event.key.toLowerCase() === 'u') {
+        event.preventDefault();
+        this.applyFormat('underline');
+      } else if (event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        this.applyFormat('link');
+      }
+    }
+  }
+
+  selectMention(candidate: MentionCandidate, event?: MouseEvent) {
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    const textarea = this.bodyTextareaRef?.nativeElement;
+    const trigger = this.mentionTrigger();
+    
+    // Choose clean mention label
+    const displayLabel = candidate.email && (!candidate.name || candidate.name === candidate.email || candidate.name.includes('@'))
+      ? candidate.email
+      : candidate.name;
+    const mentionText = `${trigger}${displayLabel} `;
+
+    if (textarea) {
+      const cursorPos = textarea.selectionStart;
+      const textBefore = textarea.value.substring(0, this.mentionStartPos);
+      const textAfter = textarea.value.substring(cursorPos);
+      this.body = textBefore + mentionText + textAfter;
+
+      setTimeout(() => {
+        textarea.focus();
+        const newPos = this.mentionStartPos + mentionText.length;
+        textarea.setSelectionRange(newPos, newPos);
+      }, 0);
+    } else {
+      this.body = (this.body || '') + mentionText;
+    }
+
+    this.showMentionPopup.set(false);
+
+    // If candidate has an email or name that is an email, auto-add to To/CC/Attendees and Associations based on activeType
+    const effectiveEmail = candidate.email || (candidate.name.includes('@') ? this.extractPureEmail(candidate.name) : null);
+    if (effectiveEmail) {
+      const pure = this.extractPureEmail(effectiveEmail) || effectiveEmail;
+
+      if (this.activeType() === 'EMAIL') {
+        if (candidate.type === 'USER') {
+          // For user mentions, append to CC if not already present
+          if (!this.emailCc.toLowerCase().includes(pure.toLowerCase())) {
+            this.emailCc = this.emailCc ? `${this.emailCc}, ${pure}` : pure;
+            this.toast.info(`Added team member ${candidate.name} to CC`);
+          }
+        } else {
+          // Contact or external email -> add to To recipients
+          if (!this.toRecipients().some(r => r.email.toLowerCase() === pure.toLowerCase())) {
+            this.toRecipients.update(items => [
+              ...items,
+              {
+                email: pure,
+                name: candidate.name !== pure ? candidate.name : pure,
+                contactId: candidate.id.startsWith('custom-') ? undefined : candidate.id,
+                isFixed: false
+              }
+            ]);
+            this.toast.info(`Added ${candidate.name} to recipients`);
+          }
+        }
+      } else if (this.activeType() === 'MEETING') {
+        // Auto-add to meeting attendees when mentioning someone in meeting body
+        if (!this.meetingAttendees().some(a => a.email.toLowerCase() === pure.toLowerCase())) {
+          this.meetingAttendees.update(items => [
+            ...items,
+            { email: pure, displayName: candidate.name !== pure ? candidate.name : undefined }
+          ]);
+          this.toast.info(`Added ${candidate.name} as meeting attendee`);
+        }
+      }
+
+      // Auto-associate if contact (applies to all tabs)
+      if (candidate.type === 'CONTACT' && !candidate.id.startsWith('custom-')) {
+        const alreadySelected = this.selectedAssociations().some(
+          a => a.objectType === 'CONTACT' && a.recordId === candidate.id
+        );
+        if (!alreadySelected) {
+          this.selectedAssociations.update(items => [
+            ...items,
+            {
+              objectType: 'CONTACT',
+              recordId: candidate.id,
+              name: candidate.name
+            }
+          ]);
+        }
+      }
+    }
+  }
+
+  triggerMention(trigger: '@' | '+') {
+    const textarea = this.bodyTextareaRef?.nativeElement;
+    if (!textarea) return;
+    textarea.focus();
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const val = textarea.value;
+
+    const prefix = (start > 0 && val[start - 1] !== ' ' && val[start - 1] !== '\n') ? ' ' : '';
+    const insertion = `${prefix}${trigger}`;
+    this.body = val.substring(0, start) + insertion + val.substring(end);
+    this.mentionStartPos = start + prefix.length;
+    this.mentionTrigger.set(trigger);
+    this.mentionQuery.set('');
+    this.mentionSelectedIndex.set(0);
+    this.showMentionPopup.set(true);
+
+    setTimeout(() => {
+      textarea.focus();
+      const pos = start + insertion.length;
+      textarea.setSelectionRange(pos, pos);
+    }, 0);
+  }
+
+  applyFormat(type: 'bold' | 'italic' | 'underline' | 'bullet' | 'number' | 'link') {
+    const textarea = this.bodyTextareaRef?.nativeElement;
+    if (!textarea) return;
+    textarea.focus();
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const selectedText = textarea.value.substring(start, end);
+    const val = textarea.value;
+
+    let replacement = '';
+    let cursorOffset = 0;
+
+    switch (type) {
+      case 'bold':
+        replacement = `**${selectedText || 'bold text'}**`;
+        cursorOffset = selectedText ? replacement.length : 2;
+        break;
+      case 'italic':
+        replacement = `*${selectedText || 'italic text'}*`;
+        cursorOffset = selectedText ? replacement.length : 1;
+        break;
+      case 'underline':
+        replacement = `<u>${selectedText || 'underlined text'}</u>`;
+        cursorOffset = selectedText ? replacement.length : 3;
+        break;
+      case 'bullet':
+        if (selectedText) {
+          replacement = selectedText.split('\n').map(line => line.startsWith('• ') ? line : `• ${line}`).join('\n');
+        } else {
+          replacement = '\n• ';
+        }
+        cursorOffset = replacement.length;
+        break;
+      case 'number':
+        if (selectedText) {
+          replacement = selectedText.split('\n').map((line, idx) => `${idx + 1}. ${line.replace(/^\d+\.\s*/, '')}`).join('\n');
+        } else {
+          replacement = '\n1. ';
+        }
+        cursorOffset = replacement.length;
+        break;
+      case 'link':
+        const url = prompt('Enter URL for the link:', 'https://');
+        if (!url) return;
+        const linkText = selectedText || prompt('Enter link text:', url) || url;
+        replacement = `[${linkText}](${url})`;
+        cursorOffset = replacement.length;
+        break;
+    }
+
+    this.body = val.substring(0, start) + replacement + val.substring(end);
+    setTimeout(() => {
+      textarea.focus();
+      const newPos = start + cursorOffset;
+      textarea.setSelectionRange(newPos, newPos);
+    }, 0);
+  }
+
+  generateRichHtmlFromBody(rawText: string): string {
+    if (!rawText) return '';
+    let html = rawText;
+
+    // 1. Escape basic HTML entities to prevent malformed tags
+    html = html
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+
+    // Restore explicit <u> tags allowed by composer
+    html = html.replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/gi, '<u>$1</u>');
+
+    // 2. Bold **text** -> <strong>text</strong>
+    html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+
+    // 3. Italic *text* -> <em>text</em>
+    html = html.replace(/(?:^|[^*])\*([^*]+)\*(?:[^*]|$)/g, (match, p1) => {
+      return match.replace(`*${p1}*`, `<em>${p1}</em>`);
+    });
+
+    // 4. Markdown links [text](url) -> <a href="url">text</a>
+    html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" style="color:#2563eb;text-decoration:underline;">$1</a>');
+
+    // 5. Replace @mentions with stylized mention chips / email links
+    html = html.replace(/(?:^|\s)@([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g, (match, email) => {
+      return ` <a href="mailto:${email}" style="display:inline-block;padding:2px 8px;border-radius:12px;background-color:#eff6ff;color:#1d4ed8;font-weight:600;font-size:13px;text-decoration:none;border:1px solid #bfdbfe;">@${email}</a>`;
+    });
+
+    // 6. Replace +mentions with stylized mention chips / email links
+    html = html.replace(/(?:^|\s)\+([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g, (match, email) => {
+      return ` <a href="mailto:${email}" style="display:inline-block;padding:2px 8px;border-radius:12px;background-color:#f0fdf4;color:#15803d;font-weight:600;font-size:13px;text-decoration:none;border:1px solid #bbf7d0;">+${email}</a>`;
+    });
+
+    // 7. Named @mentions & +mentions: match @Name or +Name against known users and contacts
+    const allKnown = [
+      ...this.allUsers().map(u => ({ name: u.name || u.email, email: u.email, isUser: true })),
+      ...this.relatedContacts().map(c => ({ name: c.name, email: c.email, isUser: false }))
+    ];
+
+    for (const person of allKnown) {
+      if (!person.name) continue;
+      const escapedName = person.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const mailLink = person.email ? `mailto:${person.email}` : '#';
+
+      const atRegex = new RegExp(`(?:^|\\s)@(${escapedName})(?=\\s|$|[.,!?])`, 'g');
+      html = html.replace(atRegex, () => {
+        return ` <a href="${mailLink}" style="display:inline-block;padding:2px 8px;border-radius:12px;background-color:#eff6ff;color:#1d4ed8;font-weight:600;font-size:13px;text-decoration:none;border:1px solid #bfdbfe;">@${person.name}</a>`;
+      });
+
+      const plusRegex = new RegExp(`(?:^|\\s)\\+(${escapedName})(?=\\s|$|[.,!?])`, 'g');
+      html = html.replace(plusRegex, () => {
+        return ` <a href="${mailLink}" style="display:inline-block;padding:2px 8px;border-radius:12px;background-color:#f0fdf4;color:#15803d;font-weight:600;font-size:13px;text-decoration:none;border:1px solid #bbf7d0;">+${person.name}</a>`;
+      });
+    }
+
+    // 8. Handle bullet points
+    const lines = html.split('\n');
+    const processedLines: string[] = [];
+    let inUl = false;
+
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (trimmed.startsWith('• ') || trimmed.startsWith('- ')) {
+        if (!inUl) {
+          processedLines.push('<ul style="margin:8px 0;padding-left:20px;">');
+          inUl = true;
+        }
+        processedLines.push(`<li>${trimmed.substring(2)}</li>`);
+      } else {
+        if (inUl) {
+          processedLines.push('</ul>');
+          inUl = false;
+        }
+        processedLines.push(line);
+      }
+    }
+    if (inUl) {
+      processedLines.push('</ul>');
+    }
+
+    html = processedLines.join('\n');
+
+    // 9. Convert newlines to paragraphs or line breaks
+    return html
+      .split('\n\n')
+      .map(para => para.trim())
+      .filter(Boolean)
+      .map(para => {
+        if (para.startsWith('<ul') || para.startsWith('<ol')) return para;
+        return `<p style="margin:0 0 12px 0;line-height:1.6;font-family:Roboto,Helvetica,Arial,sans-serif;font-size:14px;color:#1f2937;">${para.replace(/\n/g, '<br/>')}</p>`;
+      })
+      .join('');
   }
 
   isValid(): boolean {
     if (this.selectedAssociations().length === 0) return false;
     if (this.activeType() === 'TASK' && !this.subject.trim()) return false;
     if (this.activeType() === 'NOTE' && !this.body.trim() && !this.subject.trim()) return false;
+    if (this.activeType() === 'MEETING') {
+      return !!this.subject.trim() && !!this.meetingStartTime && !!this.meetingEndTime;
+    }
     if (this.activeType() === 'EMAIL') {
       const hasTo = this.toRecipients().length > 0 || !!this.manualToInput.trim();
       return !!this.subject.trim() && hasTo && !!this.body.trim();
@@ -1261,7 +2250,56 @@ export class ActivityComposerComponent implements OnInit {
     return true;
   }
 
+  private syncBodyMentions() {
+    if (!this.body) return;
+    const emailMatches = Array.from(this.body.matchAll(/(?:^|\s)[@+]([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g));
+    for (const match of emailMatches) {
+      const email = match[1].trim().toLowerCase();
+      if (!email) continue;
+
+      if (this.activeType() === 'MEETING') {
+        if (!this.meetingAttendees().some(a => a.email.toLowerCase() === email)) {
+          const contact = this.relatedContacts().find(c => c.email.toLowerCase() === email);
+          this.meetingAttendees.update(items => [
+            ...items,
+            { email, displayName: contact ? contact.name : undefined }
+          ]);
+        }
+      } else if (this.activeType() === 'EMAIL') {
+        const isUser = this.allUsers().some(u => u.email?.toLowerCase() === email);
+        if (isUser) {
+          if (!this.emailCc.toLowerCase().includes(email)) {
+            this.emailCc = this.emailCc ? `${this.emailCc}, ${email}` : email;
+          }
+        } else {
+          if (!this.toRecipients().some(r => r.email.toLowerCase() === email)) {
+            const contact = this.relatedContacts().find(c => c.email.toLowerCase() === email);
+            this.toRecipients.update(items => [
+              ...items,
+              { email, name: contact ? contact.name : email, contactId: contact?.id, isFixed: false }
+            ]);
+          }
+        }
+      }
+
+      // Auto-associate contact if known
+      const knownContact = this.relatedContacts().find(c => c.email.toLowerCase() === email);
+      if (knownContact) {
+        const alreadySelected = this.selectedAssociations().some(
+          a => a.objectType === 'CONTACT' && a.recordId === knownContact.id
+        );
+        if (!alreadySelected) {
+          this.selectedAssociations.update(items => [
+            ...items,
+            { objectType: 'CONTACT', recordId: knownContact.id, name: knownContact.name }
+          ]);
+        }
+      }
+    }
+  }
+
   onSubmit() {
+    this.syncBodyMentions();
     if (!this.isValid()) return;
 
     // Send Email via Gmail API
@@ -1270,13 +2308,218 @@ export class ActivityComposerComponent implements OnInit {
       return;
     }
 
+    // Schedule Meeting in CRM & Google Calendar
+    if (this.activeType() === 'MEETING' && !this.editActivity) {
+      this.submitMeeting();
+      return;
+    }
+
+    // Update existing Meeting in CRM & Google Calendar
+    if (this.activeType() === 'MEETING' && this.editActivity) {
+      this.submitEditMeeting();
+      return;
+    }
+
     // Create / Update Note, Call, Task
     this.submitActivity();
+  }
+
+  /** Update existing Meeting in CRM and push changes to Google Calendar */
+  private async submitEditMeeting() {
+    this.addManualMeetingAttendee();
+    this.syncBodyMentions();
+    this.submitting.set(true);
+
+    const meetingRecord = this.editActivity!.meeting as MeetingResponse | undefined;
+    if (!meetingRecord?.id) {
+      // Fallback: no linked meeting record; just update the Activity
+      this.submitActivity();
+      return;
+    }
+
+    let startIso: string | undefined;
+    let endIso: string | undefined;
+    try {
+      if (this.meetingStartTime) startIso = new Date(this.meetingStartTime).toISOString();
+      if (this.meetingEndTime) endIso = new Date(this.meetingEndTime).toISOString();
+    } catch { /* ignore parse errors */ }
+
+    let googleAccessToken: string | undefined;
+    try {
+      googleAccessToken = await this.authService.getGoogleAccessToken();
+    } catch {
+      const cached = this.authService.getCachedGoogleToken();
+      if (cached) googleAccessToken = cached;
+    }
+
+    const attendeesReq = this.meetingAttendees()
+      .filter(a => !!a.email && a.email.trim().includes('@'))
+      .map(a => ({
+        email: a.email.trim(),
+        displayName: a.displayName?.trim() || undefined,
+        attendeeType: 'REQUIRED' as const
+      }));
+
+    const req: MeetingUpdateRequest = {
+      title: this.subject.trim() || undefined,
+      description: this.body.trim() || undefined,
+      internalNote: this.meetingInternalNote.trim() || undefined,
+      startTime: startIso,
+      endTime: endIso,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+      locationType: this.meetingLocationType,
+      location: this.meetingLocationType === 'GOOGLE_MEET' ? undefined : (this.meetingLocation.trim() || undefined),
+      addGoogleMeet: this.meetingLocationType === 'GOOGLE_MEET',
+      attendees: attendeesReq.length > 0 ? attendeesReq : undefined,
+      googleAccessToken
+    };
+
+    this.meetingApi.update(meetingRecord.id.toString(), req).subscribe({
+      next: (res) => {
+        this.submitting.set(false);
+        const calStatus = res.data?.calendarSyncStatus;
+        let msg = 'Meeting updated';
+        if (calStatus === 'SYNCED') {
+          msg = 'Meeting updated and synced with Google Calendar';
+        } else if (calStatus === 'AUTH_EXPIRED' || calStatus === 'NO_TOKEN') {
+          msg = 'Meeting updated in CRM (reconnect Google Calendar to push changes to the event)';
+        } else if (calStatus === 'FAILED') {
+          msg = 'Meeting updated in CRM (Google Calendar sync failed — check connection)';
+        }
+        this.toast.success(msg);
+        // Fetch fresh activity to emit updated version
+        this.api.get(this.editActivity!.id).subscribe({
+          next: (actRes) => { this.saved.emit(actRes.data); },
+          error: () => {
+            this.saved.emit({
+              ...this.editActivity!,
+              subject: req.title || this.editActivity!.subject,
+              body: req.description || this.editActivity!.body,
+            } as ActivityResponse);
+          }
+        });
+      },
+      error: (err) => {
+        this.submitting.set(false);
+        this.toast.error(err.error?.message || 'Failed to update meeting');
+      }
+    });
+  }
+
+
+  /** Schedule Meeting in CRM and push to Google Calendar */
+  private async submitMeeting() {
+    this.addManualMeetingAttendee();
+    this.syncBodyMentions();
+    this.submitting.set(true);
+
+    if (!this.meetingStartTime || !this.meetingEndTime) {
+      this.initDefaultMeetingTimes();
+    }
+
+    let startIso: string;
+    let endIso: string;
+    try {
+      startIso = new Date(this.meetingStartTime).toISOString();
+      endIso = new Date(this.meetingEndTime).toISOString();
+    } catch {
+      this.initDefaultMeetingTimes();
+      startIso = new Date(this.meetingStartTime).toISOString();
+      endIso = new Date(this.meetingEndTime).toISOString();
+    }
+
+    // Obtain Google OAuth token — use cached token if fresh, otherwise get a new one.
+    // This is required so the backend can push the event to Google Calendar.
+    let googleAccessToken: string | undefined;
+    try {
+      googleAccessToken = await this.authService.getGoogleAccessToken();
+    } catch (tokenErr) {
+      // User cancelled the Google sign-in popup or token unavailable.
+      // Gracefully continue — backend will attempt fallback from stored user_oauth_tokens.
+      const cachedToken = (this.authService as any).cachedGoogleToken as string | null;
+      if (cachedToken) {
+        googleAccessToken = cachedToken;
+      }
+      console.warn('[Meeting] Could not obtain Google access token; meeting will be saved in CRM only.', tokenErr);
+    }
+
+    const calendarWillSync = !!googleAccessToken;
+
+    const associationRefs: AssociationRef[] = this.selectedAssociations().map(item => ({
+      objectType: item.objectType,
+      recordId: item.recordId,
+      associationType: `ACTIVITY_TO_${item.objectType}`
+    }));
+
+    const attendeesReq = this.meetingAttendees()
+      .filter(a => !!a.email && a.email.trim().includes('@'))
+      .map(a => ({
+        email: a.email.trim(),
+        displayName: a.displayName?.trim() || undefined,
+        attendeeType: 'REQUIRED' as const
+      }));
+
+    const req: MeetingCreateRequest = {
+      title: this.subject.trim(),
+      description: this.body.trim() || undefined,
+      internalNote: this.meetingInternalNote.trim() || undefined,
+      startTime: startIso,
+      endTime: endIso,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+      locationType: this.meetingLocationType,
+      location: this.meetingLocationType === 'GOOGLE_MEET' ? undefined : (this.meetingLocation.trim() || undefined),
+      addGoogleMeet: this.meetingLocationType === 'GOOGLE_MEET',
+      attendees: attendeesReq.length > 0 ? attendeesReq : undefined,
+      associations: associationRefs,
+      googleAccessToken
+    };
+
+    this.meetingApi.create(req).subscribe({
+      next: (res) => {
+        const successMsg = res.data?.googleEventId
+          ? 'Meeting scheduled and synced with Google Calendar'
+          : (calendarWillSync
+            ? 'Meeting saved — check Google Calendar connection if event is missing'
+            : 'Meeting saved in CRM (connect Google Calendar to push events)');
+        this.toast.success(successMsg);
+        this.submitting.set(false);
+        if (res.data && res.data.activityId) {
+          this.api.get(res.data.activityId).subscribe({
+            next: (actRes) => {
+              this.saved.emit(actRes.data);
+            },
+            error: () => {
+              this.saved.emit({
+                id: res.data.activityId,
+                activityType: 'MEETING',
+                subject: res.data.title,
+                body: res.data.description,
+                activityDate: res.data.startTime,
+                createdAt: res.data.createdAt,
+                updatedAt: res.data.updatedAt,
+                meeting: res.data
+              } as ActivityResponse);
+            }
+          });
+        }
+      },
+      error: (err) => {
+        this.submitting.set(false);
+        const details = err.error?.details || err.error?.error?.details;
+        let msg = err.error?.message || err.error?.error?.message || 'Failed to schedule meeting';
+        if (Array.isArray(details) && details.length > 0) {
+          const detailMsgs = details.map((d: any) => `${d.field ? d.field + ': ' : ''}${d.message}`).join(', ');
+          msg = `${msg} (${detailMsgs})`;
+        }
+        this.toast.error(msg);
+      }
+    });
   }
 
   /** Send Email flow: obtain Gmail OAuth token, then call communications endpoint */
   private async submitSendEmail() {
     this.addManualEmail();
+    this.syncBodyMentions();
     this.submitting.set(true);
 
     let googleAccessToken: string;
@@ -1321,6 +2564,7 @@ export class ActivityComposerComponent implements OnInit {
       bcc: cleanBcc,
       subject: this.subject.trim(),
       body: this.body.trim(),
+      bodyHtml: this.generateRichHtmlFromBody(this.body.trim()),
       associations: associationRefs,
       replyToGmailMessageId: this.replyContext?.replyToGmailMessageId,
       replyToGmailThreadId: this.replyContext?.gmailThreadId

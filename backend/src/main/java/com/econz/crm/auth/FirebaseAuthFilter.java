@@ -45,8 +45,14 @@ public class FirebaseAuthFilter extends OncePerRequestFilter {
             return;
         }
 
-        // Gmail Watch push endpoint is authenticated by Cloud Run OIDC
+        // Gmail Watch push endpoint is authenticated by Google (channel_id + token), not Firebase
         if ("/api/v1/gmail/webhook".equals(path)) {
+            chain.doFilter(request, response);
+            return;
+        }
+
+        // Google Calendar push notification endpoint — validated by channel_id + token in controller
+        if ("/api/v1/integrations/google/calendar/webhook".equals(path)) {
             chain.doFilter(request, response);
             return;
         }

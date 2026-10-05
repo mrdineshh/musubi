@@ -1,13 +1,19 @@
-import { Component, Input, Output, EventEmitter, signal } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, signal, inject } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { ActivityResponse, ActivityType } from '../../../core/services/api/activity-api.service';
+import { MeetingApiService, MeetingResponse } from '../../../core/services/api/meeting-api.service';
+import { ToastService } from '../../../core/services/toast.service';
+import { AuthService } from '../../../core/auth/auth.service';
 import { parseUtcDate } from '../../utils/date.utils';
+import { Observable, of } from 'rxjs';
+import { catchError, shareReplay, switchMap } from 'rxjs/operators';
 
 @Component({
   selector: 'crm-activity-item',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule],
   template: `
     <div class="timeline-entry">
       <!-- Connected Timeline Node (Icon on vertical line) -->
@@ -29,6 +35,14 @@ import { parseUtcDate } from '../../utils/date.utils';
         <svg *ngIf="activity.activityType === 'TASK'" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
           <polyline points="9 11 12 14 22 4"></polyline>
           <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+        </svg>
+
+        <!-- MEETING ICON -->
+        <svg *ngIf="activity.activityType === 'MEETING'" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
         </svg>
 
         <!-- EMAIL ICON -->
@@ -75,7 +89,7 @@ import { parseUtcDate } from '../../utils/date.utils';
           </div>
         </div>
 
-        <!-- Call / Task / Email Specific Badges -->
+        <!-- Call / Task / Email / Meeting Specific Badges -->
         <div class="activity-chips-row" *ngIf="hasSpecificDetails()">
           <span *ngIf="activity.activityType === 'CALL' && activity.direction" class="meta-chip chip-call">
             {{ activity.direction === 'OUTBOUND' ? '↗ Outbound' : '↙ Inbound' }}
@@ -97,6 +111,99 @@ import { parseUtcDate } from '../../utils/date.utils';
           <span *ngIf="activity.activityType === 'EMAIL' && activity.emailTo" class="meta-chip chip-email">
             To: {{ activity.emailTo }}
           </span>
+
+          <!-- MEETING TIMING & OUTCOME BADGES -->
+          <ng-container *ngIf="activity.activityType === 'MEETING' && activity.meeting as m">
+            <span class="meta-chip chip-meeting">
+              📅 {{ formatMeetingTime(m.startTime, m.endTime) }}
+            </span>
+            <span class="meta-chip" [ngClass]="getOutcomeChipClass(m.outcome)">
+              {{ m.outcome }}
+            </span>
+            <span *ngIf="m.source === 'GOOGLE_CALENDAR'" class="meta-chip chip-neutral" title="Synced from Google Calendar">
+              GCal Sync
+            </span>
+          </ng-container>
+        </div>
+
+        <!-- MEETING DETAILS & JOIN MEET ROW -->
+        <div *ngIf="activity.activityType === 'MEETING' && activity.meeting as m" class="meeting-card-details">
+          <div class="meeting-actions-row">
+            <a
+              *ngIf="m.googleMeetUrl"
+              [href]="m.googleMeetUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-join-meet"
+              (click)="$event.stopPropagation()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
+              Join Google Meet
+            </a>
+            <span *ngIf="!m.googleMeetUrl && m.location" class="meeting-location-text">
+              📍 {{ m.location }}
+            </span>
+
+            <button
+              *ngIf="m.googleEventId"
+              type="button"
+              class="btn-meeting-sync"
+              title="Pull latest changes from Google Calendar"
+              [disabled]="meetingBusy()"
+              (click)="onSyncMeeting(m.id); $event.stopPropagation()">
+              {{ meetingBusy() ? 'Working…' : '↻ Sync' }}
+            </button>
+            <button
+              *ngIf="m.status !== 'CANCELLED'"
+              type="button"
+              class="btn-meeting-cancel"
+              title="Cancel this meeting in CRM and Google Calendar"
+              [disabled]="meetingBusy()"
+              (click)="onCancelMeeting(m.id); $event.stopPropagation()">
+              Cancel Meeting
+            </button>
+
+            <!-- Outcome quick updater dropdown -->
+            <div class="outcome-selector-wrap" (click)="$event.stopPropagation()">
+              <select
+                class="outcome-select-compact"
+                [ngModel]="m.outcome"
+                (ngModelChange)="onOutcomeChange(m.id, $event)">
+                <option value="SCHEDULED">Scheduled</option>
+                <option value="COMPLETED">Completed</option>
+                <option value="NO_SHOW">No Show</option>
+                <option value="RESCHEDULED">Rescheduled</option>
+                <option value="CANCELLED">Cancelled</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Meeting Attendees List -->
+          <div class="meeting-attendees-row" *ngIf="hasAttendees(m)">
+            <span class="attendees-label">Attendees:</span>
+            <div class="attendee-chips-wrap">
+              <span
+                *ngFor="let att of m.crmContactAttendees"
+                class="att-chip att-chip--contact"
+                [title]="att.email">
+                <a *ngIf="att.contactId" [routerLink]="['/contacts', att.contactId]" class="att-link" (click)="$event.stopPropagation()">
+                  {{ att.displayName || att.email }}
+                </a>
+                <span *ngIf="!att.contactId">{{ att.displayName || att.email }}</span>
+              </span>
+              <span
+                *ngFor="let att of m.crmUserAttendees"
+                class="att-chip att-chip--user"
+                [title]="att.email">
+                {{ att.displayName || att.email }} (Team)
+              </span>
+              <span
+                *ngFor="let att of m.unknownAttendees"
+                class="att-chip att-chip--external"
+                [title]="att.email">
+                {{ att.displayName || att.email }}
+              </span>
+            </div>
+          </div>
         </div>
 
         <!-- Activity Body / Description -->
@@ -165,6 +272,7 @@ import { parseUtcDate } from '../../utils/date.utils';
     .node-note { background: #2563eb; }  /* Blue note */
     .node-call { background: #16a34a; }  /* Green call phone */
     .node-task { background: #f97316; }  /* Orange task */
+    .node-meeting { background: #4f46e5; } /* Indigo meeting */
     .node-email { background: #8b5cf6; } /* Purple email */
 
     .activity-card-body {
@@ -301,9 +409,130 @@ import { parseUtcDate } from '../../utils/date.utils';
     }
     .chip-call { background: #eff6ff; color: #1d4ed8; }
     .chip-task { background: #fff7ed; color: #c2410c; }
+    .chip-meeting { background: #eef2ff; color: #4338ca; }
     .chip-email { background: #f5f3ff; color: #6d28d9; }
     .chip-priority { background: #fef2f2; color: #b91c1c; }
     .chip-neutral { background: #f1f5f9; color: var(--text-secondary); }
+
+    .chip-outcome-scheduled { background: #eff6ff; color: #1d4ed8; }
+    .chip-outcome-completed { background: #f0fdf4; color: #15803d; }
+    .chip-outcome-cancelled { background: #fef2f2; color: #b91c1c; }
+    .chip-outcome-noshow { background: #fff7ed; color: #c2410c; }
+    .chip-outcome-rescheduled { background: #faf5ff; color: #7e22ce; }
+
+    /* Meeting Specific Styles */
+    .meeting-card-details {
+      margin-top: 6px;
+      margin-bottom: 8px;
+      padding: 8px 10px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius-sm);
+    }
+    .meeting-actions-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .btn-join-meet {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      background: #2563eb;
+      color: #fff;
+      border-radius: 4px;
+      font-size: 11.5px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background 0.15s ease;
+    }
+    .btn-join-meet:hover {
+      background: #1d4ed8;
+      color: #fff;
+    }
+    .meeting-location-text {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+    .btn-meeting-sync, .btn-meeting-cancel {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: var(--text-primary);
+    }
+    .btn-meeting-cancel { color: #b91c1c; border-color: #fecaca; }
+    .btn-meeting-cancel:hover { background: #fef2f2; }
+    .btn-meeting-sync:hover { background: #f1f5f9; }
+    .btn-meeting-sync:disabled, .btn-meeting-cancel:disabled { opacity: 0.6; cursor: default; }
+    .outcome-selector-wrap {
+      margin-left: auto;
+    }
+    .outcome-select-compact {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      background: #fff;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+    .meeting-attendees-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+      padding-top: 4px;
+      border-top: 1px dashed #e2e8f0;
+    }
+    .attendees-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .attendee-chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .att-chip {
+      font-size: 10.5px;
+      padding: 1px 6px;
+      border-radius: 10px;
+      font-weight: 500;
+    }
+    .att-chip--contact {
+      background: #eff6ff;
+      color: #1e40af;
+      border: 1px solid #bfdbfe;
+    }
+    .att-chip--user {
+      background: #f5f3ff;
+      color: #6d28d9;
+      border: 1px solid #ddd6fe;
+    }
+    .att-chip--external {
+      background: #f1f5f9;
+      color: var(--text-secondary);
+      border: 1px solid #cbd5e1;
+    }
+    .att-link {
+      color: inherit;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .att-link:hover {
+      text-decoration: underline;
+    }
 
     .activity-text-content {
       margin-top: 3px;
@@ -370,7 +599,7 @@ import { parseUtcDate } from '../../utils/date.utils';
     .assoc-tag--deal { background: #dcfce7; color: #166534; }
   `]
 })
-export class ActivityItemComponent {
+export class ActivityItemComponent implements OnInit {
   @Input({ required: true }) activity!: ActivityResponse;
   @Input() canEdit = true;
   @Input() canDelete = true;
@@ -379,13 +608,114 @@ export class ActivityItemComponent {
   @Output() delete = new EventEmitter<ActivityResponse>();
   @Output() activityClick = new EventEmitter<ActivityResponse>();
 
+  private meetingApi = inject(MeetingApiService);
+  private toast = inject(ToastService);
+  private authService = inject(AuthService);
+
   expanded = signal(false);
   showMenu = signal(false);
+  meetingBusy = signal(false);
+
+  /** Shared across all cards: one Calendar sync per 30s, then each card refreshes itself. */
+  private static syncShared: Observable<unknown> | null = null;
+  private static lastSyncAt = 0;
+
+  ngOnInit() {
+    const m = this.activity?.meeting as MeetingResponse | undefined;
+    if (this.activity?.activityType !== 'MEETING' || !m?.googleEventId || m.status === 'CANCELLED') return;
+
+    const now = Date.now();
+    if (!ActivityItemComponent.syncShared || now - ActivityItemComponent.lastSyncAt > 30000) {
+      ActivityItemComponent.lastSyncAt = now;
+      // Auto-sync: use cached token only (no popup) to avoid disruptive Google sign-in prompts.
+      const cachedToken = this.authService.getCachedGoogleToken() || undefined;
+      ActivityItemComponent.syncShared = this.meetingApi.syncCalendar(cachedToken).pipe(
+        catchError(() => of(null)),
+        shareReplay(1)
+      );
+    }
+    ActivityItemComponent.syncShared.pipe(
+      switchMap(() => this.meetingApi.getById(m.id)),
+      catchError(() => of(null))
+    ).subscribe((res: any) => {
+      if (res?.data) this.activity.meeting = res.data as any;
+    });
+  }
+
+  async onSyncMeeting(meetingId: string) {
+    this.meetingBusy.set(true);
+    let googleToken: string | undefined;
+    try {
+      googleToken = await this.authService.getGoogleAccessToken();
+    } catch {
+      // User cancelled popup — proceed without token; backend uses stored token
+    }
+    this.meetingApi.syncMeeting(meetingId, googleToken).subscribe({
+      next: (res) => {
+        if (res.data) this.activity.meeting = res.data as any;
+        this.meetingBusy.set(false);
+        const status = (res.data as any)?.calendarSyncStatus;
+        if (status === 'AUTH_EXPIRED' || status === 'NO_TOKEN') {
+          this.toast.error('Google session expired — open Profile and reconnect Google Calendar.');
+        } else if (status === 'FAILED') {
+          this.toast.error('Meeting synced in CRM but could not update Google Calendar.');
+        } else {
+          this.toast.success('Meeting synced with Google Calendar');
+        }
+      },
+      error: (err) => {
+        this.meetingBusy.set(false);
+        this.toast.error(err.error?.message || 'Failed to sync meeting');
+      }
+    });
+  }
+
+  async onCancelMeeting(meetingId: string) {
+    if (!confirm('Cancel this meeting? It will be cancelled in Google Calendar and attendees will be notified.')) return;
+    this.meetingBusy.set(true);
+    let googleToken: string | undefined;
+    try {
+      googleToken = await this.authService.getGoogleAccessToken();
+    } catch {
+      // User cancelled popup — proceed without token; backend uses stored token
+    }
+    this.meetingApi.cancel(meetingId, googleToken).subscribe({
+      next: (res) => {
+        this.meetingApi.getById(meetingId).subscribe({
+          next: (getRes) => {
+            if (getRes.data) this.activity.meeting = getRes.data as any;
+            this.meetingBusy.set(false);
+            const calSync = res.data?.calendarSync;
+            if (calSync === 'SYNCED') {
+              this.toast.success('Meeting cancelled and Google Calendar updated');
+            } else if (calSync === 'AUTH_EXPIRED' || calSync === 'NO_TOKEN') {
+              this.toast.success('Meeting cancelled in CRM (reconnect Google Calendar to update the event).');
+            } else {
+              this.toast.success('Meeting cancelled');
+            }
+          },
+          error: () => {
+            if (this.activity.meeting) {
+              (this.activity.meeting as any).status = 'CANCELLED';
+              (this.activity.meeting as any).outcome = 'CANCELLED';
+            }
+            this.meetingBusy.set(false);
+            this.toast.success('Meeting cancelled');
+          }
+        });
+      },
+      error: (err) => {
+        this.meetingBusy.set(false);
+        this.toast.error(err.error?.message || 'Failed to cancel meeting');
+      }
+    });
+  }
 
   onCardClick(event: MouseEvent) {
     if ((event.target as HTMLElement).closest('.btn-menu-trigger') ||
         (event.target as HTMLElement).closest('.activity-dropdown-menu') ||
-        (event.target as HTMLElement).closest('a')) {
+        (event.target as HTMLElement).closest('a') ||
+        (event.target as HTMLElement).closest('select')) {
       return;
     }
     this.activityClick.emit(this.activity);
@@ -414,13 +744,59 @@ export class ActivityItemComponent {
     return !!(
       (this.activity.activityType === 'CALL' && (this.activity.direction || this.activity.outcome || this.activity.durationSeconds)) ||
       (this.activity.activityType === 'TASK' && (this.activity.status || this.activity.priority)) ||
-      (this.activity.activityType === 'EMAIL' && this.activity.emailTo)
+      (this.activity.activityType === 'EMAIL' && this.activity.emailTo) ||
+      (this.activity.activityType === 'MEETING' && this.activity.meeting)
     );
   }
 
   formatDuration(seconds: number): string {
     const mins = Math.round(seconds / 60);
     return `${mins} min${mins === 1 ? '' : 's'}`;
+  }
+
+  formatMeetingTime(startTime?: string, endTime?: string): string {
+    if (!startTime) return '';
+    const start = parseUtcDate(startTime);
+    if (!start) return '';
+    const timeStr = start.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    if (!endTime) return timeStr;
+    const end = parseUtcDate(endTime);
+    if (!end) return timeStr;
+    const endStr = end.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const diffMins = Math.round((end.getTime() - start.getTime()) / 60000);
+    return `${timeStr} – ${endStr} (${diffMins} mins)`;
+  }
+
+  getOutcomeChipClass(outcome?: string): string {
+    switch (outcome) {
+      case 'COMPLETED': return 'chip-outcome-completed';
+      case 'CANCELLED': return 'chip-outcome-cancelled';
+      case 'NO_SHOW': return 'chip-outcome-noshow';
+      case 'RESCHEDULED': return 'chip-outcome-rescheduled';
+      default: return 'chip-outcome-scheduled';
+    }
+  }
+
+  hasAttendees(m: MeetingResponse): boolean {
+    return !!(
+      (m.crmContactAttendees && m.crmContactAttendees.length > 0) ||
+      (m.crmUserAttendees && m.crmUserAttendees.length > 0) ||
+      (m.unknownAttendees && m.unknownAttendees.length > 0)
+    );
+  }
+
+  onOutcomeChange(meetingId: string, newOutcome: any) {
+    this.meetingApi.updateOutcome(meetingId, newOutcome).subscribe({
+      next: (res) => {
+        if (this.activity.meeting) {
+          this.activity.meeting.outcome = res.data.outcome;
+        }
+        this.toast.success(`Meeting outcome updated to ${res.data.outcome}`);
+      },
+      error: (err) => {
+        this.toast.error(err.error?.message || 'Failed to update meeting outcome');
+      }
+    });
   }
 
   formatActivityDate(dateStr?: string): string {

@@ -11,6 +11,9 @@ import com.econz.crm.association.dto.AssociationRef;
 import com.econz.crm.communication.dto.SendEmailRequest;
 import com.econz.crm.communication.dto.SendEmailResponse;
 import com.econz.crm.email.*;
+import com.econz.crm.contact.Contact;
+import com.econz.crm.contact.ContactRepository;
+import com.econz.crm.email.extension.EmailThreadService;
 import com.econz.crm.event.CrmEventType;
 import com.econz.crm.outbox.OutboxService;
 import com.econz.crm.user.User;
@@ -65,6 +68,10 @@ public class GmailService {
     private final EmailMessageRepository emailMessageRepository;
     private final GmailWatchStateRepository gmailWatchStateRepository;
     private final UserOAuthTokenRepository userOAuthTokenRepository;
+    private final EmailSyncService emailSyncService;
+    private final ContactRepository contactRepository;
+    private final EmailThreadService emailThreadService;
+    private final com.econz.crm.meeting.CalendarAutoSetupService calendarAutoSetupService;
 
     @Value("${app.gmail.watch.topic:projects/testing-pardhesh/topics/gmail-watch-notifications}")
     private String gmailWatchTopic;
@@ -190,27 +197,77 @@ public class GmailService {
             }
             activityAssociations = mergedAssocs;
 
-            // ── 2. Resolve RFC threading headers from DB ──────────────────────
+            // Clean subject for reply (prevent placeholder subjects and ensure Re: prefix)
+            String replySubject = req.getSubject();
+            if (replySubject == null || replySubject.isBlank() || replySubject.equalsIgnoreCase("Email")
+                    || replySubject.contains("Imported via Store in CRM") || replySubject.contains("(No text content)")) {
+                replySubject = (emailThread.getSubject() != null && !emailThread.getSubject().isBlank())
+                        ? emailThread.getSubject() : "(No Subject)";
+            }
+            if (!replySubject.trim().toLowerCase().startsWith("re:")) {
+                replySubject = "Re: " + replySubject.trim();
+            }
+            req.setSubject(replySubject);
+
+            // ── 2. Resolve RFC threading headers and canonical 16-hex Gmail Thread ID ──
+            EmailMessage parentMsg = null;
             if (req.getReplyToGmailMessageId() != null && !req.getReplyToGmailMessageId().isBlank()) {
-                EmailMessage parentMsg = emailMessageRepository
+                parentMsg = emailMessageRepository
                         .findByGmailMessageId(req.getReplyToGmailMessageId())
                         .orElse(null);
-                if (parentMsg != null && parentMsg.getRfcMessageId() != null) {
-                    parentRfcMessageId = parentMsg.getRfcMessageId();
-                    List<String> refIds = emailMessageRepository
-                            .findByGmailThreadIdOrderBySentAtAsc(canonicalThreadId)
-                            .stream()
-                            .map(EmailMessage::getRfcMessageId)
-                            .filter(Objects::nonNull)
-                            .toList();
-                    parentReferences = refIds.isEmpty() ? null : String.join(" ", refIds);
-                    log.debug("[GmailService] RFC headers resolved from DB: inReplyTo={} references={}",
-                            parentRfcMessageId, parentReferences);
-                } else {
-                    log.debug("[GmailService] Parent rfcMessageId not in DB for gmailMessageId={}, " +
-                            "falling back to Gmail API", req.getReplyToGmailMessageId());
-                    parentRfcMessageId = fetchRfcMessageId(gmail, req.getReplyToGmailMessageId());
-                    parentReferences = fetchReferencesHeader(gmail, req.getReplyToGmailMessageId());
+            }
+            if (parentMsg == null) {
+                List<EmailMessage> threadMsgs = emailMessageRepository
+                        .findByGmailThreadIdOrderBySentAtAsc(canonicalThreadId);
+                if (!threadMsgs.isEmpty()) {
+                    parentMsg = threadMsgs.get(threadMsgs.size() - 1);
+                }
+            }
+
+            if (parentMsg != null && parentMsg.getRfcMessageId() != null && !parentMsg.getRfcMessageId().isBlank()) {
+                parentRfcMessageId = parentMsg.getRfcMessageId();
+                List<String> refIds = emailMessageRepository
+                        .findByGmailThreadIdOrderBySentAtAsc(canonicalThreadId)
+                        .stream()
+                        .map(EmailMessage::getRfcMessageId)
+                        .filter(Objects::nonNull)
+                        .filter(s -> !s.isBlank())
+                        .toList();
+                parentReferences = refIds.isEmpty() ? null : String.join(" ", refIds);
+                log.debug("[GmailService] RFC headers resolved from DB: inReplyTo={} references={}",
+                        parentRfcMessageId, parentReferences);
+            }
+
+            // Fallback: If RFC headers are missing or threadId is not a 16-hex ID, query Gmail API directly
+            if (parentRfcMessageId == null || parentRfcMessageId.isBlank() || !isHexId(canonicalThreadId)) {
+                log.info("[GmailService] Resolving missing RFC headers/threadId via Gmail API: canonicalThreadId={} replyMsgId={}",
+                        canonicalThreadId, req.getReplyToGmailMessageId());
+                ResolvedGmailThread resolved = resolveGmailThreadAndRfc(
+                        gmail, canonicalThreadId,
+                        parentMsg != null ? parentMsg.getGmailMessageId() : req.getReplyToGmailMessageId(),
+                        req.getTo(), emailThread.getSubject());
+                if (resolved != null) {
+                    if (resolved.canonicalThreadId() != null && !resolved.canonicalThreadId().isBlank()) {
+                        canonicalThreadId = resolved.canonicalThreadId();
+                        emailThread.setGmailThreadId(canonicalThreadId);
+                        emailThreadRepository.save(emailThread);
+                        req.setReplyToGmailThreadId(canonicalThreadId);
+                    }
+                    if (resolved.lastRfcMessageId() != null && !resolved.lastRfcMessageId().isBlank()) {
+                        parentRfcMessageId = resolved.lastRfcMessageId();
+                    }
+                    if (resolved.referencesHeader() != null) {
+                        parentReferences = resolved.referencesHeader();
+                    }
+                    if (parentMsg != null && parentRfcMessageId != null) {
+                        parentMsg.setRfcMessageId(parentRfcMessageId);
+                        if (resolved.lastGmailMessageId() != null) {
+                            parentMsg.setGmailMessageId(resolved.lastGmailMessageId());
+                        }
+                        emailMessageRepository.save(parentMsg);
+                    }
+                    log.info("[GmailService] Resolved from Gmail API: threadId={} rfcMessageId={}",
+                            canonicalThreadId, parentRfcMessageId);
                 }
             }
         } else {
@@ -305,7 +362,13 @@ public class GmailService {
         Activity activityEntity = activityRepository.findById(activity.getId())
                 .orElseThrow(() -> new IllegalStateException("Activity not found: " + activity.getId()));
 
+        String resolvedHtml = req.getBodyHtml();
+        if (resolvedHtml == null || resolvedHtml.isBlank()) {
+            resolvedHtml = convertTextToHtml(req.getBody());
+        }
+
         // ── 7. Persist email_message (authoritative record) ───────────────────
+        // Persist full bodyText, bodyHtml, BCC, and web source for sent messages.
         EmailMessage emailMessage = EmailMessage.builder()
                 .thread(emailThread)
                 .activity(activityEntity)
@@ -318,10 +381,16 @@ public class GmailService {
                 .fromAddress(currentUser.getEmail() != null ? currentUser.getEmail() : "me")
                 .toAddresses(req.getTo())
                 .ccAddresses(req.getCc())
+                .bccAddresses(req.getBcc())
                 .snippet(meta.snippet())
+                .bodyText(req.getBody())
+                .bodyHtml(resolvedHtml)
                 .sentAt(LocalDateTime.now(ZoneOffset.UTC))
+                .webSource(WebSource.CRM)
+                .messageState(MessageState.ACTIVE)
                 .build();
         emailMessageRepository.saveAndFlush(emailMessage);
+
 
         // ── 7. Update thread counters ─────────────────────────────────────────
         emailThread.setMessageCount(emailThread.getMessageCount() + 1);
@@ -372,6 +441,7 @@ public class GmailService {
      */
     @Transactional
     public void setupWatch(User user, String accessToken) throws IOException, GeneralSecurityException {
+        upsertOAuthToken(user, accessToken);
         Gmail gmail = buildGmailClient(accessToken);
         setupWatchInternal(user, gmail);
     }
@@ -380,6 +450,7 @@ public class GmailService {
     @Transactional
     public void setupWatchIfNeeded(User user, String accessToken, Gmail gmail)
             throws IOException, GeneralSecurityException {
+        upsertOAuthToken(user, accessToken);
         Optional<GmailWatchState> existing = gmailWatchStateRepository.findByUserId(user.getId());
         if (existing.isPresent()) {
             GmailWatchState state = existing.get();
@@ -508,8 +579,7 @@ public class GmailService {
         do {
             Gmail.Users.History.List request = gmail.users().history().list("me")
                     .setStartHistoryId(new java.math.BigInteger(startHistoryId))
-                    .setHistoryTypes(List.of("messageAdded"))
-                    .setLabelId("INBOX") // Only process messages arriving in INBOX (inbound)
+                    .setHistoryTypes(List.of("messageAdded", "messageDeleted"))
                     .setMaxResults(100L);
             if (pageToken != null) {
                 request.setPageToken(pageToken);
@@ -519,20 +589,81 @@ public class GmailService {
 
             if (response.getHistory() != null) {
                 for (History history : response.getHistory()) {
-                    if (history.getMessagesAdded() == null) continue;
-                    for (HistoryMessageAdded added : history.getMessagesAdded()) {
-                        String gmailMsgId = added.getMessage().getId();
-                        String gmailThreadId = added.getMessage().getThreadId();
+                    // 1. Process message additions
+                    if (history.getMessagesAdded() != null) {
+                        for (HistoryMessageAdded added : history.getMessagesAdded()) {
+                            String gmailMsgId = added.getMessage().getId();
+                            String gmailThreadId = added.getMessage().getThreadId();
 
-                        // THE GATE: only process if thread is already tracked in CRM
-                        Optional<EmailThread> threadOpt =
-                                emailThreadRepository.findByGmailThreadId(gmailThreadId);
-                        if (threadOpt.isEmpty()) {
-                            log.debug("[GmailService] Ignoring untracked gmailThreadId={}", gmailThreadId);
-                            continue;
+                            // Check if thread is already tracked in CRM
+                            Optional<EmailThread> threadOpt =
+                                    emailThreadRepository.findByGmailThreadId(gmailThreadId);
+                            if (threadOpt.isEmpty()) {
+                                try {
+                                    Message msgMeta = gmail.users().messages().get("me", gmailMsgId)
+                                            .setFormat("METADATA")
+                                            .setMetadataHeaders(List.of("From", "To", "Subject", "Message-ID", "Message-Id"))
+                                            .execute();
+                                    Map<String, String> headers = parseHeaders(
+                                            msgMeta.getPayload() != null ? msgMeta.getPayload().getHeaders() : null);
+                                    String from = headers.getOrDefault("From", "");
+                                    String to = headers.getOrDefault("To", "");
+                                    String subject = headers.getOrDefault("Subject", "(No Subject)");
+
+                                    String pureFrom = extractPureEmail(from);
+                                    Optional<Contact> contactOpt = (pureFrom != null && !pureFrom.isBlank())
+                                            ? contactRepository.findByEmailIgnoreCase(pureFrom)
+                                            : Optional.empty();
+
+                                    if (contactOpt.isEmpty()) {
+                                        String pureTo = extractPureEmail(to);
+                                        if (pureTo != null && !pureTo.isBlank()) {
+                                            contactOpt = contactRepository.findByEmailIgnoreCase(pureTo);
+                                        }
+                                    }
+
+                                    if (contactOpt.isPresent()) {
+                                        Contact contact = contactOpt.get();
+                                        log.info("[GmailService] Auto-mapping inbound email from/to known contact: email={} contactId={} threadId={}",
+                                                contact.getEmail(), contact.getId(), gmailThreadId);
+                                        EmailThread newThread = emailThreadService.createThread(
+                                                gmailThreadId,
+                                                subject,
+                                                contact,
+                                                user
+                                        );
+                                        if (contact.getCompany() != null) {
+                                            emailThreadAssociationRepository.save(
+                                                    EmailThreadAssociation.builder()
+                                                            .thread(newThread)
+                                                            .objectType(ObjectType.COMPANY.name())
+                                                            .recordId(contact.getCompany().getId())
+                                                            .build()
+                                            );
+                                        }
+                                        threadOpt = Optional.of(newThread);
+                                    } else {
+                                        log.debug("[GmailService] Ignoring untracked gmailThreadId={} (no matching CRM contact)",
+                                                gmailThreadId);
+                                        continue;
+                                    }
+                                } catch (Exception ex) {
+                                    log.warn("[GmailService] Error checking participant contact for untracked gmailThreadId={}: {}",
+                                            gmailThreadId, ex.getMessage());
+                                    continue;
+                                }
+                            }
+
+                            processInboundMessage(gmailMsgId, threadOpt.get(), gmail, user);
                         }
+                    }
 
-                        processInboundMessage(gmailMsgId, threadOpt.get(), gmail, user);
+                    // 2. Process message deletions (Spec §13.2 Deletion Synchronization)
+                    if (history.getMessagesDeleted() != null) {
+                        for (HistoryMessageDeleted deleted : history.getMessagesDeleted()) {
+                            String gmailMsgId = deleted.getMessage().getId();
+                            emailSyncService.syncMessageDeletion(gmailMsgId, user);
+                        }
                     }
                 }
             }
@@ -586,21 +717,37 @@ public class GmailService {
             // Load thread associations (inherited — never re-derived)
             List<AssociationRef> associationRefs = buildAssociationRefsFromThread(emailThread);
 
-            // Extract clean body & strip signatures/footers
+            // V3.1 correction #3: extract full MIME content — prefer HTML, fallback to text.
+            // Do NOT use aggressive stripping as canonical body (spec §12.2).
+            String bodyHtml = extractFromPart(msg.getPayload(), "text/html");
+            String bodyText = extractFromPart(msg.getPayload(), "text/plain");
+            // Snippet: short plain-text preview (stripped), used for timeline previews.
             String cleanBody = extractCleanBody(msg);
 
-            // Create CRM EMAIL activity
+            // Build rawHeaders JSON for protocol fidelity
+            String rawHeadersJson = buildRawHeadersJson(headers);
+
+            // Build attachment metadata JSON
+            String attachmentMetaJson = buildAttachmentMetadataJson(msg.getPayload());
+
+            // Determine direction: SENT if from matches user email, else RECEIVED
+            String pureFrom = extractPureEmail(fromAddress);
+            String userEmail = user != null && user.getEmail() != null ? user.getEmail().toLowerCase().trim() : "";
+            boolean isSentByUser = pureFrom != null && !userEmail.isEmpty() && pureFrom.equalsIgnoreCase(userEmail);
+            String direction = isSentByUser ? "SENT" : "RECEIVED";
+
+            // Create CRM EMAIL activity (body = snippet for Activity timeline)
             ActivityCreateRequest createReq = ActivityCreateRequest.builder()
                     .activityType(ActivityType.EMAIL)
                     .subject(subject)
-                    .body(cleanBody)
+                    .body(cleanBody != null && !cleanBody.isBlank() ? cleanBody : "(No text content)")
                     .activityDate(sentAt)
                     .emailFrom(fromAddress)
                     .emailTo(toAddresses)
                     .emailCc(ccAddresses)
                     .gmailMessageId(gmailMessageId)
                     .gmailThreadId(emailThread.getGmailThreadId())
-                    .emailDirection("RECEIVED")
+                    .emailDirection(direction)
                     .associations(associationRefs)
                     .build();
 
@@ -608,7 +755,7 @@ public class GmailService {
             Activity activityEntity = activityRepository.findById(activity.getId())
                     .orElseThrow(() -> new IllegalStateException("Activity not found: " + activity.getId()));
 
-            // Persist email_message (authoritative record)
+            // Persist email_message with full content (authoritative record)
             emailMessageRepository.saveAndFlush(EmailMessage.builder()
                     .thread(emailThread)
                     .activity(activityEntity)
@@ -617,12 +764,17 @@ public class GmailService {
                     .rfcMessageId(rfcMessageId)
                     .inReplyTo(inReplyTo)
                     .referencesHeader(referencesHeader)
-                    .direction("RECEIVED")
+                    .direction(direction)
                     .fromAddress(fromAddress)
                     .toAddresses(toAddresses)
                     .ccAddresses(ccAddresses)
                     .snippet(cleanBody)
+                    .bodyHtml(bodyHtml)
+                    .bodyText(bodyText)
+                    .rawHeaders(rawHeadersJson)
+                    .attachmentMetadata(attachmentMetaJson)
                     .sentAt(sentAt)
+                    .webSource(WebSource.GMAIL_SYNC)
                     .build());
 
             // Update thread counters
@@ -689,14 +841,29 @@ public class GmailService {
      */
     @Transactional
     public void reconcileThread(EmailThread emailThread, Gmail gmail, User user) {
+        if (emailThread.getGmailThreadId() == null) {
+            log.warn("[GmailService] Cannot reconcile thread with null gmailThreadId: crmThreadId={}",
+                    emailThread.getId());
+            return;
+        }
         try {
+            // V3.1 correction #3+#4: fetch the thread with METADATA to get the message list,
+            // then fetch each missing message FULL via processInboundMessage which already uses
+            // FULL format — this ensures complete HTML/text bodies are retrieved.
             com.google.api.services.gmail.model.Thread gmailThread = gmail.users().threads()
                     .get("me", emailThread.getGmailThreadId())
                     .setFormat("METADATA")
                     .execute();
 
-            if (gmailThread.getMessages() == null) return;
+            if (gmailThread == null || gmailThread.getMessages() == null || gmailThread.getMessages().isEmpty()) {
+                log.info("[GmailService] Reconcile: thread empty or not found in Gmail gmailThreadId={}",
+                        emailThread.getGmailThreadId());
+                // Fall back to sync-service reconciliation for deletion detection
+                emailSyncService.reconcileThreadWithGmail(emailThread, gmail, user);
+                return;
+            }
 
+            // Process inbound additions — processInboundMessage fetches FULL content
             for (com.google.api.services.gmail.model.Message msg : gmailThread.getMessages()) {
                 String gmailMsgId = msg.getId();
                 if (!emailMessageRepository.existsByGmailMessageId(gmailMsgId)) {
@@ -705,11 +872,16 @@ public class GmailService {
                     processInboundMessage(gmailMsgId, emailThread, gmail, user);
                 }
             }
+
+            // Detect and sync deletions
+            emailSyncService.reconcileThreadWithGmail(emailThread, gmail, user);
+
         } catch (IOException e) {
             log.error("[GmailService] Failed to reconcile thread gmailThreadId={}: {}",
                     emailThread.getGmailThreadId(), e.getMessage());
         }
     }
+
 
     // ─────────────────────────────────────────────────────────────────────────
     // OAuth token helpers
@@ -724,6 +896,12 @@ public class GmailService {
         token.setAccessToken(accessToken);
         token.setTokenExpiry(LocalDateTime.now(ZoneOffset.UTC).plusMinutes(55)); // Google tokens last ~60 min
         userOAuthTokenRepository.save(token);
+
+        try {
+            calendarAutoSetupService.autoSetupCalendar(user, accessToken);
+        } catch (Exception e) {
+            log.warn("[GmailService] Calendar auto-setup after token upsert failed (non-fatal): {}", e.getMessage());
+        }
     }
 
     /**
@@ -765,23 +943,24 @@ public class GmailService {
 
             Message message = new Message();
             message.setRaw(encodedEmail);
-            // CRITICAL: set threadId if available
-            if (isReply && req.getReplyToGmailThreadId() != null) {
-                message.setThreadId(req.getReplyToGmailThreadId());
+            // CRITICAL: set threadId if available and is a 16-hex Gmail API ID
+            String threadIdToSend = normalizeGmailId(req.getReplyToGmailThreadId());
+            if (isReply && threadIdToSend != null && isHexId(threadIdToSend)) {
+                message.setThreadId(threadIdToSend);
             }
 
             log.debug("[GmailService] Sending MIME: isReply={} parentRfcMessageId={} threadId={}",
-                    isReply, parentRfcMessageId, req.getReplyToGmailThreadId());
+                    isReply, parentRfcMessageId, message.getThreadId());
 
             try {
                 return gmail.users().messages().send("me", message).execute();
             } catch (GoogleJsonResponseException e) {
-                // When sending a reply from a different user mailbox where threadId does not exist (404),
-                // retry without setting threadId on the Message object; Gmail will automatically thread
-                // the email based on the RFC In-Reply-To and References headers in the MIME message.
-                if (e.getStatusCode() == 404 && message.getThreadId() != null) {
-                    log.info("[GmailService] threadId={} not found in sender's mailbox (404). Retrying send without threadId relying on RFC headers",
-                            req.getReplyToGmailThreadId());
+                // When threadId is invalid (400) or not found in sender's mailbox (404),
+                // retry without setting threadId on the Message object; Gmail automatically threads
+                // based on RFC In-Reply-To and References headers in the MIME message.
+                if (message.getThreadId() != null) {
+                    log.info("[GmailService] Send failed with threadId={} (code={}: {}). Retrying send without threadId relying on RFC headers",
+                            message.getThreadId(), e.getStatusCode(), e.getMessage());
                     Message retryMsg = new Message();
                     retryMsg.setRaw(encodedEmail);
                     return gmail.users().messages().send("me", retryMsg).execute();
@@ -791,6 +970,139 @@ public class GmailService {
         } catch (MessagingException | IOException e) {
             throw new RuntimeException("Failed to send email via Gmail API: " + e.getMessage(), e);
         }
+    }
+
+    private record ResolvedGmailThread(String canonicalThreadId, String lastGmailMessageId, String lastRfcMessageId, String referencesHeader) {}
+
+    private ResolvedGmailThread resolveGmailThreadAndRfc(Gmail gmail, String threadIdOrHash, String knownMsgId, String recipientEmail, String subject) {
+        try {
+            String cleanThreadId = normalizeGmailId(threadIdOrHash);
+            com.google.api.services.gmail.model.Thread thread = null;
+            if (cleanThreadId != null && isHexId(cleanThreadId)) {
+                try {
+                    thread = gmail.users().threads().get("me", cleanThreadId).setFormat("METADATA")
+                            .setMetadataHeaders(List.of("Message-ID", "Message-Id", "References", "Subject", "From", "To"))
+                            .execute();
+                } catch (Exception ignored) {}
+            }
+
+            // Direct message fetch fallback
+            String cleanMsgId = normalizeGmailId(knownMsgId);
+            if ((thread == null || thread.getMessages() == null || thread.getMessages().isEmpty())
+                    && cleanMsgId != null && isHexId(cleanMsgId)) {
+                try {
+                    Message m = gmail.users().messages().get("me", cleanMsgId).setFormat("METADATA")
+                            .setMetadataHeaders(List.of("Message-ID", "Message-Id", "References", "Subject", "From", "To"))
+                            .execute();
+                    if (m != null && m.getThreadId() != null) {
+                        cleanThreadId = m.getThreadId();
+                        thread = gmail.users().threads().get("me", cleanThreadId).setFormat("METADATA")
+                                .setMetadataHeaders(List.of("Message-ID", "Message-Id", "References", "Subject", "From", "To"))
+                                .execute();
+                    }
+                } catch (Exception ignored) {}
+            }
+
+            // Search query fallback: search by participant email
+            if (thread == null || thread.getMessages() == null || thread.getMessages().isEmpty()) {
+                String pure = extractPureEmail(recipientEmail);
+                if (pure != null && !pure.isBlank()) {
+                    String query = "from:" + pure + " OR to:" + pure;
+                    var listRes = gmail.users().threads().list("me").setQ(query).setMaxResults(10L).execute();
+                    if (listRes.getThreads() != null && !listRes.getThreads().isEmpty()) {
+                        String cleanTargetSubject = subject != null ? subject.replaceAll("(?i)^re:\\s*", "").replaceAll("[^a-zA-Z0-9]", "").toLowerCase().trim() : "";
+                        for (var tSummary : listRes.getThreads()) {
+                            try {
+                                var candidate = gmail.users().threads().get("me", tSummary.getId()).setFormat("METADATA")
+                                        .setMetadataHeaders(List.of("Message-ID", "Message-Id", "References", "Subject", "From", "To"))
+                                        .execute();
+                                if (candidate != null && candidate.getMessages() != null && !candidate.getMessages().isEmpty()) {
+                                    if (cleanTargetSubject.isEmpty()) {
+                                        thread = candidate;
+                                        break;
+                                    }
+                                    for (Message msg : candidate.getMessages()) {
+                                        Map<String, String> hdrs = parseHeaders(msg.getPayload() != null ? msg.getPayload().getHeaders() : null);
+                                        String candSubj = hdrs.get("subject");
+                                        String cleanCand = candSubj != null ? candSubj.replaceAll("(?i)^re:\\s*", "").replaceAll("[^a-zA-Z0-9]", "").toLowerCase().trim() : "";
+                                        if (cleanCand.equals(cleanTargetSubject) || cleanCand.contains(cleanTargetSubject) || cleanTargetSubject.contains(cleanCand)) {
+                                            thread = candidate;
+                                            break;
+                                        }
+                                    }
+                                    if (thread != null) break;
+                                }
+                            } catch (Exception ignored) {}
+                        }
+                        if (thread == null && !listRes.getThreads().isEmpty()) {
+                            // Default to the most recent thread with this contact
+                            thread = gmail.users().threads().get("me", listRes.getThreads().get(0).getId()).setFormat("METADATA")
+                                    .setMetadataHeaders(List.of("Message-ID", "Message-Id", "References", "Subject", "From", "To"))
+                                    .execute();
+                        }
+                    }
+                }
+            }
+
+            if (thread != null && thread.getMessages() != null && !thread.getMessages().isEmpty()) {
+                String realThreadId = thread.getId();
+                List<Message> msgs = thread.getMessages();
+                Message lastMsg = msgs.get(msgs.size() - 1);
+                String lastMsgId = lastMsg.getId();
+
+                List<String> rfcIds = new ArrayList<>();
+                String lastRfcId = null;
+                for (Message m : msgs) {
+                    Map<String, String> hdrs = parseHeaders(m.getPayload() != null ? m.getPayload().getHeaders() : null);
+                    String rfc = hdrs.get("message-id");
+                    if (rfc != null && !rfc.isBlank()) {
+                        String formatted = formatRfcId(rfc);
+                        if (formatted != null && !rfcIds.contains(formatted)) {
+                            rfcIds.add(formatted);
+                        }
+                        lastRfcId = formatted;
+                    }
+                }
+
+                String refs = rfcIds.isEmpty() ? null : String.join(" ", rfcIds);
+                return new ResolvedGmailThread(realThreadId, lastMsgId, lastRfcId, refs);
+            }
+        } catch (Exception ex) {
+            log.warn("[GmailService] Could not resolve thread/RFC from Gmail API: {}", ex.getMessage());
+        }
+        return null;
+    }
+
+    public static String formatRfcId(String id) {
+        if (id == null || id.isBlank()) return null;
+        String clean = id.trim();
+        if (!clean.startsWith("<")) clean = "<" + clean;
+        if (!clean.endsWith(">")) clean = clean + ">";
+        return clean;
+    }
+
+    public static String normalizeGmailId(String id) {
+        if (id == null) return null;
+        String s = id.trim();
+        if (s.startsWith("thread-f:") || s.startsWith("thread-a:")) {
+            try {
+                return Long.toHexString(Long.parseUnsignedLong(s.substring(s.indexOf(':') + 1)));
+            } catch (Exception e) {
+                return s;
+            }
+        }
+        if (s.startsWith("#msg-f:") || s.startsWith("#msg-a:")) {
+            try {
+                return Long.toHexString(Long.parseUnsignedLong(s.substring(s.indexOf(':') + 1)));
+            } catch (Exception e) {
+                return s;
+            }
+        }
+        return s;
+    }
+
+    public static boolean isHexId(String s) {
+        return s != null && s.matches("^[0-9a-fA-F]{16}$");
     }
 
     private MimeMessage buildMimeMessage(SendEmailRequest req, boolean isReply,
@@ -823,19 +1135,95 @@ public class GmailService {
         }
 
         email.setSubject(req.getSubject(), "UTF-8");
-        email.setText(req.getBody(), "UTF-8");
 
-        // ── Threading headers — REQUIRED for Gmail to place reply in correct thread ──
-        if (isReply && parentRfcMessageId != null) {
-            email.setHeader("In-Reply-To", parentRfcMessageId);
+        String htmlBody = req.getBodyHtml();
+        if (htmlBody == null || htmlBody.isBlank()) {
+            htmlBody = convertTextToHtml(req.getBody());
+        }
+
+        try {
+            jakarta.mail.internet.MimeMultipart multipart = new jakarta.mail.internet.MimeMultipart("alternative");
+
+            // 1. Plain text version
+            jakarta.mail.internet.MimeBodyPart textPart = new jakarta.mail.internet.MimeBodyPart();
+            textPart.setText(req.getBody() != null ? req.getBody() : "", "UTF-8", "plain");
+            multipart.addBodyPart(textPart);
+
+            // 2. Rich HTML version
+            jakarta.mail.internet.MimeBodyPart htmlPart = new jakarta.mail.internet.MimeBodyPart();
+            htmlPart.setContent(htmlBody, "text/html; charset=UTF-8");
+            multipart.addBodyPart(htmlPart);
+
+            email.setContent(multipart);
+        } catch (Exception e) {
+            log.warn("[GmailService] Failed to build multipart HTML message, falling back to plain text: {}", e.getMessage());
+            email.setText(req.getBody() != null ? req.getBody() : "", "UTF-8");
+        }
+
+        // ── Threading headers — REQUIRED for Gmail & other clients to place reply in correct thread ──
+        if (isReply && parentRfcMessageId != null && !parentRfcMessageId.isBlank()) {
+            String inReplyTo = formatRfcId(parentRfcMessageId);
+            email.setHeader("In-Reply-To", inReplyTo);
             // References = parent's References chain + parent's Message-ID
-            String references = (parentReferences != null && !parentReferences.isBlank())
-                    ? parentReferences + " " + parentRfcMessageId
-                    : parentRfcMessageId;
+            String references = parentReferences;
+            if (references == null || references.isBlank()) {
+                references = inReplyTo;
+            } else if (!references.contains(inReplyTo)) {
+                references = references + " " + inReplyTo;
+            }
             email.setHeader("References", references);
+            log.info("[GmailService] Setting RFC Threading Headers: In-Reply-To={} References={}", inReplyTo, references);
         }
 
         return email;
+    }
+
+    /**
+     * Converts plain text body into rich HTML body, formatting @mentions, +mentions,
+     * markdown bold/italics, and URLs while preserving newlines.
+     */
+    public static String convertTextToHtml(String raw) {
+        if (raw == null || raw.isBlank()) return "";
+        if (raw.trim().startsWith("<html") || raw.trim().startsWith("<div") || raw.trim().startsWith("<p")) {
+            return raw; // Already HTML formatted
+        }
+
+        // 1. Escape basic HTML chars
+        String escaped = raw
+                .replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;");
+
+        // 2. Format @mentions with emails: @Name <email>
+        escaped = escaped.replaceAll("(?i)@([a-zA-Z0-9 ._\\-]+)&lt;([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,})&gt;",
+                "<a href=\"mailto:$2\" style=\"color: #2563eb; font-weight: 600; text-decoration: none; background: #eff6ff; padding: 2px 6px; border-radius: 4px;\">@$1</a>");
+
+        // Format +Name with emails: +Name <email>
+        escaped = escaped.replaceAll("(?i)\\+([a-zA-Z0-9 ._\\-]+)&lt;([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,})&gt;",
+                "<a href=\"mailto:$2\" style=\"color: #16a34a; font-weight: 600; text-decoration: none; background: #f0fdf4; padding: 2px 6px; border-radius: 4px;\">+$1</a>");
+
+        // Format @email@domain.com
+        escaped = escaped.replaceAll("(?i)@([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,})",
+                "<a href=\"mailto:$1\" style=\"color: #2563eb; font-weight: 600; text-decoration: none; background: #eff6ff; padding: 2px 6px; border-radius: 4px;\">@$1</a>");
+
+        // Format +email@domain.com
+        escaped = escaped.replaceAll("(?i)\\+([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,})",
+                "<a href=\"mailto:$1\" style=\"color: #16a34a; font-weight: 600; text-decoration: none; background: #f0fdf4; padding: 2px 6px; border-radius: 4px;\">+$1</a>");
+
+        // 3. Format markdown bold **text** -> <strong>text</strong>
+        escaped = escaped.replaceAll("\\*\\*(.*?)\\*\\*", "<strong>$1</strong>");
+
+        // 4. Format markdown italic *text* -> <em>text</em>
+        escaped = escaped.replaceAll("(?<!\\*)\\*(?!\\*)(.*?)(?<!\\*)\\*(?!\\*)", "<em>$1</em>");
+
+        // 5. Format markdown underline __text__ -> <u>text</u>
+        escaped = escaped.replaceAll("__(.*?)__", "<u>$1</u>");
+
+        // 6. Convert newlines to <br/>
+        escaped = escaped.replace("\r\n", "<br/>").replace("\n", "<br/>");
+
+        return "<div style=\"font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; color: #1f2937;\">"
+                + escaped + "</div>";
     }
 
     private Address[] parseAddresses(String rawList) throws MessagingException {
@@ -850,42 +1238,7 @@ public class GmailService {
         return list.toArray(new Address[0]);
     }
 
-    /** Fetches the RFC2822 Message-ID header of a Gmail message by its Gmail message ID. */
-    private String fetchRfcMessageId(Gmail gmail, String gmailMessageId) {
-        try {
-            Message msg = gmail.users().messages().get("me", gmailMessageId)
-                    .setFormat("METADATA")
-                    // Request both casings — Gmail API may return either
-                    .setMetadataHeaders(List.of("Message-ID", "Message-Id"))
-                    .execute();
-            Map<String, String> headers = parseHeaders(
-                    msg.getPayload() != null ? msg.getPayload().getHeaders() : null);
-            // Case-insensitive get (map already case-insensitive, but belt-and-suspenders)
-            String rfcId = headers.get("message-id");
-            log.debug("[GmailService] fetchRfcMessageId gmailMessageId={} rfcMessageId={}",
-                    gmailMessageId, rfcId);
-            return rfcId;
-        } catch (IOException e) {
-            log.warn("[GmailService] Could not fetch RFC Message-ID for gmailMessageId={}: {}",
-                    gmailMessageId, e.getMessage());
-            return null;
-        }
-    }
 
-    /** Fetches the References header of a Gmail message. */
-    private String fetchReferencesHeader(Gmail gmail, String gmailMessageId) {
-        try {
-            Message msg = gmail.users().messages().get("me", gmailMessageId)
-                    .setFormat("METADATA")
-                    .setMetadataHeaders(List.of("References"))
-                    .execute();
-            Map<String, String> headers = parseHeaders(
-                    msg.getPayload() != null ? msg.getPayload().getHeaders() : null);
-            return headers.getOrDefault("References", null);
-        } catch (IOException e) {
-            return null;
-        }
-    }
 
     /**
      * Fetches key metadata of the just-sent message from Gmail API:
@@ -947,6 +1300,78 @@ public class GmailService {
     // ─────────────────────────────────────────────────────────────────────────
     // Inbound Body Extraction & Smart Signature Stripping
     // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * V3.1 §12.2 — Builds a compact JSON object from the parsed header map.
+     * Example: {"Subject":"Hello","From":"alice@example.com","Message-ID":"<abc@mail.gmail.com>"}
+     */
+    private static String buildRawHeadersJson(Map<String, String> headers) {
+        if (headers == null || headers.isEmpty()) return null;
+        // Retain a curated subset of headers for protocol fidelity
+        String[] keep = {"Subject", "From", "To", "Cc", "Bcc", "Date", "Message-ID",
+                "In-Reply-To", "References", "Content-Type", "MIME-Version"};
+        StringBuilder sb = new StringBuilder("{");
+        boolean first = true;
+        for (String key : keep) {
+            String val = headers.get(key); // case-insensitive TreeMap lookup
+            if (val != null) {
+                if (!first) sb.append(",");
+                sb.append("\"").append(jsonEscape(key)).append("\":\"").append(jsonEscape(val)).append("\"");
+                first = false;
+            }
+        }
+        sb.append("}");
+        return sb.length() > 2 ? sb.toString() : null;
+    }
+
+    /**
+     * V3.1 §6.3 — Recursively collects Gmail attachment descriptors from MIME parts.
+     * Returns a JSON array string of {id, name, mimeType, size} objects.
+     * No binary blobs are stored; clients download via Gmail API using the attachment IDs.
+     */
+    private static String buildAttachmentMetadataJson(MessagePart part) {
+        List<Map<String, Object>> attachments = new ArrayList<>();
+        collectAttachments(part, attachments);
+        if (attachments.isEmpty()) return null;
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < attachments.size(); i++) {
+            if (i > 0) sb.append(",");
+            Map<String, Object> a = attachments.get(i);
+            sb.append("{")
+                    .append("\"id\":\"").append(jsonEscape((String) a.get("id"))).append("\",")
+                    .append("\"name\":\"").append(jsonEscape((String) a.get("name"))).append("\",")
+                    .append("\"mimeType\":\"").append(jsonEscape((String) a.get("mimeType"))).append("\",")
+                    .append("\"size\":").append(a.get("size"))
+                    .append("}");
+        }
+        sb.append("]");
+        return sb.toString();
+    }
+
+    private static void collectAttachments(MessagePart part, List<Map<String, Object>> result) {
+        if (part == null) return;
+        // A part is an attachment if it has a filename and an attachmentId
+        if (part.getFilename() != null && !part.getFilename().isBlank()
+                && part.getBody() != null && part.getBody().getAttachmentId() != null) {
+            Map<String, Object> meta = new HashMap<>();
+            meta.put("id", part.getBody().getAttachmentId());
+            meta.put("name", part.getFilename());
+            meta.put("mimeType", part.getMimeType() != null ? part.getMimeType() : "application/octet-stream");
+            meta.put("size", part.getBody().getSize() != null ? part.getBody().getSize() : 0);
+            result.add(meta);
+        }
+        if (part.getParts() != null) {
+            for (MessagePart sub : part.getParts()) {
+                collectAttachments(sub, result);
+            }
+        }
+    }
+
+    private static String jsonEscape(String s) {
+        if (s == null) return "";
+        return s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r");
+    }
+
 
     /**
      * Extracts and cleans the plain-text body of a Gmail message, stripping
