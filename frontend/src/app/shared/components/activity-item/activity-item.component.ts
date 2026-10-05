@@ -6,6 +6,7 @@ import { ActivityResponse, ActivityType } from '../../../core/services/api/activ
 import { MeetingApiService, MeetingResponse } from '../../../core/services/api/meeting-api.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { AuthService } from '../../../core/auth/auth.service';
+import { RbacService } from '../../../core/auth/rbac.service';
 import { parseUtcDate } from '../../utils/date.utils';
 import { Observable, of } from 'rxjs';
 import { catchError, shareReplay, switchMap } from 'rxjs/operators';
@@ -57,7 +58,7 @@ import { catchError, shareReplay, switchMap } from 'rxjs/operators';
         <div class="activity-header-row">
           <div class="activity-title-group">
             <h4 class="activity-subject-text">
-              {{ activity.subject || ('Logged ' + (activity.activityType | titlecase)) }}
+              {{ (activity.meeting?.title || activity.subject) || ('Logged ' + (activity.activityType | titlecase)) }}
             </h4>
           </div>
 
@@ -72,15 +73,15 @@ import { catchError, shareReplay, switchMap } from 'rxjs/operators';
               </span>
             </div>
 
-            <div class="activity-menu-wrapper" *ngIf="canEdit || canDelete">
+            <div class="activity-menu-wrapper" *ngIf="(canEdit || canDelete) && (!isMeeting() || isMeetingHost())">
               <button type="button" class="btn-menu-trigger" (click)="toggleMenu($event)">•••</button>
               
               <div class="activity-dropdown-menu" *ngIf="showMenu()" (click)="$event.stopPropagation()">
-                <button *ngIf="canEdit" type="button" class="menu-action-item" (click)="onEdit()">
+                <button *ngIf="canEdit && (!isMeeting() || isMeetingHost())" type="button" class="menu-action-item" (click)="onEdit()">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                   Edit
                 </button>
-                <button *ngIf="canDelete" type="button" class="menu-action-item menu-action-danger" (click)="onDelete()">
+                <button *ngIf="canDelete && (!isMeeting() || isMeetingHost())" type="button" class="menu-action-item menu-action-danger" (click)="onDelete()">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
                   Delete
                 </button>
@@ -153,7 +154,7 @@ import { catchError, shareReplay, switchMap } from 'rxjs/operators';
               {{ meetingBusy() ? 'Working…' : '↻ Sync' }}
             </button>
             <button
-              *ngIf="m.status !== 'CANCELLED'"
+              *ngIf="m.status !== 'CANCELLED' && isMeetingHost()"
               type="button"
               class="btn-meeting-cancel"
               title="Cancel this meeting in CRM and Google Calendar"
@@ -162,10 +163,12 @@ import { catchError, shareReplay, switchMap } from 'rxjs/operators';
               Cancel Meeting
             </button>
 
-            <!-- Outcome quick updater dropdown -->
+            <!-- Outcome quick updater dropdown (only host can change) -->
             <div class="outcome-selector-wrap" (click)="$event.stopPropagation()">
               <select
                 class="outcome-select-compact"
+                [disabled]="!isMeetingHost()"
+                [title]="!isMeetingHost() ? 'Only the meeting host (' + (m.organizerEmail || 'host') + ') can change the outcome' : 'Change outcome'"
                 [ngModel]="m.outcome"
                 (ngModelChange)="onOutcomeChange(m.id, $event)">
                 <option value="SCHEDULED">Scheduled</option>
@@ -611,10 +614,33 @@ export class ActivityItemComponent implements OnInit {
   private meetingApi = inject(MeetingApiService);
   private toast = inject(ToastService);
   private authService = inject(AuthService);
+  private rbac = inject(RbacService);
 
   expanded = signal(false);
   showMenu = signal(false);
   meetingBusy = signal(false);
+
+  isMeeting(): boolean {
+    return this.activity?.activityType === 'MEETING';
+  }
+
+  isMeetingHost(): boolean {
+    if (!this.isMeeting()) return true;
+    const m = this.activity?.meeting as MeetingResponse | undefined;
+    if (!m) return true;
+    if (m.isHost !== undefined && m.isHost !== null) return m.isHost;
+    const currentProfile = this.rbac.profile();
+    if (!currentProfile) return false;
+    if (m.organizerEmail && currentProfile.email &&
+        m.organizerEmail.trim().toLowerCase() === currentProfile.email.trim().toLowerCase()) {
+      return true;
+    }
+    if (this.activity?.createdById && currentProfile.id &&
+        this.activity.createdById === currentProfile.id) {
+      return true;
+    }
+    return false;
+  }
 
   /** Shared across all cards: one Calendar sync per 30s, then each card refreshes itself. */
   private static syncShared: Observable<unknown> | null = null;
@@ -671,6 +697,10 @@ export class ActivityItemComponent implements OnInit {
   }
 
   async onCancelMeeting(meetingId: string) {
+    if (!this.isMeetingHost()) {
+      this.toast.error('Only the meeting host can cancel this meeting.');
+      return;
+    }
     if (!confirm('Cancel this meeting? It will be cancelled in Google Calendar and attendees will be notified.')) return;
     this.meetingBusy.set(true);
     let googleToken: string | undefined;
@@ -728,11 +758,19 @@ export class ActivityItemComponent implements OnInit {
 
   onEdit() {
     this.showMenu.set(false);
+    if (this.isMeeting() && !this.isMeetingHost()) {
+      this.toast.error('Only the meeting host can edit this meeting.');
+      return;
+    }
     this.edit.emit(this.activity);
   }
 
   onDelete() {
     this.showMenu.set(false);
+    if (this.isMeeting() && !this.isMeetingHost()) {
+      this.toast.error('Only the meeting host can delete this meeting.');
+      return;
+    }
     this.delete.emit(this.activity);
   }
 

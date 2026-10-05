@@ -46,6 +46,7 @@ public class CrmEventWorker {
     private final PubSubTemplate pubSubTemplate;
     private final ProcessedEventRepository processedEventRepository;
     private final ObjectMapper objectMapper;
+    private final com.econz.crm.meeting.CalendarCommandWorker calendarCommandWorker;
 
     @Value("${app.pubsub.subscription.activity-processing:activity-processing-sub}")
     private String subscriptionName;
@@ -147,6 +148,8 @@ public class CrmEventWorker {
                     handleCustomPropertyEvent(envelope);
             case "EMAIL_SENT" ->
                     handleEmailSentEvent(envelope);
+            case "MEETING_CREATED", "MEETING_UPDATED", "MEETING_CANCELLED" ->
+                    calendarCommandWorker.processMeetingCommand(envelope);
             default ->
                     log.warn("[CrmEventWorker] Unknown event type='{}' — no handler registered", type);
         }

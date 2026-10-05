@@ -27,13 +27,16 @@ class CrmEventWorkerTest {
     @Mock
     private ProcessedEventRepository processedEventRepository;
 
+    @Mock
+    private com.econz.crm.meeting.CalendarCommandWorker calendarCommandWorker;
+
     private ObjectMapper objectMapper;
     private CrmEventWorker worker;
 
     @BeforeEach
     void setUp() {
         objectMapper = new ObjectMapper().findAndRegisterModules();
-        worker = new CrmEventWorker(pubSubTemplate, processedEventRepository, objectMapper);
+        worker = new CrmEventWorker(pubSubTemplate, processedEventRepository, objectMapper, calendarCommandWorker);
     }
 
     @Test
@@ -89,5 +92,32 @@ class CrmEventWorkerTest {
 
         // Should NOT call save when already processed (idempotency guard)
         verify(processedEventRepository, never()).save(any(ProcessedEvent.class));
+        verify(calendarCommandWorker, never()).processMeetingCommand(any());
+    }
+
+    @Test
+    void testProcessMessage_MeetingCreated_DispatchesToCalendarWorker() throws Exception {
+        UUID eventId = UUID.randomUUID();
+        UUID meetingId = UUID.randomUUID();
+
+        CrmEventEnvelope envelope = CrmEventEnvelope.builder()
+                .eventId(eventId)
+                .eventType("MEETING_CREATED")
+                .version(1)
+                .occurredAt(Instant.now())
+                .aggregateType("MEETING")
+                .aggregateId(meetingId)
+                .payload(Map.of("title", "Demo Call", "source", "CRM"))
+                .build();
+
+        String json = objectMapper.writeValueAsString(envelope);
+
+        when(processedEventRepository.existsByEventIdAndConsumerName(eventId, "activity-processing-sub"))
+                .thenReturn(false);
+
+        worker.processMessage(json);
+
+        verify(calendarCommandWorker, times(1)).processMeetingCommand(any(CrmEventEnvelope.class));
+        verify(processedEventRepository, times(1)).save(any(ProcessedEvent.class));
     }
 }

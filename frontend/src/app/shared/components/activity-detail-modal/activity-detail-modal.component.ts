@@ -4,6 +4,7 @@ import { Router, RouterModule } from '@angular/router';
 import { ActivityResponse, ActivityType } from '../../../core/services/api/activity-api.service';
 import { parseUtcDate } from '../../utils/date.utils';
 import { ToastService } from '../../../core/services/toast.service';
+import { RbacService } from '../../../core/auth/rbac.service';
 
 @Component({
   selector: 'crm-activity-detail-modal',
@@ -65,7 +66,7 @@ import { ToastService } from '../../../core/services/toast.service';
                   {{ activity.priority }}
                 </span>
               </div>
-              <h3 class="modal-title">{{ activity.subject || '(No Subject)' }}</h3>
+              <h3 class="modal-title">{{ (activity.meeting?.title || activity.subject) || '(No Subject)' }}</h3>
             </div>
           </div>
 
@@ -209,7 +210,7 @@ import { ToastService } from '../../../core/services/toast.service';
             </button>
 
             <button
-              *ngIf="canEdit && activity.activityType !== 'EMAIL'"
+              *ngIf="canEdit && activity.activityType !== 'EMAIL' && (!isMeeting() || isMeetingHost())"
               type="button"
               class="btn btn-outline"
               (click)="onEdit()">
@@ -631,9 +632,32 @@ import { ToastService } from '../../../core/services/toast.service';
 export class ActivityDetailModalComponent {
   private router = inject(Router);
   private toast = inject(ToastService);
+  private rbac = inject(RbacService);
 
   @Input({ required: true }) activity!: ActivityResponse;
   @Input() canEdit = false;
+
+  isMeeting(): boolean {
+    return this.activity?.activityType === 'MEETING';
+  }
+
+  isMeetingHost(): boolean {
+    if (!this.isMeeting()) return true;
+    const m = this.activity?.meeting;
+    if (!m) return true;
+    if (m.isHost !== undefined && m.isHost !== null) return m.isHost;
+    const currentProfile = this.rbac.profile();
+    if (!currentProfile) return false;
+    if (m.organizerEmail && currentProfile.email &&
+        m.organizerEmail.trim().toLowerCase() === currentProfile.email.trim().toLowerCase()) {
+      return true;
+    }
+    if (this.activity?.createdById && currentProfile.id &&
+        this.activity.createdById === currentProfile.id) {
+      return true;
+    }
+    return false;
+  }
 
   @Output() close = new EventEmitter<void>();
   @Output() reply = new EventEmitter<ActivityResponse>();
@@ -703,6 +727,10 @@ export class ActivityDetailModalComponent {
   }
 
   onEdit() {
+    if (this.isMeeting() && !this.isMeetingHost()) {
+      this.toast.error('Only the meeting host can edit this meeting.');
+      return;
+    }
     this.edit.emit(this.activity);
   }
 }

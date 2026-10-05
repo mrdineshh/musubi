@@ -11,6 +11,8 @@ import com.econz.crm.association.dto.AssociationRef;
 import com.econz.crm.audit.AuditLogService;
 import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.common.exception.ResourceNotFoundException;
+import com.econz.crm.company.Company;
+import com.econz.crm.company.CompanyRepository;
 import com.econz.crm.contact.Contact;
 import com.econz.crm.contact.ContactRepository;
 import com.econz.crm.contact.ContactService;
@@ -26,6 +28,7 @@ import com.econz.crm.email.UserOAuthToken;
 import com.econz.crm.email.UserOAuthTokenRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -63,6 +66,7 @@ public class MeetingService {
     private final MeetingContactMatcher contactMatcher;
     private final ContactRepository contactRepository;
     private final ContactService contactService;
+    private final CompanyRepository companyRepository;
     private final UserOAuthTokenRepository oauthTokenRepository;
     private final GoogleCalendarService googleCalendarService;
     private final OutboxService outboxService;
@@ -204,7 +208,7 @@ public class MeetingService {
         }
 
         log.info("[MeetingService] Meeting created: id={}, title={}", savedMeeting.getId(), req.getTitle());
-        return buildResponse(savedMeeting);
+        return buildResponse(savedMeeting, currentUser);
     }
 
     // ─── Get Meeting ──────────────────────────────────────────────────────────
@@ -217,7 +221,7 @@ public class MeetingService {
         if (currentUser != null && !recordAccessService.canAccessActivity(currentUser, meeting.getActivity())) {
             throw new ForbiddenException("You do not have access to this meeting.");
         }
-        return buildResponse(meeting);
+        return buildResponse(meeting, currentUser);
     }
 
     /**
@@ -228,7 +232,7 @@ public class MeetingService {
     public List<MeetingResponse> getMeetingsForContact(UUID contactId, User currentUser) {
         return meetingRepository.findByContactId(contactId)
                 .stream()
-                .map(this::buildResponse)
+                .map(m -> buildResponse(m, currentUser))
                 .collect(Collectors.toList());
     }
 
@@ -236,7 +240,7 @@ public class MeetingService {
 
     /**
      * Updates a Meeting from the CRM UI and propagates changes to Google Calendar.
-     * Only the organizer (or admin) may update.
+     * Only the organizer/host who created the meeting may update.
      * If no googleAccessToken is provided, uses the stored OAuth token for the user.
      */
     @Transactional
@@ -245,6 +249,9 @@ public class MeetingService {
                 .orElseThrow(() -> ResourceNotFoundException.of("Meeting", "id", meetingId));
         if (!recordAccessService.canAccessActivity(currentUser, meeting.getActivity())) {
             throw new ForbiddenException("You do not have permission to update this meeting.");
+        }
+        if (!isMeetingHost(meeting, currentUser)) {
+            throw new ForbiddenException("Only the meeting organizer (" + meeting.getOrganizerEmail() + ") can edit this meeting.");
         }
 
         // Update CRM fields
@@ -287,6 +294,19 @@ public class MeetingService {
                     })
                     .collect(Collectors.toList());
             reconcileAttendees(meeting, syncedAttendees, meeting.getActivity());
+        }
+
+        // Reconcile manual CRM associations if provided
+        if (req.getAssociations() != null) {
+            for (AssociationRef ref : req.getAssociations()) {
+                try {
+                    if (ref.getObjectType() != null && ref.getRecordId() != null) {
+                        saveAssociation(meeting.getActivity().getId(), ref.getObjectType(), ref.getRecordId());
+                    }
+                } catch (Exception e) {
+                    log.warn("[MeetingService] Skipped association ref={} on update due to error: {}", ref, e.getMessage());
+                }
+            }
         }
 
         Meeting saved = meetingRepository.save(meeting);
@@ -335,11 +355,11 @@ public class MeetingService {
         }
 
         outboxService.appendEvent(CrmEventType.MEETING_UPDATED, "MEETING", meetingId,
-                currentUser.getId(), Map.of("title", meeting.getTitle() != null ? meeting.getTitle() : ""));
+                currentUser.getId(), Map.of("title", meeting.getTitle() != null ? meeting.getTitle() : "", "source", "CRM"));
         auditLogService.log(currentUser, "MEETING_UPDATED", "MEETING", meetingId,
                 "Meeting updated from CRM", null, Map.of("meetingId", meetingId.toString()), null);
 
-        MeetingResponse response = buildResponse(saved);
+        MeetingResponse response = buildResponse(saved, currentUser);
         response.setCalendarSyncStatus(calendarSync);
         return response;
     }
@@ -357,6 +377,9 @@ public class MeetingService {
                 .orElseThrow(() -> ResourceNotFoundException.of("Meeting", "id", meetingId));
         if (!recordAccessService.canAccessActivity(currentUser, meeting.getActivity())) {
             throw new ForbiddenException("You do not have permission to cancel this meeting.");
+        }
+        if (!isMeetingHost(meeting, currentUser)) {
+            throw new ForbiddenException("Only the meeting organizer (" + meeting.getOrganizerEmail() + ") can cancel this meeting.");
         }
 
         meeting.setStatus(MeetingStatus.CANCELLED);
@@ -421,6 +444,9 @@ public class MeetingService {
         if (!recordAccessService.canAccessActivity(currentUser, meeting.getActivity())) {
             throw new ForbiddenException("You do not have permission to update this meeting.");
         }
+        if (!isMeetingHost(meeting, currentUser)) {
+            throw new ForbiddenException("Only the meeting organizer (" + meeting.getOrganizerEmail() + ") can update this meeting.");
+        }
         MeetingOutcome outcome = MeetingOutcome.valueOf(req.getOutcome());
         meeting.setOutcome(outcome);
         meetingRepository.save(meeting);
@@ -428,7 +454,7 @@ public class MeetingService {
         outboxService.appendEvent(CrmEventType.MEETING_OUTCOME_UPDATED, "MEETING", meetingId,
                 currentUser.getId(), Map.of("outcome", outcome.name()));
 
-        return buildResponse(meeting);
+        return buildResponse(meeting, currentUser);
     }
 
     // ─── Convert unknown attendee to CRM Contact ──────────────────────────────
@@ -480,9 +506,37 @@ public class MeetingService {
                     if (contactReq.getFirstName() == null || contactReq.getFirstName().isBlank()) {
                         String name = attendee.getDisplayName() != null ? attendee.getDisplayName() : "";
                         String[] parts = name.split(" ", 2);
-                        contactReq.setFirstName(parts.length > 0 ? parts[0] : attendee.getEmail());
-                        if (parts.length > 1) contactReq.setLastName(parts[1]);
+                        contactReq.setFirstName(parts.length > 0 && !parts[0].isBlank() ? parts[0] : attendee.getEmail());
+                        if (parts.length > 1 && !parts[1].isBlank()) contactReq.setLastName(parts[1]);
+                        else if (contactReq.getLastName() == null || contactReq.getLastName().isBlank()) contactReq.setLastName("(Unknown)");
+                    } else if (contactReq.getLastName() == null || contactReq.getLastName().isBlank()) {
+                        contactReq.setLastName("(Unknown)");
                     }
+
+                    // Resolve Company if not provided
+                    if (contactReq.getCompanyId() == null) {
+                        String email = attendee.getEmail();
+                        String domain = email.contains("@") ? email.substring(email.indexOf("@") + 1).toLowerCase(Locale.ROOT) : null;
+                        Company company = null;
+                        if (domain != null && !isGenericEmailDomain(domain)) {
+                            company = companyRepository.findByDomainIgnoreCase(domain).orElse(null);
+                        }
+                        if (company == null) {
+                            String companyName = (domain != null && !isGenericEmailDomain(domain))
+                                    ? capitalizeDomain(domain)
+                                    : (contactReq.getFirstName() + " " + contactReq.getLastName() + " (Individual)").trim();
+                            company = companyRepository.save(Company.builder()
+                                    .companyName(companyName.trim())
+                                    .domain(domain != null && !isGenericEmailDomain(domain) ? domain : null)
+                                    .owner(currentUser)
+                                    .createdBy(currentUser)
+                                    .build());
+                            log.info("[MeetingService] Created fallback company '{}' (id={}) for attendee {}",
+                                    company.getCompanyName(), company.getId(), attendee.getEmail());
+                        }
+                        contactReq.setCompanyId(company.getId());
+                    }
+
                     ContactResponse cr = contactService.create(contactReq, currentUser);
                     return contactRepository.findById(cr.getId())
                             .orElseThrow(() -> new RuntimeException("Contact just created but not found: " + cr.getId()));
@@ -684,9 +738,10 @@ public class MeetingService {
     /**
      * Reconciles attendees during a Calendar sync:
      *   - Adds new attendees.
-     *   - Updates response status for existing attendees.
-     *   - Removes attendees no longer in the event (only attendee-derived associations removed;
-     *     manual associations preserved).
+     *   - Updates response status and display name for existing attendees.
+     *   - Re-resolves external attendees to link Contacts or Users created since last sync.
+     *   - Removes attendees no longer in the event and cleans up attendee-derived associations
+     *     only if no other remaining attendee links to that Contact.
      */
     private void reconcileAttendees(Meeting meeting, List<CalendarSyncService.SyncedAttendee> syncedAttendees, Activity activity) {
         if (syncedAttendees == null) syncedAttendees = List.of();
@@ -700,9 +755,16 @@ public class MeetingService {
         List<MeetingAttendee> existing = attendeeRepository.findByMeetingId(meeting.getId());
         for (MeetingAttendee ea : existing) {
             if (!incomingEmails.contains(ea.getEmail())) {
-                // Remove attendee-derived Contact association (only if this attendee created it)
-                if (ea.isCrmContact()) {
-                    removeContactAssociation(activity.getId(), ea.getContact().getId());
+                // Remove attendee-derived Contact association only if no other remaining attendee links to this Contact
+                if (ea.isCrmContact() && ea.getContact() != null) {
+                    UUID contactId = ea.getContact().getId();
+                    boolean anotherAttendeeHasSameContact = existing.stream()
+                            .filter(other -> !other.getId().equals(ea.getId()))
+                            .filter(other -> incomingEmails.contains(other.getEmail()))
+                            .anyMatch(other -> other.isCrmContact() && other.getContact() != null && other.getContact().getId().equals(contactId));
+                    if (!anotherAttendeeHasSameContact) {
+                        removeContactAssociation(activity.getId(), contactId);
+                    }
                 }
                 attendeeRepository.delete(ea);
                 log.debug("[MeetingService] Removed attendee {} from meeting {}", ea.getEmail(), meeting.getId());
@@ -716,9 +778,22 @@ public class MeetingService {
 
             Optional<MeetingAttendee> existingOpt = attendeeRepository.findByMeetingIdAndEmail(meeting.getId(), normalizedEmail);
             if (existingOpt.isPresent()) {
-                // Update RSVP status
+                // Update RSVP status and display name if available
                 MeetingAttendee ea = existingOpt.get();
                 ea.setResponseStatus(parseResponseStatus(sa.responseStatus()));
+                if (sa.displayName() != null && !sa.displayName().isBlank() && (ea.getDisplayName() == null || ea.getDisplayName().isBlank())) {
+                    ea.setDisplayName(sa.displayName());
+                }
+                // If previously external unknown, re-resolve to see if Contact/User was added since
+                if (ea.isUnknownExternal()) {
+                    AttendeeResolution res = contactMatcher.resolve(sa.email(), sa.displayName());
+                    if (res.isCrmContact() && res.contact() != null) {
+                        ea.setContact(res.contact());
+                        saveAssociation(activity.getId(), ObjectType.CONTACT, res.contact().getId());
+                    } else if (res.isCrmUser() && res.crmUser() != null) {
+                        ea.setCrmUser(res.crmUser());
+                    }
+                }
                 attendeeRepository.save(ea);
             } else {
                 // New attendee
@@ -755,28 +830,85 @@ public class MeetingService {
     // ─── Association helpers ──────────────────────────────────────────────────
 
     private void saveAssociation(UUID activityId, ObjectType targetType, UUID targetId) {
+        if (activityId == null || targetType == null || targetId == null) return;
         String assocType = "ACTIVITY_TO_" + targetType.name();
         boolean exists = associationRepository.existsByFromObjectTypeAndFromRecordIdAndToObjectTypeAndToRecordId(
                 ObjectType.ACTIVITY, activityId, targetType, targetId);
         if (!exists) {
-            associationRepository.save(Association.builder()
-                    .fromObjectType(ObjectType.ACTIVITY)
-                    .fromRecordId(activityId)
-                    .toObjectType(targetType)
-                    .toRecordId(targetId)
-                    .associationType(assocType)
-                    .build());
+            try {
+                associationRepository.save(Association.builder()
+                        .fromObjectType(ObjectType.ACTIVITY)
+                        .fromRecordId(activityId)
+                        .toObjectType(targetType)
+                        .toRecordId(targetId)
+                        .associationType(assocType)
+                        .build());
+            } catch (DataIntegrityViolationException e) {
+                log.debug("[MeetingService] Association already exists (concurrent insert): activityId={} targetType={} targetId={}",
+                        activityId, targetType, targetId);
+            }
         }
     }
 
     private void removeContactAssociation(UUID activityId, UUID contactId) {
+        if (activityId == null || contactId == null) return;
         associationRepository.deleteByFromObjectTypeAndFromRecordIdAndToObjectTypeAndToRecordId(
                 ObjectType.ACTIVITY, activityId, ObjectType.CONTACT, contactId);
     }
 
+    // ─── Domain and Company helpers ──────────────────────────────────────────
+
+    private static final Set<String> GENERIC_DOMAINS = Set.of(
+            "gmail.com", "googlemail.com", "yahoo.com", "ymail.com",
+            "hotmail.com", "outlook.com", "live.com", "msn.com",
+            "icloud.com", "me.com", "mac.com", "aol.com", "zoho.com", "protonmail.com"
+    );
+
+    private boolean isGenericEmailDomain(String domain) {
+        if (domain == null) return true;
+        return GENERIC_DOMAINS.contains(domain.trim().toLowerCase(Locale.ROOT));
+    }
+
+    private String capitalizeDomain(String domain) {
+        if (domain == null || domain.isBlank()) return "Unknown Company";
+        String name = domain.contains(".") ? domain.substring(0, domain.indexOf('.')) : domain;
+        if (name.isEmpty()) return "Unknown Company";
+        return Character.toUpperCase(name.charAt(0)) + name.substring(1);
+    }
+
     // ─── Response builder ─────────────────────────────────────────────────────
 
-    private MeetingResponse buildResponse(Meeting meeting) {
+    public MeetingResponse buildResponse(Meeting meeting, User currentUser) {
+        MeetingResponse response = buildResponse(meeting);
+        if (currentUser != null) {
+            response.setHost(isMeetingHost(meeting, currentUser));
+        }
+        return response;
+    }
+
+    public boolean isMeetingHost(Meeting meeting, User user) {
+        if (meeting == null || user == null) return false;
+
+        if (meeting.getOrganizerEmail() != null && user.getEmail() != null
+                && meeting.getOrganizerEmail().trim().equalsIgnoreCase(user.getEmail().trim())) {
+            return true;
+        }
+
+        if (meeting.getActivity() != null && meeting.getActivity().getCreatedBy() != null) {
+            User creator = meeting.getActivity().getCreatedBy();
+            if (user.getId() != null && user.getId().equals(creator.getId())) {
+                return true;
+            }
+            if (creator.getEmail() != null && user.getEmail() != null
+                    && creator.getEmail().trim().equalsIgnoreCase(user.getEmail().trim())) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public MeetingResponse buildResponse(Meeting meeting) {
         List<MeetingAttendee> allAttendees = attendeeRepository.findByMeetingId(meeting.getId());
 
         List<MeetingResponse.AttendeeDto> contactAttendees = allAttendees.stream()

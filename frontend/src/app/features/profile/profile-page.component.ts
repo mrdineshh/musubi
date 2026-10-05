@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { UserApiService, UserProfileDto, UpdateUserProfileRequest } from '../../core/services/api/user-api.service';
-import { MeetingApiService, CalendarStatusResponse } from '../../core/services/api/meeting-api.service';
+import { MeetingApiService, CalendarStatusResponse, CalendarSyncOutcome, SyncJobSummary } from '../../core/services/api/meeting-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { RbacService } from '../../core/auth/rbac.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -436,88 +436,197 @@ interface VisibilityDimension {
           <div class="section-card">
             <div class="section-header">
               <div>
-                <h3 class="section-title">Google Workspace & Calendar Integration</h3>
+                <h3 class="section-title">Google Workspace &amp; Calendar Integration</h3>
                 <p class="section-subtitle">
                   Connect your Google account to enable bidirectional synchronization of Meetings, Google Meet conferences, and Gmail communication.
                 </p>
               </div>
             </div>
 
-            <div class="integrations-grid" style="display: grid; grid-template-columns: 1fr; gap: 16px; margin-top: 16px;">
-              <!-- Calendar Card -->
-              <div class="integration-item-card" style="border: 1px solid var(--border, #e2e8f0); border-radius: var(--radius-md, 8px); padding: 18px; background: #fff; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;">
-                <div style="display: flex; gap: 14px; align-items: center;">
-                  <div style="width: 42px; height: 42px; border-radius: 8px; background: #eef2ff; color: #4f46e5; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                  </div>
-                  <div>
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                      <h4 style="margin: 0; font-size: 15px; font-weight: 600; color: var(--text-primary, #0f172a);">Google Calendar & Meetings</h4>
-                      <span class="status-pill" [class.status-active]="calendarStatus()?.connected" [class.status-inactive]="!calendarStatus()?.connected">
-                        <span class="status-dot"></span>
-                        {{ calendarStatus()?.connected ? 'Connected' : 'Not Connected' }}
-                      </span>
+            <div class="integrations-grid" style="display: grid; grid-template-columns: 1fr; gap: 20px; margin-top: 16px;">
+
+              <!-- ── Calendar Card ─────────────────────────────────────────── -->
+              <div class="int-card" [class.int-card--connected]="calendarStatus()?.connected"
+                [class.int-card--warning]="calendarStatus()?.integrationStatus === 'REAUTH_REQUIRED'">
+
+                <!-- Card Header Row -->
+                <div class="int-card-header">
+                  <div style="display:flex;gap:14px;align-items:flex-start;flex:1;min-width:0;">
+                    <div class="int-icon-box" style="background:#eef2ff;color:#4f46e5;">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
                     </div>
-                    <p style="margin: 4px 0 0 0; font-size: 13px; color: var(--text-secondary, #64748b);">
-                      Sync meetings, auto-generate Google Meet links, and invite attendees directly from CRM timelines.
-                    </p>
-                    <div *ngIf="calendarStatus()?.connected" style="margin-top: 6px; font-size: 11.5px; color: var(--text-muted, #94a3b8);">
-                      <span *ngIf="calendarStatus()?.calendarEmail">Connected as: <strong>{{ calendarStatus()?.calendarEmail }}</strong></span>
-                      <span *ngIf="calendarStatus()?.lastSuccessfulSync" style="margin-left: 10px;">Last Synced: {{ calendarStatus()?.lastSuccessfulSync | date:'medium' }}</span>
+                    <div style="flex:1;min-width:0;">
+                      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <h4 class="int-title">Google Calendar &amp; Meetings</h4>
+                        <span class="status-pill"
+                          [class.status-active]="calendarStatus()?.integrationStatus === 'CONNECTED'"
+                          [class.status-inactive]="calendarStatus()?.integrationStatus === 'DISCONNECTED' || calendarStatus()?.integrationStatus === 'NOT_CONNECTED'"
+                          [class.status-warning]="calendarStatus()?.integrationStatus === 'REAUTH_REQUIRED'">
+                          <span class="status-dot"></span>
+                          {{ calendarStatus()?.integrationStatus === 'CONNECTED' ? 'Connected'
+                            : calendarStatus()?.integrationStatus === 'REAUTH_REQUIRED' ? 'Re-Auth Required'
+                            : 'Not Connected' }}
+                        </span>
+                        <span *ngIf="calendarStatus()?.watchStatus" class="watch-pill"
+                          [class.watch-active]="calendarStatus()?.watchStatus === 'ACTIVE'"
+                          [class.watch-warn]="calendarStatus()?.watchStatus === 'EXPIRING'"
+                          [class.watch-error]="calendarStatus()?.watchStatus === 'FAILED' || calendarStatus()?.watchStatus === 'EXPIRED'">
+                          Watch: {{ calendarStatus()?.watchStatus }}
+                        </span>
+                      </div>
+                      <p class="int-desc">Sync meetings, auto-generate Google Meet links, and invite attendees directly from CRM timelines.</p>
+
+                      <div *ngIf="calendarStatus()?.calendarEmail" class="int-meta-row">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                        Connected as: <strong>{{ calendarStatus()?.calendarEmail }}</strong>
+                      </div>
+
+                      <!-- Re-auth warning -->
+                      <div *ngIf="calendarStatus()?.integrationStatus === 'REAUTH_REQUIRED'" class="reauth-banner">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                        Google session expired — click <strong>Reconnect</strong> to restore sync.
+                      </div>
+
+                      <!-- Sync status detail grid -->
+                      <div *ngIf="calendarStatus()?.connected" class="sync-status-grid">
+                        <div class="sync-stat-item" *ngIf="calendarStatus()?.lastSyncCompletedAt">
+                          <span class="sync-stat-label">Last Synced</span>
+                          <span class="sync-stat-value">{{ calendarStatus()?.lastSyncCompletedAt | date:'medium' }}</span>
+                        </div>
+                        <div class="sync-stat-item" *ngIf="calendarStatus()?.lastFullSyncAt">
+                          <span class="sync-stat-label">Last Full Sync</span>
+                          <span class="sync-stat-value">{{ calendarStatus()?.lastFullSyncAt | date:'medium' }}</span>
+                        </div>
+                        <div class="sync-stat-item" *ngIf="calendarStatus()?.lastSyncErrorAt">
+                          <span class="sync-stat-label" style="color:var(--danger,#ef4444)">Last Error</span>
+                          <span class="sync-stat-value" style="color:var(--danger,#ef4444)">{{ calendarStatus()?.lastSyncErrorAt | date:'medium' }}</span>
+                        </div>
+                        <div class="sync-stat-item" *ngIf="calendarStatus()?.watchExpiry">
+                          <span class="sync-stat-label">Watch Expires</span>
+                          <span class="sync-stat-value">{{ calendarStatus()?.watchExpiry | date:'medium' }}</span>
+                        </div>
+                        <div class="sync-stat-item" *ngIf="calendarStatus()?.lastErrorMessage">
+                          <span class="sync-stat-label" style="color:var(--danger,#ef4444)">Error Detail</span>
+                          <span class="sync-stat-value" style="color:#64748b;word-break:break-word;">{{ calendarStatus()?.lastErrorMessage }}</span>
+                        </div>
+                      </div>
+
+                      <!-- Live running job banner -->
+                      <div *ngIf="calendarStatus()?.latestSyncJob?.status === 'RUNNING'" class="job-running-banner">
+                        <svg class="spin" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"></path><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+                        Sync in progress ({{ calendarStatus()?.latestSyncJob?.triggerType }})…
+                        <span *ngIf="calendarStatus()?.latestSyncJob?.eventsProcessed">
+                          {{ calendarStatus()?.latestSyncJob?.eventsProcessed }} events so far
+                        </span>
+                      </div>
+
+                      <!-- Inline sync result (shown right after Sync Now) -->
+                      <div *ngIf="lastSyncResult() && !syncingCalendar()" class="sync-result-banner"
+                        [class.sync-result-success]="lastSyncResult()?.status === 'ok' && !lastSyncResult()?.authExpired"
+                        [class.sync-result-error]="lastSyncResult()?.status !== 'ok' || lastSyncResult()?.authExpired">
+                        <ng-container *ngIf="lastSyncResult()?.status === 'ok' && !lastSyncResult()?.authExpired">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                          Sync complete &mdash;
+                          <strong>{{ lastSyncResult()?.processed ?? 0 }} event{{ (lastSyncResult()?.processed ?? 0) === 1 ? '' : 's' }}</strong> processed
+                        </ng-container>
+                        <ng-container *ngIf="lastSyncResult()?.authExpired">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path></svg>
+                          Google session expired &mdash; reconnect to resume sync
+                        </ng-container>
+                        <ng-container *ngIf="lastSyncResult()?.status !== 'ok' && !lastSyncResult()?.authExpired">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                          {{ lastSyncResult()?.error || 'Sync failed' }}
+                        </ng-container>
+                      </div>
+
+                    </div>
+                  </div>
+
+                  <!-- Action buttons -->
+                  <div class="int-actions">
+                    <button *ngIf="calendarStatus()?.connected"
+                      id="calendar-sync-now-btn" class="btn btn-secondary btn-sm"
+                      (click)="syncCalendar()" [disabled]="syncingCalendar()"
+                      title="Pull latest Google Calendar events into CRM (uses stored backend token)">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" [class.spin]="syncingCalendar()"><path d="M23 4v6h-6"></path><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+                      {{ syncingCalendar() ? 'Syncing…' : 'Sync Now' }}
+                    </button>
+                    <button *ngIf="!calendarStatus()?.connected"
+                      id="calendar-connect-btn" class="btn btn-primary btn-sm"
+                      (click)="connectCalendar()" [disabled]="calendarLoading()">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+                      Connect Calendar
+                    </button>
+                    <button *ngIf="calendarStatus()?.integrationStatus === 'REAUTH_REQUIRED'"
+                      id="calendar-reconnect-btn" class="btn btn-primary btn-sm"
+                      (click)="connectCalendar()" [disabled]="calendarLoading()">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"></path><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+                      Reconnect
+                    </button>
+                    <button *ngIf="calendarStatus()?.connected"
+                      id="calendar-disconnect-btn" class="btn btn-secondary btn-sm"
+                      style="color:var(--danger,#ef4444);"
+                      (click)="disconnectCalendar()" [disabled]="calendarLoading()">
+                      Disconnect
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Sync history accordion -->
+                <div *ngIf="calendarStatus()?.connected" class="sync-history-section">
+                  <button type="button" class="sync-history-toggle" (click)="toggleSyncHistory()">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                    Recent Sync Jobs
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      [style.transform]="showSyncHistory() ? 'rotate(180deg)' : 'rotate(0)'"
+                      style="transition:transform 0.2s ease;margin-left:auto;">
+                      <polyline points="6 9 12 15 18 9"></polyline></svg>
+                  </button>
+                  <div *ngIf="showSyncHistory()" class="sync-history-body">
+                    <div *ngIf="syncJobs().length === 0" class="sync-history-empty">No sync jobs recorded yet</div>
+                    <div *ngFor="let job of syncJobs()" class="sync-job-row">
+                      <div class="sync-job-left">
+                        <span class="job-status-dot"
+                          [class.dot-ok]="job.status === 'COMPLETED'"
+                          [class.dot-running]="job.status === 'RUNNING'"
+                          [class.dot-fail]="job.status === 'FAILED'"></span>
+                        <div>
+                          <span class="job-trigger">{{ job.triggerType }}</span>
+                          <span class="job-time">{{ job.startedAt | date:'medium' }}</span>
+                        </div>
+                      </div>
+                      <div class="sync-job-right">
+                        <span class="job-counts" *ngIf="job.status === 'COMPLETED'">
+                          +{{ job.eventsCreated }} new &middot; &#8635;{{ job.eventsUpdated }} updated &middot; &times;{{ job.eventsCancelled }} cancelled
+                        </span>
+                        <span class="job-error" *ngIf="job.status === 'FAILED'">{{ job.errorMessage || 'Failed' }}</span>
+                        <span class="job-running" *ngIf="job.status === 'RUNNING'">Running…</span>
+                      </div>
                     </div>
                   </div>
                 </div>
 
-                <div style="display: flex; gap: 8px; align-items: center;">
-                  <button
-                    *ngIf="calendarStatus()?.connected"
-                    class="btn btn-secondary btn-sm"
-                    (click)="syncCalendar()"
-                    [disabled]="syncingCalendar()">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" [class.spin]="syncingCalendar()"><path d="M23 4v6h-6"></path><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
-                    {{ syncingCalendar() ? 'Syncing...' : 'Sync Now' }}
-                  </button>
+              </div><!-- /Calendar Card -->
 
-                  <button
-                    *ngIf="!calendarStatus()?.connected"
-                    class="btn btn-primary btn-sm"
-                    (click)="connectCalendar()"
-                    [disabled]="calendarLoading()">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
-                    Connect Calendar
-                  </button>
-
-                  <button
-                    *ngIf="calendarStatus()?.connected"
-                    class="btn btn-secondary btn-sm"
-                    style="color: var(--danger, #ef4444);"
-                    (click)="disconnectCalendar()"
-                    [disabled]="calendarLoading()">
-                    Disconnect
-                  </button>
-                </div>
-              </div>
-
-              <!-- Gmail Card -->
-              <div class="integration-item-card" style="border: 1px solid var(--border, #e2e8f0); border-radius: var(--radius-md, 8px); padding: 18px; background: #fff; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;">
-                <div style="display: flex; gap: 14px; align-items: center;">
-                  <div style="width: 42px; height: 42px; border-radius: 8px; background: #faf5ff; color: #7c3aed; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
-                  </div>
-                  <div>
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                      <h4 style="margin: 0; font-size: 15px; font-weight: 600; color: var(--text-primary, #0f172a);">Gmail & Email Threading</h4>
-                      <span class="status-pill status-active">
-                        <span class="status-dot"></span>
-                        Active
-                      </span>
+              <!-- ── Gmail Card ──────────────────────────────────────────────── -->
+              <div class="int-card int-card--connected">
+                <div class="int-card-header">
+                  <div style="display:flex;gap:14px;align-items:center;flex:1;">
+                    <div class="int-icon-box" style="background:#faf5ff;color:#7c3aed;">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
                     </div>
-                    <p style="margin: 4px 0 0 0; font-size: 13px; color: var(--text-secondary, #64748b);">
-                      Send emails, view threaded replies, and sync customer communication natively from CRM timelines.
-                    </p>
+                    <div>
+                      <div style="display:flex;align-items:center;gap:8px;">
+                        <h4 class="int-title">Gmail &amp; Email Threading</h4>
+                        <span class="status-pill status-active"><span class="status-dot"></span>Active</span>
+                      </div>
+                      <p class="int-desc">Send emails, view threaded replies, and sync customer communication natively from CRM timelines.</p>
+                    </div>
                   </div>
+                  <div class="int-actions"></div>
                 </div>
-              </div>
+              </div><!-- /Gmail Card -->
+
             </div>
           </div>
         </div>
@@ -1436,6 +1545,309 @@ interface VisibilityDimension {
         grid-template-columns: 1fr;
       }
     }
+
+    /* ── Integration Cards (Phase 7) ────────────────────────────────────── */
+    .int-card {
+      border: 1.5px solid var(--border, #e2e8f0);
+      border-radius: var(--radius-md, 10px);
+      background: var(--bg-surface, #ffffff);
+      overflow: hidden;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .int-card--connected {
+      border-color: rgba(16, 185, 129, 0.3);
+    }
+
+    .int-card--warning {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.03) 0%, #fff 100%);
+    }
+
+    .int-card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 20px;
+      flex-wrap: wrap;
+    }
+
+    .int-icon-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .int-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary, #0f172a);
+    }
+
+    .int-desc {
+      margin: 4px 0 0;
+      font-size: 12.5px;
+      color: var(--text-secondary, #64748b);
+      line-height: 1.45;
+    }
+
+    .int-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      font-size: 11.5px;
+      color: var(--text-muted, #94a3b8);
+    }
+
+    .int-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    /* Watch status pill */
+    .watch-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      border: 1px solid transparent;
+    }
+
+    .watch-pill.watch-active {
+      background: rgba(16, 185, 129, 0.1);
+      color: #059669;
+      border-color: rgba(16, 185, 129, 0.25);
+    }
+
+    .watch-pill.watch-warn {
+      background: rgba(245, 158, 11, 0.1);
+      color: #b45309;
+      border-color: rgba(245, 158, 11, 0.3);
+    }
+
+    .watch-pill.watch-error {
+      background: rgba(239, 68, 68, 0.08);
+      color: #dc2626;
+      border-color: rgba(239, 68, 68, 0.2);
+    }
+
+    /* Warning status pill modifier */
+    .status-pill.status-warning {
+      background: rgba(245, 158, 11, 0.1);
+      color: #b45309;
+    }
+
+    /* Re-auth banner */
+    .reauth-banner {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm, 6px);
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      font-size: 12.5px;
+      color: #92400e;
+    }
+
+    /* Sync status detail grid */
+    .sync-status-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 24px;
+      margin-top: 10px;
+      padding: 10px 14px;
+      background: var(--bg-base, #f8fafc);
+      border-radius: var(--radius-sm, 6px);
+      border: 1px solid var(--border, #f1f5f9);
+    }
+
+    .sync-stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 140px;
+    }
+
+    .sync-stat-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted, #94a3b8);
+    }
+
+    .sync-stat-value {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-primary, #0f172a);
+    }
+
+    /* Live running job indicator */
+    .job-running-banner {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm, 6px);
+      background: rgba(37, 99, 235, 0.06);
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      font-size: 12.5px;
+      color: #1d4ed8;
+      font-weight: 500;
+    }
+
+    /* Inline sync result banner */
+    .sync-result-banner {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm, 6px);
+      font-size: 12.5px;
+      font-weight: 500;
+      animation: fadeSlideIn 0.25s ease;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .sync-result-success {
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      color: #065f46;
+    }
+
+    .sync-result-error {
+      background: rgba(239, 68, 68, 0.06);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      color: #991b1b;
+    }
+
+    /* Sync history accordion */
+    .sync-history-section {
+      border-top: 1px solid var(--border, #e2e8f0);
+    }
+
+    .sync-history-toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      background: var(--bg-base, #f8fafc);
+      border: none;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary, #64748b);
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+
+    .sync-history-toggle:hover {
+      background: #f1f5f9;
+      color: var(--text-primary, #0f172a);
+    }
+
+    .sync-history-body {
+      padding: 0 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sync-history-empty {
+      font-size: 12px;
+      color: var(--text-muted, #94a3b8);
+      padding: 10px 0;
+    }
+
+    .sync-job-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border, #e2e8f0);
+      background: var(--bg-surface, #ffffff);
+      font-size: 12px;
+    }
+
+    .sync-job-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .job-status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: #94a3b8;
+    }
+
+    .job-status-dot.dot-ok     { background: #10b981; }
+    .job-status-dot.dot-running { background: #3b82f6; animation: pulse 1.2s infinite; }
+    .job-status-dot.dot-fail   { background: #ef4444; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.4; }
+    }
+
+    .job-trigger {
+      display: block;
+      font-weight: 700;
+      color: var(--text-primary, #0f172a);
+      font-size: 12px;
+    }
+
+    .job-time {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted, #94a3b8);
+    }
+
+    .sync-job-right {
+      text-align: right;
+    }
+
+    .job-counts {
+      font-size: 11.5px;
+      color: var(--text-secondary, #64748b);
+    }
+
+    .job-error {
+      font-size: 11.5px;
+      color: var(--danger, #ef4444);
+    }
+
+    .job-running {
+      font-size: 11.5px;
+      color: #3b82f6;
+      font-style: italic;
+    }
   `]
 })
 export class ProfilePageComponent implements OnInit {
@@ -1455,6 +1867,11 @@ export class ProfilePageComponent implements OnInit {
   calendarStatus = signal<CalendarStatusResponse | null>(null);
   calendarLoading = signal(false);
   syncingCalendar = signal(false);
+  /** Last sync outcome displayed beneath the Sync Now button */
+  lastSyncResult = signal<CalendarSyncOutcome | null>(null);
+  /** Recent sync job history */
+  syncJobs = signal<SyncJobSummary[]>([]);
+  showSyncHistory = signal(false);
 
   // Edit form model
   editName = '';
@@ -1556,20 +1973,35 @@ export class ProfilePageComponent implements OnInit {
     });
   }
 
-  async syncCalendar(): Promise<void> {
+  /**
+   * Phase 7: Uses only the cached Google token — never triggers a browser popup.
+   * The backend uses its stored OAuth token as the primary source.
+   * The cached frontend token (from sign-in) is sent as a header bonus only if still valid.
+   */
+  syncCalendar(): void {
     this.syncingCalendar.set(true);
-    let googleToken: string | undefined;
-    try {
-      googleToken = await this.authService.getGmailAccessToken();
-    } catch {
-      // User cancelled — proceed without token; backend uses stored token
-    }
-    this.meetingApi.syncCalendar(googleToken).subscribe({
-      next: (res: any) => {
+    this.lastSyncResult.set(null);
+
+    // Use cached token only if valid — never trigger a popup (backend has stored token)
+    const cachedToken = this.authService.getCachedGoogleToken();
+
+    this.meetingApi.syncCalendar(cachedToken ?? undefined).subscribe({
+      next: (res) => {
         this.syncingCalendar.set(false);
-        const authExpired = res?.data?.authExpired;
-        if (authExpired) {
-          this.toast.error('Google session expired. Please reconnect Google Calendar.');
+        const outcome = res?.data;
+        this.lastSyncResult.set(outcome ?? null);
+
+        if (outcome?.authExpired) {
+          this.toast.error('Google session expired. Please reconnect Google Calendar to sync.');
+        } else if (outcome?.status === 'ok') {
+          const count = outcome.processed ?? 0;
+          this.toast.success(
+            count > 0
+              ? `Sync complete — ${count} event${count === 1 ? '' : 's'} processed`
+              : 'Sync complete — Calendar is already up to date'
+          );
+        } else if (outcome?.error) {
+          this.toast.error(`Sync failed: ${outcome.error}`);
         } else {
           this.toast.success('Google Calendar sync completed');
         }
@@ -1577,9 +2009,23 @@ export class ProfilePageComponent implements OnInit {
       },
       error: (err: any) => {
         this.syncingCalendar.set(false);
-        this.toast.error(err.error?.message || 'Failed to sync Google Calendar');
+        this.toast.error(err.error?.error?.message || err.error?.message || 'Failed to sync Google Calendar');
       }
     });
+  }
+
+  loadSyncHistory(): void {
+    this.meetingApi.getSyncJobs(5).subscribe({
+      next: (res) => this.syncJobs.set(res.data || []),
+      error: () => {}
+    });
+  }
+
+  toggleSyncHistory(): void {
+    this.showSyncHistory.update(v => !v);
+    if (this.showSyncHistory() && this.syncJobs().length === 0) {
+      this.loadSyncHistory();
+    }
   }
 
   async connectCalendar(): Promise<void> {
@@ -1594,7 +2040,7 @@ export class ProfilePageComponent implements OnInit {
         },
         error: (err) => {
           this.calendarLoading.set(false);
-          this.toast.error(err.error?.message || 'Failed to connect Google Calendar');
+          this.toast.error(err.error?.error?.message || err.error?.message || 'Failed to connect Google Calendar');
         }
       });
     } catch (e: any) {
@@ -1617,7 +2063,7 @@ export class ProfilePageComponent implements OnInit {
       },
       error: (err) => {
         this.calendarLoading.set(false);
-        this.toast.error(err.error?.message || 'Failed to disconnect Google Calendar');
+        this.toast.error(err.error?.error?.message || err.error?.message || 'Failed to disconnect Google Calendar');
       }
     });
   }

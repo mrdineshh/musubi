@@ -190,20 +190,36 @@ public class GoogleCalendarService {
 
     /**
      * Performs an incremental sync using an existing syncToken.
-     * Returns changed/deleted events and the new syncToken.
+     * Paginates through all result pages, returning changed/deleted events and the new syncToken.
      *
-     * If Google returns 410 GONE (sync token expired), returns SyncResult.fullSyncNeeded().
+     * If Google returns 410 GONE (sync token expired/invalid), returns SyncResult.needsFullSync().
      */
     public SyncResult listIncrementalEvents(String accessToken, String calendarId, String syncToken) {
         try {
             Calendar service = buildClient(accessToken);
-            Calendar.Events.List request = service.events()
-                    .list(calendarId)
-                    .setSyncToken(syncToken)
-                    .setShowDeleted(true);
+            List<Event> all = new ArrayList<>();
+            String pageToken = null;
+            String nextSyncToken = null;
 
-            Events events = request.execute();
-            return new SyncResult(false, events.getItems(), events.getNextSyncToken());
+            do {
+                Calendar.Events.List request = service.events()
+                        .list(calendarId)
+                        .setSyncToken(syncToken)
+                        .setShowDeleted(true)
+                        .setMaxResults(250)
+                        .setPageToken(pageToken);
+
+                Events events = request.execute();
+                if (events.getItems() != null) {
+                    all.addAll(events.getItems());
+                }
+                pageToken = events.getNextPageToken();
+                if (events.getNextSyncToken() != null) {
+                    nextSyncToken = events.getNextSyncToken();
+                }
+            } while (pageToken != null);
+
+            return new SyncResult(false, all, nextSyncToken);
         } catch (com.google.api.client.googleapis.json.GoogleJsonResponseException e) {
             if (e.getStatusCode() == 410) {
                 log.warn("[GoogleCalendarService] Sync token expired (410 GONE) for calendar={}. Full sync needed.", calendarId);
@@ -216,22 +232,38 @@ public class GoogleCalendarService {
     }
 
     /**
-     * Performs a full sync (no syncToken). Returns all events and the nextSyncToken.
-     * Used on first connect or when incremental sync token is invalidated.
+     * Performs a full sync (no syncToken). Paginates through all events from maxMonthsBack
+     * onwards, captures expanded recurring instances and deleted events, and returns the nextSyncToken.
+     * Used on initial connect or when incremental sync token is invalidated.
      */
     public SyncResult listFullSync(String accessToken, String calendarId, int maxMonthsBack) {
         try {
             Calendar service = buildClient(accessToken);
             Instant minTime = Instant.now().minus(java.time.Duration.ofDays(30L * maxMonthsBack));
-            Calendar.Events.List request = service.events()
-                    .list(calendarId)
-                    .setTimeMin(new com.google.api.client.util.DateTime(minTime.toEpochMilli()))
-                    .setShowDeleted(false)
-                    .setSingleEvents(true)
-                    .setOrderBy("startTime");
+            List<Event> all = new ArrayList<>();
+            String pageToken = null;
+            String nextSyncToken = null;
 
-            Events events = request.execute();
-            return new SyncResult(false, events.getItems(), events.getNextSyncToken());
+            do {
+                Calendar.Events.List request = service.events()
+                        .list(calendarId)
+                        .setTimeMin(new com.google.api.client.util.DateTime(minTime.toEpochMilli()))
+                        .setShowDeleted(true)
+                        .setSingleEvents(true)
+                        .setMaxResults(250)
+                        .setPageToken(pageToken);
+
+                Events events = request.execute();
+                if (events.getItems() != null) {
+                    all.addAll(events.getItems());
+                }
+                pageToken = events.getNextPageToken();
+                if (events.getNextSyncToken() != null) {
+                    nextSyncToken = events.getNextSyncToken();
+                }
+            } while (pageToken != null);
+
+            return new SyncResult(false, all, nextSyncToken);
         } catch (IOException e) {
             throw new RuntimeException("Calendar full sync failed", e);
         }

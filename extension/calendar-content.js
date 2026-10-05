@@ -13,10 +13,21 @@
   let observerTimer = null;
   let isRefreshing = false;
 
-  const ECONZ_UI_SELECTOR = '#econz-calendar-sidebar, #econz-quick-add-modal, #econz-cal-floating-launcher';
+  const ECONZ_UI_SELECTOR = '#econz-calendar-sidebar, #econz-quick-add-modal, #econz-cal-floating-launcher, .econz-modal-card, .econz-company-opt';
 
   function isInsideEconzUi(node) {
-    return !!(node && node.nodeType === 1 && node.closest && node.closest(ECONZ_UI_SELECTOR));
+    if (!node) return false;
+    const el = node.nodeType === 1 ? node : node.parentElement;
+    return !!(el && el.closest && el.closest(ECONZ_UI_SELECTOR));
+  }
+
+  function getCrmWebUrl(path = '') {
+    let base = 'http://localhost:4200';
+    if (backendUrl && !backendUrl.includes('localhost') && !backendUrl.includes('127.0.0.1')) {
+      base = 'https://econz-crm-frontend-399149856825.asia-south1.run.app';
+    }
+    const cleanPath = path.startsWith('/') ? path : '/' + path;
+    return `${base}${cleanPath}`;
   }
 
   // Google Calendar closes popups on outside pointer/mouse events registered on document (capture).
@@ -24,7 +35,7 @@
   // the CRM UI never reach Calendar. Click is deliberately excluded here (our own handlers need it)
   // and is isolated in the bubble phase instead.
   function installEventIsolation() {
-    const isolated = ['mousedown', 'pointerdown', 'mouseup', 'pointerup', 'touchstart', 'touchend', 'wheel', 'keydown', 'keyup', 'keypress'];
+    const isolated = ['mousedown', 'pointerdown', 'mouseup', 'pointerup', 'touchstart', 'touchend', 'wheel', 'scroll', 'keydown', 'keyup', 'keypress'];
     for (const evt of isolated) {
       window.addEventListener(evt, (e) => {
         const t = e.composedPath && e.composedPath()[0] || e.target;
@@ -32,7 +43,8 @@
       }, { capture: true, passive: true });
     }
     document.addEventListener('click', (e) => {
-      if (isInsideEconzUi(e.target)) e.stopPropagation();
+      const t = e.composedPath && e.composedPath()[0] || e.target;
+      if (isInsideEconzUi(t)) e.stopPropagation();
     }, false);
   }
 
@@ -678,6 +690,10 @@
     let statusClass = isSynced ? 'econz-cal-status-synced' : (eventContext.isCreateMode ? 'econz-cal-status-draft' : 'econz-cal-status-new');
     let statusLabel = isSynced ? '✓ Synced in CRM' : (eventContext.isCreateMode ? '⚡ Event Draft' : 'Calendar Event');
 
+    const firstContact = contactList.find(c => c.contactId || c.id);
+    const firstContactId = firstContact ? (firstContact.contactId || firstContact.id) : null;
+    const crmWebUrl = firstContactId ? getCrmWebUrl('/contacts/' + firstContactId) : getCrmWebUrl('/dashboard');
+
     let html = `
       <!-- Event Overview Card -->
       <div class="econz-cal-card">
@@ -690,12 +706,16 @@
         <div class="econz-cal-meeting-title">${escapeHtml(title || 'New Meeting')}</div>
         ${eventContext.timeText ? `<div class="econz-cal-meeting-time">🕒 ${escapeHtml(eventContext.timeText)}</div>` : ''}
         ${crmMeeting && crmMeeting.outcome ? `<div class="econz-cal-outcome-pill">Status: <strong>${escapeHtml(crmMeeting.outcome)}</strong></div>` : ''}
-        ${meetUrl ? `
-          <div style="margin-top:10px;">
+        <div style="margin-top:10px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          ${meetUrl ? `
             <a href="${escapeHtml(meetUrl)}" target="_blank" class="econz-meet-btn">
               🎥 Join Google Meet
-            </a>
-          </div>` : ''}
+            </a>` : ''}
+          ${isSynced ? `
+            <a href="${escapeHtml(crmWebUrl)}" target="_blank" class="econz-btn-open-crm">
+              🔗 Open in CRM
+            </a>` : ''}
+        </div>
       </div>
     `;
 
@@ -778,11 +798,17 @@
       contactList.forEach(c => {
         const initial = (c.displayName || c.email || 'C').charAt(0).toUpperCase();
         const subInfo = [c.jobTitle, c.companyName].filter(Boolean).join(' · ');
+        const cId = c.contactId || c.id;
         html += `
           <div class="econz-attendee-card">
             <div class="econz-card-avatar avatar-contact">${initial}</div>
             <div class="econz-attendee-info">
-              <div class="econz-attendee-name">${escapeHtml(c.displayName || c.email)}</div>
+              <div class="econz-attendee-name">
+                ${cId ? `
+                  <a href="${escapeHtml(getCrmWebUrl('/contacts/' + cId))}" target="_blank" style="color:inherit;text-decoration:none;font-weight:600;" title="View contact in CRM">
+                    ${escapeHtml(c.displayName || c.email)} <span style="font-size:11px;color:#6366f1;">↗</span>
+                  </a>` : `<span>${escapeHtml(c.displayName || c.email)}</span>`}
+              </div>
               <div class="econz-attendee-email">${escapeHtml(c.email)}${subInfo ? ` · <span style="color:#0284c7;">${escapeHtml(subInfo)}</span>` : ''}</div>
             </div>
             <span class="econz-attendee-tag econz-badge-contact">✓ In CRM</span>
@@ -930,7 +956,7 @@
       selectedCompanyId = c.id;
       compInput.value = c.companyName;
       compResults.style.display = 'none';
-      compHint.textContent = '✓ Linked to existing CRM company';
+      compHint.innerHTML = `<span style="color:#16a34a;font-weight:600;">✓ Linked to CRM company: ${escapeHtml(c.companyName)}</span>`;
     }
 
     compInput?.addEventListener('input', () => {
@@ -942,15 +968,44 @@
       companyTimer = setTimeout(async () => {
         const res = await sendBg({ type: 'SEARCH_COMPANIES', payload: { query: q } });
         const list = res.success ? unwrapList(res.data) : [];
-        if (!list.length) { compResults.style.display = 'none'; return; }
-        compResults.innerHTML = list.map(c => `
+        
+        let resultsHtml = list.map(c => `
           <div class="econz-company-opt" data-id="${escapeHtml(c.id)}" data-name="${escapeHtml(c.companyName)}"
                style="padding:8px 10px;font-size:12.5px;cursor:pointer;border-bottom:1px solid #f1f5f9;">
             <strong>${escapeHtml(c.companyName)}</strong>${c.domain ? ` <span style="color:#64748b;">· ${escapeHtml(c.domain)}</span>` : ''}
           </div>`).join('');
+
+        // Also add "+ Create '<q>' as new Company" option
+        resultsHtml += `
+          <div class="econz-company-opt econz-company-create-opt" data-create-name="${escapeHtml(q)}"
+               style="padding:8px 10px;font-size:12.5px;cursor:pointer;">
+            <span>+ Create "<strong>${escapeHtml(q)}</strong>" as new Company</span>
+          </div>`;
+
+        compResults.innerHTML = resultsHtml;
         compResults.style.display = 'block';
-        compResults.querySelectorAll('.econz-company-opt').forEach(opt => {
-          opt.addEventListener('click', () => selectCompany({ id: opt.getAttribute('data-id'), companyName: opt.getAttribute('data-name') }));
+
+        compResults.querySelectorAll('.econz-company-opt:not(.econz-company-create-opt)').forEach(opt => {
+          opt.addEventListener('click', (e) => {
+            e.stopPropagation();
+            selectCompany({ id: opt.getAttribute('data-id'), companyName: opt.getAttribute('data-name') });
+          });
+        });
+
+        compResults.querySelector('.econz-company-create-opt')?.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const createName = e.currentTarget.getAttribute('data-create-name');
+          const domain = (email || '').split('@')[1];
+          const createRes = await sendBg({
+            type: 'CREATE_COMPANY',
+            payload: { companyName: createName, domain: domain && !GENERIC.includes(domain.toLowerCase()) ? domain : undefined }
+          });
+          if (createRes.success && createRes.data) {
+            selectCompany({ id: createRes.data.id, companyName: createRes.data.companyName || createName });
+          } else {
+            compHint.textContent = 'Company will be created with contact.';
+            compResults.style.display = 'none';
+          }
         });
       }, 250);
     });
@@ -961,7 +1016,21 @@
     if (domain && !GENERIC.includes(domain.toLowerCase())) {
       sendBg({ type: 'DOMAIN_MATCH_COMPANY', payload: { domain } }).then(res => {
         const c = res.success ? res.data : null;
-        if (c && c.id && !compInput.value) selectCompany(c);
+        if (c && c.id) {
+          compHint.innerHTML = `
+            <div class="econz-suggested-company-pill">
+              <span>Domain match: <strong>${escapeHtml(c.companyName)}</strong></span>
+              <button type="button" class="econz-btn-use-company" id="econz-use-suggested-comp">Use</button>
+            </div>`;
+          document.getElementById('econz-use-suggested-comp')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            selectCompany(c);
+          });
+          if (!compInput.value) {
+            selectCompany(c);
+          }
+        }
       });
     }
 

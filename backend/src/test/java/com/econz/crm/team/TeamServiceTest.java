@@ -52,6 +52,9 @@ public class TeamServiceTest {
     @Mock
     private com.econz.crm.sharing.RecordTeamAccessRepository recordTeamAccessRepository;
 
+    @Mock
+    private com.econz.crm.audit.AuditLogService auditLogService;
+
     @InjectMocks
     private TeamService teamService;
 

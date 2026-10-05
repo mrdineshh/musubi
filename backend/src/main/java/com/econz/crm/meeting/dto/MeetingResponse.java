@@ -58,6 +58,11 @@ public class MeetingResponse {
     private Instant updatedAt;
 
     /**
+     * True if the current requesting user is the organizer/host of this meeting.
+     */
+    private boolean isHost;
+
+    /**
      * Outcome of pushing the last CRM change to Google Calendar (set by update/sync endpoints only):
      * SYNCED | NOT_LINKED | NO_TOKEN | AUTH_EXPIRED | FAILED | SYNC_FAILED. Null otherwise.
      */

@@ -1,5 +1,6 @@
 package com.econz.crm.meeting.dto;
 
+import com.econz.crm.association.dto.AssociationRef;
 import lombok.*;
 
 import java.time.Instant;
@@ -27,4 +28,8 @@ public class MeetingUpdateRequest {
     private Boolean addGoogleMeet;
 
     private List<MeetingCreateRequest.AttendeeRequest> attendees;
+
+    /** Polymorphic CRM associations: Contacts, Companies, Deals to link to this Meeting. */
+    private List<AssociationRef> associations;
 }
+

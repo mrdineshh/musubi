@@ -35,6 +35,9 @@ public class PubSubConfig {
     @Value("${app.pubsub.topic.crm-events:crm-events}")
     private String crmEventsTopic;
 
+    @Value("${app.pubsub.topic.calendar-events:calendar-events}")
+    private String calendarEventsTopic;
+
     @Value("${app.pubsub.topic.dead-letter:crm-dead-letter}")
     private String deadLetterTopic;
 
@@ -44,7 +47,7 @@ public class PubSubConfig {
      */
     @Bean
     public PubSubConfigLogger pubSubConfigLogger() {
-        return new PubSubConfigLogger(pubsubEnabled, projectId, crmEventsTopic, deadLetterTopic);
+        return new PubSubConfigLogger(pubsubEnabled, projectId, crmEventsTopic, calendarEventsTopic, deadLetterTopic);
     }
 
     /**
@@ -53,10 +56,10 @@ public class PubSubConfig {
     @Slf4j
     public static class PubSubConfigLogger {
         public PubSubConfigLogger(boolean enabled, String projectId,
-                                  String topic, String dlqTopic) {
+                                  String crmTopic, String calendarTopic, String dlqTopic) {
             if (enabled) {
-                log.info("[PubSubConfig] Pub/Sub ENABLED — project={} topic={} dlq={}",
-                        projectId, topic, dlqTopic);
+                log.info("[PubSubConfig] Pub/Sub ENABLED — project={} crmTopic={} calendarTopic={} dlq={}",
+                        projectId, crmTopic, calendarTopic, dlqTopic);
             } else {
                 log.info("[PubSubConfig] Pub/Sub DISABLED (app.pubsub.enabled=false). " +
                         "Outbox events will accumulate in outbox_events until enabled.");

@@ -51,6 +51,9 @@ class ReportDrilldownServiceTest {
     @Mock
     private TypedQuery<Company> companyTypedQuery;
 
+    @Mock
+    private com.econz.crm.access.VisibilityScopeHelper visibilityScopeHelper;
+
     @InjectMocks
     private ReportQueryService reportQueryService;
 
@@ -63,6 +66,9 @@ class ReportDrilldownServiceTest {
                 .email("test@econz.com")
                 .name("Test User")
                 .build();
+        when(visibilityScopeHelper.resolveFlags(any())).thenReturn(
+                new com.econz.crm.access.VisibilityScopeHelper.VisibilityFlags(testUser.getId(), true, true, true, true, true)
+        );
     }
 
     @Test

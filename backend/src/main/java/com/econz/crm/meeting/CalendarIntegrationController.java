@@ -32,6 +32,7 @@ public class CalendarIntegrationController {
 
     private final GoogleCalendarIntegrationStateRepository integrationStateRepository;
     private final GoogleCalendarWatchStateRepository watchStateRepository;
+    private final CalendarSyncJobRepository syncJobRepository;
     private final CalendarSyncService calendarSyncService;
     private final CalendarAutoSetupService calendarAutoSetupService;
     private final UserOAuthTokenRepository userOAuthTokenRepository;
@@ -90,6 +91,7 @@ public class CalendarIntegrationController {
         // Stop the watch channel
         watchStateRepository.findByUserId(user.getId()).ifPresent(watch -> {
             watch.setWatchActive(false);
+            watch.setWatchStatus(WatchStatus.STOPPED);
             watchStateRepository.save(watch);
         });
 
@@ -99,7 +101,7 @@ public class CalendarIntegrationController {
 
     // ─── Status ───────────────────────────────────────────────────────────────
 
-    @GetMapping("/status")
+    @GetMapping({"/status", "/sync/status"})
     public ResponseEntity<ApiResponse<CalendarStatusResponse>> getStatus(@CurrentUser User user) {
         GoogleCalendarIntegrationState state = integrationStateRepository.findByUserId(user.getId())
                 .orElse(null);
@@ -109,22 +111,59 @@ public class CalendarIntegrationController {
         return ResponseEntity.ok(ApiResponse.of(buildStatusResponse(state)));
     }
 
-    // ─── Manual sync trigger ──────────────────────────────────────────────────
+    // ─── Sync triggers ────────────────────────────────────────────────────────
 
-    @PostMapping("/sync")
+    /**
+     * Trigger manual / incremental synchronization.
+     */
+    @PostMapping({"/sync", "/sync/incremental"})
     public ResponseEntity<ApiResponse<Map<String, Object>>> triggerSync(
             @RequestHeader(value = "Google-Access-Token", required = false) String googleToken,
             @CurrentUser User user) {
         if (googleToken != null && !googleToken.isBlank()) {
             calendarSyncService.storeToken(user, googleToken);
         }
-        CalendarSyncService.SyncOutcome outcome = calendarSyncService.syncForUser(user);
+        CalendarSyncService.SyncOutcome outcome = calendarSyncService.syncForUser(user, CalendarSyncTriggerType.MANUAL);
+        return ResponseEntity.ok(ApiResponse.of(buildSyncOutcomeMap(outcome)));
+    }
+
+    /**
+     * Trigger initial / full synchronization.
+     */
+    @PostMapping("/sync/initial")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> triggerInitialSync(
+            @RequestHeader(value = "Google-Access-Token", required = false) String googleToken,
+            @CurrentUser User user) {
+        if (googleToken != null && !googleToken.isBlank()) {
+            calendarSyncService.storeToken(user, googleToken);
+        }
+        CalendarSyncService.SyncOutcome outcome = calendarSyncService.initialSync(user);
+        return ResponseEntity.ok(ApiResponse.of(buildSyncOutcomeMap(outcome)));
+    }
+
+    // ─── Sync Job History ─────────────────────────────────────────────────────
+
+    /**
+     * Query operational sync job history for the current user.
+     */
+    @GetMapping({"/jobs", "/sync/jobs"})
+    public ResponseEntity<ApiResponse<List<SyncJobSummary>>> getSyncJobs(
+            @RequestParam(defaultValue = "10") int limit,
+            @CurrentUser User user) {
+        List<CalendarSyncJob> jobs = calendarSyncService.getRecentJobs(user, limit);
+        List<SyncJobSummary> jobSummaries = jobs.stream()
+                .map(this::toJobSummary)
+                .toList();
+        return ResponseEntity.ok(ApiResponse.of(jobSummaries));
+    }
+
+    private Map<String, Object> buildSyncOutcomeMap(CalendarSyncService.SyncOutcome outcome) {
         Map<String, Object> body = new java.util.LinkedHashMap<>();
         body.put("status", outcome.ok() ? "ok" : "error");
         body.put("processed", outcome.processed());
         body.put("error", outcome.error());
         body.put("authExpired", !outcome.ok() && outcome.error() != null && outcome.error().contains("Re-authorize"));
-        return ResponseEntity.ok(ApiResponse.of(body));
+        return body;
     }
 
 
@@ -346,12 +385,60 @@ public class CalendarIntegrationController {
     // ─── Helper ───────────────────────────────────────────────────────────────
 
     private CalendarStatusResponse buildStatusResponse(GoogleCalendarIntegrationState state) {
+        GoogleCalendarWatchState watchState = (state.getUser() != null)
+                ? watchStateRepository.findByUserId(state.getUser().getId()).orElse(null)
+                : null;
+
+        CalendarSyncJob latestJob = (state.getUser() != null)
+                ? syncJobRepository.findTopByUserIdOrderByStartedAtDesc(state.getUser().getId()).orElse(null)
+                : null;
+
+        String effectiveWatchStatus = "NOT_CONFIGURED";
+        Instant watchExpiry = null;
+        Instant lastNotifReceived = null;
+        Instant lastNotifProcessed = null;
+
+        if (watchState != null) {
+            effectiveWatchStatus = watchState.determineEffectiveStatus(Instant.now()).name();
+            watchExpiry = watchState.getWatchExpiry();
+            lastNotifReceived = watchState.getLastNotificationReceivedAt();
+            lastNotifProcessed = watchState.getLastNotificationProcessedAt();
+        }
+
+        SyncJobSummary jobSummary = toJobSummary(latestJob);
+
         return CalendarStatusResponse.builder()
                 .connected(state.getIntegrationStatus() == CalendarIntegrationStatus.CONNECTED)
                 .integrationStatus(state.getIntegrationStatus().name())
                 .calendarEmail(state.getCalendarEmail())
                 .lastSuccessfulSync(state.getLastSuccessfulSync())
                 .lastErrorMessage(state.getLastErrorMessage())
+                .lastSyncStartedAt(state.getLastSyncStartedAt())
+                .lastSyncCompletedAt(state.getLastSyncCompletedAt())
+                .lastSyncErrorAt(state.getLastSyncErrorAt())
+                .lastFullSyncAt(state.getLastFullSyncAt())
+                .watchStatus(effectiveWatchStatus)
+                .watchExpiry(watchExpiry)
+                .lastNotificationReceivedAt(lastNotifReceived)
+                .lastNotificationProcessedAt(lastNotifProcessed)
+                .latestSyncJob(jobSummary)
+                .build();
+    }
+
+    private SyncJobSummary toJobSummary(CalendarSyncJob job) {
+        if (job == null) return null;
+        return SyncJobSummary.builder()
+                .id(job.getId())
+                .triggerType(job.getTriggerType() != null ? job.getTriggerType().name() : null)
+                .status(job.getStatus() != null ? job.getStatus().name() : null)
+                .startedAt(job.getStartedAt())
+                .completedAt(job.getCompletedAt())
+                .eventsProcessed(job.getEventsProcessed())
+                .eventsCreated(job.getEventsCreated())
+                .eventsUpdated(job.getEventsUpdated())
+                .eventsCancelled(job.getEventsCancelled())
+                .retryCount(job.getRetryCount())
+                .errorMessage(job.getErrorMessage())
                 .build();
     }
 
@@ -377,12 +464,44 @@ public class CalendarIntegrationController {
         private Instant lastSuccessfulSync;
         private String lastErrorMessage;
 
+        // Phase 2 additions:
+        private Instant lastSyncStartedAt;
+        private Instant lastSyncCompletedAt;
+        private Instant lastSyncErrorAt;
+        private Instant lastFullSyncAt;
+
+        private String watchStatus;
+        private Instant watchExpiry;
+        private Instant lastNotificationReceivedAt;
+        private Instant lastNotificationProcessedAt;
+
+        private SyncJobSummary latestSyncJob;
+
         public static CalendarStatusResponse notConnected() {
             return CalendarStatusResponse.builder()
                     .connected(false)
                     .integrationStatus("NOT_CONNECTED")
+                    .watchStatus("NOT_CONFIGURED")
                     .build();
         }
+    }
+
+    @Getter
+    @Builder
+    @AllArgsConstructor
+    @NoArgsConstructor
+    public static class SyncJobSummary {
+        private java.util.UUID id;
+        private String triggerType;
+        private String status;
+        private Instant startedAt;
+        private Instant completedAt;
+        private int eventsProcessed;
+        private int eventsCreated;
+        private int eventsUpdated;
+        private int eventsCancelled;
+        private int retryCount;
+        private String errorMessage;
     }
 
     @Getter

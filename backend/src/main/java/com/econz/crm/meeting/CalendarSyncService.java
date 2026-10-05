@@ -36,19 +36,23 @@ public class CalendarSyncService {
 
     private final GoogleCalendarService calendarService;
     private final MeetingService meetingService;
+    private final MeetingRepository meetingRepository;
     private final GoogleCalendarIntegrationStateRepository integrationStateRepository;
+    private final CalendarSyncJobRepository syncJobRepository;
     private final UserOAuthTokenRepository oauthTokenRepository;
+
+    /** Map of per-user locks to avoid running duplicate syncs concurrently. */
+    private final java.util.concurrent.ConcurrentHashMap<java.util.UUID, java.util.concurrent.locks.ReentrantLock> userSyncLocks =
+            new java.util.concurrent.ConcurrentHashMap<>();
 
     /** How many months of Calendar history to fetch on initial full sync. */
     private static final int INITIAL_SYNC_MONTHS = 3;
 
     /** Result of a sync attempt. error == null means success. */
     public record SyncOutcome(boolean ok, String error, int processed) {
+        public static SyncOutcome success(int processed) { return new SyncOutcome(true, null, processed); }
         public static SyncOutcome failure(String error) { return new SyncOutcome(false, error, 0); }
     }
-
-    /** How many months ahead of now to import events from Google Calendar. */
-    private static final int SYNC_MONTHS_FORWARD = 12;
 
     /**
      * Persists a fresh Google access token supplied by the frontend/extension and
@@ -81,16 +85,51 @@ public class CalendarSyncService {
         }
     }
 
-    // ─── Triggered sync (from webhook or manual) ──────────────────────────────
+    // ─── Triggered sync methods ──────────────────────────────────────────────
 
     /**
-     * Imports the user's Google Calendar window (past 3 months → next 12 months) into the CRM.
+     * Default sync entry point (MANUAL trigger). Performs incremental sync if syncToken is present,
+     * or full sync if initial.
+     */
+    public SyncOutcome syncForUser(User user) {
+        return syncForUser(user, CalendarSyncTriggerType.MANUAL);
+    }
+
+    /**
+     * Triggers an explicit initial/full sync.
+     */
+    public SyncOutcome initialSync(User user) {
+        return syncForUser(user, CalendarSyncTriggerType.INITIAL_SYNC);
+    }
+
+    /**
+     * Triggers an incremental sync (or fallback if no token).
+     */
+    public SyncOutcome incrementalSync(User user) {
+        return syncForUser(user, CalendarSyncTriggerType.INCREMENTAL);
+    }
+
+    /**
+     * Returns recent sync jobs for a user for observability.
+     */
+    public List<CalendarSyncJob> getRecentJobs(User user, int limit) {
+        if (user == null || user.getId() == null) return List.of();
+        int effLimit = (limit <= 0 || limit > 50) ? 10 : limit;
+        return syncJobRepository.findRecentJobsByUserId(user.getId(), org.springframework.data.domain.PageRequest.of(0, effLimit));
+    }
+
+    /**
+     * Synchronizes Google Calendar for the given user.
      *
-     * Intentionally NOT @Transactional: every event is upserted in its own transaction
+     * Intentionally NOT @Transactional at method level: every event is upserted in its own transaction
      * (MeetingService.upsertFromCalendarSync uses REQUIRES_NEW) so one bad event can never
      * roll back or abort the rest of the sync.
      */
-    public SyncOutcome syncForUser(User user) {
+    public SyncOutcome syncForUser(User user, CalendarSyncTriggerType triggerType) {
+        if (user == null || user.getId() == null) {
+            return SyncOutcome.failure("User is required for calendar sync.");
+        }
+
         GoogleCalendarIntegrationState state = integrationStateRepository.findByUserId(user.getId())
                 .orElse(null);
         if (state == null || state.getIntegrationStatus() == CalendarIntegrationStatus.DISCONNECTED) {
@@ -98,27 +137,105 @@ public class CalendarSyncService {
             return SyncOutcome.failure("Google Calendar is not connected for this user.");
         }
 
-        String accessToken = getAccessToken(user);
-        if (accessToken == null) {
-            log.warn("[CalendarSyncService] No OAuth token for user {} — marking REAUTH_REQUIRED", user.getId());
-            state.setIntegrationStatus(CalendarIntegrationStatus.REAUTH_REQUIRED);
-            state.setLastErrorMessage("No Google token on file. Sign in with Google again.");
-            integrationStateRepository.save(state);
-            return SyncOutcome.failure("Google session missing. Re-authorize Google to sync.");
+        java.util.concurrent.locks.ReentrantLock lock = userSyncLocks.computeIfAbsent(user.getId(), k -> new java.util.concurrent.locks.ReentrantLock());
+        if (!lock.tryLock()) {
+            log.info("[CalendarSyncService] Sync already in progress for user {}", user.getId());
+            return SyncOutcome.failure("Calendar synchronization is already in progress for this user.");
         }
+
+        try {
+            return executeSync(user, state, triggerType != null ? triggerType : CalendarSyncTriggerType.MANUAL);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    private SyncOutcome executeSync(User user, GoogleCalendarIntegrationState state, CalendarSyncTriggerType triggerType) {
+        Instant startTime = Instant.now();
+        state.setLastSyncStartedAt(startTime);
+        integrationStateRepository.save(state);
 
         String calendarId = state.getCalendarId() != null ? state.getCalendarId() : "primary";
 
-        try {
-            List<Event> events = calendarService.listWindowEvents(
-                    accessToken, calendarId, INITIAL_SYNC_MONTHS, SYNC_MONTHS_FORWARD);
+        CalendarSyncJob job = CalendarSyncJob.builder()
+                .user(user)
+                .calendarId(calendarId)
+                .triggerType(triggerType)
+                .status(CalendarSyncJobStatus.RUNNING)
+                .startedAt(startTime)
+                .build();
+        job = syncJobRepository.save(job);
 
+        log.info("[CalendarSyncService] Sync started: userId={}, jobId={}, triggerType={}, calendarId={}",
+                user.getId(), job.getId(), job.getTriggerType(), calendarId);
+
+        String accessToken = getAccessToken(user);
+        if (accessToken == null || accessToken.isBlank()) {
+            log.warn("[CalendarSyncService] No OAuth token for user {} — marking REAUTH_REQUIRED", user.getId());
+            Instant now = Instant.now();
+            state.setIntegrationStatus(CalendarIntegrationStatus.REAUTH_REQUIRED);
+            state.setLastErrorMessage("No Google token on file. Sign in with Google again.");
+            state.setLastSyncErrorAt(now);
+            state.setLastSyncCompletedAt(now);
+            integrationStateRepository.save(state);
+
+            job.setStatus(CalendarSyncJobStatus.FAILED);
+            job.setCompletedAt(now);
+            job.setErrorMessage("No Google session found. Re-authorize Google to sync.");
+            syncJobRepository.save(job);
+
+            return SyncOutcome.failure("Google session missing. Re-authorize Google to sync.");
+        }
+
+        try {
+            boolean isInitialSync = (triggerType == CalendarSyncTriggerType.INITIAL_SYNC)
+                    || state.getNextSyncToken() == null
+                    || state.getNextSyncToken().isBlank()
+                    || state.getLastFullSyncAt() == null;
+
+            GoogleCalendarService.SyncResult syncResult;
+            if (isInitialSync) {
+                log.info("[CalendarSyncService] Performing initial/full sync for user={}", user.getId());
+                syncResult = calendarService.listFullSync(accessToken, calendarId, INITIAL_SYNC_MONTHS);
+            } else {
+                log.info("[CalendarSyncService] Performing incremental sync for user={} with syncToken={}",
+                        user.getId(), state.getNextSyncToken());
+                syncResult = calendarService.listIncrementalEvents(accessToken, calendarId, state.getNextSyncToken());
+
+                // Auto-recovery from 410 GONE / invalid sync token
+                if (syncResult.fullSyncNeeded()) {
+                    log.warn("[CalendarSyncService] Sync token invalidated (410 GONE) for user {}. Recovering with full sync.", user.getId());
+                    state.setNextSyncToken(null);
+                    integrationStateRepository.save(state);
+                    job.setTriggerType(CalendarSyncTriggerType.RECOVERY);
+                    syncResult = calendarService.listFullSync(accessToken, calendarId, INITIAL_SYNC_MONTHS);
+                }
+            }
+
+            List<Event> events = syncResult.events() != null ? syncResult.events() : List.of();
             int processed = 0;
+            int created = 0;
+            int updated = 0;
+            int cancelled = 0;
             int failed = 0;
+
             for (Event event : events) {
                 try {
-                    processEvent(event, calendarId, user);
-                    processed++;
+                    if ("cancelled".equalsIgnoreCase(event.getStatus())) {
+                        handleCancelledEvent(event, calendarId, user);
+                        cancelled++;
+                        processed++;
+                    } else if (event.getStart() != null) {
+                        boolean exists = meetingRepository.findByGoogleCalendarIdAndGoogleEventId(calendarId, event.getId()).isPresent();
+                        SyncedEvent syncedEvent = mapToSyncedEvent(event, calendarId);
+                        meetingService.upsertFromCalendarSync(syncedEvent, user);
+                        if (exists) {
+                            updated++;
+                        } else {
+                            created++;
+                        }
+                        processed++;
+                    }
                 } catch (Exception ex) {
                     failed++;
                     log.warn("[CalendarSyncService] Failed to process event {} for user {}: {}",
@@ -126,19 +243,46 @@ public class CalendarSyncService {
                 }
             }
 
-            state.setLastSuccessfulSync(Instant.now());
+            Instant now = Instant.now();
+            job.setStatus(CalendarSyncJobStatus.COMPLETED);
+            job.setCompletedAt(now);
+            job.setEventsProcessed(processed);
+            job.setEventsCreated(created);
+            job.setEventsUpdated(updated);
+            job.setEventsCancelled(cancelled);
+            job.setErrorMessage(failed > 0 ? failed + " event(s) could not be processed" : null);
+            syncJobRepository.save(job);
+
+            state.setLastSuccessfulSync(now);
+            state.setLastSyncCompletedAt(now);
+            if (syncResult.nextSyncToken() != null && !syncResult.nextSyncToken().isBlank()) {
+                state.setNextSyncToken(syncResult.nextSyncToken());
+            }
+            if (isInitialSync || state.getLastFullSyncAt() == null || job.getTriggerType() == CalendarSyncTriggerType.RECOVERY) {
+                state.setLastFullSyncAt(now);
+            }
             state.setLastErrorMessage(failed > 0 ? failed + " event(s) could not be processed" : null);
             state.setIntegrationStatus(CalendarIntegrationStatus.CONNECTED);
             integrationStateRepository.save(state);
 
-            log.info("[CalendarSyncService] Sync complete for user {} — {} processed, {} failed",
-                    user.getId(), processed, failed);
-            return new SyncOutcome(true, null, processed);
+            log.info("[CalendarSyncService] Sync complete: userId={}, jobId={}, processed={}, created={}, updated={}, cancelled={}, failed={}, hasNextSyncToken={}",
+                    user.getId(), job.getId(), processed, created, updated, cancelled, failed, state.getNextSyncToken() != null);
+            return SyncOutcome.success(processed);
 
         } catch (Exception e) {
             boolean authProblem = isAuthError(e);
-            log.error("[CalendarSyncService] Sync failed for user {} (authProblem={}): {}",
-                    user.getId(), authProblem, e.getMessage());
+            Instant now = Instant.now();
+            log.error("[CalendarSyncService] Sync failed for user {} (jobId={}, authProblem={}): {}",
+                    user.getId(), job.getId(), authProblem, e.getMessage());
+
+            job.setStatus(CalendarSyncJobStatus.FAILED);
+            job.setCompletedAt(now);
+            job.setErrorMessage(e.getMessage());
+            job.setRetryCount(job.getRetryCount() + 1);
+            syncJobRepository.save(job);
+
+            state.setLastSyncErrorAt(now);
+            state.setLastSyncCompletedAt(now);
             if (authProblem) {
                 state.setIntegrationStatus(CalendarIntegrationStatus.REAUTH_REQUIRED);
                 state.setLastErrorMessage("Google session expired. Re-authorize Google to sync.");
@@ -146,6 +290,7 @@ public class CalendarSyncService {
                 state.setLastErrorMessage(e.getMessage());
             }
             integrationStateRepository.save(state);
+
             return SyncOutcome.failure(authProblem
                     ? "Google session expired. Re-authorize Google to sync."
                     : "Calendar sync failed: " + e.getMessage());
@@ -163,22 +308,7 @@ public class CalendarSyncService {
         return false;
     }
 
-    // ─── Process a single Calendar event ─────────────────────────────────────
-
-    private void processEvent(Event event, String calendarId, User owner) {
-        // Skip cancelled/deleted events
-        if ("cancelled".equalsIgnoreCase(event.getStatus())) {
-            handleCancelledEvent(event, calendarId, owner);
-            return;
-        }
-
-        // Skip events without a start time (e.g. all-day events with no attendees, focus time)
-        if (event.getStart() == null) return;
-
-        // Build SyncedEvent record from Google Calendar event
-        SyncedEvent syncedEvent = mapToSyncedEvent(event, calendarId);
-        meetingService.upsertFromCalendarSync(syncedEvent, owner);
-    }
+    // ─── Process cancelled Calendar event ───────────────────────────────────
 
     private void handleCancelledEvent(Event event, String calendarId, User owner) {
         // Find existing CRM Meeting and mark CANCELLED

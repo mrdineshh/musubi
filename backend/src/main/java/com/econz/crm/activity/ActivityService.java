@@ -16,11 +16,11 @@ import com.econz.crm.common.exception.ResourceNotFoundException;
 import com.econz.crm.company.CompanyRepository;
 import com.econz.crm.contact.ContactRepository;
 import com.econz.crm.deal.DealRepository;
-import com.econz.crm.email.EmailThread;
 import com.econz.crm.email.EmailThreadAssociation;
 import com.econz.crm.email.EmailThreadAssociationRepository;
 import com.econz.crm.email.EmailThreadRepository;
 import com.econz.crm.event.CrmEventType;
+import com.econz.crm.meeting.Meeting;
 import com.econz.crm.outbox.OutboxService;
 import com.econz.crm.rbac.RbacService;
 import com.econz.crm.user.User;
@@ -167,7 +167,13 @@ public class ActivityService {
         if (activity.getActivityType() == ActivityType.MEETING) {
             try {
                 meetingRepository.findByActivityId(activity.getId())
-                        .ifPresent(m -> response.setMeeting(meetingService.getById(m.getId(), actor)));
+                        .ifPresent(m -> {
+                            com.econz.crm.meeting.dto.MeetingResponse mr = meetingService.getById(m.getId(), actor);
+                            response.setMeeting(mr);
+                            if (mr != null && mr.getTitle() != null && !mr.getTitle().isBlank()) {
+                                response.setSubject(mr.getTitle());
+                            }
+                        });
             } catch (Exception e) {
                 log.debug("[ActivityService] Could not load meeting for activity {}: {}", activity.getId(), e.getMessage());
             }
@@ -202,6 +208,13 @@ public class ActivityService {
 
         if (currentUser != null && !recordAccessService.canAccessActivity(currentUser, activity)) {
             throw new ForbiddenException("You do not have permission to update this activity.");
+        }
+
+        if (activity.getActivityType() == ActivityType.MEETING && currentUser != null) {
+            Meeting meeting = meetingRepository.findByActivityId(activity.getId()).orElse(null);
+            if (meeting != null && !meetingService.isMeetingHost(meeting, currentUser)) {
+                throw new ForbiddenException("Only the meeting organizer (" + meeting.getOrganizerEmail() + ") can edit this meeting.");
+            }
         }
 
         if (req.getSubject() != null) activity.setSubject(req.getSubject());
@@ -350,6 +363,13 @@ public class ActivityService {
 
         if (currentUser != null && !recordAccessService.canAccessActivity(currentUser, activity)) {
             throw new ForbiddenException("You do not have permission to delete this activity.");
+        }
+
+        if (activity.getActivityType() == ActivityType.MEETING && currentUser != null) {
+            Meeting meeting = meetingRepository.findByActivityId(activity.getId()).orElse(null);
+            if (meeting != null && !meetingService.isMeetingHost(meeting, currentUser)) {
+                throw new ForbiddenException("Only the meeting organizer (" + meeting.getOrganizerEmail() + ") can delete this meeting.");
+            }
         }
 
         // Delete associated links

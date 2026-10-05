@@ -581,3 +581,65 @@
 .econz-btn-modal-save:hover {
   background: linear-gradient(135deg, #4338ca, #4f46e5);
 }
+
+.econz-btn-open-crm {
+  font-size: 12px;
+  color: #4f46e5;
+  text-decoration: none;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+  padding: 4px 10px;
+  border-radius: 6px;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.econz-btn-open-crm:hover {
+  background: #e0e7ff;
+  border-color: #a5b4fc;
+}
+
+.econz-suggested-company-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 6px;
+  font-size: 11.5px;
+  color: #1e40af;
+  margin-top: 4px;
+}
+
+.econz-btn-use-company {
+  background: #2563eb;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.econz-btn-use-company:hover {
+  background: #1d4ed8;
+}
+
+.econz-company-create-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #f0fdf4 !important;
+  border-top: 1px solid #bbf7d0 !important;
+}
+
+.econz-company-create-opt:hover {
+  background: #dcfce7 !important;
+}
+

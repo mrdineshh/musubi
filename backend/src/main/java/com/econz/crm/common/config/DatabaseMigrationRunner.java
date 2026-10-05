@@ -64,6 +64,20 @@ public class DatabaseMigrationRunner implements ApplicationRunner {
             } else {
                 log.info("[DatabaseMigrationRunner] V23 schema is already up to date.");
             }
+
+            // 4. Check if V24 calendar sync state columns exist
+            Integer v24Count = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM information_schema.columns WHERE table_name = 'google_calendar_integration_state' AND column_name = 'last_full_sync_at'",
+                    Integer.class
+            );
+
+            if (v24Count == null || v24Count == 0) {
+                log.info("[DatabaseMigrationRunner] Applying V24__strengthen_calendar_sync_state.sql...");
+                applyScript("V24__strengthen_calendar_sync_state.sql");
+                log.info("[DatabaseMigrationRunner] V24 migration applied successfully.");
+            } else {
+                log.info("[DatabaseMigrationRunner] V24 schema is already up to date.");
+            }
         } catch (Exception e) {
             log.error("[DatabaseMigrationRunner] Error verifying or applying migration: {}", e.getMessage(), e);
         }

@@ -54,6 +54,7 @@ export interface MeetingResponse {
   updatedAt: string;
   /** Set by update/sync endpoints: SYNCED | NOT_LINKED | NO_TOKEN | AUTH_EXPIRED | FAILED */
   calendarSyncStatus?: string;
+  isHost?: boolean;
 }
 
 export interface MeetingCreateRequest {
@@ -87,7 +88,22 @@ export interface MeetingUpdateRequest {
   locationType?: 'PHYSICAL' | 'GOOGLE_MEET' | 'PHONE' | 'OTHER';
   addGoogleMeet?: boolean;
   attendees?: MeetingAttendeeRequest[];
+  associations?: AssociationRef[];
   googleAccessToken?: string;
+}
+
+export interface SyncJobSummary {
+  id: string;
+  triggerType: string;
+  status: 'RUNNING' | 'COMPLETED' | 'FAILED' | string;
+  startedAt?: string;
+  completedAt?: string;
+  eventsProcessed: number;
+  eventsCreated: number;
+  eventsUpdated: number;
+  eventsCancelled: number;
+  retryCount: number;
+  errorMessage?: string;
 }
 
 export interface CalendarStatusResponse {
@@ -96,6 +112,23 @@ export interface CalendarStatusResponse {
   calendarEmail?: string;
   lastSuccessfulSync?: string;
   lastErrorMessage?: string;
+  /** Phase 2 observability fields */
+  lastSyncStartedAt?: string;
+  lastSyncCompletedAt?: string;
+  lastSyncErrorAt?: string;
+  lastFullSyncAt?: string;
+  watchStatus?: 'ACTIVE' | 'EXPIRING' | 'EXPIRED' | 'FAILED' | 'STOPPED' | 'NOT_CONFIGURED' | string;
+  watchExpiry?: string;
+  lastNotificationReceivedAt?: string;
+  lastNotificationProcessedAt?: string;
+  latestSyncJob?: SyncJobSummary;
+}
+
+export interface CalendarSyncOutcome {
+  status: 'ok' | 'error';
+  processed: number;
+  error?: string | null;
+  authExpired?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -188,14 +221,35 @@ export class MeetingApiService {
 
   /**
    * Trigger Google Calendar synchronization (Calendar → CRM).
-   * POST /api/v1/integrations/google/calendar/sync  (Google-Access-Token header optional)
+   * Uses only the cached Google token (if available) — never triggers a browser popup.
+   * POST /api/v1/integrations/google/calendar/sync
    */
-  syncCalendar(googleToken?: string): Observable<ApiResponse<any>> {
+  syncCalendar(googleToken?: string): Observable<ApiResponse<CalendarSyncOutcome>> {
     if (googleToken) {
-      return this.api.postWithHeaders<ApiResponse<any>>(
+      return this.api.postWithHeaders<ApiResponse<CalendarSyncOutcome>>(
         '/integrations/google/calendar/sync', {}, { 'Google-Access-Token': googleToken });
     }
-    return this.api.post<ApiResponse<any>>('/integrations/google/calendar/sync', {});
+    return this.api.post<ApiResponse<CalendarSyncOutcome>>('/integrations/google/calendar/sync', {});
+  }
+
+  /**
+   * Trigger initial/full sync.
+   * POST /api/v1/integrations/google/calendar/sync/initial
+   */
+  syncCalendarFull(googleToken?: string): Observable<ApiResponse<CalendarSyncOutcome>> {
+    if (googleToken) {
+      return this.api.postWithHeaders<ApiResponse<CalendarSyncOutcome>>(
+        '/integrations/google/calendar/sync/initial', {}, { 'Google-Access-Token': googleToken });
+    }
+    return this.api.post<ApiResponse<CalendarSyncOutcome>>('/integrations/google/calendar/sync/initial', {});
+  }
+
+  /**
+   * Fetch recent sync job history.
+   * GET /api/v1/integrations/google/calendar/jobs?limit=N
+   */
+  getSyncJobs(limit = 5): Observable<ApiResponse<SyncJobSummary[]>> {
+    return this.api.get<ApiResponse<SyncJobSummary[]>>(`/integrations/google/calendar/jobs?limit=${limit}`);
   }
 
   /**

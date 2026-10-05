@@ -350,7 +350,8 @@ public class Phase6EndToEndIntegrationTest {
 
         String jsonPayload = objectMapper.writeValueAsString(envelope);
 
-        CrmEventWorker worker = new CrmEventWorker(pubSubTemplate, processedEventRepository, objectMapper);
+        CrmEventWorker worker = new CrmEventWorker(pubSubTemplate, processedEventRepository, objectMapper,
+                mock(com.econz.crm.meeting.CalendarCommandWorker.class));
 
         // 1. First delivery
         worker.processMessage(jsonPayload);

@@ -1,0 +1,295 @@
+Econz CRM – Calendar IntegrationArchitecture Changes & Phased Implementation Plan
+Production-ready bidirectional Calendar synchronization with HubSpot-compatible CRM data migration
+1. Purpose and Scope
+This document defines the incremental changes required to make Econz CRM Calendar synchronization production-ready while preserving the existing CRM domain model, Google Calendar integration, Angular frontend, Spring Boot backend, PostgreSQL database, Outbox/Pub/Sub infrastructure, and Chrome Extension.
+The design deliberately avoids a CRM rewrite. Meeting remains a first-class Activity, MeetingAttendee remains the attendee-resolution layer, and generalized Associations remain the relationship model. The synchronization layer is strengthened around these existing structures so HubSpot-migrated Companies, Contacts, Deals, Activities, Owners, and Associations remain compatible.
+2. Compatibility and Migration Principles
+Do not replace Companies, Contacts, Deals, Activities, Associations, Users, Teams, or RBAC.
+Keep Activity → Meeting (1:1) and Meeting → MeetingAttendee (1:N).
+Use generalized CRM Associations for Contact/Company/Deal relationships; do not introduce Calendar-specific CRM relationship tables.
+Preserve google_event_id, google_calendar_id, and ical_uid for Calendar traceability.
+Do not duplicate migrated HubSpot Contacts merely because they appear as Calendar attendees.
+Historical migrated Activities remain valid even when they have no Google event ID.
+New synchronization tables/fields are additive and backward-compatible.
+CRM business outcomes remain CRM-owned; Google Calendar owns scheduling state, timing, recurrence, Meet data, and RSVP state.
+Existing Email synchronization must remain unchanged.
+3. Existing Architecture to Retain
+Component
+Decision
+Reason
+Activity → Meeting
+Keep
+Common CRM timeline model.
+MeetingAttendee
+Keep and strengthen
+Resolves Google attendees to existing CRM Users/Contacts.
+MeetingContactMatcher
+Keep
+Existing 3-way resolution remains valid.
+Generalized Associations
+Keep
+HubSpot-compatible relationship model.
+GoogleCalendarService
+Keep/refactor
+Retain Google API abstraction.
+CalendarSyncService
+Keep/strengthen
+Move execution behind an asynchronous worker.
+GoogleCalendarIntegrationState
+Keep/extend
+Connection and incremental-sync state.
+GoogleCalendarWatchState
+Keep/extend
+Watch lifecycle and recovery.
+Outbox
+Reuse
+Reliable CRM-originated events.
+Pub/Sub
+Reuse/extend
+Asynchronous Calendar processing.
+Angular Meeting UI
+Keep/refine
+Use same APIs with better sync state.
+Chrome Extension
+Keep/refine
+Context/action client, not sync engine.
+4. Target Architecture
+Inbound Calendar synchronization: Google Calendar → events.watch notification → public HTTPS webhook → Pub/Sub → Calendar Worker → incremental Calendar API sync → MeetingService → attendee resolution → CRM Associations.
+Outbound CRM synchronization: CRM Meeting change → DB transaction + Outbox event → Pub/Sub → Calendar Command Worker → Google Calendar API.
+The Chrome Extension remains a contextual UI. It detects the event the user is viewing, requests CRM context, performs explicit actions such as Add Contact, and can request manual refresh. It is not responsible for background synchronization.
+5. Backend Changes
+5.1 Google Calendar Integration State
+calendar/user identity
+connection status
+next_sync_token
+last sync started/completed/success timestamps
+last sync error and error timestamp
+last full sync timestamp
+5.2 Google Calendar Watch State
+channel_id
+resource_id
+verification token/hash
+watch expiry
+watch status
+last notification timestamp
+last processed notification timestamp
+5.3 Calendar Sync Job Tracking
+Add an operational sync-job record without changing CRM business entities.
+Field
+Purpose
+id
+Sync execution identifier.
+user_id / calendar_id
+Calendar being synchronized.
+trigger_type
+WEBHOOK, MANUAL, INITIAL_SYNC, RECONNECT, RECOVERY.
+status
+RUNNING, COMPLETED, FAILED.
+started_at / completed_at
+Operational timing.
+events_processed
+Number of events handled.
+events_created / updated / cancelled
+Sync metrics.
+retry_count
+Worker retry tracking.
+error_message
+Diagnostics.
+5.4 Inbound Calendar Synchronization
+CalendarWebhookController validates the Google notification/channel and publishes a small notification message to Pub/Sub.
+Calendar Worker consumes the message asynchronously and loads the user's stored sync token.
+CalendarSyncService performs incremental synchronization against Google Calendar API.
+Each event is processed independently so one bad event does not fail the complete batch.
+HTTP 410/invalid sync token triggers controlled full resynchronization and a new sync token.
+Persist the new sync token after successful processing.
+Reconcile attendee resolution and CRM Associations for every changed event.
+5.5 CRM → Google Calendar
+MeetingService remains the business entry point.
+CRM transaction updates the Meeting and writes an Outbox event.
+OutboxPublisher publishes a Calendar command to Pub/Sub.
+Calendar Command Worker performs Google Calendar API create/update/cancel.
+Retries occur asynchronously; browser request lifetime is not required.
+Google event identifiers remain stable idempotency keys.
+CRM data remains committed even when Google is temporarily unavailable; synchronization status records the external failure.
+5.6 Meeting ↔ Contact Linking
+This is a mandatory functional correction: a Contact existing/being created must result in a deterministic Meeting-to-Contact relationship.
+Normalize attendee email.
+Resolve CRM User first.
+If not a User, resolve CRM Contact.
+When a Contact is found, set MeetingAttendee.contact_id.
+Ensure the Activity-to-Contact Association exists.
+Use an idempotent/unique association constraint to prevent duplicates.
+Re-run resolution during Calendar sync so Contacts created later become linked.
+createContactFromAttendee must atomically create Contact + set contact_id + create Association.
+5.7 Idempotency and Loop Prevention
+Use (google_calendar_id, google_event_id) as the Calendar event identity.
+Make webhook deliveries, retries, manual sync, reconnect sync, and worker retries safe to repeat.
+Track the latest processed Google update/version timestamp where required.
+Do not re-publish a Google update simply because a Google-originated change was synchronized into CRM.
+Separate CRM-originated commands from Google-originated synchronization.
+6. Frontend Changes
+Keep existing Angular Meeting creation/editing and timeline components.
+Use the backend-managed synchronization state rather than relying on a browser request to remain alive.
+Manual Sync must call the same backend CalendarSyncService used by automated sync.
+Expose SYNCED, SYNCING, FAILED, and REAUTH_REQUIRED states where useful.
+Show manual sync results such as events processed/updated/created.
+Do not create a second frontend-only synchronization path.
+7. Related Contact Selection
+When a Meeting or Email is being created from a Company/Deal context, query only Contacts associated with that Company/Deal.
+Do not load all Contacts and filter them in Angular.
+Keep arbitrary external attendee entry separate: type an email and press Enter.
+Use association-aware backend queries so the behavior remains compatible with the CRM relationship model.
+8. Chrome Extension Changes
+8.1 Responsibility Boundary
+Keep the extension responsible for:
+Detecting the currently opened Calendar event
+Extracting event context needed by the CRM context API
+Displaying CRM attendee/contact information
+Opening CRM records
+Explicit Add Contact actions
+Manual context refresh
+Remove synchronization responsibility from the extension:
+No sync-token management
+No Calendar-to-CRM background synchronization
+No authoritative Contact/Company/Deal resolution
+No replacement for webhook/worker processing
+8.2 Atomic Add Contact
+Extension → attendee conversion API → validate Meeting/Attendee → create Contact → assign Company → update MeetingAttendee.contact_id → create Association → commit → return refreshed context.
+Domain-based Company matching is only a suggestion. The user must choose the Company. If it does not exist, allow Company creation and return the selected Company to the Contact form.
+8.3 Extension UI Isolation
+Do not keep stacking capture-phase stopPropagation patches. Move toward an extension-owned isolated browsing context/iframe or equivalent isolation so Refresh, Close, scrolling, and modal controls do not trigger Google's Calendar popup handlers.
+9. HubSpot Migration Compatibility
+HubSpot-aligned concept
+Econz treatment
+Migration rule
+Contact
+Existing Contact
+Do not duplicate; match existing CRM identity/email rules.
+Company
+Existing Company
+Preserve existing IDs and associations.
+Deal
+Existing Deal
+Preserve existing records and generalized associations.
+Activity
+Existing Activity
+Meeting remains an Activity subtype.
+Meeting
+Activity + Meeting
+Calendar metadata extends Activity; it does not replace Activity.
+Associations
+Generalized Association
+No Calendar-specific CRM relationship table.
+Owner
+Existing CRM User/owner
+Map imported owners to existing users.
+Historical activity dates
+Existing timestamps
+Preserve imported timestamps.
+Google identifiers
+Meeting fields
+Keep separate from migration identifiers.
+Internal notes
+Activity.body
+Never overwrite with public Calendar description.
+10. Migration Safety Rules
+All Calendar synchronization infrastructure is additive.
+Do not change primary keys of migrated Companies, Contacts, Deals, Activities, or Associations.
+Do not recreate migrated Contacts because of Calendar attendees.
+Resolve existing CRM User/Contact records before offering Contact creation.
+Google event IDs are nullable for historical CRM activities without Calendar origin.
+Association creation is idempotent.
+Imported CRM business outcomes are not overwritten by Google Calendar status.
+Calendar synchronization enriches the existing CRM model; it does not create a second CRM model.
+11. Phase-by-Phase Implementation
+Phase 0 – Baseline & Compatibility Audit
+Inspect current Calendar and working Email/Pub/Sub implementations side by side.
+Map Meeting, MeetingAttendee, Activity, Association, Contact, Company, Deal, Outbox, OAuth, Pub/Sub, and extension flows.
+Identify existing HubSpot migration fields and constraints.
+Add regression tests before restructuring.
+Phase 1 – Fix Meeting-to-Contact Association
+Fix attendee matching/reconciliation.
+Guarantee contact_id for matched Contacts.
+Guarantee Activity-to-Contact Association.
+Make Contact creation from attendee atomic and idempotent.
+Test existing Contacts, newly created Contacts, internal Users, unknown attendees, and multiple attendees.
+Phase 2 – Strengthen Sync State
+Extend integration and watch state.
+Add Calendar Sync Job tracking.
+Add operational status/error fields.
+Implement explicit CONNECTED, REAUTH_REQUIRED, DISCONNECTED, and recovery handling.
+Phase 3 – Initial & Incremental Sync
+Perform initial full sync after Calendar connection.
+Persist sync token.
+Perform incremental sync for changes.
+Handle 410 by full resync.
+Process events independently.
+Reconcile attendees and Associations during every sync.
+Phase 4 – Calendar Webhook → Pub/Sub → Worker
+Retain Google Calendar events.watch.
+Validate webhook notification.
+Publish a small notification to Pub/Sub.
+Create Calendar Worker.
+Worker invokes existing CalendarSyncService.
+Add retries/idempotency and operational failure visibility.
+Validate using a public HTTPS Cloud Run endpoint.
+Phase 5 – CRM → Calendar Asynchronous Commands
+Keep MeetingService as the business entry point.
+Write Meeting commands to the existing Outbox.
+Publish through Pub/Sub.
+Create Calendar Command Worker.
+Perform Google create/update/cancel asynchronously.
+Track external synchronization status.
+Prevent synchronization loops.
+Phase 6 – Watch Lifecycle & Recovery
+Register watch after initial sync.
+Renew before expiry.
+Detect missing/expired watches.
+Recover through incremental/manual sync.
+Provide watch diagnostics.
+Phase 7 – Frontend Sync UX
+Use one backend sync implementation for automatic and manual sync.
+Display sync status.
+Display manual sync result.
+Preserve Cancel, Outcome, Meet, and timeline behavior.
+Remove unnecessary browser-token dependence from long-running synchronization.
+Phase 8 – Related Contact Selection
+Restore Company/Deal-specific Contact dropdowns.
+Use backend association queries.
+Do not load all Contacts.
+Keep Gmail-style arbitrary email attendee entry for Email and Meeting.
+Phase 9 – Chrome Extension Stabilization
+Reduce extension to event context and explicit actions.
+Fix Add Contact using atomic backend operation.
+Add Company suggestion/selection/create flow.
+Isolate extension UI from Google Calendar popup event handling.
+Ensure Refresh/Close/scrolling do not close the Calendar event.
+Phase 10 – Production & Migration Regression
+Deploy to Cloud Run with public HTTPS webhook.
+Validate Pub/Sub, service accounts, OAuth, watch registration, and Cloud SQL.
+Test Calendar → CRM and CRM → Calendar from multiple sessions/devices.
+Run HubSpot migration regression tests.
+Verify migrated CRM records and associations are unchanged.
+Verify Email synchronization remains unaffected.
+12. End-to-End Target Flows
+12.1 Google Calendar → CRM
+Google Calendar → Watch notification → HTTPS webhook → Pub/Sub → Calendar Worker → incremental Calendar API sync → Meeting upsert → attendee resolution → Association reconciliation → sync state.
+12.2 CRM → Google Calendar
+CRM Meeting change → DB transaction → Outbox → Pub/Sub → Calendar Command Worker → Google Calendar API → synchronization status.
+12.3 Extension → CRM Contact
+Open event → extension context → backend event/attendee resolution → Add Contact → atomic Contact + Company + MeetingAttendee + Association transaction → refreshed extension context.
+13. Acceptance Criteria
+Existing CRM Contacts appearing in Calendar events are automatically linked to the Meeting.
+Adding an attendee as a Contact links that Contact to the existing Meeting immediately and idempotently.
+Calendar changes reach CRM without the extension being open.
+CRM meeting changes reach Google Calendar asynchronously.
+Temporary Google API failures are retryable and observable.
+Manual Sync uses the same backend synchronization pipeline.
+Invalid sync tokens trigger recovery.
+Calendar watches renew automatically.
+Duplicate notifications do not duplicate Meetings, Attendees, or Associations.
+HubSpot-migrated Companies, Contacts, Deals, Activities, Owners, and Associations remain compatible.
+Extension UI cannot interfere with Google's Calendar popup lifecycle.
+Email synchronization remains unchanged.
+14. Implementation Guardrail
+Do not rewrite the CRM to solve Calendar synchronization. Keep the existing CRM data model and HubSpot-compatible concepts stable. Add synchronization state, workers, Pub/Sub messaging, watch management, retry/recovery, and extension isolation around the existing model.

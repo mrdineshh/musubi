@@ -12,17 +12,18 @@ import java.util.List;
 
 /**
  * Scheduler that proactively renews Google Calendar push notification watch channels
- * before they expire (max 30 days).
+ * before they expire (max 30 days from registration).
  *
- * Runs every 6 hours (configurable).
- * Renews all channels expiring within the next 48 hours.
+ * Runs every 6 hours (configurable via {@code app.calendar.watch.renewal-interval-ms}).
+ * Renews all channels expiring within the next 48 hours (configurable via
+ * {@code app.calendar.watch.renewal-threshold-hours}).
  *
- * Flow for each expiring channel:
- *   1. Stop the old channel (Google side).
- *   2. Register a new watch on the same calendar.
- *   3. Update GoogleCalendarWatchState with the new channelId, resourceId, token, expiry.
+ * <p>Delegates all watch state mutations to {@link CalendarWatchLifecycleService}, which is the
+ * single authority for channel state transitions. After each successful renewal, triggers
+ * a safety incremental sync via {@link CalendarSyncService} so any events missed during
+ * the channel gap are caught up immediately.
  *
- * Mirrors the design of GmailWatchRenewalScheduler.
+ * <p>Mirrors the design of {@code GmailWatchRenewalScheduler}.
  */
 @Component
 @RequiredArgsConstructor
@@ -30,77 +31,74 @@ import java.util.List;
 public class CalendarWatchRenewalScheduler {
 
     private final GoogleCalendarWatchStateRepository watchStateRepository;
-    private final GoogleCalendarIntegrationStateRepository integrationStateRepository;
-    private final GoogleCalendarService calendarService;
-    private final com.econz.crm.email.UserOAuthTokenRepository oauthTokenRepository;
+    private final CalendarWatchLifecycleService watchLifecycleService;
+    private final CalendarSyncService calendarSyncService;
 
     /** Renew channels expiring within this many hours. Default: 48h. */
     @Value("${app.calendar.watch.renewal-threshold-hours:48}")
     private int renewalThresholdHours;
 
+    /**
+     * Scans for watch channels expiring within the renewal window and renews each one.
+     * Runs every 6 hours (21 600 000 ms) by default.
+     */
     @Scheduled(fixedDelayString = "${app.calendar.watch.renewal-interval-ms:21600000}")
     public void renewExpiringChannels() {
         Instant threshold = Instant.now().plus(renewalThresholdHours, ChronoUnit.HOURS);
         List<GoogleCalendarWatchState> expiring = watchStateRepository.findChannelsExpiringSoon(threshold);
 
         if (expiring.isEmpty()) {
-            log.debug("[CalendarWatchRenewalScheduler] No watch channels expiring soon.");
+            log.debug("[CalendarWatchRenewalScheduler] No watch channels expiring within {}h.", renewalThresholdHours);
             return;
         }
 
-        log.info("[CalendarWatchRenewalScheduler] Renewing {} expiring watch channel(s)", expiring.size());
+        log.info("[CalendarWatchRenewalScheduler] Renewing {} expiring watch channel(s) (threshold={}h)",
+                expiring.size(), renewalThresholdHours);
+
+        int renewed = 0;
+        int failed = 0;
 
         for (GoogleCalendarWatchState watchState : expiring) {
             try {
-                renewChannel(watchState);
+                WatchStatus newStatus = watchLifecycleService.renewWatch(watchState);
+
+                if (newStatus == WatchStatus.ACTIVE) {
+                    renewed++;
+                    // Safety incremental sync to pick up events missed during the channel gap
+                    triggerSafetySync(watchState);
+                } else {
+                    failed++;
+                }
             } catch (Exception e) {
-                log.error("[CalendarWatchRenewalScheduler] Failed to renew watch for user={}: {}",
-                        watchState.getUser().getId(), e.getMessage(), e);
+                failed++;
+                log.error("[CalendarWatchRenewalScheduler] Unexpected error renewing watch for user={}: {}",
+                        watchState.getUser() != null ? watchState.getUser().getId() : "unknown",
+                        e.getMessage(), e);
             }
         }
+
+        log.info("[CalendarWatchRenewalScheduler] Renewal complete: renewed={}, failed={}", renewed, failed);
     }
 
-    private void renewChannel(GoogleCalendarWatchState watchState) {
-        String userId = watchState.getUser().getId().toString();
-        String calendarId = watchState.getCalendarId();
-
-        // Get stored access token
-        String accessToken = oauthTokenRepository.findByUserId(watchState.getUser().getId())
-                .map(com.econz.crm.email.UserOAuthToken::getAccessToken)
-                .orElse(null);
-
-        if (accessToken == null) {
-            log.warn("[CalendarWatchRenewalScheduler] No OAuth token for user={} — marking watch inactive", userId);
-            watchState.setWatchActive(false);
-            watchStateRepository.save(watchState);
-            // Also mark integration as REAUTH_REQUIRED
-            integrationStateRepository.findByUserId(watchState.getUser().getId()).ifPresent(state -> {
-                state.setIntegrationStatus(CalendarIntegrationStatus.REAUTH_REQUIRED);
-                integrationStateRepository.save(state);
-            });
-            return;
-        }
-
-        // Stop the old channel (best effort)
-        if (watchState.getResourceId() != null) {
-            calendarService.stopWatch(accessToken, watchState.getChannelId(), watchState.getResourceId());
-        }
-
-        // Register new watch
+    /**
+     * Triggers a safety incremental sync after watch renewal to close any event gaps
+     * that occurred while the old channel was expiring and before the new one activated.
+     */
+    private void triggerSafetySync(GoogleCalendarWatchState watchState) {
+        if (watchState.getUser() == null) return;
         try {
-            GoogleCalendarService.WatchResult result = calendarService.watchCalendar(accessToken, calendarId);
-            watchState.setChannelId(result.channelId());
-            watchState.setResourceId(result.resourceId());
-            watchState.setToken(result.token());
-            watchState.setWatchExpiry(result.expiry());
-            watchState.setWatchActive(true);
-            watchStateRepository.save(watchState);
-            log.info("[CalendarWatchRenewalScheduler] Renewed watch for user={}, newChannelId={}",
-                    userId, result.channelId());
+            CalendarSyncService.SyncOutcome outcome = calendarSyncService.syncForUser(
+                    watchState.getUser(), CalendarSyncTriggerType.RECONNECT);
+            if (outcome.ok()) {
+                log.info("[CalendarWatchRenewalScheduler] Safety sync after renewal: userId={}, processed={}",
+                        watchState.getUser().getId(), outcome.processed());
+            } else {
+                log.warn("[CalendarWatchRenewalScheduler] Safety sync after renewal returned error for userId={}: {}",
+                        watchState.getUser().getId(), outcome.error());
+            }
         } catch (Exception e) {
-            log.error("[CalendarWatchRenewalScheduler] Watch renewal API call failed for user={}: {}", userId, e.getMessage());
-            watchState.setWatchActive(false);
-            watchStateRepository.save(watchState);
+            log.warn("[CalendarWatchRenewalScheduler] Safety sync failed after renewal for userId={}: {}",
+                    watchState.getUser().getId(), e.getMessage());
         }
     }
 }

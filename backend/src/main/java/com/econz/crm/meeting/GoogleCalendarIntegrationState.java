@@ -69,6 +69,18 @@ public class GoogleCalendarIntegrationState {
     @Column(name = "last_successful_sync")
     private Instant lastSuccessfulSync;
 
+    @Column(name = "last_sync_started_at")
+    private Instant lastSyncStartedAt;
+
+    @Column(name = "last_sync_completed_at")
+    private Instant lastSyncCompletedAt;
+
+    @Column(name = "last_sync_error_at")
+    private Instant lastSyncErrorAt;
+
+    @Column(name = "last_full_sync_at")
+    private Instant lastFullSyncAt;
+
     @Column(name = "last_error_message", columnDefinition = "TEXT")
     private String lastErrorMessage;
 

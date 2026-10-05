@@ -83,10 +83,12 @@ app:
 
     topic:
       crm-events: ${PUBSUB_TOPIC_CRM_EVENTS:crm-events}
+      calendar-events: ${PUBSUB_TOPIC_CALENDAR_EVENTS:calendar-events}
       dead-letter: ${PUBSUB_TOPIC_DEAD_LETTER:crm-dead-letter}
 
     subscription:
       activity-processing: ${PUBSUB_SUB_ACTIVITY:activity-processing-sub}
+      calendar-processing: ${PUBSUB_SUB_CALENDAR:calendar-processing-sub}
 
     publisher:
       # How often the outbox publisher polls for pending events (milliseconds)
@@ -122,3 +124,9 @@ app:
       renewal-interval-ms: ${CALENDAR_WATCH_RENEWAL_INTERVAL_MS:21600000}
       # Renew channels expiring within this many hours. Default: 48.
       renewal-threshold-hours: ${CALENDAR_WATCH_RENEWAL_THRESHOLD_HOURS:48}
+    reconciliation:
+      # Set CALENDAR_RECONCILIATION_ENABLED=true in Cloud Run to activate safety-net reconciliation.
+      # When true, runs daily incremental sync + watch health check for all connected users.
+      enabled: ${CALENDAR_RECONCILIATION_ENABLED:false}
+      # How often the reconciliation scheduler runs (ms). Default: 24 hours.
+      interval-ms: ${CALENDAR_RECONCILIATION_INTERVAL_MS:86400000}

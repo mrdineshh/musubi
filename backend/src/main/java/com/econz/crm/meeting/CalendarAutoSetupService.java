@@ -7,11 +7,19 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 
 /**
  * Automatically activates and maintains Google Calendar integration for CRM users
  * when their Google OAuth token is saved or refreshed (e.g. upon sign-in or Gmail auto-sync).
+ *
+ * <p>This service orchestrates three steps:</p>
+ * <ol>
+ *   <li>Ensure {@link GoogleCalendarIntegrationState} exists and is {@code CONNECTED}.</li>
+ *   <li>Delegate watch channel setup to {@link CalendarWatchLifecycleService} (idempotent).</li>
+ *   <li>Trigger initial or incremental sync via {@link CalendarSyncService}.</li>
+ * </ol>
+ *
+ * Safe to call on every token save — all steps are idempotent.
  */
 @Service
 @RequiredArgsConstructor
@@ -19,8 +27,7 @@ import java.time.temporal.ChronoUnit;
 public class CalendarAutoSetupService {
 
     private final GoogleCalendarIntegrationStateRepository integrationStateRepository;
-    private final GoogleCalendarWatchStateRepository watchStateRepository;
-    private final GoogleCalendarService calendarService;
+    private final CalendarWatchLifecycleService watchLifecycleService;
     private final CalendarSyncService calendarSyncService;
 
     /**
@@ -61,36 +68,24 @@ public class CalendarAutoSetupService {
                 log.info("[CalendarAutoSetupService] Reconnected Calendar for user={}", user.getEmail());
             }
 
-            // 2. Setup or renew watch channel if needed
-            GoogleCalendarWatchState watchState = watchStateRepository.findByUserId(user.getId())
-                    .orElse(null);
-
-            boolean needsWatch = (watchState == null || !watchState.isWatchActive()
-                    || watchState.getWatchExpiry() == null
-                    || watchState.getWatchExpiry().isBefore(Instant.now().plus(48, ChronoUnit.HOURS)));
-
-            if (needsWatch) {
+            // 2. Setup or renew watch channel if needed (delegated to CalendarWatchLifecycleService)
+            if (watchLifecycleService.needsWatch(user)) {
                 try {
-                    GoogleCalendarService.WatchResult watchResult = calendarService.watchCalendar(accessToken, calendarId);
-                    if (watchState == null) {
-                        watchState = GoogleCalendarWatchState.builder().user(user).build();
-                    }
-                    watchState.setCalendarId(calendarId);
-                    watchState.setChannelId(watchResult.channelId());
-                    watchState.setResourceId(watchResult.resourceId());
-                    watchState.setToken(watchResult.token());
-                    watchState.setWatchExpiry(watchResult.expiry());
-                    watchState.setWatchActive(true);
-                    watchStateRepository.save(watchState);
-                    log.info("[CalendarAutoSetupService] Push watch registered for user={}", user.getEmail());
+                    WatchStatus status = watchLifecycleService.startWatch(user, calendarId);
+                    log.info("[CalendarAutoSetupService] Watch setup result for user={}: {}", user.getEmail(), status);
                 } catch (Exception ex) {
                     log.warn("[CalendarAutoSetupService] Watch registration failed (non-fatal): {}", ex.getMessage());
                 }
+            } else {
+                log.debug("[CalendarAutoSetupService] Watch already healthy for user={} — skipping setup", user.getEmail());
             }
 
             // 3. Trigger initial or incremental sync
             try {
-                calendarSyncService.syncForUser(user);
+                CalendarSyncTriggerType triggerType = isNew
+                        ? CalendarSyncTriggerType.INITIAL_SYNC
+                        : CalendarSyncTriggerType.RECONNECT;
+                calendarSyncService.syncForUser(user, triggerType);
             } catch (Exception ex) {
                 log.warn("[CalendarAutoSetupService] Calendar sync failed (non-fatal): {}", ex.getMessage());
             }

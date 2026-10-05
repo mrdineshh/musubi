@@ -74,6 +74,49 @@ public class GoogleCalendarWatchState {
     @Builder.Default
     private boolean watchActive = true;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "watch_status", nullable = false, length = 20)
+    @Builder.Default
+    private WatchStatus watchStatus = WatchStatus.ACTIVE;
+
+    @Column(name = "last_notification_received_at")
+    private Instant lastNotificationReceivedAt;
+
+    @Column(name = "last_notification_processed_at")
+    private Instant lastNotificationProcessedAt;
+
+    /**
+     * Determines the current real-time status of the watch channel.
+     * Takes into account the stored status, watchActive flag, and expiration timestamp.
+     */
+    public WatchStatus determineEffectiveStatus(Instant now) {
+        if (!watchActive || watchStatus == WatchStatus.STOPPED) {
+            return WatchStatus.STOPPED;
+        }
+        if (watchStatus == WatchStatus.FAILED) {
+            return WatchStatus.FAILED;
+        }
+        if (watchExpiry != null) {
+            if (now.isAfter(watchExpiry)) {
+                return WatchStatus.EXPIRED;
+            }
+            if (now.plus(java.time.Duration.ofHours(48)).isAfter(watchExpiry)) {
+                return WatchStatus.EXPIRING;
+            }
+        }
+        return WatchStatus.ACTIVE;
+    }
+
+    /**
+     * Refreshes the stored watchStatus to reflect expiration if appropriate.
+     */
+    public void refreshStatus(Instant now) {
+        this.watchStatus = determineEffectiveStatus(now);
+        if (this.watchStatus == WatchStatus.EXPIRED || this.watchStatus == WatchStatus.STOPPED) {
+            this.watchActive = false;
+        }
+    }
+
     @Column(name = "created_at", nullable = false, updatable = false)
     @Builder.Default
     private Instant createdAt = Instant.now();
