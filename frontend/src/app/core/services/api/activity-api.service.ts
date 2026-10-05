@@ -31,6 +31,8 @@ export interface ActivityResponse {
   gmailMessageId?: string;
   gmailThreadId?: string;
   emailDirection?: 'SENT' | 'RECEIVED';
+  bodyHtml?: string;
+  attachmentMetadata?: string;
   metadata?: Record<string, unknown>;
   associations?: AssociationResponse[];
   meeting?: MeetingResponse;

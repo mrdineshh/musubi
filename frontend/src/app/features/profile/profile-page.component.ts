@@ -2,8 +2,11 @@ import { Component, OnInit, inject, signal, computed, ChangeDetectionStrategy } 
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { UserApiService, UserProfileDto, UpdateUserProfileRequest } from '../../core/services/api/user-api.service';
 import { MeetingApiService, CalendarStatusResponse, CalendarSyncOutcome, SyncJobSummary } from '../../core/services/api/meeting-api.service';
+import { UserSignatureApiService, UserSignatureDto, UserSignatureCreateRequest, UserSignatureUpdateRequest } from '../../core/services/api/user-signature-api.service';
+import { RichTextEditorComponent } from '../../shared/components/rich-text-editor/rich-text-editor.component';
 import { AuthService } from '../../core/auth/auth.service';
 import { RbacService } from '../../core/auth/rbac.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -20,7 +23,7 @@ interface VisibilityDimension {
 @Component({
   selector: 'crm-profile-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, RichTextEditorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="profile-page-container">
@@ -152,6 +155,21 @@ interface VisibilityDimension {
               </svg>
               Google Integrations
               <span class="tab-badge" *ngIf="calendarStatus()?.connected" style="background:#dcfce7; color:#15803d;">Connected</span>
+            </button>
+
+            <button
+              class="tab-btn"
+              [class.active]="activeTab() === 'signatures'"
+              (click)="activeTab.set('signatures')"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 19l7-7 3 3-7 7-3-3z"></path>
+                <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path>
+                <path d="M2 2l7.586 7.586"></path>
+                <circle cx="11" cy="11" r="2"></circle>
+              </svg>
+              Email Signatures
+              <span class="tab-badge" *ngIf="signatures().length">{{ signatures().length }}</span>
             </button>
 
             <button
@@ -627,7 +645,93 @@ interface VisibilityDimension {
                 </div>
               </div><!-- /Gmail Card -->
 
+        <!-- ── TAB 5: EMAIL SIGNATURES ──────────────────────────────────────── -->
+        <div class="tab-pane" *ngIf="activeTab() === 'signatures'">
+          <div class="section-card">
+            <div class="section-header">
+              <div>
+                <h3 class="section-title">Email Signatures</h3>
+                <p class="section-subtitle">
+                  Configure custom rich HTML email signatures that are automatically inserted when composing emails and replying from the CRM.
+                </p>
+              </div>
+              <button class="btn btn-primary btn-sm" (click)="openCreateSignatureModal()">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                Create Signature
+              </button>
             </div>
+
+            <!-- Signatures List -->
+            <div class="signatures-list-grid" *ngIf="signatures().length > 0; else noSignaturesTpl">
+              <div
+                *ngFor="let sig of signatures()"
+                class="signature-card"
+                [class.is-default-sig]="sig.isDefault"
+              >
+                <div class="sig-card-header">
+                  <div class="sig-title-row">
+                    <h4 class="sig-name">{{ sig.name }}</h4>
+                    <span class="badge-primary-star" *ngIf="sig.isDefault">
+                      ★ Default Signature
+                    </span>
+                  </div>
+                  <div class="sig-actions-row">
+                    <button
+                      *ngIf="!sig.isDefault"
+                      type="button"
+                      class="btn btn-ghost btn-sm"
+                      (click)="setDefaultSignature(sig.id)"
+                      title="Set as Default">
+                      Set Default
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn-sm"
+                      (click)="openEditSignatureModal(sig)"
+                      title="Edit Signature">
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-sm btn-danger-text"
+                      (click)="deleteSignature(sig.id)"
+                      title="Delete Signature">
+                      Delete
+                    </button>
+                  </div>
+                </div>
+
+                <div class="sig-preview-box">
+                  <div class="sig-preview-label">Live Preview:</div>
+                  <div class="sig-rendered-html" [innerHTML]="sanitizeSig(sig.htmlContent)"></div>
+                </div>
+
+                <div class="sig-footer">
+                  <span class="text-muted text-xs">Updated: {{ sig.updatedAt | date:'mediumDate' }}</span>
+                </div>
+              </div>
+            </div>
+
+            <ng-template #noSignaturesTpl>
+              <div class="empty-state-box">
+                <div class="empty-icon-wrap" style="background: #ede9fe; color: #7c3aed;">
+                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M12 19l7-7 3 3-7 7-3-3z"></path>
+                    <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path>
+                  </svg>
+                </div>
+                <h4>No Email Signatures Configured</h4>
+                <p>
+                  Create your first email signature to have it automatically inserted at the bottom of composed emails and replies.
+                </p>
+                <button class="btn btn-primary btn-sm" (click)="openCreateSignatureModal()" style="margin-top: 12px;">
+                  + Create First Signature
+                </button>
+              </div>
+            </ng-template>
           </div>
         </div>
       </div>
@@ -688,13 +792,83 @@ interface VisibilityDimension {
                 <svg *ngIf="saving()" class="spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <circle cx="12" cy="12" r="10"></circle>
                 </svg>
-                {{ saving() ? 'Saving Changes...' : 'Save Profile' }}
+                {{ saving() ? 'Saving...' : 'Save Changes' }}
               </button>
             </div>
           </form>
         </div>
       </div>
-    </div>
+
+      <!-- ── SIGNATURE EDIT/CREATE MODAL ────────────────────────────────────── -->
+      <div class="modal-backdrop" *ngIf="showSignatureModal()" (click)="closeSignatureModal()">
+        <div class="modal-dialog modal-dialog-lg" (click)="$event.stopPropagation()">
+          <div class="modal-header">
+            <div>
+              <h3 class="modal-title">{{ editingSignature() ? 'Edit Email Signature' : 'Create Email Signature' }}</h3>
+              <p class="modal-subtitle">Design your rich HTML signature with branding, styling, and contact details.</p>
+            </div>
+            <button class="btn-close" (click)="closeSignatureModal()" aria-label="Close">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+
+          <form (ngSubmit)="saveSignature()">
+            <div class="modal-body">
+              <div class="form-group" style="margin-bottom: 14px;">
+                <label class="form-label">Signature Name <span class="required">*</span></label>
+                <input
+                  type="text"
+                  class="form-input"
+                  placeholder="e.g. Official Work Signature, Short Formal"
+                  [(ngModel)]="signatureFormName"
+                  name="sigName"
+                  required
+                />
+              </div>
+
+              <div class="form-group" style="margin-bottom: 14px;">
+                <label class="form-label">Signature Content <span class="required">*</span></label>
+                <crm-rich-text-editor
+                  [(ngModel)]="signatureFormHtml"
+                  name="sigContent"
+                  placeholder="e.g. Best Regards,<br><strong>Your Name</strong><br>Cloud Tech | Econz CRM<br>phone: +91 99999 99999"
+                  [minHeight]="140">
+                </crm-rich-text-editor>
+              </div>
+
+              <div class="form-group form-check" style="margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
+                <input
+                  type="checkbox"
+                  id="sigDefaultCheck"
+                  [(ngModel)]="signatureFormIsDefault"
+                  name="sigIsDefault"
+                />
+                <label for="sigDefaultCheck" class="form-label" style="margin: 0; cursor: pointer; font-weight: 500;">
+                  Set as default signature for new emails and replies
+                </label>
+              </div>
+
+              <!-- Live Preview Container in Modal -->
+              <div class="sig-preview-modal-box" *ngIf="signatureFormHtml()">
+                <div class="sig-preview-label">Preview:</div>
+                <div class="sig-rendered-html" [innerHTML]="sanitizeSig(signatureFormHtml())"></div>
+              </div>
+            </div>
+
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" (click)="closeSignatureModal()" [disabled]="savingSignature()">
+                Cancel
+              </button>
+              <button type="submit" class="btn btn-primary" [disabled]="savingSignature() || !signatureFormName().trim() || !signatureFormHtml().trim()">
+                {{ savingSignature() ? 'Saving Signature...' : 'Save Signature' }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
   `,
   styles: [`
     .profile-page-container {
@@ -1843,10 +2017,105 @@ interface VisibilityDimension {
       color: var(--danger, #ef4444);
     }
 
-    .job-running {
-      font-size: 11.5px;
-      color: #3b82f6;
-      font-style: italic;
+    .modal-dialog-lg {
+      max-width: 620px;
+    }
+
+    /* ── Signatures Tab Styles ─────────────────────────────────────────── */
+    .signatures-list-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    .signature-card {
+      background: var(--bg-surface, #ffffff);
+      border: 1px solid var(--border, #e2e8f0);
+      border-radius: var(--radius-md, 8px);
+      padding: 16px;
+      transition: all 0.15s ease;
+    }
+    .signature-card.is-default-sig {
+      border-color: #a7f3d0;
+      background: #f0fdf4;
+    }
+
+    .sig-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .sig-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sig-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1e293b;
+      margin: 0;
+    }
+
+    .sig-actions-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-danger-text {
+      color: #dc2626 !important;
+    }
+    .btn-danger-text:hover {
+      background: #fee2e2 !important;
+    }
+
+    .sig-preview-box {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .sig-preview-modal-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 12px;
+      margin-top: 8px;
+    }
+
+    .sig-preview-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+
+    .sig-rendered-html {
+      font-size: 13px;
+      line-height: 1.5;
+      color: #334155;
+      word-break: break-word;
+    }
+
+    .sig-rendered-html img {
+      max-width: 100%;
+      height: auto;
+    }
+
+    .sig-footer {
+      display: flex;
+      justify-content: flex-end;
     }
   `]
 })
@@ -1854,14 +2123,16 @@ export class ProfilePageComponent implements OnInit {
   private userApi = inject(UserApiService);
   private rbacService = inject(RbacService);
   private meetingApi = inject(MeetingApiService);
+  private userSignatureApi = inject(UserSignatureApiService);
   private authService = inject(AuthService);
   private toast = inject(ToastService);
+  private sanitizer = inject(DomSanitizer);
 
   loading = signal(true);
   saving = signal(false);
   settingPrimary = signal(false);
   showEditModal = signal(false);
-  activeTab = signal<'teams' | 'visibility' | 'integrations' | 'details'>('teams');
+  activeTab = signal<'teams' | 'visibility' | 'integrations' | 'details' | 'signatures'>('teams');
 
   profile = signal<UserProfileDto | null>(null);
   calendarStatus = signal<CalendarStatusResponse | null>(null);
@@ -1872,6 +2143,16 @@ export class ProfilePageComponent implements OnInit {
   /** Recent sync job history */
   syncJobs = signal<SyncJobSummary[]>([]);
   showSyncHistory = signal(false);
+
+  // Signatures State
+  signatures = signal<UserSignatureDto[]>([]);
+  loadingSignatures = signal(false);
+  showSignatureModal = signal(false);
+  editingSignature = signal<UserSignatureDto | null>(null);
+  signatureFormName = signal('');
+  signatureFormHtml = signal('');
+  signatureFormIsDefault = signal(false);
+  savingSignature = signal(false);
 
   // Edit form model
   editName = '';
@@ -1945,6 +2226,121 @@ export class ProfilePageComponent implements OnInit {
   ngOnInit(): void {
     this.loadProfile();
     this.loadCalendarStatus();
+    this.loadSignatures();
+  }
+
+  loadSignatures(): void {
+    this.loadingSignatures.set(true);
+    this.userSignatureApi.list().subscribe({
+      next: (res) => {
+        if (res.data) {
+          this.signatures.set(res.data);
+        }
+        this.loadingSignatures.set(false);
+      },
+      error: (err) => {
+        console.debug('Failed to load signatures:', err);
+        this.loadingSignatures.set(false);
+      }
+    });
+  }
+
+  openCreateSignatureModal(): void {
+    this.editingSignature.set(null);
+    this.signatureFormName.set('');
+    this.signatureFormHtml.set('');
+    this.signatureFormIsDefault.set(this.signatures().length === 0);
+    this.showSignatureModal.set(true);
+  }
+
+  openEditSignatureModal(sig: UserSignatureDto): void {
+    this.editingSignature.set(sig);
+    this.signatureFormName.set(sig.name);
+    this.signatureFormHtml.set(sig.htmlContent);
+    this.signatureFormIsDefault.set(sig.isDefault);
+    this.showSignatureModal.set(true);
+  }
+
+  closeSignatureModal(): void {
+    this.showSignatureModal.set(false);
+    this.editingSignature.set(null);
+  }
+
+  saveSignature(): void {
+    const name = this.signatureFormName().trim();
+    const html = this.signatureFormHtml().trim();
+    if (!name || !html) return;
+
+    this.savingSignature.set(true);
+    const edit = this.editingSignature();
+
+    if (edit) {
+      const updateReq: UserSignatureUpdateRequest = {
+        name,
+        htmlContent: html,
+        isDefault: this.signatureFormIsDefault()
+      };
+      this.userSignatureApi.update(edit.id, updateReq).subscribe({
+        next: (res) => {
+          this.savingSignature.set(false);
+          this.toast.success('Signature updated');
+          this.closeSignatureModal();
+          this.loadSignatures();
+        },
+        error: (err) => {
+          this.savingSignature.set(false);
+          this.toast.error(err.error?.message || 'Failed to update signature');
+        }
+      });
+    } else {
+      const createReq: UserSignatureCreateRequest = {
+        name,
+        htmlContent: html,
+        isDefault: this.signatureFormIsDefault()
+      };
+      this.userSignatureApi.create(createReq).subscribe({
+        next: (res) => {
+          this.savingSignature.set(false);
+          this.toast.success('Signature created');
+          this.closeSignatureModal();
+          this.loadSignatures();
+        },
+        error: (err) => {
+          this.savingSignature.set(false);
+          this.toast.error(err.error?.message || 'Failed to create signature');
+        }
+      });
+    }
+  }
+
+  setDefaultSignature(id: string): void {
+    this.userSignatureApi.setDefault(id).subscribe({
+      next: () => {
+        this.toast.success('Default signature updated');
+        this.loadSignatures();
+      },
+      error: (err) => {
+        this.toast.error(err.error?.message || 'Failed to set default signature');
+      }
+    });
+  }
+
+  deleteSignature(id: string): void {
+    if (!confirm('Are you sure you want to delete this email signature?')) return;
+    this.userSignatureApi.delete(id).subscribe({
+      next: () => {
+        this.toast.success('Signature deleted');
+        this.loadSignatures();
+      },
+      error: (err) => {
+        this.toast.error(err.error?.message || 'Failed to delete signature');
+      }
+    });
+  }
+
+  sanitizeSig(html?: string): SafeHtml {
+    if (!html) return '';
+    return this.sanitizer.bypassSecurityTrustHtml(html);
   }
 
   loadProfile(): void {

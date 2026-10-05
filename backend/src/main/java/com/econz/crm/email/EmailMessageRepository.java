@@ -26,6 +26,9 @@ public interface EmailMessageRepository extends JpaRepository<EmailMessage, UUID
     /** Find by Gmail message ID — returns the CRM message if already tracked. */
     Optional<EmailMessage> findByGmailMessageId(String gmailMessageId);
 
+    /** Find by Activity ID — maps CRM EMAIL Activity directly to authoritative EmailMessage */
+    Optional<EmailMessage> findByActivityId(UUID activityId);
+
     // ── Thread-level queries ───────────────────────────────────────────────────
 
     /**

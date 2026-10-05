@@ -7,6 +7,7 @@ import { CommunicationApiService } from '../../../core/services/api/communicatio
 import { AuthService } from '../../../core/auth/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { parseUtcDate } from '../../utils/date.utils';
+import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-renderer.component';
 
 export interface ReplyContext {
   gmailThreadId: string;
@@ -27,7 +28,7 @@ export interface ReplyContext {
 @Component({
   selector: 'crm-email-thread',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, EmailHtmlRendererComponent],
   template: `
     <div class="email-thread-card">
       <!-- Thread header -->
@@ -110,8 +111,13 @@ export interface ReplyContext {
             </div>
 
             <!-- Full HTML / text content -->
-            <div class="message-body-text" *ngIf="msg.body">
-              <div [innerHTML]="sanitizeHtml(msg.body)"></div>
+            <div class="message-body-text">
+              <crm-email-html-renderer
+                [htmlContent]="msg.bodyHtml"
+                [fallbackText]="msg.body"
+                [attachmentMetadata]="msg.attachmentMetadata"
+                [gmailMessageId]="msg.gmailMessageId">
+              </crm-email-html-renderer>
             </div>
 
             <div class="message-actions-subbar" *ngIf="canReply">
@@ -695,7 +701,18 @@ export class EmailThreadComponent {
       }
     }
 
-    const bodyQuote = '';
+    let bodyQuote = '';
+    const dateStr = (targetMsg.activityDate || targetMsg.createdAt)
+      ? new Date(targetMsg.activityDate || targetMsg.createdAt).toLocaleString()
+      : '';
+    const fromStr = targetMsg.emailFrom || '';
+    const content = targetMsg.bodyHtml || (targetMsg.body ? targetMsg.body.replace(/\n/g, '<br>') : '');
+
+    if (mode === 'FORWARD') {
+      bodyQuote = `<br><div class="gmail_quote">---------- Forwarded message ---------<br>From: ${fromStr}<br>Date: ${dateStr}<br>Subject: ${targetMsg.subject || ''}<br>To: ${targetMsg.emailTo || ''}<br><br>${content}</div>`;
+    } else {
+      bodyQuote = `<br><div class="gmail_quote">On ${dateStr}, &lt;${fromStr}&gt; wrote:<br><blockquote style="margin: 0 0 0 0.8ex; border-left: 1px #ccc solid; padding-left: 1ex; color: #555;">${content}</blockquote></div>`;
+    }
 
     this.reply.emit({
       gmailThreadId: targetMsg.gmailThreadId,
@@ -703,7 +720,7 @@ export class EmailThreadComponent {
       emailTo,
       emailCc,
       subject,
-      bodyQuote: '',
+      bodyQuote,
       replyMode: mode,
       threadAssociations: threadAssocs
     });

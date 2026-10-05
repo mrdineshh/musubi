@@ -49,6 +49,8 @@ public class ActivityResponse {
     private String gmailMessageId;
     private String gmailThreadId;
     private String emailDirection;  // "SENT" | "RECEIVED"
+    private String bodyHtml;
+    private String attachmentMetadata;
 
     private Map<String, Object> metadata;
 

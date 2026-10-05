@@ -78,6 +78,20 @@ public class DatabaseMigrationRunner implements ApplicationRunner {
             } else {
                 log.info("[DatabaseMigrationRunner] V24 schema is already up to date.");
             }
+
+            // 5. Check if V25 user_signatures table exists
+            Integer v25Count = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM information_schema.tables WHERE table_name = 'user_signatures'",
+                    Integer.class
+            );
+
+            if (v25Count == null || v25Count == 0) {
+                log.info("[DatabaseMigrationRunner] Applying V25__user_signatures.sql...");
+                applyScript("V25__user_signatures.sql");
+                log.info("[DatabaseMigrationRunner] V25 migration applied successfully.");
+            } else {
+                log.info("[DatabaseMigrationRunner] V25 schema is already up to date.");
+            }
         } catch (Exception e) {
             log.error("[DatabaseMigrationRunner] Error verifying or applying migration: {}", e.getMessage(), e);
         }

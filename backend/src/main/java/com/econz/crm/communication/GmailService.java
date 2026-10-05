@@ -72,6 +72,7 @@ public class GmailService {
     private final ContactRepository contactRepository;
     private final EmailThreadService emailThreadService;
     private final com.econz.crm.meeting.CalendarAutoSetupService calendarAutoSetupService;
+    private final com.econz.crm.common.service.HtmlSanitizerService htmlSanitizerService;
 
     @Value("${app.gmail.watch.topic:projects/testing-pardhesh/topics/gmail-watch-notifications}")
     private String gmailWatchTopic;
@@ -366,6 +367,7 @@ public class GmailService {
         if (resolvedHtml == null || resolvedHtml.isBlank()) {
             resolvedHtml = convertTextToHtml(req.getBody());
         }
+        resolvedHtml = htmlSanitizerService.sanitize(resolvedHtml);
 
         // ── 7. Persist email_message (authoritative record) ───────────────────
         // Persist full bodyText, bodyHtml, BCC, and web source for sent messages.
@@ -717,10 +719,9 @@ public class GmailService {
             // Load thread associations (inherited — never re-derived)
             List<AssociationRef> associationRefs = buildAssociationRefsFromThread(emailThread);
 
-            // V3.1 correction #3: extract full MIME content — prefer HTML, fallback to text.
-            // Do NOT use aggressive stripping as canonical body (spec §12.2).
-            String bodyHtml = extractFromPart(msg.getPayload(), "text/html");
-            String bodyText = extractFromPart(msg.getPayload(), "text/plain");
+            // Extract full MIME content — HTML preserved and sanitized, plain text as fallback.
+            String bodyHtml = extractAndSanitizeHtml(msg);
+            String bodyText = extractRawBodyText(msg);
             // Snippet: short plain-text preview (stripped), used for timeline previews.
             String cleanBody = extractCleanBody(msg);
 
@@ -1140,6 +1141,7 @@ public class GmailService {
         if (htmlBody == null || htmlBody.isBlank()) {
             htmlBody = convertTextToHtml(req.getBody());
         }
+        htmlBody = htmlSanitizerService.sanitize(htmlBody);
 
         try {
             jakarta.mail.internet.MimeMultipart multipart = new jakarta.mail.internet.MimeMultipart("alternative");
@@ -1406,6 +1408,102 @@ public class GmailService {
                     .replaceAll("[ \\t]+", " ");
         }
         return null;
+    }
+
+    /**
+     * Extracts full HTML body, resolves inline CID image attachments to data URIs / authenticated endpoints,
+     * and sanitizes the resulting HTML.
+     */
+    public String extractAndSanitizeHtml(Message msg) {
+        if (msg == null || msg.getPayload() == null) return null;
+        MessagePart payload = msg.getPayload();
+
+        String html = extractFromPart(payload, "text/html");
+        if (html == null || html.isBlank()) {
+            String text = extractFromPart(payload, "text/plain");
+            if (text != null && !text.isBlank()) {
+                html = convertTextToHtml(text);
+            }
+        }
+
+        if (html == null || html.isBlank()) {
+            return null;
+        }
+
+        // Map and replace inline CID images
+        Map<String, String> cidToDataUri = new HashMap<>();
+        collectCidResources(payload, msg.getId(), cidToDataUri);
+
+        for (Map.Entry<String, String> entry : cidToDataUri.entrySet()) {
+            String cid = entry.getKey();
+            String replacement = entry.getValue();
+            html = html.replace("cid:<" + cid + ">", replacement)
+                    .replace("cid:" + cid, replacement)
+                    .replace("CID:<" + cid + ">", replacement)
+                    .replace("CID:" + cid, replacement);
+        }
+
+        return htmlSanitizerService.sanitize(html);
+    }
+
+    private void collectCidResources(MessagePart part, String gmailMessageId, Map<String, String> cidMap) {
+        if (part == null) return;
+
+        String contentId = null;
+        if (part.getHeaders() != null) {
+            for (var header : part.getHeaders()) {
+                if ("Content-ID".equalsIgnoreCase(header.getName()) || "X-Attachment-Id".equalsIgnoreCase(header.getName())) {
+                    contentId = header.getValue();
+                    if (contentId != null) {
+                        contentId = contentId.trim();
+                        if (contentId.startsWith("<") && contentId.endsWith(">")) {
+                            contentId = contentId.substring(1, contentId.length() - 1);
+                        }
+                    }
+                }
+            }
+        }
+
+        if (contentId != null && !contentId.isBlank()) {
+            if (part.getBody() != null && part.getBody().getData() != null) {
+                try {
+                    byte[] raw = Base64.getUrlDecoder().decode(part.getBody().getData());
+                    String b64 = Base64.getEncoder().encodeToString(raw);
+                    String mime = part.getMimeType() != null ? part.getMimeType() : "image/png";
+                    String dataUri = "data:" + mime + ";base64," + b64;
+                    cidMap.put(contentId, dataUri);
+                } catch (Exception e) {
+                    log.debug("[GmailService] Failed to decode inline image data: {}", e.getMessage());
+                }
+            } else if (part.getBody() != null && part.getBody().getAttachmentId() != null) {
+                String proxyUrl = "/api/v1/communications/email/attachments/" + gmailMessageId + "/" + part.getBody().getAttachmentId();
+                cidMap.put(contentId, proxyUrl);
+            }
+        }
+
+        if (part.getParts() != null) {
+            for (MessagePart sub : part.getParts()) {
+                collectCidResources(sub, gmailMessageId, cidMap);
+            }
+        }
+    }
+
+    public byte[] downloadAttachment(String gmailMessageId, String attachmentId, String accessToken, User user) throws IOException {
+        String token = accessToken;
+        if (token == null || token.isBlank()) {
+            token = resolveAccessToken(user);
+        }
+        if (token == null || token.isBlank()) {
+            throw new IllegalArgumentException("Google access token required to download attachment");
+        }
+        Gmail gmail = buildGmailClient(token);
+        com.google.api.services.gmail.model.MessagePartBody body = gmail.users().messages().attachments()
+                .get("me", gmailMessageId, attachmentId)
+                .execute();
+        if (body == null || body.getData() == null) {
+            throw new RuntimeException("Attachment data not found for id=" + attachmentId);
+        }
+        return Base64.getUrlDecoder().decode(body.getData());
     }
 
     private static String extractFromPart(MessagePart part, String targetMimeType) {

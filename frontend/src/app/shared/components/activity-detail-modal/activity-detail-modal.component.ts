@@ -5,11 +5,12 @@ import { ActivityResponse, ActivityType } from '../../../core/services/api/activ
 import { parseUtcDate } from '../../utils/date.utils';
 import { ToastService } from '../../../core/services/toast.service';
 import { RbacService } from '../../../core/auth/rbac.service';
+import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-renderer.component';
 
 @Component({
   selector: 'crm-activity-detail-modal',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, EmailHtmlRendererComponent],
   template: `
     <div class="modal-backdrop" (click)="onBackdropClick($event)">
       <div class="modal-dialog" role="dialog" aria-modal="true">
@@ -165,8 +166,18 @@ import { RbacService } from '../../../core/auth/rbac.service';
               {{ activity.activityType === 'EMAIL' ? 'Email Message' : (activity.activityType === 'CALL' ? 'Call Notes' : (activity.activityType === 'TASK' ? 'Task Description' : 'Note Content')) }}
             </h4>
             <div class="content-box">
-              <p *ngIf="activity.body" class="body-text">{{ activity.body }}</p>
-              <p *ngIf="!activity.body" class="body-empty">(No text content)</p>
+              <ng-container *ngIf="activity.activityType === 'EMAIL'">
+                <crm-email-html-renderer
+                  [htmlContent]="activity.bodyHtml"
+                  [fallbackText]="activity.body"
+                  [attachmentMetadata]="activity.attachmentMetadata"
+                  [gmailMessageId]="activity.gmailMessageId">
+                </crm-email-html-renderer>
+              </ng-container>
+              <ng-container *ngIf="activity.activityType !== 'EMAIL'">
+                <p *ngIf="activity.body" class="body-text">{{ activity.body }}</p>
+                <p *ngIf="!activity.body" class="body-empty">(No text content)</p>
+              </ng-container>
             </div>
           </div>
 

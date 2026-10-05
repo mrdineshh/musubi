@@ -53,6 +53,7 @@ public class ActivityService {
     private final AuditLogService auditLogService;
     private final com.econz.crm.meeting.MeetingRepository meetingRepository;
     private final com.econz.crm.meeting.MeetingService meetingService;
+    private final com.econz.crm.email.EmailMessageRepository emailMessageRepository;
 
     @Transactional
     public ActivityResponse create(ActivityCreateRequest req, User currentUser) {
@@ -176,6 +177,16 @@ public class ActivityService {
                         });
             } catch (Exception e) {
                 log.debug("[ActivityService] Could not load meeting for activity {}: {}", activity.getId(), e.getMessage());
+            }
+        } else if (activity.getActivityType() == ActivityType.EMAIL) {
+            try {
+                emailMessageRepository.findByActivityId(activity.getId())
+                        .ifPresent(em -> {
+                            response.setBodyHtml(em.getBodyHtml());
+                            response.setAttachmentMetadata(em.getAttachmentMetadata());
+                        });
+            } catch (Exception e) {
+                log.debug("[ActivityService] Could not load email message for activity {}: {}", activity.getId(), e.getMessage());
             }
         }
         return response;

@@ -40,4 +40,23 @@ public class CommunicationController {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.of(response));
     }
+
+    /**
+     * GET /api/v1/communications/email/attachments/{gmailMessageId}/{attachmentId}
+     *
+     * Downloads an email attachment securely via Gmail API on behalf of authenticated CRM user.
+     */
+    @GetMapping("/api/v1/communications/email/attachments/{gmailMessageId}/{attachmentId}")
+    public ResponseEntity<byte[]> downloadAttachment(
+            @PathVariable String gmailMessageId,
+            @PathVariable String attachmentId,
+            @RequestParam(required = false) String accessToken,
+            @CurrentUser User currentUser) throws Exception {
+
+        rbacService.requirePermission(currentUser, "activity.view");
+        byte[] data = gmailService.downloadAttachment(gmailMessageId, attachmentId, accessToken, currentUser);
+        return ResponseEntity.ok()
+                .header("Content-Disposition", "inline; filename=\"attachment\"")
+                .body(data);
+    }
 }

@@ -1,0 +1,459 @@
+import {
+  Component,
+  Input,
+  Output,
+  EventEmitter,
+  forwardRef,
+  ElementRef,
+  ViewChild,
+  AfterViewInit,
+  OnChanges,
+  SimpleChanges,
+  signal,
+  inject
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ControlValueAccessor, NG_VALUE_ACCESSOR, FormsModule } from '@angular/forms';
+import { DomSanitizer } from '@angular/platform-browser';
+
+@Component({
+  selector: 'crm-rich-text-editor',
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => RichTextEditorComponent),
+      multi: true
+    }
+  ],
+  template: `
+    <div class="rich-editor-wrapper" [class.focused]="isFocused()">
+      <!-- Toolbar -->
+      <div class="rich-editor-toolbar" (mousedown)="$event.preventDefault()">
+        <!-- History -->
+        <div class="tool-group">
+          <button type="button" class="t-btn" (click)="exec('undo')" title="Undo (Ctrl+Z)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v6h6"></path><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path></svg>
+          </button>
+          <button type="button" class="t-btn" (click)="exec('redo')" title="Redo (Ctrl+Y)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 7v6h-6"></path><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"></path></svg>
+          </button>
+        </div>
+
+        <div class="t-divider"></div>
+
+        <!-- Font Size & Family -->
+        <div class="tool-group">
+          <select class="t-select font-size-select" (change)="onFontSizeChange($event)" title="Font Size">
+            <option value="1">Small</option>
+            <option value="3" selected>Normal</option>
+            <option value="5">Large</option>
+            <option value="7">Huge</option>
+          </select>
+        </div>
+
+        <div class="t-divider"></div>
+
+        <!-- Formatting (B / I / U / S) -->
+        <div class="tool-group">
+          <button type="button" class="t-btn font-bold" (click)="exec('bold')" title="Bold (Ctrl+B)">
+            <strong>B</strong>
+          </button>
+          <button type="button" class="t-btn font-italic" (click)="exec('italic')" title="Italic (Ctrl+I)">
+            <em>I</em>
+          </button>
+          <button type="button" class="t-btn font-underline" (click)="exec('underline')" title="Underline (Ctrl+U)">
+            <u>U</u>
+          </button>
+          <button type="button" class="t-btn font-strike" (click)="exec('strikeThrough')" title="Strikethrough">
+            <s>S</s>
+          </button>
+        </div>
+
+        <div class="t-divider"></div>
+
+        <!-- Text & Highlight Color -->
+        <div class="tool-group">
+          <div class="color-picker-wrap" title="Text Color">
+            <span class="color-indicator-text" [style.color]="selectedTextColor()">A</span>
+            <input type="color" class="hidden-color-input" [value]="selectedTextColor()" (input)="onTextColorChange($event)" />
+          </div>
+          <div class="color-picker-wrap" title="Background / Highlight Color">
+            <span class="color-indicator-bg" [style.background]="selectedBgColor()">✎</span>
+            <input type="color" class="hidden-color-input" [value]="selectedBgColor()" (input)="onBgColorChange($event)" />
+          </div>
+        </div>
+
+        <div class="t-divider"></div>
+
+        <!-- Alignment -->
+        <div class="tool-group">
+          <button type="button" class="t-btn" (click)="exec('justifyLeft')" title="Align Left">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="17" y1="10" x2="3" y2="10"></line><line x1="21" y1="6" x2="3" y2="6"></line><line x1="21" y1="14" x2="3" y2="14"></line><line x1="17" y1="18" x2="3" y2="18"></line></svg>
+          </button>
+          <button type="button" class="t-btn" (click)="exec('justifyCenter')" title="Align Center">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="10" x2="6" y2="10"></line><line x1="21" y1="6" x2="3" y2="6"></line><line x1="21" y1="14" x2="3" y2="14"></line><line x1="18" y1="18" x2="6" y2="18"></line></svg>
+          </button>
+          <button type="button" class="t-btn" (click)="exec('justifyRight')" title="Align Right">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="21" y1="10" x2="7" y2="10"></line><line x1="21" y1="6" x2="3" y2="6"></line><line x1="21" y1="14" x2="3" y2="14"></line><line x1="21" y1="18" x2="7" y2="18"></line></svg>
+          </button>
+        </div>
+
+        <div class="t-divider"></div>
+
+        <!-- Lists & Indent -->
+        <div class="tool-group">
+          <button type="button" class="t-btn" (click)="exec('insertUnorderedList')" title="Bulleted List">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+          </button>
+          <button type="button" class="t-btn" (click)="exec('insertOrderedList')" title="Numbered List">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="10" y1="6" x2="21" y2="6"></line><line x1="10" y1="12" x2="21" y2="12"></line><line x1="10" y1="18" x2="21" y2="18"></line><path d="M4 6h1v4"></path><path d="M4 10h2"></path><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"></path></svg>
+          </button>
+          <button type="button" class="t-btn" (click)="exec('outdent')" title="Decrease Indent">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="7 8 3 12 7 16"></polyline><line x1="21" y1="18" x2="11" y2="18"></line><line x1="21" y1="6" x2="11" y2="6"></line><line x1="21" y1="12" x2="3" y2="12"></line></svg>
+          </button>
+          <button type="button" class="t-btn" (click)="exec('indent')" title="Increase Indent">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 8 21 12 17 16"></polyline><line x1="3" y1="18" x2="13" y2="18"></line><line x1="3" y1="6" x2="13" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line></svg>
+          </button>
+        </div>
+
+        <div class="t-divider"></div>
+
+        <!-- Insert Link / Image / Clear -->
+        <div class="tool-group">
+          <button type="button" class="t-btn" (click)="insertLink()" title="Insert Link (Ctrl+K)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+          </button>
+          <button type="button" class="t-btn" (click)="insertImage()" title="Insert Image URL">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+          </button>
+          <button type="button" class="t-btn" (click)="exec('removeFormat')" title="Clear Formatting">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Editable Area -->
+      <div
+        #editorBody
+        class="rich-editor-content"
+        contenteditable="true"
+        [attr.placeholder]="placeholder"
+        [style.min-height.px]="minHeight"
+        (input)="onEditorInput()"
+        (blur)="onEditorBlur()"
+        (focus)="onEditorFocus()"
+        (keydown)="onKeydown($event)">
+      </div>
+    </div>
+  `,
+  styles: [`
+    .rich-editor-wrapper {
+      display: flex;
+      flex-direction: column;
+      background: #ffffff;
+      border: 1px solid var(--border, #cbd5e1);
+      border-radius: var(--radius-sm, 6px);
+      overflow: hidden;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .rich-editor-wrapper.focused {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+    }
+
+    /* Toolbar */
+    .rich-editor-toolbar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 3px;
+      padding: 5px 8px;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      user-select: none;
+    }
+
+    .tool-group {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .t-divider {
+      width: 1px;
+      height: 18px;
+      background: #e2e8f0;
+      margin: 0 4px;
+    }
+
+    .t-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      color: #475569;
+      cursor: pointer;
+      font-size: 13px;
+      transition: all 0.12s ease;
+    }
+    .t-btn:hover {
+      background: #ffffff;
+      border-color: #cbd5e1;
+      color: #1e293b;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .t-btn:active {
+      background: #e2e8f0;
+    }
+
+    .t-select {
+      height: 26px;
+      padding: 1px 6px;
+      font-size: 11.5px;
+      color: #334155;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      cursor: pointer;
+      outline: none;
+    }
+
+    /* Color picker buttons */
+    .color-picker-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 4px;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .color-picker-wrap:hover {
+      background: #ffffff;
+      border-color: #cbd5e1;
+    }
+    .color-indicator-text {
+      font-weight: 700;
+      font-size: 13px;
+      text-decoration: underline;
+    }
+    .color-indicator-bg {
+      font-size: 12px;
+      padding: 1px 4px;
+      border-radius: 2px;
+    }
+    .hidden-color-input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Content Area */
+    .rich-editor-content {
+      padding: 10px 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: #1f2937;
+      outline: none;
+      word-break: break-word;
+      overflow-y: auto;
+    }
+
+    .rich-editor-content[placeholder]:empty:before {
+      content: attr(placeholder);
+      color: #94a3b8;
+      pointer-events: none;
+      display: block;
+    }
+
+    .rich-editor-content img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 4px;
+    }
+
+    .rich-editor-content a {
+      color: #2563eb;
+      text-decoration: underline;
+    }
+
+    .rich-editor-content p {
+      margin: 0 0 8px 0;
+    }
+    .rich-editor-content p:last-child {
+      margin-bottom: 0;
+    }
+    .rich-editor-content ul,
+    .rich-editor-content ol {
+      margin: 6px 0;
+      padding-left: 24px;
+    }
+    .rich-editor-content blockquote {
+      margin: 8px 0;
+      padding-left: 10px;
+      border-left: 3px solid #cbd5e1;
+      color: #64748b;
+    }
+  `]
+})
+export class RichTextEditorComponent implements ControlValueAccessor, AfterViewInit, OnChanges {
+  @Input() placeholder = 'Compose your email here...';
+  @Input() minHeight = 140;
+
+  @Output() contentChange = new EventEmitter<string>();
+
+  @ViewChild('editorBody') editorBodyRef?: ElementRef<HTMLDivElement>;
+
+  isFocused = signal(false);
+  selectedTextColor = signal('#1f2937');
+  selectedBgColor = signal('#ffffff');
+
+  private innerHtml = '';
+  private onChange: (val: string) => void = () => {};
+  private onTouched: () => void = () => {};
+
+  ngAfterViewInit() {
+    if (this.editorBodyRef && this.innerHtml) {
+      this.editorBodyRef.nativeElement.innerHTML = this.innerHtml;
+    }
+  }
+
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes['placeholder'] && this.editorBodyRef) {
+      this.editorBodyRef.nativeElement.setAttribute('placeholder', this.placeholder);
+    }
+  }
+
+  writeValue(value: string): void {
+    this.innerHtml = value || '';
+    if (this.editorBodyRef) {
+      if (this.editorBodyRef.nativeElement.innerHTML !== this.innerHtml) {
+        this.editorBodyRef.nativeElement.innerHTML = this.innerHtml;
+      }
+    }
+  }
+
+  registerOnChange(fn: (val: string) => void): void {
+    this.onChange = fn;
+  }
+
+  registerOnTouched(fn: () => void): void {
+    this.onTouched = fn;
+  }
+
+  setDisabledState?(isDisabled: boolean): void {
+    if (this.editorBodyRef) {
+      this.editorBodyRef.nativeElement.contentEditable = (!isDisabled).toString();
+    }
+  }
+
+  exec(command: string, value: string | undefined = undefined) {
+    document.execCommand(command, false, value);
+    this.onEditorInput();
+  }
+
+  onFontSizeChange(event: Event) {
+    const val = (event.target as HTMLSelectElement).value;
+    this.exec('fontSize', val);
+  }
+
+  onTextColorChange(event: Event) {
+    const color = (event.target as HTMLInputElement).value;
+    this.selectedTextColor.set(color);
+    this.exec('foreColor', color);
+  }
+
+  onBgColorChange(event: Event) {
+    const color = (event.target as HTMLInputElement).value;
+    this.selectedBgColor.set(color);
+    this.exec('hiliteColor', color);
+  }
+
+  insertLink() {
+    const url = prompt('Enter URL for the link:', 'https://');
+    if (url && url.trim()) {
+      this.exec('createLink', url.trim());
+    }
+  }
+
+  insertImage() {
+    const url = prompt('Enter image URL:', 'https://');
+    if (url && url.trim()) {
+      this.exec('insertImage', url.trim());
+    }
+  }
+
+  insertHtmlAtCursor(html: string) {
+    if (!this.editorBodyRef) return;
+    this.editorBodyRef.nativeElement.focus();
+    document.execCommand('insertHTML', false, html);
+    this.onEditorInput();
+  }
+
+  onEditorInput() {
+    if (!this.editorBodyRef) return;
+    const html = this.editorBodyRef.nativeElement.innerHTML;
+    // Normalize empty content
+    const isCleanEmpty = !html || html === '<p><br></p>' || html === '<br>' || html.trim() === '';
+    const cleanVal = isCleanEmpty ? '' : html;
+    this.innerHtml = cleanVal;
+    this.onChange(cleanVal);
+    this.contentChange.emit(cleanVal);
+  }
+
+  onEditorFocus() {
+    this.isFocused.set(true);
+  }
+
+  onEditorBlur() {
+    this.isFocused.set(false);
+    this.onTouched();
+  }
+
+  onKeydown(event: KeyboardEvent) {
+    // Keyboard shortcuts
+    if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey) {
+      const key = event.key.toLowerCase();
+      if (key === 'b') {
+        event.preventDefault();
+        this.exec('bold');
+      } else if (key === 'i') {
+        event.preventDefault();
+        this.exec('italic');
+      } else if (key === 'u') {
+        event.preventDefault();
+        this.exec('underline');
+      } else if (key === 'k') {
+        event.preventDefault();
+        this.insertLink();
+      } else if (key === 'z') {
+        event.preventDefault();
+        this.exec('undo');
+      } else if (key === 'y') {
+        event.preventDefault();
+        this.exec('redo');
+      }
+    }
+  }
+
+  getHtml(): string {
+    return this.innerHtml;
+  }
+
+  setHtml(html: string) {
+    this.writeValue(html);
+  }
+}

@@ -9,7 +9,9 @@ import { ContactApiService, Contact } from '../../../core/services/api/contact-a
 import { DealApiService, Deal } from '../../../core/services/api/deal-api.service';
 import { UserApiService, UserDto } from '../../../core/services/api/user-api.service';
 import { CommunicationApiService, SendEmailRequest } from '../../../core/services/api/communication-api.service';
+import { UserSignatureApiService, UserSignatureDto } from '../../../core/services/api/user-signature-api.service';
 import { ReplyContext } from '../email-thread/email-thread.component';
+import { RichTextEditorComponent } from '../rich-text-editor/rich-text-editor.component';
 import { AuthService } from '../../../core/auth/auth.service';
 import { RbacService } from '../../../core/auth/rbac.service';
 import { ToastService } from '../../../core/services/toast.service';
@@ -47,7 +49,7 @@ export interface ToRecipientItem {
 @Component({
   selector: 'crm-activity-composer',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RichTextEditorComponent],
   template: `
     <div class="composer-card">
       <div class="composer-header">
@@ -304,8 +306,43 @@ export interface ToRecipientItem {
           </div>
         </div>
 
-        <!-- BODY / NOTES TEXTAREA WITH FORMATTING TOOLBAR & MENTION AUTOCOMPLETE -->
-        <div class="form-group" style="margin-bottom: 14px;">
+        <!-- EMAIL RICH TEXT COMPOSER (WHEN TYPE IS EMAIL) -->
+        <div *ngIf="activeType() === 'EMAIL'" class="form-group email-rich-editor-group" style="margin-bottom: 14px;">
+          <crm-rich-text-editor
+            [(ngModel)]="emailHtmlBody"
+            name="emailHtmlBody"
+            placeholder="Compose your email here..."
+            [minHeight]="220">
+          </crm-rich-text-editor>
+
+          <!-- Signature selector toolbar row -->
+          <div class="email-composer-sig-bar" *ngIf="userSignatures().length > 0">
+            <div class="sig-bar-left">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 19l7-7 3 3-7 7-3-3z"></path>
+                <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path>
+                <path d="M2 2l7.586 7.586"></path>
+              </svg>
+              <span class="sig-bar-label">Signature:</span>
+              <select
+                class="sig-select"
+                [ngModel]="selectedSignatureId()"
+                (ngModelChange)="onSignatureSelectChange($event)"
+                name="selectedSig">
+                <option value="">(No Signature)</option>
+                <option *ngFor="let s of userSignatures()" [value]="s.id">
+                  {{ s.name }}{{ s.isDefault ? ' (Default)' : '' }}
+                </option>
+              </select>
+            </div>
+            <div class="sig-bar-right">
+              <span class="sig-tip">Manage in Profile Settings</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- BODY / NOTES TEXTAREA WITH FORMATTING TOOLBAR & MENTION AUTOCOMPLETE (NOTE, CALL, TASK, MEETING) -->
+        <div *ngIf="activeType() !== 'EMAIL'" class="form-group" style="margin-bottom: 14px;">
           <div class="composer-body-wrapper">
             <!-- Formatting & Mention Toolbar -->
             <div class="composer-toolbar">
@@ -1113,6 +1150,48 @@ export interface ToRecipientItem {
       background: #dbeafe;
       color: #2563eb;
     }
+
+    /* Signature Selector Bar */
+    .email-composer-sig-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 6px;
+      padding: 6px 10px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      font-size: 12px;
+    }
+    .sig-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-secondary, #475569);
+    }
+    .sig-bar-label {
+      font-weight: 500;
+    }
+    .sig-select {
+      font-size: 12px;
+      padding: 3px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      background: #ffffff;
+      color: var(--text-primary, #1e293b);
+      outline: none;
+      cursor: pointer;
+    }
+    .sig-select:focus {
+      border-color: #2563eb;
+    }
+    .sig-bar-right {
+      font-size: 11px;
+      color: var(--text-muted, #94a3b8);
+    }
+    .sig-tip {
+      font-style: italic;
+    }
   `]
 })
 export class ActivityComposerComponent implements OnInit {
@@ -1131,6 +1210,7 @@ export class ActivityComposerComponent implements OnInit {
   private api = inject(ActivityApiService);
   private meetingApi = inject(MeetingApiService);
   private communicationApi = inject(CommunicationApiService);
+  private userSignatureApi = inject(UserSignatureApiService);
   private authService = inject(AuthService);
   private companyApi = inject(CompanyApiService);
   private contactApi = inject(ContactApiService);
@@ -1238,6 +1318,10 @@ export class ActivityComposerComponent implements OnInit {
   manualToInput = '';
   emailCc = '';
   emailBcc = '';
+  emailHtmlBody = signal<string>('');
+  userSignatures = signal<UserSignatureDto[]>([]);
+  selectedSignatureId = signal<string>('');
+  defaultSignature = signal<UserSignatureDto | null>(null);
 
   get emailTo(): string {
     return this.toRecipients().map(r => r.email).join(', ');
@@ -1283,6 +1367,7 @@ export class ActivityComposerComponent implements OnInit {
 
     this.initForm();
     this.loadAssociatedRecordsAndCandidates();
+    this.loadUserSignatures();
   }
 
   initForm() {
@@ -1305,10 +1390,18 @@ export class ActivityComposerComponent implements OnInit {
       }
       this.subject = this.replyContext.subject || '';
       this.body = '';
+      this.applyInitialEmailHtml();
     } else if (this.editActivity) {
       this.activeType.set(this.editActivity.activityType);
       this.subject = this.editActivity.subject || '';
       this.body = this.editActivity.body || '';
+      if (this.editActivity.activityType === 'EMAIL') {
+        if (this.editActivity.bodyHtml) {
+          this.emailHtmlBody.set(this.editActivity.bodyHtml);
+        } else if (this.editActivity.body) {
+          this.emailHtmlBody.set(this.editActivity.body.replace(/\n/g, '<br>'));
+        }
+      }
       this.callDirection = this.editActivity.direction || 'OUTBOUND';
       this.callOutcome = this.editActivity.outcome || 'Connected';
       if (this.editActivity.durationSeconds != null) {
@@ -2019,6 +2112,9 @@ export class ActivityComposerComponent implements OnInit {
     if (type === 'MEETING' && (!this.meetingStartTime || !this.meetingEndTime)) {
       this.initDefaultMeetingTimes();
     }
+    if (type === 'EMAIL' && !this.emailHtmlBody()) {
+      this.applyInitialEmailHtml();
+    }
   }
 
   getSubjectPlaceholder(): string {
@@ -2375,6 +2471,71 @@ export class ActivityComposerComponent implements OnInit {
       .join('');
   }
 
+  loadUserSignatures() {
+    this.userSignatureApi.list().subscribe({
+      next: (res) => {
+        const sigs = res.data || [];
+        this.userSignatures.set(sigs);
+        const def = sigs.find(s => s.isDefault);
+        if (def) {
+          this.defaultSignature.set(def);
+          this.selectedSignatureId.set(def.id);
+        }
+        if (this.activeType() === 'EMAIL' && !this.emailHtmlBody()) {
+          this.applyInitialEmailHtml();
+        }
+      },
+      error: (e) => {
+        console.debug('Could not load user signatures:', e);
+      }
+    });
+  }
+
+  applyInitialEmailHtml() {
+    const def = this.defaultSignature();
+    const sigHtml = def?.htmlContent
+      ? `<br><div class="crm-signature">${def.htmlContent}</div>`
+      : '';
+    const quoteHtml = this.replyContext?.bodyQuote || '';
+    this.emailHtmlBody.set(`<p><br></p>${sigHtml}${quoteHtml}`);
+  }
+
+  onSignatureSelectChange(sigId: string) {
+    this.selectedSignatureId.set(sigId);
+    let currentHtml = this.emailHtmlBody() || '<p><br></p>';
+    const sig = this.userSignatures().find(s => s.id === sigId);
+    const newSigHtml = sig ? `<div class="crm-signature">${sig.htmlContent}</div>` : '';
+
+    if (currentHtml.includes('class="crm-signature"')) {
+      // Replace existing signature
+      currentHtml = currentHtml.replace(/<div class="crm-signature">[\s\S]*?<\/div>/i, newSigHtml);
+      this.emailHtmlBody.set(currentHtml);
+    } else if (newSigHtml) {
+      if (currentHtml.includes('class="gmail_quote"')) {
+        const parts = currentHtml.split('<div class="gmail_quote"');
+        const updated = `${parts[0]}<br>${newSigHtml}<div class="gmail_quote"${parts.slice(1).join('<div class="gmail_quote"')}`;
+        this.emailHtmlBody.set(updated);
+      } else {
+        this.emailHtmlBody.set(`${currentHtml}<br>${newSigHtml}`);
+      }
+    }
+  }
+
+  convertHtmlToPlainText(html: string): string {
+    if (!html) return '';
+    try {
+      const temp = document.createElement('div');
+      temp.innerHTML = html.replace(/<br\s*[\/]?>/gi, '\n')
+                           .replace(/<\/p>/gi, '\n\n')
+                           .replace(/<\/div>/gi, '\n')
+                           .replace(/<li>/gi, '• ')
+                           .replace(/<\/li>/gi, '\n');
+      return (temp.textContent || temp.innerText || '').trim();
+    } catch {
+      return html.replace(/<[^>]+>/g, '').trim();
+    }
+  }
+
   isValid(): boolean {
     if (this.selectedAssociations().length === 0) return false;
     if (this.activeType() === 'TASK' && !this.subject.trim()) return false;
@@ -2384,7 +2545,8 @@ export class ActivityComposerComponent implements OnInit {
     }
     if (this.activeType() === 'EMAIL') {
       const hasTo = this.toRecipients().length > 0 || !!this.manualToInput.trim();
-      return !!this.subject.trim() && hasTo && !!this.body.trim();
+      const hasContent = !!this.emailHtmlBody().trim() || !!this.body.trim();
+      return !!this.subject.trim() && hasTo && hasContent;
     }
     return true;
   }
@@ -2714,14 +2876,17 @@ export class ActivityComposerComponent implements OnInit {
     const cleanCc = this.cleanEmailList(this.emailCc, cleanTo);
     const cleanBcc = this.cleanEmailList(this.emailBcc, cleanTo);
 
+    const richHtml = this.emailHtmlBody().trim() || this.generateRichHtmlFromBody(this.body.trim());
+    const plainFallback = this.convertHtmlToPlainText(richHtml) || this.body.trim();
+
     const req: SendEmailRequest = {
       googleAccessToken,
       to: cleanTo,
       cc: cleanCc,
       bcc: cleanBcc,
       subject: this.subject.trim(),
-      body: this.body.trim(),
-      bodyHtml: this.generateRichHtmlFromBody(this.body.trim()),
+      body: plainFallback,
+      bodyHtml: richHtml,
       associations: associationRefs,
       replyToGmailMessageId: this.replyContext?.replyToGmailMessageId,
       replyToGmailThreadId: this.replyContext?.gmailThreadId
