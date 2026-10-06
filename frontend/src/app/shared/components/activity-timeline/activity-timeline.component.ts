@@ -49,7 +49,7 @@ type TimelineItem =
       <div class="quick-actions-bar" *ngIf="effectiveCanCreate">
         <button type="button" class="quick-action-tile tile-note" (click)="openComposerWithType('NOTE')">
           <div class="quick-action-icon icon-note">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
               <polyline points="14 2 14 8 20 8"></polyline>
               <line x1="16" y1="13" x2="8" y2="13"></line>
@@ -61,7 +61,7 @@ type TimelineItem =
 
         <button type="button" class="quick-action-tile tile-call" (click)="openComposerWithType('CALL')">
           <div class="quick-action-icon icon-call">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
             </svg>
           </div>
@@ -70,7 +70,7 @@ type TimelineItem =
 
         <button type="button" class="quick-action-tile tile-task" (click)="openComposerWithType('TASK')">
           <div class="quick-action-icon icon-task">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <polyline points="9 11 12 14 22 4"></polyline>
               <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
             </svg>
@@ -80,7 +80,7 @@ type TimelineItem =
 
         <button type="button" class="quick-action-tile tile-meeting" (click)="openComposerWithType('MEETING')">
           <div class="quick-action-icon icon-meeting">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
               <line x1="16" y1="2" x2="16" y2="6"></line>
               <line x1="8" y1="2" x2="8" y2="6"></line>
@@ -92,7 +92,7 @@ type TimelineItem =
 
         <button type="button" class="quick-action-tile tile-email" (click)="openComposerWithType('EMAIL')">
           <div class="quick-action-icon icon-email">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
               <polyline points="22,6 12,13 2,6"></polyline>
             </svg>
@@ -149,8 +149,21 @@ type TimelineItem =
         </div>
       </div>
 
-      <!-- ─── FLOATING MODAL: Activity Composer (Add Mode) ────────────────── -->
-      <div *ngIf="showComposer()" class="modal-backdrop" (click)="closeComposer()">
+      <!-- ─── DOCKED / MODAL: Activity Composer (Add Mode) ──────────────── -->
+      <!-- Docked email mode (no backdrop) -->
+      <crm-activity-composer 
+        *ngIf="showComposer() && composerDefaultType() === 'EMAIL'"
+        [entityType]="entityType" 
+        [entityId]="entityId"
+        [entityDisplayName]="entityDisplayName"
+        [defaultType]="'EMAIL'"
+        [isDockedMode]="true"
+        (saved)="onActivityCreated($event)"
+        (cancelled)="closeComposer()">
+      </crm-activity-composer>
+
+      <!-- Standard modal mode (Note / Call / Task / Meeting with backdrop) -->
+      <div *ngIf="showComposer() && composerDefaultType() !== 'EMAIL'" class="modal-backdrop" (click)="closeComposer()">
         <div class="modal-box activity-composer-modal" (click)="$event.stopPropagation()">
           <crm-activity-composer 
             [entityType]="entityType" 
@@ -158,13 +171,28 @@ type TimelineItem =
             [entityDisplayName]="entityDisplayName"
             [defaultType]="composerDefaultType()"
             (saved)="onActivityCreated($event)"
-            (cancelled)="closeComposer()">
+            (cancelled)="closeComposer()"
+            (deleted)="onActivityDeleted($event)">
           </crm-activity-composer>
         </div>
       </div>
 
-      <!-- ─── FLOATING MODAL: Activity Composer (Edit Mode) ───────────────── -->
-      <div *ngIf="activityToEdit()" class="modal-backdrop" (click)="closeEdit()">
+      <!-- ─── DOCKED / MODAL: Activity Composer (Edit Mode) ───────────────── -->
+      <!-- Edit email in docked mode -->
+      <crm-activity-composer 
+        *ngIf="activityToEdit() && activityToEdit()?.activityType === 'EMAIL'"
+        [entityType]="entityType" 
+        [entityId]="entityId"
+        [entityDisplayName]="entityDisplayName"
+        [editActivity]="activityToEdit()!"
+        [isDockedMode]="true"
+        (saved)="onActivityUpdated($event)"
+        (cancelled)="closeEdit()"
+        (deleted)="onActivityDeleted($event)">
+      </crm-activity-composer>
+
+      <!-- Edit non-email in standard modal -->
+      <div *ngIf="activityToEdit() && activityToEdit()?.activityType !== 'EMAIL'" class="modal-backdrop" (click)="closeEdit()">
         <div class="modal-box activity-composer-modal" (click)="$event.stopPropagation()">
           <crm-activity-composer 
             [entityType]="entityType" 
@@ -172,7 +200,8 @@ type TimelineItem =
             [entityDisplayName]="entityDisplayName"
             [editActivity]="activityToEdit()!"
             (saved)="onActivityUpdated($event)"
-            (cancelled)="closeEdit()">
+            (cancelled)="closeEdit()"
+            (deleted)="onActivityDeleted($event)">
           </crm-activity-composer>
         </div>
       </div>
@@ -218,7 +247,8 @@ type TimelineItem =
             [canDelete]="effectiveCanDelete"
             (activityClick)="openDetailModal($event)"
             (edit)="openEdit($event)"
-            (delete)="confirmDelete($event)">
+            (delete)="confirmDelete($event)"
+            (reply)="openReplyComposer($event)">
           </crm-activity-item>
         </ng-container>
 
@@ -254,43 +284,41 @@ type TimelineItem =
         (edit)="onEditFromDetail($event)">
       </crm-activity-detail-modal>
 
-      <!-- ─── REPLY COMPOSER MODAL ───────────────────────────────────────── -->
-      <div *ngIf="replyContext()" class="modal-backdrop" (click)="closeReplyComposer()">
-        <div class="modal-box activity-composer-modal" (click)="$event.stopPropagation()">
-          <crm-activity-composer
-            [entityType]="entityType"
-            [entityId]="entityId"
-            [entityDisplayName]="entityDisplayName"
-            [defaultType]="'EMAIL'"
-            [replyContext]="replyContext()!"
-            (saved)="onReplySent($event)"
-            (cancelled)="closeReplyComposer()">
-          </crm-activity-composer>
-        </div>
-      </div>
+      <!-- ─── REPLY COMPOSER (DOCKED POPUP) ──────────────────────────────── -->
+      <crm-activity-composer
+        *ngIf="replyContext()"
+        [entityType]="entityType"
+        [entityId]="entityId"
+        [entityDisplayName]="entityDisplayName"
+        [defaultType]="'EMAIL'"
+        [replyContext]="replyContext()!"
+        [isDockedMode]="true"
+        (saved)="onReplySent($event)"
+        (cancelled)="closeReplyComposer()">
+      </crm-activity-composer>
     </div>
   `,
   styles: [`
     .workspace-timeline-container {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 7px;
     }
 
     .center-top-tabs {
       display: flex;
-      gap: 12px;
-      border-bottom: 2px solid #e2e8f0;
+      gap: 8px;
+      border-bottom: 1.5px solid #e2e8f0;
       padding-bottom: 0;
     }
     .center-top-tab {
       background: none;
       border: none;
-      font-size: 13.5px;
+      font-size: 11.5px;
       font-weight: 700;
       color: var(--text-muted);
       cursor: pointer;
-      padding: 4px 2px;
+      padding: 3px 2px;
       position: relative;
       transition: color var(--transition);
     }
@@ -300,10 +328,10 @@ type TimelineItem =
     .center-top-tab.active::after {
       content: '';
       position: absolute;
-      bottom: -2px;
+      bottom: -1.5px;
       left: 0;
       right: 0;
-      height: 2.5px;
+      height: 2px;
       background: var(--primary);
       border-radius: 2px;
     }
@@ -312,13 +340,13 @@ type TimelineItem =
     .quick-actions-bar {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 8px;
+      gap: 5px;
     }
     .quick-action-tile {
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 6px 9px;
+      gap: 5px;
+      padding: 4px 7px;
       background: var(--bg-surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
@@ -333,9 +361,9 @@ type TimelineItem =
       transform: translateY(-1px);
     }
     .quick-action-icon {
-      width: 24px;
-      height: 24px;
-      border-radius: 4px;
+      width: 18px;
+      height: 18px;
+      border-radius: 3px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -349,7 +377,7 @@ type TimelineItem =
     .icon-email { background: #9333ea; }
 
     .quick-action-label {
-      font-size: 12px;
+      font-size: 10.5px;
       font-weight: 600;
       color: var(--text-primary);
       white-space: nowrap;
@@ -362,24 +390,24 @@ type TimelineItem =
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 5px;
       flex-wrap: wrap;
       margin-top: 0;
     }
     .filter-pills-wrap {
       display: flex;
-      gap: 5px;
+      gap: 4px;
       flex-wrap: wrap;
     }
     .filter-pill {
       background: #f1f5f9;
       border: 1px solid transparent;
-      padding: 4px 9px;
-      font-size: 11.5px;
+      padding: 2px 7px;
+      font-size: 10px;
       font-weight: 600;
       color: var(--text-secondary);
       cursor: pointer;
-      border-radius: 12px;
+      border-radius: 10px;
       transition: all var(--transition);
     }
     .filter-pill:hover {
@@ -397,7 +425,7 @@ type TimelineItem =
     .connected-timeline-list {
       display: flex;
       flex-direction: column;
-      margin-top: 4px;
+      margin-top: 3px;
     }
 
     .timeline-end-indicator {
@@ -405,36 +433,36 @@ type TimelineItem =
       flex-direction: column;
       align-items: center;
       text-align: center;
-      padding: 16px 0 6px 0;
+      padding: 10px 0 4px 0;
       position: relative;
     }
     .timeline-end-line {
       width: 100%;
       height: 1px;
       background: #e2e8f0;
-      margin-bottom: -10px;
+      margin-bottom: -8px;
     }
     .timeline-end-content {
       background: #f8fafc;
-      padding: 0 12px;
+      padding: 0 8px;
       display: flex;
       flex-direction: column;
       align-items: center;
       z-index: 1;
     }
     .timeline-end-title {
-      font-size: 12px;
+      font-size: 10px;
       font-weight: 700;
       color: var(--text-secondary);
     }
     .timeline-end-subtitle {
-      font-size: 10.5px;
+      font-size: 9px;
       color: var(--text-muted);
       margin-top: 1px;
     }
 
     .timeline-empty-state {
-      padding: 24px 16px;
+      padding: 16px 12px;
       text-align: center;
       background: #f8fafc;
       border: 1px dashed var(--border);
@@ -445,37 +473,40 @@ type TimelineItem =
       justify-content: center;
     }
     .empty-icon {
-      width: 36px;
-      height: 36px;
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
       background: #e2e8f0;
       color: var(--text-muted);
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
     .empty-title {
       font-weight: 600;
       color: var(--text-primary);
-      margin-bottom: 3px;
-      font-size: 13px;
+      margin-bottom: 2px;
+      font-size: 11px;
     }
     .empty-subtitle {
       color: var(--text-muted);
-      font-size: 12px;
-      max-width: 320px;
+      font-size: 10px;
+      max-width: 260px;
     }
 
     .activity-composer-modal {
-      max-width: 620px;
-      width: 100%;
-      border-radius: var(--radius-lg);
+      max-width: 960px;
+      width: 95vw;
+      max-height: 94vh;
+      border-radius: 16px;
       overflow: hidden;
       padding: 0;
       background: transparent;
       border: none;
-      box-shadow: var(--shadow-lg);
+      box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.25);
+      display: flex;
+      justify-content: center;
     }
 
     @media (max-width: 768px) {
@@ -663,6 +694,11 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
     }
   }
 
+  onActivityDeleted(id: string) {
+    this.activityToEdit.set(null);
+    this.allActivities.set(this.allActivities().filter(a => a.id !== id));
+  }
+
   openReplyComposer(context: ReplyContext) {
     this.replyContext.set(context);
   }
@@ -672,6 +708,10 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
   }
 
   openDetailModal(activity: ActivityResponse) {
+    if (activity.activityType === 'NOTE' || activity.activityType === 'CALL' || activity.activityType === 'MEETING' || activity.activityType === 'TASK') {
+      this.openEdit(activity);
+      return;
+    }
     this.selectedActivityForDetail.set(activity);
   }
 

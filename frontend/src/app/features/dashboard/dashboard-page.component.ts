@@ -33,7 +33,7 @@ import { ToastService } from '../../core/services/toast.service';
         <div class="header-actions">
           <!-- Date Range Preset Dropdown -->
           <div class="preset-select-wrap">
-            <svg class="calendar-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg class="calendar-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
               <line x1="16" y1="2" x2="16" y2="6"></line>
               <line x1="8" y1="2" x2="8" y2="6"></line>
@@ -66,7 +66,7 @@ import { ToastService } from '../../core/services/toast.service';
             <svg
               class="refresh-icon"
               [class.spinning]="loading()"
-              width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M23 4v6h-6"></path>
               <path d="M1 20v-6h6"></path>
               <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
@@ -79,7 +79,7 @@ import { ToastService } from '../../core/services/toast.service';
       <!-- ─── PERMISSION SCOPE BANNER ────────────────────────────────── -->
       <div class="scope-notice-banner" *ngIf="!error()">
         <div class="scope-banner-left">
-          <svg class="info-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg class="info-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="10"></circle>
             <line x1="12" y1="16" x2="12" y2="12"></line>
             <line x1="12" y1="8" x2="12.01" y2="8"></line>
@@ -94,7 +94,7 @@ import { ToastService } from '../../core/services/toast.service';
       <!-- ─── ERROR STATE ────────────────────────────────────────────── -->
       <div class="dashboard-error-card" *ngIf="!loading() && error()">
         <div class="error-icon-box">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="10"></circle>
             <line x1="12" y1="8" x2="12" y2="12"></line>
             <line x1="12" y1="16" x2="12.01" y2="16"></line>
@@ -1297,9 +1297,9 @@ import { ToastService } from '../../core/services/toast.service';
   styles: [`
     :host {
       display: block;
-      padding: 24px 28px 48px;
+      padding: 14px 18px 32px;
       background: #f8fafc;
-      min-height: calc(100vh - 64px);
+      min-height: calc(100vh - 42px);
       box-sizing: border-box;
       font-family: inherit;
     }
@@ -1309,7 +1309,7 @@ import { ToastService } from '../../core/services/toast.service';
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 14px;
     }
 
     /* ─── Header ────────────────────────────────────────────────────────── */
@@ -1317,7 +1317,7 @@ import { ToastService } from '../../core/services/toast.service';
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 16px;
+      gap: 10px;
       flex-wrap: wrap;
     }
 
@@ -1328,7 +1328,7 @@ import { ToastService } from '../../core/services/toast.service';
     }
 
     .page-title {
-      font-size: 22px;
+      font-size: 16px;
       font-weight: 700;
       color: #0f172a;
       letter-spacing: -0.02em;
@@ -1336,7 +1336,7 @@ import { ToastService } from '../../core/services/toast.service';
     }
 
     .page-subtitle {
-      font-size: 13px;
+      font-size: 11px;
       color: #64748b;
       margin: 0;
     }
@@ -1344,7 +1344,7 @@ import { ToastService } from '../../core/services/toast.service';
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 6px;
       flex-wrap: wrap;
     }
 
@@ -1356,20 +1356,20 @@ import { ToastService } from '../../core/services/toast.service';
 
     .calendar-icon {
       position: absolute;
-      left: 11px;
+      left: 8px;
       color: #64748b;
       pointer-events: none;
     }
 
     .preset-select {
-      height: 36px;
-      padding: 0 12px 0 32px;
-      font-size: 13px;
+      height: 26px;
+      padding: 0 8px 0 24px;
+      font-size: 11px;
       font-weight: 500;
       color: #1e293b;
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      border-radius: 6px;
+      border-radius: 4px;
       cursor: pointer;
       outline: none;
       transition: all 0.15s ease;
@@ -1388,39 +1388,39 @@ import { ToastService } from '../../core/services/toast.service';
     .custom-range-inputs {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       background: #ffffff;
-      padding: 3px 8px;
+      padding: 2px 6px;
       border: 1px solid #cbd5e1;
-      border-radius: 6px;
+      border-radius: 4px;
       box-shadow: 0 1px 2px rgba(0,0,0,0.04);
     }
 
     .date-input {
-      height: 28px;
-      font-size: 12px;
+      height: 22px;
+      font-size: 10.5px;
       border: 1px solid #e2e8f0;
-      border-radius: 4px;
-      padding: 0 6px;
+      border-radius: 3px;
+      padding: 0 4px;
       outline: none;
       color: #1e293b;
     }
 
     .range-sep {
-      font-size: 12px;
+      font-size: 10.5px;
       color: #64748b;
       font-weight: 500;
     }
 
     .btn-apply {
-      height: 28px;
-      padding: 0 10px;
-      font-size: 12px;
+      height: 22px;
+      padding: 0 7px;
+      font-size: 10.5px;
       font-weight: 600;
       background: #2563eb;
       color: #ffffff;
       border: none;
-      border-radius: 4px;
+      border-radius: 3px;
       cursor: pointer;
       transition: background 0.15s ease;
     }
@@ -1430,17 +1430,17 @@ import { ToastService } from '../../core/services/toast.service';
     }
 
     .btn-refresh {
-      height: 36px;
+      height: 26px;
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      font-size: 13px;
+      gap: 5px;
+      font-size: 11px;
       font-weight: 600;
       background: #ffffff;
       color: #334155;
       border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      padding: 0 14px;
+      border-radius: 4px;
+      padding: 0 9px;
       cursor: pointer;
       transition: all 0.15s ease;
       box-shadow: 0 1px 2px rgba(0,0,0,0.04);
@@ -1469,12 +1469,12 @@ import { ToastService } from '../../core/services/toast.service';
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      gap: 8px;
       background: #eff6ff;
       border: 1px solid #bfdbfe;
-      border-radius: 8px;
-      padding: 10px 16px;
-      font-size: 13px;
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-size: 11px;
       color: #1e40af;
       flex-wrap: wrap;
     }
@@ -1482,9 +1482,9 @@ import { ToastService } from '../../core/services/toast.service';
     .scope-banner-left {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex: 1;
-      min-width: 260px;
+      min-width: 200px;
     }
 
     .info-icon {
@@ -1498,12 +1498,12 @@ import { ToastService } from '../../core/services/toast.service';
     }
 
     .date-range-badge {
-      font-size: 12px;
+      font-size: 10px;
       font-weight: 600;
       background: #dbeafe;
       color: #1e3a8a;
-      padding: 3px 10px;
-      border-radius: 12px;
+      padding: 2px 7px;
+      border-radius: 10px;
       white-space: nowrap;
     }
 
@@ -1511,13 +1511,13 @@ import { ToastService } from '../../core/services/toast.service';
     .dashboard-content {
       display: flex;
       flex-direction: column;
-      gap: 22px;
+      gap: 14px;
     }
 
     .section-block {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 8px;
     }
 
     .section-title-wrap {
@@ -1527,14 +1527,14 @@ import { ToastService } from '../../core/services/toast.service';
     }
 
     .section-heading {
-      font-size: 16px;
+      font-size: 13.5px;
       font-weight: 700;
       color: #0f172a;
       margin: 0;
     }
 
     .section-subheading {
-      font-size: 12px;
+      font-size: 10.5px;
       color: #64748b;
       margin: 0;
     }
@@ -1543,7 +1543,7 @@ import { ToastService } from '../../core/services/toast.service';
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 14px;
+      gap: 10px;
     }
 
     @media (max-width: 1200px) {
@@ -1561,11 +1561,11 @@ import { ToastService } from '../../core/services/toast.service';
     .kpi-card {
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      padding: 16px 18px;
+      border-radius: 6px;
+      padding: 10px 12px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 6px;
       box-shadow: 0 1px 3px rgba(0,0,0,0.03);
       transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
@@ -1582,7 +1582,7 @@ import { ToastService } from '../../core/services/toast.service';
     }
 
     .kpi-label {
-      font-size: 12px;
+      font-size: 10px;
       font-weight: 600;
       color: #64748b;
       text-transform: uppercase;
@@ -1590,9 +1590,9 @@ import { ToastService } from '../../core/services/toast.service';
     }
 
     .kpi-icon-badge {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1615,7 +1615,7 @@ import { ToastService } from '../../core/services/toast.service';
     }
 
     .kpi-value {
-      font-size: 22px;
+      font-size: 16px;
       font-weight: 700;
       color: #0f172a;
       margin: 0;
@@ -1623,7 +1623,7 @@ import { ToastService } from '../../core/services/toast.service';
     }
 
     .kpi-subtext {
-      font-size: 11.5px;
+      font-size: 10px;
       color: #94a3b8;
     }
 
@@ -1635,13 +1635,13 @@ import { ToastService } from '../../core/services/toast.service';
     .charts-3col {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 16px;
+      gap: 10px;
     }
 
     .charts-2col {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 16px;
+      gap: 10px;
     }
 
     @media (max-width: 1100px) {
@@ -1652,23 +1652,23 @@ import { ToastService } from '../../core/services/toast.service';
     .chart-card {
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      padding: 18px 20px;
+      border-radius: 6px;
+      padding: 12px 14px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 10px;
       box-shadow: 0 1px 3px rgba(0,0,0,0.03);
     }
 
     .fixed-height-card {
-      min-height: 280px;
+      min-height: 210px;
     }
 
     .chart-card-header {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      gap: 10px;
+      gap: 8px;
     }
 
     .card-title-group {
@@ -1678,27 +1678,27 @@ import { ToastService } from '../../core/services/toast.service';
     }
 
     .card-title {
-      font-size: 14px;
+      font-size: 12px;
       font-weight: 700;
       color: #1e293b;
       margin: 0;
     }
 
     .card-subtitle {
-      font-size: 11.5px;
+      font-size: 10px;
       color: #64748b;
     }
 
     .view-report-link {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      font-size: 11.5px;
+      gap: 3px;
+      font-size: 10px;
       font-weight: 600;
       color: #2563eb;
       text-decoration: none;
-      padding: 2px 6px;
-      border-radius: 4px;
+      padding: 2px 5px;
+      border-radius: 3px;
       transition: background 0.15s ease;
     }
 
@@ -1710,8 +1710,8 @@ import { ToastService } from '../../core/services/toast.service';
     .stage-list {
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      max-height: 260px;
+      gap: 6px;
+      max-height: 200px;
       overflow-y: auto;
       padding-right: 4px;
     }
@@ -1719,26 +1719,26 @@ import { ToastService } from '../../core/services/toast.service';
     .stage-item {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
     }
 
     .stage-header-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 12px;
+      font-size: 10.5px;
     }
 
     .stage-label-group {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       overflow: hidden;
     }
 
     .stage-dot {
-      width: 8px;
-      height: 8px;
+      width: 6px;
+      height: 6px;
       border-radius: 50%;
       flex-shrink: 0;
     }
@@ -1762,7 +1762,7 @@ import { ToastService } from '../../core/services/toast.service';
     }
 
     .stage-progress-track {
-      height: 6px;
+      height: 5px;
       background: #f1f5f9;
       border-radius: 3px;
       overflow: hidden;
@@ -1778,7 +1778,7 @@ import { ToastService } from '../../core/services/toast.service';
     .sparkline-chart-container {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
       width: 100%;
     }
 
@@ -1789,7 +1789,7 @@ import { ToastService } from '../../core/services/toast.service';
 
     .sparkline-svg {
       width: 100%;
-      height: 120px;
+      height: 90px;
       display: block;
     }
 
@@ -1799,13 +1799,13 @@ import { ToastService } from '../../core/services/toast.service';
     }
 
     .chart-point:hover {
-      r: 6;
+      r: 5;
     }
 
     .chart-x-axis {
       display: flex;
       justify-content: space-between;
-      font-size: 10.5px;
+      font-size: 9.5px;
       color: #94a3b8;
       font-weight: 500;
     }
@@ -1814,14 +1814,14 @@ import { ToastService } from '../../core/services/toast.service';
     .donut-card-body {
       display: flex;
       align-items: center;
-      gap: 20px;
-      padding: 10px 0;
+      gap: 14px;
+      padding: 6px 0;
     }
 
     .donut-visual-wrap {
       position: relative;
-      width: 130px;
-      height: 130px;
+      width: 100px;
+      height: 100px;
       flex-shrink: 0;
     }
 
@@ -1843,14 +1843,14 @@ import { ToastService } from '../../core/services/toast.service';
     }
 
     .center-stat-val {
-      font-size: 18px;
+      font-size: 14px;
       font-weight: 700;
       color: #0f172a;
       line-height: 1.1;
     }
 
     .center-stat-label {
-      font-size: 10px;
+      font-size: 8.5px;
       color: #64748b;
       text-transform: uppercase;
       font-weight: 600;
@@ -1859,7 +1859,7 @@ import { ToastService } from '../../core/services/toast.service';
     .donut-legend-list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
       flex: 1;
     }
 
@@ -1867,18 +1867,18 @@ import { ToastService } from '../../core/services/toast.service';
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 12px;
+      font-size: 10.5px;
     }
 
     .legend-item-left {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
     }
 
     .legend-pill-dot {
-      width: 8px;
-      height: 8px;
+      width: 6px;
+      height: 6px;
       border-radius: 50%;
     }
 
@@ -1890,7 +1890,7 @@ import { ToastService } from '../../core/services/toast.service';
     .legend-item-right {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
     }
 
     .legend-type-val {
@@ -1900,26 +1900,26 @@ import { ToastService } from '../../core/services/toast.service';
 
     .legend-type-pct {
       color: #94a3b8;
-      font-size: 11px;
+      font-size: 9.5px;
     }
 
     /* ─── Breakdown (Horizontal Bar) Charts ──────────────────────────────── */
     .breakdown-chart {
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      padding-top: 4px;
+      gap: 7px;
+      padding-top: 2px;
     }
 
     .breakdown-row {
       display: grid;
-      grid-template-columns: 140px 1fr 80px;
+      grid-template-columns: 110px 1fr 60px;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
 
     .breakdown-label {
-      font-size: 12px;
+      font-size: 10.5px;
       color: #374151;
       font-weight: 500;
       overflow: hidden;
@@ -1929,20 +1929,20 @@ import { ToastService } from '../../core/services/toast.service';
 
     .breakdown-bar-track {
       background: #f1f5f9;
-      border-radius: 4px;
-      height: 8px;
+      border-radius: 3px;
+      height: 6px;
       overflow: hidden;
     }
 
     .breakdown-bar {
       height: 100%;
-      border-radius: 4px;
+      border-radius: 3px;
       transition: width 0.4s ease;
       min-width: 2px;
     }
 
     .breakdown-val {
-      font-size: 12px;
+      font-size: 10.5px;
       font-weight: 600;
       color: #1e293b;
       text-align: right;
@@ -1957,29 +1957,29 @@ import { ToastService } from '../../core/services/toast.service';
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 8px;
     }
 
     .team-carousel-controls {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 4px 8px;
+      border-radius: 6px;
+      padding: 3px 6px;
       box-shadow: 0 1px 2px rgba(0,0,0,0.04);
     }
 
     .btn-carousel {
-      width: 28px;
-      height: 28px;
+      width: 22px;
+      height: 22px;
       display: flex;
       align-items: center;
       justify-content: center;
       background: #f8fafc;
       border: 1px solid #e2e8f0;
-      border-radius: 6px;
+      border-radius: 4px;
       color: #334155;
       cursor: pointer;
       transition: all 0.15s ease;
@@ -1999,46 +1999,46 @@ import { ToastService } from '../../core/services/toast.service';
     .team-badge {
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 0 8px;
+      gap: 5px;
+      padding: 0 6px;
     }
 
     .team-name {
-      font-size: 13px;
+      font-size: 11.5px;
       font-weight: 700;
       color: #1e293b;
     }
 
     .team-counter {
-      font-size: 11.5px;
+      font-size: 10px;
       color: #64748b;
     }
 
     .team-creation-summary-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 16px;
+      gap: 10px;
     }
 
     .mini-team-kpi {
-      padding: 14px 18px;
-      gap: 4px;
+      padding: 10px 12px;
+      gap: 3px;
     }
 
     /* ─── Stacked Bar (Email Activity) ───────────────────────────────────── */
     .stacked-bars-container {
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      padding-top: 4px;
+      gap: 8px;
+      padding-top: 2px;
     }
 
     .stacked-bar-columns {
       display: flex;
       align-items: flex-end;
-      gap: 6px;
-      height: 120px;
-      padding-top: 8px;
+      gap: 4px;
+      height: 90px;
+      padding-top: 6px;
     }
 
     .stacked-col {
@@ -2056,7 +2056,7 @@ import { ToastService } from '../../core/services/toast.service';
       justify-content: flex-start;
       gap: 1px;
       background: #f1f5f9;
-      border-radius: 4px;
+      border-radius: 3px;
       overflow: hidden;
     }
 
@@ -2073,20 +2073,20 @@ import { ToastService } from '../../core/services/toast.service';
     .stacked-legend {
       display: flex;
       justify-content: center;
-      gap: 16px;
-      font-size: 11.5px;
+      gap: 12px;
+      font-size: 10px;
       color: #64748b;
     }
 
     .stacked-legend-item {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
     }
 
     .legend-dot {
-      width: 8px;
-      height: 8px;
+      width: 6px;
+      height: 6px;
       border-radius: 50%;
     }
 
@@ -2095,32 +2095,32 @@ import { ToastService } from '../../core/services/toast.service';
 
     /* ─── Empty & Error States ───────────────────────────────────────────── */
     .chart-empty-state {
-      padding: 32px 16px;
+      padding: 20px 12px;
       text-align: center;
-      font-size: 12.5px;
+      font-size: 11px;
       color: #94a3b8;
       font-style: italic;
     }
 
     .empty-panel {
-      padding: 24px;
+      padding: 16px;
     }
 
     .dashboard-error-card {
       background: #ffffff;
       border: 1px solid #fee2e2;
-      border-radius: 10px;
-      padding: 36px 20px;
+      border-radius: 6px;
+      padding: 24px 16px;
       display: flex;
       flex-direction: column;
       align-items: center;
       text-align: center;
-      gap: 12px;
+      gap: 8px;
     }
 
     .error-icon-box {
-      width: 48px;
-      height: 48px;
+      width: 36px;
+      height: 36px;
       border-radius: 50%;
       background: #fef2f2;
       color: #ef4444;
@@ -2133,15 +2133,15 @@ import { ToastService } from '../../core/services/toast.service';
     .skeleton-card {
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      padding: 16px;
+      border-radius: 6px;
+      padding: 10px 12px;
     }
 
     .skeleton-shimmer {
       background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
       background-size: 200% 100%;
       animation: shimmer 1.5s infinite;
-      border-radius: 4px;
+      border-radius: 3px;
     }
 
     @keyframes shimmer {
@@ -2149,11 +2149,11 @@ import { ToastService } from '../../core/services/toast.service';
       100% { background-position: -200% 0; }
     }
 
-    .title-skel { width: 60%; height: 12px; margin-bottom: 8px; }
-    .val-skel   { width: 40%; height: 22px; margin-bottom: 6px; }
-    .sub-skel   { width: 80%; height: 10px; }
-    .chart-header-skel { width: 40%; height: 16px; margin-bottom: 14px; }
-    .chart-body-skel   { width: 100%; height: 140px; border-radius: 6px; }
+    .title-skel { width: 60%; height: 10px; margin-bottom: 6px; }
+    .val-skel   { width: 40%; height: 16px; margin-bottom: 4px; }
+    .sub-skel   { width: 80%; height: 8px; }
+    .chart-header-skel { width: 40%; height: 12px; margin-bottom: 10px; }
+    .chart-body-skel   { width: 100%; height: 100px; border-radius: 4px; }
   `]
 })
 export class DashboardPageComponent implements OnInit {

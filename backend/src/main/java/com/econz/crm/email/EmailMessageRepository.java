@@ -92,4 +92,16 @@ public interface EmailMessageRepository extends JpaRepository<EmailMessage, UUID
      * Used for audit and dedup checks during extension Store in CRM.
      */
     List<EmailMessage> findByThreadIdAndWebSource(UUID threadId, WebSource webSource);
+
+    /**
+     * Find the first message in a thread that has the given gmailMessageId.
+     *
+     * Used by the fallback-stub merge path in ExtensionService: when the
+     * extension fires auto-sync before Gmail's DOM finishes loading, the
+     * message ID is not yet available and gmailThreadId is used as a fallback.
+     * When a second sync arrives with the real gmailMessageId we look up the
+     * orphaned stub (whose gmailMessageId == gmailThreadId) and update it
+     * in-place rather than creating a duplicate record.
+     */
+    Optional<EmailMessage> findFirstByThread_IdAndGmailMessageId(UUID threadId, String gmailMessageId);
 }

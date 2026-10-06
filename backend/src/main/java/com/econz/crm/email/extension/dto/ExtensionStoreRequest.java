@@ -51,4 +51,9 @@ public class ExtensionStoreRequest {
     private String bodyHtml;
     private String toAddresses;
     private java.time.LocalDateTime sentAt;
+    /**
+     * True when the CRM user is the email sender (Sent box context).
+     * Affects message direction: SENT vs RECEIVED.
+     */
+    private boolean sentByActor;
 }

@@ -113,18 +113,18 @@ export interface FormPropertyField {
   `,
   styles: [`
     .custom-fields-section {
-      margin-top: 20px;
-      margin-bottom: 12px;
+      margin-top: 12px;
+      margin-bottom: 8px;
       grid-column: 1 / -1;
     }
     .custom-fields-header {
       display: flex;
       align-items: center;
-      gap: 12px;
-      margin-bottom: 16px;
+      gap: 8px;
+      margin-bottom: 10px;
     }
     .custom-fields-title {
-      font-size: 13px;
+      font-size: 10.5px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.05em;
@@ -140,18 +140,18 @@ export interface FormPropertyField {
     .boolean-toggle-row {
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 2px 0;
+      gap: 4px;
+      padding: 1px 0;
     }
     .bool-btn {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      padding: 5px 12px;
+      gap: 3px;
+      padding: 3px 8px;
       border: 1px solid var(--border, #e2e8f0);
       background: var(--bg-surface, #fff);
-      border-radius: var(--radius-sm, 6px);
-      font-size: 12px;
+      border-radius: var(--radius-sm, 4px);
+      font-size: 10.5px;
       font-weight: 500;
       color: var(--text-secondary, #64748b);
       cursor: pointer;
@@ -181,8 +181,8 @@ export interface FormPropertyField {
       background: #ef4444;
     }
     .bool-dot {
-      width: 6px;
-      height: 6px;
+      width: 5px;
+      height: 5px;
       border-radius: 50%;
       background: #cbd5e1;
     }
@@ -190,13 +190,13 @@ export interface FormPropertyField {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 20px;
-      height: 20px;
+      width: 16px;
+      height: 16px;
       border-radius: 50%;
       border: 1px solid var(--border, #e2e8f0);
       background: #f8fafc;
       color: var(--text-muted, #94a3b8);
-      font-size: 10px;
+      font-size: 9px;
       cursor: pointer;
       transition: all 0.15s ease;
     }
@@ -205,7 +205,7 @@ export interface FormPropertyField {
       color: var(--text-primary, #1e293b);
     }
     .bool-unset-label {
-      font-size: 11px;
+      font-size: 9.5px;
       color: var(--text-muted, #94a3b8);
       font-style: italic;
       margin-left: 2px;

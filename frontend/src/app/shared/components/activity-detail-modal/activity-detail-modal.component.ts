@@ -20,7 +20,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
           <div class="header-left">
             <div class="type-icon-box" [ngClass]="'type-' + activity.activityType.toLowerCase()">
               <!-- NOTE -->
-              <svg *ngIf="activity.activityType === 'NOTE'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <svg *ngIf="activity.activityType === 'NOTE'" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                 <polyline points="14 2 14 8 20 8"></polyline>
                 <line x1="16" y1="13" x2="8" y2="13"></line>
@@ -28,18 +28,18 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
               </svg>
 
               <!-- CALL -->
-              <svg *ngIf="activity.activityType === 'CALL'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <svg *ngIf="activity.activityType === 'CALL'" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                 <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
               </svg>
 
               <!-- TASK -->
-              <svg *ngIf="activity.activityType === 'TASK'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <svg *ngIf="activity.activityType === 'TASK'" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                 <polyline points="9 11 12 14 22 4"></polyline>
                 <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
               </svg>
 
               <!-- EMAIL -->
-              <svg *ngIf="activity.activityType === 'EMAIL'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <svg *ngIf="activity.activityType === 'EMAIL'" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                 <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
                 <polyline points="22,6 12,13 2,6"></polyline>
               </svg>
@@ -72,7 +72,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
           </div>
 
           <button type="button" class="btn-close" (click)="close.emit()" aria-label="Close modal">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
             </svg>
@@ -196,8 +196,8 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
                 style="cursor: pointer;">
                 <span class="assoc-type-badge">{{ assoc.toObjectType }}</span>
                 <span class="assoc-name">{{ assoc.targetDisplayName || assoc.toRecordId }}</span>
-                <span *ngIf="assoc.canView === false" class="lock-indicator" style="margin-left: 4px; display: inline-flex; align-items: center; color: #dc2626;">
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                <span *ngIf="assoc.canView === false" class="lock-indicator" style="margin-left: 3px; display: inline-flex; align-items: center; color: #dc2626;">
+                  <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
                 </span>
               </div>
             </div>
@@ -213,7 +213,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
               type="button"
               class="btn btn-primary"
               (click)="onReply()">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <polyline points="9 17 4 12 9 7"></polyline>
                 <path d="M20 18v-2a4 4 0 0 0-4-4H4"></path>
               </svg>
@@ -225,7 +225,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
               type="button"
               class="btn btn-outline"
               (click)="onEdit()">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
                 <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
               </svg>
@@ -251,17 +251,17 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       align-items: center;
       justify-content: center;
       z-index: 1050;
-      padding: 16px;
+      padding: 12px;
       animation: fadeIn 0.15s ease-out;
     }
 
     .modal-dialog {
       background: var(--card-bg, #ffffff);
-      border-radius: 12px;
-      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.08);
+      border-radius: 8px;
+      box-shadow: 0 15px 20px -5px rgba(0, 0, 0, 0.2), 0 8px 8px -5px rgba(0, 0, 0, 0.08);
       border: 1px solid var(--border-color, #e2e8f0);
       width: 100%;
-      max-width: 680px;
+      max-width: 540px;
       max-height: 90vh;
       display: flex;
       flex-direction: column;
@@ -270,27 +270,27 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     }
 
     .modal-header {
-      padding: 18px 24px;
+      padding: 12px 16px;
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
       border-bottom: 1px solid var(--border-color, #e2e8f0);
       background: var(--bg-subtle, #f8fafc);
-      gap: 16px;
+      gap: 12px;
     }
 
     .header-left {
       display: flex;
       align-items: flex-start;
-      gap: 14px;
+      gap: 10px;
       flex: 1;
       min-width: 0;
     }
 
     .type-icon-box {
-      width: 36px;
-      height: 36px;
-      border-radius: 8px;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -309,18 +309,18 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     .badges-row {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       flex-wrap: wrap;
-      margin-bottom: 4px;
+      margin-bottom: 3px;
     }
 
     .badge-type {
-      font-size: 11px;
+      font-size: 9.5px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
-      padding: 2px 8px;
-      border-radius: 4px;
+      letter-spacing: 0.3px;
+      padding: 1px 6px;
+      border-radius: 3px;
     }
     .badge-note { background: #fef3c7; color: #92400e; }
     .badge-call { background: #dcfce7; color: #166534; }
@@ -328,39 +328,39 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     .badge-email { background: #ede9fe; color: #5b21b6; }
 
     .badge-direction {
-      font-size: 11px;
+      font-size: 9.5px;
       font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 4px;
+      padding: 1px 6px;
+      border-radius: 3px;
     }
     .direction-sent { background: #f1f5f9; color: #475569; }
     .direction-received { background: #e0e7ff; color: #3730a3; }
 
     .badge-status {
-      font-size: 11px;
+      font-size: 9.5px;
       font-weight: 600;
       background: #f1f5f9;
       color: #334155;
-      padding: 2px 8px;
-      border-radius: 4px;
+      padding: 1px 6px;
+      border-radius: 3px;
     }
 
     .badge-priority {
-      font-size: 11px;
+      font-size: 9.5px;
       font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 4px;
+      padding: 1px 6px;
+      border-radius: 3px;
     }
     .priority-high, .priority-urgent { background: #fee2e2; color: #991b1b; }
     .priority-medium { background: #ffedd5; color: #9a3412; }
     .priority-low { background: #f1f5f9; color: #475569; }
 
     .modal-title {
-      font-size: 17px;
+      font-size: 13.5px;
       font-weight: 600;
       color: var(--text-primary, #0f172a);
       margin: 0;
-      line-height: 1.35;
+      line-height: 1.3;
       word-break: break-word;
     }
 
@@ -369,8 +369,8 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       border: none;
       color: var(--text-muted, #64748b);
       cursor: pointer;
-      padding: 6px;
-      border-radius: 6px;
+      padding: 4px;
+      border-radius: 4px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -384,18 +384,18 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     .meta-banner {
       display: flex;
       align-items: center;
-      gap: 20px;
+      gap: 14px;
       flex-wrap: wrap;
-      padding: 10px 24px;
+      padding: 7px 16px;
       background: #f8fafc;
       border-bottom: 1px solid var(--border-color, #e2e8f0);
-      font-size: 12px;
+      font-size: 10.5px;
     }
 
     .meta-item {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
     }
     .meta-label {
       color: var(--text-muted, #64748b);
@@ -410,35 +410,35 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     }
 
     .modal-body {
-      padding: 20px 24px;
+      padding: 14px 16px;
       overflow-y: auto;
       flex: 1;
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 12px;
     }
 
     .email-details-panel {
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 12px 16px;
+      border-radius: 6px;
+      padding: 8px 12px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      font-size: 13px;
+      gap: 5px;
+      font-size: 11px;
     }
 
     .detail-row {
       display: flex;
       align-items: baseline;
-      gap: 10px;
+      gap: 8px;
     }
     .detail-label {
       font-weight: 600;
       color: var(--text-muted, #64748b);
-      min-width: 50px;
-      font-size: 12px;
+      min-width: 45px;
+      font-size: 10px;
       text-transform: uppercase;
       letter-spacing: 0.3px;
     }
@@ -448,43 +448,43 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     }
     .address-tag {
       background: #f1f5f9;
-      padding: 2px 8px;
-      border-radius: 4px;
-      font-size: 12.5px;
+      padding: 1px 6px;
+      border-radius: 3px;
+      font-size: 10.5px;
     }
     .tech-id-row {
-      margin-top: 4px;
-      padding-top: 6px;
+      margin-top: 3px;
+      padding-top: 4px;
       border-top: 1px dashed #e2e8f0;
     }
     .mono-text {
       font-family: monospace;
-      font-size: 11px;
+      font-size: 9.5px;
       color: #64748b;
     }
 
     .detail-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 8px;
       background: #f8fafc;
       border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 12px 16px;
+      border-radius: 6px;
+      padding: 8px 12px;
     }
     .grid-cell {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 1px;
     }
     .cell-label {
-      font-size: 11px;
+      font-size: 9.5px;
       font-weight: 600;
       color: var(--text-muted, #64748b);
       text-transform: uppercase;
     }
     .cell-val {
-      font-size: 13px;
+      font-size: 11px;
       font-weight: 600;
       color: var(--text-primary, #0f172a);
     }
@@ -492,32 +492,32 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     .content-section {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
     }
 
     .section-title {
-      font-size: 13px;
+      font-size: 10.5px;
       font-weight: 600;
       color: var(--text-muted, #64748b);
       text-transform: uppercase;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.4px;
       margin: 0;
     }
 
     .content-box {
       background: #ffffff;
       border: 1px solid var(--border-color, #e2e8f0);
-      border-radius: 8px;
-      padding: 16px;
-      min-height: 100px;
-      max-height: 320px;
+      border-radius: 6px;
+      padding: 10px 12px;
+      min-height: 70px;
+      max-height: 250px;
       overflow-y: auto;
     }
 
     .body-text {
       margin: 0;
-      font-size: 14px;
-      line-height: 1.65;
+      font-size: 11.5px;
+      line-height: 1.5;
       color: var(--text-primary, #1e293b);
       white-space: pre-wrap;
       word-break: break-word;
@@ -525,7 +525,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
 
     .body-empty {
       margin: 0;
-      font-size: 13px;
+      font-size: 11px;
       color: var(--text-muted, #94a3b8);
       font-style: italic;
     }
@@ -533,22 +533,22 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     .associations-section {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
     }
 
     .assoc-pills-wrap {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
     }
 
     .assoc-pill {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 6px;
-      font-size: 12px;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 10.5px;
       font-weight: 500;
       text-decoration: none;
       transition: all 0.15s ease;
@@ -563,39 +563,39 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     }
 
     .assoc-type-badge {
-      font-size: 10px;
+      font-size: 8.5px;
       font-weight: 700;
       text-transform: uppercase;
-      padding: 1px 4px;
-      border-radius: 3px;
+      padding: 1px 3px;
+      border-radius: 2px;
       background: #e2e8f0;
       color: #475569;
     }
 
     .modal-footer {
-      padding: 14px 24px;
+      padding: 10px 16px;
       border-top: 1px solid var(--border-color, #e2e8f0);
       background: var(--bg-subtle, #f8fafc);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
     }
 
     .footer-left {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
     .btn {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 8px 16px;
-      font-size: 13px;
+      gap: 5px;
+      padding: 5px 12px;
+      font-size: 11px;
       font-weight: 600;
-      border-radius: 6px;
+      border-radius: 4px;
       cursor: pointer;
       transition: all 0.15s ease;
       border: 1px solid transparent;
@@ -635,7 +635,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     }
 
     @keyframes slideUp {
-      from { opacity: 0; transform: translateY(12px) scale(0.98); }
+      from { opacity: 0; transform: translateY(8px) scale(0.99); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
   `]

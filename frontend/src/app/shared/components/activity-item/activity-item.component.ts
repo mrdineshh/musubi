@@ -10,17 +10,19 @@ import { RbacService } from '../../../core/auth/rbac.service';
 import { parseUtcDate } from '../../utils/date.utils';
 import { Observable, of } from 'rxjs';
 import { catchError, shareReplay, switchMap } from 'rxjs/operators';
+import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-renderer.component';
+import { ReplyContext } from '../email-thread/email-thread.component';
 
 @Component({
   selector: 'crm-activity-item',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, EmailHtmlRendererComponent],
   template: `
     <div class="timeline-entry">
       <!-- Connected Timeline Node (Icon on vertical line) -->
       <div class="timeline-node" [ngClass]="'node-' + activity.activityType.toLowerCase()">
         <!-- NOTE ICON -->
-        <svg *ngIf="activity.activityType === 'NOTE'" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <svg *ngIf="activity.activityType === 'NOTE'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
           <polyline points="14 2 14 8 20 8"></polyline>
           <line x1="16" y1="13" x2="8" y2="13"></line>
@@ -28,18 +30,18 @@ import { catchError, shareReplay, switchMap } from 'rxjs/operators';
         </svg>
 
         <!-- CALL ICON -->
-        <svg *ngIf="activity.activityType === 'CALL'" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <svg *ngIf="activity.activityType === 'CALL'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
           <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
         </svg>
 
         <!-- TASK ICON -->
-        <svg *ngIf="activity.activityType === 'TASK'" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <svg *ngIf="activity.activityType === 'TASK'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
           <polyline points="9 11 12 14 22 4"></polyline>
           <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
         </svg>
 
         <!-- MEETING ICON -->
-        <svg *ngIf="activity.activityType === 'MEETING'" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <svg *ngIf="activity.activityType === 'MEETING'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
           <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
           <line x1="16" y1="2" x2="16" y2="6"></line>
           <line x1="8" y1="2" x2="8" y2="6"></line>
@@ -47,34 +49,96 @@ import { catchError, shareReplay, switchMap } from 'rxjs/operators';
         </svg>
 
         <!-- EMAIL ICON -->
-        <svg *ngIf="activity.activityType === 'EMAIL'" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <svg *ngIf="activity.activityType === 'EMAIL'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
           <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
           <polyline points="22,6 12,13 2,6"></polyline>
         </svg>
       </div>
 
       <!-- Activity Card -->
-      <div class="activity-card-body" (click)="onCardClick($event)" style="cursor: pointer;">
+      <div class="activity-card-body" (click)="onCardClick($event)">
+        
+        <!-- Header Row -->
         <div class="activity-header-row">
           <div class="activity-title-group">
-            <h4 class="activity-subject-text">
-              {{ (activity.meeting?.title || activity.subject) || ('Logged ' + (activity.activityType | titlecase)) }}
-            </h4>
+            <div class="title-with-icon">
+              <!-- Type icon box -->
+              <div class="card-type-icon" [ngClass]="'icon-box--' + activity.activityType.toLowerCase()">
+                <svg *ngIf="activity.activityType === 'NOTE'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                </svg>
+                <svg *ngIf="activity.activityType === 'CALL'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                </svg>
+                <svg *ngIf="activity.activityType === 'TASK'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="9 11 12 14 22 4"></polyline>
+                  <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                </svg>
+                <svg *ngIf="activity.activityType === 'MEETING'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                  <line x1="16" y1="2" x2="16" y2="6"></line>
+                  <line x1="8" y1="2" x2="8" y2="6"></line>
+                  <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+                <svg *ngIf="activity.activityType === 'EMAIL'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                  <polyline points="22,6 12,13 2,6"></polyline>
+                </svg>
+              </div>
+
+              <h4 class="activity-subject-text">
+                {{ (activity.meeting?.title || activity.subject) || ('Logged ' + (activity.activityType | titlecase)) }}
+              </h4>
+            </div>
           </div>
 
           <div class="activity-meta-right">
-            <div class="activity-timestamp-group">
-              <span class="activity-timestamp">
-                {{ formatActivityDate(activity.activityDate || activity.createdAt) }}
-                <span *ngIf="activity.createdByName" class="activity-author-by">by {{ activity.createdByName }}</span>
+            <!-- Email Direction Badge -->
+            <span *ngIf="activity.activityType === 'EMAIL' && activity.emailDirection"
+              class="direction-badge"
+              [class.direction-sent]="activity.emailDirection === 'SENT'"
+              [class.direction-received]="activity.emailDirection === 'RECEIVED'">
+              {{ activity.emailDirection === 'SENT' ? 'Sent' : 'Received' }}
+            </span>
+
+            <!-- Gmail Pill -->
+            <span *ngIf="activity.activityType === 'EMAIL' && activity.gmailMessageId" class="gmail-badge" title="Synced from Gmail">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                <polyline points="22,6 12,13 2,6"></polyline>
+              </svg>
+              Gmail
+            </span>
+
+            <!-- Meeting Status / Outcome Pill in header -->
+            <ng-container *ngIf="activity.activityType === 'MEETING' && activity.meeting as m">
+              <span *ngIf="m.startTime" class="meta-chip chip-meeting-time">
+                📅 {{ formatMeetingTime(m.startTime, m.endTime) }}
               </span>
-              <span *ngIf="isEdited()" class="activity-edited-timestamp" title="Last modified">
-                Last modified: {{ formatActivityDate(activity.updatedAt) }}<span *ngIf="activity.updatedByName"> by {{ activity.updatedByName }}</span>
+              <span class="meta-chip" [ngClass]="getOutcomeChipClass(m.outcome)">
+                {{ m.outcome }}
               </span>
-            </div>
+              <span *ngIf="m.source === 'GOOGLE_CALENDAR'" class="meta-chip chip-neutral" title="Synced from Google Calendar">
+                GCal Sync
+              </span>
+            </ng-container>
+
+            <!-- Call / Task Badges in header -->
+            <span *ngIf="activity.activityType === 'CALL' && activity.direction" class="meta-chip chip-call">
+              {{ activity.direction === 'OUTBOUND' ? '↗ Outbound' : '↙ Inbound' }}
+            </span>
+            <span *ngIf="activity.activityType === 'TASK' && activity.status" class="meta-chip chip-task">
+              {{ activity.status }}
+            </span>
+
+            <span class="activity-timestamp">
+              {{ formatActivityDate(activity.activityDate || activity.createdAt) }}
+              <span *ngIf="activity.createdByName && activity.activityType !== 'EMAIL'" class="activity-author-by">by {{ activity.createdByName }}</span>
+            </span>
 
             <div class="activity-menu-wrapper" *ngIf="(canEdit || canDelete) && (!isMeeting() || isMeetingHost())">
-              <button type="button" class="btn-menu-trigger" (click)="toggleMenu($event)">•••</button>
+              <button type="button" class="btn-menu-trigger" (click)="toggleMenu($event)" title="Options">•••</button>
               
               <div class="activity-dropdown-menu" *ngIf="showMenu()" (click)="$event.stopPropagation()">
                 <button *ngIf="canEdit && (!isMeeting() || isMeetingHost())" type="button" class="menu-action-item" (click)="onEdit()">
@@ -90,41 +154,20 @@ import { catchError, shareReplay, switchMap } from 'rxjs/operators';
           </div>
         </div>
 
-        <!-- Call / Task / Email / Meeting Specific Badges -->
-        <div class="activity-chips-row" *ngIf="hasSpecificDetails()">
-          <span *ngIf="activity.activityType === 'CALL' && activity.direction" class="meta-chip chip-call">
-            {{ activity.direction === 'OUTBOUND' ? '↗ Outbound' : '↙ Inbound' }}
-          </span>
-          <span *ngIf="activity.activityType === 'CALL' && activity.outcome" class="meta-chip chip-neutral">
-            Outcome: {{ activity.outcome }}
-          </span>
-          <span *ngIf="activity.activityType === 'CALL' && activity.durationSeconds" class="meta-chip chip-neutral">
-            ⏱ {{ formatDuration(activity.durationSeconds) }}
-          </span>
-
-          <span *ngIf="activity.activityType === 'TASK' && activity.status" class="meta-chip chip-task">
-            Status: {{ activity.status }}
-          </span>
-          <span *ngIf="activity.activityType === 'TASK' && activity.priority" class="meta-chip chip-priority">
-            Priority: {{ activity.priority }}
-          </span>
-
-          <span *ngIf="activity.activityType === 'EMAIL' && activity.emailTo" class="meta-chip chip-email">
-            To: {{ activity.emailTo }}
-          </span>
-
-          <!-- MEETING TIMING & OUTCOME BADGES -->
-          <ng-container *ngIf="activity.activityType === 'MEETING' && activity.meeting as m">
-            <span class="meta-chip chip-meeting">
-              📅 {{ formatMeetingTime(m.startTime, m.endTime) }}
-            </span>
-            <span class="meta-chip" [ngClass]="getOutcomeChipClass(m.outcome)">
-              {{ m.outcome }}
-            </span>
-            <span *ngIf="m.source === 'GOOGLE_CALENDAR'" class="meta-chip chip-neutral" title="Synced from Google Calendar">
-              GCal Sync
-            </span>
-          </ng-container>
+        <!-- EMAIL Meta Block (From, To, Cc) -->
+        <div class="email-meta-block" *ngIf="activity.activityType === 'EMAIL'">
+          <div class="meta-row" *ngIf="activity.emailFrom">
+            <span class="meta-label">From:</span>
+            <span class="meta-value">{{ activity.emailFrom }}</span>
+          </div>
+          <div class="meta-row" *ngIf="activity.emailTo">
+            <span class="meta-label">To:</span>
+            <span class="meta-value">{{ activity.emailTo }}</span>
+          </div>
+          <div class="meta-row" *ngIf="activity.emailCc">
+            <span class="meta-label">Cc:</span>
+            <span class="meta-value">{{ activity.emailCc }}</span>
+          </div>
         </div>
 
         <!-- MEETING DETAILS & JOIN MEET ROW -->
@@ -209,8 +252,31 @@ import { catchError, shareReplay, switchMap } from 'rxjs/operators';
           </div>
         </div>
 
-        <!-- Activity Body / Description -->
-        <div class="activity-text-content" *ngIf="activity.body">
+        <!-- EMAIL RICH BODY CONTENT -->
+        <div class="email-body-area" *ngIf="activity.activityType === 'EMAIL'">
+          <crm-email-html-renderer
+            [htmlContent]="activity.bodyHtml"
+            [fallbackText]="activity.body"
+            [attachmentMetadata]="activity.attachmentMetadata"
+            [gmailMessageId]="activity.gmailMessageId">
+          </crm-email-html-renderer>
+
+          <!-- Email Action Footer Buttons -->
+          <div class="email-actions-footer" *ngIf="activity.gmailThreadId">
+            <button type="button" class="btn-email-action" (click)="onReply('REPLY')" title="Reply to sender">
+              ↩ Reply
+            </button>
+            <button type="button" class="btn-email-action" (click)="onReply('REPLY_ALL')" title="Reply to all">
+              ⇇ Reply All
+            </button>
+            <button type="button" class="btn-email-action" (click)="onReply('FORWARD')" title="Forward email">
+              ↪ Forward
+            </button>
+          </div>
+        </div>
+
+        <!-- NON-EMAIL Activity Body / Description -->
+        <div class="activity-text-content" *ngIf="activity.activityType !== 'EMAIL' && activity.body">
           <p class="body-paragraph" [class.collapsed]="!expanded() && isLongBody()">
             {{ activity.body }}
           </p>
@@ -227,33 +293,35 @@ import { catchError, shareReplay, switchMap } from 'rxjs/operators';
               *ngFor="let assoc of activity.associations" 
               [routerLink]="getAssocLink(assoc)"
               class="assoc-tag-badge"
-              [ngClass]="'assoc-tag--' + assoc.toObjectType.toLowerCase()">
+              [ngClass]="'assoc-tag--' + assoc.toObjectType.toLowerCase()"
+              (click)="$event.stopPropagation()">
               {{ assoc.targetDisplayName || assoc.toObjectType }}
             </a>
           </div>
         </div>
+
       </div>
     </div>
   `,
   styles: [`
     .timeline-entry {
       display: flex;
-      gap: 10px;
+      gap: 7px;
       position: relative;
-      padding-bottom: 14px;
+      padding-bottom: 9px;
     }
     .timeline-entry:last-child {
-      padding-bottom: 4px;
+      padding-bottom: 3px;
     }
 
     /* Vertical line connecting nodes */
     .timeline-entry::before {
       content: '';
       position: absolute;
-      left: 13px;
-      top: 28px;
+      left: 10px;
+      top: 22px;
       bottom: 0;
-      width: 2px;
+      width: 1.5px;
       background: #e2e8f0;
     }
     .timeline-entry:last-child::before {
@@ -261,15 +329,15 @@ import { catchError, shareReplay, switchMap } from 'rxjs/operators';
     }
 
     .timeline-node {
-      width: 28px;
-      height: 28px;
+      width: 22px;
+      height: 22px;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
       z-index: 1;
-      box-shadow: 0 0 0 3px var(--bg-surface, #fff);
+      box-shadow: 0 0 0 2px var(--bg-surface, #fff);
       color: #fff;
     }
     .node-note { background: #2563eb; }  /* Blue note */
@@ -281,23 +349,24 @@ import { catchError, shareReplay, switchMap } from 'rxjs/operators';
     .activity-card-body {
       flex: 1;
       min-width: 0;
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 9px 12px;
-      box-shadow: var(--shadow-sm);
-      transition: all var(--transition);
+      background: #ffffff;
+      border: 1px solid var(--border, #e2e8f0);
+      border-radius: var(--radius-sm, 6px);
+      padding: 7px 9px 8px;
+      box-shadow: var(--shadow-sm, 0 1px 2px rgba(0,0,0,0.05));
+      transition: all var(--transition, 0.15s ease);
+      cursor: pointer;
     }
     .activity-card-body:hover {
       border-color: #cbd5e1;
-      box-shadow: var(--shadow-md);
+      box-shadow: var(--shadow-md, 0 4px 6px -1px rgba(0,0,0,0.1));
     }
 
     .activity-header-row {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       margin-bottom: 4px;
       flex-wrap: wrap;
     }
@@ -305,41 +374,81 @@ import { catchError, shareReplay, switchMap } from 'rxjs/operators';
       flex: 1;
       min-width: 120px;
     }
+    .title-with-icon {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .card-type-icon {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .icon-box--note { background: #eff6ff; color: #2563eb; }
+    .icon-box--call { background: #f0fdf4; color: #16a34a; }
+    .icon-box--task { background: #fff7ed; color: #ea580c; }
+    .icon-box--meeting { background: #eef2ff; color: #4f46e5; }
+    .icon-box--email { background: #ede9fe; color: #7c3aed; }
+
     .activity-subject-text {
       margin: 0;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-primary);
-      line-height: 1.35;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #1e293b;
+      line-height: 1.3;
       word-break: break-word;
     }
 
     .activity-meta-right {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       flex-shrink: 0;
     }
-    .activity-timestamp-group {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 1px;
+
+    .direction-badge {
+      font-size: 9.5px;
+      font-weight: 600;
+      padding: 1px 5px;
+      border-radius: 8px;
+      white-space: nowrap;
     }
+    .direction-sent {
+      background: #f3e8ff;
+      color: #7c3aed;
+    }
+    .direction-received {
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .gmail-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      font-size: 9px;
+      font-weight: 600;
+      color: #ea4335;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      padding: 1px 4px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+
     .activity-timestamp {
-      font-size: 11.5px;
-      color: var(--text-muted);
-    }
-    .activity-edited-timestamp {
       font-size: 10px;
       color: #64748b;
-      font-weight: 500;
+      white-space: nowrap;
     }
     .activity-author-by {
-      color: var(--text-secondary);
+      color: #475569;
       font-weight: 500;
-      margin-left: 3px;
-      font-size: 11px;
+      margin-left: 2px;
     }
 
     .activity-menu-wrapper {
@@ -348,28 +457,28 @@ import { catchError, shareReplay, switchMap } from 'rxjs/operators';
     .btn-menu-trigger {
       background: none;
       border: none;
-      color: var(--text-muted);
+      color: #94a3b8;
       cursor: pointer;
-      font-size: 12px;
+      font-size: 10px;
       letter-spacing: 1px;
-      padding: 1px 4px;
+      padding: 1px 3px;
       border-radius: 3px;
       line-height: 1;
     }
     .btn-menu-trigger:hover {
       background: #f1f5f9;
-      color: var(--text-primary);
+      color: #334155;
     }
     .activity-dropdown-menu {
       position: absolute;
       right: 0;
       top: 100%;
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      box-shadow: var(--shadow-lg);
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 4px;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.1);
       z-index: 20;
-      min-width: 100px;
+      min-width: 90px;
       padding: 3px;
       display: flex;
       flex-direction: column;
@@ -377,14 +486,14 @@ import { catchError, shareReplay, switchMap } from 'rxjs/operators';
     .menu-action-item {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       width: 100%;
-      padding: 5px 8px;
+      padding: 3px 6px;
       border: none;
       background: none;
-      font-size: 11.5px;
-      color: var(--text-primary);
-      border-radius: var(--radius-sm);
+      font-size: 10px;
+      color: #334155;
+      border-radius: 3px;
       cursor: pointer;
       text-align: left;
     }
@@ -392,30 +501,24 @@ import { catchError, shareReplay, switchMap } from 'rxjs/operators';
       background: #f1f5f9;
     }
     .menu-action-danger {
-      color: var(--danger);
+      color: #dc2626;
     }
     .menu-action-danger:hover {
-      background: var(--danger-light);
+      background: #fee2e2;
     }
 
-    .activity-chips-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-      margin-bottom: 6px;
-    }
+    /* Chips */
     .meta-chip {
-      font-size: 10.5px;
+      font-size: 9.5px;
       font-weight: 600;
-      padding: 1px 6px;
-      border-radius: 10px;
+      padding: 1px 5px;
+      border-radius: 8px;
+      white-space: nowrap;
     }
     .chip-call { background: #eff6ff; color: #1d4ed8; }
     .chip-task { background: #fff7ed; color: #c2410c; }
-    .chip-meeting { background: #eef2ff; color: #4338ca; }
-    .chip-email { background: #f5f3ff; color: #6d28d9; }
-    .chip-priority { background: #fef2f2; color: #b91c1c; }
-    .chip-neutral { background: #f1f5f9; color: var(--text-secondary); }
+    .chip-meeting-time { background: #eef2ff; color: #4338ca; }
+    .chip-neutral { background: #f1f5f9; color: #64748b; }
 
     .chip-outcome-scheduled { background: #eff6ff; color: #1d4ed8; }
     .chip-outcome-completed { background: #f0fdf4; color: #15803d; }
@@ -423,31 +526,94 @@ import { catchError, shareReplay, switchMap } from 'rxjs/operators';
     .chip-outcome-noshow { background: #fff7ed; color: #c2410c; }
     .chip-outcome-rescheduled { background: #faf5ff; color: #7e22ce; }
 
+    /* Email Meta Block */
+    .email-meta-block {
+      background: #f8fafc;
+      border: 1px solid #eef2f6;
+      border-radius: 4px;
+      padding: 4px 7px;
+      margin-bottom: 5px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .meta-row {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      font-size: 10px;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+    .meta-label {
+      font-weight: 600;
+      color: #64748b;
+      min-width: 30px;
+    }
+    .meta-value {
+      color: #334155;
+      font-weight: 500;
+    }
+
+    /* Email Body & Actions */
+    .email-body-area {
+      margin-top: 3px;
+      margin-bottom: 5px;
+    }
+    .email-actions-footer {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 6px;
+      padding-top: 5px;
+      border-top: 1px dashed #e2e8f0;
+      flex-wrap: wrap;
+    }
+    .btn-email-action {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      padding: 3px 7px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 500;
+      color: #334155;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .btn-email-action:hover {
+      background: #ede9fe;
+      color: #7c3aed;
+      border-color: #c4b5fd;
+    }
+
     /* Meeting Specific Styles */
     .meeting-card-details {
-      margin-top: 6px;
-      margin-bottom: 8px;
-      padding: 8px 10px;
+      margin-top: 3px;
+      margin-bottom: 5px;
+      padding: 5px 7px;
       background: #f8fafc;
       border: 1px solid #e2e8f0;
-      border-radius: var(--radius-sm);
+      border-radius: var(--radius-sm, 4px);
     }
     .meeting-actions-row {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-wrap: wrap;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
     .btn-join-meet {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
+      gap: 4px;
+      padding: 3px 7px;
       background: #2563eb;
       color: #fff;
-      border-radius: 4px;
-      font-size: 11.5px;
+      border-radius: 3px;
+      font-size: 10px;
       font-weight: 600;
       text-decoration: none;
       transition: background 0.15s ease;
@@ -457,19 +623,19 @@ import { catchError, shareReplay, switchMap } from 'rxjs/operators';
       color: #fff;
     }
     .meeting-location-text {
-      font-size: 11.5px;
-      color: var(--text-secondary);
+      font-size: 10px;
+      color: #64748b;
       font-weight: 500;
     }
     .btn-meeting-sync, .btn-meeting-cancel {
-      font-size: 11px;
+      font-size: 9.5px;
       font-weight: 600;
-      padding: 3px 8px;
-      border-radius: 4px;
+      padding: 2px 6px;
+      border-radius: 3px;
       cursor: pointer;
       border: 1px solid #cbd5e1;
       background: #fff;
-      color: var(--text-primary);
+      color: #1e293b;
     }
     .btn-meeting-cancel { color: #b91c1c; border-color: #fecaca; }
     .btn-meeting-cancel:hover { background: #fef2f2; }
@@ -479,38 +645,38 @@ import { catchError, shareReplay, switchMap } from 'rxjs/operators';
       margin-left: auto;
     }
     .outcome-select-compact {
-      font-size: 11px;
+      font-size: 9.5px;
       font-weight: 600;
-      padding: 2px 6px;
+      padding: 1px 4px;
       border: 1px solid #cbd5e1;
-      border-radius: 4px;
+      border-radius: 3px;
       background: #fff;
-      color: var(--text-primary);
+      color: #1e293b;
       cursor: pointer;
     }
     .meeting-attendees-row {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       flex-wrap: wrap;
-      margin-top: 4px;
-      padding-top: 4px;
+      margin-top: 3px;
+      padding-top: 3px;
       border-top: 1px dashed #e2e8f0;
     }
     .attendees-label {
-      font-size: 10.5px;
+      font-size: 9.5px;
       font-weight: 600;
-      color: var(--text-muted);
+      color: #64748b;
     }
     .attendee-chips-wrap {
       display: flex;
       flex-wrap: wrap;
-      gap: 4px;
+      gap: 3px;
     }
     .att-chip {
-      font-size: 10.5px;
-      padding: 1px 6px;
-      border-radius: 10px;
+      font-size: 9px;
+      padding: 1px 4px;
+      border-radius: 8px;
       font-weight: 500;
     }
     .att-chip--contact {
@@ -525,7 +691,7 @@ import { catchError, shareReplay, switchMap } from 'rxjs/operators';
     }
     .att-chip--external {
       background: #f1f5f9;
-      color: var(--text-secondary);
+      color: #64748b;
       border: 1px solid #cbd5e1;
     }
     .att-link {
@@ -538,14 +704,14 @@ import { catchError, shareReplay, switchMap } from 'rxjs/operators';
     }
 
     .activity-text-content {
-      margin-top: 3px;
-      margin-bottom: 6px;
+      margin-top: 2px;
+      margin-bottom: 4px;
     }
     .body-paragraph {
       margin: 0;
-      font-size: 12.5px;
-      color: var(--text-secondary);
-      line-height: 1.45;
+      font-size: 10.5px;
+      color: #475569;
+      line-height: 1.4;
       white-space: pre-wrap;
     }
     .body-paragraph.collapsed {
@@ -558,9 +724,9 @@ import { catchError, shareReplay, switchMap } from 'rxjs/operators';
       background: none;
       border: none;
       padding: 0;
-      margin-top: 3px;
-      font-size: 11.5px;
-      color: var(--primary);
+      margin-top: 2px;
+      font-size: 10px;
+      color: var(--primary, #2563eb);
       font-weight: 600;
       cursor: pointer;
     }
@@ -568,31 +734,31 @@ import { catchError, shareReplay, switchMap } from 'rxjs/operators';
     .associated-chips-footer {
       display: flex;
       align-items: center;
-      gap: 6px;
-      margin-top: 6px;
-      padding-top: 6px;
+      gap: 4px;
+      margin-top: 4px;
+      padding-top: 4px;
       border-top: 1px dashed #e2e8f0;
       flex-wrap: wrap;
     }
     .assoc-footer-label {
-      font-size: 10.5px;
-      color: var(--text-muted);
+      font-size: 9.5px;
+      color: #64748b;
       font-weight: 500;
     }
     .assoc-badges-wrap {
       display: flex;
       flex-wrap: wrap;
-      gap: 4px;
+      gap: 3px;
     }
     .assoc-tag-badge {
       display: inline-flex;
       align-items: center;
-      padding: 1px 6px;
-      border-radius: 10px;
-      font-size: 10px;
+      padding: 1px 4px;
+      border-radius: 8px;
+      font-size: 9px;
       font-weight: 600;
       text-decoration: none;
-      transition: opacity var(--transition);
+      transition: opacity var(--transition, 0.15s ease);
     }
     .assoc-tag-badge:hover {
       opacity: 0.85;
@@ -610,6 +776,7 @@ export class ActivityItemComponent implements OnInit {
   @Output() edit = new EventEmitter<ActivityResponse>();
   @Output() delete = new EventEmitter<ActivityResponse>();
   @Output() activityClick = new EventEmitter<ActivityResponse>();
+  @Output() reply = new EventEmitter<ReplyContext>();
 
   private meetingApi = inject(MeetingApiService);
   private toast = inject(ToastService);
@@ -653,7 +820,6 @@ export class ActivityItemComponent implements OnInit {
     const now = Date.now();
     if (!ActivityItemComponent.syncShared || now - ActivityItemComponent.lastSyncAt > 30000) {
       ActivityItemComponent.lastSyncAt = now;
-      // Auto-sync: use cached token only (no popup) to avoid disruptive Google sign-in prompts.
       const cachedToken = this.authService.getCachedGoogleToken() || undefined;
       ActivityItemComponent.syncShared = this.meetingApi.syncCalendar(cachedToken).pipe(
         catchError(() => of(null)),
@@ -707,7 +873,7 @@ export class ActivityItemComponent implements OnInit {
     try {
       googleToken = await this.authService.getGoogleAccessToken();
     } catch {
-      // User cancelled popup — proceed without token; backend uses stored token
+      // User cancelled popup
     }
     this.meetingApi.cancel(meetingId, googleToken).subscribe({
       next: (res) => {
@@ -745,7 +911,11 @@ export class ActivityItemComponent implements OnInit {
     if ((event.target as HTMLElement).closest('.btn-menu-trigger') ||
         (event.target as HTMLElement).closest('.activity-dropdown-menu') ||
         (event.target as HTMLElement).closest('a') ||
-        (event.target as HTMLElement).closest('select')) {
+        (event.target as HTMLElement).closest('select') ||
+        (event.target as HTMLElement).closest('.btn-email-action') ||
+        (event.target as HTMLElement).closest('.btn-join-meet') ||
+        (event.target as HTMLElement).closest('.btn-meeting-sync') ||
+        (event.target as HTMLElement).closest('.btn-meeting-cancel')) {
       return;
     }
     this.activityClick.emit(this.activity);
@@ -774,22 +944,72 @@ export class ActivityItemComponent implements OnInit {
     this.delete.emit(this.activity);
   }
 
+  onReply(mode: 'REPLY' | 'REPLY_ALL' | 'FORWARD') {
+    if (!this.activity.gmailThreadId) return;
+
+    const rawSender = this.activity.emailDirection === 'RECEIVED'
+      ? (this.activity.emailFrom || '')
+      : (this.activity.emailTo || '');
+    const cleanSender = this.extractPureEmail(rawSender) || rawSender.trim();
+
+    let emailTo = '';
+    let emailCc = '';
+    let subject = this.activity.subject || '';
+
+    if (mode === 'REPLY') {
+      emailTo = cleanSender;
+      if (!subject.toLowerCase().startsWith('re:')) subject = `Re: ${subject}`;
+    } else if (mode === 'REPLY_ALL') {
+      emailTo = cleanSender;
+      if (this.activity.emailCc) emailCc = this.activity.emailCc;
+      if (!subject.toLowerCase().startsWith('re:')) subject = `Re: ${subject}`;
+    } else if (mode === 'FORWARD') {
+      emailTo = '';
+      if (!subject.toLowerCase().startsWith('fwd:')) subject = `Fwd: ${subject}`;
+    }
+
+    const threadAssocs = (this.activity.associations || []).map(a => ({
+      objectType: a.toObjectType,
+      recordId: a.toRecordId,
+      name: a.targetDisplayName || `${a.toObjectType}`,
+      isThreadLocked: true
+    }));
+
+    const dateStr = (this.activity.activityDate || this.activity.createdAt)
+      ? new Date(this.activity.activityDate || this.activity.createdAt).toLocaleString()
+      : '';
+    const fromStr = this.activity.emailFrom || '';
+    const content = this.activity.bodyHtml || (this.activity.body ? this.activity.body.replace(/\n/g, '<br>') : '');
+
+    let bodyQuote = '';
+    if (mode === 'FORWARD') {
+      bodyQuote = `<br><div class="gmail_quote">---------- Forwarded message ---------<br>From: ${fromStr}<br>Date: ${dateStr}<br>Subject: ${this.activity.subject || ''}<br>To: ${this.activity.emailTo || ''}<br><br>${content}</div>`;
+    } else {
+      bodyQuote = `<br><div class="gmail_quote">On ${dateStr}, &lt;${fromStr}&gt; wrote:<br><blockquote style="margin: 0 0 0 0.8ex; border-left: 1px #ccc solid; padding-left: 1ex; color: #555;">${content}</blockquote></div>`;
+    }
+
+    this.reply.emit({
+      gmailThreadId: this.activity.gmailThreadId,
+      replyToGmailMessageId: this.activity.gmailMessageId || '',
+      emailTo,
+      emailCc,
+      subject,
+      bodyQuote,
+      replyMode: mode,
+      threadAssociations: threadAssocs
+    });
+  }
+
+  private extractPureEmail(str: string): string | null {
+    if (!str) return null;
+    const angleMatch = str.match(/<([^>]+)>/);
+    const candidate = angleMatch ? angleMatch[1].trim() : str.trim();
+    const match = candidate.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+    return match ? match[0].toLowerCase() : null;
+  }
+
   isLongBody(): boolean {
     return (this.activity.body?.length || 0) > 180;
-  }
-
-  hasSpecificDetails(): boolean {
-    return !!(
-      (this.activity.activityType === 'CALL' && (this.activity.direction || this.activity.outcome || this.activity.durationSeconds)) ||
-      (this.activity.activityType === 'TASK' && (this.activity.status || this.activity.priority)) ||
-      (this.activity.activityType === 'EMAIL' && this.activity.emailTo) ||
-      (this.activity.activityType === 'MEETING' && this.activity.meeting)
-    );
-  }
-
-  formatDuration(seconds: number): string {
-    const mins = Math.round(seconds / 60);
-    return `${mins} min${mins === 1 ? '' : 's'}`;
   }
 
   formatMeetingTime(startTime?: string, endTime?: string): string {
@@ -841,30 +1061,10 @@ export class ActivityItemComponent implements OnInit {
     if (!dateStr) return '';
     const date = parseUtcDate(dateStr);
     if (!date) return '';
-    const now = new Date();
-    const isToday = date.toDateString() === now.toDateString();
-    
-    if (isToday) {
-      return `Today, ${date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
-    }
-    
-    const yesterday = new Date();
-    yesterday.setDate(now.getDate() - 1);
-    if (date.toDateString() === yesterday.toDateString()) {
-      return `Yesterday, ${date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
-    }
-
-    return date.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
-  }
-
-  isEdited(): boolean {
-    if (!this.activity.updatedAt) return false;
-    const created = this.activity.createdAt || this.activity.activityDate;
-    if (!created) return false;
-    const updatedTime = parseUtcDate(this.activity.updatedAt)?.getTime() || 0;
-    const createdTime = parseUtcDate(created)?.getTime() || 0;
-    const diff = Math.abs(updatedTime - createdTime);
-    return diff > 5000; // More than 5 seconds difference indicates manual edit
+    return date.toLocaleString('en-US', {
+      month: 'short', day: 'numeric',
+      hour: 'numeric', minute: '2-digit', hour12: true
+    });
   }
 
   getAssocLink(assoc: { toObjectType: string; toRecordId: string }): string[] {

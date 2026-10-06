@@ -232,14 +232,17 @@ public class GoogleCalendarService {
     }
 
     /**
-     * Performs a full sync (no syncToken). Paginates through all events from maxMonthsBack
-     * onwards, captures expanded recurring instances and deleted events, and returns the nextSyncToken.
+     * Performs a full sync starting from timeMin (or 3 months back if null).
+     * Paginates through all events from timeMin onwards, captures expanded recurring instances
+     * and deleted events, and returns the nextSyncToken.
      * Used on initial connect or when incremental sync token is invalidated.
      */
-    public SyncResult listFullSync(String accessToken, String calendarId, int maxMonthsBack) {
+    public SyncResult listFullSync(String accessToken, String calendarId, Instant timeMin) {
         try {
             Calendar service = buildClient(accessToken);
-            Instant minTime = Instant.now().minus(java.time.Duration.ofDays(30L * maxMonthsBack));
+            if (timeMin == null) {
+                timeMin = Instant.now().minus(java.time.Duration.ofDays(30L * 3));
+            }
             List<Event> all = new ArrayList<>();
             String pageToken = null;
             String nextSyncToken = null;
@@ -247,7 +250,7 @@ public class GoogleCalendarService {
             do {
                 Calendar.Events.List request = service.events()
                         .list(calendarId)
-                        .setTimeMin(new com.google.api.client.util.DateTime(minTime.toEpochMilli()))
+                        .setTimeMin(new com.google.api.client.util.DateTime(timeMin.toEpochMilli()))
                         .setShowDeleted(true)
                         .setSingleEvents(true)
                         .setMaxResults(250)
@@ -267,6 +270,14 @@ public class GoogleCalendarService {
         } catch (IOException e) {
             throw new RuntimeException("Calendar full sync failed", e);
         }
+    }
+
+    /**
+     * Backward-compatible overload for maxMonthsBack.
+     */
+    public SyncResult listFullSync(String accessToken, String calendarId, int maxMonthsBack) {
+        Instant minTime = Instant.now().minus(java.time.Duration.ofDays(30L * maxMonthsBack));
+        return listFullSync(accessToken, calendarId, minTime);
     }
 
     /**

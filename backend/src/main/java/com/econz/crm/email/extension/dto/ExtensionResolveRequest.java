@@ -37,4 +37,9 @@ public class ExtensionResolveRequest {
      * Optional: used to check whether the thread is already tracked in CRM.
      */
     private String gmailThreadId;
+
+    /**
+     * Optional list of all participant emails (sender, to, cc) in the open thread.
+     */
+    private java.util.List<String> participantEmails;
 }

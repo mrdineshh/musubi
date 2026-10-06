@@ -171,9 +171,9 @@ export interface ContactFormPayload extends ContactCreateRequest {
 
     <!-- Inline Company Form -->
     <div *ngIf="showCompanyForm()" class="inline-company-form">
-      <div style="margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 16px;">
-        <h3 style="font-size: 16px; margin-bottom: 4px;">Create New Company</h3>
-        <p style="font-size: 13px; color: var(--text-secondary);">Create a company to attach to this contact.</p>
+      <div style="margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 10px;">
+        <h3 style="font-size: 13.5px; margin-bottom: 3px; font-weight: 600;">Create New Company</h3>
+        <p style="font-size: 10.5px; color: var(--text-secondary);">Create a company to attach to this contact.</p>
       </div>
       <crm-company-form
         [submitting]="submittingCompany()"
@@ -185,7 +185,7 @@ export interface ContactFormPayload extends ContactCreateRequest {
   styles: [`
     .inline-company-form {
       background: var(--bg-surface-hover);
-      padding: 20px;
+      padding: 12px 14px;
       border-radius: var(--radius-md);
       border: 1px dashed var(--border);
     }

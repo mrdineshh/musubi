@@ -144,18 +144,18 @@ import { RbacService } from '../../core/auth/rbac.service';
 
     .modal-dialog {
       background: var(--bg-surface, #ffffff);
-      border-radius: 12px;
+      border-radius: var(--radius-md, 6px);
       box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
       border: 1px solid var(--border, #e2e8f0);
       width: 100%;
-      max-width: 520px;
+      max-width: 420px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
     }
 
     .modal-header {
-      padding: 16px 20px;
+      padding: 10px 14px;
       border-bottom: 1px solid var(--border, #e2e8f0);
       display: flex;
       align-items: center;
@@ -164,7 +164,7 @@ import { RbacService } from '../../core/auth/rbac.service';
     }
 
     .modal-title {
-      font-size: 1.125rem;
+      font-size: 13.5px;
       font-weight: 600;
       margin: 0;
       color: var(--text-primary, #0f172a);
@@ -174,10 +174,10 @@ import { RbacService } from '../../core/auth/rbac.service';
       border: none;
       background: transparent;
       color: var(--text-muted, #64748b);
-      font-size: 16px;
+      font-size: 13px;
       cursor: pointer;
-      padding: 4px;
-      border-radius: 4px;
+      padding: 2px 4px;
+      border-radius: 3px;
     }
 
     .btn-close:hover {
@@ -186,10 +186,10 @@ import { RbacService } from '../../core/auth/rbac.service';
     }
 
     .modal-body {
-      padding: 20px;
+      padding: 12px 14px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 10px;
       max-height: 70vh;
       overflow-y: auto;
     }
@@ -197,11 +197,11 @@ import { RbacService } from '../../core/auth/rbac.service';
     .form-group {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 3px;
     }
 
     .form-label {
-      font-size: 0.8125rem;
+      font-size: 10.5px;
       font-weight: 600;
       color: var(--text-primary, #0f172a);
     }
@@ -212,10 +212,11 @@ import { RbacService } from '../../core/auth/rbac.service';
 
     .form-control {
       width: 100%;
-      padding: 8px 12px;
+      height: 26px;
+      padding: 3px 8px;
       border: 1px solid var(--border, #cbd5e1);
-      border-radius: 6px;
-      font-size: 0.875rem;
+      border-radius: 4px;
+      font-size: 11px;
       background: var(--bg-surface, #ffffff);
       color: var(--text-primary, #0f172a);
       box-sizing: border-box;
@@ -223,27 +224,32 @@ import { RbacService } from '../../core/auth/rbac.service';
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
+    textarea.form-control {
+      height: auto;
+      min-height: 55px;
+    }
+
     .form-control:focus {
       border-color: #3b82f6;
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
     }
 
     .field-error {
-      font-size: 0.75rem;
+      font-size: 9.5px;
       color: #ef4444;
-      margin-top: 2px;
+      margin-top: 1px;
     }
 
     .form-hint {
-      font-size: 0.75rem;
+      font-size: 9.5px;
       color: var(--text-muted, #64748b);
       line-height: 1.3;
     }
 
     .alert {
-      padding: 10px 14px;
-      border-radius: 6px;
-      font-size: 0.8125rem;
+      padding: 6px 10px;
+      border-radius: 4px;
+      font-size: 10.5px;
     }
 
     .alert-danger {
@@ -253,24 +259,25 @@ import { RbacService } from '../../core/auth/rbac.service';
     }
 
     .modal-footer {
-      padding: 14px 20px;
+      padding: 8px 14px;
       border-top: 1px solid var(--border, #e2e8f0);
       display: flex;
       align-items: center;
       justify-content: flex-end;
-      gap: 10px;
+      gap: 6px;
       background: var(--bg-muted, #f8fafc);
     }
 
     .btn {
-      padding: 8px 16px;
-      border-radius: 6px;
-      font-size: 0.875rem;
+      padding: 3px 9px;
+      height: 26px;
+      border-radius: var(--radius-sm, 4px);
+      font-size: 11px;
       font-weight: 500;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       border: 1px solid transparent;
       transition: background-color 0.15s ease, opacity 0.15s ease;
     }

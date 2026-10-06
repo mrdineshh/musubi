@@ -54,6 +54,9 @@ public class SendEmailRequest {
      */
     private List<AssociationRef> associations;
 
+    /** Optional file attachments to send with the email. */
+    private List<EmailAttachmentDto> attachments;
+
     // ── Reply threading fields (Phase 7) ─────────────────────────────────────
     // Present only when sending a reply; absent for new thread sends.
 

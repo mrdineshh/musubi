@@ -64,7 +64,7 @@ export interface DealFormPayload extends DealCreateRequest {
         <!-- Company Selection -->
         <div class="form-group" style="display: flex; flex-direction: column;">
           <label class="form-label" for="companyId">Company *</label>
-          <div style="display: flex; gap: 8px;">
+          <div style="display: flex; gap: 6px;">
             <select id="companyId" formControlName="companyId" class="filter-select" style="flex: 1;" (change)="onCompanyChange()">
               <option value="">Select Company...</option>
               <option *ngFor="let company of companies()" [value]="company.id">
@@ -81,8 +81,8 @@ export interface DealFormPayload extends DealCreateRequest {
         <!-- Contact Selection (Depends on Company) -->
         <div class="form-group" style="display: flex; flex-direction: column;">
           <label class="form-label" for="contactIds">Contacts *</label>
-          <div style="display: flex; gap: 8px;">
-            <select id="contactIds" formControlName="contactIds" class="filter-select" style="flex: 1; min-height: 80px;" multiple>
+          <div style="display: flex; gap: 6px;">
+            <select id="contactIds" formControlName="contactIds" class="filter-select" style="flex: 1; min-height: 65px;" multiple>
               <option *ngIf="!form.get('companyId')?.value" value="" disabled>Select a company first</option>
               <option *ngFor="let contact of availableContacts()" [value]="contact.id">
                 {{ contact.firstName }} {{ contact.lastName }}
@@ -92,7 +92,7 @@ export interface DealFormPayload extends DealCreateRequest {
               + New
             </button>
           </div>
-          <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Hold Ctrl/Cmd to select multiple.</div>
+          <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">Hold Ctrl/Cmd to select multiple.</div>
           <div *ngIf="form.get('contactIds')?.invalid && form.get('contactIds')?.touched" class="form-error">
             At least one contact is required.
           </div>
@@ -199,13 +199,13 @@ export interface DealFormPayload extends DealCreateRequest {
   styles: [`
     .inline-form-wrapper {
       background: var(--bg-surface-hover);
-      padding: 20px;
+      padding: 12px 14px;
       border-radius: var(--radius-md);
       border: 1px dashed var(--border);
     }
-    .inline-form-header { margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
-    .inline-form-header h3 { font-size: 16px; margin-bottom: 4px; }
-    .inline-form-header p { font-size: 13px; color: var(--text-secondary); }
+    .inline-form-header { margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .inline-form-header h3 { font-size: 13.5px; margin-bottom: 3px; font-weight: 600; }
+    .inline-form-header p { font-size: 10.5px; color: var(--text-secondary); }
   `]
 })
 export class DealFormComponent implements OnInit {

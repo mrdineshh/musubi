@@ -7,6 +7,7 @@
   let currentContextEvent = null;
   let lastActiveCRMData = null;
   let authToken = null;
+  let currentUser = null;
   let backendUrl = 'https://econz-crm-backend-399149856825.asia-south1.run.app';
   let activeInputListenerEl = null;
   let pendingClearTimer = null;
@@ -83,8 +84,9 @@
   async function refreshStoredConfig() {
     if (!isExtensionValid()) return;
     try {
-      const stored = await chrome.storage.local.get(['authToken', 'jwtToken', 'apiBaseUrl', 'backendUrl', 'customBackendUrl']);
+      const stored = await chrome.storage.local.get(['authToken', 'jwtToken', 'apiBaseUrl', 'backendUrl', 'customBackendUrl', 'currentUser']);
       authToken = stored.authToken || stored.jwtToken || null;
+      currentUser = stored.currentUser || null;
       if (stored.apiBaseUrl) {
         backendUrl = stored.apiBaseUrl;
       } else if (stored.customBackendUrl) {
@@ -280,7 +282,7 @@
     const candidates = document.querySelectorAll(candidateSelectors.join(', '));
     for (const d of candidates) {
       if (d.id === 'econz-calendar-sidebar' || d.id === 'econz-quick-add-modal' ||
-          d.closest('#econz-calendar-sidebar') || d.closest('#econz-quick-add-modal')) {
+        d.closest('#econz-calendar-sidebar') || d.closest('#econz-quick-add-modal')) {
         continue;
       }
 
@@ -558,10 +560,75 @@
     return match ? match[0].toLowerCase() : null;
   }
 
+  // Helper to determine if the logged-in user is a participant (organizer or attendee)
+  function isUserParticipantInEvent(eventContext, userEmail) {
+    if (!userEmail) return true; // if user not known, let backend decide
+    const myEmail = userEmail.trim().toLowerCase();
+
+    // Draft/create mode is always the user's own new event
+    if (eventContext.isCreateMode) return true;
+
+    // 1. Check if user is organizer
+    if (eventContext.organizerEmail && eventContext.organizerEmail.trim().toLowerCase() === myEmail) {
+      return true;
+    }
+
+    // 2. Check if user is in attendees list
+    if (eventContext.attendees && eventContext.attendees.length > 0) {
+      for (const att of eventContext.attendees) {
+        if (att.email && att.email.trim().toLowerCase() === myEmail) {
+          return true;
+        }
+      }
+    }
+
+    // 3. Check attendeeEmails array
+    if (eventContext.attendeeEmails && eventContext.attendeeEmails.length > 0) {
+      for (const em of eventContext.attendeeEmails) {
+        if (em && em.trim().toLowerCase() === myEmail) {
+          return true;
+        }
+      }
+    }
+
+    return false;
+  }
+
+  // Render view-only state for events where the logged-in user is NOT a participant
+  function renderNonParticipantState(eventContext) {
+    const bodyContainer = document.getElementById('econz-cal-body');
+    if (!bodyContainer) return;
+
+    bodyContainer.innerHTML = `
+      <div class="econz-cal-card" style="text-align: center; padding: 26px 16px;">
+        <div class="econz-cal-meeting-title" style="margin-bottom: 8px; font-size: 15px;">${escapeHtml(eventContext.summary || 'View-Only Event')}</div>
+        <div class="econz-cal-status-badge econz-cal-status-draft" style="display: inline-block; margin-bottom: 14px;">
+          Not a Participant
+        </div>
+        <p style="font-size: 12.5px; line-height: 1.5; color: var(--crm-cal-text-muted); margin: 0 0 14px 0;">
+          You have visibility into this calendar, but are not listed as an attendee or organizer.
+        </p>
+        <div style="font-size: 11.5px; line-height: 1.4; color: var(--crm-cal-text-muted); background: var(--crm-cal-card-bg, #f8fafc); padding: 10px 12px; border-radius: 6px; border: 1px dashed var(--crm-cal-border, #e2e8f0); text-align: left;">
+          CRM meeting tracking, attendee associations, and contact creation are restricted to events you participate in.
+        </div>
+      </div>
+    `;
+    toggleSidebar(true);
+  }
+
   // 6. Query CRM API for Event Context & Categorization
   async function fetchCRMEventContext(eventContext) {
     const bodyContainer = document.getElementById('econz-cal-body');
     if (!bodyContainer) return;
+
+    // Fast client-side check if user email is known and event has identifiable organizer/guests
+    const myEmail = currentUser?.email;
+    if (myEmail && !eventContext.isCreateMode && (eventContext.organizerEmail || (eventContext.attendees && eventContext.attendees.length > 0))) {
+      if (!isUserParticipantInEvent(eventContext, myEmail)) {
+        renderNonParticipantState(eventContext);
+        return;
+      }
+    }
 
     bodyContainer.innerHTML = `
       <div class="econz-cal-loading">
@@ -589,15 +656,27 @@
       }, (res) => {
         if (typeof chrome === 'undefined' || !chrome.runtime || chrome.runtime.lastError || !res || !res.success) {
           console.warn('[Econz CRM] Context fetch error/fallback:', chrome.runtime?.lastError || res?.error);
-          renderEventDetails(eventContext, null);
+          if (myEmail && !isUserParticipantInEvent(eventContext, myEmail)) {
+            renderNonParticipantState(eventContext);
+          } else {
+            renderEventDetails(eventContext, null);
+          }
         } else {
           lastActiveCRMData = res.data;
-          renderEventDetails(eventContext, res.data);
+          if (res.data && res.data.isParticipant === false) {
+            renderNonParticipantState(eventContext);
+          } else {
+            renderEventDetails(eventContext, res.data);
+          }
         }
       });
     } catch (err) {
       console.warn('[Econz CRM] Context fetch error:', err);
-      renderEventDetails(eventContext, null);
+      if (myEmail && !isUserParticipantInEvent(eventContext, myEmail)) {
+        renderNonParticipantState(eventContext);
+      } else {
+        renderEventDetails(eventContext, null);
+      }
     }
   }
 
@@ -605,6 +684,12 @@
   function renderEventDetails(eventContext, contextData) {
     const bodyContainer = document.getElementById('econz-cal-body');
     if (!bodyContainer) return;
+
+    // Double check participation flag from backend
+    if (contextData && contextData.isParticipant === false) {
+      renderNonParticipantState(eventContext);
+      return;
+    }
 
     const crmMeeting = contextData ? contextData.meeting : null;
     const isSynced = contextData ? contextData.trackedInCrm : false;
@@ -968,7 +1053,7 @@
       companyTimer = setTimeout(async () => {
         const res = await sendBg({ type: 'SEARCH_COMPANIES', payload: { query: q } });
         const list = res.success ? unwrapList(res.data) : [];
-        
+
         let resultsHtml = list.map(c => `
           <div class="econz-company-opt" data-id="${escapeHtml(c.id)}" data-name="${escapeHtml(c.companyName)}"
                style="padding:8px 10px;font-size:12.5px;cursor:pointer;border-bottom:1px solid #f1f5f9;">

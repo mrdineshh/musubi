@@ -67,4 +67,10 @@ public class ExtensionResolveResponse {
 
     /** True when the specific Gmail message is already persisted in CRM. */
     private boolean messageAlreadyTracked;
+
+    private MatchedParticipantDto sender;
+    private java.util.List<MatchedParticipantDto> crmContactParticipants;
+    private java.util.List<MatchedParticipantDto> crmUserParticipants;
+    private java.util.List<MatchedParticipantDto> externalParticipants;
+    private java.util.List<MatchedParticipantDto> participants;
 }

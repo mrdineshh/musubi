@@ -26,7 +26,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
           (click)="openCreateModal()"
           id="btn-create-team"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <line x1="12" y1="5" x2="12" y2="19"></line>
             <line x1="5" y1="12" x2="19" y2="12"></line>
           </svg>
@@ -39,7 +39,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
         <div class="filter-row">
           <!-- Search Bar -->
           <div class="search-box">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
             <input
@@ -78,7 +78,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
       <!-- Empty State -->
       <div class="card empty-card" *ngIf="!isLoading && !errorMessage && filteredTeams.length === 0">
         <div class="empty-icon-wrap">
-          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
             <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
             <circle cx="9" cy="7" r="4"></circle>
             <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
@@ -144,7 +144,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
                 <td class="text-right">
                   <div class="action-buttons">
                     <a [routerLink]="['/teams', team.id]" class="btn-action" title="View Team Details">
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                         <circle cx="12" cy="12" r="3"></circle>
                       </svg>
@@ -156,7 +156,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
                       (click)="openEditModal(team)"
                       title="Edit Team"
                     >
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
                         <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
                       </svg>
@@ -168,7 +168,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
                       (click)="toggleTeamStatus(team)"
                       title="Deactivate Team"
                     >
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <circle cx="12" cy="12" r="10"></circle>
                         <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
                       </svg>
@@ -180,7 +180,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
                       (click)="toggleTeamStatus(team)"
                       title="Activate Team"
                     >
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
                         <polyline points="22 4 12 14.01 9 11.01"></polyline>
                       </svg>
@@ -192,7 +192,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
                       (click)="deleteTeam(team)"
                       title="Delete Team Permanently"
                     >
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <polyline points="3 6 5 6 21 6"></polyline>
                         <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
                       </svg>
@@ -217,7 +217,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
   `,
   styles: [`
     .page-container {
-      padding: 24px;
+      padding: 14px 16px;
       max-width: 1280px;
       margin: 0 auto;
     }
@@ -226,18 +226,18 @@ import { TeamFormModalComponent } from './team-form-modal.component';
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      margin-bottom: 24px;
+      margin-bottom: 12px;
     }
 
     .page-title {
-      font-size: 1.5rem;
+      font-size: 16px;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
-      margin: 0 0 4px;
+      margin: 0 0 2px;
     }
 
     .page-subtitle {
-      font-size: 0.875rem;
+      font-size: 11px;
       color: var(--text-muted, #64748b);
       margin: 0;
     }
@@ -245,25 +245,25 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     .card {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e8f0);
-      border-radius: 8px;
+      border-radius: var(--radius-md, 6px);
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
     }
 
     .filter-card {
-      margin-bottom: 20px;
-      padding: 12px 16px;
+      margin-bottom: 10px;
+      padding: 8px 12px;
     }
 
     .filter-row {
       display: flex;
-      gap: 16px;
+      gap: 10px;
       align-items: center;
       flex-wrap: wrap;
     }
 
     .search-box {
       flex: 1;
-      min-width: 260px;
+      min-width: 180px;
       position: relative;
       display: flex;
       align-items: center;
@@ -271,16 +271,17 @@ import { TeamFormModalComponent } from './team-form-modal.component';
 
     .search-box svg {
       position: absolute;
-      left: 12px;
+      left: 8px;
       color: var(--text-muted, #94a3b8);
     }
 
     .search-input {
       width: 100%;
-      padding: 8px 32px 8px 36px;
+      height: 26px;
+      padding: 3px 24px 3px 26px;
       border: 1px solid var(--border, #cbd5e1);
-      border-radius: 6px;
-      font-size: 0.875rem;
+      border-radius: 4px;
+      font-size: 11px;
       background: var(--bg-surface, #ffffff);
       color: var(--text-primary, #0f172a);
       outline: none;
@@ -293,24 +294,25 @@ import { TeamFormModalComponent } from './team-form-modal.component';
 
     .clear-btn {
       position: absolute;
-      right: 10px;
+      right: 8px;
       border: none;
       background: transparent;
       color: var(--text-muted, #94a3b8);
       cursor: pointer;
-      font-size: 12px;
+      font-size: 11px;
     }
 
     .status-filter {
-      min-width: 200px;
+      min-width: 150px;
     }
 
     .form-select {
       width: 100%;
-      padding: 8px 12px;
+      height: 26px;
+      padding: 3px 8px;
       border: 1px solid var(--border, #cbd5e1);
-      border-radius: 6px;
-      font-size: 0.875rem;
+      border-radius: 4px;
+      font-size: 11px;
       background: var(--bg-surface, #ffffff);
       color: var(--text-primary, #0f172a);
       cursor: pointer;
@@ -319,13 +321,13 @@ import { TeamFormModalComponent } from './team-form-modal.component';
 
     .state-container {
       text-align: center;
-      padding: 48px;
+      padding: 28px 16px;
     }
 
     .spinner {
-      width: 32px;
-      height: 32px;
-      border: 3px solid rgba(59, 130, 246, 0.2);
+      width: 24px;
+      height: 24px;
+      border: 2px solid rgba(59, 130, 246, 0.2);
       border-top-color: #3b82f6;
       border-radius: 50%;
       animation: spin 0.7s linear infinite;
@@ -337,45 +339,45 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     }
 
     .state-text {
-      margin-top: 12px;
+      margin-top: 8px;
       color: var(--text-muted, #64748b);
-      font-size: 0.875rem;
+      font-size: 11px;
     }
 
     .error-msg {
       color: #ef4444;
-      font-size: 0.875rem;
-      margin-bottom: 12px;
+      font-size: 11px;
+      margin-bottom: 8px;
     }
 
     .empty-card {
       text-align: center;
-      padding: 48px 24px;
+      padding: 28px 16px;
     }
 
     .empty-icon-wrap {
-      width: 64px;
-      height: 64px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
       background: #eff6ff;
       color: #2563eb;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 16px;
+      margin-bottom: 10px;
     }
 
     .empty-title {
-      font-size: 1.125rem;
+      font-size: 13.5px;
       font-weight: 600;
       color: var(--text-primary, #0f172a);
-      margin: 0 0 6px;
+      margin: 0 0 4px;
     }
 
     .empty-subtitle {
-      font-size: 0.875rem;
+      font-size: 11px;
       color: var(--text-muted, #64748b);
-      margin: 0 0 20px;
+      margin: 0 0 12px;
     }
 
     .table-card {
@@ -389,13 +391,13 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     .data-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.875rem;
+      font-size: 11px;
     }
 
     .data-table th {
-      padding: 12px 16px;
+      padding: 5px 8px;
       text-align: left;
-      font-size: 0.75rem;
+      font-size: 9.5px;
       font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.05em;
@@ -405,7 +407,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     }
 
     .data-table td {
-      padding: 14px 16px;
+      padding: 6px 8px;
       border-bottom: 1px solid var(--border, #e2e8f0);
       color: var(--text-primary, #0f172a);
       vertical-align: middle;
@@ -422,7 +424,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     .team-primary-cell {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 1px;
     }
 
     .team-name-link {
@@ -436,7 +438,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     }
 
     .team-desc {
-      font-size: 0.75rem;
+      font-size: 9.5px;
       color: var(--text-muted, #64748b);
       max-width: 320px;
       white-space: nowrap;
@@ -447,18 +449,18 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     .manager-cell {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 6px;
     }
 
     .avatar-sm {
-      width: 28px;
-      height: 28px;
+      width: 22px;
+      height: 22px;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
       color: #ffffff;
-      font-size: 11px;
+      font-size: 9.5px;
       font-weight: 600;
       flex-shrink: 0;
     }
@@ -471,29 +473,29 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     .manager-name {
       font-weight: 500;
       color: var(--text-primary, #0f172a);
-      font-size: 0.8125rem;
+      font-size: 11px;
     }
 
     .manager-email {
-      font-size: 0.75rem;
+      font-size: 9.5px;
       color: var(--text-muted, #64748b);
     }
 
     .badge-subtle {
       display: inline-flex;
-      padding: 4px 8px;
-      border-radius: 4px;
+      padding: 2px 6px;
+      border-radius: 3px;
       background: #f1f5f9;
       color: #475569;
-      font-size: 0.75rem;
+      font-size: 9.5px;
       font-weight: 500;
     }
 
     .status-badge {
       display: inline-flex;
-      padding: 3px 8px;
-      border-radius: 12px;
-      font-size: 0.75rem;
+      padding: 2px 6px;
+      border-radius: 10px;
+      font-size: 9.5px;
       font-weight: 600;
     }
 
@@ -508,7 +510,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     }
 
     .date-cell {
-      font-size: 0.8125rem;
+      font-size: 10.5px;
       color: var(--text-muted, #64748b);
     }
 
@@ -519,16 +521,16 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     .action-buttons {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
     }
 
     .btn-action {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 28px;
-      height: 28px;
-      border-radius: 4px;
+      width: 22px;
+      height: 22px;
+      border-radius: 3px;
       border: 1px solid var(--border, #cbd5e1);
       background: #ffffff;
       color: #475569;
@@ -555,14 +557,15 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     }
 
     .btn {
-      padding: 8px 16px;
-      border-radius: 6px;
-      font-size: 0.875rem;
-      font-weight: 600;
+      padding: 3px 9px;
+      height: 26px;
+      border-radius: var(--radius-sm, 4px);
+      font-size: 11px;
+      font-weight: 500;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 5px;
       border: 1px solid transparent;
       transition: background-color 0.15s ease;
     }

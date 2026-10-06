@@ -324,11 +324,24 @@ public class GmailService {
                     canonicalThreadId, currentUser.getEmail());
         }
 
+        String resolvedHtml = req.getBodyHtml();
+        if (resolvedHtml == null || resolvedHtml.isBlank()) {
+            resolvedHtml = convertTextToHtml(req.getBody());
+        }
+        resolvedHtml = htmlSanitizerService.sanitize(resolvedHtml);
+
+        String resolvedAttachmentMeta = meta.attachmentMetadata();
+        if ((resolvedAttachmentMeta == null || resolvedAttachmentMeta.isBlank()) && req.getAttachments() != null && !req.getAttachments().isEmpty()) {
+            resolvedAttachmentMeta = buildAttachmentMetadataFromRequest(req.getAttachments());
+        }
+
         // ── 5. Create CRM EMAIL activity ──────────────────────────────────────
         ActivityCreateRequest createReq = ActivityCreateRequest.builder()
                 .activityType(ActivityType.EMAIL)
                 .subject(req.getSubject())
                 .body(req.getBody())
+                .bodyHtml(resolvedHtml)
+                .attachmentMetadata(resolvedAttachmentMeta)
                 .activityDate(LocalDateTime.now(ZoneOffset.UTC))
                 .emailFrom(currentUser.getEmail() != null ? currentUser.getEmail() : "me")
                 .emailTo(req.getTo())
@@ -340,6 +353,8 @@ public class GmailService {
                 .associations(activityAssociations)
                 .build();
         ActivityResponse activity = activityService.create(createReq, currentUser);
+        activity.setBodyHtml(resolvedHtml);
+        activity.setAttachmentMetadata(resolvedAttachmentMeta);
 
         // ── 6. Build RFC reply headers for email_message record ──────────────
         String inReplyTo = null;
@@ -363,14 +378,8 @@ public class GmailService {
         Activity activityEntity = activityRepository.findById(activity.getId())
                 .orElseThrow(() -> new IllegalStateException("Activity not found: " + activity.getId()));
 
-        String resolvedHtml = req.getBodyHtml();
-        if (resolvedHtml == null || resolvedHtml.isBlank()) {
-            resolvedHtml = convertTextToHtml(req.getBody());
-        }
-        resolvedHtml = htmlSanitizerService.sanitize(resolvedHtml);
-
         // ── 7. Persist email_message (authoritative record) ───────────────────
-        // Persist full bodyText, bodyHtml, BCC, and web source for sent messages.
+        // Persist full bodyText, bodyHtml, BCC, attachments, and web source for sent messages.
         EmailMessage emailMessage = EmailMessage.builder()
                 .thread(emailThread)
                 .activity(activityEntity)
@@ -387,6 +396,7 @@ public class GmailService {
                 .snippet(meta.snippet())
                 .bodyText(req.getBody())
                 .bodyHtml(resolvedHtml)
+                .attachmentMetadata(resolvedAttachmentMeta)
                 .sentAt(LocalDateTime.now(ZoneOffset.UTC))
                 .webSource(WebSource.CRM)
                 .messageState(MessageState.ACTIVE)
@@ -688,10 +698,18 @@ public class GmailService {
      */
     private void processInboundMessage(String gmailMessageId, EmailThread emailThread,
                                         Gmail gmail, User user) {
-        // Dedup: skip if already stored
-        if (emailMessageRepository.existsByGmailMessageId(gmailMessageId)) {
-            log.debug("[GmailService] Duplicate inbound gmailMessageId={} — skipping", gmailMessageId);
-            return;
+        // Dedup: skip if already stored with full content (bodyHtml and attachmentMetadata present)
+        EmailMessage existingMsg = emailMessageRepository.findByGmailMessageId(gmailMessageId).orElse(null);
+        if (existingMsg != null) {
+            // Check if this is a rich/complete record or just a stub from the extension
+            boolean isCompleteRecord = existingMsg.getBodyHtml() != null && !existingMsg.getBodyHtml().isBlank()
+                    && existingMsg.getWebSource() != WebSource.GMAIL_EXTENSION;
+            if (isCompleteRecord) {
+                log.debug("[GmailService] Duplicate inbound gmailMessageId={} — skipping", gmailMessageId);
+                return;
+            }
+            // Otherwise: this is an extension stub — fall through and enrich it with full Gmail API data
+            log.info("[GmailService] Enriching extension stub gmailMessageId={} with full Gmail API data", gmailMessageId);
         }
 
         try {
@@ -737,11 +755,46 @@ public class GmailService {
             boolean isSentByUser = pureFrom != null && !userEmail.isEmpty() && pureFrom.equalsIgnoreCase(userEmail);
             String direction = isSentByUser ? "SENT" : "RECEIVED";
 
-            // Create CRM EMAIL activity (body = snippet for Activity timeline)
+            // ── UPDATE stub in-place, or CREATE new full record ────────────────
+            if (existingMsg != null) {
+                // Enrich the existing stub — update all fields without creating a duplicate Activity
+                existingMsg.setBodyHtml(bodyHtml);
+                existingMsg.setBodyText(bodyText);
+                existingMsg.setSnippet(cleanBody);
+                existingMsg.setAttachmentMetadata(attachmentMetaJson);
+                existingMsg.setRawHeaders(rawHeadersJson);
+                existingMsg.setFromAddress(fromAddress.isBlank() ? existingMsg.getFromAddress() : fromAddress);
+                existingMsg.setToAddresses(toAddresses.isBlank() ? existingMsg.getToAddresses() : toAddresses);
+                existingMsg.setCcAddresses(ccAddresses);
+                existingMsg.setDirection(direction);
+                existingMsg.setRfcMessageId(rfcMessageId);
+                existingMsg.setInReplyTo(inReplyTo);
+                existingMsg.setReferencesHeader(referencesHeader);
+                existingMsg.setSentAt(sentAt);
+                existingMsg.setWebSource(WebSource.GMAIL_SYNC);
+                emailMessageRepository.saveAndFlush(existingMsg);
+
+                // Also update the linked Activity if present (only fields that exist on Activity)
+                if (existingMsg.getActivity() != null) {
+                    Activity act = existingMsg.getActivity();
+                    if (cleanBody != null && !cleanBody.isBlank()) act.setBody(cleanBody);
+                    if (!fromAddress.isBlank()) act.setEmailFrom(fromAddress);
+                    if (!toAddresses.isBlank()) act.setEmailTo(toAddresses);
+                    act.setEmailCc(ccAddresses);
+                    activityRepository.save(act);
+                }
+
+                log.info("[GmailService] Enriched stub gmailMessageId={} with bodyHtml/attachments", gmailMessageId);
+                return; // Don't double-count thread message count
+            }
+
+            // New message: create Activity + full EmailMessage record
             ActivityCreateRequest createReq = ActivityCreateRequest.builder()
                     .activityType(ActivityType.EMAIL)
                     .subject(subject)
                     .body(cleanBody != null && !cleanBody.isBlank() ? cleanBody : "(No text content)")
+                    .bodyHtml(bodyHtml)
+                    .attachmentMetadata(attachmentMetaJson)
                     .activityDate(sentAt)
                     .emailFrom(fromAddress)
                     .emailTo(toAddresses)
@@ -1144,19 +1197,71 @@ public class GmailService {
         htmlBody = htmlSanitizerService.sanitize(htmlBody);
 
         try {
-            jakarta.mail.internet.MimeMultipart multipart = new jakarta.mail.internet.MimeMultipart("alternative");
+            jakarta.mail.internet.MimeMultipart altMultipart = new jakarta.mail.internet.MimeMultipart("alternative");
 
             // 1. Plain text version
             jakarta.mail.internet.MimeBodyPart textPart = new jakarta.mail.internet.MimeBodyPart();
             textPart.setText(req.getBody() != null ? req.getBody() : "", "UTF-8", "plain");
-            multipart.addBodyPart(textPart);
+            altMultipart.addBodyPart(textPart);
 
             // 2. Rich HTML version
             jakarta.mail.internet.MimeBodyPart htmlPart = new jakarta.mail.internet.MimeBodyPart();
             htmlPart.setContent(htmlBody, "text/html; charset=UTF-8");
-            multipart.addBodyPart(htmlPart);
+            altMultipart.addBodyPart(htmlPart);
 
-            email.setContent(multipart);
+            if (req.getAttachments() != null && !req.getAttachments().isEmpty()) {
+                jakarta.mail.internet.MimeMultipart mixedMultipart = new jakarta.mail.internet.MimeMultipart("mixed");
+
+                jakarta.mail.internet.MimeBodyPart bodyWrapperPart = new jakarta.mail.internet.MimeBodyPart();
+                bodyWrapperPart.setContent(altMultipart);
+                mixedMultipart.addBodyPart(bodyWrapperPart);
+
+                for (com.econz.crm.communication.dto.EmailAttachmentDto att : req.getAttachments()) {
+                    if (att == null || att.getDataBase64() == null || att.getDataBase64().isBlank()) {
+                        continue;
+                    }
+                    try {
+                        jakarta.mail.internet.MimeBodyPart attachPart = new jakarta.mail.internet.MimeBodyPart();
+                        String rawB64 = att.getDataBase64();
+                        if (rawB64.contains(",")) {
+                            rawB64 = rawB64.substring(rawB64.indexOf(",") + 1);
+                        }
+                        String cleanB64 = rawB64.replaceAll("\\s+", "");
+                        byte[] bytes;
+                        try {
+                            bytes = Base64.getDecoder().decode(cleanB64);
+                        } catch (IllegalArgumentException ex1) {
+                            try {
+                                bytes = Base64.getUrlDecoder().decode(cleanB64);
+                            } catch (IllegalArgumentException ex2) {
+                                bytes = Base64.getMimeDecoder().decode(cleanB64);
+                            }
+                        }
+
+                        String contentType = att.getContentType() != null && !att.getContentType().isBlank()
+                                ? att.getContentType()
+                                : "application/octet-stream";
+                        String filename = att.getFilename() != null && !att.getFilename().isBlank() ? att.getFilename() : "attachment";
+
+                        jakarta.mail.util.ByteArrayDataSource ds = new jakarta.mail.util.ByteArrayDataSource(bytes, contentType);
+                        ds.setName(filename);
+                        attachPart.setDataHandler(new jakarta.activation.DataHandler(ds));
+                        String encodedFilename = jakarta.mail.internet.MimeUtility.encodeText(filename);
+                        attachPart.setFileName(encodedFilename);
+                        attachPart.setHeader("Content-Type", contentType + "; name=\"" + encodedFilename + "\"");
+                        attachPart.setHeader("Content-Transfer-Encoding", "base64");
+                        attachPart.setDisposition(jakarta.mail.Part.ATTACHMENT);
+                        mixedMultipart.addBodyPart(attachPart);
+                        log.info("[GmailService] Successfully attached file: name={} size={} contentType={}", filename, bytes.length, contentType);
+                    } catch (Exception ex) {
+                        log.warn("[GmailService] Failed to attach file {}: {}", att.getFilename(), ex.getMessage(), ex);
+                    }
+                }
+
+                email.setContent(mixedMultipart);
+            } else {
+                email.setContent(altMultipart);
+            }
         } catch (Exception e) {
             log.warn("[GmailService] Failed to build multipart HTML message, falling back to plain text: {}", e.getMessage());
             email.setText(req.getBody() != null ? req.getBody() : "", "UTF-8");
@@ -1240,31 +1345,49 @@ public class GmailService {
         return list.toArray(new Address[0]);
     }
 
-
+    private String buildAttachmentMetadataFromRequest(List<com.econz.crm.communication.dto.EmailAttachmentDto> attachments) {
+        if (attachments == null || attachments.isEmpty()) return null;
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < attachments.size(); i++) {
+            if (i > 0) sb.append(",");
+            var a = attachments.get(i);
+            String filename = a.getFilename() != null ? a.getFilename() : "attachment";
+            String mime = a.getContentType() != null ? a.getContentType() : "application/octet-stream";
+            long size = a.getSize() != null ? a.getSize() : 0;
+            String id = "att-" + i + "-" + UUID.randomUUID().toString().substring(0, 8);
+            sb.append("{")
+                    .append("\"id\":\"").append(jsonEscape(id)).append("\",")
+                    .append("\"name\":\"").append(jsonEscape(filename)).append("\",")
+                    .append("\"mimeType\":\"").append(jsonEscape(mime)).append("\",")
+                    .append("\"size\":").append(size)
+                    .append("}");
+        }
+        sb.append("]");
+        return sb.toString();
+    }
 
     /**
      * Fetches key metadata of the just-sent message from Gmail API:
-     * the RFC2822 Message-ID header and the Gmail snippet.
+     * the RFC2822 Message-ID header, the Gmail snippet, and attachment metadata.
      */
     private MessageMetadata fetchMessageMetadata(Gmail gmail, String messageId) {
         try {
             Message msg = gmail.users().messages()
                     .get("me", messageId)
-                    .setFormat("METADATA")
-                    // Request both casings — Gmail API may return either
-                    .setMetadataHeaders(List.of("Message-ID", "Message-Id"))
+                    .setFormat("FULL")
                     .execute();
             Map<String, String> headers = parseHeaders(
                     msg.getPayload() != null ? msg.getPayload().getHeaders() : null);
             String rfcId = headers.get("message-id"); // map is case-insensitive
-            log.debug("[GmailService] fetchMessageMetadata messageId={} rfcMessageId={} snippet={}",
+            String attachmentMetaJson = buildAttachmentMetadataJson(msg.getPayload());
+            log.debug("[GmailService] fetchMessageMetadata messageId={} rfcMessageId={} snippet={} attachments={}",
                     messageId, rfcId, msg.getSnippet() != null
                             ? msg.getSnippet().substring(0, Math.min(40, msg.getSnippet().length()))
-                            : null);
-            return new MessageMetadata(rfcId, msg.getSnippet());
+                            : null, attachmentMetaJson);
+            return new MessageMetadata(rfcId, msg.getSnippet(), attachmentMetaJson);
         } catch (IOException e) {
             log.warn("[GmailService] Could not fetch metadata for messageId={}: {}", messageId, e.getMessage());
-            return new MessageMetadata(null, null);
+            return new MessageMetadata(null, null, null);
         }
     }
 
@@ -1297,7 +1420,7 @@ public class GmailService {
     }
 
     /** Lightweight record for parsed message metadata. */
-    private record MessageMetadata(String rfcMessageId, String snippet) {}
+    private record MessageMetadata(String rfcMessageId, String snippet, String attachmentMetadata) {}
 
     // ─────────────────────────────────────────────────────────────────────────
     // Inbound Body Extraction & Smart Signature Stripping
@@ -1343,8 +1466,11 @@ public class GmailService {
                     .append("\"id\":\"").append(jsonEscape((String) a.get("id"))).append("\",")
                     .append("\"name\":\"").append(jsonEscape((String) a.get("name"))).append("\",")
                     .append("\"mimeType\":\"").append(jsonEscape((String) a.get("mimeType"))).append("\",")
-                    .append("\"size\":").append(a.get("size"))
-                    .append("}");
+                    .append("\"size\":").append(a.get("size"));
+            if (a.containsKey("contentId") && a.get("contentId") != null) {
+                sb.append(",\"contentId\":\"").append(jsonEscape((String) a.get("contentId"))).append("\"");
+            }
+            sb.append("}");
         }
         sb.append("]");
         return sb.toString();
@@ -1352,14 +1478,42 @@ public class GmailService {
 
     private static void collectAttachments(MessagePart part, List<Map<String, Object>> result) {
         if (part == null) return;
-        // A part is an attachment if it has a filename and an attachmentId
-        if (part.getFilename() != null && !part.getFilename().isBlank()
-                && part.getBody() != null && part.getBody().getAttachmentId() != null) {
+        boolean hasFilename = part.getFilename() != null && !part.getFilename().isBlank();
+        boolean hasAttachmentId = part.getBody() != null && part.getBody().getAttachmentId() != null && !part.getBody().getAttachmentId().isBlank();
+        boolean hasData = part.getBody() != null && part.getBody().getData() != null && !part.getBody().getData().isBlank();
+        boolean hasSize = part.getBody() != null && part.getBody().getSize() != null && part.getBody().getSize() > 0;
+
+        String contentId = null;
+        if (part.getHeaders() != null) {
+            for (var header : part.getHeaders()) {
+                if ("Content-ID".equalsIgnoreCase(header.getName()) || "X-Attachment-Id".equalsIgnoreCase(header.getName())) {
+                    contentId = header.getValue();
+                    if (contentId != null) {
+                        contentId = contentId.trim();
+                        if (contentId.startsWith("<") && contentId.endsWith(">")) {
+                            contentId = contentId.substring(1, contentId.length() - 1);
+                        }
+                    }
+                }
+            }
+        }
+
+        boolean isImageMime = part.getMimeType() != null && part.getMimeType().toLowerCase().startsWith("image/");
+        boolean isInlineOrAttached = hasFilename || (contentId != null && !contentId.isBlank()) || (isImageMime && (hasAttachmentId || hasData || hasSize));
+
+        if (isInlineOrAttached && (hasAttachmentId || hasData || hasSize || (part.getPartId() != null && !part.getPartId().isBlank()))) {
             Map<String, Object> meta = new HashMap<>();
-            meta.put("id", part.getBody().getAttachmentId());
-            meta.put("name", part.getFilename());
+            String attId = hasAttachmentId
+                    ? part.getBody().getAttachmentId()
+                    : (part.getPartId() != null && !part.getPartId().isBlank() ? "part:" + part.getPartId() : "att-" + UUID.randomUUID().toString().substring(0, 8));
+            meta.put("id", attId);
+            String name = hasFilename ? part.getFilename() : (contentId != null ? contentId : "image-" + (result.size() + 1) + (part.getMimeType() != null && part.getMimeType().contains("png") ? ".png" : ".jpg"));
+            meta.put("name", name);
             meta.put("mimeType", part.getMimeType() != null ? part.getMimeType() : "application/octet-stream");
-            meta.put("size", part.getBody().getSize() != null ? part.getBody().getSize() : 0);
+            meta.put("size", part.getBody() != null && part.getBody().getSize() != null ? part.getBody().getSize() : 0);
+            if (contentId != null && !contentId.isBlank()) {
+                meta.put("contentId", contentId);
+            }
             result.add(meta);
         }
         if (part.getParts() != null) {
@@ -1430,7 +1584,7 @@ public class GmailService {
             return null;
         }
 
-        // Map and replace inline CID images
+        // Map and replace inline CID images with data URIs if data is already available
         Map<String, String> cidToDataUri = new HashMap<>();
         collectCidResources(payload, msg.getId(), cidToDataUri);
 
@@ -1475,9 +1629,6 @@ public class GmailService {
                 } catch (Exception e) {
                     log.debug("[GmailService] Failed to decode inline image data: {}", e.getMessage());
                 }
-            } else if (part.getBody() != null && part.getBody().getAttachmentId() != null) {
-                String proxyUrl = "/api/v1/communications/email/attachments/" + gmailMessageId + "/" + part.getBody().getAttachmentId();
-                cidMap.put(contentId, proxyUrl);
             }
         }
 
@@ -1497,13 +1648,65 @@ public class GmailService {
             throw new IllegalArgumentException("Google access token required to download attachment");
         }
         Gmail gmail = buildGmailClient(token);
-        com.google.api.services.gmail.model.MessagePartBody body = gmail.users().messages().attachments()
-                .get("me", gmailMessageId, attachmentId)
-                .execute();
-        if (body == null || body.getData() == null) {
-            throw new RuntimeException("Attachment data not found for id=" + attachmentId);
+
+        // 1. Try direct Gmail Attachments API
+        if (attachmentId != null && !attachmentId.startsWith("part:") && !attachmentId.startsWith("att-")) {
+            try {
+                com.google.api.services.gmail.model.MessagePartBody body = gmail.users().messages().attachments()
+                        .get("me", gmailMessageId, attachmentId)
+                        .execute();
+                if (body != null && body.getData() != null && !body.getData().isBlank()) {
+                    return Base64.getUrlDecoder().decode(body.getData());
+                }
+            } catch (Exception ex) {
+                log.debug("[GmailService] Direct attachment download failed, falling back to message payload extraction: {}", ex.getMessage());
+            }
         }
-        return Base64.getUrlDecoder().decode(body.getData());
+
+        // 2. Fallback: fetch FULL message and extract attachment data from MIME parts
+        try {
+            com.google.api.services.gmail.model.Message msg = gmail.users().messages()
+                    .get("me", gmailMessageId)
+                    .setFormat("FULL")
+                    .execute();
+
+            byte[] found = findAttachmentBytesInPart(msg.getPayload(), attachmentId);
+            if (found != null) {
+                return found;
+            }
+        } catch (Exception ex) {
+            log.warn("[GmailService] Error extracting attachment from message {}: {}", gmailMessageId, ex.getMessage());
+        }
+
+        throw new RuntimeException("Attachment data not found for id=" + attachmentId + " in message=" + gmailMessageId);
+    }
+
+    private static byte[] findAttachmentBytesInPart(MessagePart part, String attachmentId) {
+        if (part == null) return null;
+        if (part.getBody() != null) {
+            boolean match = (attachmentId != null && (
+                    attachmentId.equals(part.getBody().getAttachmentId()) ||
+                    attachmentId.equals("part:" + part.getPartId()) ||
+                    (part.getFilename() != null && attachmentId.contains(part.getFilename()))
+            )) || (attachmentId != null && attachmentId.startsWith("att-") && part.getFilename() != null && !part.getFilename().isBlank());
+
+            if (match && part.getBody().getData() != null && !part.getBody().getData().isBlank()) {
+                try {
+                    return Base64.getUrlDecoder().decode(part.getBody().getData());
+                } catch (Exception e) {
+                    try {
+                        return Base64.getDecoder().decode(part.getBody().getData().replaceAll("\\s+", ""));
+                    } catch (Exception ignored) {}
+                }
+            }
+        }
+        if (part.getParts() != null) {
+            for (MessagePart sub : part.getParts()) {
+                byte[] res = findAttachmentBytesInPart(sub, attachmentId);
+                if (res != null) return res;
+            }
+        }
+        return null;
     }
 
     private static String extractFromPart(MessagePart part, String targetMimeType) {

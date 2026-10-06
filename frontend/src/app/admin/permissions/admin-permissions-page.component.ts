@@ -133,13 +133,13 @@ interface GroupedPermissions {
         <!-- TAB 2: USER OVERRIDES                                               -->
         <!-- ════════════════════════════════════════════════════════════════════ -->
         <div *ngIf="activeTab() === 'users'" class="tab-content">
-          <div class="card" style="margin-bottom: 16px;">
-            <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
-              <div style="flex: 1; min-width: 260px;">
+          <div class="card" style="margin-bottom: 12px; padding: 10px 12px;">
+            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+              <div style="flex: 1; min-width: 220px;">
                 <label class="form-label">Select User to Inspect & Override Permissions:</label>
                 <select
                   class="filter-select"
-                  style="width: 100%; max-width: 400px; height: 36px;"
+                  style="width: 100%; max-width: 360px; height: 26px; font-size: 11px;"
                   [ngModel]="selectedUserId()"
                   (ngModelChange)="onSelectUser($event)">
                   <option value="">— Select a user —</option>
@@ -149,7 +149,7 @@ interface GroupedPermissions {
                 </select>
               </div>
 
-              <div *ngIf="effectivePerms()" style="display: flex; gap: 8px; align-items: flex-end;">
+              <div *ngIf="effectivePerms()" style="display: flex; gap: 6px; align-items: flex-end;">
                 <button class="btn btn-primary btn-sm" (click)="openOverrideModal()">
                   + Add Explicit Override
                 </button>
@@ -164,13 +164,13 @@ interface GroupedPermissions {
 
           <div *ngIf="!isLoadingUserPerms() && effectivePerms()" class="user-perms-container">
             <!-- User Summary Bar -->
-            <div class="card" style="background: var(--bg-surface-hover); border-color: var(--border);">
-              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+            <div class="card" style="background: var(--bg-surface-hover); border-color: var(--border); padding: 8px 12px; margin-bottom: 10px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                 <div>
-                  <span style="font-weight: 700; font-size: 15px;">{{ selectedUserName() }}</span>
-                  <span style="margin-left: 8px;" class="badge badge-info">{{ effectivePerms()?.roleName || 'No Role' }}</span>
+                  <span style="font-weight: 700; font-size: 13px;">{{ selectedUserName() }}</span>
+                  <span style="margin-left: 6px;" class="badge badge-info">{{ effectivePerms()?.roleName || 'No Role' }}</span>
                 </div>
-                <div style="display: flex; gap: 16px; font-size: 12px; color: var(--text-secondary);">
+                <div style="display: flex; gap: 12px; font-size: 11px; color: var(--text-secondary);">
                   <span>Effective Permissions: <strong>{{ effectivePerms()?.effectivePermissions?.length || 0 }}</strong></span>
                   <span>Explicit Overrides: <strong>{{ effectivePerms()?.userOverrides?.length || 0 }}</strong></span>
                 </div>
@@ -178,9 +178,9 @@ interface GroupedPermissions {
             </div>
 
             <!-- Overrides Table -->
-            <div class="card" style="margin-bottom: 20px;">
-              <h3 style="margin-bottom: 12px;">Explicit User Overrides</h3>
-              <div *ngIf="!effectivePerms()?.userOverrides?.length" style="padding: 16px; text-align: center; color: var(--text-muted); font-size: 13px;">
+            <div class="card" style="margin-bottom: 14px;">
+              <h3 style="margin-bottom: 8px; font-size: 12.5px;">Explicit User Overrides</h3>
+              <div *ngIf="!effectivePerms()?.userOverrides?.length" style="padding: 12px; text-align: center; color: var(--text-muted); font-size: 11.5px;">
                 No explicit user overrides configured. This user inherits all permissions standardly from their role.
               </div>
               <table *ngIf="effectivePerms()?.userOverrides?.length" class="crm-table" style="width: 100%;">
@@ -197,20 +197,20 @@ interface GroupedPermissions {
                   <tr *ngFor="let ov of effectivePerms()?.userOverrides">
                     <td>
                       <strong>{{ ov.permissionName }}</strong>
-                      <div style="font-size: 11px; color: var(--text-muted);">{{ ov.description }}</div>
+                      <div style="font-size: 10px; color: var(--text-muted);">{{ ov.description }}</div>
                     </td>
                     <td><span class="badge badge-neutral">{{ ov.module }}</span></td>
                     <td>
-                      <span *ngIf="ov.granted" class="status-badge" style="background: rgba(16,185,129,0.12); color: #059669; font-weight: 600;">
+                      <span *ngIf="ov.granted" class="status-badge" style="background: rgba(16,185,129,0.12); color: #059669; font-weight: 600; font-size: 9.5px;">
                         ✓ EXPLICIT GRANT
                       </span>
-                      <span *ngIf="!ov.granted" class="status-badge" style="background: rgba(239,68,68,0.12); color: #dc2626; font-weight: 600;">
+                      <span *ngIf="!ov.granted" class="status-badge" style="background: rgba(239,68,68,0.12); color: #dc2626; font-weight: 600; font-size: 9.5px;">
                         ✕ EXPLICIT DENY
                       </span>
                     </td>
-                    <td style="font-size: 12px; color: var(--text-muted);">{{ ov.updatedAt | date:'medium' }}</td>
+                    <td style="font-size: 11px; color: var(--text-muted);">{{ ov.updatedAt | date:'medium' }}</td>
                     <td style="text-align: right;">
-                      <button class="btn btn-ghost btn-sm btn-delete" (click)="removeOverride(ov.permissionId)" title="Revert to role inheritance">
+                      <button class="btn btn-ghost btn-sm btn-delete" (click)="removeOverride(ov.permissionId)" title="Revert to role inheritance" style="font-size: 10.5px;">
                         Remove Override
                       </button>
                     </td>
@@ -221,7 +221,7 @@ interface GroupedPermissions {
 
             <!-- All Catalog Permissions Breakdown with Badges -->
             <div class="card">
-              <h3 style="margin-bottom: 12px;">Catalog Effective Breakdown</h3>
+              <h3 style="margin-bottom: 8px; font-size: 12.5px;">Catalog Effective Breakdown</h3>
               <div class="modules-grid">
                 <div *ngFor="let group of groupedPermissions()" class="card module-card" style="margin-bottom: 0;">
                   <div class="module-card-header">
@@ -234,16 +234,16 @@ interface GroupedPermissions {
                         <span class="perm-desc">{{ perm.description || perm.name }}</span>
                       </div>
                       <div>
-                        <span *ngIf="getUserPermStatus(perm) === 'DENIED_EXPLICIT'" class="status-badge" style="background: rgba(239,68,68,0.12); color: #dc2626; font-size: 10px; font-weight: 600;">
+                        <span *ngIf="getUserPermStatus(perm) === 'DENIED_EXPLICIT'" class="status-badge" style="background: rgba(239,68,68,0.12); color: #dc2626; font-size: 9.5px; font-weight: 600;">
                           DENY (User)
                         </span>
-                        <span *ngIf="getUserPermStatus(perm) === 'GRANTED_EXPLICIT'" class="status-badge" style="background: rgba(16,185,129,0.12); color: #059669; font-size: 10px; font-weight: 600;">
+                        <span *ngIf="getUserPermStatus(perm) === 'GRANTED_EXPLICIT'" class="status-badge" style="background: rgba(16,185,129,0.12); color: #059669; font-size: 9.5px; font-weight: 600;">
                           GRANT (User)
                         </span>
-                        <span *ngIf="getUserPermStatus(perm) === 'INHERITED_ROLE'" class="status-badge" style="background: rgba(37,99,235,0.1); color: #2563eb; font-size: 10px; font-weight: 600;">
+                        <span *ngIf="getUserPermStatus(perm) === 'INHERITED_ROLE'" class="status-badge" style="background: rgba(37,99,235,0.1); color: #2563eb; font-size: 9.5px; font-weight: 600;">
                           Role Inherited
                         </span>
-                        <span *ngIf="getUserPermStatus(perm) === 'NOT_GRANTED'" class="status-badge" style="background: rgba(148,163,184,0.12); color: #64748b; font-size: 10px;">
+                        <span *ngIf="getUserPermStatus(perm) === 'NOT_GRANTED'" class="status-badge" style="background: rgba(148,163,184,0.12); color: #64748b; font-size: 9.5px;">
                           Not Granted
                         </span>
                       </div>
@@ -260,9 +260,9 @@ interface GroupedPermissions {
       <!-- MODAL: ADD / EDIT USER OVERRIDE                                      -->
       <!-- ════════════════════════════════════════════════════════════════════ -->
       <div class="modal-backdrop" *ngIf="showOverrideModal()" (click)="closeOverrideModal()">
-        <div class="modal-dialog" (click)="$event.stopPropagation()" style="max-width: 500px;">
+        <div class="modal-dialog" (click)="$event.stopPropagation()" style="max-width: 400px;">
           <div class="modal-header">
-            <h3>Add Explicit Permission Override</h3>
+            <h3 style="font-size: 13px; margin: 0;">Add Explicit Permission Override</h3>
             <button class="btn-icon" (click)="closeOverrideModal()">✕</button>
           </div>
           <div class="modal-body crm-form">
@@ -278,17 +278,17 @@ interface GroupedPermissions {
 
             <div class="form-group">
               <label class="form-label">Override Policy</label>
-              <div style="display: flex; gap: 16px; margin-top: 6px;">
-                <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+              <div style="display: flex; gap: 12px; margin-top: 4px;">
+                <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; font-size: 11px;">
                   <input type="radio" name="modalGranted" [value]="true" [(ngModel)]="modalGranted">
                   <span style="font-weight: 600; color: #059669;">GRANT (Allow)</span>
                 </label>
-                <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; font-size: 11px;">
                   <input type="radio" name="modalGranted" [value]="false" [(ngModel)]="modalGranted">
                   <span style="font-weight: 600; color: #dc2626;">DENY (Block)</span>
                 </label>
               </div>
-              <p style="font-size: 11px; color: var(--text-muted); margin-top: 6px;">
+              <p style="font-size: 10px; color: var(--text-muted); margin-top: 4px;">
                 Deny overrides take precedence over any role-level grants.
               </p>
             </div>
@@ -307,18 +307,18 @@ interface GroupedPermissions {
     .tab-pill-group {
       display: flex;
       background: var(--bg-surface-hover);
-      padding: 3px;
-      border-radius: var(--radius-md);
+      padding: 2px;
+      border-radius: var(--radius-sm, 4px);
       border: 1px solid var(--border);
     }
     .tab-pill {
-      padding: 5px 14px;
+      padding: 3px 9px;
       border: none;
       background: transparent;
-      font-size: 12.5px;
+      font-size: 11px;
       font-weight: 500;
       color: var(--text-secondary);
-      border-radius: var(--radius-sm);
+      border-radius: 3px;
       cursor: pointer;
       transition: all var(--transition);
     }
@@ -329,31 +329,32 @@ interface GroupedPermissions {
       box-shadow: var(--shadow-sm);
     }
     .role-selector-bar {
-      margin-bottom: 16px;
+      margin-bottom: 12px;
+      padding: 10px 12px;
     }
     .btn-group {
       display: flex;
-      gap: 4px;
+      gap: 3px;
     }
     .modules-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 10px;
     }
     .module-card {
       margin-bottom: 0;
-      padding: 14px;
+      padding: 10px;
     }
     .module-card-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 10px;
-      padding-bottom: 6px;
+      margin-bottom: 6px;
+      padding-bottom: 4px;
       border-bottom: 1px solid var(--border-light);
     }
     .module-card-header h3, .module-card-header h4 {
-      font-size: 13.5px;
+      font-size: 12px;
       font-weight: 700;
       color: var(--text-primary);
       margin: 0;
@@ -363,14 +364,14 @@ interface GroupedPermissions {
     .module-permissions-list {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 4px;
     }
     .permission-item {
       display: flex;
       align-items: flex-start;
-      gap: 10px;
-      padding: 6px 8px;
-      border-radius: var(--radius-sm);
+      gap: 8px;
+      padding: 4px 6px;
+      border-radius: var(--radius-sm, 4px);
       transition: background var(--transition);
       cursor: pointer;
     }
@@ -382,22 +383,22 @@ interface GroupedPermissions {
       opacity: 0.8;
     }
     .permission-item input[type="checkbox"] {
-      margin-top: 3px;
+      margin-top: 2px;
       cursor: pointer;
     }
     .perm-info {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 1px;
     }
     .perm-name {
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 600;
       color: var(--text-primary);
       font-family: monospace;
     }
     .perm-desc {
-      font-size: 11px;
+      font-size: 10px;
       color: var(--text-secondary);
     }
     .modal-backdrop {
@@ -413,28 +414,28 @@ interface GroupedPermissions {
     .modal-dialog {
       background: var(--bg-surface);
       border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
+      border-radius: var(--radius-md, 6px);
       box-shadow: var(--shadow-lg);
       width: 90%;
       max-height: 90vh;
       overflow-y: auto;
     }
     .modal-header {
-      padding: 14px 18px;
+      padding: 10px 14px;
       border-bottom: 1px solid var(--border);
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
     .modal-body {
-      padding: 18px;
+      padding: 12px 14px;
     }
     .modal-footer {
-      padding: 12px 18px;
+      padding: 10px 14px;
       border-top: 1px solid var(--border);
       display: flex;
       justify-content: flex-end;
-      gap: 8px;
+      gap: 6px;
     }
   `]
 })

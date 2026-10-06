@@ -11,9 +11,9 @@ import { RbacService } from '../../core/auth/rbac.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="crm-header" role="banner">
-      <div style="display: flex; align-items: center; gap: 12px;">
-        <button *ngIf="showMenuBtn" class="btn-icon" (click)="menuClick.emit()" aria-label="Toggle Menu" style="margin-right: 4px;">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <button *ngIf="showMenuBtn" class="btn-icon" (click)="menuClick.emit()" aria-label="Toggle Menu" style="margin-right: 3px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <line x1="3" y1="12" x2="21" y2="12"></line>
             <line x1="3" y1="6" x2="21" y2="6"></line>
             <line x1="3" y1="18" x2="21" y2="18"></line>
@@ -43,7 +43,7 @@ import { RbacService } from '../../core/auth/rbac.service';
             <div class="user-info">
               <div class="user-name">{{ displayName(user) }}</div>
               <div class="user-email">{{ user.email }}</div>
-              <div *ngIf="rbac.profile()?.role as role" style="margin-top: 5px;">
+              <div *ngIf="rbac.profile()?.role as role" style="margin-top: 4px;">
                 <span class="user-role-badge">
                   {{ formatRole(role) }}
                 </span>
@@ -58,7 +58,7 @@ import { RbacService } from '../../core/auth/rbac.service';
               role="menuitem"
               id="user-profile-link"
             >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                 <circle cx="12" cy="7" r="4"></circle>
               </svg>
@@ -66,7 +66,7 @@ import { RbacService } from '../../core/auth/rbac.service';
             </a>
 
             <button class="dropdown-item dropdown-item--danger" (click)="signOut()" role="menuitem" id="signout-btn">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
                 <polyline points="16 17 21 12 16 7"></polyline>
                 <line x1="21" y1="12" x2="9" y2="12"></line>

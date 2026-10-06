@@ -67,13 +67,17 @@ public class CalendarIntegrationController {
         calendarAutoSetupService.autoSetupCalendar(user, accessToken);
 
         GoogleCalendarIntegrationState state = integrationStateRepository.findByUserId(user.getId())
-                .orElse(GoogleCalendarIntegrationState.builder()
+                .orElseGet(() -> {
+                    Instant now = Instant.now();
+                    return GoogleCalendarIntegrationState.builder()
                         .user(user)
                         .calendarEmail(user.getEmail())
                         .calendarId("primary")
                         .integrationStatus(CalendarIntegrationStatus.CONNECTED)
-                        .connectedAt(Instant.now())
-                        .build());
+                        .trackingStartedAt(now)
+                        .connectedAt(now)
+                        .build();
+                });
 
         log.info("[CalendarIntegrationController] Calendar connected/verified for user={}", user.getId());
         return ResponseEntity.ok(ApiResponse.of(buildStatusResponse(state)));
@@ -204,6 +208,50 @@ public class CalendarIntegrationController {
             }
         }
 
+        String userEmail = MeetingContactMatcher.normalizeEmail(user.getEmail());
+        String effOrganizerEmail = (meeting != null && meeting.getOrganizerEmail() != null)
+                ? meeting.getOrganizerEmail()
+                : (organizerEmail != null && !organizerEmail.isBlank() ? organizerEmail.trim() : user.getEmail());
+
+        // Requirement 2: Participant check — user must be organizer or attendee
+        boolean userIsOrganizer = (effOrganizerEmail != null && MeetingContactMatcher.normalizeEmail(effOrganizerEmail).equals(userEmail));
+        boolean userIsAttendee = false;
+
+        if (attendeeEmails != null) {
+            for (String ae : attendeeEmails) {
+                String norm = MeetingContactMatcher.normalizeEmail(ae);
+                if (norm != null && norm.equals(userEmail)) {
+                    userIsAttendee = true;
+                    break;
+                }
+            }
+        }
+
+        if (meeting != null) {
+            List<MeetingAttendee> attendees = meetingAttendeeRepository.findByMeetingId(meeting.getId());
+            for (MeetingAttendee ma : attendees) {
+                if (ma.getEmail() != null && MeetingContactMatcher.normalizeEmail(ma.getEmail()).equals(userEmail)) {
+                    userIsAttendee = true;
+                    break;
+                }
+                if (ma.getCrmUser() != null && user.getId().equals(ma.getCrmUser().getId())) {
+                    userIsAttendee = true;
+                    break;
+                }
+            }
+        }
+
+        // If organizer or attendees are provided, enforce participant check
+        if (!userIsOrganizer && !userIsAttendee && (organizerEmail != null || (attendeeEmails != null && !attendeeEmails.isEmpty()))) {
+            log.debug("[CalendarIntegrationController] User {} is not a participant in calendar event (organizer={}, attendees={}) — withholding CRM context",
+                    user.getEmail(), organizerEmail, attendeeEmails);
+            return ResponseEntity.ok(ApiResponse.of(CalendarEventContextResponse.builder()
+                    .trackedInCrm(false)
+                    .isParticipant(false)
+                    .userEmail(user.getEmail())
+                    .build()));
+        }
+
         if (meeting != null) {
             meetingService.relinkUnknownAttendees(meeting);
         }
@@ -214,10 +262,6 @@ public class CalendarIntegrationController {
         java.util.List<MatchedAttendeeDto> crmUserAttendees = new java.util.ArrayList<>();
         java.util.List<MatchedAttendeeDto> unknownAttendees = new java.util.ArrayList<>();
         java.util.Set<String> processedEmails = new java.util.HashSet<>();
-
-        String effOrganizerEmail = (meeting != null && meeting.getOrganizerEmail() != null)
-                ? meeting.getOrganizerEmail()
-                : (organizerEmail != null && !organizerEmail.isBlank() ? organizerEmail.trim() : user.getEmail());
 
         MatchedAttendeeDto organizerDto = null;
         if (effOrganizerEmail != null && !effOrganizerEmail.isBlank()) {
@@ -373,6 +417,8 @@ public class CalendarIntegrationController {
 
         return ResponseEntity.ok(ApiResponse.of(CalendarEventContextResponse.builder()
                 .trackedInCrm(meeting != null)
+                .isParticipant(true)
+                .userEmail(user.getEmail())
                 .meeting(meetingResponse)
                 .organizer(organizerDto)
                 .crmContactAttendees(crmContactAttendees)
@@ -411,6 +457,7 @@ public class CalendarIntegrationController {
                 .connected(state.getIntegrationStatus() == CalendarIntegrationStatus.CONNECTED)
                 .integrationStatus(state.getIntegrationStatus().name())
                 .calendarEmail(state.getCalendarEmail())
+                .trackingStartedAt(state.getTrackingStartedAt())
                 .lastSuccessfulSync(state.getLastSuccessfulSync())
                 .lastErrorMessage(state.getLastErrorMessage())
                 .lastSyncStartedAt(state.getLastSyncStartedAt())
@@ -461,6 +508,7 @@ public class CalendarIntegrationController {
         private boolean connected;
         private String integrationStatus;
         private String calendarEmail;
+        private Instant trackingStartedAt;
         private Instant lastSuccessfulSync;
         private String lastErrorMessage;
 
@@ -510,6 +558,8 @@ public class CalendarIntegrationController {
     @NoArgsConstructor
     public static class CalendarEventContextResponse {
         private boolean trackedInCrm;
+        private boolean isParticipant;
+        private String userEmail;
         private com.econz.crm.meeting.dto.MeetingResponse meeting;
         private MatchedAttendeeDto organizer;
         private java.util.List<MatchedAttendeeDto> crmContactAttendees;

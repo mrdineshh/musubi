@@ -86,7 +86,7 @@ import { Contact } from '../../../../core/services/api/contact-api.service';
             </div>
             <div class="detail-item">
               <span class="detail-label">Contact ID</span>
-              <span class="detail-value" style="font-family: monospace; font-size: 11px;">{{ contact.id }}</span>
+              <span class="detail-value" style="font-family: monospace; font-size: 9.5px;">{{ contact.id }}</span>
             </div>
           </div>
         </div>

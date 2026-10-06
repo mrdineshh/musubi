@@ -24,7 +24,7 @@ interface RecordCandidate {
         <div class="assoc-modal-header">
           <div class="assoc-modal-title-wrap">
             <div class="assoc-modal-icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
                 <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
               </svg>
@@ -47,7 +47,7 @@ interface RecordCandidate {
                 class="type-pill" 
                 [class.active]="selectedTargetType() === 'COMPANY'"
                 (click)="selectTargetType('COMPANY')">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"></path><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"></path></svg>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"></path><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"></path></svg>
                 Company
               </button>
               <button 
@@ -55,7 +55,7 @@ interface RecordCandidate {
                 class="type-pill" 
                 [class.active]="selectedTargetType() === 'CONTACT'"
                 (click)="selectTargetType('CONTACT')">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
                 Contact
               </button>
               <button 
@@ -63,7 +63,7 @@ interface RecordCandidate {
                 class="type-pill" 
                 [class.active]="selectedTargetType() === 'DEAL'"
                 (click)="selectTargetType('DEAL')">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
                 Deal
               </button>
             </div>
@@ -73,7 +73,7 @@ interface RecordCandidate {
           <div class="form-group">
             <label class="form-label">Select {{ selectedTargetType() | titlecase }}</label>
             <div class="search-input-wrap">
-              <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              <svg class="search-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
               <input 
                 type="text" 
                 class="form-control form-control-sm search-field" 
@@ -136,9 +136,9 @@ interface RecordCandidate {
   `,
   styles: [`
     .assoc-modal {
-      max-width: 520px;
+      max-width: 420px;
       width: 100%;
-      border-radius: var(--radius-lg);
+      border-radius: var(--radius-md, 6px);
       padding: 0;
       background: var(--bg-surface);
       box-shadow: var(--shadow-xl);
@@ -148,19 +148,19 @@ interface RecordCandidate {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 16px 20px;
+      padding: 10px 14px;
       background: #f8fafc;
       border-bottom: 1px solid var(--border);
     }
     .assoc-modal-title-wrap {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 8px;
     }
     .assoc-modal-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: var(--radius-md);
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-sm, 4px);
       background: #eff6ff;
       color: var(--primary);
       display: flex;
@@ -168,20 +168,20 @@ interface RecordCandidate {
       justify-content: center;
     }
     .assoc-modal-title {
-      font-size: 16px;
+      font-size: 13px;
       font-weight: 700;
       color: var(--text-primary);
       margin: 0;
     }
     .assoc-modal-subtitle {
-      font-size: 12px;
+      font-size: 10px;
       color: var(--text-muted);
-      margin: 2px 0 0 0;
+      margin: 1px 0 0 0;
     }
     .btn-close-assoc {
       background: none;
       border: none;
-      font-size: 22px;
+      font-size: 16px;
       line-height: 1;
       color: var(--text-muted);
       cursor: pointer;
@@ -190,27 +190,27 @@ interface RecordCandidate {
       color: var(--text-primary);
     }
     .assoc-modal-body {
-      padding: 20px;
+      padding: 14px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 10px;
     }
     .type-selector-pills {
       display: flex;
-      gap: 8px;
+      gap: 6px;
     }
     .type-pill {
       flex: 1;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      padding: 8px 12px;
+      gap: 4px;
+      padding: 5px 8px;
       border: 1px solid var(--border);
-      border-radius: var(--radius-md);
+      border-radius: var(--radius-sm, 4px);
       background: var(--bg-surface);
       color: var(--text-secondary);
-      font-size: 13px;
+      font-size: 10.5px;
       font-weight: 600;
       cursor: pointer;
       transition: all var(--transition);
@@ -227,30 +227,30 @@ interface RecordCandidate {
     }
     .search-input-wrap {
       position: relative;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
     .search-icon {
       position: absolute;
-      left: 10px;
+      left: 8px;
       top: 50%;
       transform: translateY(-50%);
       color: var(--text-muted);
     }
     .search-field {
-      padding-left: 32px;
+      padding-left: 26px;
     }
     .candidates-container {
-      max-height: 180px;
+      max-height: 140px;
       overflow-y: auto;
       border: 1px solid var(--border);
-      border-radius: var(--radius-md);
+      border-radius: var(--radius-sm, 4px);
       background: #fafafa;
     }
     .candidate-row {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 8px 12px;
+      gap: 7px;
+      padding: 5px 8px;
       border-bottom: 1px solid #f1f5f9;
       cursor: pointer;
       transition: background 0.15s ease;
@@ -268,26 +268,26 @@ interface RecordCandidate {
       flex: 1;
     }
     .candidate-name {
-      font-size: 13px;
+      font-size: 11px;
       font-weight: 600;
       color: var(--text-primary);
     }
     .candidate-sub {
-      font-size: 11px;
+      font-size: 9.5px;
       color: var(--text-muted);
     }
     .candidates-loading, .candidates-empty {
-      padding: 24px;
+      padding: 16px;
       text-align: center;
-      font-size: 13px;
+      font-size: 10.5px;
       color: var(--text-muted);
     }
     .assoc-modal-footer {
       display: flex;
       justify-content: flex-end;
-      gap: 10px;
-      margin-top: 8px;
-      padding-top: 14px;
+      gap: 7px;
+      margin-top: 6px;
+      padding-top: 10px;
       border-top: 1px solid var(--border);
     }
   `]

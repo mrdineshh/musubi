@@ -93,7 +93,7 @@ import { Company } from '../../../../core/services/api/company-api.service';
             </div>
             <div class="detail-item">
               <span class="detail-label">Company ID</span>
-              <span class="detail-value" style="font-family: monospace; font-size: 11px;">{{ company.id }}</span>
+              <span class="detail-value" style="font-family: monospace; font-size: 9.5px;">{{ company.id }}</span>
             </div>
           </div>
         </div>

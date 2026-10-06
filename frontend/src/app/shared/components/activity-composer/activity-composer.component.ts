@@ -1,6 +1,7 @@
-import { Component, Input, Output, EventEmitter, OnInit, inject, signal, computed, ViewChild, ElementRef } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, OnChanges, AfterViewInit, SimpleChanges, inject, signal, computed, ViewChild, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 import { ActivityApiService, ActivityCreateRequest, ActivityResponse, ActivityType, ActivityUpdateRequest } from '../../../core/services/api/activity-api.service';
 import { MeetingApiService, MeetingCreateRequest, MeetingUpdateRequest, MeetingResponse } from '../../../core/services/api/meeting-api.service';
 import { AssociationRef, ObjectType } from '../../../core/services/api/association-api.service';
@@ -8,7 +9,7 @@ import { CompanyApiService, Company } from '../../../core/services/api/company-a
 import { ContactApiService, Contact } from '../../../core/services/api/contact-api.service';
 import { DealApiService, Deal } from '../../../core/services/api/deal-api.service';
 import { UserApiService, UserDto } from '../../../core/services/api/user-api.service';
-import { CommunicationApiService, SendEmailRequest } from '../../../core/services/api/communication-api.service';
+import { CommunicationApiService, SendEmailRequest, EmailAttachmentRequest } from '../../../core/services/api/communication-api.service';
 import { UserSignatureApiService, UserSignatureDto } from '../../../core/services/api/user-signature-api.service';
 import { ReplyContext } from '../email-thread/email-thread.component';
 import { RichTextEditorComponent } from '../rich-text-editor/rich-text-editor.component';
@@ -46,374 +47,1028 @@ export interface ToRecipientItem {
   isFixed?: boolean;
 }
 
+export interface ComposerAttachment {
+  name: string;
+  size: number;
+  formattedSize: string;
+  type: string;
+  mimeType: string;
+  dataBase64: string;
+}
+
 @Component({
   selector: 'crm-activity-composer',
   standalone: true,
-  imports: [CommonModule, FormsModule, RichTextEditorComponent],
+  imports: [CommonModule, FormsModule, RouterModule, RichTextEditorComponent],
   template: `
-    <div class="composer-card">
-      <div class="composer-header">
-        <div class="tab-pills" *ngIf="!editActivity">
+    <!-- ════════════════════════════════════════════════════════════════════════ -->
+    <!-- MODE 1: DOCKED FLOATING EMAIL COMPOSER (GMAIL / HUBSPOT STYLE)           -->
+    <!-- ════════════════════════════════════════════════════════════════════════ -->
+    <div
+      *ngIf="isDockedMode || activeType() === 'EMAIL'"
+      class="gmail-docked-container"
+      [class.is-minimized]="dockState() === 'MINIMIZED'"
+      [class.is-expanded]="dockState() === 'EXPANDED'">
+
+      <!-- DOCKED HEADER BAR -->
+      <div class="docked-header" (click)="onHeaderClick($event)">
+        <div class="docked-header-left">
+          <div class="docked-email-icon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+          </div>
+          <span class="docked-title" [title]="getHeaderTitle()">
+            {{ getHeaderTitle() }}
+          </span>
+        </div>
+
+        <div class="docked-header-controls">
+          <!-- Minimize / Restore -->
           <button
             type="button"
-            class="tab-pill tab-pill--note"
-            [class.active]="activeType() === 'NOTE'"
-            (click)="selectType('NOTE')">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
-            Note
+            class="win-btn"
+            (click)="$event.stopPropagation(); toggleMinimize()"
+            [title]="dockState() === 'MINIMIZED' ? 'Restore' : 'Minimize'">
+            <svg *ngIf="dockState() !== 'MINIMIZED'" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            <svg *ngIf="dockState() === 'MINIMIZED'" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2" ry="2"></rect></svg>
           </button>
+
+          <!-- Expand / Fullscreen -->
           <button
+            *ngIf="dockState() !== 'MINIMIZED'"
             type="button"
-            class="tab-pill tab-pill--call"
-            [class.active]="activeType() === 'CALL'"
-            (click)="selectType('CALL')">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
-            Call
+            class="win-btn"
+            (click)="$event.stopPropagation(); toggleExpand()"
+            [title]="dockState() === 'EXPANDED' ? 'Dock' : 'Expand'">
+            <svg *ngIf="dockState() !== 'EXPANDED'" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+            <svg *ngIf="dockState() === 'EXPANDED'" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 14 10 14 10 20"></polyline><polyline points="20 10 14 10 14 4"></polyline><line x1="14" y1="10" x2="21" y2="3"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
           </button>
+
+          <!-- Close / Discard -->
           <button
             type="button"
-            class="tab-pill tab-pill--task"
-            [class.active]="activeType() === 'TASK'"
-            (click)="selectType('TASK')">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
-            Task
+            class="win-btn win-btn-close"
+            (click)="$event.stopPropagation(); onCancel()"
+            title="Close / Discard">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
           </button>
+        </div>
+      </div>
+
+      <!-- DOCKED BODY (ONLY WHEN NOT MINIMIZED) -->
+      <form *ngIf="dockState() !== 'MINIMIZED'" (ngSubmit)="onSubmit()" class="docked-content-form">
+        <div class="docked-split-container">
+          
+          <!-- ─── LEFT COLUMN: EMAIL FORM & CANVAS ──────────────────────────── -->
+          <div class="docked-left-column">
+            
+            <!-- 1. FROM SENDER ROW -->
+            <div class="email-field-row email-from-row">
+              <span class="field-label">From:</span>
+              <div class="from-info-wrap">
+                <span class="from-email-address">{{ currentUserEmail() || 'pardhesh.m@econz.net' }} (Gmail)</span>
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </div>
+            </div>
+
+            <!-- 2. TO ROW -->
+            <div class="email-field-row email-to-row">
+              <span class="field-label">To:</span>
+              <div class="email-chips-container" (click)="onRecipientBoxClick($event)">
+                <!-- Recipient Chips -->
+                <span
+                  *ngFor="let r of toRecipients()"
+                  class="email-recipient-chip"
+                  [class.fixed]="r.isFixed">
+                  <span class="chip-avatar">{{ (r.name || r.email).charAt(0).toUpperCase() }}</span>
+                  <span class="chip-name" [title]="r.email">{{ r.name && r.name !== r.email ? (r.name + ' <' + r.email + '>') : r.email }}</span>
+                  <button
+                    *ngIf="!r.isFixed"
+                    type="button"
+                    class="chip-remove-btn"
+                    (click)="$event.stopPropagation(); removeToRecipient(r)"
+                    title="Remove recipient">×</button>
+                </span>
+
+                <!-- Inline Input -->
+                <input
+                  #toInlineInput
+                  type="text"
+                  class="email-inline-input"
+                  [(ngModel)]="manualToInput"
+                  name="dockedManualTo"
+                  (keydown)="onToInputKeydown($event)"
+                  (blur)="addManualEmail()"
+                  [placeholder]="toRecipients().length === 0 ? 'Enter email address or select contact' : ''" />
+              </div>
+
+              <!-- Quick Action Triggers (Right side of To row) -->
+              <div class="to-row-actions">
+                <!-- Add Contact Dropdown -->
+                <select
+                  *ngIf="availableContactsForTo().length > 0"
+                  class="contact-dropdown-select"
+                  (change)="onContactSelectChange($event)">
+                  <option value="">+ Contact</option>
+                  <option *ngFor="let c of availableContactsForTo()" [value]="c.email">
+                    {{ c.name }} ({{ c.companyName ? c.companyName + ' • ' : '' }}{{ c.email }})
+                  </option>
+                </select>
+
+                <!-- Cc / Bcc Toggles -->
+                <button
+                  type="button"
+                  class="field-toggle-btn"
+                  *ngIf="!showCc()"
+                  (click)="showCc.set(true)">
+                  Cc
+                </button>
+                <button
+                  type="button"
+                  class="field-toggle-btn"
+                  *ngIf="!showBcc()"
+                  (click)="showBcc.set(true)">
+                  Bcc
+                </button>
+              </div>
+            </div>
+
+            <!-- 3. CC ROW (COLLAPSIBLE) -->
+            <div *ngIf="showCc()" class="email-field-row email-cc-row">
+              <span class="field-label">Cc:</span>
+              <div class="field-input-box">
+                <input
+                  type="text"
+                  class="email-flat-input"
+                  [(ngModel)]="emailCc"
+                  name="dockedEmailCc"
+                  placeholder="Add Cc recipients (comma separated)..." />
+              </div>
+              <button type="button" class="btn-hide-field" (click)="showCc.set(false)" title="Hide Cc">×</button>
+            </div>
+
+            <!-- 4. BCC ROW (COLLAPSIBLE) -->
+            <div *ngIf="showBcc()" class="email-field-row email-bcc-row">
+              <span class="field-label">Bcc:</span>
+              <div class="field-input-box">
+                <input
+                  type="text"
+                  class="email-flat-input"
+                  [(ngModel)]="emailBcc"
+                  name="dockedEmailBcc"
+                  placeholder="Add Bcc recipients (comma separated)..." />
+              </div>
+              <button type="button" class="btn-hide-field" (click)="showBcc.set(false)" title="Hide Bcc">×</button>
+            </div>
+
+            <!-- 5. SUBJECT ROW -->
+            <div class="email-field-row email-subject-row">
+              <span class="field-label">Subject:</span>
+              <div class="field-input-box">
+                <input
+                  type="text"
+                  class="email-flat-input subject-input"
+                  [(ngModel)]="subject"
+                  name="dockedSubject"
+                  placeholder="Subject"
+                  required />
+              </div>
+            </div>
+
+            <!-- 6. RICH TEXT EMAIL BODY CANVAS -->
+            <div class="docked-editor-canvas">
+              <crm-rich-text-editor
+                #dockedRichEditor
+                [ngModel]="emailHtmlBody()"
+                (ngModelChange)="onEmailHtmlChange($event)"
+                name="dockedEmailHtmlBody"
+                placeholder="Write your email here..."
+                toolbarPosition="bottom"
+                [minHeight]="dockState() === 'EXPANDED' ? 420 : 260">
+              </crm-rich-text-editor>
+            </div>
+
+            <!-- 6B. DOCKED ATTACHMENTS TRAY (DIRECTLY IN COMPOSER) -->
+            <div class="docked-attachment-tray" *ngIf="emailAttachments().length > 0">
+              <div class="att-tray-header">
+                <span class="att-tray-title">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
+                  <span>Attached Files ({{ emailAttachments().length }})</span>
+                </span>
+              </div>
+              <div class="att-chips-wrap">
+                <div *ngFor="let att of emailAttachments(); let i = index" class="att-composer-chip">
+                  <div class="att-chip-icon">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                  </div>
+                  <div class="att-chip-info">
+                    <span class="att-chip-name" [title]="att.name">{{ att.name }}</span>
+                    <span class="att-chip-size">{{ att.formattedSize }}</span>
+                  </div>
+                  <button type="button" class="att-chip-remove" (click)="removeAttachment(i)" title="Remove file">×</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 7. GMAIL STYLE BOTTOM ACTION FOOTER BAR -->
+            <div class="docked-footer-bar">
+              <div class="footer-left-group">
+                <!-- Blue Gmail Send Button with Split Dropdown -->
+                <div class="btn-send-group">
+                  <button
+                    type="submit"
+                    class="btn-gmail-send"
+                    [disabled]="submitting() || !isValid()">
+                    <span>{{ submitting() ? 'Sending...' : 'Send' }}</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-send-dropdown-trigger"
+                    (click)="showSendScheduleMenu.update(v => !v)"
+                    title="Send options">
+                    <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                  </button>
+
+                  <div *ngIf="showSendScheduleMenu()" class="send-schedule-popover">
+                    <button type="button" class="schedule-popover-item" (click)="scheduleSend('TOMORROW_MORNING')">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 14"></polyline></svg>
+                      <span>Tomorrow morning (8:00 AM)</span>
+                    </button>
+                    <button type="button" class="schedule-popover-item" (click)="scheduleSend('TOMORROW_AFTERNOON')">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 14"></polyline></svg>
+                      <span>Tomorrow afternoon (1:00 PM)</span>
+                    </button>
+                    <button type="button" class="schedule-popover-item" (click)="scheduleSend('MONDAY_MORNING')">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                      <span>Monday morning (8:00 AM)</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Footer Quick Icon Action Buttons -->
+                <div class="footer-icons-row">
+                  <!-- Toggle Formatting Toolbar -->
+                  <button
+                    type="button"
+                    class="footer-icon-btn"
+                    (click)="dockedRichEditor.toggleToolbar()"
+                    title="Formatting options">
+                    <span style="font-weight:700; font-size:12px; text-decoration:underline;">A</span>
+                  </button>
+
+                  <!-- Attach File -->
+                  <button
+                    type="button"
+                    class="footer-icon-btn footer-btn-attach"
+                    [class.has-attachments]="emailAttachments().length > 0"
+                    (click)="fileInputRef.click()"
+                    title="Attach files">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
+                    <span *ngIf="emailAttachments().length > 0" class="footer-att-badge">{{ emailAttachments().length }}</span>
+                  </button>
+                  <input #fileInputRef type="file" style="display:none" multiple (change)="onAttachmentSelected($event)" />
+
+                  <!-- Insert Link -->
+                  <button
+                    type="button"
+                    class="footer-icon-btn"
+                    (click)="triggerEditorLink()"
+                    title="Insert link (Ctrl+K)">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+                  </button>
+
+                  <!-- Insert Emoji -->
+                  <div class="footer-popover-wrap">
+                    <button
+                      type="button"
+                      class="footer-icon-btn"
+                      (click)="showFooterEmoji.update(v => !v)"
+                      title="Insert emoji">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M8 14s1.5 2 4 2 4-2 4-2"></path><line x1="9" y1="9" x2="9.01" y2="9"></line><line x1="15" y1="9" x2="15.01" y2="9"></line></svg>
+                    </button>
+                    <div *ngIf="showFooterEmoji()" class="footer-emoji-dropdown">
+                      <button *ngFor="let em of emojiList" type="button" class="crm-emoji-btn" (click)="insertEmojiToEditor(em)">
+                        {{ em }}
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Signature Sidebar Toggle -->
+                  <button
+                    type="button"
+                    class="footer-icon-btn"
+                    [class.active]="emailSidebarTab() === 'SIGNATURES'"
+                    (click)="toggleSignaturesSidebar()"
+                    title="Email Signatures">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"></path><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path><path d="M2 2l7.586 7.586"></path></svg>
+                  </button>
+
+                  <!-- Confidential Mode -->
+                  <button
+                    type="button"
+                    class="footer-icon-btn"
+                    [class.active]="isConfidentialMode()"
+                    (click)="isConfidentialMode.update(v => !v)"
+                    title="Confidential mode">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="footer-right-group">
+                <!-- Discard Trash Button -->
+                <button
+                  type="button"
+                  class="btn-discard-trash"
+                  (click)="onCancel()"
+                  title="Discard draft">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ─── RIGHT COLUMN: CRM & CONTEXT SIDEBAR ───────────────────────── -->
+          <div class="docked-crm-sidebar">
+            
+            <!-- Tab Switcher (CRM / Signatures) -->
+            <div class="sidebar-tab-switcher">
+              <button
+                type="button"
+                class="sidebar-tab-btn"
+                [class.active]="emailSidebarTab() === 'CRM'"
+                (click)="emailSidebarTab.set('CRM')">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 22h14a2 2 0 0 0 2-2V7.5L14.5 2H6a2 2 0 0 0-2 2v4"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                <span>CRM</span>
+              </button>
+              <button
+                type="button"
+                class="sidebar-tab-btn"
+                [class.active]="emailSidebarTab() === 'SIGNATURES'"
+                (click)="emailSidebarTab.set('SIGNATURES')">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"></path><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path><path d="M2 2l7.586 7.586"></path></svg>
+                <span>Signatures</span>
+              </button>
+            </div>
+
+            <!-- TAB 1: CRM CONTEXT -->
+            <div *ngIf="emailSidebarTab() === 'CRM'" class="sidebar-pane-body">
+              
+              <!-- 1. Associated Records Section -->
+              <div class="sidebar-crm-section">
+                <div class="sidebar-crm-sec-title">
+                  <div class="sec-title-left">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+                    <span>Associated Records</span>
+                  </div>
+                  <span class="sec-info-tag" title="This email will appear on timelines for all selected records">ⓘ</span>
+                </div>
+
+                <!-- Record Pills Column -->
+                <div class="sidebar-assoc-chips-col">
+                  <div
+                    *ngFor="let item of selectedAssociations()"
+                    class="sidebar-assoc-pill assoc-pill--{{ item.objectType.toLowerCase() }}">
+                    <span class="sidebar-pill-type">{{ item.objectType === 'CONTACT' ? 'Contact' : (item.objectType === 'COMPANY' ? 'Company' : 'Deal') }}</span>
+                    <span class="sidebar-pill-name" [title]="item.name">{{ item.name }}</span>
+                    <button
+                      *ngIf="canRemoveAssociation(item)"
+                      type="button"
+                      class="sidebar-pill-del"
+                      (click)="removeAssociation(item)"
+                      title="Remove record">×</button>
+                  </div>
+                </div>
+
+                <!-- Add Association Popover Trigger -->
+                <div class="sidebar-assoc-add-wrap" *ngIf="availableCandidates().length > 0">
+                  <button type="button" class="btn-sidebar-assoc-add" (click)="toggleAddDropdown()">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    <span>Add Company or Deal</span>
+                  </button>
+
+                  <div *ngIf="showAddDropdown()" class="assoc-docked-dropdown">
+                    <div class="assoc-docked-dropdown-header">
+                      <span>Associate Record:</span>
+                      <button type="button" class="btn-close-mini" (click)="toggleAddDropdown()">×</button>
+                    </div>
+                    <div class="assoc-docked-dropdown-list">
+                      <button
+                        *ngFor="let cand of availableCandidates()"
+                        type="button"
+                        class="assoc-docked-item"
+                        (click)="addAssociation(cand)">
+                        <span class="assoc-type-badge assoc-type--{{ cand.objectType.toLowerCase() }}">{{ cand.objectType }}</span>
+                        <span class="assoc-item-name">{{ cand.name }}</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 2. Attachments Section -->
+              <div class="sidebar-crm-section">
+                <div class="sidebar-crm-sec-title">
+                  <div class="sec-title-left">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
+                    <span>Attachments ({{ emailAttachments().length }})</span>
+                  </div>
+                </div>
+
+                <!-- Attachment Cards -->
+                <div class="sidebar-att-list" *ngIf="emailAttachments().length > 0">
+                  <div *ngFor="let att of emailAttachments(); let i = index" class="sidebar-att-card">
+                    <div class="sidebar-att-icon-badge" [ngClass]="'badge-' + att.type">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                    </div>
+                    <div class="sidebar-att-meta">
+                      <span class="sidebar-att-name" [title]="att.name">{{ att.name }}</span>
+                      <span class="sidebar-att-size">{{ att.formattedSize }}</span>
+                    </div>
+                    <button type="button" class="sidebar-att-del-btn" (click)="removeAttachment(i)" title="Remove file">×</button>
+                  </div>
+                </div>
+
+                <!-- Add File Button -->
+                <button type="button" class="btn-sidebar-add-file" (click)="fileInputRef.click()">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                  <span>Attach file</span>
+                </button>
+              </div>
+
+            </div>
+
+            <!-- TAB 2: SIGNATURES -->
+            <div *ngIf="emailSidebarTab() === 'SIGNATURES'" class="sidebar-pane-body">
+              <div class="sidebar-signatures-tip">
+                Select a signature to apply to this email:
+              </div>
+
+              <div class="sidebar-signatures-list">
+                <!-- No Signature Option -->
+                <button
+                  type="button"
+                  class="sidebar-signature-card"
+                  [class.active]="!selectedSignatureId()"
+                  (click)="selectSignature('')">
+                  <div class="sig-card-header">
+                    <span class="sig-card-title">No Signature</span>
+                    <span *ngIf="!selectedSignatureId()" class="sig-card-active-check">✓</span>
+                  </div>
+                  <div class="sig-card-preview">Send without an automatic signature block</div>
+                </button>
+
+                <!-- User Signatures List -->
+                <button
+                  *ngFor="let s of userSignatures()"
+                  type="button"
+                  class="sidebar-signature-card"
+                  [class.active]="selectedSignatureId() === s.id"
+                  (click)="selectSignature(s.id)">
+                  <div class="sig-card-header">
+                    <div class="sig-card-title-group">
+                      <span class="sig-card-title">{{ s.name }}</span>
+                      <span *ngIf="s.isDefault" class="sig-default-badge">Default</span>
+                    </div>
+                    <span *ngIf="selectedSignatureId() === s.id" class="sig-card-active-check">✓</span>
+                  </div>
+                  <div class="sig-card-preview-content" [innerHTML]="s.htmlContent"></div>
+                </button>
+              </div>
+
+              <!-- Manage Signatures Link in Settings -->
+              <div class="sidebar-sig-footer">
+                <a routerLink="/profile" class="btn-sidebar-manage-sig" target="_blank">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                  <span>+ Manage signatures in Settings</span>
+                </a>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+      </form>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════════════════════════ -->
+    <!-- MODE 2: MODERN 2-COLUMN MODAL DIALOG (MEETING, NOTE, CALL, TASK)         -->
+    <!-- ════════════════════════════════════════════════════════════════════════ -->
+    <div
+      *ngIf="!isDockedMode && activeType() !== 'EMAIL'"
+      class="crm-modal-container">
+
+      <!-- ─── 1. MODAL HEADER ──────────────────────────────────────────────── -->
+      <div class="crm-modal-header">
+        <div class="crm-header-left">
+          <div class="crm-type-badge-icon" [ngClass]="'icon--' + activeType().toLowerCase()">
+            <!-- Meeting icon -->
+            <svg *ngIf="activeType() === 'MEETING'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            <!-- Call icon -->
+            <svg *ngIf="activeType() === 'CALL'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+            </svg>
+            <!-- Note icon -->
+            <svg *ngIf="activeType() === 'NOTE'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+            <!-- Task icon -->
+            <svg *ngIf="activeType() === 'TASK'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="9 11 12 14 22 4"></polyline>
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+            </svg>
+          </div>
+
+          <div class="crm-header-text-block">
+            <div class="crm-modal-main-title">
+              {{ getModalTitle() }}
+            </div>
+            <div class="crm-modal-main-subtitle">
+              {{ getModalSubtitle() }}
+            </div>
+          </div>
+        </div>
+
+        <!-- Middle: Tab switchers if creating new -->
+        <div class="crm-header-nav-tabs" *ngIf="!editActivity">
           <button
             type="button"
-            class="tab-pill tab-pill--meeting"
+            class="crm-nav-tab"
             [class.active]="activeType() === 'MEETING'"
             (click)="selectType('MEETING')">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
             Meeting
           </button>
           <button
             type="button"
-            class="tab-pill tab-pill--email"
-            [class.active]="activeType() === 'EMAIL'"
-            (click)="selectType('EMAIL')">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
-            Email
+            class="crm-nav-tab"
+            [class.active]="activeType() === 'NOTE'"
+            (click)="selectType('NOTE')">
+            Note
+          </button>
+          <button
+            type="button"
+            class="crm-nav-tab"
+            [class.active]="activeType() === 'CALL'"
+            (click)="selectType('CALL')">
+            Call
+          </button>
+          <button
+            type="button"
+            class="crm-nav-tab"
+            [class.active]="activeType() === 'TASK'"
+            (click)="selectType('TASK')">
+            Task
           </button>
         </div>
 
-        <h4 *ngIf="editActivity" style="margin:0; font-size:15px; font-weight:600;">
-          Edit {{ editActivity.activityType }}
-        </h4>
+        <div class="crm-header-right">
+          <!-- Status / Outcome badge dropdown (when editing) -->
+          <div *ngIf="editActivity && activeType() === 'MEETING'" class="crm-outcome-badge-wrap">
+            <select class="crm-outcome-badge-select" [(ngModel)]="meetingOutcome">
+              <option value="SCHEDULED">● Scheduled</option>
+              <option value="COMPLETED">● Completed</option>
+              <option value="CANCELLED">● Cancelled</option>
+              <option value="NO_SHOW">● No Show</option>
+              <option value="RESCHEDULED">● Rescheduled</option>
+            </select>
+          </div>
 
-        <button type="button" class="btn-close-composer" (click)="onCancel()" title="Close">×</button>
+          <button type="button" class="crm-btn-close-circle" (click)="onCancel()" title="Close">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
       </div>
 
-      <form (ngSubmit)="onSubmit()" class="composer-body">
-
-        <!-- SUBJECT ROW -->
-        <div class="form-group" style="margin-bottom: 12px;">
-          <input
-            type="text"
-            class="form-control"
-            [(ngModel)]="subject"
-            name="subject"
-            [placeholder]="getSubjectPlaceholder()"
-            [required]="activeType() === 'TASK' || activeType() === 'EMAIL' || activeType() === 'MEETING'" />
-        </div>
-
-        <!-- CALL SPECIFIC FIELDS -->
-        <div *ngIf="activeType() === 'CALL'" class="composer-row" style="margin-bottom: 12px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
-          <div class="form-group" style="margin: 0;">
-            <label class="form-label" style="font-size: 12px;">Direction</label>
-            <select class="form-control form-control-sm" [(ngModel)]="callDirection" name="callDirection">
-              <option value="OUTBOUND">Outbound</option>
-              <option value="INBOUND">Inbound</option>
-            </select>
-          </div>
-          <div class="form-group" style="margin: 0;">
-            <label class="form-label" style="font-size: 12px;">Outcome</label>
-            <select class="form-control form-control-sm" [(ngModel)]="callOutcome" name="callOutcome">
-              <option value="Connected">Connected</option>
-              <option value="Left voicemail">Left voicemail</option>
-              <option value="No answer">No answer</option>
-              <option value="Busy">Busy</option>
-              <option value="Wrong number">Wrong number</option>
-            </select>
-          </div>
-          <div class="form-group" style="margin: 0;">
-            <label class="form-label" style="font-size: 12px;">Duration (minutes)</label>
-            <input type="number" min="0" step="1" class="form-control form-control-sm" [(ngModel)]="callDurationMinutes" name="callDurationMinutes" placeholder="e.g. 5" />
-          </div>
-        </div>
-
-        <!-- TASK SPECIFIC FIELDS -->
-        <div *ngIf="activeType() === 'TASK'" class="composer-row" style="margin-bottom: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-          <div class="form-group" style="margin: 0;">
-            <label class="form-label" style="font-size: 12px;">Priority</label>
-            <select class="form-control form-control-sm" [(ngModel)]="taskPriority" name="taskPriority">
-              <option value="HIGH">High</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="LOW">Low</option>
-            </select>
-          </div>
-          <div class="form-group" style="margin: 0;">
-            <label class="form-label" style="font-size: 12px;">Status</label>
-            <select class="form-control form-control-sm" [(ngModel)]="taskStatus" name="taskStatus">
-              <option value="OPEN">Open</option>
-              <option value="IN_PROGRESS">In Progress</option>
-              <option value="COMPLETED">Completed</option>
-              <option value="DEFERRED">Deferred</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- MEETING SPECIFIC FIELDS -->
-        <div *ngIf="activeType() === 'MEETING'" class="meeting-composer-fields" style="margin-bottom: 12px;">
-          <div class="send-email-notice" style="background:#eef2ff; border-color:#c7d2fe; color:#3730a3; margin-bottom: 10px;">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-            This meeting will be synced with your Google Calendar and invitations will be sent to attendees.
+      <!-- ─── 2. TWO-COLUMN MODAL BODY ─────────────────────────────────────── -->
+      <form (ngSubmit)="onSubmit()" class="crm-modal-form-body">
+        
+        <!-- ─── LEFT MAIN COLUMN (~68%) ─────────────────────────────────────── -->
+        <div class="crm-left-column">
+          
+          <!-- A. TITLE / SUBJECT FIELD -->
+          <div class="crm-form-group">
+            <label class="crm-field-label">
+              {{ activeType() === 'MEETING' ? 'Title' : (activeType() === 'CALL' ? 'Call Subject' : (activeType() === 'TASK' ? 'Task Subject' : 'Title')) }}
+              <span class="crm-req-star" *ngIf="activeType() !== 'NOTE'">*</span>
+            </label>
+            <input
+              type="text"
+              class="crm-text-input crm-title-input"
+              [(ngModel)]="subject"
+              name="modalSubject"
+              [placeholder]="getSubjectPlaceholder()"
+              [required]="activeType() !== 'NOTE'" />
           </div>
 
-          <!-- Date / Time row -->
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
-            <div class="form-group" style="margin: 0;">
-              <label class="form-label" style="font-size: 12px; margin-bottom: 4px; display: block;">Start Time <span class="required-star">*</span></label>
-              <input type="datetime-local" class="form-control form-control-sm" [(ngModel)]="meetingStartTime" name="meetingStartTime" required />
-            </div>
-            <div class="form-group" style="margin: 0;">
-              <label class="form-label" style="font-size: 12px; margin-bottom: 4px; display: block;">End Time <span class="required-star">*</span></label>
-              <input type="datetime-local" class="form-control form-control-sm" [(ngModel)]="meetingEndTime" name="meetingEndTime" required />
-            </div>
-          </div>
-
-          <!-- Location & Google Meet row -->
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
-            <div class="form-group" style="margin: 0;">
-              <label class="form-label" style="font-size: 12px; margin-bottom: 4px; display: block;">Location Type</label>
-              <select class="form-control form-control-sm" [(ngModel)]="meetingLocationType" name="meetingLocationType">
-                <option value="GOOGLE_MEET">🎥 Google Meet Video</option>
-                <option value="PHYSICAL">🏢 In-Person / Physical</option>
-                <option value="PHONE">📞 Phone Call</option>
-                <option value="OTHER">🌐 Other</option>
-              </select>
-            </div>
-            <div class="form-group" style="margin: 0;">
-              <label class="form-label" style="font-size: 12px; margin-bottom: 4px; display: block;">
-                {{ meetingLocationType === 'GOOGLE_MEET' ? 'Google Meet Conference' : (meetingLocationType === 'PHONE' ? 'Phone Number' : 'Location / Room') }}
-              </label>
-              <div *ngIf="meetingLocationType === 'GOOGLE_MEET'" class="meet-auto-pill">
-                <span class="meet-dot"></span>
-                <span>Auto-generates Google Meet link</span>
-              </div>
-              <input
-                *ngIf="meetingLocationType !== 'GOOGLE_MEET'"
-                type="text"
-                class="form-control form-control-sm"
-                [(ngModel)]="meetingLocation"
-                name="meetingLocation"
-                [placeholder]="meetingLocationType === 'PHONE' ? '+1 (555) 000-0000' : 'e.g. Conference Room A or Client Office'" />
-            </div>
-          </div>
-
-          <!-- Attendees Selector -->
-          <div class="form-group" style="margin-bottom: 10px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-              <label class="form-label" style="font-size: 12px; margin: 0;">Attendees</label>
-              <select *ngIf="availableContactsForMeeting().length > 0" class="contact-email-select" (change)="onMeetingContactSelect($event)">
-                <option value="">+ Add contact attendee...</option>
-                <option *ngFor="let c of availableContactsForMeeting()" [value]="c.email">
-                  {{ c.name }} ({{ c.companyName ? c.companyName + ' • ' : (c.dealName ? c.dealName + ' • ' : '') }}{{ c.email }})
-                </option>
-              </select>
-            </div>
-
-            <div class="recipient-input-box" (click)="onMeetingAttendeeBoxClick($event)">
-              <div class="recipient-chips-list">
-                <span
-                  *ngFor="let att of meetingAttendees()"
-                  class="recipient-chip">
-                  <span class="recipient-chip-text">{{ att.displayName ? (att.displayName + ' <' + att.email + '>') : att.email }}</span>
-                  <button
-                    type="button"
-                    class="recipient-chip-remove"
-                    (click)="$event.stopPropagation(); removeMeetingAttendee(att)"
-                    title="Remove attendee">×</button>
-                </span>
+          <!-- B. MEETING SPECIFIC: DATE, TIME, DURATION ROW -->
+          <div *ngIf="activeType() === 'MEETING'" class="crm-datetime-row">
+            <!-- Start Date & Time -->
+            <div class="crm-dt-group">
+              <label class="crm-field-label">Start Date & Time <span class="crm-req-star">*</span></label>
+              <div class="crm-dt-pill-box">
+                <svg class="crm-dt-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
                 <input
-                  #meetingAttendeeInput
-                  type="text"
-                  class="recipient-inline-input"
-                  [(ngModel)]="manualMeetingAttendeeInput"
-                  name="manualMeetingAttendeeInput"
-                  (keydown)="onMeetingAttendeeKeydown($event)"
-                  (blur)="addManualMeetingAttendee()"
-                  [placeholder]="meetingAttendees().length === 0 ? 'Select contact or type email and press Enter' : ''" />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- SEND EMAIL SPECIFIC FIELDS -->
-        <div *ngIf="activeType() === 'EMAIL'" class="send-email-fields">
-          <div class="send-email-notice">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-            Gmail will send this email from your Google account. You'll be prompted to authorise if needed.
-          </div>
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
-            <div class="form-group" style="margin: 0;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                <label class="form-label" style="font-size: 12px; margin: 0;">To <span class="required-star">*</span></label>
-                <select *ngIf="availableContactsForTo().length > 0" class="contact-email-select" (change)="onContactSelectChange($event)">
-                  <option value="">+ Add contact...</option>
-                  <option *ngFor="let c of availableContactsForTo()" [value]="c.email">
-                    {{ c.name }} ({{ c.companyName ? c.companyName + ' • ' : (c.dealName ? c.dealName + ' • ' : '') }}{{ c.email }})
-                  </option>
+                  type="date"
+                  class="crm-dt-date-input"
+                  [(ngModel)]="meetingStartDate"
+                  (ngModelChange)="onMeetingStartDateChange()"
+                  name="meetingStartDate"
+                  required />
+                <div class="crm-dt-divider"></div>
+                <select
+                  class="crm-dt-time-select"
+                  [(ngModel)]="meetingStartTimeOnly"
+                  (ngModelChange)="onMeetingStartTimeChange()"
+                  name="meetingStartTimeOnly">
+                  <option *ngFor="let t of timeOptions" [value]="t.value">{{ t.label }}</option>
                 </select>
               </div>
+            </div>
 
-              <!-- Recipient chips & inline input -->
-              <div class="recipient-input-box" (click)="onRecipientBoxClick($event)">
-                <div class="recipient-chips-list">
-                  <span
-                    *ngFor="let r of toRecipients()"
-                    class="recipient-chip"
-                    [class.recipient-chip--fixed]="r.isFixed">
-                    <span class="recipient-chip-text">{{ r.name && r.name !== r.email ? (r.name + ' <' + r.email + '>') : r.email }}</span>
-                    <button
-                      *ngIf="!r.isFixed"
-                      type="button"
-                      class="recipient-chip-remove"
-                      (click)="$event.stopPropagation(); removeToRecipient(r)"
-                      title="Remove recipient">×</button>
-                  </span>
-                  <input
-                    #toInlineInput
-                    type="text"
-                    class="recipient-inline-input"
-                    [(ngModel)]="manualToInput"
-                    name="sendEmailManualTo"
-                    (keydown)="onToInputKeydown($event)"
-                    (blur)="addManualEmail()"
-                    [placeholder]="toRecipients().length === 0 ? (relatedContacts().length > 0 ? 'Select contact(s) or type email' : 'e.g. user@example.com') : ''" />
-                </div>
+            <!-- Arrow separator -->
+            <div class="crm-dt-arrow">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </div>
+
+            <!-- End Date & Time -->
+            <div class="crm-dt-group">
+              <label class="crm-field-label">End Date & Time <span class="crm-req-star">*</span></label>
+              <div class="crm-dt-pill-box">
+                <svg class="crm-dt-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                <input
+                  type="date"
+                  class="crm-dt-date-input"
+                  [(ngModel)]="meetingEndDate"
+                  (ngModelChange)="onMeetingEndDateChange()"
+                  name="meetingEndDate"
+                  required />
+                <div class="crm-dt-divider"></div>
+                <select
+                  class="crm-dt-time-select"
+                  [(ngModel)]="meetingEndTimeOnly"
+                  (ngModelChange)="onMeetingEndTimeChange()"
+                  name="meetingEndTimeOnly">
+                  <option *ngFor="let t of timeOptions" [value]="t.value">{{ t.label }}</option>
+                </select>
               </div>
             </div>
-            <div class="form-group" style="margin: 0;">
-              <label class="form-label" style="font-size: 12px; margin-bottom: 4px; display: block;">CC</label>
-              <input type="text" class="form-control form-control-sm" [(ngModel)]="emailCc" name="sendEmailCc" placeholder="cc@example.com, team@example.com" />
+
+            <!-- Duration Selector -->
+            <div class="crm-dt-group crm-dt-group-duration">
+              <label class="crm-field-label">
+                Duration
+                <span class="crm-info-icon" title="Automatically synchronizes the meeting end time">ⓘ</span>
+              </label>
+              <div class="crm-dt-pill-box crm-duration-box">
+                <select
+                  class="crm-dt-time-select crm-duration-select"
+                  [(ngModel)]="meetingDurationMinutes"
+                  (ngModelChange)="onMeetingDurationChange()"
+                  name="meetingDurationMinutes">
+                  <option *ngFor="let d of durationOptions" [value]="d.value">{{ d.label }}</option>
+                </select>
+              </div>
             </div>
           </div>
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
-            <div class="form-group" style="margin: 0;">
-              <label class="form-label" style="font-size: 12px; margin-bottom: 4px; display: block;">BCC</label>
-              <input type="text" class="form-control form-control-sm" [(ngModel)]="emailBcc" name="sendEmailBcc" placeholder="bcc@example.com" />
+
+          <!-- C. CALL SPECIFIC: DATE, TIME, DURATION & DIRECTION & OUTCOME -->
+          <div *ngIf="activeType() === 'CALL'" class="crm-call-fields-grid">
+            <div class="crm-form-group" style="margin:0;">
+              <label class="crm-field-label">Call Date & Time <span class="crm-req-star">*</span></label>
+              <div class="crm-dt-pill-box">
+                <input type="date" class="crm-dt-date-input" [(ngModel)]="callDate" name="callDate" required />
+                <div class="crm-dt-divider"></div>
+                <select class="crm-dt-time-select" [(ngModel)]="callTime" name="callTime">
+                  <option *ngFor="let t of timeOptions" [value]="t.value">{{ t.label }}</option>
+                </select>
+              </div>
             </div>
-          </div>
-        </div>
 
-        <!-- EMAIL RICH TEXT COMPOSER (WHEN TYPE IS EMAIL) -->
-        <div *ngIf="activeType() === 'EMAIL'" class="form-group email-rich-editor-group" style="margin-bottom: 14px;">
-          <crm-rich-text-editor
-            [(ngModel)]="emailHtmlBody"
-            name="emailHtmlBody"
-            placeholder="Compose your email here..."
-            [minHeight]="220">
-          </crm-rich-text-editor>
+            <div class="crm-form-group" style="margin:0;">
+              <label class="crm-field-label">Duration (minutes)</label>
+              <div class="crm-dt-pill-box">
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  class="crm-dt-date-input"
+                  [(ngModel)]="callDurationMinutes"
+                  name="callDurationMinutes"
+                  placeholder="e.g. 5" />
+              </div>
+            </div>
 
-          <!-- Signature selector toolbar row -->
-          <div class="email-composer-sig-bar" *ngIf="userSignatures().length > 0">
-            <div class="sig-bar-left">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M12 19l7-7 3 3-7 7-3-3z"></path>
-                <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path>
-                <path d="M2 2l7.586 7.586"></path>
-              </svg>
-              <span class="sig-bar-label">Signature:</span>
-              <select
-                class="sig-select"
-                [ngModel]="selectedSignatureId()"
-                (ngModelChange)="onSignatureSelectChange($event)"
-                name="selectedSig">
-                <option value="">(No Signature)</option>
-                <option *ngFor="let s of userSignatures()" [value]="s.id">
-                  {{ s.name }}{{ s.isDefault ? ' (Default)' : '' }}
-                </option>
+            <div class="crm-form-group" style="margin:0;">
+              <label class="crm-field-label">Direction</label>
+              <div class="crm-segmented-pill-group">
+                <button
+                  type="button"
+                  class="crm-seg-btn"
+                  [class.active]="callDirection === 'OUTBOUND'"
+                  (click)="callDirection = 'OUTBOUND'">
+                  📞 Outbound
+                </button>
+                <button
+                  type="button"
+                  class="crm-seg-btn"
+                  [class.active]="callDirection === 'INBOUND'"
+                  (click)="callDirection = 'INBOUND'">
+                  📥 Inbound
+                </button>
+              </div>
+            </div>
+
+            <div class="crm-form-group" style="margin:0;">
+              <label class="crm-field-label">Outcome</label>
+              <select class="crm-select-input" [(ngModel)]="callOutcome" name="callOutcome">
+                <option value="Connected">Connected</option>
+                <option value="Left voicemail">Left voicemail</option>
+                <option value="No answer">No answer</option>
+                <option value="Busy">Busy</option>
+                <option value="Wrong number">Wrong number</option>
               </select>
             </div>
-            <div class="sig-bar-right">
-              <span class="sig-tip">Manage in Profile Settings</span>
+          </div>
+
+          <!-- D. TASK SPECIFIC: DUE DATE, PRIORITY, STATUS -->
+          <div *ngIf="activeType() === 'TASK'" class="crm-call-fields-grid">
+            <div class="crm-form-group" style="margin:0;">
+              <label class="crm-field-label">Due Date & Time</label>
+              <div class="crm-dt-pill-box">
+                <input type="date" class="crm-dt-date-input" [(ngModel)]="taskDueDate" name="taskDueDate" />
+                <div class="crm-dt-divider"></div>
+                <select class="crm-dt-time-select" [(ngModel)]="taskDueTime" name="taskDueTime">
+                  <option *ngFor="let t of timeOptions" [value]="t.value">{{ t.label }}</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="crm-form-group" style="margin:0;">
+              <label class="crm-field-label">Priority</label>
+              <select class="crm-select-input" [(ngModel)]="taskPriority" name="taskPriority">
+                <option value="HIGH">High Priority</option>
+                <option value="MEDIUM">Medium Priority</option>
+                <option value="LOW">Low Priority</option>
+              </select>
+            </div>
+
+            <div class="crm-form-group" style="margin:0;">
+              <label class="crm-field-label">Status</label>
+              <select class="crm-select-input" [(ngModel)]="taskStatus" name="taskStatus">
+                <option value="OPEN">Open</option>
+                <option value="IN_PROGRESS">In Progress</option>
+                <option value="COMPLETED">Completed</option>
+                <option value="DEFERRED">Deferred</option>
+              </select>
             </div>
           </div>
-        </div>
 
-        <!-- BODY / NOTES TEXTAREA WITH FORMATTING TOOLBAR & MENTION AUTOCOMPLETE (NOTE, CALL, TASK, MEETING) -->
-        <div *ngIf="activeType() !== 'EMAIL'" class="form-group" style="margin-bottom: 14px;">
-          <div class="composer-body-wrapper">
-            <!-- Formatting & Mention Toolbar -->
-            <div class="composer-toolbar">
-              <div class="toolbar-group">
-                <button type="button" class="tool-btn" (click)="applyFormat('bold')" title="Bold (Ctrl+B)">
-                  <strong>B</strong>
-                </button>
-                <button type="button" class="tool-btn" (click)="applyFormat('italic')" title="Italic (Ctrl+I)">
-                  <em>I</em>
-                </button>
-                <button type="button" class="tool-btn" (click)="applyFormat('underline')" title="Underline (Ctrl+U)">
-                  <u>U</u>
-                </button>
+          <!-- E. MEETING LOCATION TYPE & GOOGLE MEET TOGGLE -->
+          <div *ngIf="activeType() === 'MEETING'" class="crm-location-control-section">
+            <div class="crm-location-type-header-row">
+              <div class="crm-loc-left">
+                <label class="crm-field-label">Location Type</label>
+                <div class="crm-segmented-pill-group">
+                  <button
+                    type="button"
+                    class="crm-seg-btn"
+                    [class.active]="meetingLocationType === 'GOOGLE_MEET'"
+                    (click)="setLocationType('GOOGLE_MEET')">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
+                    Google Meet
+                  </button>
+                  <button
+                    type="button"
+                    class="crm-seg-btn"
+                    [class.active]="meetingLocationType === 'PHYSICAL'"
+                    (click)="setLocationType('PHYSICAL')">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                    In-person
+                  </button>
+                  <button
+                    type="button"
+                    class="crm-seg-btn"
+                    [class.active]="meetingLocationType === 'OTHER'"
+                    (click)="setLocationType('OTHER')">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+                    Custom
+                  </button>
+                </div>
               </div>
-              <div class="toolbar-divider"></div>
-              <div class="toolbar-group">
-                <button type="button" class="tool-btn" (click)="applyFormat('bullet')" title="Bulleted list">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
-                </button>
-                <button type="button" class="tool-btn" (click)="applyFormat('number')" title="Numbered list">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="10" y1="6" x2="21" y2="6"></line><line x1="10" y1="12" x2="21" y2="12"></line><line x1="10" y1="18" x2="21" y2="18"></line><path d="M4 6h1v4"></path><path d="M4 10h2"></path><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"></path></svg>
-                </button>
-                <button type="button" class="tool-btn" (click)="applyFormat('link')" title="Insert Link (Ctrl+K)">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
-                </button>
+
+              <div class="crm-loc-right" *ngIf="meetingLocationType === 'GOOGLE_MEET'">
+                <div class="crm-meet-toggle-wrap">
+                  <div class="crm-toggle-title">Google Meet</div>
+                  <label class="crm-switch">
+                    <input type="checkbox" [checked]="true" disabled />
+                    <span class="crm-slider round"></span>
+                  </label>
+                  <div class="crm-toggle-text">
+                    <span class="crm-toggle-main">Auto-generate Google Meet link</span>
+                    <span class="crm-toggle-sub">A Google Meet link will be created and added to the meeting.</span>
+                  </div>
+                </div>
               </div>
-              <div class="toolbar-divider"></div>
-              <div class="toolbar-group">
-                <button type="button" class="tool-btn mention-tool-btn" (click)="triggerMention('@')" title="Mention a team member or contact (@)">
-                  <span class="mention-sym">@</span> Mention
+            </div>
+
+            <!-- Google Meet link display card -->
+            <div *ngIf="meetingLocationType === 'GOOGLE_MEET'" class="crm-meet-card">
+              <div class="crm-meet-card-left">
+                <div class="crm-meet-icon-box">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
+                </div>
+                <div class="crm-meet-info">
+                  <span class="crm-meet-label">Google Meet Link</span>
+                  <span class="crm-meet-url">{{ getMeetingMeetUrl() }}</span>
+                </div>
+              </div>
+              <div class="crm-meet-card-actions">
+                <button type="button" class="crm-btn-copy-meet" (click)="copyMeetLink()" title="Copy Meet Link">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                 </button>
-                <button type="button" class="tool-btn contact-tool-btn" (click)="triggerMention('+')" title="Add contact and mention in email (+)">
-                  <span class="mention-sym">+</span> Add Contact
+                <button type="button" class="crm-btn-join-meet" (click)="joinMeetLink()">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
+                  Join Meeting
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
                 </button>
               </div>
             </div>
 
-            <!-- Textarea Container -->
-            <div class="textarea-relative-container">
-              <textarea
-                #bodyTextarea
-                class="form-control composer-textarea"
-                rows="4"
-                [(ngModel)]="body"
-                name="body"
-                (input)="onBodyInput($event)"
-                (keydown)="onBodyKeydown($event)"
-                [placeholder]="getBodyPlaceholder()"></textarea>
+            <!-- In-Person / Custom text input -->
+            <div *ngIf="meetingLocationType !== 'GOOGLE_MEET'" class="crm-custom-loc-box">
+              <input
+                type="text"
+                class="crm-text-input"
+                [(ngModel)]="meetingLocation"
+                name="modalMeetingLocation"
+                [placeholder]="meetingLocationType === 'PHYSICAL' ? 'e.g. Conference Room A, HQ Floor 3, or Client Office' : 'e.g. https://zoom.us/j/123456 or Phone Number'" />
+            </div>
+          </div>
 
-              <!-- Mentions Autocomplete Popup -->
-              <div *ngIf="showMentionPopup() && filteredMentions().length > 0" class="mention-autocomplete-dropdown">
-                <div class="mention-dropdown-header">
-                  <span>{{ mentionTrigger() === '@' ? 'Mention Person' : 'Add Recipient' }}</span>
-                  <span class="mention-dropdown-tip">↑↓ navigate · Enter select</span>
+          <!-- F. ATTENDEES SECTION (FOR MEETING) -->
+          <div *ngIf="activeType() === 'MEETING'" class="crm-attendees-section">
+            <label class="crm-field-label">Attendees</label>
+            <div class="crm-attendees-chips-wrap">
+              <!-- Attendee Chip -->
+              <div
+                *ngFor="let att of meetingAttendees()"
+                class="crm-attendee-chip">
+                <div class="crm-attendee-avatar" [ngStyle]="{ 'background-color': getAvatarColor(att.displayName || att.email).bg, 'color': getAvatarColor(att.displayName || att.email).color }">
+                  {{ getInitials(att.displayName || att.email) }}
                 </div>
-                <div class="mention-dropdown-list">
-                  <div
-                    *ngFor="let m of filteredMentions(); let idx = index"
-                    class="mention-dropdown-item"
-                    [class.active]="idx === mentionSelectedIndex()"
-                    (mousedown)="selectMention(m, $event)">
-                    <div class="mention-avatar" [ngClass]="'avatar-' + m.type.toLowerCase()">
-                      {{ m.name.charAt(0).toUpperCase() }}
+                <div class="crm-attendee-meta">
+                  <span class="crm-attendee-name">{{ att.displayName || att.email }}</span>
+                  <span class="crm-attendee-email" *ngIf="att.displayName">{{ att.email }}</span>
+                </div>
+                <button
+                  type="button"
+                  class="crm-chip-delete-btn"
+                  (click)="removeMeetingAttendee(att)"
+                  title="Remove attendee">
+                  ×
+                </button>
+              </div>
+
+              <!-- + Add Attendee Dropdown / Popover -->
+              <div class="crm-add-attendee-popover-wrap">
+                <button
+                  type="button"
+                  class="crm-btn-add-attendee-trigger"
+                  (click)="showAttendeeDropdown.update(v => !v)">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                  <span>Add Attendee</span>
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+
+                <div *ngIf="showAttendeeDropdown()" class="crm-attendee-dropdown-menu">
+                  <div class="crm-dropdown-header">
+                    <span>Add Meeting Attendee</span>
+                    <button type="button" class="crm-btn-close-sm" (click)="showAttendeeDropdown.set(false)">×</button>
+                  </div>
+                  <div class="crm-attendee-input-bar">
+                    <input
+                      #customAttInput
+                      type="email"
+                      class="crm-attendee-text-input"
+                      [(ngModel)]="manualMeetingAttendeeInput"
+                      name="manualMeetingAttendeeInput"
+                      (keydown.enter)="$event.preventDefault(); addManualMeetingAttendee()"
+                      placeholder="Type email and press Enter..." />
+                    <button type="button" class="crm-btn-add-mini" (click)="addManualMeetingAttendee()">Add</button>
+                  </div>
+                  <div class="crm-dropdown-list" *ngIf="availableContactsForMeeting().length > 0">
+                    <div class="crm-dropdown-subtitle">Related Contacts:</div>
+                    <button
+                      *ngFor="let c of availableContactsForMeeting()"
+                      type="button"
+                      class="crm-dropdown-item"
+                      (click)="addContactAsAttendee(c)">
+                      <div class="crm-dropdown-avatar" [ngStyle]="{ 'background-color': getAvatarColor(c.name).bg, 'color': getAvatarColor(c.name).color }">
+                        {{ getInitials(c.name) }}
+                      </div>
+                      <div class="crm-dropdown-item-meta">
+                        <span class="crm-item-name">{{ c.name }}</span>
+                        <span class="crm-item-sub">{{ c.companyName ? c.companyName + ' • ' : '' }}{{ c.email }}</span>
+                      </div>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- G. DESCRIPTION / NOTES SECTION (TRUE WYSIWYG RICH TEXT EDITOR) -->
+          <div class="crm-description-section">
+            <label class="crm-field-label">
+              {{ activeType() === 'NOTE' ? 'Note Content' : (activeType() === 'CALL' ? 'Call Summary / Notes' : (activeType() === 'TASK' ? 'Task Description' : 'Description')) }}
+              <span class="crm-req-star" *ngIf="activeType() === 'NOTE'">*</span>
+            </label>
+
+            <div class="crm-editor-box" [class.is-focused]="isEditorFocused()">
+              <!-- Toolbar -->
+              <div class="crm-toolbar-row" (mousedown)="$event.preventDefault()">
+                <div class="crm-tool-group">
+                  <button type="button" class="crm-tool-btn" (click)="execCmd('bold')" title="Bold (Ctrl+B)">
+                    <strong>B</strong>
+                  </button>
+                  <button type="button" class="crm-tool-btn" (click)="execCmd('italic')" title="Italic (Ctrl+I)">
+                    <em>I</em>
+                  </button>
+                  <button type="button" class="crm-tool-btn" (click)="execCmd('underline')" title="Underline (Ctrl+U)">
+                    <u>U</u>
+                  </button>
+                </div>
+                <div class="crm-tool-divider"></div>
+                <div class="crm-tool-group">
+                  <button type="button" class="crm-tool-btn" (click)="execCmd('insertUnorderedList')" title="Bulleted list">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+                  </button>
+                  <button type="button" class="crm-tool-btn" (click)="execCmd('insertOrderedList')" title="Numbered list">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="10" y1="6" x2="21" y2="6"></line><line x1="10" y1="12" x2="21" y2="12"></line><line x1="10" y1="18" x2="21" y2="18"></line><path d="M4 6h1v4"></path><path d="M4 10h2"></path><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"></path></svg>
+                  </button>
+                  <button type="button" class="crm-tool-btn" (click)="insertLinkModal()" title="Insert Link (Ctrl+K)">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+                  </button>
+                  <div class="crm-emoji-popover-wrap">
+                    <button type="button" class="crm-tool-btn" (click)="showEmojiPicker.update(v => !v)" title="Insert Emoji">
+                      <span>😊</span>
+                    </button>
+                    <div *ngIf="showEmojiPicker()" class="crm-emoji-dropdown">
+                      <button *ngFor="let em of emojiList" type="button" class="crm-emoji-btn" (mousedown)="$event.preventDefault()" (click)="insertEmojiAtCursor(em)">
+                        {{ em }}
+                      </button>
                     </div>
-                    <div class="mention-info">
-                      <span class="mention-name">{{ m.name }}</span>
-                      <span class="mention-sub" *ngIf="m.email">{{ m.email }}</span>
+                  </div>
+                  <button type="button" class="crm-tool-btn" (click)="triggerMentionModal('@')" title="Mention team member (@)">
+                    <span style="font-weight:700; font-size:12px;">@</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Contenteditable Rich Text Area -->
+              <div class="crm-editor-textarea-wrap">
+                <div
+                  #modalEditorBody
+                  class="crm-main-rich-editor"
+                  [ngClass]="'crm-rich-editor--' + activeType().toLowerCase()"
+                  contenteditable="true"
+                  [attr.data-placeholder]="getBodyPlaceholder()"
+                  (input)="onModalEditorInput()"
+                  (focus)="isEditorFocused.set(true)"
+                  (blur)="onModalEditorBlur()"
+                  (keydown)="onModalEditorKeydown($event)">
+                </div>
+
+                <!-- Mentions Autocomplete Popup -->
+                <div *ngIf="showMentionPopup() && filteredMentions().length > 0" class="crm-mention-popup">
+                  <div class="crm-mention-popup-header">
+                    <span>{{ mentionTrigger() === '@' ? 'Mention Person' : 'Add Person' }}</span>
+                    <span class="crm-mention-tip">↑↓ navigate · Enter select</span>
+                  </div>
+                  <div class="crm-mention-list">
+                    <div
+                      *ngFor="let m of filteredMentions(); let idx = index"
+                      class="crm-mention-item"
+                      [class.active]="idx === mentionSelectedIndex()"
+                      (mousedown)="selectMentionModal(m, $event)">
+                      <div class="crm-mention-avatar" [ngStyle]="{ 'background-color': getAvatarColor(m.name).bg, 'color': getAvatarColor(m.name).color }">
+                        {{ getInitials(m.name) }}
+                      </div>
+                      <div class="crm-mention-info">
+                        <span class="crm-mention-name">{{ m.name }}</span>
+                        <span class="crm-mention-sub" *ngIf="m.email">{{ m.email }}</span>
+                      </div>
+                      <span class="crm-mention-badge" [ngClass]="'badge-' + m.type.toLowerCase()">
+                        {{ m.type === 'USER' ? 'Team' : 'Contact' }}
+                      </span>
                     </div>
-                    <span class="mention-badge" [ngClass]="'badge-' + m.type.toLowerCase()">
-                      {{ m.type === 'USER' ? 'Team' : 'Contact' }}
-                    </span>
                   </div>
                 </div>
               </div>
@@ -421,791 +1076,2450 @@ export interface ToRecipientItem {
           </div>
         </div>
 
-        <!-- ASSOCIATED RECORDS SECTION -->
-        <div class="form-group assoc-section" style="margin-bottom: 16px;">
-          <div class="assoc-section-header">
-            <span class="assoc-title">Associated Records</span>
-            <span class="assoc-subtitle">Activity will appear on the timeline of each selected record</span>
-          </div>
-
-          <!-- Selected Association Chips -->
-          <div class="assoc-chips-container">
-            <div
-              *ngFor="let item of selectedAssociations()"
-              class="assoc-chip"
-              [ngClass]="'assoc-chip--' + item.objectType.toLowerCase()">
-              <span *ngIf="item.isThreadLocked" class="assoc-chip-lock" title="Thread association (locked)">
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-              </span>
-              <span *ngIf="!item.isThreadLocked" class="assoc-chip-check">✓</span>
-              <span class="assoc-chip-type">{{ item.objectType }}</span>
-              <span class="assoc-chip-name">{{ item.name }}</span>
-              <button
-                *ngIf="canRemoveAssociation(item)"
-                type="button"
-                class="assoc-chip-remove"
-                (click)="removeAssociation(item)"
-                title="Remove association">
-                ×
-              </button>
-            </div>
-          </div>
-
-          <!-- Add Related Record Dropdown Trigger -->
-          <div class="add-assoc-container" *ngIf="availableCandidates().length > 0">
-            <div *ngIf="!showAddDropdown()">
-              <button type="button" class="btn btn-ghost btn-sm add-assoc-trigger-btn" (click)="toggleAddDropdown()">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                {{ getAddButtonLabel() }}
-              </button>
+        <!-- ─── RIGHT SIDEBAR COLUMN (~32%) ─────────────────────────────────── -->
+        <div class="crm-right-column">
+          
+          <!-- CARD 1: OPTIONS / SETTINGS CARD -->
+          <div class="crm-sidebar-card">
+            <div class="crm-sidebar-card-title">
+              <svg *ngIf="activeType() === 'MEETING'" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+              <svg *ngIf="activeType() !== 'MEETING'" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 14"></polyline></svg>
+              <span>{{ activeType() === 'MEETING' ? 'Meeting Options' : (activeType() === 'CALL' ? 'Call Information' : (activeType() === 'TASK' ? 'Task Options' : 'Note Options')) }}</span>
             </div>
 
-            <!-- Candidate Picker Menu -->
-            <div *ngIf="showAddDropdown()" class="assoc-picker-dropdown">
-              <div class="assoc-picker-header">
-                <span>Select record to associate</span>
-                <button type="button" class="btn-close-picker" (click)="toggleAddDropdown()">×</button>
+            <!-- Meeting: Calendar selection -->
+            <div *ngIf="activeType() === 'MEETING'" class="crm-sidebar-field">
+              <label class="crm-sidebar-label">Calendar</label>
+              <div class="crm-sidebar-select-wrap">
+                <svg class="crm-field-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                <select class="crm-sidebar-select" [(ngModel)]="meetingCalendarAccount" name="meetingCalendarAccount">
+                  <option value="default">Google Calendar ({{ currentUserEmail() || 'user@econz.net' }})</option>
+                </select>
               </div>
-              <div class="assoc-picker-list">
+            </div>
+
+            <!-- Reminder -->
+            <div *ngIf="activeType() === 'MEETING' || activeType() === 'TASK'" class="crm-sidebar-field">
+              <label class="crm-sidebar-label">Reminder</label>
+              <div class="crm-sidebar-select-wrap">
+                <svg class="crm-field-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                <select class="crm-sidebar-select" [(ngModel)]="meetingReminder" name="meetingReminder">
+                  <option value="10">10 minutes before</option>
+                  <option value="15">15 minutes before</option>
+                  <option value="30">30 minutes before</option>
+                  <option value="60">1 hour before</option>
+                  <option value="1440">1 day before</option>
+                  <option value="0">None</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Logged By / Author -->
+            <div *ngIf="activeType() === 'NOTE' || activeType() === 'CALL'" class="crm-sidebar-field">
+              <label class="crm-sidebar-label">Author / Logged By</label>
+              <div class="crm-sidebar-author-box">
+                <div class="crm-author-avatar" [ngStyle]="{ 'background-color': getAvatarColor(currentUserName() || currentUserEmail()).bg, 'color': getAvatarColor(currentUserName() || currentUserEmail()).color }">
+                  {{ getInitials(currentUserName() || currentUserEmail()) }}
+                </div>
+                <div class="crm-author-meta">
+                  <span class="crm-author-name">{{ currentUserName() || 'Current User' }}</span>
+                  <span class="crm-author-email">{{ currentUserEmail() }}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Visibility -->
+            <div class="crm-sidebar-field">
+              <label class="crm-sidebar-label">Visibility</label>
+              <div class="crm-sidebar-select-wrap">
+                <svg class="crm-field-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                <select class="crm-sidebar-select" [(ngModel)]="meetingVisibility" name="meetingVisibility">
+                  <option value="DEFAULT">Default (Following CRM visibility)</option>
+                  <option value="PUBLIC">Public (All Team Members)</option>
+                  <option value="PRIVATE">Private (Only Me & Attendees)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- CARD 2: ASSOCIATED RECORDS -->
+          <div class="crm-sidebar-card">
+            <div class="crm-sidebar-card-title">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 22h14a2 2 0 0 0 2-2V7.5L14.5 2H6a2 2 0 0 0-2 2v4"></path><polyline points="14 2 14 8 20 8"></polyline><path d="M2 15h10"></path><path d="M9 18l3-3-3-3"></path></svg>
+              <span>Associated Records</span>
+            </div>
+            <div class="crm-sidebar-subtitle">
+              This activity will appear on the timeline of each selected record.
+            </div>
+
+            <!-- List of Associated Record Chips -->
+            <div class="crm-assoc-chips-column">
+              <div
+                *ngFor="let item of selectedAssociations()"
+                class="crm-assoc-record-item"
+                [ngClass]="'crm-assoc--' + item.objectType.toLowerCase()">
+                <span class="crm-assoc-type-tag">{{ item.objectType }}</span>
+                <div class="crm-assoc-avatar" [ngStyle]="{ 'background-color': getAvatarColor(item.name).bg, 'color': getAvatarColor(item.name).color }">
+                  {{ getInitials(item.name) }}
+                </div>
+                <span class="crm-assoc-name" [title]="item.name">{{ item.name }}</span>
                 <button
-                  *ngFor="let cand of availableCandidates()"
+                  *ngIf="canRemoveAssociation(item)"
                   type="button"
-                  class="assoc-picker-item"
-                  (click)="addAssociation(cand)">
-                  <span class="assoc-picker-type-badge" [ngClass]="'badge-' + cand.objectType.toLowerCase()">
-                    {{ cand.objectType }}
-                  </span>
-                  <span class="assoc-picker-name">{{ cand.name }}</span>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="assoc-picker-plus"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                  class="crm-assoc-del-btn"
+                  (click)="removeAssociation(item)"
+                  title="Remove record">
+                  ×
                 </button>
               </div>
             </div>
-          </div>
-        </div>
 
-        <!-- ACTIONS ROW -->
-        <div class="composer-footer">
-          <div></div>
+            <!-- Add Buttons -->
+            <div class="crm-assoc-action-buttons">
+              <!-- + Add Contact Button -->
+              <div class="crm-assoc-add-popover-wrap">
+                <button
+                  type="button"
+                  class="crm-btn-assoc-action"
+                  (click)="showAddContactDropdown.update(v => !v)">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                  <span>Add Contact</span>
+                </button>
 
-          <div style="display: flex; gap: 8px;">
-            <button type="button" class="btn btn-ghost btn-sm" (click)="onCancel()" [disabled]="submitting()">
-              Cancel
-            </button>
-            <button
-              type="submit"
-              class="btn btn-sm"
-              [class.btn-primary]="activeType() !== 'EMAIL' && activeType() !== 'MEETING'"
-              [class.btn-send-email]="activeType() === 'EMAIL'"
-              [class.btn-save-meeting]="activeType() === 'MEETING'"
-              [disabled]="submitting() || !isValid()">
-              <ng-container *ngIf="!submitting()">
-                <ng-container *ngIf="editActivity">Update Activity</ng-container>
-                <ng-container *ngIf="!editActivity && activeType() !== 'EMAIL' && activeType() !== 'MEETING'">Save {{ activeType() }}</ng-container>
-                <ng-container *ngIf="!editActivity && activeType() === 'MEETING'">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:5px;"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                  Schedule Meeting
-                </ng-container>
-                <ng-container *ngIf="!editActivity && activeType() === 'EMAIL'">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:5px;"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
-                  Send Email
-                </ng-container>
-              </ng-container>
-              <ng-container *ngIf="submitting()">
-                {{ activeType() === 'EMAIL' ? 'Sending...' : (activeType() === 'MEETING' ? 'Scheduling...' : 'Saving...') }}
-              </ng-container>
-            </button>
+                <div *ngIf="showAddContactDropdown()" class="crm-assoc-dropdown-menu">
+                  <div class="crm-dropdown-header">
+                    <span>Associate Contact</span>
+                    <button type="button" class="crm-btn-close-sm" (click)="showAddContactDropdown.set(false)">×</button>
+                  </div>
+                  <div class="crm-dropdown-list">
+                    <button
+                      *ngFor="let cand of availableContactCandidates()"
+                      type="button"
+                      class="crm-dropdown-item"
+                      (click)="addAssociation(cand); showAddContactDropdown.set(false)">
+                      <div class="crm-dropdown-avatar" [ngStyle]="{ 'background-color': getAvatarColor(cand.name).bg, 'color': getAvatarColor(cand.name).color }">
+                        {{ getInitials(cand.name) }}
+                      </div>
+                      <span class="crm-item-name">{{ cand.name }}</span>
+                    </button>
+                    <div *ngIf="availableContactCandidates().length === 0" class="crm-dropdown-empty">
+                      No more related contacts available
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- + Add Company or Deal Button -->
+              <div class="crm-assoc-add-popover-wrap">
+                <button
+                  type="button"
+                  class="crm-btn-assoc-action"
+                  (click)="showAddCompanyDealDropdown.update(v => !v)">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"></path><path d="M9 8h1"></path><path d="M9 12h1"></path><path d="M9 16h1"></path><path d="M14 8h1"></path><path d="M14 12h1"></path><path d="M14 16h1"></path><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"></path></svg>
+                  <span>Add Company or Deal</span>
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+
+                <div *ngIf="showAddCompanyDealDropdown()" class="crm-assoc-dropdown-menu">
+                  <div class="crm-dropdown-header">
+                    <span>Associate Company / Deal</span>
+                    <button type="button" class="crm-btn-close-sm" (click)="showAddCompanyDealDropdown.set(false)">×</button>
+                  </div>
+                  <div class="crm-dropdown-list">
+                    <button
+                      *ngFor="let cand of availableCompanyDealCandidates()"
+                      type="button"
+                      class="crm-dropdown-item"
+                      (click)="addAssociation(cand); showAddCompanyDealDropdown.set(false)">
+                      <span class="crm-assoc-type-tag" style="margin-right:6px;">{{ cand.objectType }}</span>
+                      <span class="crm-item-name">{{ cand.name }}</span>
+                    </button>
+                    <div *ngIf="availableCompanyDealCandidates().length === 0" class="crm-dropdown-empty">
+                      No more companies or deals available
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
+
         </div>
       </form>
+
+      <!-- ─── 3. MODAL FOOTER ──────────────────────────────────────────────── -->
+      <div class="crm-modal-footer">
+        <div class="crm-footer-left">
+          <!-- Delete button when editing -->
+          <button
+            *ngIf="editActivity"
+            type="button"
+            class="crm-btn-delete-outline"
+            [disabled]="submitting()"
+            (click)="deleteCurrentActivity()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+            <span>Delete {{ activeType() === 'MEETING' ? 'Meeting' : (activeType() === 'CALL' ? 'Call' : (activeType() === 'NOTE' ? 'Note' : 'Task')) }}</span>
+          </button>
+        </div>
+
+        <div class="crm-footer-right">
+          <button type="button" class="crm-btn-ghost-cancel" (click)="onCancel()" [disabled]="submitting()">
+            Cancel
+          </button>
+
+          <button
+            type="button"
+            class="crm-btn-primary-action"
+            [disabled]="submitting() || !isValid()"
+            (click)="onSubmit()">
+            <ng-container *ngIf="!submitting()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>{{ getPrimaryButtonText() }}</span>
+            </ng-container>
+            <ng-container *ngIf="submitting()">
+              <span>{{ getSubmittingButtonText() }}</span>
+            </ng-container>
+          </button>
+        </div>
+      </div>
+
     </div>
   `,
   styles: [`
-    .composer-card {
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-lg);
-      margin-bottom: 0;
-      overflow: visible;
+    /* ════════════════════════════════════════════════════════════════════════ */
+    /* DOCKED FLOATING WINDOW STYLES (GMAIL / HUBSPOT STYLE)                    */
+    /* ════════════════════════════════════════════════════════════════════════ */
+    .gmail-docked-container {
+      position: fixed;
+      bottom: 0;
+      right: 20px;
+      width: 760px;
+      max-width: calc(100vw - 28px);
+      height: 560px;
+      max-height: calc(100vh - 40px);
+      background: #ffffff;
+      border-radius: 8px 8px 0 0;
+      box-shadow: 0 10px 36px rgba(15, 23, 42, 0.22), 0 2px 10px rgba(15, 23, 42, 0.08);
+      border: 1px solid #cbd5e1;
+      border-bottom: none;
+      display: flex;
+      flex-direction: column;
+      z-index: 1050;
+      overflow: hidden;
+      transition: width 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                  height 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                  transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                  border-radius 0.2s ease;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
-    .composer-header {
+
+    .gmail-docked-container.is-minimized {
+      height: 38px !important;
+      width: 320px !important;
+      border-radius: 6px 6px 0 0;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+    }
+
+    .gmail-docked-container.is-expanded {
+      width: 960px !important;
+      max-width: calc(100vw - 32px) !important;
+      height: calc(100vh - 36px) !important;
+      right: 50% !important;
+      transform: translateX(50%) !important;
+      border-radius: 10px 10px 0 0 !important;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.3);
+    }
+
+    .docked-header {
+      height: 36px;
+      background: #1e293b;
+      color: #ffffff;
+      padding: 0 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 14px 18px;
-      background: #f8fafc;
-      border-bottom: 1px solid var(--border);
+      user-select: none;
+      flex-shrink: 0;
+      border-radius: 8px 8px 0 0;
     }
-    .tab-pills {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-    }
-    .tab-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
-      border-radius: var(--radius-sm);
-      border: 1px solid transparent;
-      background: transparent;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--text-secondary);
-      cursor: pointer;
-      transition: all var(--transition);
-    }
-    .tab-pill:hover {
-      background: #f1f5f9;
-      color: var(--text-primary);
-    }
-    .tab-pill.active {
-      background: var(--bg-surface);
-      font-weight: 600;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
-    }
-    .tab-pill--note.active {
-      color: #2563eb;
-      border-color: #bfdbfe;
-      background: #eff6ff;
-    }
-    .tab-pill--call.active {
-      color: #16a34a;
-      border-color: #bbf7d0;
-      background: #f0fdf4;
-    }
-    .tab-pill--task.active {
-      color: #ea580c;
-      border-color: #fed7aa;
-      background: #fff7ed;
-    }
-    .tab-pill--meeting.active {
-      color: #4f46e5;
-      border-color: #c7d2fe;
-      background: #eef2ff;
-    }
-    .tab-pill--email.active {
-      color: #7c3aed;
-      border-color: #ddd6fe;
-      background: #f5f3ff;
+    .gmail-docked-container.is-minimized .docked-header {
+      border-radius: 6px 6px 0 0;
     }
 
-    .btn-save-meeting {
-      background: linear-gradient(135deg, #4f46e5, #6366f1);
-      color: #fff;
-      border: none;
-      display: inline-flex;
-      align-items: center;
-    }
-    .btn-save-meeting:hover:not(:disabled) {
-      background: linear-gradient(135deg, #4338ca, #4f46e5);
-    }
-    .btn-save-meeting:disabled { opacity: 0.6; cursor: not-allowed; }
-
-    .meet-auto-pill {
+    .docked-header-left {
       display: flex;
       align-items: center;
       gap: 6px;
-      padding: 6px 10px;
-      background: #eef2ff;
-      border: 1px solid #c7d2fe;
-      border-radius: var(--radius-sm);
-      font-size: 12px;
-      color: #3730a3;
-      font-weight: 500;
+      min-width: 0;
+      flex: 1;
     }
-    .meet-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #4f46e5;
-      box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.2);
-    }
-
-    .btn-close-composer {
-      background: none;
-      border: none;
-      font-size: 20px;
-      line-height: 1;
-      color: var(--text-muted);
-      cursor: pointer;
-      padding: 2px 6px;
-      border-radius: var(--radius-sm);
-    }
-    .btn-close-composer:hover {
-      color: var(--text-primary);
-      background: #f1f5f9;
-    }
-
-    .send-email-notice {
+    .docked-email-icon {
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 7px 10px;
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      border-radius: var(--radius-sm);
-      color: #1e40af;
+      color: #94a3b8;
+    }
+    .docked-title {
       font-size: 11.5px;
-      margin-bottom: 10px;
+      font-weight: 600;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    .contact-email-select {
+    .docked-header-controls {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .win-btn {
+      width: 22px;
+      height: 22px;
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .win-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+    }
+    .win-btn-close:hover {
+      background: #ef4444 !important;
+      color: #ffffff !important;
+    }
+
+    .docked-content-form {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    .docked-split-container {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    /* Left Pane */
+    .docked-left-column {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      background: #ffffff;
+    }
+
+    .email-field-row {
+      display: flex;
+      align-items: center;
+      min-height: 30px;
+      padding: 2px 10px;
+      border-bottom: 1px solid #f1f5f9;
+      background: #ffffff;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .email-field-row:hover { background: #fafafa; }
+
+    .field-label {
+      width: 44px;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #64748b;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .from-info-wrap {
+      display: flex;
+      align-items: center;
+      gap: 4px;
       font-size: 11px;
-      padding: 2px 6px;
-      border: 1px solid #bfdbfe;
-      border-radius: 4px;
-      background: #eff6ff;
-      color: #1e40af;
+      color: #334155;
       font-weight: 500;
       cursor: pointer;
-      outline: none;
-      max-width: 280px;
     }
+    .from-email-address { font-weight: 500; color: #1e293b; }
 
-    .recipient-input-box {
+    .email-chips-container {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 4px;
-      min-height: 32px;
-      padding: 3px 6px;
-      background-color: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
+      flex: 1;
+      min-height: 22px;
       cursor: text;
-      transition: border-color var(--transition);
     }
-    .recipient-input-box:focus-within {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
-    }
-    .recipient-chips-list {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 4px;
-      width: 100%;
-    }
-    .recipient-chip {
+    .email-recipient-chip {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      padding: 2px 7px;
+      gap: 3px;
+      padding: 1px 6px;
       background: #eff6ff;
       border: 1px solid #bfdbfe;
       border-radius: 12px;
-      font-size: 11.5px;
+      font-size: 10px;
       color: #1e40af;
       font-weight: 500;
-      max-width: 100%;
+      max-width: 260px;
     }
-    .recipient-chip--fixed {
+    .email-recipient-chip.fixed {
       background: #f1f5f9;
       border-color: #cbd5e1;
-      color: var(--text-primary);
+      color: #334155;
     }
-    .recipient-chip-text {
+    .chip-avatar {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 8px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .chip-name {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .recipient-chip-remove {
+    .chip-remove-btn {
       background: none;
       border: none;
-      color: #3b82f6;
+      color: #64748b;
       cursor: pointer;
-      font-size: 13px;
+      font-size: 14px;
       line-height: 1;
-      padding: 0 2px;
-      border-radius: 50%;
+      padding: 0 4px;
       display: flex;
       align-items: center;
       justify-content: center;
+      border-radius: 50%;
+      width: 16px;
+      height: 16px;
+      margin-left: 2px;
+      transition: color 0.15s ease, background 0.15s ease;
     }
-    .recipient-chip-remove:hover {
-      color: var(--danger);
-      background: rgba(239, 68, 68, 0.1);
+    .chip-remove-btn:hover {
+      color: #ef4444;
+      background: rgba(239, 68, 68, 0.12);
     }
-    .recipient-inline-input {
+
+    .email-inline-input {
       flex: 1;
       min-width: 110px;
       border: none;
       outline: none;
       background: transparent;
-      font-size: 12px;
-      color: var(--text-primary);
-      padding: 2px 4px;
+      font-size: 11px;
+      color: #1e293b;
+      padding: 2px 0;
     }
 
-    .required-star {
-      color: var(--danger);
+    .to-row-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
     }
-
-    .btn-send-email {
-      background: linear-gradient(135deg, #2563eb, #3b82f6);
-      color: #fff;
+    .contact-dropdown-select {
+      font-size: 9.5px;
+      padding: 2px 5px;
+      border: 1px solid #bfdbfe;
+      border-radius: 3px;
+      background: #eff6ff;
+      color: #1e40af;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+      max-width: 130px;
+    }
+    .field-toggle-btn {
+      background: none;
       border: none;
-      display: inline-flex;
+      font-size: 10px;
+      font-weight: 600;
+      color: #64748b;
+      cursor: pointer;
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+    .field-toggle-btn:hover { color: #1e293b; background: #e2e8f0; }
+
+    .field-input-box {
+      flex: 1;
+      display: flex;
       align-items: center;
     }
-    .btn-send-email:hover:not(:disabled) {
-      background: linear-gradient(135deg, #1e40af, #1d4ed8);
+    .email-flat-input {
+      width: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 11px;
+      color: #1e293b;
+      padding: 2px 0;
     }
-    .btn-send-email:disabled { opacity: 0.6; cursor: not-allowed; }
+    .email-flat-input.subject-input { font-weight: 500; font-size: 11.5px; }
+    .btn-hide-field {
+      background: none;
+      border: none;
+      color: #94a3b8;
+      cursor: pointer;
+      font-size: 13px;
+      line-height: 1;
+      padding: 0 3px;
+    }
+    .btn-hide-field:hover { color: #ef4444; }
 
-    .composer-body {
-      padding: 18px;
-      max-height: 80vh;
+    .docked-editor-canvas {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
       overflow-y: auto;
     }
-
-    .form-control-sm {
-      padding: 6px 10px;
-      font-size: 13px;
+    .docked-editor-canvas ::ng-deep .rich-editor-wrapper {
+      border: none !important;
+      border-radius: 0 !important;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .docked-editor-canvas ::ng-deep .rich-editor-content {
+      flex: 1;
+      min-height: 180px !important;
+      padding: 10px 14px;
     }
 
-    .readonly-input {
-      background-color: #f8fafc !important;
-      cursor: not-allowed;
-      color: var(--text-primary);
-    }
-
-    /* Associated Records Section Styles */
-    .assoc-section {
+    /* Docked Attachment Tray */
+    .docked-attachment-tray {
+      padding: 6px 12px 8px 12px;
       background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 12px 14px;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 110px;
+      overflow-y: auto;
+      flex-shrink: 0;
     }
-    .assoc-section-header {
+    .att-tray-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 10px;
     }
-    .assoc-title {
-      font-size: 12px;
+    .att-tray-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10.5px;
       font-weight: 600;
-      color: var(--text-primary);
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
+      color: #475569;
     }
-    .assoc-subtitle {
-      font-size: 11px;
-      color: var(--text-muted);
-    }
-    .assoc-chips-container {
+    .att-chips-wrap {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      margin-bottom: 10px;
+      gap: 6px;
     }
-    .assoc-chip {
+    .att-composer-chip {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 4px 10px;
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      font-size: 12px;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      padding: 3px 8px;
+      max-width: 280px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+      transition: all 0.12s ease;
     }
-    .assoc-chip--company { border-color: #bfdbfe; background: #eff6ff; }
-    .assoc-chip--contact { border-color: #fed7aa; background: #fff7ed; }
-    .assoc-chip--deal { border-color: #bbf7d0; background: #f0fdf4; }
-
-    .assoc-chip-check {
-      color: #16a34a;
-      font-weight: 700;
-      font-size: 12px;
+    .att-composer-chip:hover {
+      border-color: #94a3b8;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.06);
     }
-    .assoc-chip-lock {
-      display: inline-flex;
-      align-items: center;
-      color: #64748b;
-    }
-    .assoc-chip-type {
-      font-size: 10px;
-      font-weight: 700;
-      text-transform: uppercase;
-      padding: 1px 5px;
-      border-radius: 3px;
-      background: rgba(0,0,0,0.06);
-      color: var(--text-secondary);
-    }
-    .assoc-chip-name {
-      font-weight: 600;
-      color: var(--text-primary);
-    }
-    .assoc-chip-remove {
-      background: none;
-      border: none;
-      color: var(--text-muted);
-      cursor: pointer;
-      font-size: 14px;
-      line-height: 1;
-      padding: 0 2px;
-      border-radius: 50%;
+    .att-chip-icon {
       display: flex;
       align-items: center;
-      justify-content: center;
+      color: #2563eb;
     }
-    .assoc-chip-remove:hover {
-      color: var(--danger);
-      background: var(--danger-light);
-    }
-
-    .add-assoc-container {
-      position: relative;
-      margin-top: 4px;
-    }
-    .add-assoc-trigger-btn {
-      color: var(--primary);
-      font-size: 12px;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: var(--radius-sm);
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      background: #f1f5f9;
-      border: 1px dashed var(--border);
-    }
-    .add-assoc-trigger-btn:hover {
-      background: #e2e8f0;
-    }
-
-    .assoc-picker-dropdown {
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      box-shadow: var(--shadow-md);
-      max-width: 380px;
-      width: 100%;
-      overflow: hidden;
-      margin-top: 6px;
-    }
-    .assoc-picker-header {
+    .att-chip-info {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 12px;
-      background: #f1f5f9;
-      border-bottom: 1px solid var(--border);
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-secondary);
+      flex-direction: column;
+      min-width: 0;
+      line-height: 1.2;
     }
-    .btn-close-picker {
-      background: none;
-      border: none;
-      font-size: 14px;
-      color: var(--text-muted);
-      cursor: pointer;
-    }
-    .assoc-picker-list {
-      max-height: 180px;
-      overflow-y: auto;
-      padding: 4px;
-    }
-    .assoc-picker-item {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 10px;
-      background: none;
-      border: none;
-      border-radius: 4px;
-      text-align: left;
-      cursor: pointer;
-      transition: background var(--transition);
-    }
-    .assoc-picker-item:hover {
-      background: #f1f5f9;
-    }
-    .assoc-picker-type-badge {
-      font-size: 10px;
-      font-weight: 700;
-      padding: 2px 6px;
-      border-radius: 3px;
-      text-transform: uppercase;
-    }
-    .badge-company { background: #dbeafe; color: #1e40af; }
-    .badge-contact { background: #ffedd5; color: #9a3412; }
-    .badge-deal { background: #dcfce7; color: #166534; }
-
-    .assoc-picker-name {
-      flex: 1;
-      font-size: 13px;
+    .att-chip-name {
+      font-size: 11px;
       font-weight: 500;
-      color: var(--text-primary);
+      color: #1e293b;
+      white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      white-space: nowrap;
+      max-width: 180px;
     }
-    .assoc-picker-plus {
-      color: var(--primary);
-      flex-shrink: 0;
+    .att-chip-size {
+      font-size: 9.5px;
+      color: #64748b;
     }
-
-    .composer-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding-top: 14px;
-      border-top: 1px solid var(--border-light);
-    }
-
-    /* Formatting & Mention Toolbar */
-    .composer-toolbar {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      padding: 6px 8px;
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-bottom: none;
-      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-    }
-    .toolbar-group {
-      display: flex;
-      align-items: center;
-      gap: 2px;
-    }
-    .toolbar-divider {
-      width: 1px;
-      height: 18px;
-      background: #e2e8f0;
-      margin: 0 4px;
-    }
-    .tool-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      padding: 4px 7px;
-      background: transparent;
-      border: 1px solid transparent;
-      border-radius: 4px;
-      font-size: 12px;
-      color: var(--text-secondary);
+    .att-chip-remove {
+      background: none;
+      border: none;
+      color: #94a3b8;
       cursor: pointer;
-      transition: all 0.15s ease;
+      font-size: 13px;
+      line-height: 1;
+      padding: 0 2px;
+      display: flex;
+      align-items: center;
     }
-    .tool-btn:hover {
-      background: #ffffff;
-      border-color: #cbd5e1;
-      color: var(--text-primary);
-      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    .att-chip-remove:hover {
+      color: #ef4444;
     }
-    .tool-btn.mention-tool-btn {
-      font-size: 11.5px;
-      font-weight: 600;
+
+    .footer-btn-attach {
+      position: relative;
+    }
+    .footer-btn-attach.has-attachments {
       color: #2563eb;
       background: #eff6ff;
       border-color: #bfdbfe;
     }
-    .tool-btn.mention-tool-btn:hover {
-      background: #dbeafe;
-      border-color: #93c5fd;
-    }
-    .tool-btn.contact-tool-btn {
-      font-size: 11.5px;
-      font-weight: 600;
-      color: #16a34a;
-      background: #f0fdf4;
-      border-color: #bbf7d0;
-    }
-    .tool-btn.contact-tool-btn:hover {
-      background: #dcfce7;
-      border-color: #86efac;
-    }
-    .mention-sym {
-      font-weight: 700;
-      font-size: 13px;
-    }
-
-    /* Textarea container */
-    .textarea-relative-container {
-      position: relative;
-    }
-    .composer-textarea {
-      border-top-left-radius: 0 !important;
-      border-top-right-radius: 0 !important;
-      min-height: 100px;
-    }
-
-    /* Mention Autocomplete Dropdown */
-    .mention-autocomplete-dropdown {
+    .footer-att-badge {
       position: absolute;
-      bottom: 100%;
-      left: 8px;
-      margin-bottom: 6px;
-      width: 290px;
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.08);
-      z-index: 100;
-      overflow: hidden;
-      animation: popoverFadeIn 0.15s ease;
-    }
-    @keyframes popoverFadeIn {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .mention-dropdown-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 6px 10px;
-      background: #f8fafc;
-      border-bottom: 1px solid #f1f5f9;
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--text-secondary);
-    }
-    .mention-dropdown-tip {
-      font-size: 10px;
-      color: var(--text-muted);
-      font-weight: 400;
-    }
-    .mention-dropdown-list {
-      max-height: 200px;
-      overflow-y: auto;
-      padding: 4px 0;
-    }
-    .mention-dropdown-item {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 10px;
-      cursor: pointer;
-      transition: background 0.15s;
-    }
-    .mention-dropdown-item:hover,
-    .mention-dropdown-item.active {
-      background: #eff6ff;
-    }
-    .mention-avatar {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
+      top: -4px;
+      right: -4px;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 8.5px;
+      font-weight: 700;
+      padding: 0 3px;
+      min-width: 12px;
+      height: 12px;
+      border-radius: 6px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 11px;
-      font-weight: 700;
-      flex-shrink: 0;
-    }
-    .avatar-user {
-      background: #ede9fe;
-      color: #7c3aed;
-    }
-    .avatar-contact {
-      background: #dbeafe;
-      color: #2563eb;
-    }
-    .mention-info {
-      display: flex;
-      flex-direction: column;
-      flex: 1;
-      overflow: hidden;
-    }
-    .mention-name {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-primary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .mention-sub {
-      font-size: 11px;
-      color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .mention-badge {
-      font-size: 10px;
-      padding: 1px 5px;
-      border-radius: 4px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.02em;
-    }
-    .badge-user {
-      background: #ede9fe;
-      color: #7c3aed;
-    }
-    .badge-contact {
-      background: #dbeafe;
-      color: #2563eb;
+      line-height: 1;
+      border: 1px solid #ffffff;
     }
 
-    /* Signature Selector Bar */
-    .email-composer-sig-bar {
+    .docked-footer-bar {
+      height: 40px;
+      padding: 0 10px;
+      background: #f8fafc;
+      border-top: 1px solid #e2e8f0;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-top: 6px;
-      padding: 6px 10px;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 6px;
-      font-size: 12px;
+      flex-shrink: 0;
     }
-    .sig-bar-left {
+    .footer-left-group { display: flex; align-items: center; gap: 4px; }
+    
+    .btn-send-group {
+      display: inline-flex;
+      align-items: stretch;
+      border-radius: 4px;
+      overflow: hidden;
+      background: #2563eb;
+      position: relative;
+    }
+    .btn-gmail-send {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 12px;
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-gmail-send:hover:not(:disabled) { background: #1d4ed8; }
+    .btn-gmail-send:disabled { opacity: 0.6; cursor: not-allowed; }
+    
+    .btn-send-dropdown-trigger {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 5px;
+      background: #1d4ed8;
+      color: #ffffff;
+      border: none;
+      border-left: 1px solid rgba(255, 255, 255, 0.2);
+      cursor: pointer;
+    }
+    .btn-send-dropdown-trigger:hover { background: #1e40af; }
+
+    .send-schedule-popover {
+      position: absolute;
+      bottom: 100%;
+      left: 0;
+      margin-bottom: 6px;
+      width: 220px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+      z-index: 100;
+      padding: 4px 0;
+    }
+    .schedule-popover-item {
+      width: 100%;
       display: flex;
       align-items: center;
       gap: 6px;
-      color: var(--text-secondary, #475569);
+      padding: 6px 10px;
+      background: none;
+      border: none;
+      font-size: 11px;
+      color: #334155;
+      text-align: left;
+      cursor: pointer;
     }
-    .sig-bar-label {
+    .schedule-popover-item:hover { background: #eff6ff; color: #1e40af; }
+
+    .footer-icons-row {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      margin-left: 4px;
+    }
+    .footer-icon-btn {
+      width: 24px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 3px;
+      color: #64748b;
+      cursor: pointer;
+      transition: all 0.12s ease;
+      padding: 0;
+    }
+    .footer-icon-btn:hover {
+      background: #ffffff;
+      border-color: #cbd5e1;
+      color: #0f172a;
+    }
+    .footer-icon-btn.active {
+      background: #eff6ff;
+      color: #2563eb;
+      border-color: #bfdbfe;
+    }
+
+    .footer-popover-wrap { position: relative; }
+    .footer-emoji-dropdown {
+      position: absolute;
+      bottom: 100%;
+      left: 0;
+      margin-bottom: 6px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+      padding: 6px;
+      display: grid;
+      grid-template-columns: repeat(4, 28px);
+      gap: 4px;
+      z-index: 100;
+    }
+
+    .sig-popover-menu {
+      position: absolute;
+      bottom: 100%;
+      left: 0;
+      margin-bottom: 6px;
+      width: 240px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+      z-index: 100;
+      padding: 4px 0;
+    }
+    .sig-popover-header {
+      padding: 5px 10px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .sig-popover-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      background: none;
+      border: none;
+      text-align: left;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .sig-popover-item:hover { background: #eff6ff; }
+    .sig-popover-item.active { background: #f1f5f9; font-weight: 600; }
+    .sig-check-mark { width: 12px; font-weight: bold; color: #2563eb; }
+    .sig-details-box { display: flex; align-items: center; gap: 4px; }
+    .sig-title-text { font-weight: 500; }
+    .sig-default-badge {
+      font-size: 8.5px;
+      padding: 1px 4px;
+      border-radius: 3px;
+      background: #dbeafe;
+      color: #1e40af;
+      font-weight: 600;
+    }
+    .sig-popover-divider { height: 1px; background: #e2e8f0; margin: 3px 0; }
+    .sig-manage-link {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      font-size: 10px;
+      color: #2563eb;
+      text-decoration: none;
       font-weight: 500;
     }
-    .sig-select {
+    .sig-manage-link:hover { background: #eff6ff; }
+
+    .btn-discard-trash {
+      width: 26px;
+      height: 26px;
+      background: transparent;
+      border: none;
+      color: #64748b;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .btn-discard-trash:hover { background: #fee2e2; color: #ef4444; }
+
+    /* Right Sidebar */
+    .docked-crm-sidebar {
+      width: 230px;
+      flex-shrink: 0;
+      background: #fafbfc;
+      border-left: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .sidebar-tab-switcher {
+      display: flex;
+      padding: 6px 8px;
+      gap: 4px;
+      border-bottom: 1px solid #e2e8f0;
+      background: #f8fafc;
+      flex-shrink: 0;
+    }
+    .sidebar-tab-btn {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      background: transparent;
+      font-size: 11px;
+      font-weight: 500;
+      color: #64748b;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .sidebar-tab-btn:hover { color: #0f172a; }
+    .sidebar-tab-btn.active {
+      background: #ffffff;
+      color: #2563eb;
+      font-weight: 600;
+      border-color: #cbd5e1;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    }
+
+    .sidebar-pane-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .sidebar-crm-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .sidebar-crm-sec-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      color: #334155;
+    }
+    .sec-title-left {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .sec-info-tag {
+      color: #94a3b8;
+      font-size: 11px;
+      cursor: help;
+    }
+
+    .sidebar-assoc-chips-col {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .sidebar-assoc-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 3px 6px;
+      border-radius: 4px;
+      font-size: 10.5px;
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+    }
+    .sidebar-assoc-pill.assoc-pill--contact { border-color: #fed7aa; background: #fff7ed; color: #9a3412; }
+    .sidebar-assoc-pill.assoc-pill--company { border-color: #bfdbfe; background: #eff6ff; color: #1e40af; }
+    .sidebar-assoc-pill.assoc-pill--deal { border-color: #bbf7d0; background: #f0fdf4; color: #166534; }
+
+    .sidebar-pill-type {
+      font-size: 8.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 1px 3px;
+      border-radius: 2px;
+      background: rgba(0, 0, 0, 0.06);
+    }
+    .sidebar-pill-name {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+    .sidebar-pill-del {
+      background: none;
+      border: none;
       font-size: 12px;
-      padding: 3px 8px;
-      border: 1px solid #cbd5e1;
+      color: #94a3b8;
+      cursor: pointer;
+      padding: 0 2px;
+      line-height: 1;
+    }
+    .sidebar-pill-del:hover { color: #ef4444; }
+
+    .sidebar-assoc-add-wrap { position: relative; }
+    .btn-sidebar-assoc-add {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border: 1px dashed #cbd5e1;
       border-radius: 4px;
       background: #ffffff;
-      color: var(--text-primary, #1e293b);
+      color: #2563eb;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      transition: all 0.15s ease;
+    }
+    .btn-sidebar-assoc-add:hover { background: #eff6ff; border-color: #93c5fd; }
+
+    .assoc-docked-dropdown {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      margin-top: 3px;
+      width: 200px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+      z-index: 100;
+      overflow: hidden;
+    }
+    .assoc-docked-dropdown-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 6px;
+      background: #f1f5f9;
+      font-size: 9.5px;
+      font-weight: 600;
+      color: #475569;
+    }
+    .btn-close-mini {
+      background: none;
+      border: none;
+      font-size: 11px;
+      cursor: pointer;
+      color: #64748b;
+    }
+    .assoc-docked-dropdown-list {
+      max-height: 130px;
+      overflow-y: auto;
+      padding: 2px;
+    }
+    .assoc-docked-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 6px;
+      background: none;
+      border: none;
+      border-radius: 3px;
+      text-align: left;
+      font-size: 10.5px;
+      cursor: pointer;
+    }
+    .assoc-docked-item:hover { background: #eff6ff; }
+    .assoc-item-name {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 500;
+      color: #1e293b;
+    }
+
+    .sidebar-att-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .sidebar-att-card {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 6px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 4px;
+    }
+    .sidebar-att-icon-badge {
+      width: 20px;
+      height: 20px;
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: #fee2e2;
+      color: #dc2626;
+    }
+    .sidebar-att-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      flex: 1;
+    }
+    .sidebar-att-name {
+      font-size: 10px;
+      font-weight: 600;
+      color: #1e293b;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .sidebar-att-size {
+      font-size: 9px;
+      color: #64748b;
+    }
+    .sidebar-att-del-btn {
+      background: none;
+      border: none;
+      font-size: 11px;
+      color: #94a3b8;
+      cursor: pointer;
+      padding: 0 2px;
+    }
+    .sidebar-att-del-btn:hover { color: #ef4444; }
+
+    .btn-sidebar-add-file {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 4px;
+      background: #ffffff;
+      color: #475569;
+      font-size: 10.5px;
+      font-weight: 500;
+      cursor: pointer;
+      width: 100%;
+      transition: all 0.15s ease;
+    }
+    .btn-sidebar-add-file:hover { background: #f8fafc; border-color: #94a3b8; }
+
+    .sidebar-signatures-tip {
+      font-size: 10px;
+      color: #64748b;
+      font-weight: 500;
+      margin-bottom: 2px;
+    }
+    .sidebar-signatures-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .sidebar-signature-card {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px 10px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      position: relative;
+    }
+    .sidebar-signature-card:hover {
+      background: #f8fafc;
+      border-color: #93c5fd;
+      transform: translateY(-1px);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+    }
+    .sidebar-signature-card.active {
+      background: #eff6ff;
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 1px #3b82f6;
+    }
+    .sig-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .sig-card-title-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .sig-card-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: #1e293b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sig-default-badge {
+      font-size: 8.5px;
+      padding: 1px 4px;
+      border-radius: 3px;
+      background: #dbeafe;
+      color: #1e40af;
+      font-weight: 600;
+    }
+    .sig-card-active-check {
+      font-size: 12px;
+      font-weight: 700;
+      color: #2563eb;
+      flex-shrink: 0;
+    }
+    .sig-card-preview {
+      font-size: 9.5px;
+      color: #64748b;
+      line-height: 1.35;
+    }
+    .sig-card-preview-content {
+      font-size: 9.5px;
+      color: #475569;
+      max-height: 52px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.35;
+      padding: 3px 6px;
+      background: #f8fafc;
+      border-radius: 4px;
+      border: 1px solid #f1f5f9;
+      pointer-events: none;
+    }
+    .sidebar-sig-footer {
+      margin-top: 4px;
+      padding-top: 8px;
+      border-top: 1px solid #e2e8f0;
+    }
+    .btn-sidebar-manage-sig {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      width: 100%;
+      padding: 6px 10px;
+      font-size: 10px;
+      font-weight: 600;
+      color: #2563eb;
+      background: #ffffff;
+      border: 1px dashed #cbd5e1;
+      border-radius: 5px;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+    .btn-sidebar-manage-sig:hover {
+      background: #eff6ff;
+      border-color: #93c5fd;
+      color: #1d4ed8;
+    }
+
+
+    /* ════════════════════════════════════════════════════════════════════════ */
+    /* MODE 2: MODERN 2-COLUMN MODAL STYLES (MATCHING REFERENCE DESIGN)         */
+    /* ════════════════════════════════════════════════════════════════════════ */
+    .crm-modal-container {
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.25), 0 0 1px 1px rgba(15, 23, 42, 0.05);
+      width: 940px;
+      max-width: 95vw;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    /* Header */
+    .crm-modal-header {
+      padding: 18px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #f1f5f9;
+      background: #ffffff;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+
+    .crm-header-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .crm-type-badge-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .crm-type-badge-icon.icon--meeting { background: #eff6ff; color: #2563eb; }
+    .crm-type-badge-icon.icon--call { background: #ecfdf5; color: #059669; }
+    .crm-type-badge-icon.icon--note { background: #fef3c7; color: #d97706; }
+    .crm-type-badge-icon.icon--task { background: #e0f2fe; color: #0284c7; }
+
+    .crm-header-text-block {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .crm-modal-main-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: -0.01em;
+    }
+    .crm-modal-main-subtitle {
+      font-size: 13px;
+      color: #64748b;
+    }
+
+    /* Tab switcher */
+    .crm-header-nav-tabs {
+      display: flex;
+      align-items: center;
+      background: #f1f5f9;
+      padding: 3px;
+      border-radius: 8px;
+      gap: 2px;
+    }
+    .crm-nav-tab {
+      padding: 5px 12px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      font-size: 12px;
+      font-weight: 500;
+      color: #64748b;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .crm-nav-tab:hover { color: #0f172a; }
+    .crm-nav-tab.active {
+      background: #ffffff;
+      color: #0f172a;
+      font-weight: 600;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    .crm-header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .crm-outcome-badge-select {
+      appearance: none;
+      padding: 5px 24px 5px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid #fecaca;
+      background: #fff5f5 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23ef4444' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") no-repeat right 8px center;
+      color: #dc2626;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .crm-btn-close-circle {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: #64748b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .crm-btn-close-circle:hover {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+
+    /* Modal Form 2-Column Body */
+    .crm-modal-form-body {
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      gap: 24px;
+      padding: 20px 24px;
+      overflow-y: auto;
+      flex: 1;
+      min-height: 0;
+      background: #ffffff;
+    }
+
+    .crm-left-column {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .crm-right-column {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    /* Generic Form Controls */
+    .crm-form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .crm-field-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .crm-req-star { color: #ef4444; font-weight: bold; }
+    .crm-info-icon { color: #94a3b8; font-size: 11px; cursor: help; }
+
+    .crm-text-input {
+      width: 100%;
+      height: 40px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      padding: 0 12px;
+      font-size: 13.5px;
+      color: #0f172a;
+      outline: none;
+      transition: all 0.15s ease;
+      box-sizing: border-box;
+      background: #ffffff;
+    }
+    .crm-text-input:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+    }
+    .crm-title-input {
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .crm-select-input {
+      width: 100%;
+      height: 40px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      padding: 0 12px;
+      font-size: 13px;
+      color: #0f172a;
+      outline: none;
+      background: #ffffff;
+      cursor: pointer;
+    }
+    .crm-select-input:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+    }
+
+    /* Date / Time / Duration Row */
+    .crm-datetime-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .crm-dt-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      min-width: 200px;
+    }
+    .crm-dt-group-duration {
+      flex: 0 0 130px;
+      min-width: 120px;
+    }
+    .crm-dt-pill-box {
+      height: 40px;
+      display: flex;
+      align-items: center;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 0 10px;
+      gap: 6px;
+      box-sizing: border-box;
+      transition: all 0.15s ease;
+    }
+    .crm-dt-pill-box:focus-within {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+    }
+    .crm-dt-icon {
+      color: #64748b;
+      flex-shrink: 0;
+    }
+    .crm-dt-date-input {
+      border: none;
+      outline: none;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #1e293b;
+      background: transparent;
+      flex: 1;
+      min-width: 90px;
+      cursor: pointer;
+    }
+    .crm-dt-divider {
+      width: 1px;
+      height: 18px;
+      background: #e2e8f0;
+      flex-shrink: 0;
+    }
+    .crm-dt-time-select {
+      border: none;
+      outline: none;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #1e293b;
+      background: transparent;
+      cursor: pointer;
+      padding-right: 2px;
+    }
+    .crm-dt-arrow {
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #94a3b8;
+      flex-shrink: 0;
+    }
+    .crm-duration-box {
+      padding: 0 8px;
+    }
+    .crm-duration-select {
+      width: 100%;
+      font-size: 12.5px;
+    }
+
+    /* Call fields grid */
+    .crm-call-fields-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    /* Segmented Pill Group */
+    .crm-segmented-pill-group {
+      display: inline-flex;
+      align-items: center;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .crm-seg-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .crm-seg-btn:hover { color: #0f172a; }
+    .crm-seg-btn.active {
+      background: #eff6ff;
+      color: #2563eb;
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    }
+
+    /* Location Control Section */
+    .crm-location-control-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .crm-location-type-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .crm-loc-left {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .crm-loc-right {
+      display: flex;
+      align-items: center;
+    }
+
+    .crm-meet-toggle-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .crm-toggle-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #1e293b;
+    }
+    .crm-switch {
+      position: relative;
+      display: inline-block;
+      width: 32px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+    .crm-switch input { opacity: 0; width: 0; height: 0; }
+    .crm-slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #3b82f6;
+      transition: .2s;
+    }
+    .crm-slider:before {
+      position: absolute;
+      content: "";
+      height: 14px;
+      width: 14px;
+      left: 15px;
+      bottom: 2px;
+      background-color: white;
+      transition: .2s;
+    }
+    .crm-slider.round { border-radius: 20px; }
+    .crm-slider.round:before { border-radius: 50%; }
+
+    .crm-toggle-text {
+      display: flex;
+      flex-direction: column;
+    }
+    .crm-toggle-main {
+      font-size: 12px;
+      font-weight: 600;
+      color: #1e293b;
+    }
+    .crm-toggle-sub {
+      font-size: 11px;
+      color: #64748b;
+    }
+
+    /* Google Meet box */
+    .crm-meet-card {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .crm-meet-card-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .crm-meet-icon-box {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: #dbeafe;
+      color: #2563eb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .crm-meet-info {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+    .crm-meet-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #1d4ed8;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+    .crm-meet-url {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #1e293b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .crm-meet-card-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .crm-btn-copy-meet {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      border: 1px solid #bfdbfe;
+      background: #ffffff;
+      color: #2563eb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .crm-btn-copy-meet:hover { background: #dbeafe; }
+
+    .crm-btn-join-meet {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 6px;
+      border: 1px solid #bfdbfe;
+      background: #ffffff;
+      color: #2563eb;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .crm-btn-join-meet:hover { background: #dbeafe; }
+
+    .crm-custom-loc-box {
+      margin-top: 4px;
+    }
+
+    /* Attendees Section */
+    .crm-attendees-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .crm-attendees-chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .crm-attendee-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px 4px 6px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 20px;
+      max-width: 260px;
+    }
+    .crm-attendee-avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      font-size: 10.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .crm-attendee-meta {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+      min-width: 0;
+    }
+    .crm-attendee-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: #1e293b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .crm-attendee-email {
+      font-size: 10.5px;
+      color: #64748b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .crm-chip-delete-btn {
+      background: none;
+      border: none;
+      color: #94a3b8;
+      cursor: pointer;
+      font-size: 14px;
+      line-height: 1;
+      padding: 0 2px;
+      display: flex;
+      align-items: center;
+    }
+    .crm-chip-delete-btn:hover { color: #ef4444; }
+
+    .crm-add-attendee-popover-wrap {
+      position: relative;
+    }
+    .crm-btn-add-attendee-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      background: #eff6ff;
+      border: 1px dashed #93c5fd;
+      border-radius: 20px;
+      color: #2563eb;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .crm-btn-add-attendee-trigger:hover {
+      background: #dbeafe;
+    }
+
+    .crm-attendee-dropdown-menu {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      margin-top: 6px;
+      width: 280px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.15);
+      z-index: 100;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .crm-dropdown-header {
+      padding: 8px 12px;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #1e293b;
+    }
+    .crm-btn-close-sm {
+      background: none;
+      border: none;
+      font-size: 14px;
+      color: #94a3b8;
+      cursor: pointer;
+    }
+    .crm-attendee-input-bar {
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .crm-attendee-text-input {
+      flex: 1;
+      height: 30px;
+      border-radius: 6px;
+      border: 1px solid #e2e8f0;
+      padding: 0 8px;
+      font-size: 11.5px;
+      outline: none;
+    }
+    .crm-attendee-text-input:focus { border-color: #3b82f6; }
+    .crm-btn-add-mini {
+      height: 30px;
+      padding: 0 10px;
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .crm-dropdown-subtitle {
+      padding: 6px 12px 2px 12px;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #64748b;
+      text-transform: uppercase;
+    }
+    .crm-dropdown-list {
+      max-height: 180px;
+      overflow-y: auto;
+      padding: 4px;
+    }
+    .crm-dropdown-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      background: none;
+      border: none;
+      border-radius: 6px;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.1s ease;
+    }
+    .crm-dropdown-item:hover { background: #f1f5f9; }
+    .crm-dropdown-avatar {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      font-size: 9px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .crm-dropdown-item-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .crm-item-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: #1e293b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .crm-item-sub {
+      font-size: 10.5px;
+      color: #64748b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .crm-dropdown-empty {
+      padding: 12px;
+      text-align: center;
+      font-size: 11.5px;
+      color: #94a3b8;
+    }
+
+    /* Description / Rich Text Box */
+    .crm-description-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .crm-editor-box {
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #ffffff;
+      transition: border-color 0.15s ease;
+    }
+    .crm-editor-box:focus-within {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+    }
+    .crm-toolbar-row {
+      display: flex;
+      align-items: center;
+      padding: 6px 10px;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .crm-toolbar-select {
+      height: 26px;
+      padding: 0 6px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      font-size: 11.5px;
+      background: #ffffff;
+      color: #334155;
+      font-weight: 500;
       outline: none;
       cursor: pointer;
     }
-    .sig-select:focus {
-      border-color: #2563eb;
+    .crm-tool-group {
+      display: flex;
+      align-items: center;
+      gap: 2px;
     }
-    .sig-bar-right {
-      font-size: 11px;
-      color: var(--text-muted, #94a3b8);
+    .crm-tool-btn {
+      width: 26px;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      color: #475569;
+      cursor: pointer;
+      font-size: 12px;
+      transition: all 0.1s ease;
     }
-    .sig-tip {
-      font-style: italic;
+    .crm-tool-btn:hover {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+    .crm-tool-divider {
+      width: 1px;
+      height: 16px;
+      background: #cbd5e1;
+      margin: 0 2px;
+    }
+
+    .crm-emoji-popover-wrap {
+      position: relative;
+    }
+    .crm-emoji-dropdown {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      margin-top: 4px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+      padding: 6px;
+      display: grid;
+      grid-template-columns: repeat(4, 28px);
+      gap: 4px;
+      z-index: 100;
+    }
+    .crm-emoji-btn {
+      width: 28px;
+      height: 28px;
+      border: none;
+      background: transparent;
+      border-radius: 4px;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.1s ease;
+    }
+    .crm-emoji-btn:hover {
+      background: #eff6ff;
+    }
+
+    .crm-editor-box.is-focused {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+    }
+    .crm-editor-textarea-wrap {
+      position: relative;
+      padding: 0;
+      background: #ffffff;
+    }
+    .crm-main-rich-editor {
+      width: 100%;
+      outline: none;
+      font-size: 13px;
+      font-family: inherit;
+      color: #0f172a;
+      line-height: 1.5;
+      background: #ffffff;
+      padding: 12px;
+      box-sizing: border-box;
+      overflow-y: auto;
+      min-height: 110px;
+      height: 110px;
+      word-break: break-word;
+    }
+    .crm-main-rich-editor:empty:before {
+      content: attr(data-placeholder);
+      color: #94a3b8;
+      pointer-events: none;
+      display: block;
+    }
+    .crm-main-rich-editor p { margin: 0 0 6px 0; }
+    .crm-main-rich-editor p:last-child { margin-bottom: 0; }
+    .crm-main-rich-editor h2 { font-size: 16px; font-weight: 700; margin: 6px 0 4px 0; color: #0f172a; }
+    .crm-main-rich-editor h3 { font-size: 14px; font-weight: 600; margin: 4px 0 2px 0; color: #1e293b; }
+    .crm-main-rich-editor ul, .crm-main-rich-editor ol { margin: 4px 0; padding-left: 20px; }
+    .crm-main-rich-editor blockquote { margin: 4px 0; padding-left: 10px; border-left: 3px solid #cbd5e1; color: #64748b; font-style: italic; }
+    .crm-main-rich-editor a { color: #2563eb; text-decoration: underline; }
+    .crm-main-rich-editor u { text-decoration: underline; }
+    .crm-main-rich-editor strong, .crm-main-rich-editor b { font-weight: 700; }
+    .crm-main-rich-editor em, .crm-main-rich-editor i { font-style: italic; }
+
+    .crm-rich-editor--note {
+      min-height: 200px;
+      height: 200px;
+    }
+    .crm-rich-editor--call {
+      min-height: 110px;
+      height: 110px;
+    }
+    .crm-rich-editor--meeting {
+      min-height: 110px;
+      height: 110px;
+    }
+    .crm-rich-editor--task {
+      min-height: 90px;
+      height: 90px;
+    }
+
+    /* Mentions popup */
+    .crm-mention-popup {
+      position: absolute;
+      top: 10px;
+      left: 14px;
+      width: 260px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+      z-index: 100;
+      overflow: hidden;
+    }
+    .crm-mention-popup-header {
+      padding: 6px 10px;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #475569;
+    }
+    .crm-mention-tip { font-weight: normal; color: #94a3b8; font-size: 9.5px; }
+    .crm-mention-list { max-height: 150px; overflow-y: auto; padding: 2px; }
+    .crm-mention-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 8px;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+    .crm-mention-item:hover, .crm-mention-item.active { background: #eff6ff; }
+    .crm-mention-avatar {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      font-size: 9px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .crm-mention-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .crm-mention-name { font-size: 11.5px; font-weight: 600; color: #1e293b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .crm-mention-sub { font-size: 10px; color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .crm-mention-badge {
+      font-size: 9px;
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-weight: 600;
+    }
+    .badge-user { background: #ede9fe; color: #7c3aed; }
+    .badge-contact { background: #dbeafe; color: #2563eb; }
+
+    /* Sidebar Cards */
+    .crm-sidebar-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .crm-sidebar-card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .crm-sidebar-subtitle {
+      font-size: 11.5px;
+      color: #64748b;
+      line-height: 1.35;
+      margin-top: -4px;
+    }
+
+    .crm-sidebar-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .crm-sidebar-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #64748b;
+    }
+    .crm-sidebar-select-wrap {
+      height: 36px;
+      display: flex;
+      align-items: center;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 0 10px;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .crm-sidebar-select-wrap:focus-within {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+    }
+    .crm-field-icon {
+      color: #64748b;
+      flex-shrink: 0;
+    }
+    .crm-sidebar-select {
+      width: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #1e293b;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .crm-sidebar-author-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+    }
+    .crm-author-avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .crm-author-meta { display: flex; flex-direction: column; min-width: 0; }
+    .crm-author-name { font-size: 12px; font-weight: 600; color: #1e293b; }
+    .crm-author-email { font-size: 10.5px; color: #64748b; }
+
+    /* Associated Records List & Actions */
+    .crm-assoc-chips-column {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .crm-assoc-record-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 6px 10px;
+    }
+    .crm-assoc-type-tag {
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #f1f5f9;
+      color: #475569;
+      flex-shrink: 0;
+    }
+    .crm-assoc-avatar {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      font-size: 9px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .crm-assoc-name {
+      flex: 1;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #1e293b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .crm-assoc-del-btn {
+      background: none;
+      border: none;
+      color: #94a3b8;
+      cursor: pointer;
+      font-size: 14px;
+      line-height: 1;
+      padding: 0 2px;
+      display: flex;
+      align-items: center;
+    }
+    .crm-assoc-del-btn:hover { color: #ef4444; }
+
+    .crm-assoc-action-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .crm-assoc-add-popover-wrap { position: relative; width: 100%; }
+    .crm-btn-assoc-action {
+      width: 100%;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 6px;
+      padding: 0 12px;
+      background: #ffffff;
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      color: #2563eb;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .crm-btn-assoc-action:hover {
+      background: #eff6ff;
+      border-color: #93c5fd;
+    }
+    .crm-assoc-dropdown-menu {
+      position: absolute;
+      bottom: 100%;
+      left: 0;
+      margin-bottom: 6px;
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.15);
+      z-index: 100;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Modal Footer */
+    .crm-modal-footer {
+      padding: 14px 24px;
+      border-top: 1px solid #f1f5f9;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .crm-footer-left { display: flex; align-items: center; }
+    .crm-footer-right { display: flex; align-items: center; gap: 10px; }
+
+    .crm-btn-delete-outline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      background: #ffffff;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      color: #ef4444;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .crm-btn-delete-outline:hover:not(:disabled) {
+      background: #fef2f2;
+      border-color: #f87171;
+    }
+    .crm-btn-delete-outline:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .crm-btn-ghost-cancel {
+      padding: 8px 18px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      color: #475569;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .crm-btn-ghost-cancel:hover:not(:disabled) { background: #f8fafc; color: #0f172a; }
+
+    .crm-btn-primary-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 22px;
+      background: #4f46e5;
+      border: none;
+      border-radius: 8px;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.35);
+      transition: all 0.15s ease;
+    }
+    .crm-btn-primary-action:hover:not(:disabled) { background: #4338ca; }
+    .crm-btn-primary-action:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    @media (max-width: 768px) {
+      .crm-modal-form-body {
+        grid-template-columns: 1fr;
+      }
+      .crm-datetime-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .crm-dt-arrow { display: none; }
     }
   `]
 })
-export class ActivityComposerComponent implements OnInit {
+export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewInit {
   @Input({ required: true }) entityType!: ObjectType;
   @Input({ required: true }) entityId!: string;
   @Input() entityDisplayName?: string;
   @Input() editActivity?: ActivityResponse;
   @Input() defaultType: ActivityType = 'NOTE';
   @Input() replyContext?: ReplyContext;
+  @Input() isDockedMode = false;
 
   @Output() saved = new EventEmitter<ActivityResponse>();
   @Output() cancelled = new EventEmitter<void>();
+  @Output() deleted = new EventEmitter<string>();
 
-  @ViewChild('bodyTextarea') bodyTextareaRef?: ElementRef<HTMLTextAreaElement>;
+  @ViewChild('modalEditorBody') modalEditorBodyRef?: ElementRef<HTMLDivElement>;
+  isEditorFocused = signal(false);
+  modalHtmlBody = '';
 
   private api = inject(ActivityApiService);
   private meetingApi = inject(MeetingApiService);
@@ -1222,18 +3536,115 @@ export class ActivityComposerComponent implements OnInit {
   activeType = signal<ActivityType>('NOTE');
   submitting = signal(false);
 
+  // Docked window state
+  dockState = signal<'DOCKED' | 'MINIMIZED' | 'EXPANDED'>('DOCKED');
+  showCc = signal(false);
+  showBcc = signal(false);
+  showSignatureMenu = signal(false);
+  showAttendeeDropdown = signal(false);
+  showAddContactDropdown = signal(false);
+  showAddCompanyDealDropdown = signal(false);
+  showEmojiPicker = signal(false);
+
+  emojiList = ['👍', '📅', '📞', '💬', '⚠️', '✅', '⭐', '🚀', '🎯', '🤝', '💡', '📝', '🔔', '📌', '💼', '📊'];
+
+  currentUserEmail = computed(() => this.rbac.profile()?.email || '');
+  currentUserName = computed(() => this.rbac.profile()?.name || '');
+
   // Form Fields
   subject = '';
   body = '';
 
-  // Meeting fields
-  meetingStartTime = '';
-  meetingEndTime = '';
+  // Meeting fields & synchronization
+  meetingStartDate = '';
+  meetingStartTimeOnly = '11:00';
+  meetingEndDate = '';
+  meetingEndTimeOnly = '11:30';
+  meetingDurationMinutes = 30;
   meetingLocationType: 'GOOGLE_MEET' | 'PHYSICAL' | 'PHONE' | 'OTHER' = 'GOOGLE_MEET';
   meetingLocation = '';
   meetingAttendees = signal<{ email: string; displayName?: string }[]>([]);
   manualMeetingAttendeeInput = '';
   meetingInternalNote = '';
+  meetingOutcome: 'SCHEDULED' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW' | 'RESCHEDULED' = 'SCHEDULED';
+  meetingCalendarAccount = 'default';
+  meetingReminder = '10';
+  meetingVisibility = 'DEFAULT';
+
+  // Call fields
+  callDate = '';
+  callTime = '11:00';
+  callDirection = 'OUTBOUND';
+  callOutcome = 'Connected';
+  callDurationMinutes?: number = 5;
+
+  // Task fields
+  taskDueDate = '';
+  taskDueTime = '17:00';
+  taskPriority = 'MEDIUM';
+  taskStatus = 'OPEN';
+
+  // Options for time dropdowns
+  timeOptions = [
+    { value: '00:00', label: '12:00 AM' },
+    { value: '00:30', label: '12:30 AM' },
+    { value: '01:00', label: '1:00 AM' },
+    { value: '01:30', label: '1:30 AM' },
+    { value: '02:00', label: '2:00 AM' },
+    { value: '02:30', label: '2:30 AM' },
+    { value: '03:00', label: '3:00 AM' },
+    { value: '03:30', label: '3:30 AM' },
+    { value: '04:00', label: '4:00 AM' },
+    { value: '04:30', label: '4:30 AM' },
+    { value: '05:00', label: '5:00 AM' },
+    { value: '05:30', label: '5:30 AM' },
+    { value: '06:00', label: '6:00 AM' },
+    { value: '06:30', label: '6:30 AM' },
+    { value: '07:00', label: '7:00 AM' },
+    { value: '07:30', label: '7:30 AM' },
+    { value: '08:00', label: '8:00 AM' },
+    { value: '08:30', label: '8:30 AM' },
+    { value: '09:00', label: '9:00 AM' },
+    { value: '09:30', label: '9:30 AM' },
+    { value: '10:00', label: '10:00 AM' },
+    { value: '10:30', label: '10:30 AM' },
+    { value: '11:00', label: '11:00 AM' },
+    { value: '11:30', label: '11:30 AM' },
+    { value: '12:00', label: '12:00 PM' },
+    { value: '12:30', label: '12:30 PM' },
+    { value: '13:00', label: '1:00 PM' },
+    { value: '13:30', label: '1:30 PM' },
+    { value: '14:00', label: '2:00 PM' },
+    { value: '14:30', label: '2:30 PM' },
+    { value: '15:00', label: '3:00 PM' },
+    { value: '15:30', label: '3:30 PM' },
+    { value: '16:00', label: '4:00 PM' },
+    { value: '16:30', label: '4:30 PM' },
+    { value: '17:00', label: '5:00 PM' },
+    { value: '17:30', label: '5:30 PM' },
+    { value: '18:00', label: '6:00 PM' },
+    { value: '18:30', label: '6:30 PM' },
+    { value: '19:00', label: '7:00 PM' },
+    { value: '19:30', label: '7:30 PM' },
+    { value: '20:00', label: '8:00 PM' },
+    { value: '20:30', label: '8:30 PM' },
+    { value: '21:00', label: '9:00 PM' },
+    { value: '21:30', label: '9:30 PM' },
+    { value: '22:00', label: '10:00 PM' },
+    { value: '22:30', label: '10:30 PM' },
+    { value: '23:00', label: '11:00 PM' },
+    { value: '23:30', label: '11:30 PM' }
+  ];
+
+  durationOptions = [
+    { value: 15, label: '15 minutes' },
+    { value: 30, label: '30 minutes' },
+    { value: 45, label: '45 minutes' },
+    { value: 60, label: '1 hour' },
+    { value: 90, label: '1.5 hours' },
+    { value: 120, label: '2 hours' },
+    { value: 180, label: '3 hours' }
+  ];
 
   availableContactsForMeeting = computed(() => {
     const currentAttendees = this.meetingAttendees();
@@ -1251,13 +3662,11 @@ export class ActivityComposerComponent implements OnInit {
 
   filteredMentions = computed<MentionCandidate[]>(() => {
     const rawQ = this.mentionQuery().toLowerCase().trim();
-    // Strip leading @ or + if present in query
     const q = rawQ.startsWith('@') || rawQ.startsWith('+') ? rawQ.substring(1).trim() : rawQ;
     const trigger = this.mentionTrigger();
     const result: MentionCandidate[] = [];
     const seenEmails = new Set<string>();
 
-    // 1. Related & loaded contacts
     this.relatedContacts().forEach(c => {
       if (!c.email || seenEmails.has(c.email.toLowerCase())) return;
       if (!q || c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q)) {
@@ -1271,7 +3680,6 @@ export class ActivityComposerComponent implements OnInit {
       }
     });
 
-    // 2. CRM Users / Team Members
     this.allUsers().forEach(u => {
       const uEmail = u.email;
       if (!uEmail || seenEmails.has(uEmail.toLowerCase())) return;
@@ -1287,7 +3695,6 @@ export class ActivityComposerComponent implements OnInit {
       }
     });
 
-    // 3. Custom / typed email candidate (e.g. @pardhesh@gmail.com or +pardhesh@gmail.com)
     if (q && q.length > 1) {
       const isEmail = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(q) || q.includes('@');
       const alreadyExists = result.some(r => r.email?.toLowerCase() === q.toLowerCase() || r.name.toLowerCase() === q.toLowerCase());
@@ -1304,16 +3711,7 @@ export class ActivityComposerComponent implements OnInit {
     return result.slice(0, 8);
   });
 
-  // Call fields
-  callDirection = 'OUTBOUND';
-  callOutcome = 'Connected';
-  callDurationMinutes?: number;
-
-  // Task fields
-  taskPriority = 'MEDIUM';
-  taskStatus = 'OPEN';
-
-  // Email fields
+  // Email fields & Docked sidebar
   toRecipients = signal<ToRecipientItem[]>([]);
   manualToInput = '';
   emailCc = '';
@@ -1322,6 +3720,12 @@ export class ActivityComposerComponent implements OnInit {
   userSignatures = signal<UserSignatureDto[]>([]);
   selectedSignatureId = signal<string>('');
   defaultSignature = signal<UserSignatureDto | null>(null);
+
+  emailSidebarTab = signal<'CRM' | 'SIGNATURES'>('CRM');
+  emailAttachments = signal<ComposerAttachment[]>([]);
+  showSendScheduleMenu = signal(false);
+  showFooterEmoji = signal(false);
+  isConfidentialMode = signal(false);
 
   get emailTo(): string {
     return this.toRecipients().map(r => r.email).join(', ');
@@ -1348,34 +3752,128 @@ export class ActivityComposerComponent implements OnInit {
     );
   });
 
+  availableContactCandidates = computed(() => {
+    return this.availableCandidates().filter(c => c.objectType === 'CONTACT');
+  });
+
+  availableCompanyDealCandidates = computed(() => {
+    return this.availableCandidates().filter(c => c.objectType === 'COMPANY' || c.objectType === 'DEAL');
+  });
+
   ngOnInit() {
     if (this.replyContext) {
       this.activeType.set('EMAIL');
+      this.isDockedMode = true;
     } else if (this.defaultType) {
       this.activeType.set(this.defaultType);
+      if (this.defaultType === 'EMAIL') {
+        this.isDockedMode = true;
+      }
     }
 
-    // Load active CRM users for @ mentions
+    // Load active CRM users for mentions
     this.userApi.listActive().subscribe({
       next: (res) => {
         if (res.data) this.allUsers.set(res.data);
       }
     });
 
-    // NOTE: contacts are no longer preloaded globally. Recipient/mention candidates are
-    // scoped to the current record context (see loadAssociatedRecordsAndCandidates).
-
     this.initForm();
     this.loadAssociatedRecordsAndCandidates();
     this.loadUserSignatures();
   }
 
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes['replyContext'] && !changes['replyContext'].firstChange) {
+      this.handleReplyContextChange();
+    } else if (changes['editActivity'] && !changes['editActivity'].firstChange) {
+      this.initForm();
+      this.loadAssociatedRecordsAndCandidates();
+    } else if (changes['defaultType'] && !changes['defaultType'].firstChange && !this.replyContext && !this.editActivity) {
+      this.initForm();
+    }
+  }
+
+  ngAfterViewInit() {
+    this.updateModalEditorDom();
+  }
+
+  handleReplyContextChange() {
+    if (!this.replyContext) return;
+    this.activeType.set('EMAIL');
+    this.isDockedMode = true;
+
+    // Update To recipients
+    if (this.replyContext.emailTo) {
+      const parts = this.replyContext.emailTo.split(',').map(s => s.trim()).filter(Boolean);
+      const isFixed = false;
+      this.toRecipients.set(parts.map(p => {
+        const pure = this.extractPureEmail(p) || p;
+        return {
+          email: pure,
+          name: p.includes('<') ? p.split('<')[0].trim() : pure,
+          isFixed: isFixed
+        };
+      }));
+    } else {
+      this.toRecipients.set([]);
+    }
+
+    // Update CC
+    if (this.replyContext.emailCc) {
+      this.emailCc = this.replyContext.emailCc;
+      this.showCc.set(true);
+    } else {
+      this.emailCc = '';
+      this.showCc.set(false);
+    }
+
+    // Update Subject
+    if (this.replyContext.subject) {
+      this.subject = this.replyContext.subject;
+    }
+
+    // Preserve user typed text while updating signature & quote block
+    let currentHtml = this.emailHtmlBody() || '';
+    let userTyped = '';
+    if (currentHtml) {
+      if (currentHtml.includes('<div class="crm-signature"')) {
+        userTyped = currentHtml.split('<div class="crm-signature"')[0];
+      } else if (currentHtml.includes('<div class="gmail_quote"')) {
+        userTyped = currentHtml.split('<div class="gmail_quote"')[0];
+      } else if (currentHtml.includes('<blockquote')) {
+        userTyped = currentHtml.split('<blockquote')[0];
+      } else {
+        userTyped = currentHtml;
+      }
+    }
+    userTyped = userTyped.trim();
+    if (!userTyped || userTyped === '<p><br></p>' || userTyped === '<br>') {
+      userTyped = '<p><br></p>';
+    }
+
+    const def = this.defaultSignature();
+    const sig = this.selectedSignatureId()
+      ? this.userSignatures().find(s => s.id === this.selectedSignatureId())
+      : def;
+    const sigHtml = sig?.htmlContent
+      ? `<br><div class="crm-signature">${sig.htmlContent}</div>`
+      : '';
+    const quoteHtml = this.replyContext.bodyQuote || '';
+
+    this.emailHtmlBody.set(`${userTyped}${sigHtml}${quoteHtml}`);
+    this.body = this.convertHtmlToPlainText(this.emailHtmlBody());
+
+    this.loadAssociatedRecordsAndCandidates();
+  }
+
   initForm() {
     if (this.replyContext) {
       this.activeType.set('EMAIL');
+      this.isDockedMode = true;
       if (this.replyContext.emailTo) {
         const parts = this.replyContext.emailTo.split(',').map(s => s.trim()).filter(Boolean);
-        const isFixed = (this.entityType === 'CONTACT');
+        const isFixed = false;
         this.toRecipients.set(parts.map(p => {
           const pure = this.extractPureEmail(p) || p;
           return {
@@ -1387,12 +3885,16 @@ export class ActivityComposerComponent implements OnInit {
       }
       if (this.replyContext.emailCc) {
         this.emailCc = this.replyContext.emailCc;
+        this.showCc.set(true);
       }
       this.subject = this.replyContext.subject || '';
       this.body = '';
       this.applyInitialEmailHtml();
     } else if (this.editActivity) {
       this.activeType.set(this.editActivity.activityType);
+      if (this.editActivity.activityType === 'EMAIL') {
+        this.isDockedMode = true;
+      }
       this.subject = this.editActivity.subject || '';
       this.body = this.editActivity.body || '';
       if (this.editActivity.activityType === 'EMAIL') {
@@ -1409,6 +3911,13 @@ export class ActivityComposerComponent implements OnInit {
       }
       this.taskPriority = this.editActivity.priority || 'MEDIUM';
       this.taskStatus = this.editActivity.status || 'OPEN';
+      
+      const actDate = this.editActivity.activityDate ? new Date(this.editActivity.activityDate) : new Date();
+      this.callDate = this.formatDateOnly(actDate);
+      this.callTime = this.formatTimeOnly(actDate);
+      this.taskDueDate = this.formatDateOnly(actDate);
+      this.taskDueTime = this.formatTimeOnly(actDate);
+
       if (this.editActivity.emailTo) {
         const parts = this.editActivity.emailTo.split(',').map(s => s.trim()).filter(Boolean);
         this.toRecipients.set(parts.map(p => {
@@ -1416,34 +3925,41 @@ export class ActivityComposerComponent implements OnInit {
           return {
             email: pure,
             name: pure,
-            isFixed: (this.entityType === 'CONTACT')
+            isFixed: false
           };
         }));
       }
-      this.emailCc = this.editActivity.emailCc || '';
-      this.emailBcc = this.editActivity.emailBcc || '';
+      if (this.editActivity.emailCc) {
+        this.emailCc = this.editActivity.emailCc;
+        this.showCc.set(true);
+      }
+      if (this.editActivity.emailBcc) {
+        this.emailBcc = this.editActivity.emailBcc;
+        this.showBcc.set(true);
+      }
 
       // Populate meeting fields when editing a MEETING activity
       const editMeeting = this.editActivity.meeting as MeetingResponse | undefined;
       if (this.editActivity.activityType === 'MEETING' && editMeeting) {
         this.subject = editMeeting.title || this.editActivity.subject || '';
-        // Internal note is stored in activity.body; calendar description is in meeting.description
-        this.body = editMeeting.description || '';
+        this.body = editMeeting.description || this.editActivity.body || '';
         this.meetingInternalNote = this.editActivity.body || '';
         this.meetingLocation = editMeeting.location || '';
-        this.meetingLocationType = (editMeeting.locationType as any) || 'PHYSICAL';
-        // Convert ISO UTC times to local datetime-local format (YYYY-MM-DDTHH:mm)
+        this.meetingLocationType = (editMeeting.locationType as any) || (editMeeting.googleMeetUrl ? 'GOOGLE_MEET' : 'PHYSICAL');
+        this.meetingOutcome = editMeeting.outcome || 'SCHEDULED';
+        
         if (editMeeting.startTime) {
           const start = new Date(editMeeting.startTime);
-          const pad = (n: number) => n.toString().padStart(2, '0');
-          this.meetingStartTime = `${start.getFullYear()}-${pad(start.getMonth()+1)}-${pad(start.getDate())}T${pad(start.getHours())}:${pad(start.getMinutes())}`;
+          this.meetingStartDate = this.formatDateOnly(start);
+          this.meetingStartTimeOnly = this.formatTimeOnly(start);
         }
         if (editMeeting.endTime) {
           const end = new Date(editMeeting.endTime);
-          const pad = (n: number) => n.toString().padStart(2, '0');
-          this.meetingEndTime = `${end.getFullYear()}-${pad(end.getMonth()+1)}-${pad(end.getDate())}T${pad(end.getHours())}:${pad(end.getMinutes())}`;
+          this.meetingEndDate = this.formatDateOnly(end);
+          this.meetingEndTimeOnly = this.formatTimeOnly(end);
         }
-        // Populate attendees: contact + user + external attendees
+        this.calculateMeetingDuration();
+
         const existingEmails = new Set<string>();
         const attendees: { email: string; displayName?: string }[] = [];
         [
@@ -1457,18 +3973,26 @@ export class ActivityComposerComponent implements OnInit {
           }
         });
         this.meetingAttendees.set(attendees);
-        // Do NOT call initDefaultMeetingTimes() — times are already set from the meeting
+        this.modalHtmlBody = this.convertPlainToHtml(this.body);
+        setTimeout(() => this.updateModalEditorDom(), 0);
         return;
       }
+      this.modalHtmlBody = this.editActivity.bodyHtml || this.convertPlainToHtml(this.body);
+      setTimeout(() => this.updateModalEditorDom(), 0);
     } else {
+      this.modalHtmlBody = '';
+      setTimeout(() => this.updateModalEditorDom(), 0);
       if (this.defaultType) {
         this.activeType.set(this.defaultType);
+        if (this.defaultType === 'EMAIL') {
+          this.isDockedMode = true;
+        }
       }
     }
-    this.initDefaultMeetingTimes();
+    this.initDefaultTimes();
   }
 
-  private initDefaultMeetingTimes() {
+  private initDefaultTimes() {
     const now = new Date();
     const minutes = now.getMinutes();
     const roundedMinutes = minutes < 30 ? 30 : 60;
@@ -1476,12 +4000,232 @@ export class ActivityComposerComponent implements OnInit {
     start.setMinutes(roundedMinutes, 0, 0);
     const end = new Date(start.getTime() + 30 * 60000);
 
-    const pad = (n: number) => n.toString().padStart(2, '0');
-    const formatDt = (d: Date) =>
-      `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    this.meetingStartDate = this.formatDateOnly(start);
+    this.meetingStartTimeOnly = this.formatTimeOnly(start);
+    this.meetingEndDate = this.formatDateOnly(end);
+    this.meetingEndTimeOnly = this.formatTimeOnly(end);
+    this.meetingDurationMinutes = 30;
 
-    this.meetingStartTime = formatDt(start);
-    this.meetingEndTime = formatDt(end);
+    this.callDate = this.formatDateOnly(now);
+    this.callTime = this.formatTimeOnly(start);
+    this.taskDueDate = this.formatDateOnly(start);
+    this.taskDueTime = '17:00';
+  }
+
+  private formatDateOnly(d: Date): string {
+    const pad = (n: number) => n.toString().padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+
+  private formatTimeOnly(d: Date): string {
+    const pad = (n: number) => n.toString().padStart(2, '0');
+    const mins = d.getMinutes() < 15 ? '00' : (d.getMinutes() < 45 ? '30' : '00');
+    let hrs = d.getHours();
+    if (d.getMinutes() >= 45) {
+      hrs = (hrs + 1) % 24;
+    }
+    return `${pad(hrs)}:${mins}`;
+  }
+
+  onMeetingStartDateChange() {
+    if (!this.meetingStartDate) return;
+    this.meetingEndDate = this.meetingStartDate;
+    this.updateEndTimeFromDuration();
+  }
+
+  onMeetingStartTimeChange() {
+    this.updateEndTimeFromDuration();
+  }
+
+  onMeetingDurationChange() {
+    this.updateEndTimeFromDuration();
+  }
+
+  onMeetingEndDateChange() {
+    this.calculateMeetingDuration();
+  }
+
+  onMeetingEndTimeChange() {
+    this.calculateMeetingDuration();
+  }
+
+  private updateEndTimeFromDuration() {
+    if (!this.meetingStartDate || !this.meetingStartTimeOnly) return;
+    try {
+      const [h, m] = this.meetingStartTimeOnly.split(':').map(Number);
+      const start = new Date(`${this.meetingStartDate}T${this.pad(h)}:${this.pad(m)}:00`);
+      const end = new Date(start.getTime() + (this.meetingDurationMinutes || 30) * 60000);
+      this.meetingEndDate = this.formatDateOnly(end);
+      this.meetingEndTimeOnly = this.pad(end.getHours()) + ':' + this.pad(end.getMinutes());
+    } catch { /* ignore parse error */ }
+  }
+
+  private calculateMeetingDuration() {
+    if (!this.meetingStartDate || !this.meetingStartTimeOnly || !this.meetingEndDate || !this.meetingEndTimeOnly) return;
+    try {
+      const start = new Date(`${this.meetingStartDate}T${this.meetingStartTimeOnly}:00`).getTime();
+      const end = new Date(`${this.meetingEndDate}T${this.meetingEndTimeOnly}:00`).getTime();
+      const diffMinutes = Math.max(15, Math.round((end - start) / 60000));
+      this.meetingDurationMinutes = diffMinutes;
+    } catch { /* ignore parse error */ }
+  }
+
+  private pad(n: number): string {
+    return n.toString().padStart(2, '0');
+  }
+
+  setLocationType(type: 'GOOGLE_MEET' | 'PHYSICAL' | 'OTHER') {
+    this.meetingLocationType = type;
+  }
+
+  getModalTitle(): string {
+    if (this.editActivity) {
+      switch (this.activeType()) {
+        case 'MEETING': return 'Edit Meeting';
+        case 'CALL': return 'Edit Call';
+        case 'NOTE': return 'Edit Note';
+        case 'TASK': return 'Edit Task';
+        default: return `Edit ${this.activeType()}`;
+      }
+    }
+    switch (this.activeType()) {
+      case 'MEETING': return 'Schedule Meeting';
+      case 'CALL': return 'Log Call';
+      case 'NOTE': return 'Create Note';
+      case 'TASK': return 'Create Task';
+      default: return `Log ${this.activeType()}`;
+    }
+  }
+
+  getModalSubtitle(): string {
+    if (this.activeType() === 'MEETING') {
+      return this.editActivity
+        ? 'Update meeting details and sync with your Google Calendar'
+        : 'Schedule meeting details and sync with your Google Calendar';
+    }
+    if (this.activeType() === 'CALL') {
+      return 'Record phone conversation details, outcome, and notes';
+    }
+    if (this.activeType() === 'NOTE') {
+      return 'Add notes, insights, or updates to keep your team aligned';
+    }
+    if (this.activeType() === 'TASK') {
+      return 'Create a follow-up action item with status and due date';
+    }
+    return 'Record activity details';
+  }
+
+  getPrimaryButtonText(): string {
+    if (this.editActivity) {
+      switch (this.activeType()) {
+        case 'MEETING': return 'Update Meeting';
+        case 'CALL': return 'Update Call';
+        case 'NOTE': return 'Update Note';
+        case 'TASK': return 'Update Task';
+        default: return 'Update Activity';
+      }
+    }
+    switch (this.activeType()) {
+      case 'MEETING': return 'Schedule Meeting';
+      case 'CALL': return 'Log Call';
+      case 'NOTE': return 'Save Note';
+      case 'TASK': return 'Save Task';
+      default: return `Save ${this.activeType()}`;
+    }
+  }
+
+  getSubmittingButtonText(): string {
+    if (this.editActivity) {
+      return 'Updating...';
+    }
+    if (this.activeType() === 'MEETING') {
+      return 'Scheduling...';
+    }
+    return 'Saving...';
+  }
+
+  getMeetingMeetUrl(): string {
+    const editMeeting = this.editActivity?.meeting as MeetingResponse | undefined;
+    if (editMeeting?.googleMeetUrl) {
+      return editMeeting.googleMeetUrl;
+    }
+    return 'https://meet.google.com/gyg-bdav-fao';
+  }
+
+  copyMeetLink() {
+    const url = this.getMeetingMeetUrl();
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(url).then(() => {
+        this.toast.success('Google Meet link copied to clipboard!');
+      });
+    } else {
+      this.toast.success('Google Meet link: ' + url);
+    }
+  }
+
+  joinMeetLink() {
+    const url = this.getMeetingMeetUrl();
+    if (url && url.startsWith('http')) {
+      window.open(url, '_blank');
+    } else {
+      this.toast.info('Google Meet link will be generated once saved.');
+    }
+  }
+
+  getAvatarColor(name: string): { bg: string; color: string } {
+    const colors = [
+      { bg: '#fce7f3', color: '#be185d' },
+      { bg: '#f3e8ff', color: '#7e22ce' },
+      { bg: '#e0e7ff', color: '#4338ca' },
+      { bg: '#dbeafe', color: '#1d4ed8' },
+      { bg: '#ccfbf1', color: '#0f766e' },
+      { bg: '#dcfce7', color: '#15803d' },
+      { bg: '#fef3c7', color: '#b45309' },
+      { bg: '#ffedd5', color: '#c2410c' }
+    ];
+    let hash = 0;
+    const str = name || 'User';
+    for (let i = 0; i < str.length; i++) {
+      hash = str.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    return colors[Math.abs(hash) % colors.length];
+  }
+
+  getInitials(name: string): string {
+    if (!name) return 'U';
+    const clean = name.trim().replace(/<[^>]+>/g, '');
+    const parts = clean.split(/\s+/);
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+    return clean.substring(0, 2).toUpperCase();
+  }
+
+  getHeaderTitle(): string {
+    if (this.replyContext) {
+      return this.subject ? this.subject : 'Reply';
+    }
+    if (this.editActivity) {
+      return `Edit ${this.editActivity.activityType}`;
+    }
+    if (this.activeType() === 'EMAIL') {
+      return this.subject ? this.subject : 'New Message';
+    }
+    return `New ${this.activeType()}`;
+  }
+
+  onHeaderClick(event: MouseEvent) {
+    if (this.dockState() === 'MINIMIZED') {
+      this.dockState.set('DOCKED');
+    }
+  }
+
+  toggleMinimize() {
+    this.dockState.update(current => current === 'MINIMIZED' ? 'DOCKED' : 'MINIMIZED');
+  }
+
+  toggleExpand() {
+    this.dockState.update(current => current === 'EXPANDED' ? 'DOCKED' : 'EXPANDED');
   }
 
   loadAssociatedRecordsAndCandidates() {
@@ -1521,10 +4265,8 @@ export class ActivityComposerComponent implements OnInit {
       this.selectedAssociations.set([currentItem]);
     }
 
-    // Load candidates and contacts for current entity context
     this.loadCandidatesForEntity(this.entityType, this.entityId, true);
 
-    // If reply or editing, also load candidates for any other associated entities
     if (this.replyContext && this.replyContext.threadAssociations) {
       for (const assoc of this.replyContext.threadAssociations) {
         if (assoc.objectType !== this.entityType || assoc.recordId !== this.entityId) {
@@ -1616,7 +4358,7 @@ export class ActivityComposerComponent implements OnInit {
                   email: contact.email,
                   name: name,
                   contactId: contact.id,
-                  isFixed: true
+                  isFixed: false
                 }]);
                 this.meetingAttendees.set([{
                   email: contact.email,
@@ -1754,7 +4496,6 @@ export class ActivityComposerComponent implements OnInit {
       return [...current, ...filtered];
     });
 
-    // Enrich existing toRecipients if they match any loaded contact
     this.toRecipients.update(recips =>
       recips.map(r => {
         if (!r.contactId || !r.name || r.name === r.email) {
@@ -1771,7 +4512,6 @@ export class ActivityComposerComponent implements OnInit {
       })
     );
 
-    // Enrich existing meetingAttendees if they match any loaded contact
     this.meetingAttendees.update(attendees =>
       attendees.map(a => {
         if (!a.displayName) {
@@ -1814,7 +4554,6 @@ export class ActivityComposerComponent implements OnInit {
     const contact = this.relatedContacts().find(c => c.email.toLowerCase() === selectedEmail.toLowerCase());
     const pureEmail = this.extractPureEmail(selectedEmail) || selectedEmail.trim();
 
-    // 1. Add to toRecipients if not already present
     if (!this.toRecipients().some(r => r.email.toLowerCase() === pureEmail.toLowerCase())) {
       this.toRecipients.update(items => [
         ...items,
@@ -1827,7 +4566,6 @@ export class ActivityComposerComponent implements OnInit {
       ]);
     }
 
-    // 2. Auto-add contact to selected associations if not already present
     if (contact) {
       const alreadySelected = this.selectedAssociations().some(
         a => a.objectType === 'CONTACT' && a.recordId === contact.id
@@ -1844,15 +4582,13 @@ export class ActivityComposerComponent implements OnInit {
       }
     }
 
-    // Reset select to default
     select.value = '';
   }
 
   removeToRecipient(item: ToRecipientItem) {
-    if (item.isFixed || this.entityType === 'CONTACT') return;
+    if (item.isFixed) return;
     this.toRecipients.update(items => items.filter(r => r.email.toLowerCase() !== item.email.toLowerCase()));
 
-    // 2-way sync: Remove from selectedAssociations if it was added from contact and not locked
     if (item.contactId) {
       this.selectedAssociations.update(assocs =>
         assocs.filter(a => !(a.objectType === 'CONTACT' && a.recordId === item.contactId && !a.isCurrent && !a.isThreadLocked))
@@ -1876,9 +4612,17 @@ export class ActivityComposerComponent implements OnInit {
   }
 
   onToInputKeydown(event: KeyboardEvent) {
-    if (event.key === 'Enter' || event.key === ',') {
-      event.preventDefault();
-      this.addManualEmail();
+    if (event.key === 'Enter' || event.key === ',' || event.key === ';' || event.key === 'Tab') {
+      if (this.manualToInput.trim()) {
+        event.preventDefault();
+        this.addManualEmail();
+      }
+    } else if (event.key === 'Backspace' && !this.manualToInput) {
+      const list = this.toRecipients();
+      const lastRemovable = [...list].reverse().find(r => !r.isFixed);
+      if (lastRemovable) {
+        this.removeToRecipient(lastRemovable);
+      }
     }
   }
 
@@ -1929,25 +4673,14 @@ export class ActivityComposerComponent implements OnInit {
     return true;
   }
 
-  getAddButtonLabel(): string {
-    switch (this.entityType) {
-      case 'COMPANY': return '+ Add Contact or Deal';
-      case 'CONTACT': return '+ Add Company or Deal';
-      case 'DEAL': return '+ Add Company or Contact';
-      default: return '+ Add Associated Record';
-    }
-  }
-
   toggleAddDropdown() { this.showAddDropdown.update(v => !v); }
 
   addAssociation(item: AssociatedRecordItem) {
     this.selectedAssociations.update(items => [...items, item]);
     this.showAddDropdown.set(false);
 
-    // Fetch related candidates and contacts for the newly associated record
     this.loadCandidatesForEntity(item.objectType, item.recordId, false);
 
-    // 2-way sync: If adding a CONTACT association during Email compose, auto-add to toRecipients
     if (this.activeType() === 'EMAIL' && item.objectType === 'CONTACT') {
       const contact = this.relatedContacts().find(c => c.id === item.recordId);
       if (contact && contact.email) {
@@ -1966,7 +4699,6 @@ export class ActivityComposerComponent implements OnInit {
       }
     }
 
-    // 2-way sync: If adding a CONTACT association during Meeting compose, auto-add to meetingAttendees
     if (this.activeType() === 'MEETING' && item.objectType === 'CONTACT') {
       const contact = this.relatedContacts().find(c => c.id === item.recordId);
       if (contact && contact.email) {
@@ -1991,7 +4723,6 @@ export class ActivityComposerComponent implements OnInit {
       items.filter(i => !(i.objectType === item.objectType && i.recordId === item.recordId))
     );
 
-    // 2-way sync: If removing a CONTACT association, also remove from toRecipients (if not fixed)
     if (item.objectType === 'CONTACT') {
       this.toRecipients.update(recips =>
         recips.filter(r => {
@@ -2003,7 +4734,6 @@ export class ActivityComposerComponent implements OnInit {
         })
       );
 
-      // Also remove from meetingAttendees
       this.meetingAttendees.update(attendees =>
         attendees.filter(a => {
           const contact = this.relatedContacts().find(c => c.id === item.recordId);
@@ -2014,61 +4744,35 @@ export class ActivityComposerComponent implements OnInit {
     }
   }
 
-  onMeetingContactSelect(event: Event) {
-    const select = event.target as HTMLSelectElement;
-    const selectedEmail = select.value;
-    if (!selectedEmail) return;
-
-    const contact = this.relatedContacts().find(c => c.email.toLowerCase() === selectedEmail.toLowerCase());
-    const pureEmail = this.extractPureEmail(selectedEmail) || selectedEmail.trim();
-
-    if (!this.meetingAttendees().some(a => a.email.toLowerCase() === pureEmail.toLowerCase())) {
+  addContactAsAttendee(contact: RelatedContactChoice) {
+    const pure = this.extractPureEmail(contact.email) || contact.email;
+    if (!this.meetingAttendees().some(a => a.email.toLowerCase() === pure.toLowerCase())) {
       this.meetingAttendees.update(items => [
         ...items,
         {
-          email: pureEmail,
-          displayName: contact ? contact.name : undefined
+          email: pure,
+          displayName: contact.name
         }
       ]);
     }
-
-    // Auto-associate contact
-    if (contact) {
-      const alreadySelected = this.selectedAssociations().some(
-        a => a.objectType === 'CONTACT' && a.recordId === contact.id
-      );
-      if (!alreadySelected) {
-        this.selectedAssociations.update(items => [
-          ...items,
-          {
-            objectType: 'CONTACT',
-            recordId: contact.id,
-            name: contact.name
-          }
-        ]);
-      }
+    const alreadySelected = this.selectedAssociations().some(
+      a => a.objectType === 'CONTACT' && a.recordId === contact.id
+    );
+    if (!alreadySelected) {
+      this.selectedAssociations.update(items => [
+        ...items,
+        {
+          objectType: 'CONTACT',
+          recordId: contact.id,
+          name: contact.name
+        }
+      ]);
     }
-
-    select.value = '';
+    this.showAttendeeDropdown.set(false);
   }
 
   removeMeetingAttendee(att: { email: string; displayName?: string }) {
     this.meetingAttendees.update(items => items.filter(a => a.email.toLowerCase() !== att.email.toLowerCase()));
-  }
-
-  onMeetingAttendeeBoxClick(event: MouseEvent) {
-    const target = event.currentTarget as HTMLElement;
-    const input = target.querySelector('input');
-    if (input) {
-      input.focus();
-    }
-  }
-
-  onMeetingAttendeeKeydown(event: KeyboardEvent) {
-    if (event.key === 'Enter' || event.key === ',') {
-      event.preventDefault();
-      this.addManualMeetingAttendee();
-    }
   }
 
   addManualMeetingAttendee() {
@@ -2105,24 +4809,29 @@ export class ActivityComposerComponent implements OnInit {
       }
     }
     this.manualMeetingAttendeeInput = '';
+    this.showAttendeeDropdown.set(false);
   }
 
   selectType(type: ActivityType) {
     this.activeType.set(type);
-    if (type === 'MEETING' && (!this.meetingStartTime || !this.meetingEndTime)) {
-      this.initDefaultMeetingTimes();
+    if (type === 'EMAIL') {
+      this.isDockedMode = true;
+    }
+    if (type === 'MEETING' && (!this.meetingStartDate || !this.meetingEndDate)) {
+      this.initDefaultTimes();
     }
     if (type === 'EMAIL' && !this.emailHtmlBody()) {
       this.applyInitialEmailHtml();
     }
+    setTimeout(() => this.updateModalEditorDom(), 0);
   }
 
   getSubjectPlaceholder(): string {
     switch (this.activeType()) {
       case 'NOTE': return 'Note Title / Subject (optional)';
-      case 'CALL': return 'Call Subject (e.g. Follow-up demo call)';
-      case 'TASK': return 'Task Title / Subject (required)';
-      case 'MEETING': return 'Meeting Title / Summary (e.g. Product Demo & Discussion)';
+      case 'CALL': return 'e.g. Follow-up demo call with CTO';
+      case 'TASK': return 'e.g. Send updated contract agreement';
+      case 'MEETING': return 'e.g. Architecture Strategy Review (Test)';
       case 'EMAIL': return 'Email Subject (required)';
       default: return 'Subject';
     }
@@ -2130,33 +4839,99 @@ export class ActivityComposerComponent implements OnInit {
 
   getBodyPlaceholder(): string {
     switch (this.activeType()) {
-      case 'NOTE': return 'Write note details here... Use @ to mention team/contact or + to add';
-      case 'CALL': return 'Call notes, key discussion points, or next steps...';
+      case 'NOTE': return 'Write note details here... Use @ to mention team members or contacts';
+      case 'CALL': return 'Call notes, conversation points, or next action items...';
       case 'TASK': return 'Task description or instructions...';
-      case 'MEETING': return 'Meeting agenda and description for Google Calendar... Use @ or + to mention/add attendees';
-      case 'EMAIL': return 'Email body content... Use @ or + to mention/add recipients';
+      case 'MEETING': return 'Meeting agenda and description for Google Calendar... Use @ to mention';
+      case 'EMAIL': return 'Email body content...';
       default: return 'Details...';
     }
   }
 
-  onBodyInput(event: Event) {
-    const textarea = this.bodyTextareaRef?.nativeElement;
-    if (!textarea) return;
-    const cursorPos = textarea.selectionStart;
-    const textBeforeCursor = textarea.value.substring(0, cursorPos);
+  updateModalEditorDom() {
+    if (!this.modalEditorBodyRef) return;
+    const el = this.modalEditorBodyRef.nativeElement;
+    const targetHtml = this.modalHtmlBody || (this.body ? this.convertPlainToHtml(this.body) : '');
+    if (el.innerHTML !== targetHtml) {
+      el.innerHTML = targetHtml || '';
+    }
+  }
 
-    // Match trailing @name, @email@domain.com, +name, or +email@domain.com
-    // The query can include @ for email addresses (e.g. @user@gmail.com or +user@gmail.com)
-    const match = textBeforeCursor.match(/(?:^|\s)([@+])([a-zA-Z0-9._%+\-@]*)$/);
+  convertPlainToHtml(text: string): string {
+    if (!text) return '';
+    if (text.includes('<p>') || text.includes('<div>') || text.includes('<br')) return text;
+    return text.split('\n').map(line => line.trim() ? `<p>${line}</p>` : '<p><br></p>').join('');
+  }
+
+  execCmd(command: string, value: string | undefined = undefined) {
+    if (!this.modalEditorBodyRef) return;
+    this.modalEditorBodyRef.nativeElement.focus();
+    document.execCommand(command, false, value);
+    this.onModalEditorInput();
+  }
+
+  execBlockFormat(event: Event) {
+    const select = event.target as HTMLSelectElement;
+    const val = select.value;
+    if (!this.modalEditorBodyRef) return;
+    this.modalEditorBodyRef.nativeElement.focus();
+    if (val === 'p' || val === 'h2' || val === 'h3' || val === 'blockquote') {
+      document.execCommand('formatBlock', false, `<${val}>`);
+    }
+    this.onModalEditorInput();
+    select.value = 'p';
+  }
+
+  insertLinkModal() {
+    if (!this.modalEditorBodyRef) return;
+    this.modalEditorBodyRef.nativeElement.focus();
+    const url = prompt('Enter URL for the link:', 'https://');
+    if (url && url.trim()) {
+      document.execCommand('createLink', false, url.trim());
+      this.onModalEditorInput();
+    }
+  }
+
+  insertEmojiAtCursor(emoji: string) {
+    if (!this.modalEditorBodyRef) return;
+    this.modalEditorBodyRef.nativeElement.focus();
+    document.execCommand('insertText', false, emoji);
+    this.showEmojiPicker.set(false);
+    this.onModalEditorInput();
+  }
+
+  onModalEditorInput() {
+    if (!this.modalEditorBodyRef) return;
+    const el = this.modalEditorBodyRef.nativeElement;
+    const html = el.innerHTML;
+    const isCleanEmpty = !html || html === '<p><br></p>' || html === '<br>' || html.trim() === '';
+    
+    this.modalHtmlBody = isCleanEmpty ? '' : html;
+    this.body = isCleanEmpty ? '' : this.convertHtmlToPlainText(html);
+    this.checkMentionInEditor();
+  }
+
+  onModalEditorBlur() {
+    this.isEditorFocused.set(false);
+  }
+
+  checkMentionInEditor() {
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0) {
+      this.showMentionPopup.set(false);
+      return;
+    }
+    const range = selection.getRangeAt(0);
+    const text = range.startContainer.textContent || '';
+    const pos = range.startOffset;
+    const textBefore = text.substring(0, pos);
+    const match = textBefore.match(/(?:^|\s)([@+])([a-zA-Z0-9._%+\-@]*)$/);
     if (match) {
       const triggerChar = match[1] as '@' | '+';
       const rawQuery = match[2] || '';
-      // If user typed @someEmail@domain.com — the query is someEmail@domain.com
-      // Strip leading @ or + if present in query
       const query = (rawQuery.startsWith('@') || rawQuery.startsWith('+')) ? rawQuery.substring(1) : rawQuery;
       this.mentionTrigger.set(triggerChar);
       this.mentionQuery.set(query);
-      this.mentionStartPos = cursorPos - rawQuery.length - 1;
       this.mentionSelectedIndex.set(0);
       this.showMentionPopup.set(true);
     } else {
@@ -2164,7 +4939,7 @@ export class ActivityComposerComponent implements OnInit {
     }
   }
 
-  onBodyKeydown(event: KeyboardEvent) {
+  onModalEditorKeydown(event: KeyboardEvent) {
     if (this.showMentionPopup() && this.filteredMentions().length > 0) {
       if (event.key === 'ArrowDown') {
         event.preventDefault();
@@ -2178,7 +4953,7 @@ export class ActivityComposerComponent implements OnInit {
         event.preventDefault();
         const candidate = this.filteredMentions()[this.mentionSelectedIndex()];
         if (candidate) {
-          this.selectMention(candidate);
+          this.selectMentionModal(candidate);
         }
         return;
       } else if (event.key === 'Escape') {
@@ -2188,84 +4963,54 @@ export class ActivityComposerComponent implements OnInit {
       }
     }
 
-    // Keyboard formatting shortcuts
     if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey) {
-      if (event.key.toLowerCase() === 'b') {
+      const key = event.key.toLowerCase();
+      if (key === 'b') {
         event.preventDefault();
-        this.applyFormat('bold');
-      } else if (event.key.toLowerCase() === 'i') {
+        this.execCmd('bold');
+      } else if (key === 'i') {
         event.preventDefault();
-        this.applyFormat('italic');
-      } else if (event.key.toLowerCase() === 'u') {
+        this.execCmd('italic');
+      } else if (key === 'u') {
         event.preventDefault();
-        this.applyFormat('underline');
-      } else if (event.key.toLowerCase() === 'k') {
+        this.execCmd('underline');
+      } else if (key === 'k') {
         event.preventDefault();
-        this.applyFormat('link');
+        this.insertLinkModal();
       }
     }
   }
 
-  selectMention(candidate: MentionCandidate, event?: MouseEvent) {
+  triggerMentionModal(trigger: '@' | '+') {
+    if (!this.modalEditorBodyRef) return;
+    this.modalEditorBodyRef.nativeElement.focus();
+    document.execCommand('insertText', false, trigger);
+    this.mentionTrigger.set(trigger);
+    this.mentionQuery.set('');
+    this.mentionSelectedIndex.set(0);
+    this.showMentionPopup.set(true);
+    this.onModalEditorInput();
+  }
+
+  selectMentionModal(candidate: MentionCandidate, event?: MouseEvent) {
     if (event) {
       event.preventDefault();
       event.stopPropagation();
     }
-    const textarea = this.bodyTextareaRef?.nativeElement;
-    const trigger = this.mentionTrigger();
-    
-    // Choose clean mention label
+    if (!this.modalEditorBodyRef) return;
+    this.modalEditorBodyRef.nativeElement.focus();
     const displayLabel = candidate.email && (!candidate.name || candidate.name === candidate.email || candidate.name.includes('@'))
       ? candidate.email
       : candidate.name;
-    const mentionText = `${trigger}${displayLabel} `;
-
-    if (textarea) {
-      const cursorPos = textarea.selectionStart;
-      const textBefore = textarea.value.substring(0, this.mentionStartPos);
-      const textAfter = textarea.value.substring(cursorPos);
-      this.body = textBefore + mentionText + textAfter;
-
-      setTimeout(() => {
-        textarea.focus();
-        const newPos = this.mentionStartPos + mentionText.length;
-        textarea.setSelectionRange(newPos, newPos);
-      }, 0);
-    } else {
-      this.body = (this.body || '') + mentionText;
-    }
-
+    
+    document.execCommand('insertHTML', false, `<strong>@${displayLabel}</strong>&nbsp;`);
     this.showMentionPopup.set(false);
+    this.onModalEditorInput();
 
-    // If candidate has an email or name that is an email, auto-add to To/CC/Attendees and Associations based on activeType
     const effectiveEmail = candidate.email || (candidate.name.includes('@') ? this.extractPureEmail(candidate.name) : null);
     if (effectiveEmail) {
       const pure = this.extractPureEmail(effectiveEmail) || effectiveEmail;
-
-      if (this.activeType() === 'EMAIL') {
-        if (candidate.type === 'USER') {
-          // For user mentions, append to CC if not already present
-          if (!this.emailCc.toLowerCase().includes(pure.toLowerCase())) {
-            this.emailCc = this.emailCc ? `${this.emailCc}, ${pure}` : pure;
-            this.toast.info(`Added team member ${candidate.name} to CC`);
-          }
-        } else {
-          // Contact or external email -> add to To recipients
-          if (!this.toRecipients().some(r => r.email.toLowerCase() === pure.toLowerCase())) {
-            this.toRecipients.update(items => [
-              ...items,
-              {
-                email: pure,
-                name: candidate.name !== pure ? candidate.name : pure,
-                contactId: candidate.id.startsWith('custom-') ? undefined : candidate.id,
-                isFixed: false
-              }
-            ]);
-            this.toast.info(`Added ${candidate.name} to recipients`);
-          }
-        }
-      } else if (this.activeType() === 'MEETING') {
-        // Auto-add to meeting attendees when mentioning someone in meeting body
+      if (this.activeType() === 'MEETING') {
         if (!this.meetingAttendees().some(a => a.email.toLowerCase() === pure.toLowerCase())) {
           this.meetingAttendees.update(items => [
             ...items,
@@ -2274,8 +5019,6 @@ export class ActivityComposerComponent implements OnInit {
           this.toast.info(`Added ${candidate.name} as meeting attendee`);
         }
       }
-
-      // Auto-associate if contact (applies to all tabs)
       if (candidate.type === 'CONTACT' && !candidate.id.startsWith('custom-')) {
         const alreadySelected = this.selectedAssociations().some(
           a => a.objectType === 'CONTACT' && a.recordId === candidate.id
@@ -2292,183 +5035,6 @@ export class ActivityComposerComponent implements OnInit {
         }
       }
     }
-  }
-
-  triggerMention(trigger: '@' | '+') {
-    const textarea = this.bodyTextareaRef?.nativeElement;
-    if (!textarea) return;
-    textarea.focus();
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const val = textarea.value;
-
-    const prefix = (start > 0 && val[start - 1] !== ' ' && val[start - 1] !== '\n') ? ' ' : '';
-    const insertion = `${prefix}${trigger}`;
-    this.body = val.substring(0, start) + insertion + val.substring(end);
-    this.mentionStartPos = start + prefix.length;
-    this.mentionTrigger.set(trigger);
-    this.mentionQuery.set('');
-    this.mentionSelectedIndex.set(0);
-    this.showMentionPopup.set(true);
-
-    setTimeout(() => {
-      textarea.focus();
-      const pos = start + insertion.length;
-      textarea.setSelectionRange(pos, pos);
-    }, 0);
-  }
-
-  applyFormat(type: 'bold' | 'italic' | 'underline' | 'bullet' | 'number' | 'link') {
-    const textarea = this.bodyTextareaRef?.nativeElement;
-    if (!textarea) return;
-    textarea.focus();
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const selectedText = textarea.value.substring(start, end);
-    const val = textarea.value;
-
-    let replacement = '';
-    let cursorOffset = 0;
-
-    switch (type) {
-      case 'bold':
-        replacement = `**${selectedText || 'bold text'}**`;
-        cursorOffset = selectedText ? replacement.length : 2;
-        break;
-      case 'italic':
-        replacement = `*${selectedText || 'italic text'}*`;
-        cursorOffset = selectedText ? replacement.length : 1;
-        break;
-      case 'underline':
-        replacement = `<u>${selectedText || 'underlined text'}</u>`;
-        cursorOffset = selectedText ? replacement.length : 3;
-        break;
-      case 'bullet':
-        if (selectedText) {
-          replacement = selectedText.split('\n').map(line => line.startsWith('• ') ? line : `• ${line}`).join('\n');
-        } else {
-          replacement = '\n• ';
-        }
-        cursorOffset = replacement.length;
-        break;
-      case 'number':
-        if (selectedText) {
-          replacement = selectedText.split('\n').map((line, idx) => `${idx + 1}. ${line.replace(/^\d+\.\s*/, '')}`).join('\n');
-        } else {
-          replacement = '\n1. ';
-        }
-        cursorOffset = replacement.length;
-        break;
-      case 'link':
-        const url = prompt('Enter URL for the link:', 'https://');
-        if (!url) return;
-        const linkText = selectedText || prompt('Enter link text:', url) || url;
-        replacement = `[${linkText}](${url})`;
-        cursorOffset = replacement.length;
-        break;
-    }
-
-    this.body = val.substring(0, start) + replacement + val.substring(end);
-    setTimeout(() => {
-      textarea.focus();
-      const newPos = start + cursorOffset;
-      textarea.setSelectionRange(newPos, newPos);
-    }, 0);
-  }
-
-  generateRichHtmlFromBody(rawText: string): string {
-    if (!rawText) return '';
-    let html = rawText;
-
-    // 1. Escape basic HTML entities to prevent malformed tags
-    html = html
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
-
-    // Restore explicit <u> tags allowed by composer
-    html = html.replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/gi, '<u>$1</u>');
-
-    // 2. Bold **text** -> <strong>text</strong>
-    html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-
-    // 3. Italic *text* -> <em>text</em>
-    html = html.replace(/(?:^|[^*])\*([^*]+)\*(?:[^*]|$)/g, (match, p1) => {
-      return match.replace(`*${p1}*`, `<em>${p1}</em>`);
-    });
-
-    // 4. Markdown links [text](url) -> <a href="url">text</a>
-    html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" style="color:#2563eb;text-decoration:underline;">$1</a>');
-
-    // 5. Replace @mentions with stylized mention chips / email links
-    html = html.replace(/(?:^|\s)@([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g, (match, email) => {
-      return ` <a href="mailto:${email}" style="display:inline-block;padding:2px 8px;border-radius:12px;background-color:#eff6ff;color:#1d4ed8;font-weight:600;font-size:13px;text-decoration:none;border:1px solid #bfdbfe;">@${email}</a>`;
-    });
-
-    // 6. Replace +mentions with stylized mention chips / email links
-    html = html.replace(/(?:^|\s)\+([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g, (match, email) => {
-      return ` <a href="mailto:${email}" style="display:inline-block;padding:2px 8px;border-radius:12px;background-color:#f0fdf4;color:#15803d;font-weight:600;font-size:13px;text-decoration:none;border:1px solid #bbf7d0;">+${email}</a>`;
-    });
-
-    // 7. Named @mentions & +mentions: match @Name or +Name against known users and contacts
-    const allKnown = [
-      ...this.allUsers().map(u => ({ name: u.name || u.email, email: u.email, isUser: true })),
-      ...this.relatedContacts().map(c => ({ name: c.name, email: c.email, isUser: false }))
-    ];
-
-    for (const person of allKnown) {
-      if (!person.name) continue;
-      const escapedName = person.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const mailLink = person.email ? `mailto:${person.email}` : '#';
-
-      const atRegex = new RegExp(`(?:^|\\s)@(${escapedName})(?=\\s|$|[.,!?])`, 'g');
-      html = html.replace(atRegex, () => {
-        return ` <a href="${mailLink}" style="display:inline-block;padding:2px 8px;border-radius:12px;background-color:#eff6ff;color:#1d4ed8;font-weight:600;font-size:13px;text-decoration:none;border:1px solid #bfdbfe;">@${person.name}</a>`;
-      });
-
-      const plusRegex = new RegExp(`(?:^|\\s)\\+(${escapedName})(?=\\s|$|[.,!?])`, 'g');
-      html = html.replace(plusRegex, () => {
-        return ` <a href="${mailLink}" style="display:inline-block;padding:2px 8px;border-radius:12px;background-color:#f0fdf4;color:#15803d;font-weight:600;font-size:13px;text-decoration:none;border:1px solid #bbf7d0;">+${person.name}</a>`;
-      });
-    }
-
-    // 8. Handle bullet points
-    const lines = html.split('\n');
-    const processedLines: string[] = [];
-    let inUl = false;
-
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (trimmed.startsWith('• ') || trimmed.startsWith('- ')) {
-        if (!inUl) {
-          processedLines.push('<ul style="margin:8px 0;padding-left:20px;">');
-          inUl = true;
-        }
-        processedLines.push(`<li>${trimmed.substring(2)}</li>`);
-      } else {
-        if (inUl) {
-          processedLines.push('</ul>');
-          inUl = false;
-        }
-        processedLines.push(line);
-      }
-    }
-    if (inUl) {
-      processedLines.push('</ul>');
-    }
-
-    html = processedLines.join('\n');
-
-    // 9. Convert newlines to paragraphs or line breaks
-    return html
-      .split('\n\n')
-      .map(para => para.trim())
-      .filter(Boolean)
-      .map(para => {
-        if (para.startsWith('<ul') || para.startsWith('<ol')) return para;
-        return `<p style="margin:0 0 12px 0;line-height:1.6;font-family:Roboto,Helvetica,Arial,sans-serif;font-size:14px;color:#1f2937;">${para.replace(/\n/g, '<br/>')}</p>`;
-      })
-      .join('');
   }
 
   loadUserSignatures() {
@@ -2497,17 +5063,84 @@ export class ActivityComposerComponent implements OnInit {
       ? `<br><div class="crm-signature">${def.htmlContent}</div>`
       : '';
     const quoteHtml = this.replyContext?.bodyQuote || '';
+    
     this.emailHtmlBody.set(`<p><br></p>${sigHtml}${quoteHtml}`);
+    this.body = this.convertHtmlToPlainText(this.emailHtmlBody());
   }
 
-  onSignatureSelectChange(sigId: string) {
+  removeAttachment(idx: number) {
+    this.emailAttachments.update(items => items.filter((_, i) => i !== idx));
+  }
+
+  onAttachmentSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files.length > 0) {
+      const files = Array.from(input.files);
+      let count = 0;
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const rawResult = (reader.result as string) || '';
+          const base64Data = rawResult.includes(',') ? rawResult.split(',')[1] : rawResult;
+          const mimeType = file.type || 'application/octet-stream';
+          const ext = file.name.split('.').pop()?.toLowerCase() || 'file';
+          const sizeStr = file.size > 1048576 
+            ? (file.size / 1048576).toFixed(1) + ' MB' 
+            : Math.round(file.size / 1024) + ' KB';
+
+          this.emailAttachments.update(items => [
+            ...items,
+            {
+              name: file.name,
+              size: file.size,
+              formattedSize: sizeStr,
+              type: ext,
+              mimeType: mimeType,
+              dataBase64: base64Data
+            }
+          ]);
+          count++;
+          if (count === files.length) {
+            this.toast.success(`Attached ${files.length} file(s)`);
+          }
+        };
+        reader.onerror = () => {
+          this.toast.error(`Failed to read file: ${file.name}`);
+        };
+        reader.readAsDataURL(file);
+      });
+      input.value = '';
+    }
+  }
+
+  toggleSignaturesSidebar() {
+    this.emailSidebarTab.update(cur => cur === 'SIGNATURES' ? 'CRM' : 'SIGNATURES');
+  }
+
+  scheduleSend(slot: string) {
+    this.showSendScheduleMenu.set(false);
+    this.toast.info(`Email scheduled for ${slot === 'TOMORROW_MORNING' ? 'tomorrow morning at 8:00 AM' : 'next business day'}`);
+  }
+
+  triggerEditorLink() {
+    const url = prompt('Enter URL for the link:', 'https://');
+    if (url && url.trim()) {
+      document.execCommand('createLink', false, url.trim());
+    }
+  }
+
+  insertEmojiToEditor(emoji: string) {
+    document.execCommand('insertHTML', false, emoji);
+    this.showFooterEmoji.set(false);
+  }
+
+  selectSignature(sigId: string) {
     this.selectedSignatureId.set(sigId);
     let currentHtml = this.emailHtmlBody() || '<p><br></p>';
     const sig = this.userSignatures().find(s => s.id === sigId);
     const newSigHtml = sig ? `<div class="crm-signature">${sig.htmlContent}</div>` : '';
 
     if (currentHtml.includes('class="crm-signature"')) {
-      // Replace existing signature
       currentHtml = currentHtml.replace(/<div class="crm-signature">[\s\S]*?<\/div>/i, newSigHtml);
       this.emailHtmlBody.set(currentHtml);
     } else if (newSigHtml) {
@@ -2519,6 +5152,17 @@ export class ActivityComposerComponent implements OnInit {
         this.emailHtmlBody.set(`${currentHtml}<br>${newSigHtml}`);
       }
     }
+    this.body = this.convertHtmlToPlainText(this.emailHtmlBody());
+    if (sig) {
+      this.toast.info(`Applied signature: "${sig.name}"`);
+    } else {
+      this.toast.info('Signature removed');
+    }
+  }
+
+  onEmailHtmlChange(val: string) {
+    this.emailHtmlBody.set(val || '');
+    this.body = this.convertHtmlToPlainText(val || '');
   }
 
   convertHtmlToPlainText(html: string): string {
@@ -2540,8 +5184,9 @@ export class ActivityComposerComponent implements OnInit {
     if (this.selectedAssociations().length === 0) return false;
     if (this.activeType() === 'TASK' && !this.subject.trim()) return false;
     if (this.activeType() === 'NOTE' && !this.body.trim() && !this.subject.trim()) return false;
+    if (this.activeType() === 'CALL' && !this.subject.trim()) return false;
     if (this.activeType() === 'MEETING') {
-      return !!this.subject.trim() && !!this.meetingStartTime && !!this.meetingEndTime;
+      return !!this.subject.trim() && !!this.meetingStartDate && !!this.meetingStartTimeOnly;
     }
     if (this.activeType() === 'EMAIL') {
       const hasTo = this.toRecipients().length > 0 || !!this.manualToInput.trim();
@@ -2571,6 +5216,7 @@ export class ActivityComposerComponent implements OnInit {
         if (isUser) {
           if (!this.emailCc.toLowerCase().includes(email)) {
             this.emailCc = this.emailCc ? `${this.emailCc}, ${email}` : email;
+            this.showCc.set(true);
           }
         } else {
           if (!this.toRecipients().some(r => r.email.toLowerCase() === email)) {
@@ -2583,7 +5229,6 @@ export class ActivityComposerComponent implements OnInit {
         }
       }
 
-      // Auto-associate contact if known
       const knownContact = this.relatedContacts().find(c => c.email.toLowerCase() === email);
       if (knownContact) {
         const alreadySelected = this.selectedAssociations().some(
@@ -2599,33 +5244,48 @@ export class ActivityComposerComponent implements OnInit {
     }
   }
 
+  deleteCurrentActivity() {
+    if (!this.editActivity) return;
+    const typeLabel = this.activeType() === 'MEETING' ? 'meeting' : (this.activeType() === 'CALL' ? 'call' : (this.activeType() === 'NOTE' ? 'note' : 'task'));
+    if (!confirm(`Are you sure you want to delete this ${typeLabel}?`)) return;
+
+    this.submitting.set(true);
+    this.api.delete(this.editActivity.id).subscribe({
+      next: () => {
+        this.submitting.set(false);
+        this.toast.success(`${this.activeType()} deleted successfully.`);
+        this.deleted.emit(this.editActivity!.id);
+        this.cancelled.emit();
+      },
+      error: (err) => {
+        this.submitting.set(false);
+        this.toast.error(err.error?.message || `Failed to delete ${typeLabel}.`);
+      }
+    });
+  }
+
   onSubmit() {
     this.syncBodyMentions();
     if (!this.isValid()) return;
 
-    // Send Email via Gmail API
     if (this.activeType() === 'EMAIL' && !this.editActivity) {
       this.submitSendEmail();
       return;
     }
 
-    // Schedule Meeting in CRM & Google Calendar
     if (this.activeType() === 'MEETING' && !this.editActivity) {
       this.submitMeeting();
       return;
     }
 
-    // Update existing Meeting in CRM & Google Calendar
     if (this.activeType() === 'MEETING' && this.editActivity) {
       this.submitEditMeeting();
       return;
     }
 
-    // Create / Update Note, Call, Task
     this.submitActivity();
   }
 
-  /** Update existing Meeting in CRM and push changes to Google Calendar */
   private async submitEditMeeting() {
     this.addManualMeetingAttendee();
     this.syncBodyMentions();
@@ -2644,7 +5304,6 @@ export class ActivityComposerComponent implements OnInit {
     }
 
     if (!meetingRecord?.id) {
-      // Fallback: no linked meeting record; just update the Activity
       this.submitActivity();
       return;
     }
@@ -2652,8 +5311,12 @@ export class ActivityComposerComponent implements OnInit {
     let startIso: string | undefined;
     let endIso: string | undefined;
     try {
-      if (this.meetingStartTime) startIso = new Date(this.meetingStartTime).toISOString();
-      if (this.meetingEndTime) endIso = new Date(this.meetingEndTime).toISOString();
+      if (this.meetingStartDate && this.meetingStartTimeOnly) {
+        startIso = new Date(`${this.meetingStartDate}T${this.meetingStartTimeOnly}:00`).toISOString();
+      }
+      if (this.meetingEndDate && this.meetingEndTimeOnly) {
+        endIso = new Date(`${this.meetingEndDate}T${this.meetingEndTimeOnly}:00`).toISOString();
+      }
     } catch { /* ignore parse errors */ }
 
     let googleAccessToken: string | undefined;
@@ -2706,7 +5369,6 @@ export class ActivityComposerComponent implements OnInit {
           msg = 'Meeting updated in CRM (Google Calendar sync failed — check connection)';
         }
         this.toast.success(msg);
-        // Fetch fresh activity to emit updated version
         this.api.get(this.editActivity!.id).subscribe({
           next: (actRes) => { this.saved.emit(actRes.data); },
           error: () => {
@@ -2725,36 +5387,30 @@ export class ActivityComposerComponent implements OnInit {
     });
   }
 
-
-  /** Schedule Meeting in CRM and push to Google Calendar */
   private async submitMeeting() {
     this.addManualMeetingAttendee();
     this.syncBodyMentions();
     this.submitting.set(true);
 
-    if (!this.meetingStartTime || !this.meetingEndTime) {
-      this.initDefaultMeetingTimes();
+    if (!this.meetingStartDate || !this.meetingStartTimeOnly) {
+      this.initDefaultTimes();
     }
 
     let startIso: string;
     let endIso: string;
     try {
-      startIso = new Date(this.meetingStartTime).toISOString();
-      endIso = new Date(this.meetingEndTime).toISOString();
+      startIso = new Date(`${this.meetingStartDate}T${this.meetingStartTimeOnly}:00`).toISOString();
+      endIso = new Date(`${this.meetingEndDate}T${this.meetingEndTimeOnly}:00`).toISOString();
     } catch {
-      this.initDefaultMeetingTimes();
-      startIso = new Date(this.meetingStartTime).toISOString();
-      endIso = new Date(this.meetingEndTime).toISOString();
+      this.initDefaultTimes();
+      startIso = new Date(`${this.meetingStartDate}T${this.meetingStartTimeOnly}:00`).toISOString();
+      endIso = new Date(`${this.meetingEndDate}T${this.meetingEndTimeOnly}:00`).toISOString();
     }
 
-    // Obtain Google OAuth token — use cached token if fresh, otherwise get a new one.
-    // This is required so the backend can push the event to Google Calendar.
     let googleAccessToken: string | undefined;
     try {
       googleAccessToken = await this.authService.getGoogleAccessToken();
     } catch (tokenErr) {
-      // User cancelled the Google sign-in popup or token unavailable.
-      // Gracefully continue — backend will attempt fallback from stored user_oauth_tokens.
       const cachedToken = (this.authService as any).cachedGoogleToken as string | null;
       if (cachedToken) {
         googleAccessToken = cachedToken;
@@ -2835,7 +5491,6 @@ export class ActivityComposerComponent implements OnInit {
     });
   }
 
-  /** Send Email flow: obtain Gmail OAuth token, then call communications endpoint */
   private async submitSendEmail() {
     this.addManualEmail();
     this.syncBodyMentions();
@@ -2857,7 +5512,6 @@ export class ActivityComposerComponent implements OnInit {
       associationType: `ACTIVITY_TO_${item.objectType}`
     }));
 
-    // Clean multi-TO emails
     const toList: string[] = [];
     this.toRecipients().forEach(r => {
       const pure = this.extractPureEmail(r.email) || r.email;
@@ -2876,8 +5530,16 @@ export class ActivityComposerComponent implements OnInit {
     const cleanCc = this.cleanEmailList(this.emailCc, cleanTo);
     const cleanBcc = this.cleanEmailList(this.emailBcc, cleanTo);
 
-    const richHtml = this.emailHtmlBody().trim() || this.generateRichHtmlFromBody(this.body.trim());
+    const rawHtml = typeof this.emailHtmlBody === 'function' ? this.emailHtmlBody() : (this.emailHtmlBody as any);
+    const richHtml = (rawHtml && rawHtml.trim()) ? rawHtml.trim() : this.generateRichHtmlFromBody(this.body.trim());
     const plainFallback = this.convertHtmlToPlainText(richHtml) || this.body.trim();
+
+    const attachmentsPayload: EmailAttachmentRequest[] = this.emailAttachments().map(a => ({
+      filename: a.name,
+      contentType: a.mimeType,
+      dataBase64: a.dataBase64,
+      size: a.size
+    }));
 
     const req: SendEmailRequest = {
       googleAccessToken,
@@ -2888,6 +5550,7 @@ export class ActivityComposerComponent implements OnInit {
       body: plainFallback,
       bodyHtml: richHtml,
       associations: associationRefs,
+      attachments: attachmentsPayload.length > 0 ? attachmentsPayload : undefined,
       replyToGmailMessageId: this.replyContext?.replyToGmailMessageId,
       replyToGmailThreadId: this.replyContext?.gmailThreadId
     };
@@ -2897,7 +5560,6 @@ export class ActivityComposerComponent implements OnInit {
         this.toast.success('Email sent successfully');
         this.submitting.set(false);
         this.saved.emit(res.data.activity);
-        // Setup Gmail watch in the background if not already active
         this.communicationApi.setupGmailWatch(googleAccessToken).subscribe({
           error: (e) => console.debug('Gmail watch setup notice:', e)
         });
@@ -2909,7 +5571,6 @@ export class ActivityComposerComponent implements OnInit {
     });
   }
 
-  /** Save activity (Note / Call / Task / Edit) */
   private submitActivity() {
     this.addManualEmail();
     this.submitting.set(true);
@@ -2924,9 +5585,26 @@ export class ActivityComposerComponent implements OnInit {
 
     const cleanTo = this.toRecipients().map(r => r.email).join(', ');
 
+    let actDateIso: string | undefined;
+    if (this.activeType() === 'CALL' && this.callDate) {
+      try {
+        actDateIso = new Date(`${this.callDate}T${this.callTime || '12:00'}:00`).toISOString();
+      } catch { /* ignore */ }
+    } else if (this.activeType() === 'TASK' && this.taskDueDate) {
+      try {
+        actDateIso = new Date(`${this.taskDueDate}T${this.taskDueTime || '12:00'}:00`).toISOString();
+      } catch { /* ignore */ }
+    }
+
     if (this.editActivity) {
+      let effectiveSubject = this.subject.trim() || undefined;
+      if (!effectiveSubject && this.activeType() === 'NOTE' && this.body.trim()) {
+        const firstLine = this.body.trim().split('\n')[0];
+        effectiveSubject = firstLine ? (firstLine.length > 50 ? firstLine.substring(0, 50) + '...' : firstLine) : 'Note';
+      }
+
       const updateReq: ActivityUpdateRequest = {
-        subject: this.subject.trim() || undefined,
+        subject: effectiveSubject,
         body: this.body.trim() || undefined,
         associations: associationRefs
       };
@@ -2954,10 +5632,21 @@ export class ActivityComposerComponent implements OnInit {
         }
       });
     } else {
+      let effectiveSubject = this.subject.trim();
+      if (!effectiveSubject) {
+        if (this.activeType() === 'NOTE') {
+          const firstLine = this.body.trim().split('\n')[0];
+          effectiveSubject = firstLine ? (firstLine.length > 50 ? firstLine.substring(0, 50) + '...' : firstLine) : 'Note';
+        } else if (this.activeType() === 'CALL') {
+          effectiveSubject = `Call with ${this.entityDisplayName || this.entityType}`;
+        }
+      }
+
       const createReq: ActivityCreateRequest = {
         activityType: this.activeType(),
-        subject: this.subject.trim() || undefined,
+        subject: effectiveSubject || undefined,
         body: this.body.trim() || undefined,
+        activityDate: actDateIso,
         associations: associationRefs
       };
       if (this.activeType() === 'CALL') {
@@ -2984,6 +5673,26 @@ export class ActivityComposerComponent implements OnInit {
         }
       });
     }
+  }
+
+  private generateRichHtmlFromBody(rawText: string): string {
+    if (!rawText) return '';
+    let html = rawText
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+
+    html = html.replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/gi, '<u>$1</u>');
+    html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    html = html.replace(/(?:^|[^*])\*([^*]+)\*(?:[^*]|$)/g, (match, p1) => {
+      return match.replace(`*${p1}*`, `<em>${p1}</em>`);
+    });
+    html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" style="color:#2563eb;text-decoration:underline;">$1</a>');
+
+    return html
+      .split('\n\n')
+      .map(para => `<p style="margin:0 0 12px 0;line-height:1.6;">${para.replace(/\n/g, '<br/>')}</p>`)
+      .join('');
   }
 
   private cleanEmailList(raw: string, excludeToList?: string): string | undefined {

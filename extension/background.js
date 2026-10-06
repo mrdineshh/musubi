@@ -151,6 +151,31 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           break;
         }
 
+        case 'SETUP_GMAIL_WATCH': {
+          // POST /api/v1/gmail/watch — activates Gmail push notifications for automatic email tracking
+          const res = await apiFetch('/api/v1/gmail/watch', 'POST', {
+            googleAccessToken: payload.googleAccessToken
+          });
+          sendResponse(res);
+          break;
+        }
+
+        case 'GET_GMAIL_WATCH_STATUS': {
+          // GET /api/v1/gmail/watch — check if watch is active for current user
+          const res = await apiFetch('/api/v1/gmail/watch', 'GET');
+          sendResponse(res);
+          break;
+        }
+
+        case 'REFRESH_MESSAGE_STUBS': {
+          // POST /api/v1/email/extension/refresh-stubs — fetch full content for extension-created message stubs
+          const res = await apiFetch('/api/v1/email/extension/refresh-stubs', 'POST', {
+            googleAccessToken: payload.googleAccessToken
+          });
+          sendResponse(res);
+          break;
+        }
+
         case 'GET_CALENDAR_EVENT_CONTEXT': {
           // GET /api/v1/integrations/google/calendar/context
           const params = new URLSearchParams();

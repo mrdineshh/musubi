@@ -148,6 +148,12 @@ public class ActivityService {
         }
 
         ActivityResponse response = ActivityResponse.from(savedActivity, associations);
+        if (req.getBodyHtml() != null) {
+            response.setBodyHtml(req.getBodyHtml());
+        }
+        if (req.getAttachmentMetadata() != null) {
+            response.setAttachmentMetadata(req.getAttachmentMetadata());
+        }
         outboxService.appendEvent(
                 CrmEventType.ACTIVITY_CREATED, "ACTIVITY", savedActivity.getId(),
                 currentUser != null ? currentUser.getId() : null,
@@ -185,6 +191,13 @@ public class ActivityService {
                             response.setBodyHtml(em.getBodyHtml());
                             response.setAttachmentMetadata(em.getAttachmentMetadata());
                         });
+                if ((response.getBodyHtml() == null || response.getBodyHtml().isBlank()) && activity.getGmailMessageId() != null) {
+                    emailMessageRepository.findByGmailMessageId(activity.getGmailMessageId())
+                            .ifPresent(em -> {
+                                response.setBodyHtml(em.getBodyHtml());
+                                response.setAttachmentMetadata(em.getAttachmentMetadata());
+                            });
+                }
             } catch (Exception e) {
                 log.debug("[ActivityService] Could not load email message for activity {}: {}", activity.getId(), e.getMessage());
             }

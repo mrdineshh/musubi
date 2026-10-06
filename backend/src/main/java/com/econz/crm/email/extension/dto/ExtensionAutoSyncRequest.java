@@ -18,5 +18,11 @@ public class ExtensionAutoSyncRequest {
     private String bodyText;
     private String bodyHtml;
     private String toAddresses;
+    private java.util.List<String> participantEmails;
     private java.time.LocalDateTime sentAt;
+    /**
+     * True when the authenticated CRM user is the email sender (e.g. viewing from Sent folder).
+     * When true, the contact should be resolved from toAddresses, not senderEmail.
+     */
+    private boolean sentByActor;
 }

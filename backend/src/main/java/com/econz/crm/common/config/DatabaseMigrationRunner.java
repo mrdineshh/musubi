@@ -92,6 +92,20 @@ public class DatabaseMigrationRunner implements ApplicationRunner {
             } else {
                 log.info("[DatabaseMigrationRunner] V25 schema is already up to date.");
             }
+
+            // 6. Check if V27 calendar tracking_started_at column exists
+            Integer v27Count = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM information_schema.columns WHERE table_name = 'google_calendar_integration_state' AND column_name = 'tracking_started_at'",
+                    Integer.class
+            );
+
+            if (v27Count == null || v27Count == 0) {
+                log.info("[DatabaseMigrationRunner] Applying V27__calendar_tracking_started_at.sql...");
+                applyScript("V27__calendar_tracking_started_at.sql");
+                log.info("[DatabaseMigrationRunner] V27 migration applied successfully.");
+            } else {
+                log.info("[DatabaseMigrationRunner] V27 schema is already up to date.");
+            }
         } catch (Exception e) {
             log.error("[DatabaseMigrationRunner] Error verifying or applying migration: {}", e.getMessage(), e);
         }

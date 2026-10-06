@@ -53,7 +53,7 @@ public class EmailMessage {
 
     /** The CRM EMAIL activity representing this message in the timeline. */
     @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "activity_id", nullable = false)
+    @JoinColumn(name = "activity_id", nullable = true)
     private Activity activity;
 
     // ── Gmail / Provider identifiers ──────────────────────────────────────────

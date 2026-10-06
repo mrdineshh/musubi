@@ -73,13 +73,13 @@ import { Deal } from '../../../../core/services/api/deal-api.service';
 
         <div class="details-section">
           <h3>Associated Contacts</h3>
-          <div *ngIf="!deal.contacts || deal.contacts.length === 0" style="color: var(--text-muted); font-size: 14px;">
+          <div *ngIf="!deal.contacts || deal.contacts.length === 0" style="color: var(--text-muted); font-size: 11px;">
             No contacts associated.
           </div>
-          <ul *ngIf="deal.contacts && deal.contacts.length > 0" style="list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px;">
-            <li *ngFor="let contact of deal.contacts" style="background: var(--bg-base); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
-              <div style="font-weight: 500;">{{ contact.firstName }} {{ contact.lastName }}</div>
-              <div style="font-size: 13px; color: var(--text-secondary);">
+          <ul *ngIf="deal.contacts && deal.contacts.length > 0" style="list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px;">
+            <li *ngFor="let contact of deal.contacts" style="background: var(--bg-base); padding: 6px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
+              <div style="font-weight: 500; font-size: 11px;">{{ contact.firstName }} {{ contact.lastName }}</div>
+              <div style="font-size: 10px; color: var(--text-secondary);">
                 {{ contact.email || 'No email' }} • {{ contact.jobTitle || 'No title' }}
               </div>
             </li>
@@ -99,7 +99,7 @@ import { Deal } from '../../../../core/services/api/deal-api.service';
             </div>
             <div class="detail-item">
               <span class="detail-label">Deal ID</span>
-              <span class="detail-value" style="font-family: monospace; font-size: 11px;">{{ deal.id }}</span>
+              <span class="detail-value" style="font-family: monospace; font-size: 9.5px;">{{ deal.id }}</span>
             </div>
           </div>
         </div>

@@ -51,8 +51,8 @@ import { ToastService } from '../../core/services/toast.service';
         <!-- TAB 1: BULK REASSIGN BY OBJECT                                      -->
         <!-- ════════════════════════════════════════════════════════════════════ -->
         <div *ngIf="activeTab() === 'bulk'" class="tab-content">
-          <div class="card" style="max-width: 720px; margin: 0 auto 24px;">
-            <h3 style="margin-bottom: 16px;">Reassign Record Ownership</h3>
+          <div class="card" style="max-width: 640px; margin: 0 auto 16px;">
+            <h3 style="margin-bottom: 10px; font-size: 13px;">Reassign Record Ownership</h3>
 
             <div class="crm-form">
               <div class="form-grid">
@@ -85,7 +85,7 @@ import { ToastService } from '../../core/services/toast.service';
                     👤 {{ u.name }} ({{ u.email }})
                   </option>
                 </select>
-                <span style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">
+                <span style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">
                   Leave unselected to clear the owner field across matched records.
                 </span>
               </div>
@@ -101,7 +101,7 @@ import { ToastService } from '../../core/services/toast.service';
               </div>
 
               <!-- Actions (Dry Run + Execute) -->
-              <div style="display: flex; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border);">
+              <div style="display: flex; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);">
                 <button
                   class="btn btn-ghost"
                   (click)="runBulkDryRun()"
@@ -119,31 +119,31 @@ import { ToastService } from '../../core/services/toast.service';
           </div>
 
           <!-- Dry Run / Result Preview Box -->
-          <div *ngIf="bulkResult()" class="card" style="max-width: 720px; margin: 0 auto;" [style.border-color]="bulkResult()?.dryRun ? 'var(--primary)' : 'var(--success)'">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+          <div *ngIf="bulkResult()" class="card" style="max-width: 640px; margin: 0 auto;" [style.border-color]="bulkResult()?.dryRun ? 'var(--primary)' : 'var(--success)'">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
               <div>
-                <span *ngIf="bulkResult()?.dryRun" class="badge badge-info" style="font-size: 11px; font-weight: 700;">
+                <span *ngIf="bulkResult()?.dryRun" class="badge badge-info" style="font-size: 10px; font-weight: 700;">
                   DRY RUN PREVIEW
                 </span>
-                <span *ngIf="!bulkResult()?.dryRun" class="badge badge-success" style="font-size: 11px; font-weight: 700;">
+                <span *ngIf="!bulkResult()?.dryRun" class="badge badge-success" style="font-size: 10px; font-weight: 700;">
                   ✓ REASSIGNMENT APPLIED
                 </span>
               </div>
-              <div style="font-size: 12.5px; color: var(--text-secondary);">
+              <div style="font-size: 11px; color: var(--text-secondary);">
                 Matched: <strong>{{ bulkResult()?.matchedCount }}</strong> | Updated: <strong>{{ bulkResult()?.updatedCount }}</strong>
               </div>
             </div>
 
-            <div *ngIf="bulkResult()?.affectedRecordSummaries?.length" style="margin-top: 8px;">
-              <h4 style="font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px;">Affected Records Sample</h4>
-              <ul style="padding-left: 20px; font-size: 12.5px; color: var(--text-primary); display: flex; flex-direction: column; gap: 4px;">
+            <div *ngIf="bulkResult()?.affectedRecordSummaries?.length" style="margin-top: 6px;">
+              <h4 style="font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px;">Affected Records Sample</h4>
+              <ul style="padding-left: 16px; font-size: 11px; color: var(--text-primary); display: flex; flex-direction: column; gap: 3px;">
                 <li *ngFor="let summary of bulkResult()?.affectedRecordSummaries">{{ summary }}</li>
               </ul>
             </div>
 
-            <div *ngIf="bulkResult()?.errors?.length" style="margin-top: 12px; padding: 10px; background: rgba(239,68,68,0.08); border-radius: 6px;">
-              <strong style="color: var(--danger); font-size: 12px;">Errors encountered:</strong>
-              <ul style="padding-left: 18px; font-size: 11.5px; color: var(--danger); margin-top: 4px;">
+            <div *ngIf="bulkResult()?.errors?.length" style="margin-top: 8px; padding: 8px; background: rgba(239,68,68,0.08); border-radius: 4px;">
+              <strong style="color: var(--danger); font-size: 11px;">Errors encountered:</strong>
+              <ul style="padding-left: 16px; font-size: 10.5px; color: var(--danger); margin-top: 3px;">
                 <li *ngFor="let err of bulkResult()?.errors">{{ err }}</li>
               </ul>
             </div>
@@ -154,12 +154,12 @@ import { ToastService } from '../../core/services/toast.service';
         <!-- TAB 2: USER OFFBOARDING TRANSFER                                    -->
         <!-- ════════════════════════════════════════════════════════════════════ -->
         <div *ngIf="activeTab() === 'transfer'" class="tab-content">
-          <div class="card" style="max-width: 720px; margin: 0 auto 24px;">
-            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
-              <span style="font-size: 20px;">🛡️</span>
-              <h3 style="margin: 0;">User Offboarding Record Transfer</h3>
+          <div class="card" style="max-width: 640px; margin: 0 auto 16px;">
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+              <span style="font-size: 16px;">🛡️</span>
+              <h3 style="margin: 0; font-size: 13px;">User Offboarding Record Transfer</h3>
             </div>
-            <p style="font-size: 12.5px; color: var(--text-secondary); margin-bottom: 16px;">
+            <p style="font-size: 11px; color: var(--text-secondary); margin-bottom: 12px;">
               Transfer all active Companies, Contacts, and Deals owned by a departing or deactivated user to a successor with a single transaction.
             </p>
 
@@ -193,7 +193,7 @@ import { ToastService } from '../../core/services/toast.service';
                   placeholder="e.g. Employee departure handoff">
               </div>
 
-              <div style="display: flex; justify-content: flex-end; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border);">
+              <div style="display: flex; justify-content: flex-end; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);">
                 <button
                   class="btn btn-primary"
                   (click)="executeUserTransfer()"
@@ -205,14 +205,14 @@ import { ToastService } from '../../core/services/toast.service';
           </div>
 
           <!-- Transfer Result Box -->
-          <div *ngIf="transferResult()" class="card" style="max-width: 720px; margin: 0 auto; border-color: var(--success);">
-            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
-              <span class="badge badge-success">✓ TRANSFER COMPLETED</span>
+          <div *ngIf="transferResult()" class="card" style="max-width: 640px; margin: 0 auto; border-color: var(--success);">
+            <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 6px;">
+              <span class="badge badge-success" style="font-size: 10px;">✓ TRANSFER COMPLETED</span>
             </div>
-            <p style="font-size: 13px; color: var(--text-primary);">
+            <p style="font-size: 11.5px; color: var(--text-primary);">
               Successfully transferred <strong>{{ transferResult()?.updatedCount }}</strong> total records to recipient.
             </p>
-            <ul *ngIf="transferResult()?.affectedRecordSummaries?.length" style="padding-left: 20px; font-size: 12px; color: var(--text-secondary); margin-top: 8px; display: flex; flex-direction: column; gap: 4px;">
+            <ul *ngIf="transferResult()?.affectedRecordSummaries?.length" style="padding-left: 16px; font-size: 11px; color: var(--text-secondary); margin-top: 6px; display: flex; flex-direction: column; gap: 3px;">
               <li *ngFor="let s of transferResult()?.affectedRecordSummaries">{{ s }}</li>
             </ul>
           </div>
@@ -224,18 +224,18 @@ import { ToastService } from '../../core/services/toast.service';
     .tab-pill-group {
       display: flex;
       background: var(--bg-surface-hover);
-      padding: 3px;
-      border-radius: var(--radius-md);
+      padding: 2px;
+      border-radius: var(--radius-sm, 4px);
       border: 1px solid var(--border);
     }
     .tab-pill {
-      padding: 5px 14px;
+      padding: 3px 9px;
       border: none;
       background: transparent;
-      font-size: 12.5px;
+      font-size: 11px;
       font-weight: 500;
       color: var(--text-secondary);
-      border-radius: var(--radius-sm);
+      border-radius: 3px;
       cursor: pointer;
       transition: all var(--transition);
     }

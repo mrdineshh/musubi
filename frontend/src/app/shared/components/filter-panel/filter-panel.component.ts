@@ -28,7 +28,7 @@ export interface FilterConfig {
             <input
               type="text"
               class="input"
-              style="width: 180px;"
+              style="width: 140px;"
               [id]="'filter-' + filter.key"
               [(ngModel)]="pendingValues[filter.key]"
               [placeholder]="'Enter ' + filter.label + '...'" />
@@ -36,7 +36,7 @@ export interface FilterConfig {
           <ng-template #selectTpl>
             <select
               class="filter-select"
-              style="width: 180px;"
+              style="width: 140px;"
               [id]="'filter-' + filter.key"
               [(ngModel)]="pendingValues[filter.key]">
               <option value="">All {{ filter.label }}s</option>
@@ -46,7 +46,7 @@ export interface FilterConfig {
         </div>
       </ng-container>
       
-      <div style="display: flex; gap: 8px; margin-left: auto;">
+      <div style="display: flex; gap: 6px; margin-left: auto;">
         <button class="btn btn-ghost" (click)="clearAll()">
           Clear
         </button>

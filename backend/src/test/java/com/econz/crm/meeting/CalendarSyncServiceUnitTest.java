@@ -130,10 +130,13 @@ public class CalendarSyncServiceUnitTest {
     @Test
     @DisplayName("initialSync - performs full sync when no nextSyncToken exists, saves sync token and updates lastFullSyncAt")
     void testInitialSyncSuccess() throws Exception {
+        Instant trackingStart = Instant.now().minusSeconds(3600);
         GoogleCalendarIntegrationState state = GoogleCalendarIntegrationState.builder()
                 .user(testUser)
                 .calendarId("primary")
+                .calendarEmail("test@econz.net")
                 .integrationStatus(CalendarIntegrationStatus.CONNECTED)
+                .trackingStartedAt(trackingStart)
                 .nextSyncToken(null)
                 .build();
         when(integrationStateRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(state));
@@ -142,10 +145,13 @@ public class CalendarSyncServiceUnitTest {
         UserOAuthToken token = UserOAuthToken.builder().user(testUser).accessToken("access_token_abc").build();
         when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(token));
 
+        Event.Organizer organizer = new Event.Organizer().setEmail("test@econz.net");
+
         Event eventNew = new Event()
                 .setId("g_evt_new")
                 .setSummary("Sprint Planning")
                 .setStatus("confirmed")
+                .setOrganizer(organizer)
                 .setStart(new EventDateTime().setDateTime(new com.google.api.client.util.DateTime(System.currentTimeMillis())))
                 .setEnd(new EventDateTime().setDateTime(new com.google.api.client.util.DateTime(System.currentTimeMillis() + 3600000)));
 
@@ -153,10 +159,11 @@ public class CalendarSyncServiceUnitTest {
                 .setId("g_evt_existing")
                 .setSummary("Architecture Review")
                 .setStatus("confirmed")
+                .setOrganizer(organizer)
                 .setStart(new EventDateTime().setDateTime(new com.google.api.client.util.DateTime(System.currentTimeMillis())))
                 .setEnd(new EventDateTime().setDateTime(new com.google.api.client.util.DateTime(System.currentTimeMillis() + 3600000)));
 
-        when(calendarService.listFullSync(eq("access_token_abc"), eq("primary"), anyInt()))
+        when(calendarService.listFullSync(eq("access_token_abc"), eq("primary"), any(Instant.class)))
                 .thenReturn(new GoogleCalendarService.SyncResult(false, List.of(eventNew, eventExisting), "token_sync_123"));
 
         when(meetingRepository.findByGoogleCalendarIdAndGoogleEventId("primary", "g_evt_new"))
@@ -196,9 +203,11 @@ public class CalendarSyncServiceUnitTest {
         GoogleCalendarIntegrationState state = GoogleCalendarIntegrationState.builder()
                 .user(testUser)
                 .calendarId("primary")
+                .calendarEmail("test@econz.net")
                 .integrationStatus(CalendarIntegrationStatus.CONNECTED)
                 .nextSyncToken("existing_token_abc")
                 .lastFullSyncAt(pastFullSync)
+                .trackingStartedAt(Instant.now().minusSeconds(86400 * 5))
                 .build();
         when(integrationStateRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(state));
         when(syncJobRepository.save(any(CalendarSyncJob.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -206,10 +215,12 @@ public class CalendarSyncServiceUnitTest {
         UserOAuthToken token = UserOAuthToken.builder().user(testUser).accessToken("access_token_abc").build();
         when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(token));
 
+        Event.Organizer organizer = new Event.Organizer().setEmail("test@econz.net");
         Event eventUpdated = new Event()
                 .setId("g_evt_updated")
                 .setSummary("Updated Title")
                 .setStatus("confirmed")
+                .setOrganizer(organizer)
                 .setStart(new EventDateTime().setDateTime(new com.google.api.client.util.DateTime(System.currentTimeMillis())))
                 .setEnd(new EventDateTime().setDateTime(new com.google.api.client.util.DateTime(System.currentTimeMillis() + 3600000)));
 
@@ -227,7 +238,7 @@ public class CalendarSyncServiceUnitTest {
         assertEquals(pastFullSync, state.getLastFullSyncAt()); // Preserves lastFullSyncAt on incremental sync
 
         verify(calendarService).listIncrementalEvents("access_token_abc", "primary", "existing_token_abc");
-        verify(calendarService, never()).listFullSync(any(), any(), anyInt());
+        verify(calendarService, never()).listFullSync(any(), any(), any(Instant.class));
 
         ArgumentCaptor<CalendarSyncJob> jobCaptor = ArgumentCaptor.forClass(CalendarSyncJob.class);
         verify(syncJobRepository, times(2)).save(jobCaptor.capture());
@@ -242,11 +253,14 @@ public class CalendarSyncServiceUnitTest {
     @Test
     @DisplayName("incrementalSync - automatically recovers from 410 GONE by clearing token and running full sync")
     void testIncrementalSync410Recovery() throws Exception {
+        Instant originalTrackingStart = Instant.now().minusSeconds(86400 * 10);
         GoogleCalendarIntegrationState state = GoogleCalendarIntegrationState.builder()
                 .user(testUser)
                 .calendarId("primary")
+                .calendarEmail("test@econz.net")
                 .integrationStatus(CalendarIntegrationStatus.CONNECTED)
                 .nextSyncToken("expired_token_123")
+                .trackingStartedAt(originalTrackingStart)
                 .lastFullSyncAt(Instant.now().minusSeconds(86400))
                 .build();
         when(integrationStateRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(state));
@@ -259,14 +273,16 @@ public class CalendarSyncServiceUnitTest {
         when(calendarService.listIncrementalEvents("access_token_abc", "primary", "expired_token_123"))
                 .thenReturn(GoogleCalendarService.SyncResult.needsFullSync());
 
+        Event.Organizer organizer = new Event.Organizer().setEmail("test@econz.net");
         Event eventRecovered = new Event()
                 .setId("g_evt_rec")
                 .setSummary("Recovered Event")
                 .setStatus("confirmed")
+                .setOrganizer(organizer)
                 .setStart(new EventDateTime().setDateTime(new com.google.api.client.util.DateTime(System.currentTimeMillis())))
                 .setEnd(new EventDateTime().setDateTime(new com.google.api.client.util.DateTime(System.currentTimeMillis() + 3600000)));
 
-        when(calendarService.listFullSync(eq("access_token_abc"), eq("primary"), anyInt()))
+        when(calendarService.listFullSync(eq("access_token_abc"), eq("primary"), eq(originalTrackingStart)))
                 .thenReturn(new GoogleCalendarService.SyncResult(false, List.of(eventRecovered), "fresh_recovery_token"));
 
         when(meetingRepository.findByGoogleCalendarIdAndGoogleEventId("primary", "g_evt_rec"))
@@ -277,9 +293,10 @@ public class CalendarSyncServiceUnitTest {
         assertTrue(outcome.ok());
         assertEquals(1, outcome.processed());
         assertEquals("fresh_recovery_token", state.getNextSyncToken());
+        assertEquals(originalTrackingStart, state.getTrackingStartedAt());
 
         verify(calendarService).listIncrementalEvents("access_token_abc", "primary", "expired_token_123");
-        verify(calendarService).listFullSync(eq("access_token_abc"), eq("primary"), anyInt());
+        verify(calendarService).listFullSync(eq("access_token_abc"), eq("primary"), eq(originalTrackingStart));
 
         ArgumentCaptor<CalendarSyncJob> jobCaptor = ArgumentCaptor.forClass(CalendarSyncJob.class);
         verify(syncJobRepository, times(2)).save(jobCaptor.capture());
@@ -296,6 +313,7 @@ public class CalendarSyncServiceUnitTest {
         GoogleCalendarIntegrationState state = GoogleCalendarIntegrationState.builder()
                 .user(testUser)
                 .calendarId("primary")
+                .calendarEmail("test@econz.net")
                 .integrationStatus(CalendarIntegrationStatus.CONNECTED)
                 .build();
         when(integrationStateRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(state));
@@ -308,7 +326,7 @@ public class CalendarSyncServiceUnitTest {
                 .setId("g_evt_cancelled")
                 .setStatus("cancelled");
 
-        when(calendarService.listFullSync(eq("access_token_abc"), eq("primary"), anyInt()))
+        when(calendarService.listFullSync(eq("access_token_abc"), eq("primary"), any(Instant.class)))
                 .thenReturn(new GoogleCalendarService.SyncResult(false, List.of(cancelledEvent), "token_cancelled"));
 
         CalendarSyncService.SyncOutcome outcome = calendarSyncService.syncForUser(testUser, CalendarSyncTriggerType.WEBHOOK);
@@ -334,6 +352,7 @@ public class CalendarSyncServiceUnitTest {
         GoogleCalendarIntegrationState state = GoogleCalendarIntegrationState.builder()
                 .user(testUser)
                 .calendarId("primary")
+                .calendarEmail("test@econz.net")
                 .integrationStatus(CalendarIntegrationStatus.CONNECTED)
                 .build();
         when(integrationStateRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(state));
@@ -346,7 +365,7 @@ public class CalendarSyncServiceUnitTest {
                 new HttpResponseException.Builder(401, "Unauthorized", new HttpHeaders()),
                 new GoogleJsonError()
         );
-        when(calendarService.listFullSync(eq("access_token_expired"), eq("primary"), anyInt()))
+        when(calendarService.listFullSync(eq("access_token_expired"), eq("primary"), any(Instant.class)))
                 .thenThrow(new RuntimeException("API error", authEx));
 
         CalendarSyncService.SyncOutcome outcome = calendarSyncService.syncForUser(testUser, CalendarSyncTriggerType.MANUAL);
@@ -361,6 +380,190 @@ public class CalendarSyncServiceUnitTest {
         verify(syncJobRepository, times(2)).save(jobCaptor.capture());
         CalendarSyncJob finalJob = jobCaptor.getAllValues().get(1);
         assertEquals(CalendarSyncJobStatus.FAILED, finalJob.getStatus());
+    }
+
+    @Test
+    @DisplayName("Requirement 1: Initial sync skips events that occurred completely before trackingStartedAt")
+    void testInitialSyncSkipsEventsBeforeTrackingStartedAt() throws Exception {
+        Instant trackingStart = Instant.ofEpochMilli(1700000000000L);
+        GoogleCalendarIntegrationState state = GoogleCalendarIntegrationState.builder()
+                .user(testUser)
+                .calendarId("primary")
+                .calendarEmail("test@econz.net")
+                .integrationStatus(CalendarIntegrationStatus.CONNECTED)
+                .trackingStartedAt(trackingStart)
+                .build();
+        when(integrationStateRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(state));
+        when(syncJobRepository.save(any(CalendarSyncJob.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        UserOAuthToken token = UserOAuthToken.builder().user(testUser).accessToken("access_token_abc").build();
+        when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(token));
+
+        Event.Organizer organizer = new Event.Organizer().setEmail("test@econz.net");
+
+        // Event 1: Completely before trackingStart (ended before trackingStart)
+        Event historicalEvent = new Event()
+                .setId("g_hist_1")
+                .setSummary("Old Meeting")
+                .setStatus("confirmed")
+                .setOrganizer(organizer)
+                .setStart(new EventDateTime().setDateTime(new com.google.api.client.util.DateTime(1690000000000L)))
+                .setEnd(new EventDateTime().setDateTime(new com.google.api.client.util.DateTime(1690003600000L)));
+
+        // Event 2: After trackingStart
+        Event validEvent = new Event()
+                .setId("g_valid_1")
+                .setSummary("New Meeting")
+                .setStatus("confirmed")
+                .setOrganizer(organizer)
+                .setStart(new EventDateTime().setDateTime(new com.google.api.client.util.DateTime(1700003600000L)))
+                .setEnd(new EventDateTime().setDateTime(new com.google.api.client.util.DateTime(1700007200000L)));
+
+        when(calendarService.listFullSync(eq("access_token_abc"), eq("primary"), eq(trackingStart)))
+                .thenReturn(new GoogleCalendarService.SyncResult(false, List.of(historicalEvent, validEvent), "token_sync_test"));
+
+        when(meetingRepository.findByGoogleCalendarIdAndGoogleEventId("primary", "g_valid_1"))
+                .thenReturn(Optional.empty());
+
+        CalendarSyncService.SyncOutcome outcome = calendarSyncService.initialSync(testUser);
+
+        assertTrue(outcome.ok());
+        assertEquals(1, outcome.processed());
+        verify(meetingService, times(1)).upsertFromCalendarSync(any(), eq(testUser));
+        verify(meetingRepository, never()).findByGoogleCalendarIdAndGoogleEventId("primary", "g_hist_1");
+    }
+
+    @Test
+    @DisplayName("Requirement 2: Sync skips events where user is neither organizer nor attendee")
+    void testSyncSkipsNonParticipantEvents() throws Exception {
+        GoogleCalendarIntegrationState state = GoogleCalendarIntegrationState.builder()
+                .user(testUser)
+                .calendarId("primary")
+                .calendarEmail("pardhesh@econz.net")
+                .integrationStatus(CalendarIntegrationStatus.CONNECTED)
+                .trackingStartedAt(Instant.now().minusSeconds(3600))
+                .build();
+        when(integrationStateRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(state));
+        when(syncJobRepository.save(any(CalendarSyncJob.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        UserOAuthToken token = UserOAuthToken.builder().user(testUser).accessToken("access_token_abc").build();
+        when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(token));
+
+        // Event where Dinesh is organizer and Saleh is attendee, Pardhesh is NOT participant
+        com.google.api.services.calendar.model.EventAttendee salehAttendee =
+                new com.google.api.services.calendar.model.EventAttendee().setEmail("saleh@econz.net");
+        Event viewedEvent = new Event()
+                .setId("g_dinesh_meeting")
+                .setSummary("Internal Team Discussion")
+                .setStatus("confirmed")
+                .setOrganizer(new Event.Organizer().setEmail("dinesh@econz.net"))
+                .setAttendees(List.of(salehAttendee))
+                .setStart(new EventDateTime().setDateTime(new com.google.api.client.util.DateTime(System.currentTimeMillis())))
+                .setEnd(new EventDateTime().setDateTime(new com.google.api.client.util.DateTime(System.currentTimeMillis() + 3600000)));
+
+        when(calendarService.listFullSync(eq("access_token_abc"), eq("primary"), any(Instant.class)))
+                .thenReturn(new GoogleCalendarService.SyncResult(false, List.of(viewedEvent), "sync_token"));
+
+        CalendarSyncService.SyncOutcome outcome = calendarSyncService.initialSync(testUser);
+
+        assertTrue(outcome.ok());
+        assertEquals(0, outcome.processed());
+        verify(meetingService, never()).upsertFromCalendarSync(any(), any());
+    }
+
+    @Test
+    @DisplayName("Requirement 2: Sync includes events where user is attendee even if not organizer")
+    void testSyncIncludesAttendeeEvents() throws Exception {
+        GoogleCalendarIntegrationState state = GoogleCalendarIntegrationState.builder()
+                .user(testUser)
+                .calendarId("primary")
+                .calendarEmail("pardhesh@econz.net")
+                .integrationStatus(CalendarIntegrationStatus.CONNECTED)
+                .trackingStartedAt(Instant.now().minusSeconds(3600))
+                .build();
+        when(integrationStateRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(state));
+        when(syncJobRepository.save(any(CalendarSyncJob.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        UserOAuthToken token = UserOAuthToken.builder().user(testUser).accessToken("access_token_abc").build();
+        when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(token));
+
+        com.google.api.services.calendar.model.EventAttendee pardheshAttendee =
+                new com.google.api.services.calendar.model.EventAttendee().setEmail("  PARDHESH@econz.net ");
+        Event attendeeEvent = new Event()
+                .setId("g_team_meeting")
+                .setSummary("Quarterly Planning")
+                .setStatus("confirmed")
+                .setOrganizer(new Event.Organizer().setEmail("dinesh@econz.net"))
+                .setAttendees(List.of(pardheshAttendee))
+                .setStart(new EventDateTime().setDateTime(new com.google.api.client.util.DateTime(System.currentTimeMillis())))
+                .setEnd(new EventDateTime().setDateTime(new com.google.api.client.util.DateTime(System.currentTimeMillis() + 3600000)));
+
+        when(calendarService.listFullSync(eq("access_token_abc"), eq("primary"), any(Instant.class)))
+                .thenReturn(new GoogleCalendarService.SyncResult(false, List.of(attendeeEvent), "sync_token"));
+        when(meetingRepository.findByGoogleCalendarIdAndGoogleEventId("primary", "g_team_meeting"))
+                .thenReturn(Optional.empty());
+
+        CalendarSyncService.SyncOutcome outcome = calendarSyncService.initialSync(testUser);
+
+        assertTrue(outcome.ok());
+        assertEquals(1, outcome.processed());
+        verify(meetingService, times(1)).upsertFromCalendarSync(any(), eq(testUser));
+    }
+
+    @Test
+    @DisplayName("Requirement 1: storeToken preserves trackingStartedAt if integration already exists")
+    void testStoreTokenPreservesTrackingStartedAt() {
+        Instant originalStartedAt = Instant.ofEpochMilli(1600000000000L);
+        GoogleCalendarIntegrationState existingState = GoogleCalendarIntegrationState.builder()
+                .user(testUser)
+                .calendarId("primary")
+                .calendarEmail("test@econz.net")
+                .integrationStatus(CalendarIntegrationStatus.REAUTH_REQUIRED)
+                .trackingStartedAt(originalStartedAt)
+                .build();
+
+        when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(UserOAuthToken.builder().user(testUser).build()));
+        when(integrationStateRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(existingState));
+
+        calendarSyncService.storeToken(testUser, "new_access_token");
+
+        assertEquals(originalStartedAt, existingState.getTrackingStartedAt());
+        assertEquals(CalendarIntegrationStatus.CONNECTED, existingState.getIntegrationStatus());
+        verify(integrationStateRepository).save(existingState);
+    }
+
+    @Test
+    @DisplayName("isUserParticipant helper method tests")
+    void testIsUserParticipantHelper() {
+        // Organizer matches
+        Event event1 = new Event().setOrganizer(new Event.Organizer().setEmail("user@example.com"));
+        assertTrue(CalendarSyncService.isUserParticipant(event1, "user@example.com"));
+        assertTrue(CalendarSyncService.isUserParticipant(event1, " USER@example.com "));
+
+        // Organizer self = true
+        Event eventSelfOrg = new Event().setOrganizer(new Event.Organizer().setSelf(true));
+        assertTrue(CalendarSyncService.isUserParticipant(eventSelfOrg, "any@example.com"));
+
+        // Attendee matches
+        Event event2 = new Event()
+                .setOrganizer(new Event.Organizer().setEmail("boss@example.com"))
+                .setAttendees(List.of(new com.google.api.services.calendar.model.EventAttendee().setEmail("user@example.com")));
+        assertTrue(CalendarSyncService.isUserParticipant(event2, "user@example.com"));
+
+        // Attendee self = true
+        Event eventSelfAtt = new Event()
+                .setOrganizer(new Event.Organizer().setEmail("boss@example.com"))
+                .setAttendees(List.of(new com.google.api.services.calendar.model.EventAttendee().setSelf(true)));
+        assertTrue(CalendarSyncService.isUserParticipant(eventSelfAtt, "any@example.com"));
+
+        // Neither organizer nor attendee
+        Event event3 = new Event()
+                .setOrganizer(new Event.Organizer().setEmail("boss@example.com"))
+                .setAttendees(List.of(new com.google.api.services.calendar.model.EventAttendee().setEmail("colleague@example.com")));
+        assertFalse(CalendarSyncService.isUserParticipant(event3, "user@example.com"));
+        assertFalse(CalendarSyncService.isUserParticipant(null, "user@example.com"));
+        assertFalse(CalendarSyncService.isUserParticipant(event3, null));
+        assertFalse(CalendarSyncService.isUserParticipant(event3, ""));
     }
 
     @Test

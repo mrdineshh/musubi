@@ -50,22 +50,30 @@ public class CalendarAutoSetupService {
 
             boolean isNew = (state == null);
             if (isNew) {
+                Instant now = Instant.now();
                 state = GoogleCalendarIntegrationState.builder()
                         .user(user)
                         .calendarEmail(calendarEmail)
                         .calendarId(calendarId)
                         .integrationStatus(CalendarIntegrationStatus.CONNECTED)
-                        .connectedAt(Instant.now())
+                        .trackingStartedAt(now)
+                        .connectedAt(now)
                         .build();
                 integrationStateRepository.save(state);
-                log.info("[CalendarAutoSetupService] Auto-connected Calendar for user={}", user.getEmail());
-            } else if (state.getIntegrationStatus() != CalendarIntegrationStatus.CONNECTED) {
-                state.setCalendarEmail(calendarEmail);
-                state.setCalendarId(calendarId);
-                state.setIntegrationStatus(CalendarIntegrationStatus.CONNECTED);
-                if (state.getConnectedAt() == null) state.setConnectedAt(Instant.now());
-                integrationStateRepository.save(state);
-                log.info("[CalendarAutoSetupService] Reconnected Calendar for user={}", user.getEmail());
+                log.info("[CalendarAutoSetupService] Auto-connected Calendar for user={} (trackingStartedAt={})", user.getEmail(), now);
+            } else {
+                if (state.getTrackingStartedAt() == null) {
+                    state.setTrackingStartedAt(state.getConnectedAt() != null ? state.getConnectedAt() : Instant.now());
+                }
+                if (state.getIntegrationStatus() != CalendarIntegrationStatus.CONNECTED) {
+                    state.setCalendarEmail(calendarEmail);
+                    state.setCalendarId(calendarId);
+                    state.setIntegrationStatus(CalendarIntegrationStatus.CONNECTED);
+                    if (state.getConnectedAt() == null) state.setConnectedAt(Instant.now());
+                    integrationStateRepository.save(state);
+                    log.info("[CalendarAutoSetupService] Reconnected Calendar for user={} (preserved trackingStartedAt={})",
+                            user.getEmail(), state.getTrackingStartedAt());
+                }
             }
 
             // 2. Setup or renew watch channel if needed (delegated to CalendarWatchLifecycleService)

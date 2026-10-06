@@ -45,9 +45,6 @@ public class CalendarSyncService {
     private final java.util.concurrent.ConcurrentHashMap<java.util.UUID, java.util.concurrent.locks.ReentrantLock> userSyncLocks =
             new java.util.concurrent.ConcurrentHashMap<>();
 
-    /** How many months of Calendar history to fetch on initial full sync. */
-    private static final int INITIAL_SYNC_MONTHS = 3;
-
     /** Result of a sync attempt. error == null means success. */
     public record SyncOutcome(boolean ok, String error, int processed) {
         public static SyncOutcome success(int processed) { return new SyncOutcome(true, null, processed); }
@@ -70,16 +67,21 @@ public class CalendarSyncService {
 
         GoogleCalendarIntegrationState existingState = integrationStateRepository.findByUserId(user.getId()).orElse(null);
         if (existingState == null) {
+            Instant now = Instant.now();
             integrationStateRepository.save(GoogleCalendarIntegrationState.builder()
                     .user(user)
                     .calendarEmail(user.getEmail())
                     .calendarId("primary")
                     .integrationStatus(CalendarIntegrationStatus.CONNECTED)
-                    .connectedAt(Instant.now())
+                    .trackingStartedAt(now)
+                    .connectedAt(now)
                     .build());
         } else if (existingState.getIntegrationStatus() == CalendarIntegrationStatus.REAUTH_REQUIRED) {
             existingState.setIntegrationStatus(CalendarIntegrationStatus.CONNECTED);
             existingState.setLastErrorMessage(null);
+            if (existingState.getTrackingStartedAt() == null) {
+                existingState.setTrackingStartedAt(existingState.getConnectedAt() != null ? existingState.getConnectedAt() : Instant.now());
+            }
             if (existingState.getConnectedAt() == null) existingState.setConnectedAt(Instant.now());
             integrationStateRepository.save(existingState);
         }
@@ -153,9 +155,17 @@ public class CalendarSyncService {
     private SyncOutcome executeSync(User user, GoogleCalendarIntegrationState state, CalendarSyncTriggerType triggerType) {
         Instant startTime = Instant.now();
         state.setLastSyncStartedAt(startTime);
+
+        // Ensure trackingStartedAt is initialized and never overwritten
+        Instant trackingStartedAt = state.getTrackingStartedAt();
+        if (trackingStartedAt == null) {
+            trackingStartedAt = state.getConnectedAt() != null ? state.getConnectedAt() : startTime;
+            state.setTrackingStartedAt(trackingStartedAt);
+        }
         integrationStateRepository.save(state);
 
         String calendarId = state.getCalendarId() != null ? state.getCalendarId() : "primary";
+        String authenticatedCalendarEmail = state.getCalendarEmail() != null ? state.getCalendarEmail() : user.getEmail();
 
         CalendarSyncJob job = CalendarSyncJob.builder()
                 .user(user)
@@ -166,8 +176,8 @@ public class CalendarSyncService {
                 .build();
         job = syncJobRepository.save(job);
 
-        log.info("[CalendarSyncService] Sync started: userId={}, jobId={}, triggerType={}, calendarId={}",
-                user.getId(), job.getId(), job.getTriggerType(), calendarId);
+        log.info("[CalendarSyncService] Sync started: userId={}, jobId={}, triggerType={}, calendarId={}, trackingStartedAt={}",
+                user.getId(), job.getId(), job.getTriggerType(), calendarId, trackingStartedAt);
 
         String accessToken = getAccessToken(user);
         if (accessToken == null || accessToken.isBlank()) {
@@ -195,8 +205,9 @@ public class CalendarSyncService {
 
             GoogleCalendarService.SyncResult syncResult;
             if (isInitialSync) {
-                log.info("[CalendarSyncService] Performing initial/full sync for user={}", user.getId());
-                syncResult = calendarService.listFullSync(accessToken, calendarId, INITIAL_SYNC_MONTHS);
+                log.info("[CalendarSyncService] Performing initial/full sync for user={} with trackingStartedAt={}",
+                        user.getId(), trackingStartedAt);
+                syncResult = calendarService.listFullSync(accessToken, calendarId, trackingStartedAt);
             } else {
                 log.info("[CalendarSyncService] Performing incremental sync for user={} with syncToken={}",
                         user.getId(), state.getNextSyncToken());
@@ -204,11 +215,13 @@ public class CalendarSyncService {
 
                 // Auto-recovery from 410 GONE / invalid sync token
                 if (syncResult.fullSyncNeeded()) {
-                    log.warn("[CalendarSyncService] Sync token invalidated (410 GONE) for user {}. Recovering with full sync.", user.getId());
+                    log.warn("[CalendarSyncService] Sync token invalidated (410 GONE) for user {}. Recovering with full sync using trackingStartedAt={}.",
+                            user.getId(), trackingStartedAt);
                     state.setNextSyncToken(null);
                     integrationStateRepository.save(state);
                     job.setTriggerType(CalendarSyncTriggerType.RECOVERY);
-                    syncResult = calendarService.listFullSync(accessToken, calendarId, INITIAL_SYNC_MONTHS);
+                    // Crucial: preserve existing trackingStartedAt boundary during recovery
+                    syncResult = calendarService.listFullSync(accessToken, calendarId, trackingStartedAt);
                 }
             }
 
@@ -226,6 +239,27 @@ public class CalendarSyncService {
                         cancelled++;
                         processed++;
                     } else if (event.getStart() != null) {
+                        // Requirement 2: Enforce participant filter (must be organizer or attendee)
+                        if (!isUserParticipant(event, authenticatedCalendarEmail)) {
+                            log.debug("[CalendarSyncService] Skipping event id='{}' summary='{}' — user '{}' is not organizer or attendee",
+                                    event.getId(), event.getSummary(), authenticatedCalendarEmail);
+                            // If event was previously tracked in CRM for this user, mark cancelled
+                            if (meetingRepository.findByGoogleCalendarIdAndGoogleEventId(calendarId, event.getId()).isPresent()) {
+                                handleCancelledEvent(event, calendarId, user);
+                                cancelled++;
+                                processed++;
+                            }
+                            continue;
+                        }
+
+                        // Requirement 1: Enforce tracking start date boundary
+                        // Events that occurred completely before trackingStartedAt must not be imported
+                        if (isEventCompletelyBefore(event, trackingStartedAt)) {
+                            log.debug("[CalendarSyncService] Skipping historical event id='{}' summary='{}' — occurred completely before trackingStartedAt ({})",
+                                    event.getId(), event.getSummary(), trackingStartedAt);
+                            continue;
+                        }
+
                         boolean exists = meetingRepository.findByGoogleCalendarIdAndGoogleEventId(calendarId, event.getId()).isPresent();
                         SyncedEvent syncedEvent = mapToSyncedEvent(event, calendarId);
                         meetingService.upsertFromCalendarSync(syncedEvent, user);
@@ -356,7 +390,72 @@ public class CalendarSyncService {
         );
     }
 
-    private Instant parseEventTime(com.google.api.services.calendar.model.EventDateTime edt) {
+    /**
+     * Determines if a Google Calendar event occurred completely before the user's tracking start boundary.
+     * Events that ended before trackingStartedAt must not be imported into CRM.
+     * For recurring event instances, event.getEnd()/getStart() reflects the instance occurrence time.
+     */
+    public static boolean isEventCompletelyBefore(Event event, Instant trackingStartedAt) {
+        if (event == null || trackingStartedAt == null) {
+            return false;
+        }
+
+        Instant endTime = parseEventTime(event.getEnd());
+        if (endTime != null) {
+            return endTime.isBefore(trackingStartedAt);
+        }
+
+        Instant startTime = parseEventTime(event.getStart());
+        if (startTime != null) {
+            return startTime.isBefore(trackingStartedAt);
+        }
+
+        return false;
+    }
+
+    /**
+     * Determines if the authenticated user is a legitimate participant in the Google Calendar event.
+     * Rule: User must be either the event organizer OR listed in the attendees list.
+     * Normalizes emails (lowercase + trim) before matching against the user's authenticated calendar email.
+     */
+    public static boolean isUserParticipant(Event event, String authenticatedCalendarEmail) {
+        if (event == null || authenticatedCalendarEmail == null || authenticatedCalendarEmail.isBlank()) {
+            return false;
+        }
+
+        String normalizedUserEmail = MeetingContactMatcher.normalizeEmail(authenticatedCalendarEmail);
+        if (normalizedUserEmail == null) {
+            return false;
+        }
+
+        // 1. Check if user is organizer
+        if (event.getOrganizer() != null) {
+            if (Boolean.TRUE.equals(event.getOrganizer().getSelf())) {
+                return true;
+            }
+            String orgEmail = MeetingContactMatcher.normalizeEmail(event.getOrganizer().getEmail());
+            if (orgEmail != null && orgEmail.equals(normalizedUserEmail)) {
+                return true;
+            }
+        }
+
+        // 2. Check if user is in attendees list
+        if (event.getAttendees() != null) {
+            for (EventAttendee attendee : event.getAttendees()) {
+                if (Boolean.TRUE.equals(attendee.getSelf())) {
+                    return true;
+                }
+                String attEmail = MeetingContactMatcher.normalizeEmail(attendee.getEmail());
+                if (attEmail != null && attEmail.equals(normalizedUserEmail)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    public static Instant parseEventTime(com.google.api.services.calendar.model.EventDateTime edt) {
         if (edt == null) return null;
         if (edt.getDateTime() != null) return Instant.ofEpochMilli(edt.getDateTime().getValue());
         if (edt.getDate() != null) return Instant.ofEpochMilli(edt.getDate().getValue());

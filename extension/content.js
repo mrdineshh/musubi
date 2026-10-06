@@ -1,6 +1,7 @@
 /**
  * Econz CRM Gmail Integration Content Script (Manifest V3)
- * Observes Gmail thread views, extracts context, and manages the CRM sidebar.
+ * Observes Gmail thread views, extracts context, categorizes participants into
+ * External (Not in CRM), CRM Contacts, and CRM Team Members, and enables 1-click Contact creation.
  */
 
 (function () {
@@ -13,13 +14,96 @@
   let currentMessageId = null;
   let isSidebarOpen = false;
   let lastResolvedContext = null;
+  let currentEmailContext = null;
+  let backendUrl = 'https://econz-crm-backend-399149856825.asia-south1.run.app';
+  let isRefreshing = false;
 
-  console.log('[Econz CRM] Content script loaded on Gmail.');
+  // ── Route-change debounce & concurrency guard ─────────────────────────────
+  // onRouteChanged is triggered by MutationObserver, hashchange AND popstate
+  // simultaneously on every navigation.  Without these guards the async function
+  // can be running concurrently with itself, both passing the contextChanged
+  // check before either one updates currentThreadId — producing duplicate syncs.
+  let _routeChangeTimer = null;
+  let _routeChangeLocked = false;
+
+  const ECONZ_UI_SELECTOR = '#econz-crm-sidebar-container, #econz-quick-add-modal, #econz-crm-floating-btn, .econz-modal-card, .econz-company-opt';
+
+  function isInsideEconzUi(node) {
+    if (!node) return false;
+    const el = node.nodeType === 1 ? node : node.parentElement;
+    return !!(el && el.closest && el.closest(ECONZ_UI_SELECTOR));
+  }
+
+  function getCrmWebUrl(path = '') {
+    let base = 'http://localhost:4200';
+    if (backendUrl && !backendUrl.includes('localhost') && !backendUrl.includes('127.0.0.1')) {
+      base = 'https://econz-crm-frontend-399149856825.asia-south1.run.app';
+    }
+    const cleanPath = path.startsWith('/') ? path : '/' + path;
+    return `${base}${cleanPath}`;
+  }
+
+  // Prevent Gmail event handlers on document/window from closing or disrupting CRM modal/sidebar
+  function installEventIsolation() {
+    const isolated = ['mousedown', 'pointerdown', 'mouseup', 'pointerup', 'touchstart', 'touchend', 'wheel', 'scroll', 'keydown', 'keyup', 'keypress'];
+    for (const evt of isolated) {
+      window.addEventListener(evt, (e) => {
+        const t = e.composedPath && e.composedPath()[0] || e.target;
+        if (isInsideEconzUi(t)) e.stopPropagation();
+      }, { capture: true, passive: true });
+    }
+    document.addEventListener('click', (e) => {
+      const t = e.composedPath && e.composedPath()[0] || e.target;
+      if (isInsideEconzUi(t)) e.stopPropagation();
+    }, false);
+  }
+
+  function isExtensionValid() {
+    return typeof chrome !== 'undefined' && chrome.runtime && !!chrome.runtime.id;
+  }
+
+  function sendBg(message) {
+    return new Promise((resolve) => {
+      if (!isExtensionValid()) {
+        resolve({ success: false, error: 'Extension reloaded. Refresh the page (F5).' });
+        return;
+      }
+      try {
+        chrome.runtime.sendMessage(message, (res) => {
+          if (chrome.runtime.lastError) {
+            resolve({ success: false, error: chrome.runtime.lastError.message });
+          } else {
+            resolve(res || { success: false, error: 'No response' });
+          }
+        });
+      } catch (e) {
+        resolve({ success: false, error: e.message });
+      }
+    });
+  }
+
+  async function refreshStoredConfig() {
+    if (!isExtensionValid()) return;
+    try {
+      const stored = await chrome.storage.local.get(['authToken', 'jwtToken', 'apiBaseUrl', 'backendUrl', 'customBackendUrl', 'currentUser']);
+      if (stored.apiBaseUrl) {
+        backendUrl = stored.apiBaseUrl;
+      } else if (stored.customBackendUrl) {
+        backendUrl = stored.customBackendUrl;
+      } else if (stored.backendUrl) {
+        backendUrl = stored.backendUrl;
+      }
+    } catch (e) {
+      // Ignore if extension reloaded
+    }
+  }
 
   // Initialize UI
-  function init() {
+  async function init() {
     if (document.getElementById('econz-crm-floating-btn')) return;
 
+    await refreshStoredConfig();
+    installEventIsolation();
     createFloatingButton();
     createSidebar();
     createToast();
@@ -28,13 +112,90 @@
     // Listen for automatic auth sync events from storage
     if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged) {
       chrome.storage.onChanged.addListener((changes, area) => {
-        if (area === 'local' && (changes.authToken || changes.currentUser)) {
-          console.log('[Econz CRM] Auth state changed. Re-resolving context in Gmail...');
+        if (area === 'local' && (changes.authToken || changes.currentUser || changes.apiBaseUrl)) {
+          refreshStoredConfig();
           if (isSidebarOpen) {
             refreshCurrentEmailContext();
           }
         }
       });
+    }
+
+    // Auto-enable Gmail Watch push notifications (for background email tracking)
+    // Run after a short delay so Gmail has finished loading its auth state
+    setTimeout(() => ensureGmailWatchActive(), 5000);
+
+    console.log('[Econz CRM] Gmail extension content script initialized.');
+  }
+
+  /**
+   * Attempts to get a Google OAuth access token from Gmail's own page context.
+   * Gmail loads its token via gapi and stores it in window state or cookies.
+   * We try chrome.identity first (cleanest), then fall back to gapi.auth2 via injection.
+   */
+  async function tryExtractGoogleAccessToken() {
+    // 1. Check cached token in extension storage
+    try {
+      const stored = await chrome.storage.local.get(['googleAccessToken', 'googleToken']);
+      const t = stored.googleAccessToken || stored.googleToken;
+      if (t && typeof t === 'string' && t.length > 20) return t;
+    } catch (e) {}
+
+    // 2. Try chrome.identity (requires 'identity' permission — only works if declared in manifest)
+    try {
+      if (chrome.identity && chrome.identity.getAuthToken) {
+        return await new Promise((resolve) => {
+          chrome.identity.getAuthToken({ interactive: false }, (token) => {
+            resolve(token || null);
+          });
+        });
+      }
+    } catch (e) {}
+
+    return null;
+  }
+
+  /**
+   * Checks Gmail Watch status and enables it if not active.
+   * Gmail Watch enables server-side push notifications so emails are
+   * automatically tracked in CRM when sent/received, without the user
+   * having to manually open each email in Gmail.
+   */
+  async function ensureGmailWatchActive() {
+    if (!isExtensionValid()) return;
+
+    try {
+      // Check current watch status
+      const statusRes = await sendBg({ type: 'GET_GMAIL_WATCH_STATUS', payload: {} });
+      if (!statusRes || !statusRes.success) return; // Not authenticated / CRM not connected
+
+      const watchData = statusRes.data;
+      if (watchData && watchData.watchActive === true) {
+        // Watch is already active — nothing to do
+        console.log('[Econz CRM] Gmail Watch already active until:', watchData.watchExpiry);
+        return;
+      }
+
+      // Watch not active — try to set it up
+      console.log('[Econz CRM] Gmail Watch not active, attempting to enable...');
+      const googleToken = await tryExtractGoogleAccessToken();
+      if (!googleToken) {
+        console.log('[Econz CRM] Gmail Watch: no Google token available, skipping setup.');
+        return;
+      }
+
+      const setupRes = await sendBg({
+        type: 'SETUP_GMAIL_WATCH',
+        payload: { googleAccessToken: googleToken }
+      });
+      if (setupRes && setupRes.success) {
+        console.log('[Econz CRM] Gmail Watch enabled — automatic email tracking is now active.');
+      } else {
+        console.warn('[Econz CRM] Gmail Watch setup failed:', setupRes?.error);
+      }
+    } catch (e) {
+      // Non-fatal — extension continues to work manually
+      console.debug('[Econz CRM] ensureGmailWatchActive error (non-fatal):', e.message);
     }
   }
 
@@ -60,14 +221,21 @@
     sidebar.innerHTML = `
       <div class="crm-header">
         <div class="crm-header-title">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="white">
-            <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
           </svg>
           <span>Econz CRM</span>
         </div>
         <div class="crm-header-actions">
-          <button class="crm-header-btn" id="crm-refresh-btn" title="Refresh">↻</button>
-          <button class="crm-header-btn" id="crm-close-btn" title="Close Sidebar">✕</button>
+          <button type="button" class="crm-header-btn" id="crm-refresh-btn" title="Refresh CRM Context & Sync">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+            </svg>
+          </button>
+          <button type="button" class="crm-header-btn" id="crm-close-btn" title="Close Sidebar">✕</button>
         </div>
       </div>
       <div class="crm-body" id="crm-sidebar-body">
@@ -77,8 +245,23 @@
 
     document.body.appendChild(sidebar);
 
-    document.getElementById('crm-close-btn').addEventListener('click', () => setSidebarOpen(false));
-    document.getElementById('crm-refresh-btn').addEventListener('click', () => refreshCurrentEmailContext());
+    document.getElementById('crm-close-btn')?.addEventListener('click', () => setSidebarOpen(false));
+    document.getElementById('crm-refresh-btn')?.addEventListener('click', () => handleRefresh());
+  }
+
+  async function handleRefresh() {
+    if (isRefreshing) return;
+    isRefreshing = true;
+    const refreshBtn = document.getElementById('crm-refresh-btn');
+    if (refreshBtn) { refreshBtn.classList.add('spinning'); refreshBtn.disabled = true; }
+
+    try {
+      await refreshStoredConfig();
+      await refreshCurrentEmailContext();
+    } finally {
+      isRefreshing = false;
+      if (refreshBtn) { refreshBtn.classList.remove('spinning'); refreshBtn.disabled = false; }
+    }
   }
 
   // Toast Notification Element
@@ -119,11 +302,9 @@
   function renderInitialState() {
     return `
       <div class="crm-state-container">
-        <svg width="48" height="48" viewBox="0 0 24 24" fill="#9ca3af">
-          <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
-        </svg>
+        <div style="font-size: 32px; margin-bottom: 6px;">✉️</div>
         <p class="crm-state-title">No Email Selected</p>
-        <p class="crm-state-sub">Open any email thread in Gmail to view Contact details, store conversations, or loop in owners.</p>
+        <p class="crm-state-sub">Open any email thread in Gmail to view Contact details, internal team members, and add new CRM contacts.</p>
       </div>
     `;
   }
@@ -134,7 +315,7 @@
       <div class="crm-state-container">
         <div class="crm-spinner"></div>
         <p class="crm-state-title">${text}</p>
-        <p class="crm-state-sub">Checking Contact and conversation state...</p>
+        <p class="crm-state-sub">Checking Contacts, participants, and conversation state...</p>
       </div>
     `;
   }
@@ -146,16 +327,34 @@
     return match ? match[0].toLowerCase() : null;
   }
 
+  // Clean and format display name
+  function cleanDisplayName(name, email) {
+    if (!name) return '';
+    let clean = name.replace(/<[^>]+>/g, '').replace(/\s*\(.*?\)/g, '').replace(/["']/g, '').trim();
+    if (clean.includes('@') || clean.toLowerCase() === (email || '').toLowerCase()) {
+      return '';
+    }
+    return clean;
+  }
+
+  // Determine if currently viewing the Sent Mail folder.
+  // IMPORTANT: Only check the URL — the old DOM-based check
+  // (tr.zA.yO + any "Sent Mail" label on the page) caused false positives
+  // in the Inbox when the left-nav "Sent" label was simply visible.
+  function isSentContext() {
+    const hash = window.location.hash || '';
+    const pathname = window.location.pathname || '';
+    return /[#/]sent\b/i.test(hash) || /[#/]sent\b/i.test(pathname);
+  }
+
   // Determine if a specific email thread is currently opened and active in Gmail
   function isSpecificThreadOpen() {
     const hash = window.location.hash || '';
-    // Gmail thread hash: #inbox/18d8a... or #all/FMfcgz... or #sent/18d... or #starred/FMfc... or #search/query/FMfc... or #label/Name/FMfc...
     const hashMatch = hash.match(/#(?:inbox|all|sent|starred|snoozed|trash|spam|label\/[^/]+|search\/[^/]+)\/([a-zA-Z0-9_-]{8,})/);
     if (hashMatch && hashMatch[1]) {
       return hashMatch[1];
     }
 
-    // Check if an active open message card and subject header exist in the DOM (e.g. split-pane mode)
     const openMessageCard = document.querySelector('div[role="main"] .adn') ||
                            document.querySelector('div[role="main"] div[data-message-id]');
     const subjectElem = document.querySelector('h2.hP');
@@ -169,15 +368,117 @@
     return null;
   }
 
-  // Extract thread & sender context from Gmail DOM — ONLY when a specific email is open
-  function extractContextFromGmail() {
+  // Extract and process HTML body, converting any inline images to self-contained Base64 Data URIs
+  async function extractProcessedBodyHtml(bodyElem) {
+    if (!bodyElem) return { bodyText: '', bodyHtml: '', bodySnippet: '' };
+
+    const bodySnippet = (bodyElem.innerText || bodyElem.textContent || '').trim();
+    const bodyText = bodySnippet;
+
+    const clone = bodyElem.cloneNode(true);
+    const cloneImgs = Array.from(clone.querySelectorAll('img'));
+    const originalImgs = Array.from(bodyElem.querySelectorAll('img'));
+
+    await Promise.all(cloneImgs.map(async (cloneImg, i) => {
+      const origImg = originalImgs[i];
+      const src = cloneImg.getAttribute('src') || cloneImg.src || '';
+
+      if (!src || src.startsWith('data:image/')) {
+        return;
+      }
+
+      let dataUri = null;
+
+      // 1. Try canvas draw from original DOM element (if already rendered and complete)
+      if (origImg && origImg.complete && origImg.naturalWidth > 0 && origImg.naturalHeight > 0) {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = origImg.naturalWidth;
+          canvas.height = origImg.naturalHeight;
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.drawImage(origImg, 0, 0);
+            const mime = (src.toLowerCase().includes('.png') || src.includes('image/png')) ? 'image/png' : 'image/jpeg';
+            dataUri = canvas.toDataURL(mime, 0.92);
+          }
+        } catch (canvasErr) {
+          // Tainted canvas fallback
+        }
+      }
+
+      // 2. Fallback to fetch via content script (same-origin cookies included)
+      if (!dataUri && (src.startsWith('http://') || src.startsWith('https://') || src.startsWith('blob:'))) {
+        try {
+          const fetchRes = await fetch(src, { credentials: 'include' });
+          if (fetchRes.ok) {
+            const blob = await fetchRes.blob();
+            if (blob && blob.size > 0 && (blob.type.startsWith('image/') || blob.type === 'application/octet-stream')) {
+              dataUri = await new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : null);
+                reader.onerror = () => resolve(null);
+                reader.readAsDataURL(blob);
+              });
+            }
+          }
+        } catch (fetchErr) {
+          console.debug('[Econz CRM] Failed to fetch inline image blob:', fetchErr);
+        }
+      }
+
+      if (dataUri) {
+        cloneImg.setAttribute('src', dataUri);
+        cloneImg.removeAttribute('data-image-whitelisted');
+        cloneImg.removeAttribute('srcset');
+      }
+    }));
+
+    const bodyHtml = clone.innerHTML;
+    return { bodyText, bodyHtml, bodySnippet };
+  }
+
+  // ── Helpers to wait for DOM elements that Gmail renders lazily ──────────────
+
+  /**
+   * Poll until `selector` matches an element whose trimmed text is non-empty,
+   * or until `maxMs` milliseconds have elapsed.
+   * Returns the element (or null on timeout).
+   */
+  async function waitForElement(selector, maxMs = 3000, intervalMs = 200) {
+    const start = Date.now();
+    while (Date.now() - start < maxMs) {
+      const el = document.querySelector(selector);
+      if (el && (el.innerText || el.textContent || '').trim().length > 0) return el;
+      await new Promise(r => setTimeout(r, intervalMs));
+    }
+    return document.querySelector(selector) || null; // return whatever is there, even empty
+  }
+
+  /**
+   * Poll until `fn()` returns a non-null, non-empty string value different from
+   * `badValue`, or until `maxMs` ms have elapsed.  Returns the final value.
+   */
+  async function waitForValue(fn, badValue, maxMs = 2000, intervalMs = 300) {
+    const start = Date.now();
+    let value = fn();
+    while ((value == null || value === badValue) && Date.now() - start < maxMs) {
+      await new Promise(r => setTimeout(r, intervalMs));
+      value = fn();
+    }
+    return value;
+  }
+
+  // Extract thread, sender, and ALL participants from Gmail DOM.
+  // Waits for Gmail's lazy rendering so that body content and the real
+  // message ID are available before returning — preventing the empty-body
+  // stub that was the root cause of the "two messages stored" bug.
+  async function extractContextFromGmail() {
     const threadId = isSpecificThreadOpen();
     if (!threadId) {
-      // Not in an open message view (e.g. inbox list view)
       return null;
     }
 
-    // Only search WITHIN the open email message card container, never the inbox table
+    const mainContainer = document.querySelector('div[role="main"]');
     const openContainer = document.querySelector('div[role="main"] .adn') ||
                           document.querySelector('div[role="main"] div[data-message-id]') ||
                           document.querySelector('div[role="main"] .h7');
@@ -195,11 +496,10 @@
         const emailAttr = senderElem.getAttribute('email');
         const text = senderElem.innerText || senderElem.textContent || '';
         senderEmail = extractEmailFromString(emailAttr) || extractEmailFromString(text);
-        senderName = senderElem.getAttribute('name') || text.replace(/<[^>]+>/g, '').trim();
+        senderName = cleanDisplayName(senderElem.getAttribute('name') || text, senderEmail);
       }
     }
 
-    // Fallback: search specifically within .adn / message headers if container wasn't directly found
     if (!senderEmail) {
       const activeHeader = document.querySelector('.adn span.gD[email]') ||
                            document.querySelector('.gE span.gD[email]') ||
@@ -208,12 +508,11 @@
         const emailAttr = activeHeader.getAttribute('email');
         const text = activeHeader.innerText || activeHeader.textContent || '';
         senderEmail = extractEmailFromString(emailAttr) || extractEmailFromString(text);
-        senderName = activeHeader.getAttribute('name') || text.replace(/<[^>]+>/g, '').trim();
+        senderName = cleanDisplayName(activeHeader.getAttribute('name') || text, senderEmail);
       }
     }
 
     if (!senderEmail) {
-      // Could not find sender in an active email message card
       return null;
     }
 
@@ -237,14 +536,28 @@
       subject = '(No Subject)';
     }
 
-    // 4. Message ID and Thread ID attributes from open card
-    let rawMsgId = openContainer?.getAttribute('data-legacy-message-id') ||
-                   openContainer?.querySelector('[data-legacy-message-id]')?.getAttribute('data-legacy-message-id') ||
-                   document.querySelector('div[role="main"] [data-legacy-message-id]')?.getAttribute('data-legacy-message-id') ||
-                   document.querySelector('[data-legacy-message-id]')?.getAttribute('data-legacy-message-id') ||
-                   openContainer?.getAttribute('data-message-id') ||
-                   document.querySelector('div[role="main"] [data-message-id]')?.getAttribute('data-message-id') ||
-                   threadId;
+    // 4. Message ID and Thread ID attributes from open card.
+    // We wait for the real data-legacy-message-id because Gmail sets it
+    // asynchronously; without waiting the fallback (threadId) is used, causing
+    // a stub to be stored under the wrong key and later duplicated.
+    const getMsgIdRaw = () =>
+      openContainer?.getAttribute('data-legacy-message-id') ||
+      openContainer?.querySelector('[data-legacy-message-id]')?.getAttribute('data-legacy-message-id') ||
+      document.querySelector('div[role="main"] [data-legacy-message-id]')?.getAttribute('data-legacy-message-id') ||
+      document.querySelector('[data-legacy-message-id]')?.getAttribute('data-legacy-message-id') ||
+      openContainer?.getAttribute('data-message-id') ||
+      document.querySelector('div[role="main"] [data-message-id]')?.getAttribute('data-message-id') ||
+      null;
+
+    // Wait up to 2 s for a real message ID (one that differs from threadId)
+    let rawMsgId = await waitForValue(
+      getMsgIdRaw,
+      null,   // bad value = null/undefined → keep polling
+      2000,
+      250
+    );
+    // Final fallback: use threadId only if nothing better arrived
+    if (!rawMsgId) rawMsgId = threadId;
 
     let rawThreadId = openContainer?.getAttribute('data-legacy-thread-id') ||
                       openContainer?.querySelector('[data-legacy-thread-id]')?.getAttribute('data-legacy-thread-id') ||
@@ -258,7 +571,6 @@
     let messageId = String(rawMsgId || '');
     let legacyThreadId = String(rawThreadId || '');
 
-    // Convert decimal thread-f: / #msg-f: to 16-char hex if needed
     if (legacyThreadId.includes('thread-f:')) {
       const dec = legacyThreadId.substring(legacyThreadId.indexOf('thread-f:') + 9).replace(/[^0-9]/g, '');
       try {
@@ -277,36 +589,130 @@
       } catch (e) {}
     }
 
-    // 5. Recipients (To)
+    // 5. Recipients (To / Cc)
     const toElem = openContainer?.querySelector('span.g2[email]') ||
                    openContainer?.querySelector('span.g2') ||
+                   openContainer?.querySelector('.iw span[email]') ||
                    openContainer?.querySelector('.hb span[email]') ||
                    document.querySelector('.adn .hb span[email]');
-    const toAddresses = toElem ? (toElem.getAttribute('email') || toElem.innerText || '').trim() : '';
+    let rawTo = toElem ? (toElem.getAttribute('email') || toElem.innerText || '').trim() : '';
 
-    // 6. Body content (Snippet & HTML)
-    const bodyElem = openContainer?.querySelector('.a3s') ||
-                     openContainer?.querySelector('div[dir="ltr"]') ||
-                     document.querySelector('.adn .a3s') ||
-                     document.querySelector('div[role="main"] .a3s');
-    const bodySnippet = bodyElem ? (bodyElem.innerText || bodyElem.textContent || '').trim() : '';
-    const bodyHtml = bodyElem ? bodyElem.innerHTML : '';
+    // 6. Extract ALL participants (Senders, To, Cc across all messages in thread)
+    const participantMap = new Map();
+    const seenEmails = new Set();
+
+    // Add primary sender first
+    const normSender = senderEmail.toLowerCase();
+    participantMap.set(normSender, {
+      email: normSender,
+      name: senderName || '',
+      isSender: true
+    });
+    seenEmails.add(normSender);
+
+    // Scan all participant chips in the open view
+    const rootScope = openContainer || mainContainer || document.body;
+    const candidateChips = rootScope.querySelectorAll(
+      'span[email], [data-hovercard-id], [data-email], a[href^="mailto:"], span.gD, span.g2, span.gI, span.gK, span.qu, span.yP, span.zF, .adn span, .hb span, .iw span, .gE span, table.cf.gJ span'
+    );
+
+    candidateChips.forEach(el => {
+      const rawEmail = el.getAttribute('email')
+        || el.getAttribute('data-hovercard-id')
+        || el.getAttribute('data-email')
+        || (el.getAttribute('href') || '').replace(/^mailto:/i, '')
+        || el.getAttribute('aria-label')
+        || el.getAttribute('title')
+        || el.textContent;
+
+      const email = extractEmailFromString(rawEmail);
+      if (!email || seenEmails.has(email)) return;
+      if (email.includes('.google.com') || email.includes('reply.google.com')) return;
+      seenEmails.add(email);
+
+      const nameAttr = el.getAttribute('name') || el.getAttribute('aria-label') || el.getAttribute('title') || el.textContent;
+      const cleanName = cleanDisplayName(nameAttr, email);
+
+      participantMap.set(email, {
+        email: email,
+        name: cleanName,
+        isSender: false
+      });
+    });
+
+    // Also parse any emails from rawTo string
+    if (rawTo) {
+      const emailMatches = rawTo.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g) || [];
+      emailMatches.forEach(em => {
+        const norm = em.toLowerCase();
+        if (!seenEmails.has(norm)) {
+          seenEmails.add(norm);
+          participantMap.set(norm, {
+            email: norm,
+            name: '',
+            isSender: false
+          });
+        }
+      });
+    }
+
+    const participantsList = Array.from(participantMap.values());
+    const participantEmails = Array.from(participantMap.keys());
+    const recipientEmails = participantsList.filter(p => !p.isSender).map(p => p.email);
+    const toAddresses = recipientEmails.length > 0 ? recipientEmails.join(', ') : rawTo;
+
+    // 7. Body snippet & text & html with resolved inline images.
+    // Wait for Gmail to finish rendering the email body before capturing it;
+    // otherwise the first auto-sync fires with empty content.
+    const bodySelectors = [
+      () => openContainer?.querySelector('.a3s'),
+      () => openContainer?.querySelector('div[dir="ltr"]'),
+      () => document.querySelector('.adn .a3s'),
+      () => document.querySelector('div[role="main"] .a3s')
+    ];
+
+    let bodyElem = null;
+    const bodyStart = Date.now();
+    while (Date.now() - bodyStart < 3500) {
+      // Check if user navigated away while we were waiting
+      if (isSpecificThreadOpen() !== threadId) return null;
+      for (const sel of bodySelectors) {
+        const el = sel();
+        if (el && (el.innerText || el.textContent || '').trim().length > 0) {
+          bodyElem = el;
+          break;
+        }
+      }
+      if (bodyElem) break;
+      await new Promise(r => setTimeout(r, 300));
+    }
+    // If still empty, pick whatever element is present (handles image-only emails)
+    if (!bodyElem) {
+      for (const sel of bodySelectors) {
+        const el = sel();
+        if (el) { bodyElem = el; break; }
+      }
+    }
+
+    const { bodyText, bodyHtml, bodySnippet } = await extractProcessedBodyHtml(bodyElem);
+
+    // 8. Detect if this is an email the CRM user sent (Sent box context)
+    const sentByActor = isSentContext();
 
     return {
       threadId: legacyThreadId || threadId,
       messageId: messageId || threadId,
-      senderEmail: senderEmail.toLowerCase(),
-      senderName: senderName || senderEmail.split('@')[0],
+      senderEmail: normSender,
+      senderName: senderName || normSender.split('@')[0],
       subject: subject,
       toAddresses: toAddresses,
+      participants: participantsList,
+      participantEmails: participantEmails,
       bodySnippet: bodySnippet,
-      bodyText: bodySnippet,
-      bodyHtml: bodyHtml
+      bodyText: bodyText,
+      bodyHtml: bodyHtml,
+      sentByActor: sentByActor
     };
-  }
-
-  function isExtensionValid() {
-    return typeof chrome !== 'undefined' && chrome.runtime && !!chrome.runtime.id;
   }
 
   // Observe Gmail Navigation
@@ -328,59 +734,88 @@
     window.addEventListener('hashchange', () => { if (isExtensionValid()) onRouteChanged(); });
     window.addEventListener('popstate', () => { if (isExtensionValid()) onRouteChanged(); });
 
-    // Initial check
-    setTimeout(() => { if (isExtensionValid()) onRouteChanged(); }, 1500);
+    // Periodic check
+    setTimeout(() => { if (isExtensionValid()) onRouteChanged(); }, 1200);
   }
 
+  // Debounced + locked route-change handler.
+  // Debounce (400 ms) collapses rapid consecutive calls from MutationObserver,
+  // hashchange, and popstate into a single execution.
+  // The lock ensures only one execution runs at a time — otherwise multiple
+  // async invocations can each pass the contextChanged check before any of
+  // them update currentThreadId/currentSenderEmail/currentMessageId.
   function onRouteChanged() {
-    if (!isExtensionValid()) return;
-    const threadId = isSpecificThreadOpen();
+    if (_routeChangeTimer) clearTimeout(_routeChangeTimer);
+    _routeChangeTimer = setTimeout(_executeRouteChange, 400);
+  }
 
-    if (!threadId) {
-      // Not a specific thread — clear current context and reset sidebar to waiting state
-      if (currentThreadId !== null) {
-        currentThreadId = null;
-        currentSenderEmail = null;
-        currentMessageId = null;
+  async function _executeRouteChange() {
+    if (_routeChangeLocked) return;
+    _routeChangeLocked = true;
+    try {
+      if (!isExtensionValid()) return;
+      const threadId = isSpecificThreadOpen();
+
+      if (!threadId) {
+        if (currentThreadId !== null) {
+          currentThreadId = null;
+          currentSenderEmail = null;
+          currentMessageId = null;
+          currentEmailContext = null;
+          if (isSidebarOpen) {
+            const body = document.getElementById('crm-sidebar-body');
+            if (body) body.innerHTML = renderInitialState();
+          }
+        }
+        return;
+      }
+
+      const ctx = await extractContextFromGmail();
+      if (!ctx || !ctx.senderEmail) return;
+
+      // contextChanged now also checks messageId so that different messages
+      // within the same thread each trigger their own auto-sync.
+      const contextChanged = (
+        ctx.senderEmail !== currentSenderEmail ||
+        ctx.threadId   !== currentThreadId ||
+        (
+          ctx.messageId &&
+          ctx.messageId !== ctx.threadId &&   // ignore threadId-fallback value
+          ctx.messageId !== currentMessageId
+        )
+      );
+
+      if (contextChanged) {
+        currentThreadId    = ctx.threadId;
+        currentSenderEmail = ctx.senderEmail;
+        currentSenderName  = ctx.senderName;
+        currentSubject     = ctx.subject;
+        currentMessageId   = ctx.messageId;
+        currentEmailContext = ctx;
+
         if (isSidebarOpen) {
-          const body = document.getElementById('crm-sidebar-body');
-          if (body) body.innerHTML = renderInitialState();
+          refreshCurrentEmailContext();
+        } else {
+          triggerAutoSync(ctx);
         }
       }
-      return;
-    }
-
-    const ctx = extractContextFromGmail();
-    if (!ctx || !ctx.senderEmail) {
-      return;
-    }
-
-    const contextChanged = (
-      ctx.senderEmail !== currentSenderEmail || ctx.threadId !== currentThreadId
-    );
-
-    if (contextChanged) {
-      currentThreadId = ctx.threadId;
-      currentSenderEmail = ctx.senderEmail;
-      currentSenderName = ctx.senderName;
-      currentSubject = ctx.subject;
-      currentMessageId = ctx.messageId;
-
-      // Auto-sync immediately when thread is opened for known contact
-      if (isSidebarOpen) {
-        refreshCurrentEmailContext();
-      } else {
-        // Even if sidebar is closed, trigger background auto-sync silently
-        triggerAutoSync(ctx);
-      }
+    } finally {
+      _routeChangeLocked = false;
     }
   }
 
-  // V3.1 correction #1: Trigger background auto-sync (silently) even when sidebar is closed.
-  // This ensures the thread is stored in CRM as soon as the user opens a Gmail message.
+  // Trigger background auto-sync silently when sidebar is closed.
+  // GUARD: skip if messageId still equals threadId — that means
+  // data-legacy-message-id was never found in the DOM (email not fully rendered)
+  // and firing would store an empty stub under the wrong key, which later
+  // gets duplicated when the real sync arrives with the correct message ID.
   function triggerAutoSync(ctx) {
     if (!isExtensionValid()) return;
     if (!ctx || !ctx.senderEmail || !ctx.threadId) return;
+    if (ctx.messageId === ctx.threadId) {
+      console.debug('[Econz CRM] triggerAutoSync: skipped — messageId === threadId (DOM not ready)');
+      return;
+    }
     try {
       chrome.runtime.sendMessage(
         {
@@ -391,9 +826,11 @@
             gmailMessageId: ctx.messageId,
             subject: ctx.subject,
             toAddresses: ctx.toAddresses,
+            participantEmails: ctx.participantEmails || [],
             bodySnippet: ctx.bodySnippet,
             bodyText: ctx.bodyText,
-            bodyHtml: ctx.bodyHtml
+            bodyHtml: ctx.bodyHtml,
+            sentByActor: !!ctx.sentByActor
           }
         },
         (response) => {
@@ -403,14 +840,12 @@
           if (response && response.success) {
             const d = response.data;
             if (d && d.autoSynced) {
-              console.log('[Econz CRM] Auto-synced thread to CRM:', d.crmThreadId);
+              console.log('[Econz CRM] Auto-synced email thread to CRM:', d.crmThreadId);
             }
           }
         }
       );
-    } catch (e) {
-      // Ignored if extension context invalidated
-    }
+    } catch (e) {}
   }
 
   // Refresh context and query CRM (used when sidebar is open)
@@ -419,11 +854,12 @@
     const body = document.getElementById('crm-sidebar-body');
     if (!body) return;
 
-    const ctx = extractContextFromGmail();
+    const ctx = await extractContextFromGmail();
     if (!ctx || !ctx.senderEmail || !ctx.threadId) {
       currentThreadId = null;
       currentSenderEmail = null;
       currentMessageId = null;
+      currentEmailContext = null;
       body.innerHTML = renderInitialState();
       return;
     }
@@ -433,18 +869,17 @@
     currentSenderName = ctx.senderName;
     currentSubject = ctx.subject;
     currentMessageId = ctx.messageId;
+    currentEmailContext = ctx;
 
     body.innerHTML = renderLoadingState(`Resolving ${ctx.senderEmail}...`);
 
     let responseReceived = false;
     const timeoutHandle = setTimeout(() => {
       if (!responseReceived) {
-        renderErrorState(body, 'Request timed out. Please check if the CRM backend server is running on http://localhost:8080.');
+        renderErrorState(body, 'Request timed out. Please check if the CRM backend server is reachable.');
       }
     }, 8000);
 
-    // V3.1 correction #1: use AUTO_SYNC as the primary sidebar action.
-    // For unknown contacts, falls back to CONTACT_NOT_FOUND UI.
     try {
       chrome.runtime.sendMessage(
         {
@@ -455,9 +890,11 @@
             gmailThreadId: ctx.threadId,
             subject: ctx.subject,
             toAddresses: ctx.toAddresses,
+            participantEmails: ctx.participantEmails || [],
             bodySnippet: ctx.bodySnippet,
             bodyText: ctx.bodyText,
-            bodyHtml: ctx.bodyHtml
+            bodyHtml: ctx.bodyHtml,
+            sentByActor: !!ctx.sentByActor
           }
         },
         (response) => {
@@ -486,28 +923,30 @@
   }
 
   function renderErrorState(container, err) {
-    const isAuthErr = err && (err.includes('401') || err.includes('Unauthorized') || err.includes('token') || err.includes('Token') || err.includes('JWT') || err.includes('auth') || err.includes('No Auth Token'));
+    const isAuthErr = err && (err.includes('401') || err.includes('Unauthorized') || err.includes('token') || err.includes('Token') || err.includes('JWT') || err.includes('auth') || err.includes('No Auth Token') || err.includes('Authentication Required'));
 
     container.innerHTML = `
-      <div class="crm-card" style="text-align: ${isAuthErr ? 'center' : 'left'}; padding: 18px 14px;">
-        <div class="crm-badge crm-badge-warning" style="margin-bottom: 8px;">${isAuthErr ? 'Authentication Required' : 'Connection Notice'}</div>
-        <p style="font-size: 13px; color: var(--crm-gray-700); margin: 0 0 12px; line-height: 1.4;">
-          ${isAuthErr ? 'Please sign in to Econz CRM to view Contact details and sync emails.' : escapeHtml(err)}
+      <div class="econz-cal-card" style="text-align: ${isAuthErr ? 'center' : 'left'}; padding: 20px 16px;">
+        <div class="econz-attendee-tag econz-badge-external" style="margin-bottom: 10px; display: inline-block;">
+          ${isAuthErr ? 'Authentication Required' : 'Connection Notice'}
+        </div>
+        <p style="font-size: 13px; color: var(--crm-text-muted); margin: 0 0 14px; line-height: 1.4;">
+          ${isAuthErr ? 'Please sign in to Econz CRM to view Contact details, internal members, and sync emails.' : escapeHtml(err)}
         </p>
-        
+
         ${isAuthErr ? `
           <button class="crm-btn crm-btn-primary crm-btn-full" id="crm-login-open-btn" style="padding: 10px 14px; font-weight: 700; margin-bottom: 8px;">
             🔑 Sign In with Econz CRM
           </button>
-          <p style="font-size: 11px; color: var(--crm-gray-500); margin: 0 0 10px; line-height: 1.3;">
+          <p style="font-size: 11.5px; color: var(--crm-text-muted); margin: 0 0 10px; line-height: 1.4;">
             Opens CRM in a new tab. When you log in, this extension connects automatically.
           </p>
 
-          <details style="text-align: left; margin-top: 8px; font-size: 11px; color: var(--crm-gray-600); border-top: 1px dashed var(--crm-gray-200); padding-top: 8px;">
+          <details style="text-align: left; margin-top: 10px; font-size: 11.5px; color: var(--crm-text-muted); border-top: 1px dashed var(--crm-border); padding-top: 8px;">
             <summary style="cursor: pointer; font-weight: 600;">Manual token override</summary>
             <div style="margin-top: 6px; display: flex; flex-direction: column; gap: 6px;">
-              <textarea id="crm-quick-token-input" placeholder="Bearer eyJhbGciOi..." rows="2" style="width: 100%; font-size: 11px; padding: 6px; border: 1px solid var(--crm-gray-300); border-radius: 4px; resize: vertical; box-sizing: border-box; font-family: monospace;"></textarea>
-              <button class="crm-btn crm-btn-secondary crm-btn-full crm-btn-sm" id="crm-save-token-btn">Save Token</button>
+              <textarea id="crm-quick-token-input" placeholder="Bearer eyJhbGciOi..." rows="2" style="width: 100%; font-size: 11px; padding: 6px; border: 1px solid var(--crm-border); border-radius: 4px; resize: vertical; box-sizing: border-box; font-family: monospace;"></textarea>
+              <button class="crm-btn crm-btn-secondary crm-btn-full" id="crm-save-token-btn">Save Token</button>
             </div>
           </details>
         ` : `
@@ -537,332 +976,497 @@
     });
   }
 
-  // Render Resolved View based on routingStatus / syncStatus
+  // Render Resolved View with categorized External, CRM Contacts, and CRM Team Members
   function renderResolvedView(container, data, ctx) {
     const { routingStatus, syncStatus, contactId, contactName, contactEmail,
             ownerUserId, ownerName, ownerEmail, crmThreadId, autoSynced,
-            internalSender, internalSenderName } = data;
+            internalSender, internalSenderName, sender: serverSender,
+            crmContactParticipants, crmUserParticipants, externalParticipants } = data;
 
-    // ── Internal CRM Team Member ─────────────────────────────────────────────
-    if (routingStatus === 'INTERNAL_USER' || internalSender) {
-      const name = internalSenderName || contactName || ctx.senderName || ctx.senderEmail;
-      const initials = getInitials(name);
-      container.innerHTML = `
-        <div class="crm-card">
-          <div class="crm-contact-header">
-            <div class="crm-avatar" style="background: linear-gradient(135deg, #1e40af, #3b82f6);">${initials}</div>
-            <div class="crm-contact-info">
-              <h3 class="crm-contact-name">${escapeHtml(name)}</h3>
-              <p class="crm-contact-meta">${escapeHtml(ctx.senderEmail)}</p>
-            </div>
-          </div>
-          <div style="margin-top: 10px;">
-            <span class="crm-badge" style="background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; font-size: 11px; padding: 3px 8px; border-radius: 12px; font-weight: 600;">
-              🏢 Internal CRM Team Member
-            </span>
-          </div>
-          <p style="font-size: 12px; color: var(--crm-gray-500); margin: 10px 0 0; line-height: 1.4;">
-            This email is from a colleague in your CRM organization. Internal emails are not tracked as contact activities.
-          </p>
-        </div>
-      `;
-      return;
+    const isTracked = syncStatus === 'ALREADY_SYNCED' || syncStatus === 'SYNCED' || !!crmThreadId;
+    const isSent = !!ctx.sentByActor;
+    let statusClass = isTracked ? 'econz-cal-status-synced' : 'econz-cal-status-new';
+    let statusLabel = isTracked
+      ? (isSent ? '✓ Sent — Tracked in CRM' : '✓ Tracked in CRM')
+      : (isSent ? '📤 Sent Email' : 'Gmail Thread');
+
+    const threadCrmUrl = crmThreadId ? getCrmWebUrl('/dashboard/emails/' + crmThreadId) : (contactId ? getCrmWebUrl('/contacts/' + contactId) : getCrmWebUrl('/dashboard'));
+
+    // ── Build 3 Distinct Participant Categories ──────────────────────────────
+    const externalList = [];
+    const contactList = [];
+    const teamList = [];
+    const seenEmails = new Set();
+
+    // 1. Process server resolved participants
+    if (crmContactParticipants && crmContactParticipants.length > 0) {
+      crmContactParticipants.forEach(p => {
+        if (p.email && seenEmails.add(p.email.toLowerCase())) {
+          contactList.push(p);
+        }
+      });
     }
 
-    let html = '';
-
-    // Status Banner
-    if (syncStatus === 'ALREADY_SYNCED' || syncStatus === 'SYNCED' || crmThreadId) {
-      const label = syncStatus === 'SYNCED' ? 'Just Synced to CRM' : 'Tracked in CRM';
-      html += `
-        <div class="crm-banner crm-banner-success">
-          <span>✓</span>
-          <div><strong>${escapeHtml(label)}:</strong> This conversation is recorded in CRM.</div>
-        </div>
-      `;
-    } else if (routingStatus === 'AUTO_LOG') {
-      html += `
-        <div class="crm-banner crm-banner-info">
-          <span>★</span>
-          <div><strong>Primary Owner:</strong> You own this contact. Syncing email...</div>
-        </div>
-      `;
-    } else if (routingStatus === 'OWNER_MISMATCH') {
-      html += `
-        <div class="crm-banner crm-banner-info">
-          <span>ℹ</span>
-          <div><strong>Owned by ${escapeHtml(ownerName || ownerEmail || 'Another User')}:</strong> Email auto-synced to CRM for this Contact.</div>
-        </div>
-      `;
-    } else if (routingStatus === 'CONTACT_NO_OWNER') {
-      html += `
-        <div class="crm-banner crm-banner-warning">
-          <span>ℹ</span>
-          <div><strong>Unassigned Contact:</strong> This contact has no assigned owner. Email synced to CRM.</div>
-        </div>
-      `;
+    if (crmUserParticipants && crmUserParticipants.length > 0) {
+      crmUserParticipants.forEach(p => {
+        if (p.email && seenEmails.add(p.email.toLowerCase())) {
+          teamList.push(p);
+        }
+      });
     }
 
-    // Contact Details Card
-    if (routingStatus !== 'CONTACT_NOT_FOUND' && contactName) {
-      const initials = getInitials(contactName);
-      html += `
-        <div class="crm-card">
-          <div class="crm-contact-header">
-            <div class="crm-avatar">${initials}</div>
-            <div class="crm-contact-info">
-              <h3 class="crm-contact-name">${escapeHtml(contactName)}</h3>
-              <p class="crm-contact-meta">${escapeHtml(contactEmail || ctx.senderEmail)}</p>
-            </div>
-          </div>
+    if (externalParticipants && externalParticipants.length > 0) {
+      externalParticipants.forEach(p => {
+        if (p.email && seenEmails.add(p.email.toLowerCase())) {
+          externalList.push(p);
+        }
+      });
+    }
 
-          <div class="crm-info-row">
-            <span class="crm-info-label">CRM Owner:</span>
-            <span class="crm-info-val">${escapeHtml(ownerName || 'Unassigned')}</span>
-          </div>
+    // 2. If top-level resolved contact exists and is not yet in contactList:
+    if (contactId && contactEmail) {
+      const contactEmailNorm = contactEmail.toLowerCase();
+      if (!seenEmails.has(contactEmailNorm)) {
+        seenEmails.add(contactEmailNorm);
+        contactList.push({
+          email: contactEmail,
+          displayName: contactName || contactEmail,
+          contactId: contactId,
+          companyName: data.companyName,
+          resolutionType: 'CRM_CONTACT',
+          sender: senderEmailNorm === contactEmailNorm
+        });
+      }
+    }
 
-          <div class="crm-info-row">
-            <span class="crm-info-label">Thread Status:</span>
-            <span class="crm-info-val">
-              ${crmThreadId ? '<span class="crm-badge crm-badge-success">Tracked</span>' : '<span class="crm-badge crm-badge-neutral">Syncing...</span>'}
-            </span>
-          </div>
+    // 3. Ensure primary sender is categorized properly:
+    const senderEmailNorm = (ctx.senderEmail || '').toLowerCase();
+    if (!seenEmails.has(senderEmailNorm)) {
+      seenEmails.add(senderEmailNorm);
+      if (isSent || internalSender || routingStatus === 'INTERNAL_USER') {
+        teamList.push({
+          email: ctx.senderEmail,
+          displayName: internalSenderName || ctx.senderName || ctx.senderEmail,
+          resolutionType: 'CRM_USER',
+          sender: true
+        });
+      } else if (contactName && senderEmailNorm === (contactEmail || '').toLowerCase()) {
+        contactList.push({
+          email: contactEmail || ctx.senderEmail,
+          displayName: contactName || ctx.senderName || ctx.senderEmail,
+          contactId: contactId,
+          companyName: data.companyName,
+          resolutionType: 'CRM_CONTACT',
+          sender: true
+        });
+      } else {
+        externalList.push({
+          email: ctx.senderEmail,
+          displayName: ctx.senderName || '',
+          resolutionType: 'EXTERNAL_UNKNOWN',
+          sender: true
+        });
+      }
+    }
 
-          <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 6px;">
-            ${crmThreadId ? `
-              <button class="crm-btn crm-btn-secondary crm-btn-full" id="crm-open-thread-btn" data-thread-id="${crmThreadId}">
-                ↗ Open in CRM
-              </button>
-            ` : ''}
-          </div>
+    // 3. Process any remaining DOM participants not returned by backend
+    if (ctx.participants && ctx.participants.length > 0) {
+      ctx.participants.forEach(domP => {
+        if (!domP.email) return;
+        const norm = domP.email.toLowerCase();
+        if (seenEmails.has(norm)) return;
+        seenEmails.add(norm);
+
+        externalList.push({
+          email: domP.email,
+          displayName: domP.name || '',
+          resolutionType: 'EXTERNAL_UNKNOWN',
+          sender: domP.isSender
+        });
+      });
+    }
+
+    // ── Build HTML ───────────────────────────────────────────────────────────
+    let html = `
+      <!-- Email Overview Card -->
+      <div class="econz-cal-card">
+        <div class="econz-cal-card-title">
+          <span>Email Conversation</span>
+          <span class="econz-cal-status-badge ${statusClass}">
+            ${statusLabel}
+          </span>
         </div>
-      `;
-    } else {
-      // CONTACT NOT FOUND -> Render Quick Add Contact Form (No Company field per requirement)
-      const parsed = parseName(ctx.senderName || ctx.senderEmail);
+        <div class="crm-email-title">${escapeHtml(ctx.subject || '(No Subject)')}</div>
+        <div class="crm-email-meta">
+          <span>${isSent ? 'To:' : 'From:'} <strong>${escapeHtml(isSent ? (ctx.toAddresses || ctx.senderEmail) : ctx.senderEmail)}</strong></span>
+        </div>
 
+        <div style="margin-top: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+          ${isTracked ? `
+            <a href="${escapeHtml(threadCrmUrl)}" target="_blank" class="econz-btn-open-crm">
+              🔗 Open Thread in CRM
+            </a>` : ''}
+          ${contactId ? `
+            <a href="${escapeHtml(getCrmWebUrl('/contacts/' + contactId))}" target="_blank" class="econz-btn-open-crm" style="background:#f0fdf4; border-color:#bbf7d0; color:#15803d;">
+              👤 View Contact (${escapeHtml(contactName || 'Lead')})
+            </a>` : ''}
+        </div>
+      </div>
+    `;
+
+    // Sender Info Banner
+    const senderIsTeam = internalSender || routingStatus === 'INTERNAL_USER';
+    const senderIsContact = !senderIsTeam && (routingStatus === 'AUTO_LOG' || routingStatus === 'OWNER_MISMATCH' || routingStatus === 'CONTACT_NO_OWNER' || !!contactName);
+    const senderDisplayName = internalSenderName || contactName || ctx.senderName || ctx.senderEmail;
+    const senderBadgeText = senderIsTeam ? 'CRM Team (Sender)' : (senderIsContact ? 'CRM Contact (Sender)' : 'External Sender');
+    const senderBadgeClass = senderIsTeam ? 'econz-badge-team' : (senderIsContact ? 'econz-badge-contact' : 'econz-badge-external');
+
+    html += `
+      <div class="econz-organizer-box">
+        <div class="econz-organizer-avatar" style="${senderIsTeam ? 'background:#ede9fe;color:#7c3aed;' : (senderIsContact ? 'background:#dbeafe;color:#2563eb;' : 'background:#ffedd5;color:#ea580c;')}">
+          ${escapeHtml((senderDisplayName || 'S').charAt(0).toUpperCase())}
+        </div>
+        <div class="econz-organizer-info">
+          <div class="econz-organizer-name">${escapeHtml(senderDisplayName)}</div>
+          <div class="econz-organizer-email">${escapeHtml(ctx.senderEmail)}</div>
+        </div>
+        <span class="econz-attendee-tag ${senderBadgeClass}">${senderBadgeText}</span>
+      </div>
+    `;
+
+    // ─── CATEGORY 1: External Participants (Not in CRM) ─────────────────────
+    if (externalList.length > 0) {
       html += `
-        <div class="crm-card">
-          <div class="crm-badge crm-badge-warning">Contact Not Found</div>
-          <p style="font-size: 13px; color: var(--crm-gray-600); margin: 0;">
-            <strong>${escapeHtml(ctx.senderEmail)}</strong> is not in your CRM contacts.
-          </p>
-
-          <form id="crm-add-contact-form" style="display: flex; flex-direction: column; gap: 10px; margin-top: 4px;">
-            <div class="crm-form-group">
-              <label>First Name *</label>
-              <input type="text" class="crm-input" id="crm-field-first-name" value="${escapeHtml(parsed.firstName)}" required />
+        <div class="econz-category-card econz-category-external">
+          <div class="econz-category-header">
+            <div class="econz-category-title">
+              <span class="econz-cat-dot dot-external"></span>
+              <span>External Participants (Not in CRM)</span>
             </div>
+            <span class="econz-cat-count count-external">${externalList.length}</span>
+          </div>
+          <p class="econz-category-subtitle">These participants are not in your CRM. Add them as contacts in 1 click.</p>
+          <div class="econz-attendee-list">
+      `;
 
-            <div class="crm-form-group">
-              <label>Last Name *</label>
-              <input type="text" class="crm-input" id="crm-field-last-name" value="${escapeHtml(parsed.lastName)}" required />
+      externalList.forEach(p => {
+        const initial = (p.displayName || p.email || 'E').charAt(0).toUpperCase();
+        html += `
+          <div class="econz-attendee-card econz-attendee-card-external">
+            <div class="econz-card-avatar avatar-external">${initial}</div>
+            <div class="econz-attendee-info">
+              <div class="econz-attendee-name">${escapeHtml(p.displayName || p.email)}${p.sender ? ' <span style="font-size:10px; color:#ea580c; font-weight:700;">(Sender)</span>' : ''}</div>
+              <div class="econz-attendee-email">${escapeHtml(p.email)}</div>
             </div>
-
-            <div class="crm-form-group">
-              <label>Email *</label>
-              <input type="email" class="crm-input" id="crm-field-email" value="${escapeHtml(ctx.senderEmail)}" required readonly style="background: var(--crm-gray-50);" />
-            </div>
-
-            <div class="crm-form-group">
-              <label>Phone</label>
-              <input type="text" class="crm-input" id="crm-field-phone" placeholder="+1 (555) 000-0000" />
-            </div>
-
-            <button type="submit" class="crm-btn crm-btn-primary crm-btn-full" id="crm-save-contact-btn" style="margin-top: 6px;">
-              ➕ Add Contact & Store Thread
+            <button
+              type="button"
+              class="econz-btn-add-contact"
+              data-email="${escapeHtml(p.email)}"
+              data-name="${escapeHtml(p.displayName || '')}">
+              + Add to CRM
             </button>
-          </form>
+          </div>
+        `;
+      });
+
+      html += `
+          </div>
+        </div>
+      `;
+    }
+
+    // ─── CATEGORY 2: CRM Contacts (Already in CRM) ───────────────────────────
+    if (contactList.length > 0) {
+      html += `
+        <div class="econz-category-card econz-category-contact">
+          <div class="econz-category-header">
+            <div class="econz-category-title">
+              <span class="econz-cat-dot dot-contact"></span>
+              <span>CRM Contacts</span>
+            </div>
+            <span class="econz-cat-count count-contact">${contactList.length}</span>
+          </div>
+          <div class="econz-attendee-list">
+      `;
+
+      contactList.forEach(c => {
+        const initial = (c.displayName || c.email || 'C').charAt(0).toUpperCase();
+        const subInfo = [c.jobTitle, c.companyName].filter(Boolean).join(' · ');
+        const cId = c.contactId || c.id;
+        html += `
+          <div class="econz-attendee-card">
+            <div class="econz-card-avatar avatar-contact">${initial}</div>
+            <div class="econz-attendee-info">
+              <div class="econz-attendee-name">
+                ${cId ? `
+                  <a href="${escapeHtml(getCrmWebUrl('/contacts/' + cId))}" target="_blank" style="color:inherit;text-decoration:none;font-weight:600;" title="View contact in CRM">
+                    ${escapeHtml(c.displayName || c.email)} <span style="font-size:11px;color:#6366f1;">↗</span>
+                  </a>` : `<span>${escapeHtml(c.displayName || c.email)}</span>`}
+                ${c.sender ? ' <span style="font-size:10px; color:#2563eb; font-weight:700;">(Sender)</span>' : ''}
+              </div>
+              <div class="econz-attendee-email">${escapeHtml(c.email)}${subInfo ? ` · <span style="color:#0284c7;">${escapeHtml(subInfo)}</span>` : ''}</div>
+            </div>
+            <span class="econz-attendee-tag econz-badge-contact">✓ In CRM</span>
+          </div>
+        `;
+      });
+
+      html += `
+          </div>
+        </div>
+      `;
+    }
+
+    // ─── CATEGORY 3: CRM Team Members (Internal) ─────────────────────────────
+    if (teamList.length > 0) {
+      html += `
+        <div class="econz-category-card econz-category-team">
+          <div class="econz-category-header">
+            <div class="econz-category-title">
+              <span class="econz-cat-dot dot-team"></span>
+              <span>CRM Team Members</span>
+            </div>
+            <span class="econz-cat-count count-team">${teamList.length}</span>
+          </div>
+          <div class="econz-attendee-list">
+      `;
+
+      teamList.forEach(u => {
+        const initial = (u.displayName || u.email || 'U').charAt(0).toUpperCase();
+        html += `
+          <div class="econz-attendee-card">
+            <div class="econz-card-avatar avatar-team">${initial}</div>
+            <div class="econz-attendee-info">
+              <div class="econz-attendee-name">${escapeHtml(u.displayName || u.email)}${u.sender ? ' <span style="font-size:10px; color:#7c3aed; font-weight:700;">(Sender)</span>' : ''}</div>
+              <div class="econz-attendee-email">${escapeHtml(u.email)}</div>
+            </div>
+            <span class="econz-attendee-tag econz-badge-team">CRM Team</span>
+          </div>
+        `;
+      });
+
+      html += `
+          </div>
         </div>
       `;
     }
 
     container.innerHTML = html;
 
-    // Attach Event Listeners
-    attachActionListeners(container, ctx);
+    // Attach click listeners to "+ Add to CRM" buttons
+    container.querySelectorAll('.econz-btn-add-contact').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const email = btn.getAttribute('data-email');
+        const name = btn.getAttribute('data-name');
+        openQuickAddContactModal(email, name, ctx);
+      });
+    });
   }
 
-  function attachActionListeners(container, ctx) {
-    // Open in CRM button (only shown when thread is tracked)
-    const openBtn = container.querySelector('#crm-open-thread-btn');
-    if (openBtn) {
-      openBtn.addEventListener('click', () => {
-        const threadId = openBtn.getAttribute('data-thread-id');
-        if (!isExtensionValid()) {
-          window.open(`http://localhost:4200/dashboard/emails/${threadId}`, '_blank');
-          return;
-        }
-        chrome.storage.local.get(['apiBaseUrl'], (res) => {
-          const base = (res && res.apiBaseUrl) || 'http://localhost:4200';
-          window.open(`${base}/dashboard/emails/${threadId}`, '_blank');
+  // ── Quick Add Contact Modal Overlay (Identical to Calendar Extension) ────────
+  function openQuickAddContactModal(email, name, ctx) {
+    const existing = document.getElementById('econz-quick-add-modal');
+    if (existing) existing.remove();
+
+    const parts = (name || '').trim().split(' ');
+    const firstName = parts[0] || (email ? email.split('@')[0] : '');
+    const lastName = parts.slice(1).join(' ') || '';
+
+    const modal = document.createElement('div');
+    modal.id = 'econz-quick-add-modal';
+    modal.innerHTML = `
+      <div class="econz-modal-card">
+        <div class="econz-modal-header">
+          <div>
+            <h4 style="margin:0; font-size:14.5px; font-weight:700; color:var(--crm-text);">Add Participant as CRM Contact</h4>
+            <p style="margin:2px 0 0 0; font-size:11.5px; color:var(--crm-text-muted);">Create a new contact lead in Econz CRM</p>
+          </div>
+          <button type="button" class="crm-header-btn" style="background:none; color:var(--crm-text-muted);" id="econz-modal-close-btn">×</button>
+        </div>
+        <div class="econz-modal-body">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div class="econz-form-group">
+              <label class="econz-form-label">First Name <span style="color:#ef4444;">*</span></label>
+              <input type="text" class="econz-form-input" id="econz-add-first-name" value="${escapeHtml(firstName)}" placeholder="e.g. Jane" required />
+            </div>
+            <div class="econz-form-group">
+              <label class="econz-form-label">Last Name <span style="color:#ef4444;">*</span></label>
+              <input type="text" class="econz-form-input" id="econz-add-last-name" value="${escapeHtml(lastName)}" placeholder="e.g. Doe" required />
+            </div>
+          </div>
+          <div class="econz-form-group">
+            <label class="econz-form-label">Email Address <span style="color:#ef4444;">*</span></label>
+            <input type="email" class="econz-form-input" id="econz-add-email" value="${escapeHtml(email)}" ${email ? 'readonly style="background:#f8fafc;"' : ''} required />
+          </div>
+          <div class="econz-form-group" style="position:relative;">
+            <label class="econz-form-label">Company</label>
+            <input type="text" class="econz-form-input" id="econz-add-company" placeholder="Search or type a company name" autocomplete="off" />
+            <div id="econz-company-hint" style="font-size:11px;color:var(--crm-text-muted);margin-top:4px;"></div>
+            <div id="econz-company-results" style="display:none;position:absolute;left:0;right:0;top:100%;z-index:10;background:#fff;border:1px solid #e5e7eb;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:180px;overflow-y:auto;"></div>
+          </div>
+          <div class="econz-form-group">
+            <label class="econz-form-label">Job Title</label>
+            <input type="text" class="econz-form-input" id="econz-add-job-title" placeholder="e.g. VP of Operations" />
+          </div>
+        </div>
+        <div class="econz-modal-footer">
+          <button type="button" class="econz-btn-modal-cancel" id="econz-modal-cancel-btn">Cancel</button>
+          <button type="button" class="econz-btn-modal-save" id="econz-modal-save-btn">
+            Save to CRM
+          </button>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    document.getElementById('econz-modal-close-btn')?.addEventListener('click', () => modal.remove());
+    document.getElementById('econz-modal-cancel-btn')?.addEventListener('click', () => modal.remove());
+
+    // ── Company picker ────────────────────────────────────────────────────────
+    let selectedCompanyId = null;
+    let companyTimer = null;
+    const compInput = document.getElementById('econz-add-company');
+    const compResults = document.getElementById('econz-company-results');
+    const compHint = document.getElementById('econz-company-hint');
+
+    const unwrapList = (d) => Array.isArray(d) ? d : (d && (d.content || d.items)) || [];
+
+    function selectCompany(c) {
+      selectedCompanyId = c.id;
+      compInput.value = c.companyName;
+      compResults.style.display = 'none';
+      compHint.innerHTML = `<span style="color:#16a34a;font-weight:600;">✓ Linked to CRM company: ${escapeHtml(c.companyName)}</span>`;
+    }
+
+    compInput?.addEventListener('input', () => {
+      selectedCompanyId = null;
+      compHint.textContent = compInput.value.trim() ? 'New company will be created if none selected.' : '';
+      clearTimeout(companyTimer);
+      const q = compInput.value.trim();
+      if (q.length < 2) { compResults.style.display = 'none'; return; }
+      companyTimer = setTimeout(async () => {
+        const res = await sendBg({ type: 'SEARCH_COMPANIES', payload: { query: q } });
+        const list = res.success ? unwrapList(res.data) : [];
+
+        let resultsHtml = list.map(c => `
+          <div class="econz-company-opt" data-id="${escapeHtml(c.id)}" data-name="${escapeHtml(c.companyName)}"
+               style="padding:8px 10px;font-size:12.5px;cursor:pointer;border-bottom:1px solid #f1f5f9;">
+            <strong>${escapeHtml(c.companyName)}</strong>${c.domain ? ` <span style="color:#64748b;">· ${escapeHtml(c.domain)}</span>` : ''}
+          </div>`).join('');
+
+        // Also add "+ Create '<q>' as new Company" option
+        resultsHtml += `
+          <div class="econz-company-opt econz-company-create-opt" data-create-name="${escapeHtml(q)}"
+               style="padding:8px 10px;font-size:12.5px;cursor:pointer;">
+            <span>+ Create "<strong>${escapeHtml(q)}</strong>" as new Company</span>
+          </div>`;
+
+        compResults.innerHTML = resultsHtml;
+        compResults.style.display = 'block';
+
+        compResults.querySelectorAll('.econz-company-opt:not(.econz-company-create-opt)').forEach(opt => {
+          opt.addEventListener('click', (e) => {
+            e.stopPropagation();
+            selectCompany({ id: opt.getAttribute('data-id'), companyName: opt.getAttribute('data-name') });
+          });
         });
-      });
-    }
 
-    // Store in CRM button (shown for unknown/manual flow only)
-    const storeBtn = container.querySelector('#crm-store-btn');
-    if (storeBtn) {
-      storeBtn.addEventListener('click', () => {
-        const contactId = storeBtn.getAttribute('data-contact-id');
-        storeThreadInCrm(contactId, ctx);
-      });
-    }
-
-    // Add Contact form submission (CONTACT_NOT_FOUND flow)
-    const form = container.querySelector('#crm-add-contact-form');
-    if (form) {
-      form.addEventListener('submit', (e) => {
-        e.preventDefault();
-        saveNewContactAndStore(ctx);
-      });
-    }
-  }
-
-  // Action: Store Thread in CRM
-  function storeThreadInCrm(contactId, ctx) {
-    if (!isExtensionValid()) {
-      showToast('Extension reloaded. Please refresh the Gmail tab (F5).');
-      return;
-    }
-
-    const btn = document.getElementById('crm-store-btn');
-    if (btn) {
-      btn.disabled = true;
-      btn.textContent = 'Storing...';
-    }
-
-    try {
-      chrome.runtime.sendMessage(
-        {
-          type: 'STORE_THREAD',
-          payload: {
-            contactId: contactId,
-            gmailThreadId: ctx.threadId,
-            triggerGmailMessageId: ctx.messageId,
-            subject: ctx.subject,
-            toAddresses: ctx.toAddresses,
-            bodySnippet: ctx.bodySnippet,
-            bodyText: ctx.bodyText,
-            bodyHtml: ctx.bodyHtml
-          }
-        },
-        (response) => {
-          if (typeof chrome === 'undefined' || !chrome.runtime || chrome.runtime.lastError) {
-            showToast('Extension reloaded. Please refresh Gmail tab.');
-            return;
-          }
-          if (response && response.success) {
-            showToast('✓ Conversation stored in CRM!');
-            refreshCurrentEmailContext();
+        compResults.querySelector('.econz-company-create-opt')?.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const createName = e.currentTarget.getAttribute('data-create-name');
+          const domain = (email || '').split('@')[1];
+          const createRes = await sendBg({
+            type: 'CREATE_COMPANY',
+            payload: { companyName: createName, domain: domain && !GENERIC.includes(domain.toLowerCase()) ? domain : undefined }
+          });
+          if (createRes.success && createRes.data) {
+            selectCompany({ id: createRes.data.id, companyName: createRes.data.companyName || createName });
           } else {
-            showToast(`⚠ Store failed: ${response ? response.error : 'Unknown error'}`);
-            if (btn) {
-              btn.disabled = false;
-              btn.textContent = '📥 Store in CRM';
-            }
+            compHint.textContent = 'Company will be created with contact.';
+            compResults.style.display = 'none';
+          }
+        });
+      }, 250);
+    });
+
+    // Suggest company from email domain (skip generic providers)
+    const GENERIC = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'icloud.com', 'aol.com', 'protonmail.com', 'zoho.com'];
+    const domain = (email || '').split('@')[1];
+    if (domain && !GENERIC.includes(domain.toLowerCase())) {
+      sendBg({ type: 'DOMAIN_MATCH_COMPANY', payload: { domain } }).then(res => {
+        const c = res.success ? res.data : null;
+        if (c && c.id) {
+          compHint.innerHTML = `
+            <div class="econz-suggested-company-pill">
+              <span>Domain match: <strong>${escapeHtml(c.companyName)}</strong></span>
+              <button type="button" class="econz-btn-use-company" id="econz-use-suggested-comp">Use</button>
+            </div>`;
+          document.getElementById('econz-use-suggested-comp')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            selectCompany(c);
+          });
+          if (!compInput.value) {
+            selectCompany(c);
           }
         }
-      );
-    } catch (e) {
-      showToast('Extension reloaded. Please refresh Gmail tab.');
-    }
-  }
-
-  // Action: Add Contact & Store Thread (Company omitted per requirement)
-  function saveNewContactAndStore(ctx) {
-    if (!isExtensionValid()) {
-      showToast('Extension reloaded. Please refresh the Gmail tab (F5).');
-      return;
+      });
     }
 
-    const firstName = document.getElementById('crm-field-first-name')?.value?.trim();
-    const lastName = document.getElementById('crm-field-last-name')?.value?.trim();
-    const email = document.getElementById('crm-field-email')?.value?.trim();
-    const phone = document.getElementById('crm-field-phone')?.value?.trim();
+    // ── Save Contact ──────────────────────────────────────────────────────────
+    document.getElementById('econz-modal-save-btn')?.addEventListener('click', async () => {
+      const fName = (document.getElementById('econz-add-first-name')?.value || '').trim();
+      const lName = (document.getElementById('econz-add-last-name')?.value || '').trim();
+      const mail = (document.getElementById('econz-add-email')?.value || '').trim();
+      const comp = (compInput?.value || '').trim();
+      const job = (document.getElementById('econz-add-job-title')?.value || '').trim();
 
-    if (!firstName || !lastName || !email) {
-      showToast('Please provide First Name, Last Name and Email');
-      return;
-    }
+      if (!fName || !lName || !mail) {
+        alert('Please fill in First Name, Last Name, and Email Address.');
+        return;
+      }
 
-    const saveBtn = document.getElementById('crm-save-contact-btn');
-    if (saveBtn) {
-      saveBtn.disabled = true;
-      saveBtn.textContent = 'Creating & Storing...';
-    }
+      const saveBtn = document.getElementById('econz-modal-save-btn');
+      const resetBtn = () => { if (saveBtn) { saveBtn.textContent = 'Save to CRM'; saveBtn.disabled = false; } };
+      if (saveBtn) { saveBtn.textContent = 'Saving...'; saveBtn.disabled = true; }
 
-    try {
-      chrome.runtime.sendMessage(
-        {
-          type: 'CREATE_CONTACT',
-          payload: {
-            firstName,
-            lastName,
-            email,
-            phone,
-            gmailThreadId: ctx.threadId,
-            triggerGmailMessageId: ctx.messageId,
-            subject: ctx.subject,
-            toAddresses: ctx.toAddresses,
-            bodySnippet: ctx.bodySnippet,
-            bodyText: ctx.bodyText,
-            bodyHtml: ctx.bodyHtml
-          }
-        },
-        (response) => {
-          if (typeof chrome === 'undefined' || !chrome.runtime || chrome.runtime.lastError) {
-            showToast('Extension reloaded. Please refresh Gmail tab.');
-            return;
-          }
-          if (response && response.success) {
-            showToast('✓ Contact created & thread stored in CRM!');
-            refreshCurrentEmailContext();
-          } else {
-            showToast(`⚠ Creation failed: ${response ? response.error : 'Unknown error'}`);
-            if (saveBtn) {
-              saveBtn.disabled = false;
-              saveBtn.textContent = '➕ Add Contact & Store Thread';
-            }
-          }
+      const res = await sendBg({
+        type: 'CREATE_CONTACT',
+        payload: {
+          firstName: fName,
+          lastName: lName,
+          email: mail,
+          companyId: selectedCompanyId || undefined,
+          companyName: selectedCompanyId ? undefined : (comp || undefined),
+          jobTitle: job || undefined,
+          gmailThreadId: ctx?.threadId,
+          triggerGmailMessageId: ctx?.messageId,
+          subject: ctx?.subject,
+          toAddresses: ctx?.toAddresses,
+          bodySnippet: ctx?.bodySnippet,
+          bodyText: ctx?.bodyText,
+          bodyHtml: ctx?.bodyHtml
         }
-      );
-    } catch (e) {
-      showToast('Extension reloaded. Please refresh Gmail tab.');
-    }
-  }
+      });
 
-  function getInitials(name) {
-    if (!name) return 'C';
-    const parts = name.trim().split(/\s+/);
-    if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
-    return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
-  }
+      if (!res.success) {
+        alert(res.error || 'Failed to create contact');
+        resetBtn();
+        return;
+      }
 
-  function parseName(fullName) {
-    if (!fullName) return { firstName: '', lastName: '' };
-    const clean = fullName.replace(/["']/g, '').trim();
-    const parts = clean.split(/\s+/);
-    if (parts.length === 1) return { firstName: parts[0], lastName: '-' };
-    return {
-      firstName: parts[0],
-      lastName: parts.slice(1).join(' ')
-    };
-  }
+      modal.remove();
+      showToast('✓ Contact created & thread synced to CRM!');
 
-  function deriveCompany(email) {
-    if (!email || !email.includes('@')) return '';
-    const domain = email.split('@')[1].toLowerCase();
-    if (['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'icloud.com', 'aol.com'].includes(domain)) {
-      return '';
-    }
-    const base = domain.split('.')[0];
-    return CharacterToUpperCase(base);
-  }
+      const bodyEl = document.getElementById('crm-sidebar-body');
+      if (bodyEl) {
+        bodyEl.innerHTML = renderLoadingState('Contact saved! Updating CRM context...');
+      }
 
-  function CharacterToUpperCase(str) {
-    if (!str) return '';
-    return str.charAt(0).toUpperCase() + str.slice(1);
+      await refreshCurrentEmailContext();
+    });
   }
 
   function escapeHtml(str) {
@@ -882,4 +1486,3 @@
     init();
   }
 })();
-

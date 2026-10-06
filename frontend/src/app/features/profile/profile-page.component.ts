@@ -645,6 +645,10 @@ interface VisibilityDimension {
                 </div>
               </div><!-- /Gmail Card -->
 
+            </div><!-- /integrations-grid -->
+          </div><!-- /section-card -->
+        </div><!-- /tab-pane (integrations) -->
+
         <!-- ── TAB 5: EMAIL SIGNATURES ──────────────────────────────────────── -->
         <div class="tab-pane" *ngIf="activeTab() === 'signatures'">
           <div class="section-card">
@@ -874,7 +878,7 @@ interface VisibilityDimension {
     .profile-page-container {
       max-width: 1000px;
       margin: 0 auto;
-      padding: 24px 20px 48px;
+      padding: 16px 14px 32px;
     }
 
     /* ── Header Row ──────────────────────────────────────────────────────── */
@@ -882,14 +886,14 @@ interface VisibilityDimension {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 20px;
+      margin-bottom: 14px;
     }
 
     .breadcrumbs {
       display: flex;
       align-items: center;
-      gap: 8px;
-      font-size: 13px;
+      gap: 6px;
+      font-size: 11px;
       color: var(--text-muted, #64748b);
     }
 
@@ -915,7 +919,7 @@ interface VisibilityDimension {
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 6px;
     }
 
     /* ── Loading Card ────────────────────────────────────────────────────── */
@@ -926,16 +930,16 @@ interface VisibilityDimension {
       justify-content: center;
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e8f0);
-      border-radius: var(--radius-lg, 12px);
-      padding: 60px 20px;
-      gap: 16px;
+      border-radius: var(--radius-md, 8px);
+      padding: 40px 14px;
+      gap: 10px;
       color: var(--text-secondary, #64748b);
     }
 
     .spinner {
-      width: 32px;
-      height: 32px;
-      border: 3px solid rgba(37, 99, 235, 0.15);
+      width: 20px;
+      height: 20px;
+      border: 2px solid rgba(37, 99, 235, 0.15);
       border-top-color: var(--primary, #2563eb);
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
@@ -953,36 +957,36 @@ interface VisibilityDimension {
     .hero-card {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e8f0);
-      border-radius: var(--radius-lg, 12px);
+      border-radius: var(--radius-md, 8px);
       box-shadow: var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.05));
       overflow: hidden;
-      margin-bottom: 24px;
+      margin-bottom: 16px;
     }
 
     .hero-body {
-      padding: 24px 28px 20px;
+      padding: 16px 20px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 24px;
+      gap: 16px;
       flex-wrap: wrap;
     }
 
     .hero-info {
       flex: 1;
-      min-width: 280px;
+      min-width: 200px;
     }
 
     .name-row {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 8px;
       flex-wrap: wrap;
-      margin-bottom: 8px;
+      margin-bottom: 5px;
     }
 
     .user-display-name {
-      font-size: 22px;
+      font-size: 16px;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
       margin: 0;
@@ -992,10 +996,10 @@ interface VisibilityDimension {
     .status-pill {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      font-size: 12px;
+      gap: 4px;
+      font-size: 10.5px;
       font-weight: 600;
-      padding: 3px 10px;
+      padding: 2px 7px;
       border-radius: 9999px;
     }
 
@@ -1010,8 +1014,8 @@ interface VisibilityDimension {
     }
 
     .status-dot {
-      width: 6px;
-      height: 6px;
+      width: 5px;
+      height: 5px;
       border-radius: 50%;
       background: currentColor;
     }
@@ -1019,43 +1023,43 @@ interface VisibilityDimension {
     .meta-row {
       display: flex;
       align-items: center;
-      gap: 20px;
+      gap: 14px;
       flex-wrap: wrap;
       color: var(--text-secondary, #64748b);
-      font-size: 13px;
+      font-size: 11px;
     }
 
     .meta-item {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
     }
 
     .hero-stats {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 8px;
     }
 
     .stat-box {
       background: var(--bg-base, #f8fafc);
       border: 1px solid var(--border, #e2e8f0);
-      border-radius: var(--radius-md, 8px);
-      padding: 10px 18px;
+      border-radius: 6px;
+      padding: 6px 12px;
       text-align: center;
-      min-width: 90px;
+      min-width: 65px;
     }
 
     .stat-value {
       display: block;
-      font-size: 19px;
+      font-size: 14px;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
       line-height: 1.2;
     }
 
     .stat-label {
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 500;
       color: var(--text-muted, #94a3b8);
       text-transform: uppercase;
@@ -1067,17 +1071,17 @@ interface VisibilityDimension {
       display: flex;
       border-top: 1px solid var(--border, #e2e8f0);
       background: var(--bg-surface, #ffffff);
-      padding: 0 16px;
-      gap: 4px;
+      padding: 0 10px;
+      gap: 3px;
       overflow-x: auto;
     }
 
     .tab-btn {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      padding: 12px 16px;
-      font-size: 13.5px;
+      gap: 5px;
+      padding: 8px 12px;
+      font-size: 11.5px;
       font-weight: 600;
       color: var(--text-secondary, #64748b);
       background: transparent;
@@ -1098,8 +1102,8 @@ interface VisibilityDimension {
     }
 
     .tab-badge {
-      font-size: 11px;
-      padding: 1px 6px;
+      font-size: 10px;
+      padding: 1px 5px;
       border-radius: 9999px;
       background: rgba(37, 99, 235, 0.1);
       color: var(--primary, #2563eb);
@@ -1109,41 +1113,41 @@ interface VisibilityDimension {
     .section-card {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e8f0);
-      border-radius: var(--radius-lg, 12px);
+      border-radius: var(--radius-md, 8px);
       box-shadow: var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.05));
-      padding: 24px 28px;
-      margin-bottom: 24px;
+      padding: 16px 20px;
+      margin-bottom: 16px;
     }
 
     .section-header {
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 24px;
-      padding-bottom: 16px;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 10px;
       border-bottom: 1px solid var(--border, #e2e8f0);
     }
 
     .section-title {
-      font-size: 17px;
+      font-size: 13.5px;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
-      margin: 0 0 4px;
+      margin: 0 0 3px;
       letter-spacing: -0.01em;
     }
 
     .section-subtitle {
-      font-size: 13px;
+      font-size: 11px;
       color: var(--text-secondary, #64748b);
       margin: 0;
-      line-height: 1.5;
+      line-height: 1.45;
     }
 
     .count-pill {
-      font-size: 12px;
+      font-size: 10.5px;
       font-weight: 600;
-      padding: 4px 10px;
+      padding: 2px 7px;
       border-radius: 9999px;
       background: var(--bg-base, #f1f5f9);
       color: var(--text-secondary, #475569);
@@ -1153,15 +1157,15 @@ interface VisibilityDimension {
     /* ── Teams Grid ──────────────────────────────────────────────────────── */
     .teams-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-      gap: 18px;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
     }
 
     .team-card {
       background: var(--bg-surface, #ffffff);
       border: 1.5px solid var(--border, #e2e8f0);
-      border-radius: var(--radius-md, 10px);
-      padding: 18px;
+      border-radius: 6px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -1181,14 +1185,14 @@ interface VisibilityDimension {
 
     .team-card-top {
       display: flex;
-      gap: 14px;
-      margin-bottom: 14px;
+      gap: 10px;
+      margin-bottom: 10px;
     }
 
     .team-avatar-box {
-      width: 40px;
-      height: 40px;
-      border-radius: 8px;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
       background: rgba(37, 99, 235, 0.08);
       color: var(--primary, #2563eb);
       display: flex;
@@ -1211,12 +1215,12 @@ interface VisibilityDimension {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 4px;
+      gap: 6px;
+      margin-bottom: 3px;
     }
 
     .team-name {
-      font-size: 15px;
+      font-size: 12.5px;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
       margin: 0;
@@ -1226,20 +1230,20 @@ interface VisibilityDimension {
     }
 
     .badge-primary-star {
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 700;
       color: #047857;
       background: rgba(16, 185, 129, 0.14);
-      padding: 2px 7px;
-      border-radius: 4px;
+      padding: 1px 5px;
+      border-radius: 3px;
       white-space: nowrap;
     }
 
     .team-desc {
-      font-size: 12.5px;
+      font-size: 11px;
       color: var(--text-secondary, #64748b);
       margin: 0;
-      line-height: 1.45;
+      line-height: 1.4;
     }
 
     .team-desc.empty {
@@ -1250,19 +1254,19 @@ interface VisibilityDimension {
     .team-meta-list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      padding: 12px 0;
+      gap: 6px;
+      padding: 8px 0;
       border-top: 1px solid var(--border, #f1f5f9);
       border-bottom: 1px solid var(--border, #f1f5f9);
-      margin-bottom: 14px;
-      font-size: 12.5px;
+      margin-bottom: 10px;
+      font-size: 11px;
     }
 
     .meta-row-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
     }
 
     .meta-label {
@@ -1280,11 +1284,11 @@ interface VisibilityDimension {
     .badge-tag {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      font-size: 11.5px;
+      gap: 3px;
+      font-size: 10px;
       font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 4px;
+      padding: 1px 6px;
+      border-radius: 3px;
     }
 
     .badge-manager {
@@ -1298,8 +1302,8 @@ interface VisibilityDimension {
     }
 
     .team-status-dot {
-      width: 7px;
-      height: 7px;
+      width: 6px;
+      height: 6px;
       border-radius: 50%;
       background: #94a3b8;
       display: inline-block;
@@ -1318,12 +1322,12 @@ interface VisibilityDimension {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      padding: 6px 12px;
+      gap: 4px;
+      padding: 4px 8px;
       background: rgba(16, 185, 129, 0.08);
       color: #047857;
-      border-radius: var(--radius-sm, 6px);
-      font-size: 12px;
+      border-radius: 4px;
+      font-size: 11px;
       font-weight: 600;
     }
 
@@ -1332,7 +1336,10 @@ interface VisibilityDimension {
       border: 1px solid var(--primary, #2563eb);
       color: var(--primary, #2563eb);
       font-weight: 600;
-      border-radius: var(--radius-sm, 6px);
+      border-radius: 4px;
+      font-size: 11px;
+      height: 24px;
+      padding: 2px 8px;
       transition: all 0.15s ease;
     }
 
@@ -1346,34 +1353,34 @@ interface VisibilityDimension {
 
     .empty-state-box {
       text-align: center;
-      padding: 48px 24px;
+      padding: 32px 16px;
       color: var(--text-secondary, #64748b);
-      max-width: 480px;
+      max-width: 360px;
       margin: 0 auto;
     }
 
     .empty-icon-wrap {
-      width: 64px;
-      height: 64px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
       background: var(--bg-base, #f1f5f9);
       color: var(--text-muted, #94a3b8);
       display: flex;
       align-items: center;
       justify-content: center;
-      margin: 0 auto 16px;
+      margin: 0 auto 12px;
     }
 
     .empty-state-box h4 {
-      font-size: 16px;
+      font-size: 13.5px;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
-      margin: 0 0 8px;
+      margin: 0 0 6px;
     }
 
     .empty-state-box p {
-      font-size: 13px;
-      line-height: 1.5;
+      font-size: 11px;
+      line-height: 1.45;
       margin: 0;
     }
 
@@ -1381,25 +1388,25 @@ interface VisibilityDimension {
     .admin-locked-tag {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      font-size: 12px;
+      gap: 4px;
+      font-size: 10.5px;
       font-weight: 600;
       color: #7e22ce;
       background: rgba(147, 51, 234, 0.08);
       border: 1px solid rgba(147, 51, 234, 0.2);
-      padding: 4px 10px;
+      padding: 2px 7px;
       border-radius: 9999px;
     }
 
     .admin-notice {
       display: flex;
       align-items: flex-start;
-      gap: 14px;
-      padding: 16px 20px;
-      border-radius: var(--radius-md, 8px);
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 6px;
       background: rgba(37, 99, 235, 0.05);
       border: 1px solid rgba(37, 99, 235, 0.18);
-      margin-bottom: 24px;
+      margin-bottom: 16px;
     }
 
     .admin-notice-icon {
@@ -1414,30 +1421,30 @@ interface VisibilityDimension {
 
     .admin-notice-text strong {
       display: block;
-      font-size: 14px;
+      font-size: 12px;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
-      margin-bottom: 4px;
+      margin-bottom: 2px;
     }
 
     .admin-notice-text p {
       margin: 0;
-      font-size: 13px;
+      font-size: 11px;
       color: var(--text-secondary, #475569);
-      line-height: 1.5;
+      line-height: 1.45;
     }
 
     .scopes-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-      gap: 16px;
-      margin-bottom: 20px;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
     }
 
     .scope-card {
       border: 1.5px solid var(--border, #e2e8f0);
-      border-radius: var(--radius-md, 10px);
-      padding: 18px;
+      border-radius: 6px;
+      padding: 12px;
       background: var(--bg-surface, #ffffff);
       transition: all 0.15s ease;
     }
@@ -1457,13 +1464,13 @@ interface VisibilityDimension {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 12px;
+      margin-bottom: 8px;
     }
 
     .scope-icon-box {
-      width: 36px;
-      height: 36px;
-      border-radius: 8px;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1484,10 +1491,10 @@ interface VisibilityDimension {
     .scope-status-pill {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      font-size: 11.5px;
+      gap: 3px;
+      font-size: 10px;
       font-weight: 700;
-      padding: 3px 8px;
+      padding: 2px 6px;
       border-radius: 9999px;
     }
 
@@ -1502,55 +1509,55 @@ interface VisibilityDimension {
     }
 
     .scope-name {
-      font-size: 14.5px;
+      font-size: 12px;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
-      margin: 0 0 6px;
+      margin: 0 0 4px;
     }
 
     .scope-desc {
-      font-size: 12.5px;
+      font-size: 11px;
       color: var(--text-secondary, #64748b);
       margin: 0;
-      line-height: 1.45;
+      line-height: 1.4;
     }
 
     .scopes-footer {
       display: flex;
       align-items: center;
-      gap: 8px;
-      font-size: 12.5px;
+      gap: 6px;
+      font-size: 11px;
       color: var(--text-muted, #64748b);
-      padding-top: 16px;
+      padding-top: 10px;
       border-top: 1px solid var(--border, #f1f5f9);
     }
 
     /* ── Details Grid ────────────────────────────────────────────────────── */
     .details-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 18px;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 12px;
     }
 
     .detail-item {
-      padding: 14px;
+      padding: 10px;
       background: var(--bg-base, #f8fafc);
       border: 1px solid var(--border, #e2e8f0);
-      border-radius: var(--radius-md, 8px);
+      border-radius: 6px;
     }
 
     .detail-label {
       display: block;
-      font-size: 11.5px;
+      font-size: 10px;
       font-weight: 600;
       color: var(--text-muted, #64748b);
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      margin-bottom: 6px;
+      margin-bottom: 3px;
     }
 
     .detail-value {
-      font-size: 13.5px;
+      font-size: 11.5px;
       color: var(--text-primary, #0f172a);
       word-break: break-all;
     }
@@ -1564,7 +1571,7 @@ interface VisibilityDimension {
     }
 
     .text-xs {
-      font-size: 12px;
+      font-size: 10.5px;
     }
 
     /* ── Modal Dialog ────────────────────────────────────────────────────── */
@@ -1577,15 +1584,15 @@ interface VisibilityDimension {
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: 14px;
     }
 
     .modal-dialog {
       background: var(--bg-surface, #ffffff);
-      border-radius: var(--radius-lg, 12px);
+      border-radius: 8px;
       width: 100%;
-      max-width: 460px;
-      box-shadow: var(--shadow-lg, 0 20px 25px -5px rgba(0, 0, 0, 0.1));
+      max-width: 400px;
+      box-shadow: var(--shadow-lg, 0 10px 15px -3px rgba(0, 0, 0, 0.1));
       display: flex;
       flex-direction: column;
       max-height: 90vh;
@@ -1604,23 +1611,23 @@ interface VisibilityDimension {
     }
 
     .modal-header {
-      padding: 20px 24px;
+      padding: 12px 16px;
       border-bottom: 1px solid var(--border, #e2e8f0);
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 16px;
+      gap: 12px;
     }
 
     .modal-title {
-      font-size: 17px;
+      font-size: 13.5px;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
-      margin: 0 0 4px;
+      margin: 0 0 2px;
     }
 
     .modal-subtitle {
-      font-size: 12.5px;
+      font-size: 11px;
       color: var(--text-secondary, #64748b);
       margin: 0;
     }
@@ -1630,7 +1637,7 @@ interface VisibilityDimension {
       border: none;
       color: var(--text-muted, #94a3b8);
       cursor: pointer;
-      padding: 4px;
+      padding: 3px;
       border-radius: 4px;
       display: flex;
       align-items: center;
@@ -1643,21 +1650,21 @@ interface VisibilityDimension {
     }
 
     .modal-body {
-      padding: 20px 24px;
+      padding: 14px 16px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 12px;
     }
 
     .form-group {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 4px;
     }
 
     .form-label {
-      font-size: 12.5px;
+      font-size: 11px;
       font-weight: 600;
       color: var(--text-primary, #1e293b);
     }
@@ -1667,11 +1674,11 @@ interface VisibilityDimension {
     }
 
     .form-input {
-      height: 38px;
-      padding: 0 12px;
+      height: 26px;
+      padding: 0 8px;
       border: 1px solid var(--border, #cbd5e1);
-      border-radius: var(--radius-sm, 6px);
-      font-size: 13px;
+      border-radius: 4px;
+      font-size: 11px;
       color: var(--text-primary, #0f172a);
       background: #ffffff;
       outline: none;
@@ -1680,7 +1687,7 @@ interface VisibilityDimension {
 
     .form-input:focus {
       border-color: var(--primary, #2563eb);
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
     }
 
     .read-only-input {
@@ -1691,22 +1698,22 @@ interface VisibilityDimension {
     }
 
     .modal-footer {
-      padding: 16px 24px;
+      padding: 10px 16px;
       border-top: 1px solid var(--border, #e2e8f0);
       display: flex;
       align-items: center;
       justify-content: flex-end;
-      gap: 10px;
+      gap: 6px;
       background: var(--bg-base, #f8fafc);
-      border-bottom-left-radius: var(--radius-lg, 12px);
-      border-bottom-right-radius: var(--radius-lg, 12px);
+      border-bottom-left-radius: 8px;
+      border-bottom-right-radius: 8px;
     }
 
     @media (max-width: 768px) {
       .hero-body {
         flex-direction: column;
         align-items: flex-start;
-        padding: 20px 16px;
+        padding: 14px 12px;
       }
       .hero-stats {
         width: 100%;
@@ -1723,7 +1730,7 @@ interface VisibilityDimension {
     /* ── Integration Cards (Phase 7) ────────────────────────────────────── */
     .int-card {
       border: 1.5px solid var(--border, #e2e8f0);
-      border-radius: var(--radius-md, 10px);
+      border-radius: 6px;
       background: var(--bg-surface, #ffffff);
       overflow: hidden;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -1742,15 +1749,15 @@ interface VisibilityDimension {
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 16px;
-      padding: 18px 20px;
+      gap: 12px;
+      padding: 12px 14px;
       flex-wrap: wrap;
     }
 
     .int-icon-box {
-      width: 44px;
-      height: 44px;
-      border-radius: 10px;
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1759,14 +1766,14 @@ interface VisibilityDimension {
 
     .int-title {
       margin: 0;
-      font-size: 15px;
+      font-size: 13px;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
     }
 
     .int-desc {
-      margin: 4px 0 0;
-      font-size: 12.5px;
+      margin: 2px 0 0;
+      font-size: 11px;
       color: var(--text-secondary, #64748b);
       line-height: 1.45;
     }
@@ -1774,15 +1781,15 @@ interface VisibilityDimension {
     .int-meta-row {
       display: flex;
       align-items: center;
-      gap: 6px;
-      margin-top: 6px;
-      font-size: 11.5px;
+      gap: 4px;
+      margin-top: 4px;
+      font-size: 10.5px;
       color: var(--text-muted, #94a3b8);
     }
 
     .int-actions {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       align-items: center;
       flex-shrink: 0;
       flex-wrap: wrap;
@@ -1792,10 +1799,10 @@ interface VisibilityDimension {
     .watch-pill {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      font-size: 11px;
+      gap: 3px;
+      font-size: 10px;
       font-weight: 700;
-      padding: 2px 8px;
+      padding: 2px 6px;
       border-radius: 9999px;
       border: 1px solid transparent;
     }
@@ -1828,13 +1835,13 @@ interface VisibilityDimension {
     .reauth-banner {
       display: flex;
       align-items: center;
-      gap: 8px;
-      margin-top: 10px;
-      padding: 10px 14px;
-      border-radius: var(--radius-sm, 6px);
+      gap: 6px;
+      margin-top: 8px;
+      padding: 6px 10px;
+      border-radius: 4px;
       background: rgba(245, 158, 11, 0.08);
       border: 1px solid rgba(245, 158, 11, 0.3);
-      font-size: 12.5px;
+      font-size: 11px;
       color: #92400e;
     }
 
@@ -1842,11 +1849,11 @@ interface VisibilityDimension {
     .sync-status-grid {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px 24px;
-      margin-top: 10px;
-      padding: 10px 14px;
+      gap: 8px 16px;
+      margin-top: 8px;
+      padding: 8px 10px;
       background: var(--bg-base, #f8fafc);
-      border-radius: var(--radius-sm, 6px);
+      border-radius: 4px;
       border: 1px solid var(--border, #f1f5f9);
     }
 
@@ -1854,11 +1861,11 @@ interface VisibilityDimension {
       display: flex;
       flex-direction: column;
       gap: 2px;
-      min-width: 140px;
+      min-width: 100px;
     }
 
     .sync-stat-label {
-      font-size: 10.5px;
+      font-size: 9.5px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.05em;
@@ -1866,7 +1873,7 @@ interface VisibilityDimension {
     }
 
     .sync-stat-value {
-      font-size: 12.5px;
+      font-size: 11px;
       font-weight: 500;
       color: var(--text-primary, #0f172a);
     }
@@ -1875,13 +1882,13 @@ interface VisibilityDimension {
     .job-running-banner {
       display: flex;
       align-items: center;
-      gap: 7px;
-      margin-top: 10px;
-      padding: 8px 12px;
-      border-radius: var(--radius-sm, 6px);
+      gap: 5px;
+      margin-top: 8px;
+      padding: 6px 10px;
+      border-radius: 4px;
       background: rgba(37, 99, 235, 0.06);
       border: 1px solid rgba(37, 99, 235, 0.18);
-      font-size: 12.5px;
+      font-size: 11px;
       color: #1d4ed8;
       font-weight: 500;
     }
@@ -1890,11 +1897,11 @@ interface VisibilityDimension {
     .sync-result-banner {
       display: flex;
       align-items: center;
-      gap: 8px;
-      margin-top: 10px;
-      padding: 9px 14px;
-      border-radius: var(--radius-sm, 6px);
-      font-size: 12.5px;
+      gap: 6px;
+      margin-top: 8px;
+      padding: 6px 10px;
+      border-radius: 4px;
+      font-size: 11px;
       font-weight: 500;
       animation: fadeSlideIn 0.25s ease;
     }
@@ -1925,11 +1932,11 @@ interface VisibilityDimension {
       width: 100%;
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 10px 20px;
+      gap: 6px;
+      padding: 8px 14px;
       background: var(--bg-base, #f8fafc);
       border: none;
-      font-size: 12.5px;
+      font-size: 11px;
       font-weight: 600;
       color: var(--text-secondary, #64748b);
       cursor: pointer;
@@ -1943,39 +1950,39 @@ interface VisibilityDimension {
     }
 
     .sync-history-body {
-      padding: 0 20px 14px;
+      padding: 0 14px 10px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 4px;
     }
 
     .sync-history-empty {
-      font-size: 12px;
+      font-size: 11px;
       color: var(--text-muted, #94a3b8);
-      padding: 10px 0;
+      padding: 6px 0;
     }
 
     .sync-job-row {
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 12px;
-      padding: 8px 10px;
-      border-radius: 6px;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 4px;
       border: 1px solid var(--border, #e2e8f0);
       background: var(--bg-surface, #ffffff);
-      font-size: 12px;
+      font-size: 10.5px;
     }
 
     .sync-job-left {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
 
     .job-status-dot {
-      width: 8px;
-      height: 8px;
+      width: 6px;
+      height: 6px;
       border-radius: 50%;
       flex-shrink: 0;
       background: #94a3b8;
@@ -1994,12 +2001,12 @@ interface VisibilityDimension {
       display: block;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
-      font-size: 12px;
+      font-size: 11px;
     }
 
     .job-time {
       display: block;
-      font-size: 11px;
+      font-size: 10px;
       color: var(--text-muted, #94a3b8);
     }
 
@@ -2008,32 +2015,32 @@ interface VisibilityDimension {
     }
 
     .job-counts {
-      font-size: 11.5px;
+      font-size: 10.5px;
       color: var(--text-secondary, #64748b);
     }
 
     .job-error {
-      font-size: 11.5px;
+      font-size: 10.5px;
       color: var(--danger, #ef4444);
     }
 
     .modal-dialog-lg {
-      max-width: 620px;
+      max-width: 500px;
     }
 
     /* ── Signatures Tab Styles ─────────────────────────────────────────── */
     .signatures-list-grid {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 16px;
-      margin-top: 12px;
+      gap: 12px;
+      margin-top: 8px;
     }
 
     .signature-card {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e8f0);
-      border-radius: var(--radius-md, 8px);
-      padding: 16px;
+      border-radius: 6px;
+      padding: 12px;
       transition: all 0.15s ease;
     }
     .signature-card.is-default-sig {
@@ -2045,19 +2052,19 @@ interface VisibilityDimension {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 12px;
+      gap: 8px;
+      margin-bottom: 8px;
       flex-wrap: wrap;
     }
 
     .sig-title-row {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
     .sig-name {
-      font-size: 14px;
+      font-size: 12.5px;
       font-weight: 600;
       color: #1e293b;
       margin: 0;
@@ -2066,7 +2073,7 @@ interface VisibilityDimension {
     .sig-actions-row {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
     }
 
     .btn-danger-text {
@@ -2079,31 +2086,31 @@ interface VisibilityDimension {
     .sig-preview-box {
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 6px;
-      padding: 12px;
-      margin-bottom: 10px;
+      border-radius: 4px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
     }
 
     .sig-preview-modal-box {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
-      border-radius: 6px;
-      padding: 12px;
-      margin-top: 8px;
+      border-radius: 4px;
+      padding: 8px 10px;
+      margin-top: 6px;
     }
 
     .sig-preview-label {
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 600;
       color: #94a3b8;
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
 
     .sig-rendered-html {
-      font-size: 13px;
-      line-height: 1.5;
+      font-size: 11.5px;
+      line-height: 1.45;
       color: #334155;
       word-break: break-word;
     }

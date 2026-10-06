@@ -4,6 +4,13 @@ import { ApiClientService, ApiResponse } from './api-client.service';
 import { ActivityResponse } from './activity-api.service';
 import { AssociationRef } from './association-api.service';
 
+export interface EmailAttachmentRequest {
+  filename: string;
+  contentType: string;
+  dataBase64: string;
+  size: number;
+}
+
 export interface SendEmailRequest {
   /** Google OAuth2 access token with gmail.send + gmail.readonly scope */
   googleAccessToken: string;
@@ -14,6 +21,7 @@ export interface SendEmailRequest {
   body: string;
   bodyHtml?: string;
   associations: AssociationRef[];
+  attachments?: EmailAttachmentRequest[];
   // Phase 7: reply threading fields (only present when replying)
   replyToGmailMessageId?: string;
   replyToGmailThreadId?: string;

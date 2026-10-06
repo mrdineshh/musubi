@@ -284,6 +284,7 @@ public class EmailThreadService {
                 .activityType(ActivityType.EMAIL)
                 .subject((subject != null && !subject.isBlank()) ? subject : "(No Subject)")
                 .body(cleanSnippet)
+                .bodyHtml(bodyHtml)
                 .activityDate(sentAt != null ? sentAt : LocalDateTime.now(ZoneOffset.UTC))
                 .emailFrom(from)
                 .emailTo(to)

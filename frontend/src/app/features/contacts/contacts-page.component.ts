@@ -96,16 +96,16 @@ function getLeadStatusBadgeClass(status?: string): string {
         <p class="page-subtitle">Manage the people you do business with</p>
       </div>
       <div class="page-actions">
-        <div class="export-dropdown" style="display: flex; gap: 8px;">
+        <div class="export-dropdown" style="display: flex; gap: 6px;">
 
           <button class="btn btn-ghost" (click)="exportToGoogleSheets()" [disabled]="exportingSheets()">
-            <svg class="btn-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="16" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+            <svg class="btn-icon-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="16" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
             <span *ngIf="!exportingSheets()">Export to Sheets</span>
             <span *ngIf="exportingSheets()">Exporting...</span>
           </button>
         </div>
         <button class="btn btn-primary" (click)="openCreate()">
-          <svg class="btn-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          <svg class="btn-icon-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
           New Contact
         </button>
       </div>
@@ -117,13 +117,13 @@ function getLeadStatusBadgeClass(status?: string): string {
         <crm-search-bar [value]="search()" (search)="onSearch($event)"></crm-search-bar>
         
         <button class="btn btn-ghost" (click)="showFilters.set(!showFilters())">
-          <svg class="btn-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+          <svg class="btn-icon-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
           Filters
         </button>
 
-        <div style="margin-left: auto; display: flex; align-items: center; gap: 8px;">
-          <span style="font-size: 13.5px; color: var(--text-secondary); font-weight: 500;">Sort by:</span>
-          <select class="filter-select" style="height: 38px; min-width: 180px;" [ngModel]="sortColumn() + ',' + sortDirection()" (ngModelChange)="onSortChange($event)">
+        <div style="margin-left: auto; display: flex; align-items: center; gap: 6px;">
+          <span style="font-size: 11px; color: var(--text-secondary); font-weight: 500;">Sort by:</span>
+          <select class="filter-select" style="min-width: 140px;" [ngModel]="sortColumn() + ',' + sortDirection()" (ngModelChange)="onSortChange($event)">
             <option value="createdAt,desc">Created Date (Newest)</option>
             <option value="createdAt,asc">Created Date (Oldest)</option>
             <option value="updatedAt,desc">Last Modified (Newest)</option>

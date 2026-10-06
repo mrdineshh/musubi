@@ -33,22 +33,22 @@ import { CommonModule } from '@angular/common';
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 16px;
-      padding: 24px 0;
+      gap: 8px;
+      padding: 10px 0;
       border-top: 1px solid var(--border);
-      margin-top: 24px;
+      margin-top: 10px;
     }
     .pagination-info {
       text-align: center;
       color: var(--text-secondary);
-      font-size: 14px;
+      font-size: 10.5px;
     }
     .pagination-controls {
       display: flex;
-      gap: 8px;
+      gap: 5px;
     }
     .btn {
-      min-width: 40px;
+      min-width: 28px;
     }
   `]
 })

@@ -170,30 +170,30 @@ interface VisibilityOption {
                   >
                     <div class="option-icon-box" [ngSwitch]="opt.iconType">
                       <!-- Created -->
-                      <svg *ngSwitchCase="'created'" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <svg *ngSwitchCase="'created'" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
                       </svg>
                       <!-- Owned -->
-                      <svg *ngSwitchCase="'owned'" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <svg *ngSwitchCase="'owned'" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
                         <circle cx="12" cy="7" r="4"/>
                       </svg>
                       <!-- Shared -->
-                      <svg *ngSwitchCase="'shared'" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <svg *ngSwitchCase="'shared'" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/>
                         <circle cx="18" cy="19" r="3"/>
                         <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
                         <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
                       </svg>
                       <!-- Team -->
-                      <svg *ngSwitchCase="'team'" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <svg *ngSwitchCase="'team'" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
                         <circle cx="9" cy="7" r="4"/>
                         <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
                         <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
                       </svg>
                       <!-- All -->
-                      <svg *ngSwitchCase="'all'" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <svg *ngSwitchCase="'all'" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <circle cx="11" cy="11" r="8"/>
                         <line x1="21" y1="21" x2="16.65" y2="16.65"/>
                       </svg>
@@ -246,7 +246,7 @@ interface VisibilityOption {
           <ng-template #noUserSelectedTpl>
             <div class="empty-selection-card">
               <div class="empty-icon">
-                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                   <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
                   <circle cx="12" cy="12" r="3"/>
                 </svg>
@@ -261,23 +261,23 @@ interface VisibilityOption {
   `,
   styles: [`
     .visibility-page-container {
-      padding: 24px 32px;
-      max-width: 1360px;
+      padding: 12px 16px;
+      max-width: 1200px;
       margin: 0 auto;
       font-family: inherit;
     }
 
     .page-header {
-      margin-bottom: 24px;
+      margin-bottom: 12px;
     }
 
     .breadcrumbs {
       display: flex;
       align-items: center;
-      gap: 6px;
-      font-size: 12px;
+      gap: 4px;
+      font-size: 11px;
       color: var(--text-muted, #64748b);
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
 
     .breadcrumb-root {
@@ -295,25 +295,25 @@ interface VisibilityOption {
     }
 
     .page-title {
-      font-size: 24px;
+      font-size: 16px;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
-      margin: 0 0 6px 0;
+      margin: 0 0 3px 0;
       letter-spacing: -0.02em;
     }
 
     .page-subtitle {
-      font-size: 13.5px;
+      font-size: 11.5px;
       color: var(--text-secondary, #475569);
       margin: 0;
-      line-height: 1.5;
+      line-height: 1.4;
     }
 
     /* ── 2-Column Grid Layout ── */
     .visibility-layout {
       display: grid;
-      grid-template-columns: 340px 1fr;
-      gap: 24px;
+      grid-template-columns: 260px 1fr;
+      gap: 12px;
       align-items: start;
     }
 
@@ -327,18 +327,18 @@ interface VisibilityOption {
     .users-sidebar-card {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e8f0);
-      border-radius: var(--radius-lg, 12px);
+      border-radius: var(--radius-md, 6px);
       box-shadow: var(--shadow-sm, 0 1px 2px 0 rgba(0, 0, 0, 0.04));
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      max-height: calc(100vh - 200px);
+      max-height: calc(100vh - 120px);
       position: sticky;
-      top: 24px;
+      top: 12px;
     }
 
     .sidebar-header {
-      padding: 16px 18px 12px;
+      padding: 8px 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -346,30 +346,30 @@ interface VisibilityOption {
     }
 
     .sidebar-title {
-      font-size: 14px;
+      font-size: 12px;
       font-weight: 600;
       color: var(--text-primary, #0f172a);
       margin: 0;
     }
 
     .users-count {
-      font-size: 11.5px;
+      font-size: 10px;
       font-weight: 500;
       color: var(--text-muted, #64748b);
       background: var(--bg-base, #f8fafc);
-      padding: 2px 8px;
-      border-radius: 12px;
+      padding: 1px 6px;
+      border-radius: 8px;
     }
 
     .search-box {
-      padding: 10px 14px;
+      padding: 6px 10px;
       position: relative;
       border-bottom: 1px solid var(--border, #f1f5f9);
     }
 
     .search-icon {
       position: absolute;
-      left: 24px;
+      left: 18px;
       top: 50%;
       transform: translateY(-50%);
       color: var(--text-muted, #94a3b8);
@@ -379,11 +379,12 @@ interface VisibilityOption {
     .search-input {
       width: 100%;
       box-sizing: border-box;
-      padding: 8px 12px 8px 32px;
+      padding: 4px 8px 4px 26px;
       background: var(--bg-base, #f8fafc);
       border: 1px solid var(--border, #cbd5e1);
-      border-radius: var(--radius-sm, 6px);
-      font-size: 12.5px;
+      border-radius: var(--radius-sm, 4px);
+      font-size: 11px;
+      height: 26px;
       color: var(--text-primary, #0f172a);
       outline: none;
       transition: all 0.15s ease;
@@ -398,18 +399,18 @@ interface VisibilityOption {
     .users-list {
       overflow-y: auto;
       flex: 1;
-      padding: 6px;
+      padding: 4px;
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 2px;
     }
 
     .user-list-item {
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 10px 12px;
-      border-radius: 8px;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 4px;
       cursor: pointer;
       transition: all 0.15s ease;
       border: 1px solid transparent;
@@ -425,28 +426,28 @@ interface VisibilityOption {
     }
 
     .user-avatar {
-      width: 34px;
-      height: 34px;
+      width: 24px;
+      height: 24px;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
       color: #fff;
-      font-size: 12.5px;
+      font-size: 9.5px;
       font-weight: 600;
       flex-shrink: 0;
       text-transform: uppercase;
     }
 
     .user-avatar-lg {
-      width: 44px;
-      height: 44px;
+      width: 32px;
+      height: 32px;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
       color: #fff;
-      font-size: 16px;
+      font-size: 12px;
       font-weight: 600;
       flex-shrink: 0;
       text-transform: uppercase;
@@ -457,18 +458,18 @@ interface VisibilityOption {
       min-width: 0;
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 1px;
     }
 
     .user-name-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 4px;
     }
 
     .user-name {
-      font-size: 13px;
+      font-size: 11.5px;
       font-weight: 600;
       color: var(--text-primary, #0f172a);
       white-space: nowrap;
@@ -477,7 +478,7 @@ interface VisibilityOption {
     }
 
     .user-email {
-      font-size: 11.5px;
+      font-size: 10px;
       color: var(--text-muted, #64748b);
       white-space: nowrap;
       overflow: hidden;
@@ -485,10 +486,10 @@ interface VisibilityOption {
     }
 
     .role-badge {
-      font-size: 10px;
+      font-size: 9px;
       font-weight: 600;
-      padding: 1px 6px;
-      border-radius: 10px;
+      padding: 1px 5px;
+      border-radius: 8px;
       text-transform: uppercase;
       letter-spacing: 0.03em;
       white-space: nowrap;
@@ -501,42 +502,42 @@ interface VisibilityOption {
     .badge-viewer      { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
 
     .team-badge {
-      font-size: 11px;
+      font-size: 9.5px;
       font-weight: 500;
       color: var(--primary, #2563eb);
       background: rgba(37, 99, 235, 0.08);
-      padding: 1px 8px;
+      padding: 1px 6px;
       border-radius: 4px;
     }
 
     .empty-users {
-      padding: 24px 16px;
+      padding: 16px 12px;
       text-align: center;
       color: var(--text-muted, #94a3b8);
-      font-size: 12.5px;
+      font-size: 11px;
     }
 
     .loading-users, .loading-config {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
-      padding: 40px 20px;
+      gap: 6px;
+      padding: 24px 12px;
       color: var(--text-muted, #64748b);
-      font-size: 13px;
+      font-size: 11.5px;
     }
 
     /* ── Main Configuration Card ── */
     .config-main-card {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e8f0);
-      border-radius: var(--radius-lg, 12px);
+      border-radius: var(--radius-md, 6px);
       box-shadow: var(--shadow-sm, 0 1px 2px 0 rgba(0, 0, 0, 0.04));
       overflow: hidden;
     }
 
     .config-header {
-      padding: 20px 24px;
+      padding: 10px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -547,21 +548,21 @@ interface VisibilityOption {
     .config-user-identity {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 10px;
     }
 
     .config-user-name {
-      font-size: 17px;
+      font-size: 13.5px;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
-      margin: 0 0 4px 0;
+      margin: 0 0 2px 0;
     }
 
     .config-user-meta {
       display: flex;
       align-items: center;
-      gap: 8px;
-      font-size: 12.5px;
+      gap: 6px;
+      font-size: 11px;
       color: var(--text-muted, #64748b);
       flex-wrap: wrap;
     }
@@ -573,66 +574,66 @@ interface VisibilityOption {
     .admin-locked-pill {
       display: flex;
       align-items: center;
-      gap: 6px;
-      font-size: 12px;
+      gap: 4px;
+      font-size: 10.5px;
       font-weight: 600;
       color: #b45309;
       background: #fef3c7;
       border: 1px solid #fde68a;
-      padding: 5px 12px;
-      border-radius: 20px;
+      padding: 3px 8px;
+      border-radius: 12px;
     }
 
     /* Admin notice banner */
     .admin-notice-banner {
       display: flex;
       align-items: flex-start;
-      gap: 14px;
-      margin: 20px 24px 0;
-      padding: 16px 18px;
+      gap: 10px;
+      margin: 12px 14px 0;
+      padding: 8px 12px;
       background: #fefce8;
       border: 1px solid #fef08a;
-      border-radius: var(--radius-md, 8px);
+      border-radius: var(--radius-sm, 4px);
       color: #854d0e;
     }
 
     .notice-icon {
       color: #ca8a04;
       flex-shrink: 0;
-      margin-top: 2px;
+      margin-top: 1px;
     }
 
     .notice-text h4 {
-      font-size: 13.5px;
+      font-size: 11.5px;
       font-weight: 600;
-      margin: 0 0 4px 0;
+      margin: 0 0 2px 0;
     }
 
     .notice-text p {
-      font-size: 12.5px;
+      font-size: 10.5px;
       margin: 0;
-      line-height: 1.45;
+      line-height: 1.35;
       color: #a16207;
     }
 
     /* Options Section */
     .options-container {
-      padding: 24px;
+      padding: 12px 14px;
     }
 
     .options-header {
-      margin-bottom: 18px;
+      margin-bottom: 10px;
     }
 
     .options-header h3 {
-      font-size: 15px;
+      font-size: 12.5px;
       font-weight: 600;
       color: var(--text-primary, #0f172a);
-      margin: 0 0 4px 0;
+      margin: 0 0 2px 0;
     }
 
     .options-header p {
-      font-size: 12.5px;
+      font-size: 11px;
       color: var(--text-secondary, #475569);
       margin: 0;
     }
@@ -640,17 +641,17 @@ interface VisibilityOption {
     .options-list {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 6px;
     }
 
     .option-card {
       display: flex;
       align-items: center;
-      gap: 16px;
-      padding: 14px 16px;
+      gap: 10px;
+      padding: 8px 12px;
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e8f0);
-      border-radius: var(--radius-md, 8px);
+      border-radius: var(--radius-sm, 4px);
       transition: all 0.15s ease;
     }
 
@@ -670,9 +671,9 @@ interface VisibilityOption {
     }
 
     .option-icon-box {
-      width: 38px;
-      height: 38px;
-      border-radius: 8px;
+      width: 26px;
+      height: 26px;
+      border-radius: 4px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -695,31 +696,31 @@ interface VisibilityOption {
     .option-title-row {
       display: flex;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 2px;
+      gap: 6px;
+      margin-bottom: 1px;
     }
 
     .option-title {
-      font-size: 13.5px;
+      font-size: 11.5px;
       font-weight: 600;
       color: var(--text-primary, #0f172a);
     }
 
     .option-pill {
-      font-size: 10.5px;
+      font-size: 9px;
       font-weight: 600;
       color: #7c3aed;
       background: #f5f3ff;
       border: 1px solid #ddd6fe;
-      padding: 1px 6px;
-      border-radius: 10px;
+      padding: 1px 5px;
+      border-radius: 8px;
     }
 
     .option-description {
-      font-size: 12px;
+      font-size: 10.5px;
       color: var(--text-secondary, #64748b);
       margin: 0;
-      line-height: 1.4;
+      line-height: 1.35;
     }
 
     .option-control {
@@ -730,8 +731,8 @@ interface VisibilityOption {
     .toggle-switch {
       position: relative;
       display: inline-block;
-      width: 42px;
-      height: 24px;
+      width: 32px;
+      height: 18px;
       cursor: pointer;
     }
 
@@ -745,21 +746,21 @@ interface VisibilityOption {
       position: absolute;
       inset: 0;
       background-color: #cbd5e1;
-      border-radius: 24px;
+      border-radius: 18px;
       transition: 0.2s ease;
     }
 
     .toggle-slider:before {
       position: absolute;
       content: "";
-      height: 18px;
-      width: 18px;
-      left: 3px;
-      bottom: 3px;
+      height: 14px;
+      width: 14px;
+      left: 2px;
+      bottom: 2px;
       background-color: white;
       border-radius: 50%;
       transition: 0.2s ease;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
     }
 
     .toggle-switch input:checked + .toggle-slider {
@@ -771,7 +772,7 @@ interface VisibilityOption {
     }
 
     .toggle-switch input:checked + .toggle-slider:before {
-      transform: translateX(18px);
+      transform: translateX(14px);
     }
 
     .toggle-switch input:disabled + .toggle-slider {
@@ -781,17 +782,17 @@ interface VisibilityOption {
 
     /* ── Footer / Actions ── */
     .config-footer {
-      margin-top: 24px;
-      padding-top: 18px;
+      margin-top: 12px;
+      padding-top: 10px;
       border-top: 1px solid var(--border, #e2e8f0);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 10px;
     }
 
     .footer-status {
-      font-size: 12px;
+      font-size: 10.5px;
       color: var(--text-muted, #64748b);
     }
 
@@ -799,11 +800,12 @@ interface VisibilityOption {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      padding: 8px 18px;
-      font-size: 13px;
+      gap: 6px;
+      height: 26px;
+      padding: 3px 10px;
+      font-size: 11px;
       font-weight: 600;
-      border-radius: var(--radius-sm, 6px);
+      border-radius: var(--radius-sm, 4px);
       cursor: pointer;
       transition: all 0.15s ease;
       border: 1px solid transparent;
@@ -826,45 +828,45 @@ interface VisibilityOption {
 
     /* ── Empty Selection ── */
     .empty-selection-card {
-      padding: 60px 24px;
+      padding: 36px 16px;
       text-align: center;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 12px;
+      gap: 8px;
       color: var(--text-muted, #64748b);
     }
 
     .empty-icon {
-      width: 72px;
-      height: 72px;
+      width: 48px;
+      height: 48px;
       border-radius: 50%;
       background: var(--bg-base, #f1f5f9);
       display: flex;
       align-items: center;
       justify-content: center;
       color: var(--text-muted, #94a3b8);
-      margin-bottom: 4px;
+      margin-bottom: 2px;
     }
 
     .empty-selection-card h3 {
-      font-size: 16px;
+      font-size: 13px;
       font-weight: 600;
       color: var(--text-primary, #0f172a);
       margin: 0;
     }
 
     .empty-selection-card p {
-      font-size: 13px;
+      font-size: 11px;
       color: var(--text-secondary, #64748b);
-      max-width: 360px;
+      max-width: 300px;
       margin: 0;
-      line-height: 1.5;
+      line-height: 1.4;
     }
 
     .spinner {
-      width: 18px;
-      height: 18px;
+      width: 14px;
+      height: 14px;
       border: 2px solid var(--border, #cbd5e1);
       border-top-color: var(--primary, #2563eb);
       border-radius: 50%;
@@ -872,8 +874,8 @@ interface VisibilityOption {
     }
 
     .spinner-inline {
-      width: 14px;
-      height: 14px;
+      width: 12px;
+      height: 12px;
       border: 2px solid rgba(255,255,255,0.4);
       border-top-color: #ffffff;
       border-radius: 50%;

@@ -1,4 +1,16 @@
-import { Component, Input, OnInit, inject, signal, computed, SecurityContext } from '@angular/core';
+import {
+  Component,
+  Input,
+  OnInit,
+  OnChanges,
+  OnDestroy,
+  AfterViewInit,
+  SimpleChanges,
+  ElementRef,
+  inject,
+  signal,
+  computed
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { ApiClientService } from '../../../core/services/api/api-client.service';
@@ -10,6 +22,7 @@ export interface EmailAttachmentItem {
   name: string;
   mimeType: string;
   size: number;
+  contentId?: string;
 }
 
 @Component({
@@ -24,10 +37,10 @@ export interface EmailAttachmentItem {
       <!-- Attachments Section (if present) -->
       <div class="email-attachments-section" *ngIf="parsedAttachments().length > 0">
         <div class="attachments-header">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
           </svg>
-          <span class="attachments-title">Attachments ({{ parsedAttachments().length }})</span>
+          <span class="attachments-title">{{ parsedAttachments().length }} {{ parsedAttachments().length === 1 ? 'Attachment' : 'Attachments' }}</span>
         </div>
 
         <div class="attachments-grid">
@@ -37,18 +50,18 @@ export interface EmailAttachmentItem {
             (click)="downloadAttachment(att)"
             [title]="'Download ' + att.name">
             <div class="attachment-icon-box" [ngClass]="getAttachmentTypeClass(att.mimeType)">
-              <svg *ngIf="isImage(att.mimeType)" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg *ngIf="isImage(att.mimeType)" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
                 <circle cx="8.5" cy="8.5" r="1.5"></circle>
                 <polyline points="21 15 16 10 5 21"></polyline>
               </svg>
-              <svg *ngIf="isPdf(att.mimeType)" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg *ngIf="isPdf(att.mimeType)" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                 <polyline points="14 2 14 8 20 8"></polyline>
                 <line x1="16" y1="13" x2="8" y2="13"></line>
                 <line x1="16" y1="17" x2="8" y2="17"></line>
               </svg>
-              <svg *ngIf="!isImage(att.mimeType) && !isPdf(att.mimeType)" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg *ngIf="!isImage(att.mimeType) && !isPdf(att.mimeType)" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path>
                 <polyline points="13 2 13 9 20 9"></polyline>
               </svg>
@@ -58,7 +71,7 @@ export interface EmailAttachmentItem {
               <span class="attachment-size">{{ formatSize(att.size) }}</span>
             </div>
             <button type="button" class="attachment-download-btn" [disabled]="downloadingId() === att.id" title="Download">
-              <svg *ngIf="downloadingId() !== att.id" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg *ngIf="downloadingId() !== att.id" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                 <polyline points="7 10 12 15 17 10"></polyline>
                 <line x1="12" y1="15" x2="12" y2="3"></line>
@@ -73,9 +86,9 @@ export interface EmailAttachmentItem {
   styles: [`
     .email-renderer-container {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      font-size: 13.5px;
-      line-height: 1.55;
-      color: #1f2937;
+      font-size: 11.5px;
+      line-height: 1.4;
+      color: #1e293b;
       word-break: break-word;
       overflow-x: auto;
     }
@@ -89,7 +102,10 @@ export interface EmailAttachmentItem {
     .email-html-body ::ng-deep img {
       max-width: 100%;
       height: auto;
+      display: inline-block;
+      vertical-align: middle;
       border-radius: 4px;
+      margin: 4px 0;
     }
 
     .email-html-body ::ng-deep a {
@@ -104,23 +120,24 @@ export interface EmailAttachmentItem {
     .email-html-body ::ng-deep table {
       max-width: 100% !important;
       border-collapse: collapse;
-      margin: 8px 0;
+      margin: 6px 0;
     }
 
     .email-html-body ::ng-deep td,
     .email-html-body ::ng-deep th {
-      padding: 4px 8px;
+      padding: 3px 6px;
+      vertical-align: top;
     }
 
     .email-html-body ::ng-deep blockquote {
-      margin: 10px 0 10px 12px;
-      padding-left: 12px;
-      border-left: 3px solid #cbd5e1;
+      margin: 6px 0 6px 6px;
+      padding-left: 8px;
+      border-left: 2px solid #cbd5e1;
       color: #64748b;
     }
 
     .email-html-body ::ng-deep p {
-      margin: 0 0 10px 0;
+      margin: 0 0 6px 0;
     }
 
     .email-html-body ::ng-deep p:last-child {
@@ -129,14 +146,14 @@ export interface EmailAttachmentItem {
 
     .email-html-body ::ng-deep ul,
     .email-html-body ::ng-deep ol {
-      margin: 8px 0;
-      padding-left: 24px;
+      margin: 6px 0;
+      padding-left: 18px;
     }
 
     .email-html-body ::ng-deep hr {
       border: 0;
       border-top: 1px solid #e2e8f0;
-      margin: 14px 0;
+      margin: 8px 0;
     }
 
     /* Mention Tag Chips */
@@ -144,12 +161,12 @@ export interface EmailAttachmentItem {
       display: inline-flex;
       align-items: center;
       gap: 2px;
-      padding: 1px 6px;
+      padding: 1px 5px;
       border-radius: 4px;
-      font-size: 12px;
+      font-size: 10px;
       font-weight: 600;
       text-decoration: none !important;
-      line-height: 1.4;
+      line-height: 1.35;
     }
 
     .email-html-body ::ng-deep .mention-tag-link.mention-at {
@@ -166,50 +183,51 @@ export interface EmailAttachmentItem {
 
     /* Attachments Area */
     .email-attachments-section {
-      margin-top: 14px;
-      padding-top: 12px;
+      margin-top: 8px;
+      padding-top: 8px;
       border-top: 1px solid #f1f5f9;
     }
 
     .attachments-header {
       display: flex;
       align-items: center;
-      gap: 6px;
-      font-size: 11.5px;
+      gap: 5px;
+      font-size: 10.5px;
       font-weight: 600;
       color: #64748b;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
 
     .attachments-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-      gap: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
     }
 
     .attachment-card {
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 6px 10px;
+      gap: 6px;
+      padding: 4px 8px;
       background: #f8fafc;
       border: 1px solid #e2e8f0;
-      border-radius: 6px;
+      border-radius: 4px;
       cursor: pointer;
       transition: all 0.15s ease;
       user-select: none;
+      max-width: 200px;
     }
 
     .attachment-card:hover {
       background: #f1f5f9;
       border-color: #cbd5e1;
       transform: translateY(-1px);
-      box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
     }
 
     .attachment-icon-box {
-      width: 28px;
-      height: 28px;
+      width: 22px;
+      height: 22px;
       border-radius: 4px;
       display: flex;
       align-items: center;
@@ -225,8 +243,8 @@ export interface EmailAttachmentItem {
     }
 
     .attachment-icon--image {
-      background: #dbeafe;
-      color: #2563eb;
+      background: #ccfbf1;
+      color: #0d9488;
     }
 
     .attachment-icon--doc {
@@ -242,7 +260,7 @@ export interface EmailAttachmentItem {
     }
 
     .attachment-name {
-      font-size: 12px;
+      font-size: 10.5px;
       font-weight: 500;
       color: #1e293b;
       white-space: nowrap;
@@ -251,7 +269,7 @@ export interface EmailAttachmentItem {
     }
 
     .attachment-size {
-      font-size: 10px;
+      font-size: 9px;
       color: #94a3b8;
     }
 
@@ -259,7 +277,7 @@ export interface EmailAttachmentItem {
       background: none;
       border: none;
       color: #64748b;
-      padding: 4px;
+      padding: 3px;
       border-radius: 4px;
       cursor: pointer;
       display: flex;
@@ -273,8 +291,8 @@ export interface EmailAttachmentItem {
     }
 
     .attachment-spinner {
-      width: 12px;
-      height: 12px;
+      width: 10px;
+      height: 10px;
       border: 2px solid #cbd5e1;
       border-top-color: #2563eb;
       border-radius: 50%;
@@ -286,47 +304,209 @@ export interface EmailAttachmentItem {
     }
   `]
 })
-export class EmailHtmlRendererComponent {
+export class EmailHtmlRendererComponent implements OnInit, OnChanges, AfterViewInit, OnDestroy {
   private sanitizer = inject(DomSanitizer);
   private api = inject(ApiClientService);
   private authService = inject(AuthService);
   private toast = inject(ToastService);
+  private el = inject(ElementRef);
 
   @Input() htmlContent?: string;
   @Input() fallbackText?: string;
   @Input() attachmentMetadata?: string;
   @Input() gmailMessageId?: string;
 
+  private _htmlContentSignal = signal<string>('');
+  private _fallbackTextSignal = signal<string>('');
+  private _attachmentMetadataSignal = signal<string>('');
+  private _resolvedContentSignal = signal<string>('');
+
   downloadingId = signal<string | null>(null);
 
-  renderedContent = computed<SafeHtml>(() => {
-    let content = this.htmlContent;
+  // Cache for resolved Object URLs: (cid or attId) -> blobUrl
+  private blobCache = new Map<string, string>();
+  private activeFetches = new Set<string>();
+  private errorHandlerBound = (event: Event) => this.onImageError(event);
+
+  ngOnInit() {
+    this.syncInputs();
+  }
+
+  ngAfterViewInit() {
+    // Capture-phase error listener on container to catch failing images
+    this.el.nativeElement.addEventListener('error', this.errorHandlerBound, true);
+  }
+
+  ngOnChanges(changes: SimpleChanges) {
+    this.syncInputs();
+  }
+
+  ngOnDestroy() {
+    this.el.nativeElement.removeEventListener('error', this.errorHandlerBound, true);
+    // Revoke object URLs to prevent memory leaks
+    this.blobCache.forEach((url) => {
+      if (url && url.startsWith('blob:')) {
+        URL.revokeObjectURL(url);
+      }
+    });
+    this.blobCache.clear();
+  }
+
+  private syncInputs() {
+    this._htmlContentSignal.set(this.htmlContent || '');
+    this._fallbackTextSignal.set(this.fallbackText || '');
+    this._attachmentMetadataSignal.set(this.attachmentMetadata || '');
+    this.resolveHtmlAndInlineImages();
+  }
+
+  private resolveHtmlAndInlineImages() {
+    let content = this._htmlContentSignal();
     if (!content || content.trim().length === 0) {
-      content = this.fallbackText || '';
+      content = this._fallbackTextSignal() || '';
     }
 
-    if (!content) return '';
+    if (!content) {
+      this._resolvedContentSignal.set('');
+      return;
+    }
 
-    // If content does not contain HTML tags, format mentions and newlines
+    // Format plain text if no HTML tags
     if (!content.includes('<') && !content.includes('>')) {
-      // Auto-link @email
       content = content.replace(/(?:^|\s)@([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/gi, (m, email) => {
         return ` <a href="mailto:${email}" class="mention-tag-link mention-at">@${email}</a>`;
       });
-      // Auto-link +email
       content = content.replace(/(?:^|\s)\+([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/gi, (m, email) => {
         return ` <a href="mailto:${email}" class="mention-tag-link mention-plus">+${email}</a>`;
       });
       content = content.replace(/\n/g, '<br/>');
     }
 
+    // Check for inline CID images and substitute with cached blob URLs or trigger fetch
+    const attachments = this.parsedAttachments();
+    if (attachments.length > 0 && this.gmailMessageId) {
+      // 1. Substitute known CID references
+      attachments.forEach((att) => {
+        if (att.contentId) {
+          const cidPattern = new RegExp(`cid:<${att.contentId}>|cid:${att.contentId}`, 'gi');
+          if (cidPattern.test(content)) {
+            const cached = this.blobCache.get(att.contentId) || this.blobCache.get(att.id);
+            if (cached) {
+              content = content.replace(cidPattern, cached);
+            } else {
+              this.fetchAndReplaceAttachment(att);
+            }
+          }
+        }
+      });
+
+      // 2. Check for broken proxy attachment URLs or mail.google.com URLs matching attachments
+      attachments.forEach((att) => {
+        const cached = this.blobCache.get(att.id) || (att.contentId ? this.blobCache.get(att.contentId) : null);
+        if (cached) {
+          // Replace matching attachment proxy URLs
+          const proxyPattern = new RegExp(`/api/v1/communications/email/attachments/[^/]+/${att.id}`, 'g');
+          content = content.replace(proxyPattern, cached);
+        }
+      });
+    }
+
+    this._resolvedContentSignal.set(content);
+  }
+
+  private async fetchAndReplaceAttachment(att: EmailAttachmentItem) {
+    if (!this.gmailMessageId || !att.id || this.activeFetches.has(att.id)) return;
+
+    this.activeFetches.add(att.id);
+
+    try {
+      let token = this.authService.getCachedGoogleToken();
+      if (!token) {
+        try {
+          token = await this.authService.getGmailAccessToken();
+        } catch {}
+      }
+
+      const url = `/communications/email/attachments/${this.gmailMessageId}/${att.id}${token ? `?accessToken=${encodeURIComponent(token)}` : ''}`;
+
+      this.api.getBlob(url).subscribe({
+        next: (blob) => {
+          this.activeFetches.delete(att.id);
+          const objectUrl = URL.createObjectURL(blob);
+          this.blobCache.set(att.id, objectUrl);
+          if (att.contentId) {
+            this.blobCache.set(att.contentId, objectUrl);
+          }
+          // Re-trigger resolution with newly cached blob
+          this.resolveHtmlAndInlineImages();
+        },
+        error: () => {
+          this.activeFetches.delete(att.id);
+        }
+      });
+    } catch {
+      this.activeFetches.delete(att.id);
+    }
+  }
+
+  private onImageError(event: Event) {
+    const target = event.target as HTMLElement;
+    if (!target || target.tagName !== 'IMG') return;
+
+    const img = target as HTMLImageElement;
+    if (img.dataset['fixAttempted'] === 'true') return;
+    img.dataset['fixAttempted'] = 'true';
+
+    const src = img.getAttribute('src') || '';
+    const alt = img.getAttribute('alt') || '';
+    const attachments = this.parsedAttachments().filter((a) => this.isImage(a.mimeType));
+
+    if (attachments.length === 0 || !this.gmailMessageId) return;
+
+    // Match attachment by contentId in src/alt, or by name/alt, or pick the first available
+    let matchedAtt = attachments.find((a) => {
+      if (a.contentId && (src.includes(a.contentId) || alt.includes(a.contentId))) return true;
+      if (a.id && src.includes(a.id)) return true;
+      if (a.name && (alt.includes(a.name) || a.name.includes(alt))) return true;
+      return false;
+    });
+
+    if (!matchedAtt && attachments.length === 1) {
+      matchedAtt = attachments[0];
+    }
+
+    if (matchedAtt) {
+      const cached = this.blobCache.get(matchedAtt.id) || (matchedAtt.contentId ? this.blobCache.get(matchedAtt.contentId) : null);
+      if (cached) {
+        img.src = cached;
+      } else {
+        // Fetch on demand
+        let token = this.authService.getCachedGoogleToken();
+        const url = `/communications/email/attachments/${this.gmailMessageId}/${matchedAtt.id}${token ? `?accessToken=${encodeURIComponent(token)}` : ''}`;
+        this.api.getBlob(url).subscribe({
+          next: (blob) => {
+            const objectUrl = URL.createObjectURL(blob);
+            this.blobCache.set(matchedAtt!.id, objectUrl);
+            if (matchedAtt!.contentId) {
+              this.blobCache.set(matchedAtt!.contentId, objectUrl);
+            }
+            img.src = objectUrl;
+          },
+          error: () => {}
+        });
+      }
+    }
+  }
+
+  renderedContent = computed<SafeHtml>(() => {
+    const content = this._resolvedContentSignal() || this._htmlContentSignal() || this._fallbackTextSignal() || '';
     return this.sanitizer.bypassSecurityTrustHtml(content);
   });
 
   parsedAttachments = computed<EmailAttachmentItem[]>(() => {
-    if (!this.attachmentMetadata) return [];
+    const meta = this._attachmentMetadataSignal();
+    if (!meta) return [];
     try {
-      const parsed = JSON.parse(this.attachmentMetadata);
+      const parsed = JSON.parse(meta);
       if (Array.isArray(parsed)) {
         return parsed as EmailAttachmentItem[];
       }
@@ -372,7 +552,7 @@ export class EmailHtmlRendererComponent {
     }
 
     const url = `/communications/email/attachments/${this.gmailMessageId}/${att.id}${token ? `?accessToken=${encodeURIComponent(token)}` : ''}`;
-    
+
     // Trigger download via ApiClient blob fetch
     this.api.getBlob(url).subscribe({
       next: (blob) => {

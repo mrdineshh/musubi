@@ -24,4 +24,10 @@ public class ExtensionAutoSyncResponse {
     /** True when the sender email matches a CRM User (internal team member). */
     private boolean internalSender;
     private String internalSenderName;
+
+    private MatchedParticipantDto sender;
+    private java.util.List<MatchedParticipantDto> crmContactParticipants;
+    private java.util.List<MatchedParticipantDto> crmUserParticipants;
+    private java.util.List<MatchedParticipantDto> externalParticipants;
+    private java.util.List<MatchedParticipantDto> participants;
 }

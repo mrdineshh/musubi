@@ -84,6 +84,15 @@ public class GoogleCalendarIntegrationState {
     @Column(name = "last_error_message", columnDefinition = "TEXT")
     private String lastErrorMessage;
 
+    /**
+     * Permanent business-level Calendar tracking start timestamp.
+     * Established when the user first connects Calendar and preserved across all
+     * re-authentications, watch renewals, token refreshes, HTTP 410 recoveries, and syncs.
+     */
+    @Column(name = "tracking_started_at")
+    @Builder.Default
+    private Instant trackingStartedAt = Instant.now();
+
     @Column(name = "connected_at", nullable = false, updatable = false)
     @Builder.Default
     private Instant connectedAt = Instant.now();

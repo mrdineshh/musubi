@@ -20,8 +20,8 @@ import { ToastService } from '../../core/services/toast.service';
       </div>
 
       <!-- Filters & Search Toolbar -->
-      <div class="toolbar-container card" style="margin-bottom: 16px; padding: 14px;">
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: flex-end;">
+      <div class="toolbar-container card" style="margin-bottom: 12px; padding: 10px;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; align-items: flex-end;">
           <!-- Free-text search -->
           <div class="form-group">
             <label class="form-label">Search Description / Data</label>
@@ -116,7 +116,7 @@ import { ToastService } from '../../core/services/toast.service';
           </div>
 
           <!-- Buttons -->
-          <div style="display: flex; gap: 8px;">
+          <div style="display: flex; gap: 6px;">
             <button class="btn btn-primary" (click)="applyFilters()" style="flex: 1;">Filter</button>
             <button class="btn btn-ghost" (click)="resetFilters()">Reset</button>
           </div>
@@ -137,54 +137,54 @@ import { ToastService } from '../../core/services/toast.service';
 
       <!-- Logs Table -->
       <div class="card" *ngIf="!isLoading() && !error()" style="padding: 0; overflow: hidden;">
-        <div *ngIf="logs().length === 0" style="padding: 40px; text-align: center; color: var(--text-muted);">
+        <div *ngIf="logs().length === 0" style="padding: 24px; text-align: center; color: var(--text-muted); font-size: 11.5px;">
           No audit log records found matching your filters.
         </div>
 
         <table *ngIf="logs().length > 0" class="crm-table" style="width: 100%;">
           <thead>
             <tr>
-              <th style="width: 160px;">Timestamp</th>
+              <th style="width: 140px;">Timestamp</th>
               <th>Actor</th>
               <th>Action</th>
               <th>Target Object</th>
               <th>Description</th>
-              <th style="width: 100px; text-align: right;">Details</th>
+              <th style="width: 80px; text-align: right;">Details</th>
             </tr>
           </thead>
           <tbody>
             <ng-container *ngFor="let log of logs()">
               <tr class="clickable" (click)="toggleExpand(log.id)">
-                <td style="font-size: 12px; color: var(--text-secondary); white-space: nowrap;">
+                <td style="font-size: 11px; color: var(--text-secondary); white-space: nowrap;">
                   {{ log.createdAt | date:'MMM d, y, HH:mm:ss' }}
                 </td>
                 <td>
-                  <div style="display: flex; align-items: center; gap: 8px;">
-                    <div style="width: 26px; height: 26px; border-radius: 50%; background: var(--primary-light); color: var(--primary); font-weight: 700; font-size: 11px; display: flex; align-items: center; justify-content: center;">
+                  <div style="display: flex; align-items: center; gap: 6px;">
+                    <div style="width: 20px; height: 20px; border-radius: 50%; background: var(--primary-light); color: var(--primary); font-weight: 700; font-size: 9.5px; display: flex; align-items: center; justify-content: center;">
                       {{ log.actorName ? log.actorName.charAt(0).toUpperCase() : 'S' }}
                     </div>
                     <div>
-                      <div style="font-weight: 600; font-size: 12.5px;">{{ log.actorName || 'System' }}</div>
-                      <div style="font-size: 11px; color: var(--text-muted);">{{ log.actorEmail || '' }}</div>
+                      <div style="font-weight: 600; font-size: 11px;">{{ log.actorName || 'System' }}</div>
+                      <div style="font-size: 10px; color: var(--text-muted);">{{ log.actorEmail || '' }}</div>
                     </div>
                   </div>
                 </td>
                 <td>
-                  <span class="status-badge" [style.background]="getActionBadgeColor(log.action)" style="font-size: 10.5px; font-weight: 700;">
+                  <span class="status-badge" [style.background]="getActionBadgeColor(log.action)" style="font-size: 9.5px; font-weight: 700;">
                     {{ log.action }}
                   </span>
                 </td>
                 <td>
-                  <span *ngIf="log.objectType" class="badge badge-neutral" style="font-size: 10.5px;">
+                  <span *ngIf="log.objectType" class="badge badge-neutral" style="font-size: 9.5px;">
                     {{ log.objectType }}
                   </span>
-                  <span *ngIf="!log.objectType" style="color: var(--text-muted); font-size: 11px;">—</span>
+                  <span *ngIf="!log.objectType" style="color: var(--text-muted); font-size: 10px;">—</span>
                 </td>
-                <td style="max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px;">
+                <td style="max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px;">
                   {{ log.description }}
                 </td>
                 <td style="text-align: right;">
-                  <button class="btn btn-ghost btn-sm" style="font-size: 11px;">
+                  <button class="btn btn-ghost btn-sm" style="font-size: 10px;">
                     {{ expandedLogId() === log.id ? 'Hide ▲' : 'Inspect ▼' }}
                   </button>
                 </td>
@@ -192,12 +192,12 @@ import { ToastService } from '../../core/services/toast.service';
 
               <!-- Expanded Detail Row -->
               <tr *ngIf="expandedLogId() === log.id" style="background: var(--bg-surface-hover);">
-                <td colspan="6" style="padding: 16px 20px;">
-                  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px;">
+                <td colspan="6" style="padding: 10px 14px;">
+                  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;">
                     <!-- Metadata Info -->
                     <div>
-                      <h4 style="font-size: 12px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px;">Event Details</h4>
-                      <div style="font-size: 12px; display: flex; flex-direction: column; gap: 4px;">
+                      <h4 style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px;">Event Details</h4>
+                      <div style="font-size: 11px; display: flex; flex-direction: column; gap: 3px;">
                         <div><strong>Event ID:</strong> {{ log.id }}</div>
                         <div *ngIf="log.recordId"><strong>Record ID:</strong> {{ log.recordId }}</div>
                         <div *ngIf="log.ipAddress"><strong>IP Address:</strong> {{ log.ipAddress }}</div>
@@ -207,14 +207,14 @@ import { ToastService } from '../../core/services/toast.service';
 
                     <!-- Before Data -->
                     <div *ngIf="log.beforeData">
-                      <h4 style="font-size: 12px; text-transform: uppercase; color: var(--danger); margin-bottom: 6px;">Previous State (Before)</h4>
-                      <pre style="background: var(--bg-surface); border: 1px solid var(--border); padding: 8px; border-radius: 4px; font-size: 11px; max-height: 160px; overflow: auto; font-family: monospace;">{{ formatJson(log.beforeData) }}</pre>
+                      <h4 style="font-size: 11px; text-transform: uppercase; color: var(--danger); margin-bottom: 4px;">Previous State (Before)</h4>
+                      <pre style="background: var(--bg-surface); border: 1px solid var(--border); padding: 6px; border-radius: 4px; font-size: 10px; max-height: 120px; overflow: auto; font-family: monospace;">{{ formatJson(log.beforeData) }}</pre>
                     </div>
 
                     <!-- After Data -->
                     <div *ngIf="log.afterData">
-                      <h4 style="font-size: 12px; text-transform: uppercase; color: var(--success); margin-bottom: 6px;">New State (After)</h4>
-                      <pre style="background: var(--bg-surface); border: 1px solid var(--border); padding: 8px; border-radius: 4px; font-size: 11px; max-height: 160px; overflow: auto; font-family: monospace;">{{ formatJson(log.afterData) }}</pre>
+                      <h4 style="font-size: 11px; text-transform: uppercase; color: var(--success); margin-bottom: 4px;">New State (After)</h4>
+                      <pre style="background: var(--bg-surface); border: 1px solid var(--border); padding: 6px; border-radius: 4px; font-size: 10px; max-height: 120px; overflow: auto; font-family: monospace;">{{ formatJson(log.afterData) }}</pre>
                     </div>
                   </div>
                 </td>
