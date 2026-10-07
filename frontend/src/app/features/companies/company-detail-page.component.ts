@@ -31,7 +31,7 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
       <div class="workspace-top-bar">
         <div class="workspace-breadcrumbs">
           <a routerLink="/companies" class="breadcrumb-back-link">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
             Companies
           </a>
           <span class="breadcrumb-separator">›</span>
@@ -39,11 +39,11 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
         </div>
 
         <div class="workspace-actions" *ngIf="company() && !loading()">
-          <button *ngIf="company()?.canEdit !== false" class="btn btn-ghost btn-sm" (click)="openEdit()">
+          <button *ngIf="company()?.canEdit !== false" class="btn btn-secondary btn-sm" (click)="openEdit()">
             <svg class="btn-icon-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
             Edit
           </button>
-          <button *ngIf="company()?.canDelete !== false" class="btn btn-danger btn-sm" (click)="confirmDelete()">
+          <button *ngIf="company()?.canDelete !== false" class="btn btn-ghost btn-sm btn-delete-record" (click)="confirmDelete()">
             <svg class="btn-icon-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
             Delete
           </button>
@@ -61,23 +61,28 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
         
         <!-- Header / Identity Card -->
         <div class="record-profile-card">
-          <div class="profile-avatar-row">
-            <div class="record-avatar avatar-company">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"></path><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"></path><path d="M9 7h6"></path><path d="M9 11h6"></path><path d="M9 15h6"></path></svg>
-            </div>
-            <div class="profile-title-block">
-              <h2 class="profile-name">{{ company()?.companyName }}</h2>
-              <div class="profile-tagline" *ngIf="company()?.domain || company()?.description">
-                {{ company()?.domain || company()?.description }}
+          <div class="profile-card-top">
+            <div class="profile-avatar-row">
+              <div class="record-avatar avatar-company">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"></path><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"></path><path d="M9 7h6"></path><path d="M9 11h6"></path><path d="M9 15h6"></path></svg>
               </div>
+              <div class="profile-title-block">
+                <h2 class="profile-name">{{ company()?.companyName }}</h2>
+                <div class="profile-tagline" *ngIf="company()?.domain || company()?.website">
+                  {{ company()?.domain || company()?.website }}
+                </div>
+              </div>
+            </div>
+            <div class="profile-menu-wrap">
+              <button class="btn btn-icon btn-sm" (click)="openEdit()" title="Options">•••</button>
             </div>
           </div>
 
-          <div class="profile-badges-row">
+          <div class="profile-badges-row" *ngIf="company()?.lifecycleStage || company()?.companyType || company()?.industry">
             <span class="status-badge" [ngClass]="getLifecycleBadgeClass(company()?.lifecycleStage)" *ngIf="company()?.lifecycleStage">
               {{ company()?.lifecycleStage }}
             </span>
-            <span class="status-badge badge-blue" *ngIf="company()?.companyType">{{ company()?.companyType }}</span>
+            <span class="status-badge badge-gray" *ngIf="company()?.companyType">{{ company()?.companyType }}</span>
             <span class="status-badge badge-gray" *ngIf="company()?.industry">{{ company()?.industry }}</span>
           </div>
         </div>
@@ -85,37 +90,44 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
         <!-- About Section -->
         <div class="info-card">
           <div class="info-card-header">
-            <h3 class="info-card-title">About</h3>
+            <h3 class="info-card-title">Company Information</h3>
           </div>
 
           <div class="property-rows-list">
             <div class="property-row">
-              <span class="prop-label">Company Name</span>
+              <div class="prop-label-wrap">
+                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"></path><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"></path><path d="M9 7h6"></path><path d="M9 11h6"></path><path d="M9 15h6"></path></svg>
+                <span class="prop-label">Company Name</span>
+              </div>
               <span class="prop-value font-medium">{{ company()?.companyName }}</span>
             </div>
 
             <div class="property-row" *ngIf="company()?.domain || company()?.website">
-              <span class="prop-label">Domain</span>
+              <div class="prop-label-wrap">
+                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+                <span class="prop-label">Domain</span>
+              </div>
               <span class="prop-value">
-                <a [href]="company()?.website || ('http://' + company()?.domain)" target="_blank" class="link-with-icon">
+                <a [href]="company()?.website || ('http://' + company()?.domain)" target="_blank" class="link-primary link-with-icon">
                   {{ company()?.domain || company()?.website }}
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
                 </a>
               </span>
             </div>
 
             <div class="property-row">
-              <span class="prop-label">Industry</span>
+              <div class="prop-label-wrap">
+                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+                <span class="prop-label">Industry</span>
+              </div>
               <span class="prop-value">{{ company()?.industry || '—' }}</span>
             </div>
 
             <div class="property-row">
-              <span class="prop-label">Company Type</span>
-              <span class="prop-value">{{ company()?.companyType || '—' }}</span>
-            </div>
-
-            <div class="property-row">
-              <span class="prop-label">Lifecycle Stage</span>
+              <div class="prop-label-wrap">
+                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><polyline points="17 11 19 13 23 9"></polyline></svg>
+                <span class="prop-label">Lifecycle Stage</span>
+              </div>
               <span class="prop-value">
                 <span class="status-badge" [ngClass]="getLifecycleBadgeClass(company()?.lifecycleStage)" *ngIf="company()?.lifecycleStage">
                   {{ company()?.lifecycleStage }}
@@ -125,9 +137,12 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
             </div>
 
             <div class="property-row">
-              <span class="prop-label">Assigned Team</span>
+              <div class="prop-label-wrap">
+                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                <span class="prop-label">Assigned Team</span>
+              </div>
               <span class="prop-value">
-                <span *ngIf="company()?.assignedTeam" class="status-badge badge-blue">
+                <span *ngIf="company()?.assignedTeam" class="status-badge badge-gray">
                   {{ company()?.assignedTeam?.name }}
                 </span>
                 <span *ngIf="!company()?.assignedTeam" style="color: var(--text-muted);">—</span>
@@ -135,27 +150,38 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
             </div>
 
             <div class="property-row">
-              <span class="prop-label">Employees</span>
+              <div class="prop-label-wrap">
+                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
+                <span class="prop-label">Employees</span>
+              </div>
               <span class="prop-value">{{ company()?.numberOfEmployees || '—' }}</span>
             </div>
 
             <div class="property-row">
-              <span class="prop-label">Annual Revenue</span>
+              <div class="prop-label-wrap">
+                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+                <span class="prop-label">Annual Revenue</span>
+              </div>
               <span class="prop-value">{{ company()?.annualRevenue ? (company()?.annualRevenue | currency:'INR':'symbol':'1.0-0') : '—' }}</span>
             </div>
 
             <div class="property-row" *ngIf="company()?.phone">
-              <span class="prop-label">Phone</span>
+              <div class="prop-label-wrap">
+                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                <span class="prop-label">Phone</span>
+              </div>
               <span class="prop-value">
-                <a [href]="'tel:' + company()?.phone" class="link-with-icon">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                <a [href]="'tel:' + company()?.phone" class="link-primary link-with-icon">
                   {{ company()?.phone }}
                 </a>
               </span>
             </div>
 
             <div class="property-row" *ngIf="company()?.address || company()?.city || company()?.countryRegion">
-              <span class="prop-label">Address</span>
+              <div class="prop-label-wrap">
+                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                <span class="prop-label">Address</span>
+              </div>
               <span class="prop-value">
                 {{ company()?.address }}
                 <span *ngIf="company()?.city"><br/>{{ company()?.city }}, {{ company()?.stateRegion }} {{ company()?.postalCode }}</span>
@@ -281,6 +307,7 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
       min-height: 0;
       height: 100%;
       overflow: hidden;
+      padding: 0 4px 12px 4px;
     }
 
     /* ─── Top Bar ───────────────────────────────────────────────────────── */
@@ -289,32 +316,36 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 6px;
-      padding-bottom: 5px;
-      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+      padding: 4px 2px 10px 2px;
+      border-bottom: 1px solid var(--border-light);
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 12px;
     }
     .workspace-breadcrumbs {
       display: flex;
       align-items: center;
-      gap: 4px;
-      font-size: 11px;
+      gap: 6px;
+      font-size: 13px;
     }
     .breadcrumb-back-link {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       color: var(--text-secondary);
       text-decoration: none;
       font-weight: 500;
+      padding: 3px 6px;
+      border-radius: var(--radius-sm);
+      transition: background 0.15s, color 0.15s;
     }
     .breadcrumb-back-link:hover {
       color: var(--primary);
+      background: var(--green-50);
     }
     .breadcrumb-separator {
       color: var(--text-muted);
-      font-size: 11px;
+      font-size: 14px;
     }
     .breadcrumb-current {
       font-weight: 700;
@@ -322,14 +353,22 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
     }
     .workspace-actions {
       display: flex;
-      gap: 5px;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-delete-record {
+      color: #b91c1c;
+    }
+    .btn-delete-record:hover {
+      background: #fee2e2;
+      color: #991b1b;
     }
 
     /* ─── 3-Column Workspace Grid ───────────────────────────────────────── */
     .workspace-grid {
       display: grid;
-      grid-template-columns: minmax(180px, min(22%, 240px)) minmax(280px, 1fr) minmax(190px, min(25%, 260px));
-      gap: 8px;
+      grid-template-columns: minmax(290px, 330px) minmax(420px, 1fr) minmax(260px, 300px);
+      gap: 16px;
       align-items: stretch;
       flex: 1;
       min-height: 0;
@@ -337,29 +376,36 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
       overflow: hidden;
     }
 
+    @media (min-width: 1700px) {
+      .workspace-grid {
+        grid-template-columns: 340px 1fr 320px;
+        gap: 20px;
+      }
+    }
+
     .workspace-col {
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 14px;
       min-height: 0;
       height: 100%;
       overflow-y: auto;
       overflow-x: hidden;
-      padding-right: 2px;
+      padding-right: 4px;
     }
 
     .workspace-col::-webkit-scrollbar {
-      width: 3px;
+      width: 4px;
     }
     .workspace-col::-webkit-scrollbar-track {
       background: transparent;
     }
     .workspace-col::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 3px;
+      background: #cbd6ce;
+      border-radius: 4px;
     }
     .workspace-col::-webkit-scrollbar-thumb:hover {
-      background: #94a3b8;
+      background: #9ab0a2;
     }
 
     /* ─── Left Column Cards ─────────────────────────────────────────────── */
@@ -367,34 +413,45 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
       background: var(--bg-surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
-      padding: 7px 9px;
+      padding: 16px 18px;
       box-shadow: var(--shadow-sm);
+    }
+    .profile-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
     }
     .profile-avatar-row {
       display: flex;
       align-items: center;
-      gap: 7px;
-      margin-bottom: 5px;
+      gap: 12px;
     }
     .record-avatar {
-      width: 28px;
-      height: 28px;
-      border-radius: var(--radius-sm);
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      font-weight: 700;
+      font-size: 16px;
+      background: #e2ede4;
+      color: #143523;
+      border: 1px solid #c7dcd0;
     }
     .avatar-company {
-      background: #eff6ff;
-      color: var(--primary);
+      background: #e2ede4;
+      color: #143523;
+      border-radius: 12px;
     }
     .profile-title-block {
       flex: 1;
       min-width: 0;
     }
     .profile-name {
-      font-size: 12.5px;
+      font-size: 16.5px;
       font-weight: 700;
       color: var(--text-primary);
       margin: 0;
@@ -402,59 +459,75 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
       word-break: break-word;
     }
     .profile-tagline {
-      font-size: 10px;
+      font-size: 12px;
       color: var(--text-muted);
-      margin-top: 1px;
+      margin-top: 2px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    .profile-menu-wrap {
+      flex-shrink: 0;
+    }
     .profile-badges-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 3px;
+      gap: 6px;
+      margin-top: 12px;
     }
 
     .info-card {
       background: var(--bg-surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
-      padding: 7px 9px;
+      padding: 14px 16px;
       box-shadow: var(--shadow-sm);
     }
     .info-card-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 5px;
-      padding-bottom: 3px;
-      border-bottom: 1px solid #f1f5f9;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-light);
     }
     .info-card-title {
-      font-size: 11px;
+      font-size: 13px;
       font-weight: 700;
       color: var(--text-primary);
       margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .property-rows-list {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 10px;
     }
     .property-row {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
-      gap: 6px;
-      font-size: 10.5px;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+    .prop-label-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+    .prop-icon {
+      color: var(--green-600);
+      flex-shrink: 0;
     }
     .prop-label {
-      color: var(--text-muted);
+      color: var(--text-secondary);
       font-weight: 500;
-      font-size: 10px;
-      flex-shrink: 0;
-      max-width: 48%;
+      font-size: 12px;
     }
     .prop-value {
       color: var(--text-primary);
@@ -464,6 +537,14 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
     }
     .font-medium {
       font-weight: 600;
+    }
+    .link-primary {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 550;
+    }
+    .link-primary:hover {
+      text-decoration: underline;
     }
     .link-with-icon {
       display: inline-flex;
@@ -486,10 +567,10 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
         overflow: visible;
       }
       .workspace-grid {
-        grid-template-columns: minmax(200px, 240px) minmax(0, 1fr);
+        grid-template-columns: minmax(280px, 320px) minmax(0, 1fr);
         height: auto;
         overflow: visible;
-        gap: 8px;
+        gap: 16px;
       }
       .workspace-col {
         height: auto;
@@ -540,11 +621,11 @@ export class CompanyDetailPageComponent implements OnInit {
   getLifecycleBadgeClass(stage?: string): string {
     if (!stage) return 'badge-gray';
     switch (stage.toLowerCase()) {
-      case 'new': return 'badge-blue';
+      case 'new': return 'badge-green';
       case 'marketing qualified':
-      case 'marketing qualified lead': return 'badge-purple';
+      case 'marketing qualified lead': return 'badge-green';
       case 'sales qualified':
-      case 'sales qualified lead': return 'badge-indigo';
+      case 'sales qualified lead': return 'badge-green';
       case 'opportunity': return 'badge-amber';
       case 'customer': return 'badge-green';
       default: return 'badge-gray';

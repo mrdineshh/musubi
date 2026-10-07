@@ -12,7 +12,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Handles Calendar-to-CRM synchronization.
@@ -240,11 +242,13 @@ public class CalendarSyncService {
                         processed++;
                     } else if (event.getStart() != null) {
                         // Requirement 2: Enforce participant filter (must be organizer or attendee)
-                        if (!isUserParticipant(event, authenticatedCalendarEmail)) {
+                        if (!isUserParticipant(event, authenticatedCalendarEmail, user.getEmail())) {
                             log.debug("[CalendarSyncService] Skipping event id='{}' summary='{}' — user '{}' is not organizer or attendee",
                                     event.getId(), event.getSummary(), authenticatedCalendarEmail);
                             // If event was previously tracked in CRM for this user, mark cancelled
-                            if (meetingRepository.findByGoogleCalendarIdAndGoogleEventId(calendarId, event.getId()).isPresent()) {
+                            boolean trackedInCrm = meetingRepository.findByGoogleCalendarIdAndGoogleEventId(calendarId, event.getId()).isPresent()
+                                    || meetingRepository.findByGoogleEventId(event.getId()).isPresent();
+                            if (trackedInCrm) {
                                 handleCancelledEvent(event, calendarId, user);
                                 cancelled++;
                                 processed++;
@@ -260,7 +264,8 @@ public class CalendarSyncService {
                             continue;
                         }
 
-                        boolean exists = meetingRepository.findByGoogleCalendarIdAndGoogleEventId(calendarId, event.getId()).isPresent();
+                        boolean exists = meetingRepository.findByGoogleCalendarIdAndGoogleEventId(calendarId, event.getId()).isPresent()
+                                || meetingRepository.findByGoogleEventId(event.getId()).isPresent();
                         SyncedEvent syncedEvent = mapToSyncedEvent(event, calendarId);
                         meetingService.upsertFromCalendarSync(syncedEvent, user);
                         if (exists) {
@@ -362,15 +367,32 @@ public class CalendarSyncService {
         String location = event.getLocation();
 
         List<SyncedAttendee> attendees = new ArrayList<>();
+        boolean organizerInAttendees = false;
         if (event.getAttendees() != null) {
             for (EventAttendee a : event.getAttendees()) {
+                boolean isOrg = Boolean.TRUE.equals(a.getOrganizer())
+                        || (organizerEmail != null && organizerEmail.equalsIgnoreCase(a.getEmail()));
+                if (isOrg) {
+                    organizerInAttendees = true;
+                }
                 attendees.add(new SyncedAttendee(
                         a.getEmail(),
                         a.getDisplayName(),
                         a.getResponseStatus(),
-                        Boolean.TRUE.equals(a.getOrganizer())
+                        isOrg
                 ));
             }
+        }
+
+        // If organizerEmail is present and not already in attendees, add organizer as an attendee
+        if (organizerEmail != null && !organizerInAttendees) {
+            String orgDisplayName = event.getOrganizer() != null ? event.getOrganizer().getDisplayName() : null;
+            attendees.add(new SyncedAttendee(
+                    organizerEmail,
+                    orgDisplayName,
+                    "accepted",
+                    true
+            ));
         }
 
         return new SyncedEvent(
@@ -400,6 +422,14 @@ public class CalendarSyncService {
             return false;
         }
 
+        // If the event was created or updated after trackingStartedAt, do not drop it
+        if (event.getCreated() != null && Instant.ofEpochMilli(event.getCreated().getValue()).isAfter(trackingStartedAt)) {
+            return false;
+        }
+        if (event.getUpdated() != null && Instant.ofEpochMilli(event.getUpdated().getValue()).isAfter(trackingStartedAt)) {
+            return false;
+        }
+
         Instant endTime = parseEventTime(event.getEnd());
         if (endTime != null) {
             return endTime.isBefore(trackingStartedAt);
@@ -413,42 +443,86 @@ public class CalendarSyncService {
         return false;
     }
 
+    public static boolean isUserParticipant(Event event, String authenticatedCalendarEmail) {
+        return checkUserParticipant(event, authenticatedCalendarEmail != null ? List.of(authenticatedCalendarEmail) : List.of());
+    }
+
+    public static boolean isUserParticipant(Event event, String authenticatedCalendarEmail, String additionalEmail) {
+        List<String> candidates = new ArrayList<>();
+        if (authenticatedCalendarEmail != null && !authenticatedCalendarEmail.isBlank()) candidates.add(authenticatedCalendarEmail);
+        if (additionalEmail != null && !additionalEmail.isBlank()) candidates.add(additionalEmail);
+        return checkUserParticipant(event, candidates);
+    }
+
     /**
      * Determines if the authenticated user is a legitimate participant in the Google Calendar event.
-     * Rule: User must be either the event organizer OR listed in the attendees list.
-     * Normalizes emails (lowercase + trim) before matching against the user's authenticated calendar email.
+     * Rule: User must be either the event creator, organizer, OR listed in the attendees list,
+     * or self=true on any of these. If attendees list is empty on the user's synced primary calendar
+     * and no conflicting organizer, user is considered the participant.
      */
-    public static boolean isUserParticipant(Event event, String authenticatedCalendarEmail) {
-        if (event == null || authenticatedCalendarEmail == null || authenticatedCalendarEmail.isBlank()) {
+    private static boolean checkUserParticipant(Event event, List<String> candidateEmails) {
+        if (event == null) {
             return false;
         }
 
-        String normalizedUserEmail = MeetingContactMatcher.normalizeEmail(authenticatedCalendarEmail);
-        if (normalizedUserEmail == null) {
-            return false;
+        // Check if any creator/organizer/attendee has self=true
+        if (event.getCreator() != null && Boolean.TRUE.equals(event.getCreator().getSelf())) {
+            return true;
         }
-
-        // 1. Check if user is organizer
-        if (event.getOrganizer() != null) {
-            if (Boolean.TRUE.equals(event.getOrganizer().getSelf())) {
-                return true;
-            }
-            String orgEmail = MeetingContactMatcher.normalizeEmail(event.getOrganizer().getEmail());
-            if (orgEmail != null && orgEmail.equals(normalizedUserEmail)) {
-                return true;
-            }
+        if (event.getOrganizer() != null && Boolean.TRUE.equals(event.getOrganizer().getSelf())) {
+            return true;
         }
-
-        // 2. Check if user is in attendees list
         if (event.getAttendees() != null) {
             for (EventAttendee attendee : event.getAttendees()) {
                 if (Boolean.TRUE.equals(attendee.getSelf())) {
                     return true;
                 }
+            }
+        }
+
+        Set<String> normalizedCandidates = new HashSet<>();
+        if (candidateEmails != null) {
+            for (String email : candidateEmails) {
+                String norm = MeetingContactMatcher.normalizeEmail(email);
+                if (norm != null) {
+                    normalizedCandidates.add(norm);
+                }
+            }
+        }
+
+        if (normalizedCandidates.isEmpty()) {
+            return false;
+        }
+
+        // 1. Check if user is creator
+        if (event.getCreator() != null) {
+            String creatorEmail = MeetingContactMatcher.normalizeEmail(event.getCreator().getEmail());
+            if (creatorEmail != null && normalizedCandidates.contains(creatorEmail)) {
+                return true;
+            }
+        }
+
+        // 2. Check if user is organizer
+        if (event.getOrganizer() != null) {
+            String orgEmail = MeetingContactMatcher.normalizeEmail(event.getOrganizer().getEmail());
+            if (orgEmail != null && normalizedCandidates.contains(orgEmail)) {
+                return true;
+            }
+        }
+
+        // 3. Check if user is in attendees list
+        if (event.getAttendees() != null && !event.getAttendees().isEmpty()) {
+            for (EventAttendee attendee : event.getAttendees()) {
                 String attEmail = MeetingContactMatcher.normalizeEmail(attendee.getEmail());
-                if (attEmail != null && attEmail.equals(normalizedUserEmail)) {
+                if (attEmail != null && normalizedCandidates.contains(attEmail)) {
                     return true;
                 }
+            }
+        } else {
+            // If there are no attendees listed at all and no conflicting organizer email,
+            // the event on user's calendar is considered user's event
+            if (event.getOrganizer() == null || event.getOrganizer().getEmail() == null) {
+                return true;
             }
         }
 

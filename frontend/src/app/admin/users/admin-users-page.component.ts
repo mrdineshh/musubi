@@ -15,18 +15,18 @@ import { ToastService } from '../../core/services/toast.service';
   template: `
     <div class="page-container">
       <!-- Header -->
-      <div class="page-header" style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px;">
+      <div class="page-header">
         <div>
-          <h1 class="page-title" style="font-size: 16px; font-weight: 700; margin: 0 0 2px; color: var(--text-primary);">User Management</h1>
-          <p class="page-subtitle" style="font-size: 11px; color: var(--text-muted); margin: 0;">Controlled onboarding: Pre-register users and configure roles</p>
+          <h1 class="page-title">User Management</h1>
+          <p class="page-subtitle">Controlled onboarding: Pre-register users and configure roles</p>
         </div>
         <button
           *ngIf="rbac.can('user.create')"
           class="btn btn-primary"
           (click)="openCreateUserModal()"
           id="btn-add-user"
-          style="display: flex; align-items: center; gap: 4px; height: 26px; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 600; cursor: pointer;">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          style="display: inline-flex; align-items: center; gap: 6px;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <line x1="12" y1="5" x2="12" y2="19"></line>
             <line x1="5" y1="12" x2="19" y2="12"></line>
           </svg>
@@ -35,39 +35,42 @@ import { ToastService } from '../../core/services/toast.service';
       </div>
 
       <!-- Search and Filter Bar -->
-      <div class="card" style="margin-bottom: 12px; padding: 8px 12px;">
-        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+      <div class="card" style="margin-bottom: 16px; padding: 12px 16px;">
+        <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
           <!-- Search Input -->
-          <div style="flex: 1; min-width: 180px; position: relative;">
+          <div style="flex: 1; min-width: 220px; position: relative;">
             <input
               type="text"
+              class="input"
               placeholder="Search by name or email..."
               [ngModel]="searchQuery()"
               (ngModelChange)="searchQuery.set($event)"
-              style="width: 100%; height: 26px; padding: 3px 8px 3px 26px; border: 1px solid var(--border); border-radius: 4px; font-size: 11px; background: var(--surface); color: var(--text-primary);" />
-            <svg style="position: absolute; left: 8px; top: 50%; transform: translateY(-50%); color: var(--text-muted);" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              style="width: 100%; height: 36px; padding-left: 36px; font-size: 13px;" />
+            <svg style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted);" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
           </div>
 
           <!-- Role Filter -->
-          <div style="min-width: 140px;">
+          <div style="min-width: 160px;">
             <select
+              class="select"
               [ngModel]="roleFilter()"
               (ngModelChange)="roleFilter.set($event)"
-              style="width: 100%; height: 26px; padding: 3px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 11px; background: var(--surface); color: var(--text-primary); cursor: pointer;">
+              style="width: 100%; height: 36px; font-size: 13px;">
               <option value="ALL">All Roles</option>
               <option *ngFor="let role of roles()" [value]="role.name">{{ formatRoleName(role.name) }}</option>
             </select>
           </div>
 
           <!-- Status Filter -->
-          <div style="min-width: 120px;">
+          <div style="min-width: 140px;">
             <select
+              class="select"
               [ngModel]="statusFilter()"
               (ngModelChange)="statusFilter.set($event)"
-              style="width: 100%; height: 26px; padding: 3px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 11px; background: var(--surface); color: var(--text-primary); cursor: pointer;">
+              style="width: 100%; height: 36px; font-size: 13px;">
               <option value="ALL">All Status</option>
               <option value="ACTIVE">Active</option>
               <option value="INACTIVE">Deactivated</option>
@@ -77,59 +80,60 @@ import { ToastService } from '../../core/services/toast.service';
       </div>
 
       <!-- Loading state -->
-      <div class="loading-state" *ngIf="isLoading()" style="text-align: center; padding: 32px;">
+      <div class="loading-state" *ngIf="isLoading()" style="text-align: center; padding: 48px;">
         <div class="spinner"></div>
-        <p style="margin-top: 8px; color: var(--text-muted); font-size: 11.5px;">Loading users...</p>
+        <p style="margin-top: 12px; color: var(--text-muted); font-size: 13px;">Loading users...</p>
       </div>
 
       <!-- Error state -->
-      <div class="empty-state" *ngIf="!isLoading() && error()" style="text-align: center; padding: 32px;">
-        <p class="text-danger" style="color: #ef4444; margin-bottom: 8px; font-size: 11.5px;">{{ error() }}</p>
+      <div class="empty-state" *ngIf="!isLoading() && error()" style="text-align: center; padding: 48px;">
+        <p class="text-danger" style="color: #ef4444; margin-bottom: 12px; font-size: 13px;">{{ error() }}</p>
         <button class="btn btn-primary" (click)="loadData()">Retry</button>
       </div>
 
       <!-- Users Table -->
-      <div class="card" *ngIf="!isLoading() && !error()">
-        <div class="card-body" style="padding: 0; overflow-x: auto;">
-          <table class="data-table" style="width: 100%; border-collapse: collapse; min-width: 700px;">
+      <div class="card table-wrapper" *ngIf="!isLoading() && !error()" style="overflow: hidden;">
+        <div style="overflow-x: auto;">
+          <table class="crm-table" style="width: 100%; border-collapse: collapse; min-width: 760px;">
             <thead>
-              <tr style="background: var(--surface-alt, rgba(0,0,0,0.02));">
-                <th style="padding: 6px 10px; text-align: left; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); border-bottom: 1px solid var(--border);">User</th>
-                <th style="padding: 6px 10px; text-align: left; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); border-bottom: 1px solid var(--border);">Role</th>
-                <th style="padding: 6px 10px; text-align: left; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); border-bottom: 1px solid var(--border);">Primary Team</th>
-                <th style="padding: 6px 10px; text-align: left; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); border-bottom: 1px solid var(--border);">Status</th>
-                <th style="padding: 6px 10px; text-align: left; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); border-bottom: 1px solid var(--border);">Joined</th>
-                <th style="padding: 6px 10px; text-align: left; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); border-bottom: 1px solid var(--border);">Actions</th>
+              <tr style="background: #fafcfa;">
+                <th style="padding: 12px 16px; text-align: left; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); border-bottom: 1px solid var(--border);">User</th>
+                <th style="padding: 12px 16px; text-align: left; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); border-bottom: 1px solid var(--border);">Role</th>
+                <th style="padding: 12px 16px; text-align: left; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); border-bottom: 1px solid var(--border);">Primary Team</th>
+                <th style="padding: 12px 16px; text-align: left; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); border-bottom: 1px solid var(--border);">Status</th>
+                <th style="padding: 12px 16px; text-align: left; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); border-bottom: 1px solid var(--border);">Joined</th>
+                <th style="padding: 12px 16px; text-align: left; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); border-bottom: 1px solid var(--border);">Actions</th>
               </tr>
             </thead>
             <tbody>
-              <tr *ngFor="let user of filteredUsers()" style="border-bottom: 1px solid var(--border-light);">
+              <tr *ngFor="let user of filteredUsers()" style="border-bottom: 1px solid #f0f4f1; transition: background 0.12s ease;">
                 <!-- User Info -->
-                <td style="padding: 6px 10px;">
-                  <div style="display: flex; align-items: center; gap: 8px;">
-                    <div style="width: 24px; height: 24px; border-radius: 50%; background: var(--primary-light, #e0e7ff); display: flex; align-items: center; justify-content: center; font-size: 10.5px; font-weight: 600; color: var(--primary, #4338ca); flex-shrink: 0; overflow: hidden;">
+                <td style="padding: 12px 16px;">
+                  <div style="display: flex; align-items: center; gap: 12px;">
+                    <div style="width: 34px; height: 34px; border-radius: 50%; background: var(--color-brand-mint, #e2ede4); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--color-brand-dark, #143523); flex-shrink: 0; overflow: hidden; border: 1px solid #c8ddce;">
                       <img *ngIf="user.profilePicture" [src]="user.profilePicture" [alt]="user.name" style="width: 100%; height: 100%; object-fit: cover;">
                       <span *ngIf="!user.profilePicture">{{ user.name ? user.name.charAt(0).toUpperCase() : (user.email.charAt(0).toUpperCase()) }}</span>
                     </div>
                     <div>
-                      <div style="display: flex; align-items: center; gap: 4px;">
-                        <span style="font-weight: 600; font-size: 11.5px; color: var(--text-primary);">{{ user.name || 'Invited User' }}</span>
-                        <span *ngIf="isBootstrapAdmin(user)" style="font-size: 9px; background: rgba(99, 102, 241, 0.1); color: #4f46e5; border: 1px solid rgba(99, 102, 241, 0.3); padding: 1px 4px; border-radius: 8px; font-weight: 600;">Super Admin</span>
+                      <div style="display: flex; align-items: center; gap: 6px;">
+                        <span style="font-weight: 600; font-size: 13px; color: var(--text-primary);">{{ user.name || 'Invited User' }}</span>
+                        <span *ngIf="isBootstrapAdmin(user)" style="font-size: 10px; background: #e2ede4; color: #1e593a; border: 1px solid #c8ddce; padding: 2px 6px; border-radius: 4px; font-weight: 600;">Super Admin</span>
                       </div>
-                      <div style="font-size: 10px; color: var(--text-muted);">{{ user.email }}</div>
+                      <div style="font-size: 11.5px; color: var(--text-secondary); margin-top: 2px;">{{ user.email }}</div>
                     </div>
                   </div>
                 </td>
 
                 <!-- Role Selector -->
-                <td style="padding: 6px 10px;">
+                <td style="padding: 12px 16px;">
                   <select
                     [id]="'role-' + user.id"
                     [ngModel]="user.roleId || ''"
                     (ngModelChange)="onRoleSelect(user, $event)"
                     [disabled]="savingUserId() === user.id || isBootstrapAdmin(user) || (!rbac.isSuperAdmin() && user.roleName === 'SUPER_ADMIN')"
                     [title]="isBootstrapAdmin(user) ? 'Bootstrap Super Admin role is protected' : 'Select role'"
-                    style="height: 24px; padding: 2px 6px; border: 1px solid var(--border); border-radius: 4px; font-size: 11px; background: var(--surface); color: var(--text-primary); cursor: pointer;">
+                    class="select"
+                    style="height: 32px; padding: 2px 8px; font-size: 12px; border-radius: 6px; min-width: 140px;">
                     <option value="" disabled>— Select Role —</option>
                     <option
                       *ngFor="let role of assignableRoles(user)"
@@ -140,16 +144,16 @@ import { ToastService } from '../../core/services/toast.service';
                 </td>
 
                 <!-- Primary Team -->
-                <td style="padding: 6px 10px;">
-                  <span *ngIf="user.primaryTeam" class="badge badge-blue" style="font-size: 10px; padding: 1px 6px; border-radius: 10px; font-weight: 500; background: rgba(59, 130, 246, 0.1); color: #2563eb;">
+                <td style="padding: 12px 16px;">
+                  <span *ngIf="user.primaryTeam" class="badge" style="font-size: 11px; padding: 3px 8px; border-radius: 12px; font-weight: 500; background: #edf6f0; color: #1e593a; border: 1px solid #c8ddce;">
                     {{ user.primaryTeam.name }}
                   </span>
-                  <span *ngIf="!user.primaryTeam" style="color: var(--text-muted); font-size: 10.5px;">—</span>
+                  <span *ngIf="!user.primaryTeam" style="color: var(--text-muted); font-size: 12px;">—</span>
                 </td>
 
                 <!-- Active Status Toggle -->
-                <td style="padding: 6px 10px;">
-                  <label style="display: flex; align-items: center; gap: 6px;" [style.cursor]="isBootstrapAdmin(user) || (!rbac.isSuperAdmin() && user.roleName === 'SUPER_ADMIN') ? 'not-allowed' : 'pointer'">
+                <td style="padding: 12px 16px;">
+                  <label style="display: inline-flex; align-items: center; gap: 8px;" [style.cursor]="isBootstrapAdmin(user) || (!rbac.isSuperAdmin() && user.roleName === 'SUPER_ADMIN') ? 'not-allowed' : 'pointer'">
                     <input
                       type="checkbox"
                       [id]="'active-' + user.id"
@@ -157,36 +161,37 @@ import { ToastService } from '../../core/services/toast.service';
                       (change)="onActiveChange(user, $event)"
                       [disabled]="savingUserId() === user.id || isBootstrapAdmin(user) || (!rbac.isSuperAdmin() && user.roleName === 'SUPER_ADMIN')"
                       [title]="isBootstrapAdmin(user) ? 'Bootstrap Super Admin account cannot be deactivated' : 'Toggle active status'"
-                      style="width: 14px; height: 14px; cursor: pointer;">
-                    <span [class]="user.isActive ? 'badge badge-success' : 'badge badge-danger'"
-                          style="font-size: 9.5px; padding: 1px 6px; border-radius: 10px; font-weight: 500;"
-                          [style.background]="user.isActive ? 'rgba(34, 197, 94, 0.1)' : 'rgba(239, 68, 68, 0.1)'"
-                          [style.color]="user.isActive ? '#16a34a' : '#dc2626'">
+                      style="width: 15px; height: 15px; cursor: pointer; accent-color: var(--color-brand-primary, #1e593a);">
+                    <span class="badge"
+                          style="font-size: 11px; padding: 3px 8px; border-radius: 12px; font-weight: 500;"
+                          [style.background]="user.isActive ? '#edf6f0' : '#fef2f2'"
+                          [style.color]="user.isActive ? '#143523' : '#dc2626'"
+                          [style.border]="user.isActive ? '1px solid #c8ddce' : '1px solid #fecaca'">
                       {{ user.isActive ? 'Active' : 'Deactivated' }}
                     </span>
                   </label>
                 </td>
 
                 <!-- Joined Date -->
-                <td style="padding: 6px 10px; font-size: 11px; color: var(--text-muted);">
+                <td style="padding: 12px 16px; font-size: 12px; color: var(--text-secondary);">
                   {{ user.createdAt | date:'MMM d, yyyy' }}
                 </td>
 
                 <!-- Actions -->
-                <td style="padding: 6px 10px;">
-                  <div style="display: flex; align-items: center; gap: 6px;">
-                    <span *ngIf="savingUserId() === user.id" style="font-size: 10.5px; color: var(--text-muted);">Saving...</span>
-                    <span *ngIf="savedUserId() === user.id" style="font-size: 10.5px; color: var(--success, #22c55e);">✓ Saved</span>
-                    <span *ngIf="deletingUserId() === user.id" style="font-size: 10.5px; color: var(--danger, #ef4444);">Deleting...</span>
+                <td style="padding: 12px 16px;">
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <span *ngIf="savingUserId() === user.id" style="font-size: 11px; color: var(--text-muted);">Saving...</span>
+                    <span *ngIf="savedUserId() === user.id" style="font-size: 11px; color: #16a34a; font-weight: 500;">✓ Saved</span>
+                    <span *ngIf="deletingUserId() === user.id" style="font-size: 11px; color: var(--danger, #ef4444);">Deleting...</span>
 
                     <button
                       *ngIf="canDeleteUser(user) && savingUserId() !== user.id && deletingUserId() !== user.id"
                       type="button"
-                      class="btn btn-sm"
+                      class="btn btn-ghost"
                       (click)="confirmDeleteUser(user)"
                       title="Delete user account"
-                      style="background: rgba(239, 68, 68, 0.08); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 4px; height: 22px; padding: 2px 6px; font-size: 10.5px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 3px;">
-                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      style="color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 4px; height: 28px; padding: 0 8px; font-size: 11.5px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="3 6 5 6 21 6"></polyline>
                         <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
                       </svg>
@@ -199,60 +204,63 @@ import { ToastService } from '../../core/services/toast.service';
           </table>
 
           <!-- Empty state -->
-          <div *ngIf="filteredUsers().length === 0" style="padding: 32px; text-align: center; color: var(--text-muted); font-size: 11.5px;">
+          <div *ngIf="filteredUsers().length === 0" style="padding: 48px; text-align: center; color: var(--text-muted); font-size: 13px;">
             No users match the search/filter criteria.
           </div>
         </div>
       </div>
 
       <!-- Add User Modal -->
-      <div *ngIf="showCreateModal()" class="modal-overlay" style="position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000;">
-        <div class="modal-dialog card" style="max-width: 400px; width: 90%; padding: 16px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2); border-radius: 8px;">
-          <h3 style="margin-top: 0; margin-bottom: 4px; font-size: 13.5px; font-weight: 700; color: var(--text-primary);">
+      <div *ngIf="showCreateModal()" class="modal-overlay" style="position: fixed; inset: 0; background: rgba(17, 46, 30, 0.45); backdrop-filter: blur(2px); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 16px;">
+        <div class="card" style="max-width: 440px; width: 100%; padding: 24px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); border-radius: 8px;">
+          <h3 style="margin-top: 0; margin-bottom: 6px; font-size: 16px; font-weight: 700; color: var(--text-primary);">
             Pre-register New User
           </h3>
-          <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 12px;">
+          <p style="font-size: 12.5px; color: var(--text-secondary); margin-bottom: 18px; line-height: 1.45;">
             The user will be authorized to log in using their Google account with this email address.
           </p>
 
           <form (ngSubmit)="executeCreateUser()">
             <!-- Email -->
-            <div style="margin-bottom: 10px;">
-              <label style="display: block; font-size: 11px; font-weight: 600; margin-bottom: 3px; color: var(--text-primary);">
+            <div style="margin-bottom: 14px;">
+              <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: var(--text-primary);">
                 Email Address <span style="color: #ef4444;">*</span>
               </label>
               <input
                 type="email"
+                class="input"
                 [(ngModel)]="newUserEmail"
                 name="email"
                 required
                 placeholder="user@econz.net"
-                style="width: 100%; height: 26px; padding: 3px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 11px; background: var(--surface); color: var(--text-primary);" />
+                style="width: 100%; height: 36px; font-size: 13px;" />
             </div>
 
             <!-- Name -->
-            <div style="margin-bottom: 10px;">
-              <label style="display: block; font-size: 11px; font-weight: 600; margin-bottom: 3px; color: var(--text-primary);">
+            <div style="margin-bottom: 14px;">
+              <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: var(--text-primary);">
                 Full Name (Optional)
               </label>
               <input
                 type="text"
+                class="input"
                 [(ngModel)]="newUserName"
                 name="name"
                 placeholder="John Doe"
-                style="width: 100%; height: 26px; padding: 3px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 11px; background: var(--surface); color: var(--text-primary);" />
+                style="width: 100%; height: 36px; font-size: 13px;" />
             </div>
 
             <!-- Role -->
-            <div style="margin-bottom: 14px;">
-              <label style="display: block; font-size: 11px; font-weight: 600; margin-bottom: 3px; color: var(--text-primary);">
+            <div style="margin-bottom: 20px;">
+              <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: var(--text-primary);">
                 Assigned Role <span style="color: #ef4444;">*</span>
               </label>
               <select
+                class="select"
                 [(ngModel)]="newUserRoleId"
                 name="roleId"
                 required
-                style="width: 100%; height: 26px; padding: 3px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 11px; background: var(--surface); color: var(--text-primary); cursor: pointer;">
+                style="width: 100%; height: 36px; font-size: 13px;">
                 <option value="" disabled selected>— Select a Role —</option>
                 <option *ngFor="let role of creatableRoles()" [value]="role.id">
                   {{ formatRoleName(role.name) }}
@@ -261,15 +269,14 @@ import { ToastService } from '../../core/services/toast.service';
             </div>
 
             <!-- Modal Actions -->
-            <div style="display: flex; justify-content: flex-end; gap: 6px;">
+            <div style="display: flex; justify-content: flex-end; gap: 8px;">
               <button type="button" class="btn btn-ghost" (click)="closeCreateUserModal()" [disabled]="creatingUser()">
                 Cancel
               </button>
               <button
                 type="submit"
                 class="btn btn-primary"
-                [disabled]="creatingUser() || !newUserEmail || !newUserRoleId"
-                style="padding: 4px 12px; height: 26px; border-radius: 4px; font-size: 11px; font-weight: 600; cursor: pointer;">
+                [disabled]="creatingUser() || !newUserEmail || !newUserRoleId">
                 {{ creatingUser() ? 'Creating...' : 'Create User' }}
               </button>
             </div>
@@ -278,27 +285,27 @@ import { ToastService } from '../../core/services/toast.service';
       </div>
 
       <!-- Delete Confirmation Modal -->
-      <div *ngIf="userToDelete()" class="modal-overlay" style="position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000;">
-        <div class="modal-dialog card" style="max-width: 380px; width: 90%; padding: 16px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2); border-radius: 8px;">
-          <h3 style="margin-top: 0; margin-bottom: 8px; font-size: 13.5px; font-weight: 600; color: var(--text-primary);">
+      <div *ngIf="userToDelete()" class="modal-overlay" style="position: fixed; inset: 0; background: rgba(17, 46, 30, 0.45); backdrop-filter: blur(2px); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 16px;">
+        <div class="card" style="max-width: 420px; width: 100%; padding: 24px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); border-radius: 8px;">
+          <h3 style="margin-top: 0; margin-bottom: 8px; font-size: 16px; font-weight: 700; color: var(--text-primary);">
             Delete User Account
           </h3>
-          <p style="font-size: 11px; color: var(--text-secondary); line-height: 1.45; margin-bottom: 14px;">
+          <p style="font-size: 12.5px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 18px;">
             Are you sure you want to permanently delete <strong>{{ userToDelete()?.name || userToDelete()?.email }}</strong> ({{ userToDelete()?.email }})?
             Any records owned by this user will be safely reassigned to the primary administrator.
           </p>
-          <div style="display: flex; justify-content: flex-end; gap: 6px;">
+          <div style="display: flex; justify-content: flex-end; gap: 8px;">
             <button class="btn btn-ghost" (click)="cancelDelete()" [disabled]="deletingUserId() !== null">
               Cancel
             </button>
-            <button class="btn btn-danger" (click)="executeDeleteUser()" [disabled]="deletingUserId() !== null" style="background: #ef4444; color: #fff; border: none; padding: 4px 12px; height: 26px; border-radius: 4px; font-size: 11px; font-weight: 600; cursor: pointer;">
+            <button class="btn btn-danger" (click)="executeDeleteUser()" [disabled]="deletingUserId() !== null" style="background: #ef4444; color: #fff; border: none; padding: 0 16px; height: 36px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;">
               {{ deletingUserId() ? 'Deleting...' : 'Delete User' }}
             </button>
           </div>
         </div>
       </div>
     </div>
-  `,
+  `
 })
 export class AdminUsersPageComponent implements OnInit {
   private userApi = inject(UserApiService);

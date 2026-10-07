@@ -1297,19 +1297,18 @@ import { ToastService } from '../../core/services/toast.service';
   styles: [`
     :host {
       display: block;
-      padding: 14px 18px 32px;
-      background: #f8fafc;
-      min-height: calc(100vh - 42px);
+      padding: 4px 4px 28px;
+      min-height: calc(100vh - 54px);
       box-sizing: border-box;
       font-family: inherit;
     }
 
     .dashboard-container {
-      max-width: 1560px;
+      max-width: 1600px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 18px;
     }
 
     /* ─── Header ────────────────────────────────────────────────────────── */
@@ -1317,34 +1316,35 @@ import { ToastService } from '../../core/services/toast.service';
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      gap: 16px;
       flex-wrap: wrap;
+      margin-bottom: 2px;
     }
 
     .header-titles {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 4px;
     }
 
     .page-title {
-      font-size: 16px;
+      font-size: 20px;
       font-weight: 700;
-      color: #0f172a;
-      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      letter-spacing: -0.015em;
       margin: 0;
     }
 
     .page-subtitle {
-      font-size: 11px;
-      color: #64748b;
+      font-size: 13px;
+      color: var(--text-secondary);
       margin: 0;
     }
 
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 10px;
       flex-wrap: wrap;
     }
 
@@ -1356,99 +1356,99 @@ import { ToastService } from '../../core/services/toast.service';
 
     .calendar-icon {
       position: absolute;
-      left: 8px;
-      color: #64748b;
+      left: 10px;
+      color: var(--text-secondary);
       pointer-events: none;
     }
 
     .preset-select {
-      height: 26px;
-      padding: 0 8px 0 24px;
-      font-size: 11px;
+      height: 34px;
+      padding: 0 10px 0 28px;
+      font-size: 12.5px;
       font-weight: 500;
-      color: #1e293b;
+      color: var(--text-primary);
       background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 4px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
       cursor: pointer;
       outline: none;
       transition: all 0.15s ease;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+      box-shadow: var(--shadow-xs);
     }
 
     .preset-select:hover {
-      border-color: #94a3b8;
+      border-color: var(--border-dark);
     }
 
     .preset-select:focus {
-      border-color: #2563eb;
-      box-shadow: 0 0 0 2px rgba(37,99,235,0.15);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.15);
     }
 
     .custom-range-inputs {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 6px;
       background: #ffffff;
-      padding: 2px 6px;
-      border: 1px solid #cbd5e1;
-      border-radius: 4px;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+      padding: 3px 8px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-xs);
     }
 
     .date-input {
-      height: 22px;
-      font-size: 10.5px;
-      border: 1px solid #e2e8f0;
-      border-radius: 3px;
-      padding: 0 4px;
+      height: 26px;
+      font-size: 12px;
+      border: 1px solid var(--border-light);
+      border-radius: 4px;
+      padding: 0 6px;
       outline: none;
-      color: #1e293b;
+      color: var(--text-primary);
     }
 
     .range-sep {
-      font-size: 10.5px;
-      color: #64748b;
+      font-size: 12px;
+      color: var(--text-muted);
       font-weight: 500;
     }
 
     .btn-apply {
-      height: 22px;
-      padding: 0 7px;
-      font-size: 10.5px;
+      height: 26px;
+      padding: 0 10px;
+      font-size: 12px;
       font-weight: 600;
-      background: #2563eb;
+      background: var(--primary, #1e593a);
       color: #ffffff;
       border: none;
-      border-radius: 3px;
+      border-radius: 4px;
       cursor: pointer;
       transition: background 0.15s ease;
     }
 
     .btn-apply:hover {
-      background: #1d4ed8;
+      background: var(--primary-hover, #153c27);
     }
 
     .btn-refresh {
-      height: 26px;
+      height: 34px;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      font-size: 11px;
+      gap: 6px;
+      font-size: 12.5px;
       font-weight: 600;
       background: #ffffff;
-      color: #334155;
-      border: 1px solid #cbd5e1;
-      border-radius: 4px;
-      padding: 0 9px;
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0 12px;
       cursor: pointer;
       transition: all 0.15s ease;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+      box-shadow: var(--shadow-xs);
     }
 
     .btn-refresh:hover:not(:disabled) {
-      background: #f8fafc;
-      border-color: #94a3b8;
+      background: #f8faf8;
+      border-color: var(--border-dark);
     }
 
     .btn-refresh:disabled {
@@ -1469,27 +1469,27 @@ import { ToastService } from '../../core/services/toast.service';
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      border-radius: 6px;
-      padding: 7px 12px;
-      font-size: 11px;
-      color: #1e40af;
+      gap: 12px;
+      background: #e2ede4;
+      border: 1px solid #c7dcd0;
+      border-radius: var(--radius-md, 8px);
+      padding: 10px 16px;
+      font-size: 12.5px;
+      color: #143523;
       flex-wrap: wrap;
     }
 
     .scope-banner-left {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       flex: 1;
-      min-width: 200px;
+      min-width: 220px;
     }
 
     .info-icon {
       flex-shrink: 0;
-      color: #3b82f6;
+      color: var(--primary, #1e593a);
     }
 
     .scope-text {
@@ -1498,12 +1498,13 @@ import { ToastService } from '../../core/services/toast.service';
     }
 
     .date-range-badge {
-      font-size: 10px;
+      font-size: 11.5px;
       font-weight: 600;
-      background: #dbeafe;
-      color: #1e3a8a;
-      padding: 2px 7px;
-      border-radius: 10px;
+      background: #d6eee0;
+      color: #112e1e;
+      border: 1px solid #a3d9bc;
+      padding: 3px 10px;
+      border-radius: 999px;
       white-space: nowrap;
     }
 
@@ -1511,31 +1512,32 @@ import { ToastService } from '../../core/services/toast.service';
     .dashboard-content {
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 18px;
     }
 
     .section-block {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 10px;
     }
 
     .section-title-wrap {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 3px;
     }
 
     .section-heading {
-      font-size: 13.5px;
+      font-size: 15px;
       font-weight: 700;
-      color: #0f172a;
+      color: var(--text-primary);
       margin: 0;
+      letter-spacing: -0.01em;
     }
 
     .section-subheading {
-      font-size: 10.5px;
-      color: #64748b;
+      font-size: 12px;
+      color: var(--text-muted);
       margin: 0;
     }
 
@@ -1543,7 +1545,7 @@ import { ToastService } from '../../core/services/toast.service';
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
+      gap: 14px;
     }
 
     @media (max-width: 1200px) {
@@ -1560,19 +1562,19 @@ import { ToastService } from '../../core/services/toast.service';
 
     .kpi-card {
       background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 6px;
-      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md, 8px);
+      padding: 14px 16px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+      gap: 8px;
+      box-shadow: var(--shadow-sm);
       transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
 
     .kpi-card:hover {
       transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      box-shadow: var(--shadow-md);
     }
 
     .kpi-card-header {
@@ -1582,66 +1584,67 @@ import { ToastService } from '../../core/services/toast.service';
     }
 
     .kpi-label {
-      font-size: 10px;
+      font-size: 11px;
       font-weight: 600;
-      color: #64748b;
+      color: var(--text-secondary);
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
 
     .kpi-icon-badge {
-      width: 24px;
-      height: 24px;
-      border-radius: 5px;
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm, 6px);
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
     }
 
-    .bg-blue   { background: #eff6ff; color: #2563eb; }
-    .bg-indigo { background: #eef2ff; color: #4f46e5; }
-    .bg-emerald{ background: #ecfdf5; color: #059669; }
-    .bg-teal   { background: #f0fdfa; color: #0d9488; }
-    .bg-rose   { background: #fff1f2; color: #e11d48; }
-    .bg-amber  { background: #fffbeb; color: #d97706; }
-    .bg-purple { background: #faf5ff; color: #9333ea; }
-    .bg-cyan   { background: #ecfeff; color: #0891b2; }
+    /* Monochromatic green & neutral badges */
+    .bg-blue   { background: #e2ede4; color: #143523; border: 1px solid #c7dcd0; }
+    .bg-indigo { background: #edf6f0; color: #1e593a; border: 1px solid #d2ded5; }
+    .bg-emerald{ background: #e2ede4; color: #143523; border: 1px solid #c7dcd0; }
+    .bg-teal   { background: #edf6f0; color: #1e593a; border: 1px solid #d2ded5; }
+    .bg-rose   { background: #fdf2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    .bg-amber  { background: #fef7ee; color: #b45309; border: 1px solid #fed7aa; }
+    .bg-purple { background: #edf6f0; color: #1e593a; border: 1px solid #d2ded5; }
+    .bg-cyan   { background: #e2ede4; color: #143523; border: 1px solid #c7dcd0; }
 
     .kpi-value-wrap {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 3px;
     }
 
     .kpi-value {
-      font-size: 16px;
+      font-size: 20px;
       font-weight: 700;
-      color: #0f172a;
+      color: var(--text-primary);
       margin: 0;
       letter-spacing: -0.02em;
     }
 
     .kpi-subtext {
-      font-size: 10px;
-      color: #94a3b8;
+      font-size: 11.5px;
+      color: var(--text-muted);
     }
 
-    .text-blue    { color: #2563eb; }
-    .text-emerald { color: #059669; }
-    .text-amber   { color: #d97706; }
+    .text-blue    { color: var(--primary, #1e593a); }
+    .text-emerald { color: #15803d; }
+    .text-amber   { color: #b45309; }
 
     /* ─── Chart Grids & Cards ────────────────────────────────────────────── */
     .charts-3col {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
+      gap: 14px;
     }
 
     .charts-2col {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
+      gap: 14px;
     }
 
     @media (max-width: 1100px) {
@@ -1651,67 +1654,68 @@ import { ToastService } from '../../core/services/toast.service';
 
     .chart-card {
       background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 6px;
-      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md, 8px);
+      padding: 16px 18px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+      gap: 12px;
+      box-shadow: var(--shadow-sm);
     }
 
     .fixed-height-card {
-      min-height: 210px;
+      min-height: 230px;
     }
 
     .chart-card-header {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      gap: 8px;
+      gap: 10px;
     }
 
     .card-title-group {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 3px;
     }
 
     .card-title {
-      font-size: 12px;
+      font-size: 13.5px;
       font-weight: 700;
-      color: #1e293b;
+      color: var(--text-primary);
       margin: 0;
     }
 
     .card-subtitle {
-      font-size: 10px;
-      color: #64748b;
+      font-size: 11.5px;
+      color: var(--text-muted);
     }
 
     .view-report-link {
       display: inline-flex;
       align-items: center;
-      gap: 3px;
-      font-size: 10px;
+      gap: 4px;
+      font-size: 11.5px;
       font-weight: 600;
-      color: #2563eb;
+      color: var(--primary, #1e593a);
       text-decoration: none;
-      padding: 2px 5px;
-      border-radius: 3px;
+      padding: 3px 8px;
+      border-radius: var(--radius-sm);
       transition: background 0.15s ease;
     }
 
     .view-report-link:hover {
-      background: #eff6ff;
+      background: var(--green-50);
+      text-decoration: underline;
     }
 
     /* ─── Stage Bars ─────────────────────────────────────────────────────── */
     .stage-list {
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      max-height: 200px;
+      gap: 8px;
+      max-height: 220px;
       overflow-y: auto;
       padding-right: 4px;
     }
@@ -1719,32 +1723,33 @@ import { ToastService } from '../../core/services/toast.service';
     .stage-item {
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 4px;
     }
 
     .stage-header-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 10.5px;
+      font-size: 12px;
     }
 
     .stage-label-group {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       overflow: hidden;
     }
 
     .stage-dot {
-      width: 6px;
-      height: 6px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       flex-shrink: 0;
+      background: var(--primary, #1e593a);
     }
 
     .stage-name {
-      color: #334155;
+      color: var(--text-primary);
       font-weight: 500;
       white-space: nowrap;
       overflow: hidden;
@@ -1753,17 +1758,17 @@ import { ToastService } from '../../core/services/toast.service';
 
     .stage-count {
       font-weight: 700;
-      color: #1e293b;
+      color: var(--text-primary);
     }
 
     .stage-val-amount {
       font-weight: 700;
-      color: #1e293b;
+      color: var(--text-primary);
     }
 
     .stage-progress-track {
-      height: 5px;
-      background: #f1f5f9;
+      height: 6px;
+      background: #f0f4f1;
       border-radius: 3px;
       overflow: hidden;
     }
@@ -1772,13 +1777,14 @@ import { ToastService } from '../../core/services/toast.service';
       height: 100%;
       border-radius: 3px;
       transition: width 0.4s ease;
+      background: var(--primary, #1e593a);
     }
 
     /* ─── Sparklines (Time-Series) ───────────────────────────────────────── */
     .sparkline-chart-container {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
       width: 100%;
     }
 
@@ -1789,7 +1795,7 @@ import { ToastService } from '../../core/services/toast.service';
 
     .sparkline-svg {
       width: 100%;
-      height: 90px;
+      height: 96px;
       display: block;
     }
 
@@ -1799,14 +1805,14 @@ import { ToastService } from '../../core/services/toast.service';
     }
 
     .chart-point:hover {
-      r: 5;
+      r: 6;
     }
 
     .chart-x-axis {
       display: flex;
       justify-content: space-between;
-      font-size: 9.5px;
-      color: #94a3b8;
+      font-size: 11px;
+      color: var(--text-muted);
       font-weight: 500;
     }
 
@@ -1814,14 +1820,14 @@ import { ToastService } from '../../core/services/toast.service';
     .donut-card-body {
       display: flex;
       align-items: center;
-      gap: 14px;
-      padding: 6px 0;
+      gap: 18px;
+      padding: 8px 0;
     }
 
     .donut-visual-wrap {
       position: relative;
-      width: 100px;
-      height: 100px;
+      width: 110px;
+      height: 110px;
       flex-shrink: 0;
     }
 
@@ -1843,15 +1849,15 @@ import { ToastService } from '../../core/services/toast.service';
     }
 
     .center-stat-val {
-      font-size: 14px;
+      font-size: 16px;
       font-weight: 700;
-      color: #0f172a;
+      color: var(--text-primary);
       line-height: 1.1;
     }
 
     .center-stat-label {
-      font-size: 8.5px;
-      color: #64748b;
+      font-size: 9.5px;
+      color: var(--text-muted);
       text-transform: uppercase;
       font-weight: 600;
     }
@@ -1859,7 +1865,7 @@ import { ToastService } from '../../core/services/toast.service';
     .donut-legend-list {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
       flex: 1;
     }
 
@@ -1867,60 +1873,60 @@ import { ToastService } from '../../core/services/toast.service';
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 10.5px;
+      font-size: 12px;
     }
 
     .legend-item-left {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 7px;
     }
 
     .legend-pill-dot {
-      width: 6px;
-      height: 6px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
     }
 
     .legend-type-title {
-      color: #334155;
+      color: var(--text-primary);
       font-weight: 500;
     }
 
     .legend-item-right {
       display: flex;
       align-items: center;
-      gap: 3px;
+      gap: 5px;
     }
 
     .legend-type-val {
       font-weight: 700;
-      color: #1e293b;
+      color: var(--text-primary);
     }
 
     .legend-type-pct {
-      color: #94a3b8;
-      font-size: 9.5px;
+      color: var(--text-muted);
+      font-size: 11px;
     }
 
     /* ─── Breakdown (Horizontal Bar) Charts ──────────────────────────────── */
     .breakdown-chart {
       display: flex;
       flex-direction: column;
-      gap: 7px;
-      padding-top: 2px;
+      gap: 9px;
+      padding-top: 4px;
     }
 
     .breakdown-row {
       display: grid;
-      grid-template-columns: 110px 1fr 60px;
+      grid-template-columns: 120px 1fr 70px;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
     }
 
     .breakdown-label {
-      font-size: 10.5px;
-      color: #374151;
+      font-size: 12px;
+      color: var(--text-secondary);
       font-weight: 500;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -1928,9 +1934,9 @@ import { ToastService } from '../../core/services/toast.service';
     }
 
     .breakdown-bar-track {
-      background: #f1f5f9;
+      background: #f0f4f1;
       border-radius: 3px;
-      height: 6px;
+      height: 7px;
       overflow: hidden;
     }
 
@@ -1939,12 +1945,13 @@ import { ToastService } from '../../core/services/toast.service';
       border-radius: 3px;
       transition: width 0.4s ease;
       min-width: 2px;
+      background: var(--primary, #1e593a);
     }
 
     .breakdown-val {
-      font-size: 10.5px;
+      font-size: 12px;
       font-weight: 600;
-      color: #1e293b;
+      color: var(--text-primary);
       text-align: right;
       white-space: nowrap;
       overflow: hidden;
@@ -1957,38 +1964,38 @@ import { ToastService } from '../../core/services/toast.service';
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 10px;
     }
 
     .team-carousel-controls {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      padding: 3px 6px;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 4px 8px;
+      box-shadow: var(--shadow-xs);
     }
 
     .btn-carousel {
-      width: 22px;
-      height: 22px;
+      width: 26px;
+      height: 26px;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
+      background: #ffffff;
+      border: 1px solid var(--border);
       border-radius: 4px;
-      color: #334155;
+      color: var(--text-secondary);
       cursor: pointer;
       transition: all 0.15s ease;
     }
 
     .btn-carousel:hover:not(:disabled) {
-      background: #2563eb;
+      background: var(--primary, #1e593a);
       color: #ffffff;
-      border-color: #2563eb;
+      border-color: var(--primary, #1e593a);
     }
 
     .btn-carousel:disabled {
@@ -1999,46 +2006,46 @@ import { ToastService } from '../../core/services/toast.service';
     .team-badge {
       display: flex;
       align-items: center;
-      gap: 5px;
-      padding: 0 6px;
+      gap: 6px;
+      padding: 0 8px;
     }
 
     .team-name {
-      font-size: 11.5px;
+      font-size: 13px;
       font-weight: 700;
-      color: #1e293b;
+      color: var(--text-primary);
     }
 
     .team-counter {
-      font-size: 10px;
-      color: #64748b;
+      font-size: 11px;
+      color: var(--text-muted);
     }
 
     .team-creation-summary-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
+      gap: 14px;
     }
 
     .mini-team-kpi {
-      padding: 10px 12px;
-      gap: 3px;
+      padding: 12px 14px;
+      gap: 4px;
     }
 
     /* ─── Stacked Bar (Email Activity) ───────────────────────────────────── */
     .stacked-bars-container {
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      padding-top: 2px;
+      gap: 10px;
+      padding-top: 4px;
     }
 
     .stacked-bar-columns {
       display: flex;
       align-items: flex-end;
-      gap: 4px;
-      height: 90px;
-      padding-top: 6px;
+      gap: 6px;
+      height: 96px;
+      padding-top: 8px;
     }
 
     .stacked-col {
@@ -2055,7 +2062,7 @@ import { ToastService } from '../../core/services/toast.service';
       flex-direction: column-reverse;
       justify-content: flex-start;
       gap: 1px;
-      background: #f1f5f9;
+      background: #f0f4f1;
       border-radius: 3px;
       overflow: hidden;
     }
@@ -2067,60 +2074,60 @@ import { ToastService } from '../../core/services/toast.service';
       min-height: 0px;
     }
 
-    .sent-slice { background: #3b82f6; }
-    .recv-slice { background: #10b981; }
+    .sent-slice { background: #1e593a; }
+    .recv-slice { background: #52a777; }
 
     .stacked-legend {
       display: flex;
       justify-content: center;
-      gap: 12px;
-      font-size: 10px;
-      color: #64748b;
+      gap: 16px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
     }
 
     .stacked-legend-item {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
     }
 
     .legend-dot {
-      width: 6px;
-      height: 6px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
     }
 
-    .bg-blue-dot    { background: #3b82f6; }
-    .bg-emerald-dot { background: #10b981; }
+    .bg-blue-dot    { background: #1e593a; }
+    .bg-emerald-dot { background: #52a777; }
 
     /* ─── Empty & Error States ───────────────────────────────────────────── */
     .chart-empty-state {
-      padding: 20px 12px;
+      padding: 24px 14px;
       text-align: center;
-      font-size: 11px;
-      color: #94a3b8;
+      font-size: 12px;
+      color: var(--text-muted);
       font-style: italic;
     }
 
     .empty-panel {
-      padding: 16px;
+      padding: 20px;
     }
 
     .dashboard-error-card {
       background: #ffffff;
       border: 1px solid #fee2e2;
-      border-radius: 6px;
-      padding: 24px 16px;
+      border-radius: var(--radius-md, 8px);
+      padding: 28px 20px;
       display: flex;
       flex-direction: column;
       align-items: center;
       text-align: center;
-      gap: 8px;
+      gap: 10px;
     }
 
     .error-icon-box {
-      width: 36px;
-      height: 36px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
       background: #fef2f2;
       color: #ef4444;
@@ -2132,16 +2139,16 @@ import { ToastService } from '../../core/services/toast.service';
     /* ─── Skeleton Loading ───────────────────────────────────────────────── */
     .skeleton-card {
       background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 6px;
-      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md, 8px);
+      padding: 14px 16px;
     }
 
     .skeleton-shimmer {
-      background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+      background: linear-gradient(90deg, #f0f4f1 25%, #e2e8e2 50%, #f0f4f1 75%);
       background-size: 200% 100%;
       animation: shimmer 1.5s infinite;
-      border-radius: 3px;
+      border-radius: 4px;
     }
 
     @keyframes shimmer {
@@ -2149,11 +2156,11 @@ import { ToastService } from '../../core/services/toast.service';
       100% { background-position: -200% 0; }
     }
 
-    .title-skel { width: 60%; height: 10px; margin-bottom: 6px; }
-    .val-skel   { width: 40%; height: 16px; margin-bottom: 4px; }
-    .sub-skel   { width: 80%; height: 8px; }
-    .chart-header-skel { width: 40%; height: 12px; margin-bottom: 10px; }
-    .chart-body-skel   { width: 100%; height: 100px; border-radius: 4px; }
+    .title-skel { width: 60%; height: 12px; margin-bottom: 8px; }
+    .val-skel   { width: 40%; height: 20px; margin-bottom: 6px; }
+    .sub-skel   { width: 80%; height: 10px; }
+    .chart-header-skel { width: 40%; height: 14px; margin-bottom: 12px; }
+    .chart-body-skel   { width: 100%; height: 120px; border-radius: 6px; }
   `]
 })
 export class DashboardPageComponent implements OnInit {

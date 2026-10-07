@@ -141,7 +141,7 @@ import { ReplyContext } from '../email-thread/email-thread.component';
               <button type="button" class="btn-menu-trigger" (click)="toggleMenu($event)" title="Options">•••</button>
               
               <div class="activity-dropdown-menu" *ngIf="showMenu()" (click)="$event.stopPropagation()">
-                <button *ngIf="canEdit && (!isMeeting() || isMeetingHost())" type="button" class="menu-action-item" (click)="onEdit()">
+                <button *ngIf="canEdit && (!isMeeting() || (isMeetingHost() && !isMeetingCancelled()))" type="button" class="menu-action-item" (click)="onEdit()">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                   Edit
                 </button>
@@ -208,7 +208,11 @@ import { ReplyContext } from '../email-thread/email-thread.component';
 
             <!-- Outcome quick updater dropdown (only host can change) -->
             <div class="outcome-selector-wrap" (click)="$event.stopPropagation()">
+              <span *ngIf="isMeetingCancelled()" class="meta-chip chip-outcome-cancelled">
+                Cancelled
+              </span>
               <select
+                *ngIf="!isMeetingCancelled()"
                 class="outcome-select-compact"
                 [disabled]="!isMeetingHost()"
                 [title]="!isMeetingHost() ? 'Only the meeting host (' + (m.organizerEmail || 'host') + ') can change the outcome' : 'Change outcome'"
@@ -218,7 +222,6 @@ import { ReplyContext } from '../email-thread/email-thread.component';
                 <option value="COMPLETED">Completed</option>
                 <option value="NO_SHOW">No Show</option>
                 <option value="RESCHEDULED">Rescheduled</option>
-                <option value="CANCELLED">Cancelled</option>
               </select>
             </div>
           </div>
@@ -306,149 +309,160 @@ import { ReplyContext } from '../email-thread/email-thread.component';
   styles: [`
     .timeline-entry {
       display: flex;
-      gap: 7px;
+      gap: 16px;
       position: relative;
-      padding-bottom: 9px;
+      padding-bottom: 20px;
     }
     .timeline-entry:last-child {
-      padding-bottom: 3px;
+      padding-bottom: 8px;
     }
 
     /* Vertical line connecting nodes */
     .timeline-entry::before {
       content: '';
       position: absolute;
-      left: 10px;
-      top: 22px;
+      left: 15px;
+      top: 30px;
       bottom: 0;
-      width: 1.5px;
-      background: #e2e8f0;
+      width: 2px;
+      background: var(--border, #e2e8e2);
     }
     .timeline-entry:last-child::before {
       display: none;
     }
 
     .timeline-node {
-      width: 22px;
-      height: 22px;
+      width: 32px;
+      height: 32px;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
       z-index: 1;
-      box-shadow: 0 0 0 2px var(--bg-surface, #fff);
-      color: #fff;
+      background: #e2ede4;
+      color: #1b5938;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 1px #d6eee0, 0 1px 3px rgba(0,0,0,0.05);
+      margin-top: 2px;
     }
-    .node-note { background: #2563eb; }  /* Blue note */
-    .node-call { background: #16a34a; }  /* Green call phone */
-    .node-task { background: #f97316; }  /* Orange task */
-    .node-meeting { background: #4f46e5; } /* Indigo meeting */
-    .node-email { background: #8b5cf6; } /* Purple email */
+    .node-note { background: #e2ede4; color: #1b5938; }
+    .node-call { background: #e2ede4; color: #1b5938; }
+    .node-task { background: #e2ede4; color: #1b5938; }
+    .node-meeting { background: #e2ede4; color: #1b5938; }
+    .node-email { background: #e2ede4; color: #1b5938; }
 
     .activity-card-body {
       flex: 1;
       min-width: 0;
       background: #ffffff;
-      border: 1px solid var(--border, #e2e8f0);
-      border-radius: var(--radius-sm, 6px);
-      padding: 7px 9px 8px;
-      box-shadow: var(--shadow-sm, 0 1px 2px rgba(0,0,0,0.05));
-      transition: all var(--transition, 0.15s ease);
+      border: 1px solid var(--border, #e2e8e2);
+      border-radius: var(--radius-md, 10px);
+      padding: 16px 20px;
+      box-shadow: var(--shadow-sm, 0 1px 3px rgba(18, 38, 26, 0.05));
+      transition: all var(--transition, 0.18s ease);
       cursor: pointer;
     }
     .activity-card-body:hover {
-      border-color: #cbd5e1;
-      box-shadow: var(--shadow-md, 0 4px 6px -1px rgba(0,0,0,0.1));
+      border-color: var(--border-dark, #cad5cc);
+      box-shadow: var(--shadow-md, 0 4px 10px -2px rgba(18, 38, 26, 0.06));
     }
 
     .activity-header-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
-      margin-bottom: 4px;
+      gap: 10px;
+      margin-bottom: 8px;
       flex-wrap: wrap;
     }
     .activity-title-group {
       flex: 1;
-      min-width: 120px;
+      min-width: 160px;
     }
     .title-with-icon {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 10px;
     }
     .card-type-icon {
-      width: 18px;
-      height: 18px;
-      border-radius: 4px;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      background: #edf6f0;
+      color: #1e593a;
+      border: 1px solid #d4e8db;
     }
-    .icon-box--note { background: #eff6ff; color: #2563eb; }
-    .icon-box--call { background: #f0fdf4; color: #16a34a; }
-    .icon-box--task { background: #fff7ed; color: #ea580c; }
-    .icon-box--meeting { background: #eef2ff; color: #4f46e5; }
-    .icon-box--email { background: #ede9fe; color: #7c3aed; }
+    .icon-box--note { background: #edf6f0; color: #1e593a; }
+    .icon-box--call { background: #edf6f0; color: #1e593a; }
+    .icon-box--task { background: #edf6f0; color: #1e593a; }
+    .icon-box--meeting { background: #edf6f0; color: #1e593a; }
+    .icon-box--email { background: #edf6f0; color: #1e593a; }
 
     .activity-subject-text {
       margin: 0;
-      font-size: 11.5px;
-      font-weight: 700;
-      color: #1e293b;
-      line-height: 1.3;
+      font-size: 13.5px;
+      font-weight: 650;
+      color: var(--text-primary, #14251a);
+      line-height: 1.35;
       word-break: break-word;
     }
 
     .activity-meta-right {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 8px;
       flex-shrink: 0;
     }
 
     .direction-badge {
-      font-size: 9.5px;
+      font-size: 11px;
       font-weight: 600;
-      padding: 1px 5px;
-      border-radius: 8px;
+      padding: 2px 8px;
+      border-radius: 9999px;
       white-space: nowrap;
+      background: #eaf5ee;
+      color: #1b6338;
+      border: 1px solid #cce7d5;
     }
     .direction-sent {
-      background: #f3e8ff;
-      color: #7c3aed;
+      background: #eaf5ee;
+      color: #1b6338;
+      border-color: #cce7d5;
     }
     .direction-received {
-      background: #e0f2fe;
-      color: #0369a1;
+      background: #edf5fa;
+      color: #1d658f;
+      border-color: #c8e1f0;
     }
 
     .gmail-badge {
       display: inline-flex;
       align-items: center;
-      gap: 2px;
-      font-size: 9px;
+      gap: 3px;
+      font-size: 10.5px;
       font-weight: 600;
-      color: #ea4335;
-      background: #fef2f2;
-      border: 1px solid #fecaca;
-      padding: 1px 4px;
-      border-radius: 8px;
+      color: #485c50;
+      background: #edf6f0;
+      border: 1px solid #d4e8db;
+      padding: 2px 6px;
+      border-radius: 6px;
       white-space: nowrap;
     }
 
     .activity-timestamp {
-      font-size: 10px;
-      color: #64748b;
+      font-size: 11.5px;
+      color: var(--text-muted, #788d81);
       white-space: nowrap;
     }
     .activity-author-by {
-      color: #475569;
+      color: var(--text-secondary, #485c50);
       font-weight: 500;
-      margin-left: 2px;
+      margin-left: 3px;
     }
 
     .activity-menu-wrapper {
@@ -457,242 +471,251 @@ import { ReplyContext } from '../email-thread/email-thread.component';
     .btn-menu-trigger {
       background: none;
       border: none;
-      color: #94a3b8;
+      color: var(--text-muted, #788d81);
       cursor: pointer;
-      font-size: 10px;
-      letter-spacing: 1px;
-      padding: 1px 3px;
-      border-radius: 3px;
+      font-size: 12px;
+      letter-spacing: 1.5px;
+      padding: 2px 6px;
+      border-radius: 4px;
       line-height: 1;
+      transition: all var(--transition);
     }
     .btn-menu-trigger:hover {
-      background: #f1f5f9;
-      color: #334155;
+      background: var(--bg-surface-hover, #f2f6f3);
+      color: var(--text-primary, #14251a);
     }
     .activity-dropdown-menu {
       position: absolute;
       right: 0;
       top: 100%;
       background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 4px;
-      box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+      border: 1px solid var(--border, #e2e8e2);
+      border-radius: var(--radius-sm, 6px);
+      box-shadow: var(--shadow-md);
       z-index: 20;
-      min-width: 90px;
-      padding: 3px;
+      min-width: 110px;
+      padding: 4px;
       display: flex;
       flex-direction: column;
     }
     .menu-action-item {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 6px;
       width: 100%;
-      padding: 3px 6px;
+      padding: 6px 8px;
       border: none;
       background: none;
-      font-size: 10px;
-      color: #334155;
-      border-radius: 3px;
+      font-size: 12px;
+      color: var(--text-primary, #14251a);
+      border-radius: 4px;
       cursor: pointer;
       text-align: left;
+      transition: background var(--transition);
     }
     .menu-action-item:hover {
-      background: #f1f5f9;
+      background: var(--bg-surface-hover, #f2f6f3);
     }
     .menu-action-danger {
-      color: #dc2626;
+      color: var(--danger, #b91c1c);
     }
     .menu-action-danger:hover {
-      background: #fee2e2;
+      background: var(--danger-light, #fbeeed);
     }
 
-    /* Chips */
+    /* Status Chips */
     .meta-chip {
-      font-size: 9.5px;
+      font-size: 11px;
       font-weight: 600;
-      padding: 1px 5px;
-      border-radius: 8px;
+      padding: 2px 8px;
+      border-radius: 9999px;
       white-space: nowrap;
+      border: 1px solid transparent;
     }
-    .chip-call { background: #eff6ff; color: #1d4ed8; }
-    .chip-task { background: #fff7ed; color: #c2410c; }
-    .chip-meeting-time { background: #eef2ff; color: #4338ca; }
-    .chip-neutral { background: #f1f5f9; color: #64748b; }
+    .chip-call { background: #edf6f0; color: #1e593a; border-color: #d4e8db; }
+    .chip-task { background: #fdf7eb; color: #925d07; border-color: #f6e1b3; }
+    .chip-meeting-time { background: #edf5fa; color: #1d658f; border-color: #c8e1f0; }
+    .chip-neutral { background: #edf2ee; color: #43574c; border-color: #d6e0d9; }
 
-    .chip-outcome-scheduled { background: #eff6ff; color: #1d4ed8; }
-    .chip-outcome-completed { background: #f0fdf4; color: #15803d; }
-    .chip-outcome-cancelled { background: #fef2f2; color: #b91c1c; }
-    .chip-outcome-noshow { background: #fff7ed; color: #c2410c; }
-    .chip-outcome-rescheduled { background: #faf5ff; color: #7e22ce; }
+    .chip-outcome-scheduled { background: #edf5fa; color: #1d658f; border-color: #c8e1f0; }
+    .chip-outcome-completed { background: #eaf5ee; color: #1b6338; border-color: #cce7d5; }
+    .chip-outcome-cancelled { background: #fdf2f2; color: #9c2727; border-color: #f8d7d7; }
+    .chip-outcome-noshow { background: #fdf7eb; color: #925d07; border-color: #f6e1b3; }
+    .chip-outcome-rescheduled { background: #edf2ee; color: #43574c; border-color: #d6e0d9; }
 
     /* Email Meta Block */
     .email-meta-block {
-      background: #f8fafc;
-      border: 1px solid #eef2f6;
-      border-radius: 4px;
-      padding: 4px 7px;
-      margin-bottom: 5px;
+      background: #fbfaf7;
+      border: 1px solid var(--border-light, #edf2ed);
+      border-radius: var(--radius-sm, 6px);
+      padding: 10px 14px;
+      margin-bottom: 10px;
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 4px;
     }
     .meta-row {
       display: flex;
       align-items: baseline;
-      gap: 4px;
-      font-size: 10px;
-      line-height: 1.35;
+      gap: 6px;
+      font-size: 12px;
+      line-height: 1.4;
       word-break: break-word;
     }
     .meta-label {
       font-weight: 600;
-      color: #64748b;
-      min-width: 30px;
+      color: var(--text-muted, #788d81);
+      min-width: 44px;
     }
     .meta-value {
-      color: #334155;
+      color: var(--text-primary, #14251a);
       font-weight: 500;
     }
 
     /* Email Body & Actions */
     .email-body-area {
-      margin-top: 3px;
-      margin-bottom: 5px;
+      margin-top: 6px;
+      margin-bottom: 10px;
     }
     .email-actions-footer {
       display: flex;
       align-items: center;
-      gap: 5px;
-      margin-top: 6px;
-      padding-top: 5px;
-      border-top: 1px dashed #e2e8f0;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-light, #edf2ed);
       flex-wrap: wrap;
     }
     .btn-email-action {
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
-      padding: 3px 7px;
-      border-radius: 4px;
-      font-size: 10px;
-      font-weight: 500;
-      color: #334155;
+      background: #ffffff;
+      border: 1px solid var(--border, #e2e8e2);
+      padding: 6px 12px;
+      border-radius: var(--radius-sm, 6px);
+      font-size: 12px;
+      font-weight: 550;
+      color: var(--text-primary, #14251a);
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: all var(--transition);
       display: inline-flex;
       align-items: center;
-      gap: 3px;
+      gap: 6px;
     }
     .btn-email-action:hover {
-      background: #ede9fe;
-      color: #7c3aed;
-      border-color: #c4b5fd;
+      background: var(--green-50, #edf6f0);
+      color: var(--green-800, #19482f);
+      border-color: var(--green-300, #77c299);
     }
 
     /* Meeting Specific Styles */
     .meeting-card-details {
-      margin-top: 3px;
-      margin-bottom: 5px;
-      padding: 5px 7px;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: var(--radius-sm, 4px);
+      margin-top: 10px;
+      margin-bottom: 10px;
+      padding: 12px 14px;
+      background: #fbfaf7;
+      border: 1px solid var(--border-light, #edf2ed);
+      border-radius: var(--radius-sm, 6px);
     }
     .meeting-actions-row {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 10px;
       flex-wrap: wrap;
-      margin-bottom: 4px;
+      margin-bottom: 8px;
     }
     .btn-join-meet {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      padding: 3px 7px;
-      background: #2563eb;
-      color: #fff;
-      border-radius: 3px;
-      font-size: 10px;
+      gap: 6px;
+      padding: 7px 14px;
+      background: var(--green-800, #19482f);
+      color: #ffffff;
+      border-radius: var(--radius-sm, 6px);
+      font-size: 12px;
       font-weight: 600;
       text-decoration: none;
-      transition: background 0.15s ease;
+      transition: background var(--transition);
+      box-shadow: 0 1px 2px rgba(18, 48, 30, 0.15);
     }
     .btn-join-meet:hover {
-      background: #1d4ed8;
-      color: #fff;
+      background: var(--green-900, #112e1e);
+      color: #ffffff;
     }
     .meeting-location-text {
-      font-size: 10px;
-      color: #64748b;
+      font-size: 12px;
+      color: var(--text-secondary, #485c50);
       font-weight: 500;
     }
     .btn-meeting-sync, .btn-meeting-cancel {
-      font-size: 9.5px;
+      font-size: 11.5px;
       font-weight: 600;
-      padding: 2px 6px;
-      border-radius: 3px;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm, 6px);
       cursor: pointer;
-      border: 1px solid #cbd5e1;
-      background: #fff;
-      color: #1e293b;
+      border: 1px solid var(--border, #e2e8e2);
+      background: #ffffff;
+      color: var(--text-primary, #14251a);
+      transition: all var(--transition);
     }
-    .btn-meeting-cancel { color: #b91c1c; border-color: #fecaca; }
-    .btn-meeting-cancel:hover { background: #fef2f2; }
-    .btn-meeting-sync:hover { background: #f1f5f9; }
-    .btn-meeting-sync:disabled, .btn-meeting-cancel:disabled { opacity: 0.6; cursor: default; }
+    .btn-meeting-cancel { color: var(--danger, #b91c1c); border-color: var(--danger-border, #f6caca); }
+    .btn-meeting-cancel:hover { background: var(--danger-light, #fbeeed); }
+    .btn-meeting-sync:hover { background: var(--bg-surface-hover, #f2f6f3); border-color: var(--border-dark); }
+    .btn-meeting-sync:disabled, .btn-meeting-cancel:disabled { opacity: 0.5; cursor: default; }
     .outcome-selector-wrap {
       margin-left: auto;
     }
     .outcome-select-compact {
-      font-size: 9.5px;
+      font-size: 11.5px;
       font-weight: 600;
-      padding: 1px 4px;
-      border: 1px solid #cbd5e1;
-      border-radius: 3px;
-      background: #fff;
-      color: #1e293b;
+      padding: 4px 8px;
+      border-radius: var(--radius-sm, 6px);
+      border: 1px solid var(--border, #e2e8e2);
+      background-color: #ffffff;
+      color: var(--text-primary, #14251a);
       cursor: pointer;
     }
+
     .meeting-attendees-row {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 6px;
       flex-wrap: wrap;
-      margin-top: 3px;
-      padding-top: 3px;
-      border-top: 1px dashed #e2e8f0;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border-light, #edf2ed);
     }
     .attendees-label {
-      font-size: 9.5px;
+      font-size: 11.5px;
       font-weight: 600;
-      color: #64748b;
+      color: var(--text-muted, #788d81);
     }
     .attendee-chips-wrap {
       display: flex;
       flex-wrap: wrap;
-      gap: 3px;
+      gap: 4px;
     }
     .att-chip {
-      font-size: 9px;
-      padding: 1px 4px;
-      border-radius: 8px;
-      font-weight: 500;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      font-weight: 550;
+      background: #edf6f0;
+      color: #1e593a;
+      border: 1px solid #cce5d6;
     }
     .att-chip--contact {
-      background: #eff6ff;
-      color: #1e40af;
-      border: 1px solid #bfdbfe;
+      background: #edf6f0;
+      color: #1e593a;
+      border: 1px solid #cce5d6;
     }
     .att-chip--user {
-      background: #f5f3ff;
-      color: #6d28d9;
-      border: 1px solid #ddd6fe;
+      background: #eaf5ee;
+      color: #154228;
+      border: 1px solid #bce3ce;
     }
     .att-chip--external {
-      background: #f1f5f9;
-      color: #64748b;
-      border: 1px solid #cbd5e1;
+      background: #f0f3f1;
+      color: #485c50;
+      border: 1px solid #d4ded6;
     }
     .att-link {
       color: inherit;
@@ -704,14 +727,14 @@ import { ReplyContext } from '../email-thread/email-thread.component';
     }
 
     .activity-text-content {
-      margin-top: 2px;
-      margin-bottom: 4px;
+      margin-top: 6px;
+      margin-bottom: 8px;
     }
     .body-paragraph {
       margin: 0;
-      font-size: 10.5px;
-      color: #475569;
-      line-height: 1.4;
+      font-size: 12.5px;
+      color: var(--text-secondary, #485c50);
+      line-height: 1.5;
       white-space: pre-wrap;
     }
     .body-paragraph.collapsed {
@@ -724,9 +747,9 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       background: none;
       border: none;
       padding: 0;
-      margin-top: 2px;
-      font-size: 10px;
-      color: var(--primary, #2563eb);
+      margin-top: 4px;
+      font-size: 11.5px;
+      color: var(--primary, #1e593a);
       font-weight: 600;
       cursor: pointer;
     }
@@ -734,38 +757,41 @@ import { ReplyContext } from '../email-thread/email-thread.component';
     .associated-chips-footer {
       display: flex;
       align-items: center;
-      gap: 4px;
-      margin-top: 4px;
-      padding-top: 4px;
-      border-top: 1px dashed #e2e8f0;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border-light, #edf2ed);
       flex-wrap: wrap;
     }
     .assoc-footer-label {
-      font-size: 9.5px;
-      color: #64748b;
+      font-size: 11.5px;
+      color: var(--text-muted, #788d81);
       font-weight: 500;
     }
     .assoc-badges-wrap {
       display: flex;
       flex-wrap: wrap;
-      gap: 3px;
+      gap: 4px;
     }
     .assoc-tag-badge {
       display: inline-flex;
       align-items: center;
-      padding: 1px 4px;
-      border-radius: 8px;
-      font-size: 9px;
+      padding: 2px 7px;
+      border-radius: 9999px;
+      font-size: 11px;
       font-weight: 600;
       text-decoration: none;
-      transition: opacity var(--transition, 0.15s ease);
+      background: #edf6f0;
+      color: #1e593a;
+      border: 1px solid #cce5d6;
+      transition: opacity var(--transition);
     }
     .assoc-tag-badge:hover {
       opacity: 0.85;
     }
-    .assoc-tag--company { background: #dbeafe; color: #1e40af; }
-    .assoc-tag--contact { background: #fce7f3; color: #9d174d; }
-    .assoc-tag--deal { background: #dcfce7; color: #166534; }
+    .assoc-tag--company { background: #edf6f0; color: #1e593a; }
+    .assoc-tag--contact { background: #eaf5ee; color: #154228; }
+    .assoc-tag--deal { background: #fdf7eb; color: #925d07; }
   `]
 })
 export class ActivityItemComponent implements OnInit {
@@ -807,6 +833,11 @@ export class ActivityItemComponent implements OnInit {
       return true;
     }
     return false;
+  }
+
+  isMeetingCancelled(): boolean {
+    const m = this.activity?.meeting as MeetingResponse | undefined;
+    return m?.status === 'CANCELLED' || m?.outcome === 'CANCELLED';
   }
 
   /** Shared across all cards: one Calendar sync per 30s, then each card refreshes itself. */
@@ -928,6 +959,10 @@ export class ActivityItemComponent implements OnInit {
 
   onEdit() {
     this.showMenu.set(false);
+    if (this.isMeeting() && this.isMeetingCancelled()) {
+      this.toast.error('Cancelled meetings cannot be edited.');
+      return;
+    }
     if (this.isMeeting() && !this.isMeetingHost()) {
       this.toast.error('Only the meeting host can edit this meeting.');
       return;
@@ -1044,6 +1079,14 @@ export class ActivityItemComponent implements OnInit {
   }
 
   onOutcomeChange(meetingId: string, newOutcome: any) {
+    if (this.isMeetingCancelled()) {
+      this.toast.error('Cancelled meetings cannot be modified.');
+      return;
+    }
+    if (newOutcome === 'CANCELLED') {
+      this.toast.error('Use the Cancel Meeting button to cancel this meeting.');
+      return;
+    }
     this.meetingApi.updateOutcome(meetingId, newOutcome).subscribe({
       next: (res) => {
         if (this.activity.meeting) {

@@ -223,27 +223,28 @@ import { ToastService } from '../../core/services/toast.service';
   styles: [`
     .tab-pill-group {
       display: flex;
-      background: var(--bg-surface-hover);
-      padding: 2px;
-      border-radius: var(--radius-sm, 4px);
-      border: 1px solid var(--border);
+      background: #edf2ed;
+      padding: 3px;
+      border-radius: var(--radius-sm, 6px);
+      border: 1px solid var(--border, #e2e8e2);
+      gap: 4px;
     }
     .tab-pill {
-      padding: 3px 9px;
+      padding: 6px 14px;
       border: none;
       background: transparent;
-      font-size: 11px;
+      font-size: 12.5px;
       font-weight: 500;
-      color: var(--text-secondary);
-      border-radius: 3px;
+      color: var(--text-secondary, #5f7566);
+      border-radius: 4px;
       cursor: pointer;
-      transition: all var(--transition);
+      transition: all var(--transition, 0.15s ease);
     }
     .tab-pill.active {
-      background: var(--bg-surface);
-      color: var(--primary);
+      background: #ffffff;
+      color: var(--color-brand-primary, #1e593a);
       font-weight: 600;
-      box-shadow: var(--shadow-sm);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
     }
   `]
 })

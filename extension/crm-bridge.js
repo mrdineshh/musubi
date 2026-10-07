@@ -70,6 +70,15 @@
     }
   }
 
+  // Listen for on-demand auth sync requests from extension background / calendar content script
+  if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
+    chrome.runtime.onMessage.addListener((msg) => {
+      if (msg && msg.type === 'ECONZ_CRM_REQUEST_AUTH_SYNC') {
+        pingForAuth();
+      }
+    });
+  }
+
   setTimeout(pingForAuth, 500);
   setTimeout(pingForAuth, 1500);
   setTimeout(pingForAuth, 3000);

@@ -21,6 +21,8 @@ import com.econz.crm.email.EmailThreadAssociationRepository;
 import com.econz.crm.email.EmailThreadRepository;
 import com.econz.crm.event.CrmEventType;
 import com.econz.crm.meeting.Meeting;
+import com.econz.crm.meeting.MeetingOutcome;
+import com.econz.crm.meeting.MeetingStatus;
 import com.econz.crm.outbox.OutboxService;
 import com.econz.crm.rbac.RbacService;
 import com.econz.crm.user.User;
@@ -236,8 +238,13 @@ public class ActivityService {
 
         if (activity.getActivityType() == ActivityType.MEETING && currentUser != null) {
             Meeting meeting = meetingRepository.findByActivityId(activity.getId()).orElse(null);
-            if (meeting != null && !meetingService.isMeetingHost(meeting, currentUser)) {
-                throw new ForbiddenException("Only the meeting organizer (" + meeting.getOrganizerEmail() + ") can edit this meeting.");
+            if (meeting != null) {
+                if (meeting.getStatus() == MeetingStatus.CANCELLED || meeting.getOutcome() == MeetingOutcome.CANCELLED) {
+                    throw new IllegalArgumentException("Cancelled meetings cannot be edited.");
+                }
+                if (!meetingService.isMeetingHost(meeting, currentUser)) {
+                    throw new ForbiddenException("Only the meeting organizer (" + meeting.getOrganizerEmail() + ") can edit this meeting.");
+                }
             }
         }
 

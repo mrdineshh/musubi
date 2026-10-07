@@ -29,19 +29,15 @@ type ViewState = 'list' | 'create' | 'edit';
 function getLifecycleBadgeClass(stage?: string): string {
   if (!stage) return 'badge-gray';
   switch (stage.toLowerCase()) {
-    case 'new':
-      return 'badge-blue';
-    case 'marketing qualified':
-    case 'marketing qualified lead':
-      return 'badge-purple';
+    case 'customer':
     case 'sales qualified':
     case 'sales qualified lead':
-      return 'badge-indigo';
+    case 'marketing qualified':
+    case 'marketing qualified lead':
+    case 'new':
+      return 'badge-green';
     case 'opportunity':
       return 'badge-amber';
-    case 'customer':
-      return 'badge-green';
-    case 'other':
     default:
       return 'badge-gray';
   }
@@ -50,22 +46,19 @@ function getLifecycleBadgeClass(stage?: string): string {
 function getLeadStatusBadgeClass(status?: string): string {
   if (!status) return 'badge-gray';
   switch (status.toLowerCase()) {
-    case 'new':
-      return 'badge-blue';
     case 'in progress':
-      return 'badge-amber';
     case 'connected':
-      return 'badge-connected';
-    case 'low engagement':
-      return 'badge-low-engagement';
     case 'high engagement':
-      return 'badge-high-engagement';
+      return 'badge-green';
+    case 'low engagement':
     case 're-marketing':
     case 'remarketing':
-      return 'badge-remarketing';
+      return 'badge-amber';
     case 'unqualified drop':
     case 'unqualified':
-      return 'badge-unqualified';
+      return 'badge-gray';
+    case 'new':
+      return 'badge-green';
     default:
       return 'badge-gray';
   }

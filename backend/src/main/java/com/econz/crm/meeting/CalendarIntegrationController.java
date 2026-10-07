@@ -12,8 +12,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * REST API for Google Calendar integration management.
@@ -170,6 +173,134 @@ public class CalendarIntegrationController {
         return body;
     }
 
+    // ─── Direct Event Upsert / Log (Chrome Extension & Direct Sync) ───────────
+
+    /**
+     * Directly logs or syncs a Google Calendar event into Econz CRM.
+     * Used by the Chrome Extension to immediately record created/opened meetings,
+     * match/associate CRM contacts and companies, and link attendees without
+     * depending on background Google OAuth tokens.
+     */
+    @PostMapping({"/upsert-event", "/log-event"})
+    public ResponseEntity<ApiResponse<CalendarEventContextResponse>> upsertEvent(
+            @RequestBody UpsertCalendarEventRequest req,
+            @RequestHeader(value = "Google-Access-Token", required = false) String googleToken,
+            @CurrentUser User user) {
+
+        if (googleToken != null && !googleToken.isBlank()) {
+            calendarSyncService.storeToken(user, googleToken);
+        }
+
+        // Determine event ID — use client ID or generate draft ID
+        String eventId = (req != null && req.getEventId() != null && !req.getEventId().isBlank())
+                ? req.getEventId().trim()
+                : "gcal_draft_" + java.util.UUID.randomUUID();
+
+        String calendarId = (req != null && req.getCalendarId() != null && !req.getCalendarId().isBlank())
+                ? req.getCalendarId().trim() : "primary";
+
+        String organizerEmail = (req != null && req.getOrganizerEmail() != null && !req.getOrganizerEmail().isBlank())
+                ? req.getOrganizerEmail().trim() : user.getEmail();
+
+        String title = (req != null && req.getTitle() != null && !req.getTitle().isBlank())
+                ? req.getTitle().trim() : "Meeting";
+
+        Instant startTime = parseInstant(req != null ? req.getStartTime() : null);
+        Instant endTime = parseInstant(req != null ? req.getEndTime() : null);
+        if (startTime == null) {
+            startTime = Instant.now();
+        }
+        if (endTime == null || endTime.isBefore(startTime)) {
+            endTime = startTime.plus(1, java.time.temporal.ChronoUnit.HOURS);
+        }
+
+        // Build synced attendees
+        List<CalendarSyncService.SyncedAttendee> syncedAttendees = new ArrayList<>();
+        Set<String> seenEmails = new HashSet<>();
+
+        if (organizerEmail != null && !organizerEmail.isBlank()) {
+            String norm = MeetingContactMatcher.normalizeEmail(organizerEmail);
+            if (norm != null) {
+                syncedAttendees.add(new CalendarSyncService.SyncedAttendee(
+                        norm,
+                        req != null ? req.getOrganizerName() : null,
+                        "accepted",
+                        true
+                ));
+                seenEmails.add(norm);
+            }
+        }
+
+        if (req != null && req.getAttendees() != null) {
+            for (UpsertAttendeeDto att : req.getAttendees()) {
+                if (att.getEmail() == null || att.getEmail().isBlank()) continue;
+                String norm = MeetingContactMatcher.normalizeEmail(att.getEmail());
+                if (norm == null || !seenEmails.add(norm)) continue;
+
+                boolean isOrg = norm.equalsIgnoreCase(MeetingContactMatcher.normalizeEmail(organizerEmail));
+                syncedAttendees.add(new CalendarSyncService.SyncedAttendee(
+                        norm,
+                        att.getDisplayName(),
+                        att.getResponseStatus() != null ? att.getResponseStatus() : "needsAction",
+                        isOrg
+                ));
+            }
+        }
+
+        // Build SyncedEvent record
+        CalendarSyncService.SyncedEvent syncedEvent = new CalendarSyncService.SyncedEvent(
+                eventId,
+                calendarId,
+                req != null ? req.getIcalUid() : null,
+                organizerEmail,
+                title,
+                req != null ? req.getDescription() : null,
+                startTime,
+                endTime,
+                req != null && req.getTimeZone() != null ? req.getTimeZone() : "UTC",
+                req != null ? req.getLocation() : null,
+                req != null ? req.getMeetUrl() : null,
+                req != null && req.getStatus() != null ? req.getStatus() : "confirmed",
+                syncedAttendees
+        );
+
+        Meeting savedMeeting = meetingService.upsertFromCalendarSync(syncedEvent, user);
+        log.info("[CalendarIntegrationController] Event manually logged/upserted: meetingId={}, eventId={}, title={}",
+                savedMeeting.getId(), eventId, title);
+
+        // Return the full updated context response
+        return getEventContext(
+                eventId,
+                calendarId,
+                title,
+                organizerEmail,
+                syncedAttendees.stream().map(CalendarSyncService.SyncedAttendee::email).toList(),
+                user
+        );
+    }
+
+    private Instant parseInstant(String val) {
+        if (val == null || val.isBlank()) return null;
+        try {
+            return Instant.parse(val.trim());
+        } catch (Exception e1) {
+            try {
+                long epoch = Long.parseLong(val.trim());
+                return Instant.ofEpochMilli(epoch);
+            } catch (Exception e2) {
+                try {
+                    return java.time.OffsetDateTime.parse(val.trim()).toInstant();
+                } catch (Exception e3) {
+                    try {
+                        return java.time.LocalDateTime.parse(val.trim())
+                                .atZone(java.time.ZoneId.systemDefault()).toInstant();
+                    } catch (Exception e4) {
+                        return null;
+                    }
+                }
+            }
+        }
+    }
 
     // ─── Context Lookup for Chrome Extension ──────────────────────────────────
 
@@ -200,27 +331,33 @@ public class CalendarIntegrationController {
             List<Meeting> titleMatches = meetingRepository.findByTitleIgnoreCaseAndOrganizerEmailIgnoreCase(title.trim(), user.getEmail());
             if (!titleMatches.isEmpty()) {
                 meeting = titleMatches.get(0);
-            } else {
-                List<Meeting> globalMatches = meetingRepository.findByTitleIgnoreCase(title.trim());
-                if (!globalMatches.isEmpty()) {
-                    meeting = globalMatches.get(0);
-                }
             }
         }
 
         String userEmail = MeetingContactMatcher.normalizeEmail(user.getEmail());
         String effOrganizerEmail = (meeting != null && meeting.getOrganizerEmail() != null)
                 ? meeting.getOrganizerEmail()
-                : (organizerEmail != null && !organizerEmail.isBlank() ? organizerEmail.trim() : user.getEmail());
+                : (organizerEmail != null && !organizerEmail.isBlank() ? organizerEmail.trim() : null);
+        String normOrganizerEmail = MeetingContactMatcher.normalizeEmail(effOrganizerEmail);
 
-        // Requirement 2: Participant check — user must be organizer or attendee
-        boolean userIsOrganizer = (effOrganizerEmail != null && MeetingContactMatcher.normalizeEmail(effOrganizerEmail).equals(userEmail));
+        // Participant check — user must be organizer or attendee
+        boolean userIsOrganizer = (normOrganizerEmail != null && normOrganizerEmail.equalsIgnoreCase(userEmail));
+        if (meeting != null && meeting.getActivity() != null) {
+            if (meeting.getActivity().getCreatedBy() != null && user.getId().equals(meeting.getActivity().getCreatedBy().getId())) {
+                userIsOrganizer = true;
+            }
+        }
+        // If there is completely no organizer specified and no attendees list, and no tracked meeting,
+        // treat as personal quick event on the user's own calendar
+        if (effOrganizerEmail == null && (attendeeEmails == null || attendeeEmails.isEmpty()) && meeting == null) {
+            userIsOrganizer = true;
+        }
         boolean userIsAttendee = false;
 
         if (attendeeEmails != null) {
             for (String ae : attendeeEmails) {
                 String norm = MeetingContactMatcher.normalizeEmail(ae);
-                if (norm != null && norm.equals(userEmail)) {
+                if (norm != null && norm.equalsIgnoreCase(userEmail)) {
                     userIsAttendee = true;
                     break;
                 }
@@ -230,7 +367,7 @@ public class CalendarIntegrationController {
         if (meeting != null) {
             List<MeetingAttendee> attendees = meetingAttendeeRepository.findByMeetingId(meeting.getId());
             for (MeetingAttendee ma : attendees) {
-                if (ma.getEmail() != null && MeetingContactMatcher.normalizeEmail(ma.getEmail()).equals(userEmail)) {
+                if (ma.getEmail() != null && MeetingContactMatcher.normalizeEmail(ma.getEmail()).equalsIgnoreCase(userEmail)) {
                     userIsAttendee = true;
                     break;
                 }
@@ -241,12 +378,12 @@ public class CalendarIntegrationController {
             }
         }
 
-        // If organizer or attendees are provided, enforce participant check
-        if (!userIsOrganizer && !userIsAttendee && (organizerEmail != null || (attendeeEmails != null && !attendeeEmails.isEmpty()))) {
+        // Strict participation enforcement: Non-participants cannot view CRM details or attendee actions
+        if (!userIsOrganizer && !userIsAttendee) {
             log.debug("[CalendarIntegrationController] User {} is not a participant in calendar event (organizer={}, attendees={}) — withholding CRM context",
-                    user.getEmail(), organizerEmail, attendeeEmails);
+                    user.getEmail(), effOrganizerEmail, attendeeEmails);
             return ResponseEntity.ok(ApiResponse.of(CalendarEventContextResponse.builder()
-                    .trackedInCrm(false)
+                    .trackedInCrm(meeting != null)
                     .isParticipant(false)
                     .userEmail(user.getEmail())
                     .build()));
@@ -266,7 +403,7 @@ public class CalendarIntegrationController {
         MatchedAttendeeDto organizerDto = null;
         if (effOrganizerEmail != null && !effOrganizerEmail.isBlank()) {
             var orgRes = contactMatcher.resolve(effOrganizerEmail, null);
-            if (orgRes.type() == MeetingContactMatcher.ResolutionType.CRM_CONTACT && orgRes.contact() != null) {
+            if (orgRes != null && orgRes.type() == MeetingContactMatcher.ResolutionType.CRM_CONTACT && orgRes.contact() != null) {
                 var c = orgRes.contact();
                 organizerDto = MatchedAttendeeDto.builder()
                         .email(effOrganizerEmail)
@@ -278,7 +415,7 @@ public class CalendarIntegrationController {
                         .phone(c.getPhone() != null ? c.getPhone() : c.getMobilePhone())
                         .organizer(true)
                         .build();
-            } else if (orgRes.type() == MeetingContactMatcher.ResolutionType.CRM_USER && orgRes.crmUser() != null) {
+            } else if (orgRes != null && orgRes.type() == MeetingContactMatcher.ResolutionType.CRM_USER && orgRes.crmUser() != null) {
                 organizerDto = MatchedAttendeeDto.builder()
                         .email(effOrganizerEmail)
                         .displayName(orgRes.crmUser().getDisplayName())
@@ -374,7 +511,7 @@ public class CalendarIntegrationController {
 
                 var res = contactMatcher.resolve(email, null);
                 boolean isOrg = email.equalsIgnoreCase(effOrganizerEmail);
-                if (res.type() == MeetingContactMatcher.ResolutionType.CRM_CONTACT && res.contact() != null) {
+                if (res != null && res.type() == MeetingContactMatcher.ResolutionType.CRM_CONTACT && res.contact() != null) {
                     var c = res.contact();
                     var dto = MatchedAttendeeDto.builder()
                             .email(email)
@@ -389,7 +526,7 @@ public class CalendarIntegrationController {
                             .build();
                     crmContactAttendees.add(dto);
                     resolvedAttendees.add(dto);
-                } else if (res.type() == MeetingContactMatcher.ResolutionType.CRM_USER && res.crmUser() != null) {
+                } else if (res != null && res.type() == MeetingContactMatcher.ResolutionType.CRM_USER && res.crmUser() != null) {
                     var dto = MatchedAttendeeDto.builder()
                             .email(email)
                             .displayName(res.crmUser().getDisplayName())
@@ -400,7 +537,7 @@ public class CalendarIntegrationController {
                             .build();
                     crmUserAttendees.add(dto);
                     resolvedAttendees.add(dto);
-                } else if (res.type() == MeetingContactMatcher.ResolutionType.EXTERNAL_UNKNOWN) {
+                } else if (res != null && res.type() == MeetingContactMatcher.ResolutionType.EXTERNAL_UNKNOWN) {
                     var dto = MatchedAttendeeDto.builder()
                             .email(email)
                             .displayName(existingAttendee != null ? existingAttendee.getDisplayName() : null)
@@ -584,5 +721,39 @@ public class CalendarIntegrationController {
         private String phone;
         private boolean organizer;
         private java.util.UUID meetingAttendeeId;
+    }
+
+    @Getter
+    @Setter
+    @Builder
+    @AllArgsConstructor
+    @NoArgsConstructor
+    public static class UpsertCalendarEventRequest {
+        private String eventId;
+        private String calendarId;
+        private String icalUid;
+        private String title;
+        private String description;
+        private String startTime;
+        private String endTime;
+        private String timeZone;
+        private String location;
+        private String meetUrl;
+        private String status;
+        private String organizerEmail;
+        private String organizerName;
+        private List<UpsertAttendeeDto> attendees;
+    }
+
+    @Getter
+    @Setter
+    @Builder
+    @AllArgsConstructor
+    @NoArgsConstructor
+    public static class UpsertAttendeeDto {
+        private String email;
+        private String displayName;
+        private String responseStatus;
+        private Boolean organizer;
     }
 }

@@ -272,4 +272,46 @@ public class CalendarSyncStateAndObservabilityTest {
         assertEquals("COMPLETED", list.get(0).getStatus());
         assertEquals(15, list.get(0).getEventsProcessed());
     }
+
+    @Test
+    @DisplayName("upsertEvent - manually upserts event from extension and returns context")
+    void testUpsertEvent() {
+        var req = CalendarIntegrationController.UpsertCalendarEventRequest.builder()
+                .eventId("gcal_test_event_1")
+                .title("Strategy Discussion")
+                .organizerEmail("tester@econz.net")
+                .startTime("2026-10-07T10:00:00Z")
+                .endTime("2026-10-07T11:00:00Z")
+                .attendees(java.util.List.of(
+                        CalendarIntegrationController.UpsertAttendeeDto.builder()
+                                .email("contact@client.com")
+                                .displayName("Client Contact")
+                                .build()
+                ))
+                .build();
+
+        Meeting mockMeeting = Meeting.builder()
+                .id(UUID.randomUUID())
+                .googleEventId("gcal_test_event_1")
+                .googleCalendarId("primary")
+                .title("Strategy Discussion")
+                .organizerEmail("tester@econz.net")
+                .build();
+
+        when(meetingService.upsertFromCalendarSync(any(), eq(testUser))).thenReturn(mockMeeting);
+        when(meetingRepository.findByGoogleCalendarIdAndGoogleEventId("primary", "gcal_test_event_1"))
+                .thenReturn(Optional.of(mockMeeting));
+        when(meetingService.getById(mockMeeting.getId(), testUser)).thenReturn(null);
+        when(contactMatcher.resolve(any(), any())).thenReturn(
+                new MeetingContactMatcher.AttendeeResolution(MeetingContactMatcher.ResolutionType.EXTERNAL_UNKNOWN, "contact@client.com", "Client Contact", null, null)
+        );
+
+        var response = controller.upsertEvent(req, null, testUser);
+
+        assertNotNull(response.getBody());
+        var context = response.getBody().getData();
+        assertNotNull(context);
+        assertTrue(context.isTrackedInCrm());
+        verify(meetingService).upsertFromCalendarSync(any(), eq(testUser));
+    }
 }

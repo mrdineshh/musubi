@@ -517,67 +517,67 @@ export interface UnifiedTeamItem {
     .ownership-panel {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 12px;
       font-family: inherit;
     }
 
     .panel-section {
       background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e8f0);
-      border-radius: var(--radius-md, 6px);
-      padding: 7px 9px;
-      box-shadow: var(--shadow-sm, 0 1px 2px 0 rgba(0, 0, 0, 0.04));
-      transition: border-color 0.15s ease;
+      border: 1px solid var(--border, #e2e8e2);
+      border-radius: var(--radius-md, 10px);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-sm, 0 1px 3px rgba(18, 38, 26, 0.05));
+      transition: border-color var(--transition);
     }
 
     .section-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 7px;
+      margin-bottom: 10px;
     }
 
     .header-title {
       display: flex;
       align-items: center;
-      gap: 5px;
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--text-primary, #0f172a);
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 650;
+      color: var(--text-primary, #14251a);
     }
 
     .section-icon {
-      color: var(--primary, #2563eb);
+      color: var(--green-700, #1e593a);
       flex-shrink: 0;
     }
 
-    .icon-share { color: #8b5cf6; }
-    .icon-team { color: #0284c7; }
+    .icon-share { color: var(--green-600, #256f48); }
+    .icon-team { color: var(--green-600, #256f48); }
 
     /* ── Unified Teams Sub-sections ── */
     .teams-subsection {
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 6px;
     }
 
     .teams-divider {
       border: none;
-      border-top: 1px dashed var(--border, #e2e8f0);
-      margin: 6px 0;
+      border-top: 1px dashed var(--border, #e2e8e2);
+      margin: 8px 0;
     }
 
     .subsection-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 3px;
+      margin-bottom: 4px;
     }
 
     .subsection-label {
-      font-size: 9.5px;
-      font-weight: 600;
-      color: var(--text-secondary, #475569);
+      font-size: 11px;
+      font-weight: 650;
+      color: var(--text-secondary, #485c50);
       text-transform: uppercase;
       letter-spacing: 0.05em;
     }
@@ -585,32 +585,33 @@ export interface UnifiedTeamItem {
     .subsection-label-group {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
     }
 
     .count-pill {
-      background: rgba(37, 99, 235, 0.1);
-      color: var(--primary, #2563eb);
-      font-size: 9px;
-      font-weight: 600;
-      padding: 1px 5px;
-      border-radius: 8px;
+      background: #edf6f0;
+      color: #1e593a;
+      font-size: 10.5px;
+      font-weight: 650;
+      padding: 2px 7px;
+      border-radius: 9999px;
+      border: 1px solid #cce5d6;
     }
 
     .btn-action-text {
       background: none;
       border: none;
-      color: var(--primary, #2563eb);
-      font-size: 10px;
+      color: var(--primary, #1e593a);
+      font-size: 11.5px;
       font-weight: 600;
       cursor: pointer;
-      padding: 1px 4px;
-      border-radius: 3px;
+      padding: 2px 6px;
+      border-radius: 4px;
       transition: all 0.15s ease;
     }
 
     .btn-action-text:hover {
-      background: var(--primary-light, rgba(37, 99, 235, 0.08));
+      background: #edf6f0;
       text-decoration: underline;
     }
 
@@ -618,30 +619,34 @@ export interface UnifiedTeamItem {
     .record-card {
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 6px 8px;
-      background: var(--bg-surface-hover, #f8fafc);
-      border: 1px solid var(--border, #e2e8f0);
-      border-radius: var(--radius-sm, 4px);
+      gap: 10px;
+      padding: 8px 12px;
+      background: var(--bg-surface, #ffffff);
+      border: 1px solid var(--border-light, #edf2ed);
+      border-radius: var(--radius-sm, 6px);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.02);
     }
 
     .avatar-circle {
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 22px;
-      height: 22px;
+      width: 30px;
+      height: 30px;
       border-radius: 50%;
-      color: #fff;
-      font-size: 9px;
-      font-weight: 600;
+      background-color: #e2ede4 !important;
+      color: #143523 !important;
+      border: 1px solid #cadfcf;
+      font-size: 11.5px;
+      font-weight: 700;
       flex-shrink: 0;
       text-transform: uppercase;
     }
 
     .team-avatar {
-      background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
-      color: #ffffff;
+      background: #edf6f0 !important;
+      color: #1e593a !important;
+      border: 1px solid #cce5d6;
     }
 
     .team-avatar-sm {

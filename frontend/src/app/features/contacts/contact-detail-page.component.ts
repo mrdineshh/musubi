@@ -56,86 +56,90 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
       <!-- ─── 3-COLUMN WORKSPACE ────────────────────────────────────────────── -->
       <div class="workspace-grid" *ngIf="contact() && !loading()">
       
-      <!-- ─── LEFT COLUMN: RECORD INFO ────────────────────────────────────── -->
+      <!-- ─── LEFT COLUMN: RECORD INFO (Image 1 Source of Truth) ──────────── -->
       <div class="workspace-col workspace-col--left">
         
         <!-- Header / Identity Card -->
         <div class="record-profile-card">
-          <div class="profile-avatar-row">
-            <div class="record-avatar avatar-contact">
-              {{ getInitials(contact()?.firstName, contact()?.lastName) }}
-            </div>
-            <div class="profile-title-block">
-              <h2 class="profile-name">{{ contact()?.firstName }} {{ contact()?.lastName }}</h2>
-              <div class="profile-tagline" *ngIf="contact()?.jobTitle || company()?.companyName">
-                {{ contact()?.jobTitle }}
-                <span *ngIf="contact()?.jobTitle && company()?.companyName">·</span>
-                <a *ngIf="company()?.companyName" [routerLink]="['/companies', company()?.id]" class="link-muted">
-                  {{ company()?.companyName }}
-                </a>
+          <div class="profile-card-top">
+            <div class="profile-avatar-row">
+              <div class="record-avatar avatar-contact">
+                {{ getInitials(contact()?.firstName, contact()?.lastName) }}
+              </div>
+              <div class="profile-title-block">
+                <h2 class="profile-name">{{ contact()?.firstName }} {{ contact()?.lastName }}</h2>
+                <div class="profile-tagline" *ngIf="company()?.companyName || contact()?.jobTitle">
+                  <a *ngIf="company()?.companyName" [routerLink]="['/companies', company()?.id]" class="link-muted">
+                    {{ company()?.companyName }}
+                  </a>
+                  <span *ngIf="company()?.companyName && contact()?.jobTitle">·</span>
+                  <span *ngIf="!company()?.companyName && contact()?.jobTitle">{{ contact()?.jobTitle }}</span>
+                </div>
+                <div class="profile-badges-row" style="margin-top: 4px;">
+                  <span class="status-badge badge-green" *ngIf="contact()?.leadStatus">
+                    <span class="status-dot"></span>
+                    {{ contact()?.leadStatus }}
+                  </span>
+                  <span class="status-badge badge-blue" *ngIf="!contact()?.leadStatus && contact()?.lifecycleStage">
+                    <span class="status-dot"></span>
+                    {{ contact()?.lifecycleStage }}
+                  </span>
+                </div>
               </div>
             </div>
-          </div>
-
-          <div class="profile-badges-row">
-            <span class="status-badge" [ngClass]="getLifecycleBadgeClass(contact()?.lifecycleStage)" *ngIf="contact()?.lifecycleStage">
-              {{ contact()?.lifecycleStage }}
-            </span>
-            <span class="status-badge" [ngClass]="getLeadStatusBadgeClass(contact()?.leadStatus)" *ngIf="contact()?.leadStatus">
-              {{ contact()?.leadStatus }}
-            </span>
+            
+            <button class="btn-icon" title="Record actions" style="margin-top: -2px;">•••</button>
           </div>
         </div>
 
-        <!-- About Section -->
+        <!-- Contact Information Section -->
         <div class="info-card">
           <div class="info-card-header">
-            <h3 class="info-card-title">About</h3>
+            <h3 class="info-card-title">Contact Information</h3>
           </div>
 
           <div class="property-rows-list">
             <div class="property-row">
-              <span class="prop-label">First Name</span>
+              <span class="prop-label-wrap">
+                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <span class="prop-label">First Name</span>
+              </span>
               <span class="prop-value font-medium">{{ contact()?.firstName }}</span>
             </div>
 
             <div class="property-row">
-              <span class="prop-label">Last Name</span>
+              <span class="prop-label-wrap">
+                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <span class="prop-label">Last Name</span>
+              </span>
               <span class="prop-value font-medium">{{ contact()?.lastName }}</span>
             </div>
 
             <div class="property-row" *ngIf="contact()?.email">
-              <span class="prop-label">Email</span>
+              <span class="prop-label-wrap">
+                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                <span class="prop-label">Email</span>
+              </span>
               <span class="prop-value">
-                <a [href]="'mailto:' + contact()?.email" class="link-with-icon">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                <a [href]="'mailto:' + contact()?.email" class="link-email">
                   {{ contact()?.email }}
                 </a>
               </span>
             </div>
 
-            <div class="property-row" *ngIf="contact()?.phone">
-              <span class="prop-label">Phone</span>
-              <span class="prop-value">
-                <a [href]="'tel:' + contact()?.phone" class="link-with-icon">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
-                  {{ contact()?.phone }}
-                </a>
-              </span>
-            </div>
-
-            <div class="property-row" *ngIf="contact()?.mobilePhone">
-              <span class="prop-label">Mobile Phone</span>
-              <span class="prop-value">{{ contact()?.mobilePhone }}</span>
-            </div>
-
             <div class="property-row">
-              <span class="prop-label">Job Title</span>
+              <span class="prop-label-wrap">
+                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                <span class="prop-label">Job Title</span>
+              </span>
               <span class="prop-value">{{ contact()?.jobTitle || '—' }}</span>
             </div>
 
             <div class="property-row" *ngIf="company()?.companyName">
-              <span class="prop-label">Company</span>
+              <span class="prop-label-wrap">
+                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"/><line x1="9" y1="6" x2="9" y2="6.01"/><line x1="15" y1="6" x2="15" y2="6.01"/><line x1="9" y1="10" x2="9" y2="10.01"/><line x1="15" y1="10" x2="15" y2="10.01"/><line x1="9" y1="14" x2="9" y2="14.01"/><line x1="15" y1="14" x2="15" y2="14.01"/><line x1="9" y1="18" x2="15" y2="18"/></svg>
+                <span class="prop-label">Company</span>
+              </span>
               <span class="prop-value">
                 <a [routerLink]="['/companies', company()?.id]" class="link-primary font-medium">
                   {{ company()?.companyName }}
@@ -144,9 +148,12 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
             </div>
 
             <div class="property-row">
-              <span class="prop-label">Lifecycle Stage</span>
+              <span class="prop-label-wrap">
+                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                <span class="prop-label">Lifecycle Stage</span>
+              </span>
               <span class="prop-value">
-                <span class="status-badge" [ngClass]="getLifecycleBadgeClass(contact()?.lifecycleStage)" *ngIf="contact()?.lifecycleStage">
+                <span class="status-badge badge-green" *ngIf="contact()?.lifecycleStage">
                   {{ contact()?.lifecycleStage }}
                 </span>
                 <span *ngIf="!contact()?.lifecycleStage">—</span>
@@ -154,9 +161,12 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
             </div>
 
             <div class="property-row">
-              <span class="prop-label">Lead Status</span>
+              <span class="prop-label-wrap">
+                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 14 14"/></svg>
+                <span class="prop-label">Lead Status</span>
+              </span>
               <span class="prop-value">
-                <span class="status-badge" [ngClass]="getLeadStatusBadgeClass(contact()?.leadStatus)" *ngIf="contact()?.leadStatus">
+                <span class="status-badge badge-blue" *ngIf="contact()?.leadStatus">
                   {{ contact()?.leadStatus }}
                 </span>
                 <span *ngIf="!contact()?.leadStatus">—</span>
@@ -164,7 +174,10 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
             </div>
 
             <div class="property-row">
-              <span class="prop-label">Assigned Team</span>
+              <span class="prop-label-wrap">
+                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <span class="prop-label">Assigned Team</span>
+              </span>
               <span class="prop-value">
                 <span *ngIf="contact()?.assignedTeam" class="status-badge badge-blue">
                   {{ contact()?.assignedTeam?.name }}
@@ -173,17 +186,15 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
               </span>
             </div>
 
-            <div class="property-row" *ngIf="contact()?.timeZone">
-              <span class="prop-label">Time Zone</span>
-              <span class="prop-value">{{ contact()?.timeZone }}</span>
-            </div>
-
-            <div class="property-row" *ngIf="contact()?.address || contact()?.city || contact()?.countryRegion">
-              <span class="prop-label">Address</span>
+            <div class="property-row" *ngIf="contact()?.phone">
+              <span class="prop-label-wrap">
+                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                <span class="prop-label">Phone</span>
+              </span>
               <span class="prop-value">
-                {{ contact()?.address }}
-                <span *ngIf="contact()?.city"><br/>{{ contact()?.city }}, {{ contact()?.stateRegion }} {{ contact()?.postalCode }}</span>
-                <span *ngIf="contact()?.countryRegion"><br/>{{ contact()?.countryRegion }}</span>
+                <a [href]="'tel:' + contact()?.phone" class="link-primary">
+                  {{ contact()?.phone }}
+                </a>
               </span>
             </div>
           </div>
@@ -209,16 +220,15 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
         <!-- System Information -->
         <div class="info-card">
           <div class="info-card-header">
-            <h3 class="info-card-title">System Information</h3>
+            <h3 class="info-card-title">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--green-600);"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+              <span>System Information</span>
+            </h3>
           </div>
           <div class="property-rows-list">
             <div class="property-row">
               <span class="prop-label">Created Date</span>
               <span class="prop-value">{{ contact()?.createdAt | date:'mediumDate' }}</span>
-            </div>
-            <div class="property-row">
-              <span class="prop-label">Modified By</span>
-              <span class="prop-value">{{ contact()?.updatedByName || '—' }}</span>
             </div>
             <div class="property-row">
               <span class="prop-label">Last Modified</span>
@@ -309,32 +319,32 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 6px;
-      padding-bottom: 5px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
       border-bottom: 1px solid var(--border);
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 10px;
     }
     .workspace-breadcrumbs {
       display: flex;
       align-items: center;
-      gap: 4px;
-      font-size: 11px;
+      gap: 6px;
+      font-size: 13px;
     }
     .breadcrumb-back-link {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       color: var(--text-secondary);
       text-decoration: none;
-      font-weight: 500;
+      font-weight: 550;
     }
     .breadcrumb-back-link:hover {
       color: var(--primary);
     }
     .breadcrumb-separator {
       color: var(--text-muted);
-      font-size: 11px;
+      font-size: 13px;
     }
     .breadcrumb-current {
       font-weight: 700;
@@ -342,14 +352,14 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
     }
     .workspace-actions {
       display: flex;
-      gap: 5px;
+      gap: 8px;
     }
 
-    /* ─── 3-Column Workspace Grid ───────────────────────────────────────── */
+    /* ─── 3-Column Workspace Grid (Spacious & Aligned) ──────────────────── */
     .workspace-grid {
       display: grid;
-      grid-template-columns: minmax(180px, min(22%, 240px)) minmax(280px, 1fr) minmax(190px, min(25%, 260px));
-      gap: 8px;
+      grid-template-columns: minmax(290px, 330px) minmax(420px, 1fr) minmax(260px, 300px);
+      gap: 18px;
       align-items: stretch;
       flex: 1;
       min-height: 0;
@@ -357,29 +367,43 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
       overflow: hidden;
     }
 
+    @media (max-width: 1200px) {
+      .workspace-grid {
+        grid-template-columns: minmax(260px, 300px) minmax(360px, 1fr) minmax(240px, 280px);
+        gap: 14px;
+      }
+    }
+
+    @media (max-width: 992px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+        overflow-y: auto;
+      }
+    }
+
     .workspace-col {
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 14px;
       min-height: 0;
       height: 100%;
       overflow-y: auto;
       overflow-x: hidden;
-      padding-right: 2px;
+      padding-right: 4px;
     }
 
     .workspace-col::-webkit-scrollbar {
-      width: 3px;
+      width: 4px;
     }
     .workspace-col::-webkit-scrollbar-track {
       background: transparent;
     }
     .workspace-col::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 3px;
+      background: #cbd6ce;
+      border-radius: 4px;
     }
     .workspace-col::-webkit-scrollbar-thumb:hover {
-      background: #94a3b8;
+      background: #9ab0a2;
     }
 
     /* ─── Left Column Cards ─────────────────────────────────────────────── */
@@ -387,36 +411,40 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
       background: var(--bg-surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
-      padding: 7px 9px;
+      padding: 16px 18px;
       box-shadow: var(--shadow-sm);
+    }
+    .profile-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
     }
     .profile-avatar-row {
       display: flex;
       align-items: center;
-      gap: 7px;
-      margin-bottom: 5px;
+      gap: 12px;
     }
     .record-avatar {
-      width: 28px;
-      height: 28px;
+      width: 48px;
+      height: 48px;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
       font-weight: 700;
-      font-size: 11px;
-    }
-    .avatar-contact {
-      background: #fdf2f8;
-      color: #db2777;
+      font-size: 16px;
+      background: #e2ede4;
+      color: #143523;
+      border: 1px solid #c7dcd0;
     }
     .profile-title-block {
       flex: 1;
       min-width: 0;
     }
     .profile-name {
-      font-size: 12.5px;
+      font-size: 16.5px;
       font-weight: 700;
       color: var(--text-primary);
       margin: 0;
@@ -424,9 +452,9 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
       word-break: break-word;
     }
     .profile-tagline {
-      font-size: 10px;
+      font-size: 12px;
       color: var(--text-muted);
-      margin-top: 1px;
+      margin-top: 2px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -434,56 +462,64 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
     .link-muted {
       color: var(--primary);
       text-decoration: none;
+      font-weight: 550;
     }
     .link-muted:hover {
       text-decoration: underline;
-    }
-    .profile-badges-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 3px;
     }
 
     .info-card {
       background: var(--bg-surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
-      padding: 7px 9px;
+      padding: 14px 16px;
       box-shadow: var(--shadow-sm);
     }
     .info-card-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 5px;
-      padding-bottom: 3px;
-      border-bottom: 1px solid #f1f5f9;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-light);
     }
     .info-card-title {
-      font-size: 11px;
+      font-size: 13px;
       font-weight: 700;
       color: var(--text-primary);
       margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .property-rows-list {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 10px;
     }
     .property-row {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
-      gap: 6px;
-      font-size: 10.5px;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+    .prop-label-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+    .prop-icon {
+      color: var(--green-600);
+      flex-shrink: 0;
     }
     .prop-label {
-      color: var(--text-muted);
+      color: var(--text-secondary);
       font-weight: 500;
-      font-size: 10px;
-      flex-shrink: 0;
-      max-width: 48%;
+      font-size: 12px;
     }
     .prop-value {
       color: var(--text-primary);
@@ -493,6 +529,22 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
     }
     .font-medium {
       font-weight: 600;
+    }
+    .link-email {
+      color: var(--green-700);
+      text-decoration: none;
+      font-weight: 550;
+    }
+    .link-email:hover {
+      text-decoration: underline;
+    }
+    .link-primary {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 550;
+    }
+    .link-primary:hover {
+      text-decoration: underline;
     }
     .link-with-icon {
       display: inline-flex;
@@ -515,10 +567,10 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
         overflow: visible;
       }
       .workspace-grid {
-        grid-template-columns: minmax(200px, 240px) minmax(0, 1fr);
+        grid-template-columns: minmax(280px, 320px) minmax(0, 1fr);
         height: auto;
         overflow: visible;
-        gap: 8px;
+        gap: 16px;
       }
       .workspace-col {
         height: auto;

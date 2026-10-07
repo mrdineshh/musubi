@@ -12,12 +12,13 @@ import { RbacService } from '../../core/auth/rbac.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="app-shell" [class.sidebar-collapsed]="isSidebarCollapsed()">
-      <div class="sidebar-backdrop" [class.visible]="!isSidebarCollapsed() && isMobile()" (click)="closeSidebarMobile()"></div>
-      <crm-sidebar [collapsed]="isSidebarCollapsed()" [mobileOpen]="!isSidebarCollapsed() && isMobile()" (toggle)="toggleSidebar()" (navigate)="closeSidebarMobile()"></crm-sidebar>
-      <div class="app-main">
-        <crm-header (menuClick)="toggleSidebar()" [showMenuBtn]="isMobile()">
-          <!-- Page title injected via content projection from feature routes -->
-        </crm-header>
+      <!-- Global Full-Width Header Bar (Image 1 Source of Truth) -->
+      <crm-header (menuClick)="toggleSidebar()" [showMenuBtn]="isMobile()"></crm-header>
+      
+      <div class="app-body">
+        <div class="sidebar-backdrop" [class.visible]="!isSidebarCollapsed() && isMobile()" (click)="closeSidebarMobile()"></div>
+        <crm-sidebar [collapsed]="isSidebarCollapsed()" [mobileOpen]="!isSidebarCollapsed() && isMobile()" (toggle)="toggleSidebar()" (navigate)="closeSidebarMobile()"></crm-sidebar>
+        
         <main class="app-content" role="main">
           <router-outlet></router-outlet>
         </main>

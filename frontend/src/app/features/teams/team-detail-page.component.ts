@@ -401,62 +401,67 @@ import { TeamFormModalComponent } from './team-form-modal.component';
   `,
   styles: [`
     .page-container {
-      padding: 16px;
-      max-width: 1280px;
+      padding: 18px 24px;
+      max-width: 1400px;
       margin: 0 auto;
     }
 
     .breadcrumb-bar {
-      margin-bottom: 10px;
+      margin-bottom: 16px;
     }
 
     .back-link {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      color: #2563eb;
+      gap: 6px;
+      color: var(--text-secondary);
       text-decoration: none;
-      font-size: 11px;
+      font-size: 13px;
       font-weight: 500;
+      padding: 4px 8px;
+      border-radius: var(--radius-sm);
+      transition: background 0.15s, color 0.15s;
     }
 
     .back-link:hover {
-      text-decoration: underline;
+      color: var(--primary);
+      background: var(--green-50);
     }
 
     .card {
       background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e8f0);
-      border-radius: 6px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-      margin-bottom: 16px;
+      border: 1px solid var(--border, #e2e8e2);
+      border-radius: var(--radius-md, 8px);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
     }
 
     .overview-card {
-      padding: 12px 16px;
+      padding: 20px 24px;
     }
 
     .overview-header {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      margin-bottom: 14px;
-      gap: 12px;
+      margin-bottom: 20px;
+      gap: 16px;
       flex-wrap: wrap;
     }
 
     .team-title-wrap {
       display: flex;
-      gap: 12px;
+      gap: 16px;
       align-items: center;
     }
 
     .team-badge-large {
-      width: 36px;
-      height: 36px;
-      border-radius: 6px;
-      background: #eff6ff;
-      color: #2563eb;
+      width: 48px;
+      height: 48px;
+      border-radius: var(--radius-md, 8px);
+      background: #e2ede4;
+      color: #143523;
+      border: 1px solid #c7dcd0;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -466,92 +471,98 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     .team-name-row {
       display: flex;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 2px;
+      gap: 10px;
+      margin-bottom: 4px;
     }
 
     .team-title {
-      font-size: 15px;
+      font-size: 18px;
       font-weight: 700;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary);
       margin: 0;
+      letter-spacing: -0.01em;
     }
 
     .team-description {
-      font-size: 11.5px;
-      color: var(--text-muted, #64748b);
+      font-size: 13px;
+      color: var(--text-muted);
       margin: 0;
-      max-width: 600px;
+      max-width: 650px;
+      line-height: 1.4;
     }
 
     .overview-actions {
       display: flex;
-      gap: 6px;
+      gap: 8px;
       align-items: center;
     }
 
     .status-badge {
       display: inline-flex;
-      padding: 2px 6px;
-      border-radius: 10px;
-      font-size: 10.5px;
+      padding: 3px 8px;
+      border-radius: var(--radius-full);
+      font-size: 11px;
       font-weight: 600;
     }
 
     .status-active {
-      background: #dcfce7;
-      color: #166534;
+      background: #e2ede4;
+      color: #143523;
+      border: 1px solid #c7dcd0;
     }
 
     .status-inactive {
-      background: #f1f5f9;
-      color: #64748b;
+      background: #f3f4f6;
+      color: #6b7280;
+      border: 1px solid #e5e7eb;
     }
 
     .overview-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 12px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border, #f1f5f9);
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-light);
     }
 
     .info-box {
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 4px;
     }
 
     .info-label {
-      font-size: 10px;
+      font-size: 11px;
       font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
     }
 
     .info-value {
-      font-size: 13.5px;
+      font-size: 15px;
       font-weight: 600;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary);
     }
 
     .manager-display {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
     }
 
     .avatar-md {
-      width: 24px;
-      height: 24px;
+      width: 30px;
+      height: 30px;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #ffffff;
-      font-size: 10px;
-      font-weight: 600;
+      color: #143523;
+      background: #e2ede4 !important;
+      border: 1px solid #c7dcd0;
+      font-size: 11.5px;
+      font-weight: 700;
     }
 
     .manager-details {
@@ -560,30 +571,30 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     }
 
     .manager-name {
-      font-size: 11.5px;
+      font-size: 13px;
       font-weight: 600;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary);
     }
 
     .manager-email {
-      font-size: 10.5px;
-      color: var(--text-muted, #64748b);
+      font-size: 11.5px;
+      color: var(--text-muted);
     }
 
     .tabs-nav {
       display: flex;
-      gap: 6px;
-      border-bottom: 2px solid var(--border, #e2e8f0);
-      margin-bottom: 14px;
+      gap: 12px;
+      border-bottom: 2px solid var(--border-light);
+      margin-bottom: 18px;
     }
 
     .tab-btn {
-      padding: 6px 12px;
+      padding: 8px 16px;
       border: none;
       background: transparent;
-      font-size: 11.5px;
+      font-size: 13px;
       font-weight: 600;
-      color: var(--text-muted, #64748b);
+      color: var(--text-secondary);
       cursor: pointer;
       position: relative;
       margin-bottom: -2px;
@@ -592,57 +603,59 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     }
 
     .tab-btn:hover {
-      color: var(--text-primary, #0f172a);
+      color: var(--primary);
     }
 
     .tab-btn.active {
-      color: #2563eb;
-      border-bottom-color: #2563eb;
+      color: var(--green-900);
+      border-bottom-color: var(--primary);
     }
 
     .card-header {
-      padding: 10px 14px;
-      border-bottom: 1px solid var(--border, #e2e8f0);
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border-light);
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
 
     .card-title {
-      font-size: 12px;
-      font-weight: 600;
+      font-size: 14px;
+      font-weight: 700;
       margin: 0;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary);
     }
 
     .record-subtabs {
       display: flex;
-      gap: 4px;
-      padding: 8px 12px;
-      border-bottom: 1px solid var(--border, #e2e8f0);
-      background: var(--bg-muted, #f8fafc);
+      gap: 6px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border-light);
+      background: #fafaf7;
     }
 
     .subtab-btn {
-      padding: 3px 9px;
-      border-radius: 4px;
-      border: 1px solid var(--border, #cbd5e1);
+      padding: 5px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
       background: #ffffff;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 500;
-      color: #475569;
+      color: var(--text-secondary);
       cursor: pointer;
-      transition: all 0.12s ease;
+      transition: all 0.15s ease;
     }
 
     .subtab-btn:hover {
-      background: #f1f5f9;
+      background: var(--green-50);
+      color: var(--primary);
     }
 
     .subtab-btn.active {
-      background: #2563eb;
-      color: #ffffff;
-      border-color: #2563eb;
+      background: #d6eee0;
+      color: #112e1e;
+      border-color: #a3d9bc;
+      font-weight: 600;
     }
 
     .table-responsive {
@@ -652,48 +665,50 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     .data-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 11px;
+      font-size: 12.5px;
     }
 
     .data-table th {
-      padding: 6px 10px;
+      padding: 10px 16px;
       text-align: left;
-      font-size: 10px;
+      font-size: 11px;
       font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      color: var(--text-muted, #64748b);
-      background: var(--bg-muted, #f8fafc);
-      border-bottom: 1px solid var(--border, #e2e8f0);
+      color: var(--text-muted);
+      background: #f9fbf9;
+      border-bottom: 1px solid var(--border-light);
     }
 
     .data-table td {
-      padding: 6px 10px;
-      border-bottom: 1px solid var(--border, #e2e8f0);
-      color: var(--text-primary, #0f172a);
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border-light);
+      color: var(--text-primary);
       vertical-align: middle;
     }
 
     .data-table tr:hover td {
-      background: #fafafa;
+      background: #f7faf7;
     }
 
     .member-cell {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
     }
 
     .avatar-sm {
-      width: 22px;
-      height: 22px;
+      width: 26px;
+      height: 26px;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #ffffff;
-      font-size: 10px;
-      font-weight: 600;
+      color: #143523;
+      background: #e2ede4 !important;
+      border: 1px solid #c7dcd0;
+      font-size: 10.5px;
+      font-weight: 700;
       flex-shrink: 0;
     }
 
@@ -704,52 +719,55 @@ import { TeamFormModalComponent } from './team-form-modal.component';
 
     .member-name {
       font-weight: 600;
-      color: var(--text-primary, #0f172a);
-      font-size: 11px;
+      color: var(--text-primary);
+      font-size: 12.5px;
     }
 
     .member-email {
-      font-size: 10px;
-      color: var(--text-muted, #64748b);
+      font-size: 11.5px;
+      color: var(--text-muted);
     }
 
     .role-cell {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 6px;
     }
 
     .badge {
       display: inline-flex;
-      padding: 2px 6px;
-      border-radius: 3px;
-      font-size: 10px;
+      padding: 3px 7px;
+      border-radius: 4px;
+      font-size: 11px;
       font-weight: 600;
     }
 
     .badge-role {
-      background: #f1f5f9;
-      color: #334155;
+      background: #f2f5f3;
+      color: #2e4438;
+      border: 1px solid #dce4de;
     }
 
     .badge-manager {
       background: #fef3c7;
       color: #92400e;
+      border: 1px solid #fde68a;
     }
 
     .badge-primary-team {
-      background: #dbeafe;
-      color: #1e40af;
+      background: #d6eee0;
+      color: #112e1e;
+      border: 1px solid #a3d9bc;
     }
 
     .badge-subtle {
-      background: #f1f5f9;
-      color: #475569;
+      background: #f4f6f4;
+      color: #4b5d52;
     }
 
     .date-cell {
-      font-size: 11px;
-      color: var(--text-muted, #64748b);
+      font-size: 12px;
+      color: var(--text-muted);
     }
 
     .text-right {
@@ -759,53 +777,53 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     .action-buttons {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
     }
 
     .btn-action-text {
-      padding: 2px 6px;
-      border-radius: 3px;
-      border: 1px solid var(--border, #cbd5e1);
+      padding: 3px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
       background: #ffffff;
-      color: #2563eb;
-      font-size: 10.5px;
+      color: var(--primary);
+      font-size: 11.5px;
       font-weight: 600;
       cursor: pointer;
     }
 
     .btn-action-text:hover {
-      background: #eff6ff;
+      background: var(--green-50);
     }
 
     .btn-action {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 22px;
-      height: 22px;
-      border-radius: 3px;
-      border: 1px solid var(--border, #cbd5e1);
+      width: 26px;
+      height: 26px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
       background: #ffffff;
-      color: #475569;
+      color: var(--text-secondary);
       cursor: pointer;
       transition: background 0.15s ease;
     }
 
     .btn-danger-action:hover {
-      background: #fef2f2;
+      background: #fee2e2;
       color: #dc2626;
       border-color: #fca5a5;
     }
 
     .manager-lock {
-      color: var(--text-muted, #94a3b8);
+      color: var(--text-muted);
       display: inline-flex;
       align-items: center;
-      padding: 3px;
+      padding: 4px;
     }
 
     .record-link {
-      color: #2563eb;
+      color: var(--primary);
       font-weight: 600;
       text-decoration: none;
     }
@@ -816,21 +834,21 @@ import { TeamFormModalComponent } from './team-form-modal.component';
 
     .empty-records {
       text-align: center;
-      padding: 24px 14px;
-      color: var(--text-muted, #64748b);
-      font-size: 11.5px;
+      padding: 32px 16px;
+      color: var(--text-muted);
+      font-size: 13px;
     }
 
     .state-container {
       text-align: center;
-      padding: 24px 14px;
+      padding: 32px 16px;
     }
 
     .spinner {
-      width: 20px;
-      height: 20px;
-      border: 2px solid rgba(59, 130, 246, 0.2);
-      border-top-color: #3b82f6;
+      width: 24px;
+      height: 24px;
+      border: 2.5px solid rgba(30, 89, 58, 0.15);
+      border-top-color: var(--primary);
       border-radius: 50%;
       animation: spin 0.7s linear infinite;
       margin: 0 auto;
@@ -841,38 +859,43 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     }
 
     .btn {
-      height: 26px;
-      padding: 3px 9px;
-      border-radius: 4px;
-      font-size: 11px;
+      height: 32px;
+      padding: 5px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       border: 1px solid transparent;
       transition: background-color 0.15s ease;
     }
 
     .btn-sm {
-      height: 22px;
-      padding: 2px 7px;
-      font-size: 10.5px;
+      height: 28px;
+      padding: 3px 10px;
+      font-size: 12px;
     }
 
     .btn-primary {
-      background: #2563eb;
+      background: var(--primary, #1e593a);
       color: #ffffff;
     }
 
     .btn-primary:hover {
-      background: #1d4ed8;
+      background: var(--primary-hover, #16462c);
     }
 
     .btn-secondary {
       background: #ffffff;
-      border-color: #cbd5e1;
-      color: #334155;
+      border-color: var(--border, #cbd5e1);
+      color: var(--text-primary);
+    }
+
+    .btn-secondary:hover {
+      background: #f8faf8;
+      border-color: var(--border-dark);
     }
 
     .text-danger {
@@ -890,7 +913,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
       left: 0;
       width: 100vw;
       height: 100vh;
-      background: rgba(15, 23, 42, 0.6);
+      background: rgba(14, 28, 19, 0.45);
       backdrop-filter: blur(4px);
       display: flex;
       align-items: center;
@@ -900,73 +923,86 @@ import { TeamFormModalComponent } from './team-form-modal.component';
 
     .modal-dialog {
       background: #ffffff;
-      border-radius: 8px;
-      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+      border-radius: var(--radius-md);
+      box-shadow: 0 16px 32px -4px rgba(18, 38, 26, 0.18);
       width: 100%;
-      max-width: 400px;
+      max-width: 440px;
       overflow: hidden;
+      border: 1px solid var(--border);
     }
 
     .modal-header {
-      padding: 10px 14px;
-      border-bottom: 1px solid #e2e8f0;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-light);
       display: flex;
       align-items: center;
       justify-content: space-between;
     }
 
     .modal-title {
-      font-size: 13px;
-      font-weight: 600;
+      font-size: 14.5px;
+      font-weight: 700;
       margin: 0;
+      color: var(--text-primary);
     }
 
     .btn-close {
       border: none;
       background: transparent;
-      font-size: 13px;
+      font-size: 15px;
       cursor: pointer;
-      color: #64748b;
+      color: var(--text-muted);
+      border-radius: var(--radius-sm);
+      padding: 4px;
+    }
+    .btn-close:hover {
+      background: var(--green-50);
+      color: var(--text-primary);
     }
 
     .modal-body {
-      padding: 14px;
+      padding: 18px;
     }
 
     .form-group {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 6px;
     }
 
     .form-label {
-      font-size: 11px;
+      font-size: 12.5px;
       font-weight: 600;
+      color: var(--text-primary);
     }
 
     .form-control {
       width: 100%;
-      height: 26px;
-      padding: 3px 8px;
-      border: 1px solid #cbd5e1;
-      border-radius: 4px;
-      font-size: 11px;
+      height: 34px;
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
       outline: none;
+      transition: border-color 0.15s;
+    }
+    .form-control:focus {
+      border-color: var(--primary);
     }
 
     .field-error {
-      font-size: 10.5px;
+      font-size: 12px;
       color: #ef4444;
-      margin-top: 4px;
+      margin-top: 6px;
     }
 
     .modal-footer {
-      padding: 10px 14px;
-      border-top: 1px solid #e2e8f0;
-      background: #f8fafc;
+      padding: 12px 18px;
+      border-top: 1px solid var(--border-light);
+      background: #fafaf8;
       display: flex;
       justify-content: flex-end;
-      gap: 6px;
+      gap: 8px;
     }
   `]
 })

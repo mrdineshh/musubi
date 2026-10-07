@@ -14,7 +14,9 @@ import java.io.IOException;
 import java.security.GeneralSecurityException;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -76,6 +78,21 @@ public class GoogleCalendarService {
             String location,
             boolean addGoogleMeet,
             List<String> attendeeEmails) throws IOException {
+        return insertEvent(accessToken, title, description, startTime, endTime, timeZone, location, addGoogleMeet, attendeeEmails, null, null);
+    }
+
+    public CalendarEventResult insertEvent(
+            String accessToken,
+            String title,
+            String description,
+            Instant startTime,
+            Instant endTime,
+            String timeZone,
+            String location,
+            boolean addGoogleMeet,
+            List<String> attendeeEmails,
+            String organizerEmail,
+            String organizerDisplayName) throws IOException {
 
         Calendar service = buildClient(accessToken);
         String calendarId = "primary";
@@ -84,6 +101,18 @@ public class GoogleCalendarService {
                 .setSummary(title)
                 .setDescription(description)
                 .setLocation(location);
+
+        // Organizer & Creator
+        if (organizerEmail != null && !organizerEmail.isBlank()) {
+            event.setOrganizer(new Event.Organizer()
+                    .setEmail(organizerEmail.trim())
+                    .setDisplayName(organizerDisplayName)
+                    .setSelf(true));
+            event.setCreator(new Event.Creator()
+                    .setEmail(organizerEmail.trim())
+                    .setDisplayName(organizerDisplayName)
+                    .setSelf(true));
+        }
 
         // Set start/end with timezone
         String tz = (timeZone != null && !timeZone.isBlank()) ? timeZone : "UTC";
@@ -94,12 +123,30 @@ public class GoogleCalendarService {
                 .setDateTime(new com.google.api.client.util.DateTime(endTime.toEpochMilli()))
                 .setTimeZone(tz));
 
-        // Attendees
+        // Attendees: include organizer as accepted attendee so Google Calendar marks host and user can view in extension
+        List<EventAttendee> attendees = new ArrayList<>();
+        Set<String> seenEmails = new HashSet<>();
+
+        if (organizerEmail != null && !organizerEmail.isBlank()) {
+            attendees.add(new EventAttendee()
+                    .setEmail(organizerEmail.trim())
+                    .setDisplayName(organizerDisplayName)
+                    .setOrganizer(true)
+                    .setResponseStatus("accepted"));
+            seenEmails.add(organizerEmail.trim().toLowerCase());
+        }
+
         if (attendeeEmails != null && !attendeeEmails.isEmpty()) {
-            List<EventAttendee> attendees = new ArrayList<>();
             for (String email : attendeeEmails) {
-                attendees.add(new EventAttendee().setEmail(email));
+                if (email == null || email.isBlank()) continue;
+                String norm = email.trim().toLowerCase();
+                if (seenEmails.add(norm)) {
+                    attendees.add(new EventAttendee().setEmail(norm));
+                }
             }
+        }
+
+        if (!attendees.isEmpty()) {
             event.setAttendees(attendees);
         }
 

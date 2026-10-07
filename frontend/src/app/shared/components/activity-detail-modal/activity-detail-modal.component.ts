@@ -221,7 +221,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
             </button>
 
             <button
-              *ngIf="canEdit && activity.activityType !== 'EMAIL' && (!isMeeting() || isMeetingHost())"
+              *ngIf="canEdit && activity.activityType !== 'EMAIL' && (!isMeeting() || (isMeetingHost() && !isMeetingCancelled()))"
               type="button"
               class="btn btn-outline"
               (click)="onEdit()">
@@ -670,6 +670,11 @@ export class ActivityDetailModalComponent {
     return false;
   }
 
+  isMeetingCancelled(): boolean {
+    const m = this.activity?.meeting as any;
+    return m?.status === 'CANCELLED' || m?.outcome === 'CANCELLED';
+  }
+
   @Output() close = new EventEmitter<void>();
   @Output() reply = new EventEmitter<ActivityResponse>();
   @Output() edit = new EventEmitter<ActivityResponse>();
@@ -738,6 +743,10 @@ export class ActivityDetailModalComponent {
   }
 
   onEdit() {
+    if (this.isMeeting() && this.isMeetingCancelled()) {
+      this.toast.error('Cancelled meetings cannot be edited.');
+      return;
+    }
     if (this.isMeeting() && !this.isMeetingHost()) {
       this.toast.error('Only the meeting host can edit this meeting.');
       return;

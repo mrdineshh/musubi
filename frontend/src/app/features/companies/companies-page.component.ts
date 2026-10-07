@@ -29,19 +29,15 @@ type ViewState = 'list' | 'create' | 'edit';
 function getLifecycleBadgeClass(stage?: string): string {
   if (!stage) return 'badge-gray';
   switch (stage.toLowerCase()) {
-    case 'new':
-      return 'badge-blue';
-    case 'marketing qualified':
-    case 'marketing qualified lead':
-      return 'badge-purple';
+    case 'customer':
     case 'sales qualified':
     case 'sales qualified lead':
-      return 'badge-indigo';
+    case 'marketing qualified':
+    case 'marketing qualified lead':
+    case 'new':
+      return 'badge-green';
     case 'opportunity':
       return 'badge-amber';
-    case 'customer':
-      return 'badge-green';
-    case 'other':
     default:
       return 'badge-gray';
   }

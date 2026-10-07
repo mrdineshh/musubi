@@ -2,6 +2,7 @@ import { Component, Input, OnInit, OnChanges, SimpleChanges, inject, signal, com
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivityApiService, ActivityResponse, ActivityType } from '../../../core/services/api/activity-api.service';
+import { MeetingResponse } from '../../../core/services/api/meeting-api.service';
 import { parseUtcDate } from '../../utils/date.utils';
 import { ObjectType } from '../../../core/services/api/association-api.service';
 import { ActivityComposerComponent } from '../activity-composer/activity-composer.component';
@@ -34,117 +35,95 @@ type TimelineItem =
   template: `
     <div class="workspace-timeline-container">
       
-      <!-- ─── TOP TABS (Activities / Associations) ────────────────────────── -->
-      <div class="center-top-tabs">
-        <button 
-          type="button" 
-          class="center-top-tab" 
-          [class.active]="activeMainTab() === 'ACTIVITIES'"
-          (click)="activeMainTab.set('ACTIVITIES')">
-          Activities
-        </button>
-      </div>
-
-      <!-- ─── QUICK ACTION BUTTONS BAR ────────────────────────────────────── -->
-      <div class="quick-actions-bar" *ngIf="effectiveCanCreate">
-        <button type="button" class="quick-action-tile tile-note" (click)="openComposerWithType('NOTE')">
-          <div class="quick-action-icon icon-note">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <!-- ─── TOP TABS (Notes, Calls, Tasks, Meetings, Emails - Image 1) ── -->
+      <div class="activity-tabs-header">
+        <div class="activity-top-nav">
+          <button 
+            type="button" 
+            class="activity-tab-btn" 
+            [class.active]="selectedTab() === 'ALL'" 
+            (click)="setTab('ALL')">
+            <span>All</span>
+            <span class="tab-badge-count">{{ allActivities().length }}</span>
+          </button>
+          
+          <button 
+            type="button" 
+            class="activity-tab-btn" 
+            [class.active]="selectedTab() === 'NOTE'" 
+            (click)="setTab('NOTE')">
+            <svg class="tab-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
               <polyline points="14 2 14 8 20 8"></polyline>
               <line x1="16" y1="13" x2="8" y2="13"></line>
               <line x1="16" y1="17" x2="8" y2="17"></line>
             </svg>
-          </div>
-          <span class="quick-action-label">Note</span>
-        </button>
+            <span>Notes</span>
+            <span class="tab-badge-count" *ngIf="getCountForType('NOTE') > 0">{{ getCountForType('NOTE') }}</span>
+          </button>
 
-        <button type="button" class="quick-action-tile tile-call" (click)="openComposerWithType('CALL')">
-          <div class="quick-action-icon icon-call">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <button 
+            type="button" 
+            class="activity-tab-btn" 
+            [class.active]="selectedTab() === 'CALL'" 
+            (click)="setTab('CALL')">
+            <svg class="tab-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
               <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
             </svg>
-          </div>
-          <span class="quick-action-label">Call</span>
-        </button>
+            <span>Calls</span>
+            <span class="tab-badge-count" *ngIf="getCountForType('CALL') > 0">{{ getCountForType('CALL') }}</span>
+          </button>
 
-        <button type="button" class="quick-action-tile tile-task" (click)="openComposerWithType('TASK')">
-          <div class="quick-action-icon icon-task">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <button 
+            type="button" 
+            class="activity-tab-btn" 
+            [class.active]="selectedTab() === 'TASK'" 
+            (click)="setTab('TASK')">
+            <svg class="tab-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
               <polyline points="9 11 12 14 22 4"></polyline>
               <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
             </svg>
-          </div>
-          <span class="quick-action-label">Task</span>
-        </button>
+            <span>Tasks</span>
+            <span class="tab-badge-count" *ngIf="getCountForType('TASK') > 0">{{ getCountForType('TASK') }}</span>
+          </button>
 
-        <button type="button" class="quick-action-tile tile-meeting" (click)="openComposerWithType('MEETING')">
-          <div class="quick-action-icon icon-meeting">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <button 
+            type="button" 
+            class="activity-tab-btn" 
+            [class.active]="selectedTab() === 'MEETING'" 
+            (click)="setTab('MEETING')">
+            <svg class="tab-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
               <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
               <line x1="16" y1="2" x2="16" y2="6"></line>
               <line x1="8" y1="2" x2="8" y2="6"></line>
               <line x1="3" y1="10" x2="21" y2="10"></line>
             </svg>
-          </div>
-          <span class="quick-action-label">Meeting</span>
-        </button>
+            <span>Meetings</span>
+            <span class="tab-badge-count" *ngIf="getCountForType('MEETING') > 0">{{ getCountForType('MEETING') }}</span>
+          </button>
 
-        <button type="button" class="quick-action-tile tile-email" (click)="openComposerWithType('EMAIL')">
-          <div class="quick-action-icon icon-email">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <button 
+            type="button" 
+            class="activity-tab-btn" 
+            [class.active]="selectedTab() === 'EMAIL'" 
+            (click)="setTab('EMAIL')">
+            <svg class="tab-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
               <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
               <polyline points="22,6 12,13 2,6"></polyline>
             </svg>
-          </div>
-          <span class="quick-action-label">Email</span>
-        </button>
-      </div>
+            <span>Emails</span>
+            <span class="tab-badge-count" *ngIf="getCountForType('EMAIL') > 0">{{ getCountForType('EMAIL') }}</span>
+          </button>
+        </div>
 
-      <!-- ─── FILTER TABS ROW ────────────────────────────────────────────── -->
-      <div class="filters-and-sort-bar">
-        <div class="filter-pills-wrap">
+        <!-- Quick Log Trigger on Right -->
+        <div class="activity-top-actions" *ngIf="effectiveCanCreate">
           <button 
-            type="button"
-            class="filter-pill" 
-            [class.active]="selectedTab() === 'ALL'" 
-            (click)="setTab('ALL')">
-            All ({{ allActivities().length }})
-          </button>
-          <button 
-            type="button"
-            class="filter-pill" 
-            [class.active]="selectedTab() === 'NOTE'" 
-            (click)="setTab('NOTE')">
-            Notes ({{ getCountForType('NOTE') }})
-          </button>
-          <button 
-            type="button"
-            class="filter-pill" 
-            [class.active]="selectedTab() === 'CALL'" 
-            (click)="setTab('CALL')">
-            Calls ({{ getCountForType('CALL') }})
-          </button>
-          <button 
-            type="button"
-            class="filter-pill" 
-            [class.active]="selectedTab() === 'TASK'" 
-            (click)="setTab('TASK')">
-            Tasks ({{ getCountForType('TASK') }})
-          </button>
-          <button 
-            type="button"
-            class="filter-pill" 
-            [class.active]="selectedTab() === 'MEETING'" 
-            (click)="setTab('MEETING')">
-            Meetings ({{ getCountForType('MEETING') }})
-          </button>
-          <button 
-            type="button"
-            class="filter-pill" 
-            [class.active]="selectedTab() === 'EMAIL'" 
-            (click)="setTab('EMAIL')">
-            Emails ({{ getCountForType('EMAIL') }})
+            type="button" 
+            class="btn btn-primary btn-sm" 
+            (click)="openComposerWithType(selectedTab() === 'ALL' || selectedTab() === 'NOTE' ? 'NOTE' : (selectedTab() === 'CALL' ? 'CALL' : (selectedTab() === 'TASK' ? 'TASK' : (selectedTab() === 'MEETING' ? 'MEETING' : 'EMAIL'))))">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            <span>Log {{ selectedTab() === 'ALL' ? 'Activity' : (selectedTab() | titlecase) }}</span>
           </button>
         </div>
       </div>
@@ -302,123 +281,76 @@ type TimelineItem =
     .workspace-timeline-container {
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 12px;
     }
 
-    .center-top-tabs {
-      display: flex;
-      gap: 8px;
-      border-bottom: 1.5px solid #e2e8f0;
-      padding-bottom: 0;
-    }
-    .center-top-tab {
-      background: none;
-      border: none;
-      font-size: 11.5px;
-      font-weight: 700;
-      color: var(--text-muted);
-      cursor: pointer;
-      padding: 3px 2px;
-      position: relative;
-      transition: color var(--transition);
-    }
-    .center-top-tab.active {
-      color: var(--primary);
-    }
-    .center-top-tab.active::after {
-      content: '';
-      position: absolute;
-      bottom: -1.5px;
-      left: 0;
-      right: 0;
-      height: 2px;
-      background: var(--primary);
-      border-radius: 2px;
-    }
-
-    /* ─── Quick Actions Bar ─────────────────────────────────────────────── */
-    .quick-actions-bar {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 5px;
-    }
-    .quick-action-tile {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 7px;
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      cursor: pointer;
-      transition: all var(--transition);
-      box-shadow: var(--shadow-sm);
-      min-width: 0;
-    }
-    .quick-action-tile:hover {
-      border-color: #cbd5e1;
-      box-shadow: var(--shadow-md);
-      transform: translateY(-1px);
-    }
-    .quick-action-icon {
-      width: 18px;
-      height: 18px;
-      border-radius: 3px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      color: #fff;
-    }
-    .icon-note { background: #2563eb; }
-    .icon-call { background: #16a34a; }
-    .icon-task { background: #ea580c; }
-    .icon-meeting { background: #4f46e5; }
-    .icon-email { background: #9333ea; }
-
-    .quick-action-label {
-      font-size: 10.5px;
-      font-weight: 600;
-      color: var(--text-primary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    /* ─── Filter Pills and Sort Bar ─────────────────────────────────────── */
-    .filters-and-sort-bar {
+    /* ─── Activity Tabs Header (Image 1 Source of Truth) ─────────────── */
+    .activity-tabs-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 5px;
+      border-bottom: 2px solid var(--border, #e2e8e2);
+      padding-bottom: 0;
+      margin-bottom: 12px;
+      gap: 12px;
       flex-wrap: wrap;
-      margin-top: 0;
     }
-    .filter-pills-wrap {
+
+    .activity-top-nav {
       display: flex;
+      align-items: center;
       gap: 4px;
       flex-wrap: wrap;
     }
-    .filter-pill {
-      background: #f1f5f9;
-      border: 1px solid transparent;
-      padding: 2px 7px;
-      font-size: 10px;
-      font-weight: 600;
-      color: var(--text-secondary);
+
+    .activity-tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border: none;
+      background: none;
+      font-size: 13px;
+      font-weight: 550;
+      color: var(--text-secondary, #485c50);
       cursor: pointer;
-      border-radius: 10px;
-      transition: all var(--transition);
+      border-bottom: 2.5px solid transparent;
+      margin-bottom: -2px;
+      transition: all var(--transition, 0.18s ease);
+      border-radius: var(--radius-sm, 6px) var(--radius-sm, 6px) 0 0;
     }
-    .filter-pill:hover {
-      background: #e2e8f0;
-      color: var(--text-primary);
+
+    .activity-tab-btn:hover {
+      color: var(--green-900, #112e1e);
+      background: var(--green-50, #edf6f0);
     }
-    .filter-pill.active {
-      background: #eff6ff;
-      border-color: #bfdbfe;
-      color: var(--primary);
-      font-weight: 700;
+
+    .activity-tab-btn.active {
+      color: var(--green-900, #112e1e);
+      font-weight: 650;
+      border-bottom-color: var(--green-700, #1e593a);
+    }
+
+    .tab-icon {
+      color: inherit;
+      opacity: 0.85;
+      flex-shrink: 0;
+    }
+
+    .tab-badge-count {
+      background: #edf6f0;
+      color: #1e593a;
+      font-size: 11px;
+      font-weight: 650;
+      padding: 1px 6px;
+      border-radius: 9999px;
+      border: 1px solid #d4e8db;
+    }
+
+    .activity-top-actions {
+      display: flex;
+      align-items: center;
+      margin-bottom: 4px;
     }
 
     /* ─── Timeline List ─────────────────────────────────────────────────── */
@@ -645,6 +577,13 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
   }
 
   openEdit(activity: ActivityResponse) {
+    if (activity.activityType === 'MEETING') {
+      const m = activity.meeting as MeetingResponse | undefined;
+      if (m?.status === 'CANCELLED' || m?.outcome === 'CANCELLED') {
+        this.toast.error('Cancelled meetings cannot be edited.');
+        return;
+      }
+    }
     this.activityToEdit.set(activity);
   }
 

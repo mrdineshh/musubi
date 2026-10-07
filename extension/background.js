@@ -42,7 +42,7 @@ async function getConfig() {
 
 // Universal API request helper
 async function apiFetch(endpoint, method = 'GET', body = null) {
-  const { token, apiBase } = await getConfig();
+  const { token, googleAccessToken, apiBase } = await getConfig();
 
   // Guard: if no auth token is present, short-circuit gracefully without failing network requests
   if (!token) {
@@ -59,6 +59,10 @@ async function apiFetch(endpoint, method = 'GET', body = null) {
     'Authorization': `Bearer ${token}`
   };
 
+  if (googleAccessToken) {
+    headers['Google-Access-Token'] = googleAccessToken;
+  }
+
   const options = {
     method,
     headers
@@ -74,6 +78,19 @@ async function apiFetch(endpoint, method = 'GET', body = null) {
     const data = await response.json().catch(() => null);
 
     if (!response.ok) {
+      if (response.status === 401) {
+        try {
+          chrome.tabs.query({}, (tabs) => {
+            if (tabs) {
+              tabs.forEach(tab => {
+                if (tab.url && (tab.url.includes('localhost') || tab.url.includes('run.app') || tab.url.includes('econz'))) {
+                  chrome.tabs.sendMessage(tab.id, { type: 'ECONZ_CRM_REQUEST_AUTH_SYNC' }).catch(() => {});
+                }
+              });
+            }
+          });
+        } catch (e) {}
+      }
       const errMsg = (data && data.error && typeof data.error === 'object' ? data.error.message : null)
                   || (data && data.message)
                   || (data && typeof data.error === 'string' ? data.error : null)
@@ -104,6 +121,24 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         case 'SET_CONFIG': {
           await chrome.storage.local.set(payload);
           sendResponse({ success: true });
+          break;
+        }
+
+        case 'REQUEST_AUTH_SYNC': {
+          try {
+            chrome.tabs.query({}, (tabs) => {
+              if (tabs) {
+                tabs.forEach(tab => {
+                  if (tab.url && (tab.url.includes('localhost') || tab.url.includes('run.app') || tab.url.includes('econz'))) {
+                    chrome.tabs.sendMessage(tab.id, { type: 'ECONZ_CRM_REQUEST_AUTH_SYNC' }).catch(() => {});
+                  }
+                });
+              }
+            });
+            sendResponse({ success: true });
+          } catch (e) {
+            sendResponse({ success: false, error: e.message });
+          }
           break;
         }
 
@@ -193,6 +228,22 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           break;
         }
 
+        case 'GET_CURRENT_USER': {
+          const config = await getConfig();
+          if (config.user && config.user.email) {
+            sendResponse({ success: true, data: config.user });
+            break;
+          }
+          const res = await apiFetch('/api/v1/users/me', 'GET');
+          if (res && res.success && res.data) {
+            await chrome.storage.local.set({ currentUser: res.data });
+            sendResponse({ success: true, data: res.data });
+          } else {
+            sendResponse({ success: false });
+          }
+          break;
+        }
+
         case 'TEST_CONNECTION': {
           // Test auth / ping by querying status or user profile
           const { token } = await getConfig();
@@ -200,13 +251,18 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
             sendResponse({ success: false, error: 'No Auth Token set. Please login or paste your Firebase/CRM JWT token.' });
             return;
           }
-          const res = await apiFetch('/api/v1/email/extension/status?gmailThreadId=ping_test', 'GET');
+          const res = await apiFetch('/api/v1/users/me', 'GET');
+          if (res && res.success && res.data) {
+            await chrome.storage.local.set({ currentUser: res.data });
+            sendResponse({ success: true, message: `Connected to CRM as ${res.data.displayName || res.data.email}` });
+            break;
+          }
           if (res.status === 401 || res.status === 403) {
             sendResponse({ success: false, error: 'Authentication failed (401/403). Invalid or expired token.' });
           } else if (res.status === 0) {
             sendResponse({ success: false, error: 'Cannot connect to CRM server. Make sure the server is running.' });
           } else {
-            sendResponse({ success: true, message: 'Connected to CRM backend successfully.' });
+            sendResponse({ success: false, error: res.error || 'Connection failed' });
           }
           break;
         }
@@ -282,6 +338,16 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
          */
         case 'SYNC_CALENDAR': {
           const res = await apiFetch('/api/v1/integrations/google/calendar/sync', 'POST');
+          sendResponse(res);
+          break;
+        }
+
+        /**
+         * Directly upsert / log a Google Calendar event into Econz CRM.
+         * POST /api/v1/integrations/google/calendar/upsert-event
+         */
+        case 'UPSERT_CALENDAR_EVENT': {
+          const res = await apiFetch('/api/v1/integrations/google/calendar/upsert-event', 'POST', payload);
           sendResponse(res);
           break;
         }

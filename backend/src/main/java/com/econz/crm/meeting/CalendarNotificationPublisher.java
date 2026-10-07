@@ -68,9 +68,21 @@ public class CalendarNotificationPublisher {
             log.info("[CalendarNotificationPublisher] Successfully published to Pub/Sub: messageId={} notificationId={}",
                     messageId, event.getNotificationId());
         } catch (Exception ex) {
-            log.error("[CalendarNotificationPublisher] Failed to publish calendar notificationId={} to Pub/Sub: {}",
-                    event.getNotificationId(), ex.getMessage(), ex);
-            throw new RuntimeException("Failed to publish calendar notification to Pub/Sub", ex);
+            log.error("[CalendarNotificationPublisher] Failed to publish calendar notificationId={} to Pub/Sub: {}. Falling back to direct asynchronous worker dispatch.",
+                    event.getNotificationId(), ex.getMessage());
+            CalendarEventWorker worker = workerProvider.getIfAvailable();
+            if (worker != null) {
+                java.util.concurrent.CompletableFuture.runAsync(() -> {
+                    try {
+                        worker.processNotification(event);
+                    } catch (Exception workerEx) {
+                        log.error("[CalendarNotificationPublisher] Fallback worker dispatch failed for notificationId={}: {}",
+                                event.getNotificationId(), workerEx.getMessage(), workerEx);
+                    }
+                });
+            } else {
+                log.warn("[CalendarNotificationPublisher] CalendarEventWorker not available for fallback execution.");
+            }
         }
     }
 }

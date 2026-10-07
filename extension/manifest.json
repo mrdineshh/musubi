@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Econz CRM for Gmail",
+  "name": "Econz CRM",
   "version": "3.0.0",
-  "description": "Connect your Gmail conversations to Econz CRM. Automatically log emails, store threads, and manage contacts without leaving Gmail.",
+  "description": "Connect your Gmail and Google Calendar to Econz CRM. Automatically log emails, store threads, manage contacts, and sync meetings without leaving Google.",
 
   "permissions": [
     "identity",

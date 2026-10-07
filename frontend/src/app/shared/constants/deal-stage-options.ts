@@ -22,7 +22,7 @@ export function getDealStageBadgeClass(stage?: string): string {
     case 'qualified':
     case 'qualified to buy':
     case 'presentation scheduled':
-      return 'badge-blue';
+      return 'badge-green';
     case 'proposal':
     case 'negotiation':
     case 'decision maker bought-in':
@@ -31,7 +31,7 @@ export function getDealStageBadgeClass(stage?: string): string {
     case 'closed won':
       return 'badge-green';
     case 'closed lost':
-      return 'badge-red';
+      return 'badge-danger';
     default:
       return 'badge-gray';
   }

@@ -145,7 +145,7 @@ import { RbacService } from '../../../core/auth/rbac.service';
       background: var(--bg-surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
-      padding: 7px 9px;
+      padding: 14px 16px;
       box-shadow: var(--shadow-sm);
       width: 100%;
       box-sizing: border-box;
@@ -154,13 +154,13 @@ import { RbacService } from '../../../core/auth/rbac.service';
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 5px;
-      padding-bottom: 3px;
-      border-bottom: 1px solid #f1f5f9;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-light);
     }
     .custom-props-title {
-      font-size: 11.5px;
-      font-weight: 700;
+      font-size: 12.5px;
+      font-weight: 650;
       color: var(--text-primary);
       margin: 0;
     }
@@ -169,8 +169,8 @@ import { RbacService } from '../../../core/auth/rbac.service';
       color: #fff;
       border: none;
       border-radius: var(--radius-sm);
-      padding: 2px 6px;
-      font-size: 10px;
+      padding: 4px 10px;
+      font-size: 11.5px;
       font-weight: 600;
       cursor: pointer;
       transition: background var(--transition);
@@ -179,7 +179,7 @@ import { RbacService } from '../../../core/auth/rbac.service';
       background: var(--primary-hover);
     }
     .btn-save-props:disabled {
-      opacity: 0.6;
+      opacity: 0.5;
       cursor: not-allowed;
     }
 
@@ -188,22 +188,24 @@ import { RbacService } from '../../../core/auth/rbac.service';
     }
     .props-status-text {
       color: var(--text-muted);
-      font-size: 10px;
-      padding: 4px 0;
+      font-size: 11.5px;
+      padding: 6px 0;
     }
     .props-empty-state {
-      padding: 5px 0;
+      padding: 8px 0;
       color: var(--text-muted);
-      font-size: 10px;
+      font-size: 11.5px;
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 4px;
+      font-style: italic;
     }
     .props-admin-link {
       color: var(--primary);
       text-decoration: none;
       font-weight: 600;
-      font-size: 10px;
+      font-size: 11.5px;
+      font-style: normal;
     }
     .props-admin-link:hover {
       text-decoration: underline;
@@ -212,42 +214,44 @@ import { RbacService } from '../../../core/auth/rbac.service';
     .props-fields-list {
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 10px;
       width: 100%;
     }
     .prop-field-group {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 4px;
       width: 100%;
     }
     .prop-field-label {
-      font-size: 10px;
-      font-weight: 500;
+      font-size: 11.5px;
+      font-weight: 550;
       color: var(--text-secondary);
       display: flex;
       align-items: center;
-      gap: 3px;
+      gap: 4px;
       margin: 0;
     }
 
     .prop-field-input {
       width: 100%;
+      height: 32px;
       box-sizing: border-box;
-      padding: 3px 6px;
+      padding: 4px 10px;
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
       background: #fff;
-      font-size: 10.5px;
+      font-size: 12px;
       color: var(--text-primary);
       outline: none;
       transition: border-color var(--transition);
     }
     .prop-field-input:focus {
       border-color: var(--primary);
+      box-shadow: var(--shadow-glow);
     }
     .prop-field-input[readonly], .prop-field-input:disabled {
-      background: #f8fafc;
+      background: #fbfaf7;
       color: var(--text-secondary);
       cursor: default;
     }

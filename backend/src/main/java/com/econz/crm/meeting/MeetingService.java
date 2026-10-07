@@ -106,6 +106,14 @@ public class MeetingService {
 
         if (accessToken != null && !accessToken.isBlank()) {
             try {
+                String organizerName = (currentUser.getName() != null && !currentUser.getName().isBlank())
+                        ? currentUser.getName().trim()
+                        : currentUser.getEmail();
+
+                List<String> attendeeEmails = req.getAttendees() != null
+                        ? req.getAttendees().stream().map(a -> a.getEmail()).collect(Collectors.toList())
+                        : List.of();
+
                 GoogleCalendarService.CalendarEventResult calResult = googleCalendarService.insertEvent(
                         accessToken,
                         req.getTitle(),
@@ -115,9 +123,9 @@ public class MeetingService {
                         req.getTimeZone(),
                         req.getLocation(),
                         req.isAddGoogleMeet(),
-                        req.getAttendees() != null
-                                ? req.getAttendees().stream().map(a -> a.getEmail()).collect(Collectors.toList())
-                                : List.of()
+                        attendeeEmails,
+                        currentUser.getEmail(),
+                        organizerName
                 );
                 googleEventId = calResult.eventId();
                 googleCalendarId = calResult.calendarId();
@@ -172,7 +180,8 @@ public class MeetingService {
                 .build();
         Meeting savedMeeting = meetingRepository.save(meeting);
 
-        // Step 5: Resolve and save attendees + create Contact associations
+        // Step 5: Resolve and save attendees + ensure creator is organizer
+        saveOrganizerAttendee(savedMeeting, currentUser, savedActivity);
         resolveAndSaveAttendees(savedMeeting, req.getAttendees(), savedActivity);
 
         // Step 6: Manual CRM associations (Company, Deal, Contact from request)
@@ -252,6 +261,9 @@ public class MeetingService {
         }
         if (!isMeetingHost(meeting, currentUser)) {
             throw new ForbiddenException("Only the meeting organizer (" + meeting.getOrganizerEmail() + ") can edit this meeting.");
+        }
+        if (meeting.getStatus() == MeetingStatus.CANCELLED || meeting.getOutcome() == MeetingOutcome.CANCELLED) {
+            throw new IllegalArgumentException("Cancelled meetings cannot be edited.");
         }
 
         // Update CRM fields
@@ -488,6 +500,9 @@ public class MeetingService {
         if (!attendee.isUnknownExternal()) {
             if (attendee.isCrmContact() && attendee.getContact() != null) {
                 saveAssociation(meeting.getActivity().getId(), ObjectType.CONTACT, attendee.getContact().getId());
+                if (attendee.getContact().getCompany() != null) {
+                    saveAssociation(meeting.getActivity().getId(), ObjectType.COMPANY, attendee.getContact().getCompany().getId());
+                }
                 log.info("[MeetingService] Attendee {} already linked to contact {} in meeting {} — ensured association",
                         attendee.getEmail(), attendee.getContact().getId(), meetingId);
                 return buildResponse(meeting);
@@ -548,6 +563,9 @@ public class MeetingService {
 
         // Create Association: ACTIVITY → CONTACT
         saveAssociation(meeting.getActivity().getId(), ObjectType.CONTACT, contact.getId());
+        if (contact.getCompany() != null) {
+            saveAssociation(meeting.getActivity().getId(), ObjectType.COMPANY, contact.getCompany().getId());
+        }
 
         outboxService.appendEvent(CrmEventType.CONTACT_CREATED_FROM_CALENDAR, "CONTACT", contact.getId(),
                 currentUser.getId(),
@@ -585,6 +603,9 @@ public class MeetingService {
                 a.setContact(r.contact());
                 attendeeRepository.save(a);
                 saveAssociation(meeting.getActivity().getId(), ObjectType.CONTACT, r.contact().getId());
+                if (r.contact().getCompany() != null) {
+                    saveAssociation(meeting.getActivity().getId(), ObjectType.COMPANY, r.contact().getCompany().getId());
+                }
                 changed = true;
                 log.info("[MeetingService] Re-linked attendee {} to contact {} on meeting {}",
                         a.getEmail(), r.contact().getId(), meeting.getId());
@@ -615,11 +636,17 @@ public class MeetingService {
     @Transactional
     public void cancelFromCalendarSync(String googleEventId, String calendarId, User owner) {
         meetingRepository.findByGoogleCalendarIdAndGoogleEventId(calendarId, googleEventId)
+                .or(() -> meetingRepository.findByGoogleEventId(googleEventId))
                 .ifPresent(meeting -> {
-                    if (meeting.getStatus() != MeetingStatus.CANCELLED) {
+                    if (meeting.getStatus() != MeetingStatus.CANCELLED || meeting.getOutcome() != MeetingOutcome.CANCELLED) {
                         meeting.setStatus(MeetingStatus.CANCELLED);
                         meeting.setOutcome(MeetingOutcome.CANCELLED);
                         meetingRepository.save(meeting);
+                        Activity activity = meeting.getActivity();
+                        if (activity != null) {
+                            activity.setUpdatedBy(owner);
+                            activityRepository.save(activity);
+                        }
                         outboxService.appendEvent(CrmEventType.MEETING_CANCELLED, "MEETING",
                                 meeting.getId(), owner.getId(),
                                 Map.of("googleEventId", googleEventId, "source", "GOOGLE_CALENDAR"));
@@ -633,7 +660,20 @@ public class MeetingService {
         boolean isNew = false;
         Meeting meeting = meetingRepository
                 .findByGoogleCalendarIdAndGoogleEventId(event.calendarId(), event.eventId())
+                .or(() -> meetingRepository.findByGoogleEventId(event.eventId()))
                 .orElse(null);
+
+        if (meeting == null && event.title() != null && !event.title().isBlank()) {
+            String orgEmail = event.organizerEmail() != null ? event.organizerEmail() : owner.getEmail();
+            List<Meeting> titleMatches = meetingRepository.findByTitleIgnoreCaseAndOrganizerEmailIgnoreCase(event.title().trim(), orgEmail);
+            for (Meeting tm : titleMatches) {
+                if (tm.getGoogleEventId() != null && tm.getGoogleEventId().startsWith("gcal_draft_")) {
+                    tm.setGoogleEventId(event.eventId());
+                    meeting = tm;
+                    break;
+                }
+            }
+        }
 
         if (meeting == null) {
             isNew = true;
@@ -716,6 +756,42 @@ public class MeetingService {
     // ─── Attendee resolution and persistence ─────────────────────────────────
 
     /**
+     * Saves the creating CRM user as the organizer attendee for the meeting.
+     * Guarantees the host is persisted in meeting_attendees with organizer=true and accepted status.
+     */
+    private void saveOrganizerAttendee(Meeting meeting, User currentUser, Activity activity) {
+        if (currentUser == null || currentUser.getEmail() == null) return;
+        String email = MeetingContactMatcher.normalizeEmail(currentUser.getEmail());
+        if (email == null) return;
+
+        String organizerName = (currentUser.getName() != null && !currentUser.getName().isBlank())
+                ? currentUser.getName().trim()
+                : email;
+
+        Optional<MeetingAttendee> existingOpt = attendeeRepository.findByMeetingIdAndEmail(meeting.getId(), email);
+        if (existingOpt.isPresent()) {
+            MeetingAttendee ea = existingOpt.get();
+            ea.setOrganizer(true);
+            ea.setResponseStatus(ResponseStatus.ACCEPTED);
+            if (ea.getCrmUser() == null) {
+                ea.setCrmUser(currentUser);
+            }
+            attendeeRepository.save(ea);
+        } else {
+            MeetingAttendee attendee = MeetingAttendee.builder()
+                    .meeting(meeting)
+                    .email(email)
+                    .displayName(organizerName)
+                    .attendeeType(AttendeeType.REQUIRED)
+                    .organizer(true)
+                    .responseStatus(ResponseStatus.ACCEPTED)
+                    .crmUser(currentUser)
+                    .build();
+            attendeeRepository.save(attendee);
+        }
+    }
+
+    /**
      * Resolves each attendee email via MeetingContactMatcher and persists MeetingAttendee rows.
      * Automatically creates CRM Contact associations for all matched Contacts.
      *
@@ -727,11 +803,14 @@ public class MeetingService {
     private void resolveAndSaveAttendees(Meeting meeting, List<MeetingCreateRequest.AttendeeRequest> attendeeReqs, Activity activity) {
         if (attendeeReqs == null || attendeeReqs.isEmpty()) return;
 
+        String orgEmail = meeting.getOrganizerEmail() != null ? MeetingContactMatcher.normalizeEmail(meeting.getOrganizerEmail()) : null;
+
         for (MeetingCreateRequest.AttendeeRequest req : attendeeReqs) {
             AttendeeResolution resolution = contactMatcher.resolve(req.getEmail(), req.getDisplayName());
             if (resolution.isInvalid()) continue;
 
-            saveSingleAttendee(meeting, resolution, req.getAttendeeType(), false, activity);
+            boolean isOrganizer = orgEmail != null && orgEmail.equals(resolution.normalizedEmail());
+            saveSingleAttendee(meeting, resolution, req.getAttendeeType(), isOrganizer, activity);
         }
     }
 
@@ -781,6 +860,9 @@ public class MeetingService {
                 // Update RSVP status and display name if available
                 MeetingAttendee ea = existingOpt.get();
                 ea.setResponseStatus(parseResponseStatus(sa.responseStatus()));
+                if (sa.isOrganizer()) {
+                    ea.setOrganizer(true);
+                }
                 if (sa.displayName() != null && !sa.displayName().isBlank() && (ea.getDisplayName() == null || ea.getDisplayName().isBlank())) {
                     ea.setDisplayName(sa.displayName());
                 }
@@ -790,6 +872,9 @@ public class MeetingService {
                     if (res.isCrmContact() && res.contact() != null) {
                         ea.setContact(res.contact());
                         saveAssociation(activity.getId(), ObjectType.CONTACT, res.contact().getId());
+                        if (res.contact().getCompany() != null) {
+                            saveAssociation(activity.getId(), ObjectType.COMPANY, res.contact().getCompany().getId());
+                        }
                     } else if (res.isCrmUser() && res.crmUser() != null) {
                         ea.setCrmUser(res.crmUser());
                     }
@@ -799,17 +884,52 @@ public class MeetingService {
                 // New attendee
                 AttendeeResolution resolution = contactMatcher.resolve(sa.email(), sa.displayName());
                 if (!resolution.isInvalid()) {
-                    saveSingleAttendee(meeting, resolution, AttendeeType.REQUIRED, sa.isOrganizer(), activity);
+                    boolean isOrg = sa.isOrganizer() || (meeting.getOrganizerEmail() != null
+                            && normalizedEmail.equals(MeetingContactMatcher.normalizeEmail(meeting.getOrganizerEmail())));
+                    saveSingleAttendee(meeting, resolution, AttendeeType.REQUIRED, isOrg, activity);
                 }
             }
+        }
+
+        // Ensure meeting organizer is flagged as organizer if present in attendee list
+        if (meeting.getOrganizerEmail() != null) {
+            String orgEmail = MeetingContactMatcher.normalizeEmail(meeting.getOrganizerEmail());
+            attendeeRepository.findByMeetingIdAndEmail(meeting.getId(), orgEmail).ifPresent(ea -> {
+                if (!ea.isOrganizer()) {
+                    ea.setOrganizer(true);
+                    attendeeRepository.save(ea);
+                }
+            });
         }
     }
 
     private void saveSingleAttendee(Meeting meeting, AttendeeResolution resolution,
                                      AttendeeType type, boolean isOrganizer, Activity activity) {
+        String normEmail = resolution.normalizedEmail();
+        Optional<MeetingAttendee> existingOpt = attendeeRepository.findByMeetingIdAndEmail(meeting.getId(), normEmail);
+        if (existingOpt.isPresent()) {
+            MeetingAttendee ea = existingOpt.get();
+            if (isOrganizer) ea.setOrganizer(true);
+            if (resolution.displayName() != null && !resolution.displayName().isBlank()
+                    && (ea.getDisplayName() == null || ea.getDisplayName().isBlank())) {
+                ea.setDisplayName(resolution.displayName());
+            }
+            if (resolution.isCrmUser() && ea.getCrmUser() == null) {
+                ea.setCrmUser(resolution.crmUser());
+            } else if (resolution.isCrmContact()) {
+                if (ea.getContact() == null) ea.setContact(resolution.contact());
+                saveAssociation(activity.getId(), ObjectType.CONTACT, resolution.contact().getId());
+                if (resolution.contact().getCompany() != null) {
+                    saveAssociation(activity.getId(), ObjectType.COMPANY, resolution.contact().getCompany().getId());
+                }
+            }
+            attendeeRepository.save(ea);
+            return;
+        }
+
         MeetingAttendee.MeetingAttendeeBuilder builder = MeetingAttendee.builder()
                 .meeting(meeting)
-                .email(resolution.normalizedEmail())
+                .email(normEmail)
                 .displayName(resolution.displayName())
                 .attendeeType(type != null ? type : AttendeeType.REQUIRED)
                 .organizer(isOrganizer);
@@ -821,6 +941,9 @@ public class MeetingService {
             // CRM Contact — link contact_id AND create automatic Association
             builder.contact(resolution.contact());
             saveAssociation(activity.getId(), ObjectType.CONTACT, resolution.contact().getId());
+            if (resolution.contact().getCompany() != null) {
+                saveAssociation(activity.getId(), ObjectType.COMPANY, resolution.contact().getCompany().getId());
+            }
         }
         // EXTERNAL: both remain null — listed in extension for optional add
 

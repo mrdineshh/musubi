@@ -99,6 +99,11 @@ document.addEventListener('DOMContentLoaded', () => {
     chrome.storage.local.set({ apiBaseUrl, authToken }, () => {
       showToast('Settings saved!');
       loadAndRender();
+      if (authToken) {
+        chrome.runtime.sendMessage({ type: 'GET_CURRENT_USER' }, () => {
+          loadAndRender();
+        });
+      }
     });
   });
 

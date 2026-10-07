@@ -49,11 +49,27 @@ export class AuthService {
 
     // Respond to on-demand sync queries from extension bridge
     if (typeof window !== 'undefined') {
-      window.addEventListener('message', (event) => {
+      window.addEventListener('message', async (event) => {
         if (event.data && event.data.type === 'ECONZ_CRM_REQUEST_AUTH_SYNC') {
           const user = this._user();
           if (user) {
-            this.broadcastAuthStateToExtension(user);
+            try {
+              const token = await user.getIdToken(true);
+              window.postMessage({
+                type: 'ECONZ_CRM_AUTH_SYNC',
+                token,
+                googleAccessToken: this.cachedGoogleToken,
+                user: {
+                  uid: user.uid,
+                  email: user.email,
+                  displayName: user.displayName,
+                  photoURL: user.photoURL,
+                }
+              }, '*');
+            } catch (err) {
+              console.warn('[AuthService] Failed to force-refresh token for bridge:', err);
+              this.broadcastAuthStateToExtension(user);
+            }
           }
         }
       });

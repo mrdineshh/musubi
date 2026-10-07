@@ -47,6 +47,12 @@ export interface ToRecipientItem {
   isFixed?: boolean;
 }
 
+export interface MeetingAttendeeItem {
+  email: string;
+  displayName?: string;
+  isFixed?: boolean;
+}
+
 export interface ComposerAttachment {
   name: string;
   size: number;
@@ -629,15 +635,11 @@ export interface ComposerAttachment {
         </div>
 
         <div class="crm-header-right">
-          <!-- Status / Outcome badge dropdown (when editing) -->
+          <!-- Status / Outcome badge (when editing) - read-only status indicator -->
           <div *ngIf="editActivity && activeType() === 'MEETING'" class="crm-outcome-badge-wrap">
-            <select class="crm-outcome-badge-select" [(ngModel)]="meetingOutcome">
-              <option value="SCHEDULED">● Scheduled</option>
-              <option value="COMPLETED">● Completed</option>
-              <option value="CANCELLED">● Cancelled</option>
-              <option value="NO_SHOW">● No Show</option>
-              <option value="RESCHEDULED">● Rescheduled</option>
-            </select>
+            <span class="crm-outcome-badge-static">
+              ● {{ meetingOutcome === 'NO_SHOW' ? 'No Show' : (meetingOutcome | titlecase) }}
+            </span>
           </div>
 
           <button type="button" class="crm-btn-close-circle" (click)="onCancel()" title="Close">
@@ -919,21 +921,32 @@ export interface ComposerAttachment {
               <!-- Attendee Chip -->
               <div
                 *ngFor="let att of meetingAttendees()"
-                class="crm-attendee-chip">
+                class="crm-attendee-chip"
+                [class.is-locked]="isAttendeeLocked(att)">
                 <div class="crm-attendee-avatar" [ngStyle]="{ 'background-color': getAvatarColor(att.displayName || att.email).bg, 'color': getAvatarColor(att.displayName || att.email).color }">
                   {{ getInitials(att.displayName || att.email) }}
                 </div>
                 <div class="crm-attendee-meta">
-                  <span class="crm-attendee-name">{{ att.displayName || att.email }}</span>
+                  <span class="crm-attendee-name">
+                    {{ att.displayName || att.email }}
+                    <span *ngIf="isAttendeeLocked(att)" class="crm-attendee-locked-tag" title="Required contact for this page">(Page Contact)</span>
+                  </span>
                   <span class="crm-attendee-email" *ngIf="att.displayName">{{ att.email }}</span>
                 </div>
                 <button
+                  *ngIf="!isAttendeeLocked(att)"
                   type="button"
                   class="crm-chip-delete-btn"
                   (click)="removeMeetingAttendee(att)"
                   title="Remove attendee">
                   ×
                 </button>
+                <span
+                  *ngIf="isAttendeeLocked(att)"
+                  class="crm-chip-locked-indicator"
+                  title="This contact is associated with this page and cannot be removed">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                </span>
               </div>
 
               <!-- + Add Attendee Dropdown / Popover -->
@@ -2401,17 +2414,16 @@ export interface ComposerAttachment {
       gap: 12px;
     }
 
-    .crm-outcome-badge-select {
-      appearance: none;
-      padding: 5px 24px 5px 12px;
+    .crm-outcome-badge-static {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
       border-radius: 20px;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
-      border: 1px solid #fecaca;
-      background: #fff5f5 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23ef4444' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") no-repeat right 8px center;
-      color: #dc2626;
-      cursor: pointer;
-      outline: none;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: #475569;
     }
 
     .crm-btn-close-circle {
@@ -2823,6 +2835,24 @@ export interface ComposerAttachment {
       border: 1px solid #e2e8f0;
       border-radius: 20px;
       max-width: 260px;
+    }
+    .crm-attendee-chip.is-locked {
+      background: #f0f7ff;
+      border-color: #bfdbfe;
+    }
+    .crm-chip-locked-indicator {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #2563eb;
+      padding: 0 2px;
+      cursor: not-allowed;
+    }
+    .crm-attendee-locked-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: #2563eb;
+      margin-left: 4px;
     }
     .crm-attendee-avatar {
       width: 26px;
@@ -3563,7 +3593,9 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
   meetingDurationMinutes = 30;
   meetingLocationType: 'GOOGLE_MEET' | 'PHYSICAL' | 'PHONE' | 'OTHER' = 'GOOGLE_MEET';
   meetingLocation = '';
-  meetingAttendees = signal<{ email: string; displayName?: string }[]>([]);
+  meetingAttendees = signal<MeetingAttendeeItem[]>([]);
+  currentContactEmail = signal<string>('');
+  currentContactName = signal<string>('');
   manualMeetingAttendeeInput = '';
   meetingInternalNote = '';
   meetingOutcome: 'SCHEDULED' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW' | 'RESCHEDULED' = 'SCHEDULED';
@@ -3891,6 +3923,14 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
       this.body = '';
       this.applyInitialEmailHtml();
     } else if (this.editActivity) {
+      if (this.editActivity.activityType === 'MEETING') {
+        const editMeeting = this.editActivity.meeting as MeetingResponse | undefined;
+        if (editMeeting?.status === 'CANCELLED' || editMeeting?.outcome === 'CANCELLED') {
+          this.toast.error('Cancelled meetings cannot be edited.');
+          this.cancelled.emit();
+          return;
+        }
+      }
       this.activeType.set(this.editActivity.activityType);
       if (this.editActivity.activityType === 'EMAIL') {
         this.isDockedMode = true;
@@ -3961,7 +4001,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
         this.calculateMeetingDuration();
 
         const existingEmails = new Set<string>();
-        const attendees: { email: string; displayName?: string }[] = [];
+        const attendees: MeetingAttendeeItem[] = [];
         [
           ...(editMeeting.crmContactAttendees || []),
           ...(editMeeting.crmUserAttendees || []),
@@ -3969,7 +4009,15 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
         ].forEach(a => {
           if (a.email && !existingEmails.has(a.email.toLowerCase())) {
             existingEmails.add(a.email.toLowerCase());
-            attendees.push({ email: a.email, displayName: a.displayName || a.contactName || a.crmUserName || undefined });
+            const isPageContact = this.entityType === 'CONTACT' && Boolean(
+              (a as any).contactId === this.entityId ||
+              (this.currentContactEmail() && a.email.toLowerCase() === this.currentContactEmail().toLowerCase())
+            );
+            attendees.push({
+              email: a.email,
+              displayName: a.displayName || a.contactName || a.crmUserName || undefined,
+              isFixed: isPageContact
+            });
           }
         });
         this.meetingAttendees.set(attendees);
@@ -4353,17 +4401,22 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
             const compName = contact.companyName || contact.company?.companyName || 'Company';
             if (isCurrentBase) {
               this.updateCurrentRecordName(name);
-              if (contact.email && this.entityType === 'CONTACT' && !this.editActivity && !this.replyContext) {
-                this.toRecipients.set([{
-                  email: contact.email,
-                  name: name,
-                  contactId: contact.id,
-                  isFixed: false
-                }]);
-                this.meetingAttendees.set([{
-                  email: contact.email,
-                  displayName: name
-                }]);
+              if (this.entityType === 'CONTACT') {
+                if (contact.email) {
+                  this.currentContactEmail.set(contact.email.toLowerCase());
+                  this.currentContactName.set(name);
+                }
+                if (contact.email && !this.replyContext) {
+                  if (!this.editActivity) {
+                    this.toRecipients.set([{
+                      email: contact.email,
+                      name: name,
+                      contactId: contact.id,
+                      isFixed: true
+                    }]);
+                  }
+                  this.ensureCurrentContactInMeetingAttendees(contact.email, name);
+                }
               }
             }
             if (contact.email) {
@@ -4736,6 +4789,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
 
       this.meetingAttendees.update(attendees =>
         attendees.filter(a => {
+          if (this.isAttendeeLocked(a)) return true;
           const contact = this.relatedContacts().find(c => c.id === item.recordId);
           if (contact && a.email.toLowerCase() === contact.email.toLowerCase()) return false;
           return true;
@@ -4771,8 +4825,65 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
     this.showAttendeeDropdown.set(false);
   }
 
-  removeMeetingAttendee(att: { email: string; displayName?: string }) {
+  removeMeetingAttendee(att: MeetingAttendeeItem) {
+    if (this.isAttendeeLocked(att)) {
+      this.toast.warning('The contact for this page cannot be removed from meeting attendees.');
+      return;
+    }
     this.meetingAttendees.update(items => items.filter(a => a.email.toLowerCase() !== att.email.toLowerCase()));
+  }
+
+  isAttendeeLocked(att: MeetingAttendeeItem): boolean {
+    if (att.isFixed) return true;
+    if (this.entityType === 'CONTACT') {
+      const emailLower = att.email?.toLowerCase().trim();
+      if (!emailLower) return false;
+      if (this.currentContactEmail() && emailLower === this.currentContactEmail().toLowerCase().trim()) {
+        return true;
+      }
+      const match = this.relatedContacts().find(c => c.id === this.entityId);
+      if (match && match.email && emailLower === match.email.toLowerCase().trim()) {
+        return true;
+      }
+      const editMeeting = this.editActivity?.meeting as MeetingResponse | undefined;
+      if (editMeeting?.crmContactAttendees?.some(a => a.contactId === this.entityId && a.email?.toLowerCase().trim() === emailLower)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  ensureCurrentContactInMeetingAttendees(overrideEmail?: string, overrideName?: string) {
+    if (this.entityType !== 'CONTACT') return;
+    const email = (overrideEmail || this.currentContactEmail() || '').trim();
+    if (!email) return;
+
+    const emailLower = email.toLowerCase();
+    const name = overrideName || this.currentContactName() || this.entityDisplayName || undefined;
+
+    this.meetingAttendees.update(attendees => {
+      let found = false;
+      const updated = attendees.map(a => {
+        if (a.email.toLowerCase() === emailLower) {
+          found = true;
+          return {
+            ...a,
+            displayName: a.displayName || name,
+            isFixed: true
+          };
+        }
+        return a;
+      });
+
+      if (!found) {
+        updated.unshift({
+          email: email,
+          displayName: name,
+          isFixed: true
+        });
+      }
+      return updated;
+    });
   }
 
   addManualMeetingAttendee() {
@@ -4817,8 +4928,11 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
     if (type === 'EMAIL') {
       this.isDockedMode = true;
     }
-    if (type === 'MEETING' && (!this.meetingStartDate || !this.meetingEndDate)) {
-      this.initDefaultTimes();
+    if (type === 'MEETING') {
+      if (!this.meetingStartDate || !this.meetingEndDate) {
+        this.initDefaultTimes();
+      }
+      this.ensureCurrentContactInMeetingAttendees();
     }
     if (type === 'EMAIL' && !this.emailHtmlBody()) {
       this.applyInitialEmailHtml();
@@ -5292,6 +5406,11 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
     this.submitting.set(true);
 
     const meetingRecord = this.editActivity!.meeting as MeetingResponse | undefined;
+    if (meetingRecord?.status === 'CANCELLED' || meetingRecord?.outcome === 'CANCELLED') {
+      this.toast.error('Cancelled meetings cannot be edited.');
+      this.submitting.set(false);
+      return;
+    }
     const currentProfile = this.rbac.profile();
     const isHost = meetingRecord?.isHost ?? (
       (meetingRecord?.organizerEmail && currentProfile?.email && meetingRecord.organizerEmail.trim().toLowerCase() === currentProfile.email.trim().toLowerCase()) ||
@@ -5334,6 +5453,17 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
         displayName: a.displayName?.trim() || undefined,
         attendeeType: 'REQUIRED' as const
       }));
+
+    if (this.entityType === 'CONTACT' && this.currentContactEmail()) {
+      const pageEmail = this.currentContactEmail().toLowerCase().trim();
+      if (!attendeesReq.some(a => a.email.toLowerCase() === pageEmail)) {
+        attendeesReq.unshift({
+          email: pageEmail,
+          displayName: this.currentContactName() || this.entityDisplayName || undefined,
+          attendeeType: 'REQUIRED' as const
+        });
+      }
+    }
 
     const associationRefs: AssociationRef[] = this.selectedAssociations().map(item => ({
       objectType: item.objectType,
@@ -5433,6 +5563,17 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
         displayName: a.displayName?.trim() || undefined,
         attendeeType: 'REQUIRED' as const
       }));
+
+    if (this.entityType === 'CONTACT' && this.currentContactEmail()) {
+      const pageEmail = this.currentContactEmail().toLowerCase().trim();
+      if (!attendeesReq.some(a => a.email.toLowerCase() === pageEmail)) {
+        attendeesReq.unshift({
+          email: pageEmail,
+          displayName: this.currentContactName() || this.entityDisplayName || undefined,
+          attendeeType: 'REQUIRED' as const
+        });
+      }
+    }
 
     const req: MeetingCreateRequest = {
       title: this.subject.trim(),
@@ -5597,6 +5738,14 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
     }
 
     if (this.editActivity) {
+      if (this.editActivity.activityType === 'MEETING') {
+        const meetingRecord = this.editActivity.meeting as MeetingResponse | undefined;
+        if (meetingRecord?.status === 'CANCELLED' || meetingRecord?.outcome === 'CANCELLED') {
+          this.toast.error('Cancelled meetings cannot be edited.');
+          this.submitting.set(false);
+          return;
+        }
+      }
       let effectiveSubject = this.subject.trim() || undefined;
       if (!effectiveSubject && this.activeType() === 'NOTE' && this.body.trim()) {
         const firstLine = this.body.trim().split('\n')[0];
