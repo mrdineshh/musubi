@@ -148,11 +148,11 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
       align-items: center;
       justify-content: space-between;
       width: 100%;
-      min-height: 26px;
-      padding: 3px 8px;
+      min-height: 23px;
+      padding: 2px 6px;
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e8f0);
-      border-radius: var(--radius-sm, 4px);
+      border-radius: var(--radius-sm, 3px);
       color: var(--text-primary, #0f172a);
       cursor: pointer;
       text-align: left;
@@ -178,7 +178,7 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
     .selected-content {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       overflow: hidden;
       flex: 1;
     }
@@ -188,19 +188,19 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
     }
 
     .placeholder-text {
-      font-size: 10.5px;
+      font-size: 9.5px;
       color: var(--text-muted, #64748b);
     }
 
     .team-badge-icon {
-      width: 18px;
-      height: 18px;
+      width: 16px;
+      height: 16px;
       border-radius: 3px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      background: #eff6ff;
-      color: #2563eb;
+      background: var(--color-brand-mint, #e2ede4);
+      color: var(--color-brand-text, #143523);
       flex-shrink: 0;
     }
 
@@ -216,7 +216,7 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
     }
 
     .team-name {
-      font-size: 10.5px;
+      font-size: 9.5px;
       font-weight: 500;
       color: var(--text-primary, #0f172a);
       white-space: nowrap;
@@ -228,7 +228,7 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
       flex-shrink: 0;
       color: var(--text-muted, #94a3b8);
       transition: transform 0.2s ease;
-      margin-left: 5px;
+      margin-left: 4px;
     }
 
     .chevron-icon.rotated {
@@ -237,12 +237,12 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
 
     .picker-dropdown {
       position: absolute;
-      top: calc(100% + 3px);
+      top: calc(100% + 2px);
       left: 0;
       right: 0;
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e8f0);
-      border-radius: var(--radius-sm, 5px);
+      border-radius: var(--radius-sm, 4px);
       box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.1), 0 4px 8px -4px rgba(0, 0, 0, 0.05);
       z-index: 999;
       overflow: hidden;
@@ -257,8 +257,8 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
     .dropdown-search {
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 5px 8px;
+      gap: 5px;
+      padding: 3px 6px;
       border-bottom: 1px solid var(--border, #f1f5f9);
       background: var(--bg-muted, #f8fafc);
       color: var(--text-muted, #94a3b8);
@@ -269,7 +269,7 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
       border: none;
       background: transparent;
       outline: none;
-      font-size: 10.5px;
+      font-size: 9.5px;
       color: var(--text-primary, #0f172a);
     }
 
@@ -278,8 +278,8 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
       background: transparent;
       color: var(--text-muted, #94a3b8);
       cursor: pointer;
-      font-size: 10px;
-      padding: 1px 3px;
+      font-size: 9px;
+      padding: 1px 2px;
       border-radius: 2px;
     }
 
@@ -289,25 +289,25 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
     }
 
     .dropdown-list {
-      max-height: 160px;
+      max-height: 140px;
       overflow-y: auto;
-      padding: 3px;
+      padding: 2px;
     }
 
     .dropdown-item {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       width: 100%;
-      padding: 4px 6px;
+      padding: 3px 5px;
       border: none;
       background: transparent;
-      border-radius: 3px;
+      border-radius: 2px;
       cursor: pointer;
       text-align: left;
       transition: background 0.12s ease;
       color: var(--text-primary, #0f172a);
-      font-size: 10.5px;
+      font-size: 9.5px;
     }
 
     .dropdown-item:hover {
@@ -315,14 +315,14 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
     }
 
     .dropdown-item.is-selected {
-      background: #eff6ff;
-      color: #1d4ed8;
+      background: var(--color-brand-mint, #e2ede4);
+      color: var(--color-brand-text, #143523);
     }
 
     .check-icon {
       margin-left: auto;
       font-weight: 700;
-      color: #2563eb;
+      color: var(--color-brand-primary, #1e593a);
       font-size: 0.8125rem;
     }
 

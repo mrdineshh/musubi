@@ -155,12 +155,12 @@ function getLifecycleBadgeClass(stage?: string): string {
 
       <!-- Create/Edit View (Rendered as inline or pseudo-modal) -->
       <div *ngSwitchCase="'create'" class="modal-backdrop">
-        <div class="modal-box">
-          <div class="details-header">
+        <div class="modal-box" style="max-width: 480px; max-height: 90vh; display: flex; flex-direction: column;">
+          <div class="details-header" style="flex-shrink: 0;">
             <h2 class="details-title">Create Company</h2>
             <button class="btn btn-icon" (click)="closeModals()">×</button>
           </div>
-          <div style="padding: 14px 16px;">
+          <div style="padding: 10px 14px; overflow-y: auto;">
             <crm-company-form 
               [submitting]="submitting()"
               (save)="createCompany($event)" 
@@ -171,12 +171,12 @@ function getLifecycleBadgeClass(stage?: string): string {
       </div>
 
       <div *ngSwitchCase="'edit'" class="modal-backdrop">
-        <div class="modal-box">
-          <div class="details-header">
+        <div class="modal-box" style="max-width: 480px; max-height: 90vh; display: flex; flex-direction: column;">
+          <div class="details-header" style="flex-shrink: 0;">
             <h2 class="details-title">Edit Company</h2>
             <button class="btn btn-icon" (click)="closeModals()">×</button>
           </div>
-          <div style="padding: 14px 16px;">
+          <div style="padding: 10px 14px; overflow-y: auto;">
             <crm-company-form 
               [initialData]="selectedCompany()"
               [submitting]="submitting()"

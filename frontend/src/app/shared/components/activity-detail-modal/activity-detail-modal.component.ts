@@ -251,17 +251,17 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       align-items: center;
       justify-content: center;
       z-index: 1050;
-      padding: 12px;
+      padding: 10px;
       animation: fadeIn 0.15s ease-out;
     }
 
     .modal-dialog {
       background: var(--card-bg, #ffffff);
-      border-radius: 8px;
+      border-radius: 6px;
       box-shadow: 0 15px 20px -5px rgba(0, 0, 0, 0.2), 0 8px 8px -5px rgba(0, 0, 0, 0.08);
       border: 1px solid var(--border-color, #e2e8f0);
       width: 100%;
-      max-width: 540px;
+      max-width: 460px;
       max-height: 90vh;
       display: flex;
       flex-direction: column;
@@ -270,27 +270,27 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     }
 
     .modal-header {
-      padding: 12px 16px;
+      padding: 8px 12px;
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
       border-bottom: 1px solid var(--border-color, #e2e8f0);
       background: var(--bg-subtle, #f8fafc);
-      gap: 12px;
+      gap: 10px;
     }
 
     .header-left {
       display: flex;
       align-items: flex-start;
-      gap: 10px;
+      gap: 8px;
       flex: 1;
       min-width: 0;
     }
 
     .type-icon-box {
-      width: 28px;
-      height: 28px;
-      border-radius: 6px;
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -309,17 +309,17 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     .badges-row {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       flex-wrap: wrap;
-      margin-bottom: 3px;
+      margin-bottom: 2px;
     }
 
     .badge-type {
-      font-size: 9.5px;
+      font-size: 8.5px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.3px;
-      padding: 1px 6px;
+      padding: 1px 5px;
       border-radius: 3px;
     }
     .badge-note { background: #fef3c7; color: #92400e; }
@@ -328,27 +328,27 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     .badge-email { background: #ede9fe; color: #5b21b6; }
 
     .badge-direction {
-      font-size: 9.5px;
+      font-size: 8.5px;
       font-weight: 600;
-      padding: 1px 6px;
+      padding: 1px 5px;
       border-radius: 3px;
     }
     .direction-sent { background: #f1f5f9; color: #475569; }
     .direction-received { background: #e0e7ff; color: #3730a3; }
 
     .badge-status {
-      font-size: 9.5px;
+      font-size: 8.5px;
       font-weight: 600;
       background: #f1f5f9;
       color: #334155;
-      padding: 1px 6px;
+      padding: 1px 5px;
       border-radius: 3px;
     }
 
     .badge-priority {
-      font-size: 9.5px;
+      font-size: 8.5px;
       font-weight: 600;
-      padding: 1px 6px;
+      padding: 1px 5px;
       border-radius: 3px;
     }
     .priority-high, .priority-urgent { background: #fee2e2; color: #991b1b; }
@@ -356,7 +356,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     .priority-low { background: #f1f5f9; color: #475569; }
 
     .modal-title {
-      font-size: 13.5px;
+      font-size: 12px;
       font-weight: 600;
       color: var(--text-primary, #0f172a);
       margin: 0;
@@ -369,7 +369,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       border: none;
       color: var(--text-muted, #64748b);
       cursor: pointer;
-      padding: 4px;
+      padding: 2px;
       border-radius: 4px;
       display: flex;
       align-items: center;
@@ -384,18 +384,18 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     .meta-banner {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 10px;
       flex-wrap: wrap;
-      padding: 7px 16px;
+      padding: 5px 12px;
       background: #f8fafc;
       border-bottom: 1px solid var(--border-color, #e2e8f0);
-      font-size: 10.5px;
+      font-size: 9.5px;
     }
 
     .meta-item {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
     }
     .meta-label {
       color: var(--text-muted, #64748b);
@@ -410,35 +410,35 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     }
 
     .modal-body {
-      padding: 14px 16px;
+      padding: 10px 12px;
       overflow-y: auto;
       flex: 1;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 8px;
     }
 
     .email-details-panel {
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 6px;
-      padding: 8px 12px;
+      border-radius: 5px;
+      padding: 6px 10px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
-      font-size: 11px;
+      gap: 4px;
+      font-size: 9.5px;
     }
 
     .detail-row {
       display: flex;
       align-items: baseline;
-      gap: 8px;
+      gap: 6px;
     }
     .detail-label {
       font-weight: 600;
       color: var(--text-muted, #64748b);
-      min-width: 45px;
-      font-size: 10px;
+      min-width: 40px;
+      font-size: 8.5px;
       text-transform: uppercase;
       letter-spacing: 0.3px;
     }
@@ -448,29 +448,29 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     }
     .address-tag {
       background: #f1f5f9;
-      padding: 1px 6px;
+      padding: 1px 5px;
       border-radius: 3px;
-      font-size: 10.5px;
+      font-size: 9px;
     }
     .tech-id-row {
-      margin-top: 3px;
-      padding-top: 4px;
+      margin-top: 2px;
+      padding-top: 3px;
       border-top: 1px dashed #e2e8f0;
     }
     .mono-text {
       font-family: monospace;
-      font-size: 9.5px;
+      font-size: 8.5px;
       color: #64748b;
     }
 
     .detail-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-      gap: 8px;
+      grid-template-columns: repeat(auto-fit, minmax(95px, 1fr));
+      gap: 6px;
       background: #f8fafc;
       border: 1px solid #e2e8f0;
-      border-radius: 6px;
-      padding: 8px 12px;
+      border-radius: 5px;
+      padding: 6px 10px;
     }
     .grid-cell {
       display: flex;
@@ -478,13 +478,13 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       gap: 1px;
     }
     .cell-label {
-      font-size: 9.5px;
+      font-size: 8.5px;
       font-weight: 600;
       color: var(--text-muted, #64748b);
       text-transform: uppercase;
     }
     .cell-val {
-      font-size: 11px;
+      font-size: 9.5px;
       font-weight: 600;
       color: var(--text-primary, #0f172a);
     }
@@ -492,11 +492,11 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     .content-section {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 4px;
     }
 
     .section-title {
-      font-size: 10.5px;
+      font-size: 9.5px;
       font-weight: 600;
       color: var(--text-muted, #64748b);
       text-transform: uppercase;
@@ -507,17 +507,17 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     .content-box {
       background: #ffffff;
       border: 1px solid var(--border-color, #e2e8f0);
-      border-radius: 6px;
-      padding: 10px 12px;
-      min-height: 70px;
-      max-height: 250px;
+      border-radius: 5px;
+      padding: 8px 10px;
+      min-height: 55px;
+      max-height: 220px;
       overflow-y: auto;
     }
 
     .body-text {
       margin: 0;
-      font-size: 11.5px;
-      line-height: 1.5;
+      font-size: 10px;
+      line-height: 1.45;
       color: var(--text-primary, #1e293b);
       white-space: pre-wrap;
       word-break: break-word;
@@ -525,7 +525,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
 
     .body-empty {
       margin: 0;
-      font-size: 11px;
+      font-size: 9.5px;
       color: var(--text-muted, #94a3b8);
       font-style: italic;
     }
@@ -533,22 +533,22 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     .associations-section {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 4px;
     }
 
     .assoc-pills-wrap {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 4px;
     }
 
     .assoc-pill {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 3px 8px;
-      border-radius: 4px;
-      font-size: 10.5px;
+      gap: 4px;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-size: 9.5px;
       font-weight: 500;
       text-decoration: none;
       transition: all 0.15s ease;
@@ -563,7 +563,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     }
 
     .assoc-type-badge {
-      font-size: 8.5px;
+      font-size: 8px;
       font-weight: 700;
       text-transform: uppercase;
       padding: 1px 3px;
@@ -573,27 +573,28 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     }
 
     .modal-footer {
-      padding: 10px 16px;
+      padding: 8px 12px;
       border-top: 1px solid var(--border-color, #e2e8f0);
       background: var(--bg-subtle, #f8fafc);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
     }
 
     .footer-left {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
     }
 
     .btn {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 5px 12px;
-      font-size: 11px;
+      gap: 4px;
+      padding: 0 8px;
+      height: 24px;
+      font-size: 9.5px;
       font-weight: 600;
       border-radius: 4px;
       cursor: pointer;
@@ -602,11 +603,11 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     }
 
     .btn-primary {
-      background: #4f46e5;
+      background: var(--color-brand-primary, #1e593a);
       color: #ffffff;
     }
     .btn-primary:hover {
-      background: #4338ca;
+      background: var(--color-brand-dark, #143523);
     }
 
     .btn-outline {

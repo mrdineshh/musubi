@@ -281,7 +281,7 @@ type TimelineItem =
     .workspace-timeline-container {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 6px;
     }
 
     /* ─── Activity Tabs Header (Image 1 Source of Truth) ─────────────── */
@@ -289,35 +289,38 @@ type TimelineItem =
       display: flex;
       align-items: center;
       justify-content: space-between;
-      border-bottom: 2px solid var(--border, #e2e8e2);
+      border-bottom: 1.5px solid var(--border, #e2e8e2);
       padding-bottom: 0;
-      margin-bottom: 12px;
-      gap: 12px;
-      flex-wrap: wrap;
+      margin-bottom: 5px;
+      gap: 4px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
     }
 
     .activity-top-nav {
       display: flex;
       align-items: center;
-      gap: 4px;
-      flex-wrap: wrap;
+      gap: 2px;
+      flex-wrap: nowrap;
+      flex-shrink: 0;
     }
 
     .activity-tab-btn {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      padding: 9px 14px;
+      gap: 3px;
+      padding: 3px 6px;
       border: none;
       background: none;
-      font-size: 13px;
+      font-size: 10px;
       font-weight: 550;
       color: var(--text-secondary, #485c50);
       cursor: pointer;
-      border-bottom: 2.5px solid transparent;
-      margin-bottom: -2px;
-      transition: all var(--transition, 0.18s ease);
-      border-radius: var(--radius-sm, 6px) var(--radius-sm, 6px) 0 0;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1.5px;
+      transition: all var(--transition, 0.16s ease);
+      border-radius: var(--radius-sm, 4px) var(--radius-sm, 4px) 0 0;
+      white-space: nowrap;
     }
 
     .activity-tab-btn:hover {
@@ -332,17 +335,19 @@ type TimelineItem =
     }
 
     .tab-icon {
-      color: inherit;
+      color: currentColor;
       opacity: 0.85;
       flex-shrink: 0;
+      width: 11px;
+      height: 11px;
     }
 
     .tab-badge-count {
       background: #edf6f0;
       color: #1e593a;
-      font-size: 11px;
+      font-size: 8.5px;
       font-weight: 650;
-      padding: 1px 6px;
+      padding: 0 3px;
       border-radius: 9999px;
       border: 1px solid #d4e8db;
     }
@@ -350,14 +355,22 @@ type TimelineItem =
     .activity-top-actions {
       display: flex;
       align-items: center;
-      margin-bottom: 4px;
+      margin-bottom: 2px;
+      flex-shrink: 0;
+    }
+
+    .activity-top-actions .btn {
+      height: 20px;
+      padding: 1.5px 6px;
+      font-size: 9.5px;
+      white-space: nowrap;
     }
 
     /* ─── Timeline List ─────────────────────────────────────────────────── */
     .connected-timeline-list {
       display: flex;
       flex-direction: column;
-      margin-top: 3px;
+      margin-top: 2px;
     }
 
     .timeline-end-indicator {
@@ -365,36 +378,36 @@ type TimelineItem =
       flex-direction: column;
       align-items: center;
       text-align: center;
-      padding: 10px 0 4px 0;
+      padding: 6px 0 2px 0;
       position: relative;
     }
     .timeline-end-line {
       width: 100%;
       height: 1px;
       background: #e2e8f0;
-      margin-bottom: -8px;
+      margin-bottom: -6px;
     }
     .timeline-end-content {
       background: #f8fafc;
-      padding: 0 8px;
+      padding: 0 6px;
       display: flex;
       flex-direction: column;
       align-items: center;
       z-index: 1;
     }
     .timeline-end-title {
-      font-size: 10px;
+      font-size: 9px;
       font-weight: 700;
       color: var(--text-secondary);
     }
     .timeline-end-subtitle {
-      font-size: 9px;
+      font-size: 8px;
       color: var(--text-muted);
       margin-top: 1px;
     }
 
     .timeline-empty-state {
-      padding: 16px 12px;
+      padding: 12px 10px;
       text-align: center;
       background: #f8fafc;
       border: 1px dashed var(--border);
@@ -405,26 +418,26 @@ type TimelineItem =
       justify-content: center;
     }
     .empty-icon {
-      width: 28px;
-      height: 28px;
+      width: 22px;
+      height: 22px;
       border-radius: 50%;
       background: #e2e8f0;
       color: var(--text-muted);
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
     .empty-title {
       font-weight: 600;
       color: var(--text-primary);
       margin-bottom: 2px;
-      font-size: 11px;
+      font-size: 10px;
     }
     .empty-subtitle {
       color: var(--text-muted);
-      font-size: 10px;
-      max-width: 260px;
+      font-size: 9px;
+      max-width: 240px;
     }
 
     .activity-composer-modal {

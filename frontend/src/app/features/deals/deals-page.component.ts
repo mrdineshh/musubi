@@ -140,12 +140,12 @@ type ViewState = 'list' | 'create' | 'edit';
 
       <!-- Create/Edit View -->
       <div *ngSwitchCase="'create'" class="modal-backdrop">
-        <div class="modal-box" style="max-height: 90vh; display: flex; flex-direction: column;">
+        <div class="modal-box" style="max-width: 480px; max-height: 90vh; display: flex; flex-direction: column;">
           <div class="details-header" style="flex-shrink: 0;">
             <h2 class="details-title">Create Deal</h2>
             <button class="btn btn-icon" (click)="closeModals()">×</button>
           </div>
-          <div style="padding: 14px 16px; overflow-y: auto;">
+          <div style="padding: 10px 14px; overflow-y: auto;">
             <crm-deal-form 
               [submitting]="submitting()"
               (save)="createDeal($event)" 
@@ -156,12 +156,12 @@ type ViewState = 'list' | 'create' | 'edit';
       </div>
 
       <div *ngSwitchCase="'edit'" class="modal-backdrop">
-        <div class="modal-box" style="max-height: 90vh; display: flex; flex-direction: column;">
+        <div class="modal-box" style="max-width: 480px; max-height: 90vh; display: flex; flex-direction: column;">
           <div class="details-header" style="flex-shrink: 0;">
             <h2 class="details-title">Edit Deal</h2>
             <button class="btn btn-icon" (click)="closeModals()">×</button>
           </div>
-          <div style="padding: 14px 16px; overflow-y: auto;">
+          <div style="padding: 10px 14px; overflow-y: auto;">
             <crm-deal-form 
               [initialData]="selectedDeal()"
               [submitting]="submitting()"

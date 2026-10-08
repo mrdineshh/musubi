@@ -319,22 +319,22 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 14px;
-      padding-bottom: 12px;
+      margin-bottom: 5px;
+      padding-bottom: 4px;
       border-bottom: 1px solid var(--border);
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 6px;
     }
     .workspace-breadcrumbs {
       display: flex;
       align-items: center;
-      gap: 6px;
-      font-size: 13px;
+      gap: 4px;
+      font-size: 10px;
     }
     .breadcrumb-back-link {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 3px;
       color: var(--text-secondary);
       text-decoration: none;
       font-weight: 550;
@@ -344,7 +344,7 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
     }
     .breadcrumb-separator {
       color: var(--text-muted);
-      font-size: 13px;
+      font-size: 9.5px;
     }
     .breadcrumb-current {
       font-weight: 700;
@@ -352,14 +352,14 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
     }
     .workspace-actions {
       display: flex;
-      gap: 8px;
+      gap: 5px;
     }
 
-    /* ─── 3-Column Workspace Grid (Spacious & Aligned) ──────────────────── */
+    /* ─── 3-Column Workspace Grid (Compact Enterprise Scale) ────────────── */
     .workspace-grid {
       display: grid;
-      grid-template-columns: minmax(290px, 330px) minmax(420px, 1fr) minmax(260px, 300px);
-      gap: 18px;
+      grid-template-columns: minmax(190px, 215px) minmax(300px, 1fr) minmax(165px, 195px);
+      gap: 8px;
       align-items: stretch;
       flex: 1;
       min-height: 0;
@@ -369,8 +369,8 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
 
     @media (max-width: 1200px) {
       .workspace-grid {
-        grid-template-columns: minmax(260px, 300px) minmax(360px, 1fr) minmax(240px, 280px);
-        gap: 14px;
+        grid-template-columns: minmax(180px, 205px) minmax(280px, 1fr) minmax(155px, 185px);
+        gap: 6px;
       }
     }
 
@@ -384,23 +384,23 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
     .workspace-col {
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 6px;
       min-height: 0;
       height: 100%;
       overflow-y: auto;
       overflow-x: hidden;
-      padding-right: 4px;
+      padding-right: 2px;
     }
 
     .workspace-col::-webkit-scrollbar {
-      width: 4px;
+      width: 3px;
     }
     .workspace-col::-webkit-scrollbar-track {
       background: transparent;
     }
     .workspace-col::-webkit-scrollbar-thumb {
       background: #cbd6ce;
-      border-radius: 4px;
+      border-radius: 3px;
     }
     .workspace-col::-webkit-scrollbar-thumb:hover {
       background: #9ab0a2;
@@ -411,30 +411,30 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
       background: var(--bg-surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
-      padding: 16px 18px;
+      padding: 6px 9px;
       box-shadow: var(--shadow-sm);
     }
     .profile-card-top {
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 10px;
+      gap: 6px;
     }
     .profile-avatar-row {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 8px;
     }
     .record-avatar {
-      width: 48px;
-      height: 48px;
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
       font-weight: 700;
-      font-size: 16px;
+      font-size: 11px;
       background: #e2ede4;
       color: #143523;
       border: 1px solid #c7dcd0;
@@ -444,7 +444,7 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
       min-width: 0;
     }
     .profile-name {
-      font-size: 16.5px;
+      font-size: 12px;
       font-weight: 700;
       color: var(--text-primary);
       margin: 0;
@@ -452,9 +452,9 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
       word-break: break-word;
     }
     .profile-tagline {
-      font-size: 12px;
+      font-size: 9.5px;
       color: var(--text-muted);
-      margin-top: 2px;
+      margin-top: 1px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -472,60 +472,64 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
       background: var(--bg-surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
-      padding: 14px 16px;
+      padding: 6px 9px;
       box-shadow: var(--shadow-sm);
     }
     .info-card-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 12px;
-      padding-bottom: 8px;
+      margin-bottom: 5px;
+      padding-bottom: 3px;
       border-bottom: 1px solid var(--border-light);
     }
     .info-card-title {
-      font-size: 13px;
+      font-size: 10px;
       font-weight: 700;
       color: var(--text-primary);
       margin: 0;
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
     }
 
     .property-rows-list {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 2px;
     }
     .property-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
-      font-size: 12.5px;
+      gap: 4px;
+      font-size: 9.5px;
+      padding: 1px 0;
     }
     .prop-label-wrap {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 4px;
       color: var(--text-secondary);
       flex-shrink: 0;
     }
     .prop-icon {
       color: var(--green-600);
       flex-shrink: 0;
+      width: 11px;
+      height: 11px;
     }
     .prop-label {
       color: var(--text-secondary);
       font-weight: 500;
-      font-size: 12px;
+      font-size: 9.5px;
     }
     .prop-value {
       color: var(--text-primary);
       text-align: right;
       word-break: break-word;
       min-width: 0;
+      font-size: 9.5px;
     }
     .font-medium {
       font-weight: 600;
@@ -567,7 +571,7 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
         overflow: visible;
       }
       .workspace-grid {
-        grid-template-columns: minmax(280px, 320px) minmax(0, 1fr);
+        grid-template-columns: minmax(280px, 320px) minmax(0px, 1fr);
         height: auto;
         overflow: visible;
         gap: 16px;

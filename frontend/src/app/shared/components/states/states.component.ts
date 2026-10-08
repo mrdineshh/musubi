@@ -25,7 +25,7 @@ export class LoadingStateComponent {
   template: `
     <div class="state-container">
       <div class="state-icon" aria-hidden="true">
-        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
           <rect x="2" y="2" width="20" height="20" rx="4" />
           <path d="M7 8h10M7 12h10M7 16h6" />
         </svg>
@@ -54,7 +54,7 @@ export class EmptyStateComponent {
   template: `
     <div class="state-container state-container--error" role="alert">
       <div class="state-icon state-icon--error" aria-hidden="true">
-        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
           <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
         </svg>
       </div>

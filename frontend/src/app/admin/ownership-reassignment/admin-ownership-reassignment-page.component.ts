@@ -51,8 +51,8 @@ import { ToastService } from '../../core/services/toast.service';
         <!-- TAB 1: BULK REASSIGN BY OBJECT                                      -->
         <!-- ════════════════════════════════════════════════════════════════════ -->
         <div *ngIf="activeTab() === 'bulk'" class="tab-content">
-          <div class="card" style="max-width: 640px; margin: 0 auto 16px;">
-            <h3 style="margin-bottom: 10px; font-size: 13px;">Reassign Record Ownership</h3>
+          <div class="card" style="max-width: 520px; margin: 0 auto 10px;">
+            <h3 style="margin-bottom: 6px; font-size: 11.5px;">Reassign Record Ownership</h3>
 
             <div class="crm-form">
               <div class="form-grid">
@@ -119,31 +119,31 @@ import { ToastService } from '../../core/services/toast.service';
           </div>
 
           <!-- Dry Run / Result Preview Box -->
-          <div *ngIf="bulkResult()" class="card" style="max-width: 640px; margin: 0 auto;" [style.border-color]="bulkResult()?.dryRun ? 'var(--primary)' : 'var(--success)'">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+          <div *ngIf="bulkResult()" class="card" style="max-width: 520px; margin: 0 auto;" [style.border-color]="bulkResult()?.dryRun ? 'var(--primary)' : 'var(--success)'">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
               <div>
-                <span *ngIf="bulkResult()?.dryRun" class="badge badge-info" style="font-size: 10px; font-weight: 700;">
+                <span *ngIf="bulkResult()?.dryRun" class="badge badge-info" style="font-size: 9px; font-weight: 700;">
                   DRY RUN PREVIEW
                 </span>
-                <span *ngIf="!bulkResult()?.dryRun" class="badge badge-success" style="font-size: 10px; font-weight: 700;">
+                <span *ngIf="!bulkResult()?.dryRun" class="badge badge-success" style="font-size: 9px; font-weight: 700;">
                   ✓ REASSIGNMENT APPLIED
                 </span>
               </div>
-              <div style="font-size: 11px; color: var(--text-secondary);">
+              <div style="font-size: 10px; color: var(--text-secondary);">
                 Matched: <strong>{{ bulkResult()?.matchedCount }}</strong> | Updated: <strong>{{ bulkResult()?.updatedCount }}</strong>
               </div>
             </div>
 
-            <div *ngIf="bulkResult()?.affectedRecordSummaries?.length" style="margin-top: 6px;">
-              <h4 style="font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px;">Affected Records Sample</h4>
-              <ul style="padding-left: 16px; font-size: 11px; color: var(--text-primary); display: flex; flex-direction: column; gap: 3px;">
+            <div *ngIf="bulkResult()?.affectedRecordSummaries?.length" style="margin-top: 5px;">
+              <h4 style="font-size: 10px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; margin-bottom: 3px;">Affected Records Sample</h4>
+              <ul style="padding-left: 14px; font-size: 10px; color: var(--text-primary); display: flex; flex-direction: column; gap: 2px;">
                 <li *ngFor="let summary of bulkResult()?.affectedRecordSummaries">{{ summary }}</li>
               </ul>
             </div>
 
-            <div *ngIf="bulkResult()?.errors?.length" style="margin-top: 8px; padding: 8px; background: rgba(239,68,68,0.08); border-radius: 4px;">
-              <strong style="color: var(--danger); font-size: 11px;">Errors encountered:</strong>
-              <ul style="padding-left: 16px; font-size: 10.5px; color: var(--danger); margin-top: 3px;">
+            <div *ngIf="bulkResult()?.errors?.length" style="margin-top: 6px; padding: 6px; background: rgba(239,68,68,0.08); border-radius: 4px;">
+              <strong style="color: var(--danger); font-size: 10px;">Errors encountered:</strong>
+              <ul style="padding-left: 14px; font-size: 9.5px; color: var(--danger); margin-top: 2px;">
                 <li *ngFor="let err of bulkResult()?.errors">{{ err }}</li>
               </ul>
             </div>
@@ -154,10 +154,10 @@ import { ToastService } from '../../core/services/toast.service';
         <!-- TAB 2: USER OFFBOARDING TRANSFER                                    -->
         <!-- ════════════════════════════════════════════════════════════════════ -->
         <div *ngIf="activeTab() === 'transfer'" class="tab-content">
-          <div class="card" style="max-width: 640px; margin: 0 auto 16px;">
-            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
-              <span style="font-size: 16px;">🛡️</span>
-              <h3 style="margin: 0; font-size: 13px;">User Offboarding Record Transfer</h3>
+          <div class="card" style="max-width: 520px; margin: 0 auto 10px;">
+            <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 5px;">
+              <span style="font-size: 14px;">🛡️</span>
+              <h3 style="margin: 0; font-size: 11.5px;">User Offboarding Record Transfer</h3>
             </div>
             <p style="font-size: 11px; color: var(--text-secondary); margin-bottom: 12px;">
               Transfer all active Companies, Contacts, and Deals owned by a departing or deactivated user to a successor with a single transaction.
@@ -224,19 +224,19 @@ import { ToastService } from '../../core/services/toast.service';
     .tab-pill-group {
       display: flex;
       background: #edf2ed;
-      padding: 3px;
-      border-radius: var(--radius-sm, 6px);
+      padding: 2px;
+      border-radius: var(--radius-sm, 4px);
       border: 1px solid var(--border, #e2e8e2);
-      gap: 4px;
+      gap: 2px;
     }
     .tab-pill {
-      padding: 6px 14px;
+      padding: 2.5px 7px;
       border: none;
       background: transparent;
-      font-size: 12.5px;
+      font-size: 9.5px;
       font-weight: 500;
       color: var(--text-secondary, #5f7566);
-      border-radius: 4px;
+      border-radius: 3px;
       cursor: pointer;
       transition: all var(--transition, 0.15s ease);
     }

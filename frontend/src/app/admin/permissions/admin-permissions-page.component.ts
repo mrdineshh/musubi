@@ -307,19 +307,19 @@ interface GroupedPermissions {
     .tab-pill-group {
       display: flex;
       background: #edf2ed;
-      padding: 3px;
-      border-radius: var(--radius-sm, 6px);
+      padding: 2px;
+      border-radius: var(--radius-sm, 4px);
       border: 1px solid var(--border, #e2e8e2);
-      gap: 4px;
+      gap: 2px;
     }
     .tab-pill {
-      padding: 6px 14px;
+      padding: 2.5px 7px;
       border: none;
       background: transparent;
-      font-size: 12.5px;
+      font-size: 9.5px;
       font-weight: 500;
       color: var(--text-secondary, #5f7566);
-      border-radius: 4px;
+      border-radius: 3px;
       cursor: pointer;
       transition: all var(--transition, 0.15s ease);
     }
@@ -330,24 +330,24 @@ interface GroupedPermissions {
       box-shadow: 0 1px 3px rgba(0,0,0,0.06);
     }
     .role-selector-bar {
-      margin-bottom: 16px;
-      padding: 14px 18px;
-      border-radius: var(--radius-md, 8px);
+      margin-bottom: 6px;
+      padding: 5px 8px;
+      border-radius: var(--radius-md, 6px);
     }
     .btn-group {
       display: flex;
-      gap: 6px;
+      gap: 4px;
       flex-wrap: wrap;
     }
     .modules-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 6px;
     }
     .module-card {
       margin-bottom: 0;
-      padding: 16px;
-      border-radius: var(--radius-md, 8px);
+      padding: 6px 8px;
+      border-radius: var(--radius-md, 6px);
       border: 1px solid var(--border, #e2e8e2);
       box-shadow: 0 1px 3px rgba(0,0,0,0.02);
     }
@@ -355,12 +355,12 @@ interface GroupedPermissions {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 10px;
-      padding-bottom: 8px;
+      margin-bottom: 5px;
+      padding-bottom: 4px;
       border-bottom: 1px solid var(--border, #e2e8e2);
     }
     .module-card-header h3, .module-card-header h4 {
-      font-size: 13.5px;
+      font-size: 10.5px;
       font-weight: 700;
       color: var(--text-primary, #112e1e);
       margin: 0;
@@ -370,14 +370,14 @@ interface GroupedPermissions {
     .module-permissions-list {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 3px;
     }
     .permission-item {
       display: flex;
       align-items: flex-start;
-      gap: 10px;
-      padding: 6px 8px;
-      border-radius: var(--radius-sm, 6px);
+      gap: 6px;
+      padding: 2.5px 5px;
+      border-radius: var(--radius-sm, 4px);
       transition: background var(--transition, 0.15s ease);
       cursor: pointer;
     }
@@ -389,23 +389,23 @@ interface GroupedPermissions {
       opacity: 0.8;
     }
     .permission-item input[type="checkbox"] {
-      margin-top: 3px;
+      margin-top: 1px;
       cursor: pointer;
       accent-color: var(--color-brand-primary, #1e593a);
     }
     .perm-info {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 1px;
     }
     .perm-name {
-      font-size: 12px;
+      font-size: 9.5px;
       font-weight: 600;
       color: var(--text-primary, #112e1e);
       font-family: monospace;
     }
     .perm-desc {
-      font-size: 11px;
+      font-size: 8.5px;
       color: var(--text-secondary, #5f7566);
     }
     .modal-backdrop {
@@ -417,33 +417,33 @@ interface GroupedPermissions {
       justify-content: center;
       z-index: 1000;
       backdrop-filter: blur(2px);
-      padding: 16px;
+      padding: 10px;
     }
     .modal-dialog {
       background: #ffffff;
       border: 1px solid var(--border, #e2e8e2);
-      border-radius: var(--radius-md, 8px);
+      border-radius: var(--radius-md, 6px);
       box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
       width: 100%;
       max-height: 90vh;
       overflow-y: auto;
     }
     .modal-header {
-      padding: 14px 18px;
+      padding: 6px 10px;
       border-bottom: 1px solid var(--border, #e2e8e2);
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
     .modal-body {
-      padding: 16px 18px;
+      padding: 8px 10px;
     }
     .modal-footer {
-      padding: 14px 18px;
+      padding: 6px 10px;
       border-top: 1px solid var(--border, #e2e8e2);
       display: flex;
       justify-content: flex-end;
-      gap: 8px;
+      gap: 5px;
     }
   `]
 })

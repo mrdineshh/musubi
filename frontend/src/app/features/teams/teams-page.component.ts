@@ -217,7 +217,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
   `,
   styles: [`
     .page-container {
-      padding: 20px 24px 32px;
+      padding: 0;
       max-width: 1400px;
       margin: 0 auto;
     }
@@ -226,21 +226,21 @@ import { TeamFormModalComponent } from './team-form-modal.component';
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      margin-bottom: 18px;
-      gap: 16px;
+      margin-bottom: 6px;
+      gap: 6px;
       flex-wrap: wrap;
     }
 
     .page-title {
-      font-size: 20px;
+      font-size: 13.5px;
       font-weight: 700;
       color: var(--text-primary);
-      margin: 0 0 4px;
+      margin: 0 0 2px;
       letter-spacing: -0.015em;
     }
 
     .page-subtitle {
-      font-size: 13px;
+      font-size: 9.5px;
       color: var(--text-secondary);
       margin: 0;
     }
@@ -248,25 +248,25 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     .card {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e8e2);
-      border-radius: var(--radius-md, 8px);
+      border-radius: var(--radius-md, 6px);
       box-shadow: var(--shadow-sm);
     }
 
     .filter-card {
-      margin-bottom: 16px;
-      padding: 12px 16px;
+      margin-bottom: 6px;
+      padding: 4px 8px;
     }
 
     .filter-row {
       display: flex;
-      gap: 14px;
+      gap: 6px;
       align-items: center;
       flex-wrap: wrap;
     }
 
     .search-box {
       flex: 1;
-      min-width: 220px;
+      min-width: 180px;
       position: relative;
       display: flex;
       align-items: center;
@@ -274,17 +274,17 @@ import { TeamFormModalComponent } from './team-form-modal.component';
 
     .search-box svg {
       position: absolute;
-      left: 12px;
+      left: 7px;
       color: var(--text-muted);
     }
 
     .search-input {
       width: 100%;
-      height: 36px;
-      padding: 6px 30px 6px 36px;
+      height: 24px;
+      padding: 2px 22px 2px 24px;
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
-      font-size: 12.5px;
+      font-size: 10px;
       background: var(--bg-surface);
       color: var(--text-primary);
       outline: none;
@@ -298,26 +298,26 @@ import { TeamFormModalComponent } from './team-form-modal.component';
 
     .clear-btn {
       position: absolute;
-      right: 10px;
+      right: 6px;
       border: none;
       background: transparent;
       color: var(--text-muted);
       cursor: pointer;
-      font-size: 13px;
-      padding: 2px 4px;
+      font-size: 10px;
+      padding: 1px 3px;
     }
 
     .status-filter {
-      min-width: 180px;
+      min-width: 120px;
     }
 
     .form-select {
       width: 100%;
-      height: 36px;
-      padding: 6px 12px;
+      height: 24px;
+      padding: 2px 6px;
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
-      font-size: 12.5px;
+      font-size: 10px;
       background: var(--bg-surface);
       color: var(--text-primary);
       cursor: pointer;
@@ -330,13 +330,13 @@ import { TeamFormModalComponent } from './team-form-modal.component';
 
     .state-container {
       text-align: center;
-      padding: 36px 16px;
+      padding: 20px 10px;
     }
 
     .spinner {
-      width: 26px;
-      height: 26px;
-      border: 2.5px solid rgba(30, 89, 58, 0.2);
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(30, 89, 58, 0.2);
       border-top-color: var(--primary);
       border-radius: 50%;
       animation: spin 0.7s linear infinite;
@@ -348,25 +348,25 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     }
 
     .state-text {
-      margin-top: 10px;
+      margin-top: 6px;
       color: var(--text-muted);
-      font-size: 12.5px;
+      font-size: 10px;
     }
 
     .error-msg {
       color: #ef4444;
-      font-size: 12.5px;
-      margin-bottom: 12px;
+      font-size: 10px;
+      margin-bottom: 6px;
     }
 
     .empty-card {
       text-align: center;
-      padding: 40px 20px;
+      padding: 20px 12px;
     }
 
     .empty-icon-wrap {
-      width: 52px;
-      height: 52px;
+      width: 30px;
+      height: 30px;
       border-radius: 50%;
       background: #e2ede4;
       color: #143523;
@@ -374,20 +374,20 @@ import { TeamFormModalComponent } from './team-form-modal.component';
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 14px;
+      margin-bottom: 8px;
     }
 
     .empty-title {
-      font-size: 16px;
+      font-size: 11.5px;
       font-weight: 700;
       color: var(--text-primary);
-      margin: 0 0 6px;
+      margin: 0 0 3px;
     }
 
     .empty-subtitle {
-      font-size: 13px;
+      font-size: 9.5px;
       color: var(--text-muted);
-      margin: 0 0 16px;
+      margin: 0 0 8px;
     }
 
     .table-card {
@@ -401,13 +401,13 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     .data-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 12.5px;
+      font-size: 10px;
     }
 
     .data-table th {
-      padding: 10px 16px;
+      padding: 4px 8px;
       text-align: left;
-      font-size: 11px;
+      font-size: 8.5px;
       font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.05em;
@@ -417,7 +417,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     }
 
     .data-table td {
-      padding: 12px 16px;
+      padding: 4.5px 8px;
       border-bottom: 1px solid var(--border-light);
       color: var(--text-primary);
       vertical-align: middle;
@@ -434,14 +434,14 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     .team-primary-cell {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 1px;
     }
 
     .team-name-link {
       font-weight: 600;
       color: var(--primary);
       text-decoration: none;
-      font-size: 13px;
+      font-size: 10px;
     }
 
     .team-name-link:hover {
@@ -449,9 +449,9 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     }
 
     .team-desc {
-      font-size: 11.5px;
+      font-size: 9px;
       color: var(--text-muted);
-      max-width: 360px;
+      max-width: 320px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -460,12 +460,12 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     .manager-cell {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 5px;
     }
 
     .avatar-sm {
-      width: 28px;
-      height: 28px;
+      width: 18px;
+      height: 18px;
       border-radius: 50%;
       display: flex;
       align-items: center;
@@ -473,7 +473,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
       color: #143523;
       background: #e2ede4 !important;
       border: 1px solid #c7dcd0;
-      font-size: 11px;
+      font-size: 8px;
       font-weight: 700;
       flex-shrink: 0;
     }
@@ -486,30 +486,30 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     .manager-name {
       font-weight: 600;
       color: var(--text-primary);
-      font-size: 12.5px;
+      font-size: 10px;
     }
 
     .manager-email {
-      font-size: 11px;
+      font-size: 8.5px;
       color: var(--text-muted);
     }
 
     .badge-subtle {
       display: inline-flex;
-      padding: 3px 8px;
+      padding: 1px 5px;
       border-radius: var(--radius-sm);
       background: #f0f4f1;
       color: #2c4435;
       border: 1px solid #d2ded5;
-      font-size: 11px;
+      font-size: 8.5px;
       font-weight: 600;
     }
 
     .status-badge {
       display: inline-flex;
-      padding: 3px 8px;
+      padding: 1px 5px;
       border-radius: 999px;
-      font-size: 11px;
+      font-size: 8.5px;
       font-weight: 600;
     }
 
@@ -526,7 +526,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     }
 
     .date-cell {
-      font-size: 12px;
+      font-size: 9.5px;
       color: var(--text-muted);
     }
 
@@ -537,15 +537,15 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     .action-buttons {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 3px;
     }
 
     .btn-action {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 28px;
-      height: 28px;
+      width: 21px;
+      height: 21px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border);
       background: #ffffff;
@@ -573,15 +573,15 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     }
 
     .btn {
-      padding: 6px 14px;
-      height: 34px;
+      padding: 2px 8px;
+      height: 24px;
       border-radius: var(--radius-sm);
-      font-size: 12.5px;
+      font-size: 10px;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       border: 1px solid transparent;
       transition: background-color 0.15s ease;
     }

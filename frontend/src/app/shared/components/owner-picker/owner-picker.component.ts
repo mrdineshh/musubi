@@ -140,11 +140,11 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
       align-items: center;
       justify-content: space-between;
       width: 100%;
-      min-height: 28px;
-      padding: 3px 8px;
+      min-height: 23px;
+      padding: 2px 6px;
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #cbd5e1);
-      border-radius: var(--radius-sm, 4px);
+      border-radius: var(--radius-sm, 3px);
       color: var(--text-primary, #0f172a);
       cursor: pointer;
       text-align: left;
@@ -152,13 +152,13 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
     }
 
     .picker-trigger:hover:not(:disabled) {
-      border-color: var(--primary, #2563eb);
+      border-color: var(--color-brand-primary, #1e593a);
     }
 
     .picker-trigger:focus-visible {
       outline: none;
-      border-color: var(--primary, #2563eb);
-      box-shadow: var(--shadow-glow, 0 0 0 2px rgba(37, 99, 235, 0.15));
+      border-color: var(--color-brand-primary, #1e593a);
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.15);
     }
 
     .picker-trigger:disabled {
@@ -169,7 +169,7 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
     .selected-content {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       overflow: hidden;
       flex: 1;
     }
@@ -179,17 +179,17 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
     }
 
     .placeholder-text {
-      font-size: 10.5px;
+      font-size: 9.5px;
     }
 
     .user-avatar {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 20px;
-      height: 20px;
+      width: 17px;
+      height: 17px;
       border-radius: 50%;
-      font-size: 8.5px;
+      font-size: 7.5px;
       font-weight: 600;
       color: #ffffff;
       flex-shrink: 0;
@@ -205,11 +205,11 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      line-height: 1.25;
+      line-height: 1.2;
     }
 
     .user-name {
-      font-size: 10.5px;
+      font-size: 9.5px;
       font-weight: 600;
       color: var(--text-primary, #0f172a);
       white-space: nowrap;
@@ -218,7 +218,7 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
     }
 
     .user-email {
-      font-size: 9.5px;
+      font-size: 8.5px;
       color: var(--text-muted, #64748b);
       white-space: nowrap;
       overflow: hidden;
@@ -229,7 +229,7 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
       color: var(--text-muted, #94a3b8);
       transition: transform 0.2s ease;
       flex-shrink: 0;
-      margin-left: 6px;
+      margin-left: 5px;
     }
 
     .chevron-icon.rotated {
@@ -238,16 +238,16 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
 
     .picker-dropdown {
       position: absolute;
-      top: calc(100% + 4px);
+      top: calc(100% + 3px);
       left: 0;
       right: 0;
       z-index: 10000;
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #cbd5e1);
-      border-radius: 6px;
-      box-shadow: 0 10px 25px -4px rgba(0, 0, 0, 0.16), 0 3px 8px -2px rgba(0, 0, 0, 0.08);
-      padding: 5px;
-      max-height: 240px;
+      border-radius: 5px;
+      box-shadow: 0 8px 20px -3px rgba(0, 0, 0, 0.15), 0 2px 6px -2px rgba(0, 0, 0, 0.06);
+      padding: 4px;
+      max-height: 220px;
       display: flex;
       flex-direction: column;
     }
@@ -255,12 +255,12 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
     .dropdown-search {
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 4px 7px;
+      gap: 5px;
+      padding: 3px 6px;
       background: var(--bg-base, #f8fafc);
       border: 1px solid var(--border, #e2e8f0);
-      border-radius: 4px;
-      margin-bottom: 5px;
+      border-radius: 3px;
+      margin-bottom: 4px;
       color: var(--text-muted, #94a3b8);
     }
 
@@ -270,7 +270,7 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
       border: none;
       outline: none;
       color: var(--text-primary, #0f172a);
-      font-size: 10.5px;
+      font-size: 9.5px;
       font-family: inherit;
     }
 
@@ -279,27 +279,27 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
       border: none;
       color: var(--text-muted, #94a3b8);
       cursor: pointer;
-      font-size: 10px;
-      padding: 0 3px;
+      font-size: 9px;
+      padding: 0 2px;
     }
 
     .dropdown-list {
       overflow-y: auto;
-      max-height: 180px;
+      max-height: 160px;
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 1.5px;
     }
 
     .dropdown-item {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       width: 100%;
-      padding: 4px 7px;
+      padding: 3px 6px;
       background: transparent;
       border: none;
-      border-radius: 4px;
+      border-radius: 3px;
       cursor: pointer;
       text-align: left;
       transition: background var(--transition, 0.15s ease);
@@ -310,13 +310,13 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
     }
 
     .dropdown-item.is-selected {
-      background: var(--primary-light, rgba(37, 99, 235, 0.08));
+      background: var(--color-brand-mint, #e2ede4);
     }
 
     .check-icon {
       margin-left: auto;
-      color: var(--primary, #2563eb);
-      font-size: 11px;
+      color: var(--color-brand-primary, #1e593a);
+      font-size: 10px;
       font-weight: 700;
     }
 

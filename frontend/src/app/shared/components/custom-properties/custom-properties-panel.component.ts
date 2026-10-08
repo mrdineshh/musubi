@@ -144,8 +144,8 @@ import { RbacService } from '../../../core/auth/rbac.service';
     .custom-props-card {
       background: var(--bg-surface);
       border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 14px 16px;
+      border-radius: var(--radius-sm, 4px);
+      padding: 6px 8px;
       box-shadow: var(--shadow-sm);
       width: 100%;
       box-sizing: border-box;
@@ -154,12 +154,12 @@ import { RbacService } from '../../../core/auth/rbac.service';
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 10px;
-      padding-bottom: 8px;
+      margin-bottom: 4px;
+      padding-bottom: 3.5px;
       border-bottom: 1px solid var(--border-light);
     }
     .custom-props-title {
-      font-size: 12.5px;
+      font-size: 10px;
       font-weight: 650;
       color: var(--text-primary);
       margin: 0;
@@ -168,9 +168,10 @@ import { RbacService } from '../../../core/auth/rbac.service';
       background: var(--primary);
       color: #fff;
       border: none;
-      border-radius: var(--radius-sm);
-      padding: 4px 10px;
-      font-size: 11.5px;
+      border-radius: var(--radius-sm, 3px);
+      padding: 1.5px 6px;
+      font-size: 9.5px;
+      height: 20px;
       font-weight: 600;
       cursor: pointer;
       transition: background var(--transition);
@@ -188,23 +189,23 @@ import { RbacService } from '../../../core/auth/rbac.service';
     }
     .props-status-text {
       color: var(--text-muted);
-      font-size: 11.5px;
-      padding: 6px 0;
+      font-size: 9.5px;
+      padding: 3px 0;
     }
     .props-empty-state {
-      padding: 8px 0;
+      padding: 3px 0;
       color: var(--text-muted);
-      font-size: 11.5px;
+      font-size: 9.5px;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 2px;
       font-style: italic;
     }
     .props-admin-link {
       color: var(--primary);
       text-decoration: none;
       font-weight: 600;
-      font-size: 11.5px;
+      font-size: 9.5px;
       font-style: normal;
     }
     .props-admin-link:hover {
@@ -214,34 +215,34 @@ import { RbacService } from '../../../core/auth/rbac.service';
     .props-fields-list {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 4px;
       width: 100%;
     }
     .prop-field-group {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 1.5px;
       width: 100%;
     }
     .prop-field-label {
-      font-size: 11.5px;
+      font-size: 9px;
       font-weight: 550;
       color: var(--text-secondary);
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
       margin: 0;
     }
 
     .prop-field-input {
       width: 100%;
-      height: 32px;
+      height: 22px;
       box-sizing: border-box;
-      padding: 4px 10px;
+      padding: 1.5px 6px;
       border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
+      border-radius: var(--radius-sm, 3px);
       background: #fff;
-      font-size: 12px;
+      font-size: 9.5px;
       color: var(--text-primary);
       outline: none;
       transition: border-color var(--transition);
@@ -269,7 +270,8 @@ import { RbacService } from '../../../core/auth/rbac.service';
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 3px 5px;
+      padding: 2px 4px;
+      font-size: 9px;
       background: #f1f5f9;
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
@@ -283,18 +285,18 @@ import { RbacService } from '../../../core/auth/rbac.service';
     .boolean-toggle-row {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
       padding: 1px 0;
     }
     .bool-btn {
       display: inline-flex;
       align-items: center;
-      gap: 3px;
-      padding: 2px 7px;
+      gap: 2.5px;
+      padding: 1.5px 5px;
       border: 1px solid var(--border, #e2e8f0);
       background: var(--bg-surface, #fff);
-      border-radius: var(--radius-sm, 4px);
-      font-size: 10px;
+      border-radius: var(--radius-sm, 3px);
+      font-size: 8.5px;
       font-weight: 500;
       color: var(--text-secondary, #64748b);
       cursor: pointer;
@@ -324,8 +326,8 @@ import { RbacService } from '../../../core/auth/rbac.service';
       background: #ef4444;
     }
     .bool-dot {
-      width: 5px;
-      height: 5px;
+      width: 4px;
+      height: 4px;
       border-radius: 50%;
       background: #cbd5e1;
     }
@@ -333,13 +335,13 @@ import { RbacService } from '../../../core/auth/rbac.service';
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 16px;
-      height: 16px;
+      width: 14px;
+      height: 14px;
       border-radius: 50%;
       border: 1px solid var(--border, #e2e8f0);
       background: #f8fafc;
       color: var(--text-muted, #94a3b8);
-      font-size: 9px;
+      font-size: 8px;
       cursor: pointer;
       transition: all 0.15s ease;
     }
@@ -348,7 +350,7 @@ import { RbacService } from '../../../core/auth/rbac.service';
       color: var(--text-primary, #1e293b);
     }
     .bool-unset-label {
-      font-size: 9.5px;
+      font-size: 8.5px;
       color: var(--text-muted, #94a3b8);
       font-style: italic;
       margin-left: 2px;

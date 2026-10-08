@@ -148,14 +148,14 @@ import { RbacService } from '../../core/auth/rbac.service';
       box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
       border: 1px solid var(--border, #e2e8f0);
       width: 100%;
-      max-width: 420px;
+      max-width: 380px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
     }
 
     .modal-header {
-      padding: 10px 14px;
+      padding: 8px 12px;
       border-bottom: 1px solid var(--border, #e2e8f0);
       display: flex;
       align-items: center;
@@ -164,7 +164,7 @@ import { RbacService } from '../../core/auth/rbac.service';
     }
 
     .modal-title {
-      font-size: 13.5px;
+      font-size: 11.5px;
       font-weight: 600;
       margin: 0;
       color: var(--text-primary, #0f172a);
@@ -174,9 +174,9 @@ import { RbacService } from '../../core/auth/rbac.service';
       border: none;
       background: transparent;
       color: var(--text-muted, #64748b);
-      font-size: 13px;
+      font-size: 11.5px;
       cursor: pointer;
-      padding: 2px 4px;
+      padding: 1px 3px;
       border-radius: 3px;
     }
 
@@ -186,10 +186,10 @@ import { RbacService } from '../../core/auth/rbac.service';
     }
 
     .modal-body {
-      padding: 12px 14px;
+      padding: 10px 12px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
       max-height: 70vh;
       overflow-y: auto;
     }
@@ -197,11 +197,11 @@ import { RbacService } from '../../core/auth/rbac.service';
     .form-group {
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 2px;
     }
 
     .form-label {
-      font-size: 10.5px;
+      font-size: 9.5px;
       font-weight: 600;
       color: var(--text-primary, #0f172a);
     }
@@ -212,11 +212,11 @@ import { RbacService } from '../../core/auth/rbac.service';
 
     .form-control {
       width: 100%;
-      height: 26px;
-      padding: 3px 8px;
+      height: 24px;
+      padding: 2px 7px;
       border: 1px solid var(--border, #cbd5e1);
       border-radius: 4px;
-      font-size: 11px;
+      font-size: 10px;
       background: var(--bg-surface, #ffffff);
       color: var(--text-primary, #0f172a);
       box-sizing: border-box;
@@ -226,7 +226,7 @@ import { RbacService } from '../../core/auth/rbac.service';
 
     textarea.form-control {
       height: auto;
-      min-height: 55px;
+      min-height: 48px;
     }
 
     .form-control:focus {
@@ -235,21 +235,21 @@ import { RbacService } from '../../core/auth/rbac.service';
     }
 
     .field-error {
-      font-size: 9.5px;
+      font-size: 8.5px;
       color: #ef4444;
       margin-top: 1px;
     }
 
     .form-hint {
-      font-size: 9.5px;
+      font-size: 8.5px;
       color: var(--text-muted, #64748b);
       line-height: 1.3;
     }
 
     .alert {
-      padding: 6px 10px;
+      padding: 4px 8px;
       border-radius: 4px;
-      font-size: 10.5px;
+      font-size: 9.5px;
     }
 
     .alert-danger {
@@ -259,25 +259,25 @@ import { RbacService } from '../../core/auth/rbac.service';
     }
 
     .modal-footer {
-      padding: 8px 14px;
+      padding: 6px 12px;
       border-top: 1px solid var(--border, #e2e8f0);
       display: flex;
       align-items: center;
       justify-content: flex-end;
-      gap: 6px;
+      gap: 5px;
       background: var(--bg-muted, #f8fafc);
     }
 
     .btn {
-      padding: 3px 9px;
-      height: 26px;
+      padding: 2px 8px;
+      height: 24px;
       border-radius: var(--radius-sm, 4px);
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 500;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       border: 1px solid transparent;
       transition: background-color 0.15s ease, opacity 0.15s ease;
     }

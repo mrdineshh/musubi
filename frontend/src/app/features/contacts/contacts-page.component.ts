@@ -176,12 +176,12 @@ function getLeadStatusBadgeClass(status?: string): string {
 
       <!-- Create/Edit View -->
       <div *ngSwitchCase="'create'" class="modal-backdrop">
-        <div class="modal-box" style="max-height: 90vh; display: flex; flex-direction: column;">
+        <div class="modal-box" style="max-width: 480px; max-height: 90vh; display: flex; flex-direction: column;">
           <div class="details-header" style="flex-shrink: 0;">
             <h2 class="details-title">Create Contact</h2>
             <button class="btn btn-icon" (click)="closeModals()">×</button>
           </div>
-          <div style="padding: 24px; overflow-y: auto;">
+          <div style="padding: 10px 14px; overflow-y: auto;">
             <crm-contact-form 
               [submitting]="submitting()"
               (save)="createContact($event)" 
@@ -192,12 +192,12 @@ function getLeadStatusBadgeClass(status?: string): string {
       </div>
 
       <div *ngSwitchCase="'edit'" class="modal-backdrop">
-        <div class="modal-box" style="max-height: 90vh; display: flex; flex-direction: column;">
+        <div class="modal-box" style="max-width: 480px; max-height: 90vh; display: flex; flex-direction: column;">
           <div class="details-header" style="flex-shrink: 0;">
             <h2 class="details-title">Edit Contact</h2>
             <button class="btn btn-icon" (click)="closeModals()">×</button>
           </div>
-          <div style="padding: 24px; overflow-y: auto;">
+          <div style="padding: 10px 14px; overflow-y: auto;">
             <crm-contact-form 
               [initialData]="selectedContact()"
               [submitting]="submitting()"
@@ -276,12 +276,12 @@ function getLeadStatusBadgeClass(status?: string): string {
       align-items: center;
       justify-content: center;
       z-index: var(--z-modal);
-      padding: 20px;
+      padding: 10px;
     }
 
     .modal-card {
       background: var(--bg-surface);
-      border-radius: var(--radius-lg);
+      border-radius: var(--radius-md);
       border: 1px solid var(--border);
       box-shadow: var(--shadow-modal);
       width: 100%;
@@ -292,11 +292,11 @@ function getLeadStatusBadgeClass(status?: string): string {
     }
 
     .modal-card--lg {
-      max-width: 800px;
+      max-width: 520px;
     }
 
     .modal-header {
-      padding: 16px 20px;
+      padding: 8px 12px;
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
@@ -304,13 +304,13 @@ function getLeadStatusBadgeClass(status?: string): string {
     }
 
     .modal-title {
-      font-size: 16px;
+      font-size: 11.5px;
       font-weight: 600;
       margin: 0;
     }
 
     .modal-body {
-      padding: 20px;
+      padding: 10px 12px;
       overflow-y: auto;
     }
   `]

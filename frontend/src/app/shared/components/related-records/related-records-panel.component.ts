@@ -27,7 +27,7 @@ import { getDealStageBadgeClass } from '../../constants/deal-stage-options';
       <div class="related-section-card" *ngIf="currentType !== 'COMPANY'">
         <div class="related-card-header">
           <div class="related-card-title-group">
-            <svg class="section-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <svg class="section-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
               <rect x="4" y="2" width="16" height="20" rx="2" ry="2"/>
               <line x1="9" y1="6" x2="9" y2="6.01"/>
               <line x1="15" y1="6" x2="15" y2="6.01"/>
@@ -49,7 +49,7 @@ import { getDealStageBadgeClass } from '../../constants/deal-stage-options';
             tabindex="0"
             (keydown.enter)="onRecordClick('COMPANY', company, $event)">
             <div class="record-mini-avatar avatar-company">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"></path><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"></path></svg>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"></path><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"></path></svg>
             </div>
             <div class="record-mini-info">
               <div class="record-mini-name-row">
@@ -57,14 +57,14 @@ import { getDealStageBadgeClass } from '../../constants/deal-stage-options';
                   {{ company.companyName }}
                 </span>
                 <span *ngIf="company.canView === false" class="lock-indicator" title="Access restricted">
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                  <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
                 </span>
               </div>
               <div class="record-mini-sub" *ngIf="company.domain || company.industry">
                 {{ company.domain || company.industry }}
               </div>
             </div>
-            <svg class="chevron-right" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg class="chevron-right" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <polyline points="9 18 15 12 9 6"></polyline>
             </svg>
           </div>
@@ -79,7 +79,7 @@ import { getDealStageBadgeClass } from '../../constants/deal-stage-options';
       <div class="related-section-card" *ngIf="currentType !== 'CONTACT'">
         <div class="related-card-header">
           <div class="related-card-title-group">
-            <svg class="section-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <svg class="section-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
               <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
             </svg>
             <span class="related-card-heading">Contacts ({{ contacts.length }})</span>
@@ -103,14 +103,14 @@ import { getDealStageBadgeClass } from '../../constants/deal-stage-options';
                   {{ contact.firstName }} {{ contact.lastName }}
                 </span>
                 <span *ngIf="contact.canView === false" class="lock-indicator" title="Access restricted">
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                  <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
                 </span>
               </div>
               <div class="record-mini-sub">
                 {{ contact.jobTitle || 'Contact' }} <span *ngIf="contact.email">· {{ contact.email }}</span>
               </div>
             </div>
-            <svg class="chevron-right" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg class="chevron-right" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <polyline points="9 18 15 12 9 6"></polyline>
             </svg>
           </div>
@@ -129,7 +129,7 @@ import { getDealStageBadgeClass } from '../../constants/deal-stage-options';
       <div class="related-section-card" *ngIf="currentType !== 'DEAL'">
         <div class="related-card-header">
           <div class="related-card-title-group">
-            <svg class="section-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <svg class="section-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
               <circle cx="12" cy="12" r="10"/>
               <path d="M12 6v12M15 9.5a2.5 2.5 0 0 0-5 0c0 4 5 2 5 6a2.5 2.5 0 0 1-5 0"/>
             </svg>
@@ -146,7 +146,7 @@ import { getDealStageBadgeClass } from '../../constants/deal-stage-options';
             tabindex="0"
             (keydown.enter)="onRecordClick('DEAL', deal, $event)">
             <div class="record-mini-avatar avatar-deal">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
             </div>
             <div class="record-mini-info">
               <div class="record-mini-name-row">
@@ -154,7 +154,7 @@ import { getDealStageBadgeClass } from '../../constants/deal-stage-options';
                   {{ deal.dealName }}
                 </span>
                 <span *ngIf="deal.canView === false" class="lock-indicator" title="Access restricted">
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                  <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
                 </span>
               </div>
               <div class="record-deal-meta">
@@ -167,7 +167,7 @@ import { getDealStageBadgeClass } from '../../constants/deal-stage-options';
                 Close date: {{ deal.closeDate | date:'mediumDate' }}
               </div>
             </div>
-            <svg class="chevron-right" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg class="chevron-right" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <polyline points="9 18 15 12 9 6"></polyline>
             </svg>
           </div>
@@ -187,13 +187,13 @@ import { getDealStageBadgeClass } from '../../constants/deal-stage-options';
     .related-panel-container {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 6px;
     }
     .related-panel-header {
-      padding-bottom: 2px;
+      padding-bottom: 1px;
     }
     .related-panel-title {
-      font-size: 13.5px;
+      font-size: 10px;
       font-weight: 700;
       color: var(--text-primary);
       margin: 0;
@@ -202,22 +202,22 @@ import { getDealStageBadgeClass } from '../../constants/deal-stage-options';
     .related-section-card {
       background: var(--bg-surface);
       border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 14px 16px;
+      border-radius: var(--radius-sm, 4px);
+      padding: 6px 8px;
       box-shadow: var(--shadow-sm);
     }
     .related-card-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 10px;
-      padding-bottom: 8px;
+      margin-bottom: 4px;
+      padding-bottom: 3px;
       border-bottom: 1px solid var(--border-light);
     }
     .related-card-title-group {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 5px;
     }
     .section-icon {
       color: var(--green-700);
@@ -225,23 +225,23 @@ import { getDealStageBadgeClass } from '../../constants/deal-stage-options';
     }
 
     .related-card-heading {
-      font-size: 12.5px;
+      font-size: 9.5px;
       font-weight: 650;
       color: var(--text-primary);
     }
     .related-items-list {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 3px;
     }
     .record-mini-card {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 8px 10px;
+      gap: 5px;
+      padding: 3px 6px;
       background: var(--bg-surface);
       border: 1px solid var(--border-light);
-      border-radius: var(--radius-sm);
+      border-radius: var(--radius-sm, 4px);
       transition: all var(--transition);
       cursor: pointer;
       user-select: none;
@@ -256,13 +256,13 @@ import { getDealStageBadgeClass } from '../../constants/deal-stage-options';
       border-color: #e2e8f0;
     }
     .record-mini-avatar {
-      width: 28px;
-      height: 28px;
-      border-radius: var(--radius-sm);
+      width: 18px;
+      height: 18px;
+      border-radius: var(--radius-sm, 3px);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 10.5px;
+      font-size: 8px;
       font-weight: 700;
       flex-shrink: 0;
       background: var(--green-50);
@@ -277,10 +277,10 @@ import { getDealStageBadgeClass } from '../../constants/deal-stage-options';
     .record-mini-name-row {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
     }
     .record-mini-name {
-      font-size: 12.5px;
+      font-size: 9.5px;
       font-weight: 600;
       color: var(--text-primary);
       white-space: nowrap;
@@ -304,43 +304,43 @@ import { getDealStageBadgeClass } from '../../constants/deal-stage-options';
       justify-content: center;
       color: #dc2626;
       background: #fee2e2;
-      border-radius: 3px;
-      padding: 2px;
+      border-radius: 2px;
+      padding: 1px;
       flex-shrink: 0;
     }
     .record-mini-sub {
-      font-size: 11px;
+      font-size: 8.5px;
       color: var(--text-muted);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      margin-top: 2px;
+      margin-top: 1px;
     }
     .record-deal-meta {
       display: flex;
       align-items: center;
-      gap: 6px;
-      margin-top: 3px;
+      gap: 4px;
+      margin-top: 1.5px;
     }
     .deal-amount {
-      font-size: 11.5px;
+      font-size: 9.5px;
       font-weight: 700;
       color: var(--text-primary);
     }
 
     .empty-related-text {
-      padding: 8px 4px;
-      font-size: 11.5px;
+      padding: 3px 2px;
+      font-size: 9px;
       color: var(--text-muted);
       text-align: left;
       font-style: italic;
     }
     .view-all-link-wrap {
-      margin-top: 8px;
+      margin-top: 4px;
       text-align: right;
     }
     .view-all-link {
-      font-size: 11.5px;
+      font-size: 9px;
       font-weight: 600;
       color: var(--primary);
       text-decoration: none;

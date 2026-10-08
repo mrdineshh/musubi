@@ -174,8 +174,8 @@ import { DomSanitizer } from '@angular/platform-browser';
       height: 100%;
     }
     .rich-editor-wrapper.focused {
-      border-color: #2563eb;
-      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+      border-color: var(--color-brand-primary, #1e593a);
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.15);
     }
     .rich-editor-wrapper.toolbar-bottom {
       border: none;
@@ -186,8 +186,8 @@ import { DomSanitizer } from '@angular/platform-browser';
       display: flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: 3px;
-      padding: 5px 8px;
+      gap: 2px;
+      padding: 3px 6px;
       background: #f8fafc;
       border-bottom: 1px solid #e2e8f0;
       user-select: none;
@@ -206,24 +206,24 @@ import { DomSanitizer } from '@angular/platform-browser';
 
     .t-divider {
       width: 1px;
-      height: 16px;
+      height: 14px;
       background: #e2e8f0;
-      margin: 0 4px;
+      margin: 0 3px;
     }
 
     .t-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 24px;
-      height: 24px;
+      width: 20px;
+      height: 20px;
       padding: 0;
       background: transparent;
       border: 1px solid transparent;
-      border-radius: 4px;
+      border-radius: 3px;
       color: #475569;
       cursor: pointer;
-      font-size: 11.5px;
+      font-size: 10px;
       transition: all 0.12s ease;
     }
     .t-btn:hover {
@@ -242,9 +242,9 @@ import { DomSanitizer } from '@angular/platform-browser';
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 24px;
-      height: 24px;
-      border-radius: 4px;
+      width: 20px;
+      height: 20px;
+      border-radius: 3px;
       cursor: pointer;
       border: 1px solid transparent;
       transition: all 0.12s ease;
@@ -255,13 +255,13 @@ import { DomSanitizer } from '@angular/platform-browser';
     }
     .color-indicator-text {
       font-weight: 700;
-      font-size: 12px;
+      font-size: 10.5px;
       text-decoration: underline;
       line-height: 1;
     }
     .color-indicator-bg {
-      font-size: 11px;
-      padding: 1px 3px;
+      font-size: 9.5px;
+      padding: 1px 2px;
       border-radius: 2px;
       line-height: 1;
     }
@@ -282,24 +282,24 @@ import { DomSanitizer } from '@angular/platform-browser';
       position: absolute;
       bottom: 100%;
       left: 0;
-      margin-bottom: 4px;
+      margin-bottom: 3px;
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
-      padding: 6px;
+      border-radius: 6px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+      padding: 4px;
       display: grid;
-      grid-template-columns: repeat(4, 28px);
-      gap: 4px;
+      grid-template-columns: repeat(4, 22px);
+      gap: 3px;
       z-index: 100;
     }
     .emoji-btn {
-      width: 28px;
-      height: 28px;
+      width: 22px;
+      height: 22px;
       border: none;
       background: transparent;
-      border-radius: 4px;
-      font-size: 14px;
+      border-radius: 3px;
+      font-size: 11px;
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -312,10 +312,10 @@ import { DomSanitizer } from '@angular/platform-browser';
 
     /* Content Area */
     .rich-editor-content {
-      padding: 12px 14px;
+      padding: 8px 10px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      font-size: 13px;
-      line-height: 1.55;
+      font-size: 10.5px;
+      line-height: 1.45;
       color: #1e293b;
       outline: none;
       word-break: break-word;
@@ -333,29 +333,29 @@ import { DomSanitizer } from '@angular/platform-browser';
     .rich-editor-content img {
       max-width: 100%;
       height: auto;
-      border-radius: 4px;
+      border-radius: 3px;
     }
 
     .rich-editor-content a {
-      color: #2563eb;
+      color: var(--color-brand-primary, #1e593a);
       text-decoration: underline;
     }
 
     .rich-editor-content p {
-      margin: 0 0 8px 0;
+      margin: 0 0 6px 0;
     }
     .rich-editor-content p:last-child {
       margin-bottom: 0;
     }
     .rich-editor-content ul,
     .rich-editor-content ol {
-      margin: 6px 0;
-      padding-left: 20px;
+      margin: 4px 0;
+      padding-left: 16px;
     }
     .rich-editor-content blockquote {
-      margin: 8px 0;
-      padding-left: 10px;
-      border-left: 3px solid #cbd5e1;
+      margin: 6px 0;
+      padding-left: 8px;
+      border-left: 2px solid #cbd5e1;
       color: #64748b;
     }
   `]

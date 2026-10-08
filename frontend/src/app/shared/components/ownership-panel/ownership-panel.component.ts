@@ -517,16 +517,16 @@ export interface UnifiedTeamItem {
     .ownership-panel {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 6px;
       font-family: inherit;
     }
 
     .panel-section {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e8e2);
-      border-radius: var(--radius-md, 10px);
-      padding: 14px 16px;
-      box-shadow: var(--shadow-sm, 0 1px 3px rgba(18, 38, 26, 0.05));
+      border-radius: var(--radius-sm, 4px);
+      padding: 6px 8px;
+      box-shadow: var(--shadow-sm, 0 1px 2px rgba(18, 38, 26, 0.04));
       transition: border-color var(--transition);
     }
 
@@ -534,14 +534,14 @@ export interface UnifiedTeamItem {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 10px;
+      margin-bottom: 4px;
     }
 
     .header-title {
       display: flex;
       align-items: center;
-      gap: 6px;
-      font-size: 12.5px;
+      gap: 4px;
+      font-size: 10px;
       font-weight: 650;
       color: var(--text-primary, #14251a);
     }
@@ -549,6 +549,8 @@ export interface UnifiedTeamItem {
     .section-icon {
       color: var(--green-700, #1e593a);
       flex-shrink: 0;
+      width: 12px;
+      height: 12px;
     }
 
     .icon-share { color: var(--green-600, #256f48); }
@@ -558,42 +560,42 @@ export interface UnifiedTeamItem {
     .teams-subsection {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 3px;
     }
 
     .teams-divider {
       border: none;
       border-top: 1px dashed var(--border, #e2e8e2);
-      margin: 8px 0;
+      margin: 4px 0;
     }
 
     .subsection-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 4px;
+      margin-bottom: 2px;
     }
 
     .subsection-label {
-      font-size: 11px;
+      font-size: 8.5px;
       font-weight: 650;
       color: var(--text-secondary, #485c50);
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.04em;
     }
 
     .subsection-label-group {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 3px;
     }
 
     .count-pill {
       background: #edf6f0;
       color: #1e593a;
-      font-size: 10.5px;
+      font-size: 8px;
       font-weight: 650;
-      padding: 2px 7px;
+      padding: 0.5px 4px;
       border-radius: 9999px;
       border: 1px solid #cce5d6;
     }
@@ -602,11 +604,11 @@ export interface UnifiedTeamItem {
       background: none;
       border: none;
       color: var(--primary, #1e593a);
-      font-size: 11.5px;
+      font-size: 9.5px;
       font-weight: 600;
       cursor: pointer;
-      padding: 2px 6px;
-      border-radius: 4px;
+      padding: 1px 3px;
+      border-radius: 3px;
       transition: all 0.15s ease;
     }
 
@@ -619,11 +621,11 @@ export interface UnifiedTeamItem {
     .record-card {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 8px 12px;
+      gap: 6px;
+      padding: 4px 6px;
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border-light, #edf2ed);
-      border-radius: var(--radius-sm, 6px);
+      border-radius: var(--radius-sm, 4px);
       box-shadow: 0 1px 2px rgba(0,0,0,0.02);
     }
 
@@ -631,13 +633,13 @@ export interface UnifiedTeamItem {
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 30px;
-      height: 30px;
+      width: 18px;
+      height: 18px;
       border-radius: 50%;
       background-color: #e2ede4 !important;
       color: #143523 !important;
       border: 1px solid #cadfcf;
-      font-size: 11.5px;
+      font-size: 8px;
       font-weight: 700;
       flex-shrink: 0;
       text-transform: uppercase;
@@ -650,15 +652,16 @@ export interface UnifiedTeamItem {
     }
 
     .team-avatar-sm {
-      width: 20px;
-      height: 20px;
+      width: 15px;
+      height: 15px;
       background: rgba(5, 150, 105, 0.15);
       color: #059669;
-      border-radius: 4px;
+      border-radius: 3px;
+      font-size: 7.5px;
     }
 
     .team-link {
-      color: var(--primary, #2563eb);
+      color: var(--color-brand-primary, #1e593a);
       text-decoration: none;
       font-weight: 600;
     }
@@ -669,7 +672,7 @@ export interface UnifiedTeamItem {
 
     .text-success { color: #059669; }
     .text-danger { color: #ef4444; }
-    .text-optional { font-size: 9.5px; font-weight: normal; color: var(--text-muted, #94a3b8); }
+    .text-optional { font-size: 8px; font-weight: normal; color: var(--text-muted, #94a3b8); }
 
     .unassigned-avatar {
       background: var(--border, #e2e8f0);
@@ -680,11 +683,11 @@ export interface UnifiedTeamItem {
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      line-height: 1.25;
+      line-height: 1.2;
     }
 
     .card-title {
-      font-size: 11px;
+      font-size: 9.5px;
       font-weight: 600;
       color: var(--text-primary, #0f172a);
       white-space: nowrap;
@@ -693,7 +696,7 @@ export interface UnifiedTeamItem {
     }
 
     .card-subtitle {
-      font-size: 9.5px;
+      font-size: 8.5px;
       color: var(--text-muted, #64748b);
       white-space: nowrap;
       overflow: hidden;
@@ -704,14 +707,14 @@ export interface UnifiedTeamItem {
     .items-list {
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 3.5px;
     }
 
     .share-row {
       display: flex;
       align-items: flex-start;
-      gap: 7px;
-      padding: 5px 7px;
+      gap: 5px;
+      padding: 3px 5px;
       background: var(--bg-surface-hover, #f8fafc);
       border: 1px solid var(--border, #e2e8f0);
       border-radius: var(--radius-sm, 4px);
@@ -727,18 +730,18 @@ export interface UnifiedTeamItem {
       min-width: 0;
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 1.5px;
     }
 
     .share-title-row {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
       flex-wrap: wrap;
     }
 
     .share-name {
-      font-size: 10.5px;
+      font-size: 9.5px;
       font-weight: 600;
       color: var(--text-primary, #0f172a);
       white-space: nowrap;
@@ -747,46 +750,47 @@ export interface UnifiedTeamItem {
     }
 
     .share-tag {
-      font-size: 8.5px;
+      font-size: 8px;
       font-weight: 600;
       background: rgba(139, 92, 246, 0.1);
       color: #7c3aed;
-      padding: 1px 4px;
-      border-radius: 8px;
+      padding: 0.5px 3.5px;
+      border-radius: 6px;
     }
 
     .status-pill {
-      font-size: 8.5px;
+      font-size: 8px;
       font-weight: 600;
       background: #fee2e2;
       color: #dc2626;
-      padding: 1px 4px;
-      border-radius: 8px;
+      padding: 0.5px 3.5px;
+      border-radius: 6px;
     }
 
     .primary-team-pill {
-      font-size: 8.5px;
+      font-size: 8px;
       font-weight: 700;
-      background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+      background: linear-gradient(135deg, #153c27 0%, #1e593a 100%);
       color: #ffffff;
-      padding: 1px 5px;
-      border-radius: 8px;
+      padding: 0.5px 4px;
+      border-radius: 6px;
     }
 
     .primary-row {
-      border-color: #93c5fd;
-      background: rgba(239, 246, 255, 0.6);
+      border-color: #c8ddce;
+      background: rgba(226, 237, 228, 0.6);
     }
 
     .primary-toggle-row {
-      margin-top: 2px;
+      margin-top: 1.5px;
     }
 
     .set-primary-chip {
       background: #f1f5f9;
       color: #475569;
-      font-size: 9px;
-      padding: 1px 4px;
+      font-size: 8px;
+      padding: 0.5px 3.5px;
+      border-radius: 3px;
     }
 
     .set-primary-chip:hover {
@@ -795,7 +799,7 @@ export interface UnifiedTeamItem {
     }
 
     .share-subtitle {
-      font-size: 9.5px;
+      font-size: 8.5px;
       color: var(--text-muted, #64748b);
       white-space: nowrap;
       overflow: hidden;
@@ -806,17 +810,17 @@ export interface UnifiedTeamItem {
     .permissions-row {
       display: flex;
       align-items: center;
-      gap: 4px;
-      margin-top: 3px;
+      gap: 3px;
+      margin-top: 2px;
       flex-wrap: wrap;
     }
 
     .perm-checkbox {
       display: inline-flex;
       align-items: center;
-      gap: 3px;
-      font-size: 9.5px;
-      padding: 1px 5px;
+      gap: 2.5px;
+      font-size: 8.5px;
+      padding: 0.5px 4px;
       border-radius: 3px;
       border: 1px solid var(--border, #cbd5e1);
       background: #ffffff;
@@ -827,17 +831,17 @@ export interface UnifiedTeamItem {
     }
 
     .perm-checkbox input[type="checkbox"] {
-      width: 10px;
-      height: 10px;
-      accent-color: var(--primary, #2563eb);
+      width: 9px;
+      height: 9px;
+      accent-color: var(--color-brand-primary, #1e593a);
       cursor: pointer;
       margin: 0;
     }
 
     .perm-checkbox.locked {
-      background: rgba(37, 99, 235, 0.06);
-      border-color: rgba(37, 99, 235, 0.25);
-      color: var(--primary, #2563eb);
+      background: rgba(30, 89, 58, 0.08);
+      border-color: rgba(30, 89, 58, 0.25);
+      color: var(--color-brand-primary, #1e593a);
       cursor: default;
     }
 
@@ -851,15 +855,15 @@ export interface UnifiedTeamItem {
     }
 
     .lock-icon {
-      font-size: 8px;
+      font-size: 7.5px;
     }
 
     .btn-remove {
       background: none;
       border: 1px solid transparent;
       color: var(--text-muted, #94a3b8);
-      width: 18px;
-      height: 18px;
+      width: 15px;
+      height: 15px;
       border-radius: 3px;
       cursor: pointer;
       display: flex;
@@ -883,11 +887,11 @@ export interface UnifiedTeamItem {
 
     /* ── Empty & Loading states ── */
     .empty-state-card {
-      padding: 5px 0;
+      padding: 3px 0;
     }
 
     .empty-state-card p {
-      font-size: 10.5px;
+      font-size: 9px;
       color: var(--text-muted, #94a3b8);
       font-style: italic;
       margin: 0;
@@ -896,17 +900,17 @@ export interface UnifiedTeamItem {
     .loading-state {
       display: flex;
       align-items: center;
-      gap: 5px;
-      font-size: 10.5px;
+      gap: 4px;
+      font-size: 9px;
       color: var(--text-muted, #64748b);
-      padding: 4px 0;
+      padding: 2px 0;
     }
 
     .spinner-sm {
-      width: 10px;
-      height: 10px;
-      border: 2px solid var(--border, #cbd5e1);
-      border-top-color: var(--primary, #2563eb);
+      width: 9px;
+      height: 9px;
+      border: 1.5px solid var(--border, #cbd5e1);
+      border-top-color: var(--color-brand-primary, #1e593a);
       border-radius: 50%;
       animation: spin 0.6s linear infinite;
       display: inline-block;
@@ -919,8 +923,8 @@ export interface UnifiedTeamItem {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-top: 6px;
-      padding-top: 6px;
+      margin-top: 4px;
+      padding-top: 4px;
       border-top: 1px dashed var(--border, #e2e8f0);
       cursor: pointer;
       user-select: none;
@@ -929,8 +933,8 @@ export interface UnifiedTeamItem {
     .toggle-label {
       display: flex;
       align-items: center;
-      gap: 4px;
-      font-size: 10px;
+      gap: 3px;
+      font-size: 9px;
       font-weight: 500;
       color: var(--text-secondary, #475569);
     }
@@ -943,27 +947,27 @@ export interface UnifiedTeamItem {
     .chevron-icon.rotated { transform: rotate(180deg); }
 
     .history-list {
-      margin-top: 6px;
+      margin-top: 4px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
-      max-height: 150px;
+      gap: 3.5px;
+      max-height: 120px;
       overflow-y: auto;
       padding-right: 3px;
     }
 
     .history-item {
       display: flex;
-      gap: 7px;
-      font-size: 10px;
+      gap: 5px;
+      font-size: 9px;
     }
 
     .history-dot {
-      width: 5px;
-      height: 5px;
+      width: 4px;
+      height: 4px;
       border-radius: 50%;
-      background: var(--primary, #2563eb);
-      margin-top: 4px;
+      background: var(--color-brand-primary, #1e593a);
+      margin-top: 3.5px;
       flex-shrink: 0;
     }
 
@@ -981,10 +985,10 @@ export interface UnifiedTeamItem {
       color: var(--text-primary, #0f172a);
     }
 
-    .history-time { font-size: 9.5px; color: var(--text-muted, #94a3b8); }
-    .history-sub, .history-meta { font-size: 9.5px; color: var(--text-muted, #64748b); }
+    .history-time { font-size: 8.5px; color: var(--text-muted, #94a3b8); }
+    .history-sub, .history-meta { font-size: 8.5px; color: var(--text-muted, #64748b); }
     .history-reason { color: var(--text-secondary, #475569); }
-    .empty-state-sm { font-size: 10px; color: var(--text-muted, #94a3b8); font-style: italic; }
+    .empty-state-sm { font-size: 8.5px; color: var(--text-muted, #94a3b8); font-style: italic; }
 
     /* ── Modals ── */
     .modal-backdrop {
@@ -996,7 +1000,7 @@ export interface UnifiedTeamItem {
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 12px;
+      padding: 10px;
       animation: modalFadeIn 0.15s ease;
     }
 
@@ -1008,10 +1012,10 @@ export interface UnifiedTeamItem {
     .modal-dialog {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e8f0);
-      border-radius: 8px;
+      border-radius: 6px;
       width: 100%;
-      max-width: 400px;
-      box-shadow: 0 15px 20px -5px rgba(0, 0, 0, 0.15), 0 6px 8px -6px rgba(0, 0, 0, 0.06);
+      max-width: 360px;
+      box-shadow: 0 12px 18px -4px rgba(0, 0, 0, 0.12), 0 4px 6px -4px rgba(0, 0, 0, 0.05);
       overflow: visible;
     }
 
@@ -1019,12 +1023,12 @@ export interface UnifiedTeamItem {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 14px;
+      padding: 7px 11px;
       border-bottom: 1px solid var(--border, #e2e8f0);
     }
 
     .modal-header h3 {
-      font-size: 13px;
+      font-size: 11px;
       font-weight: 600;
       color: var(--text-primary, #0f172a);
       margin: 0;
@@ -1034,26 +1038,26 @@ export interface UnifiedTeamItem {
       background: none;
       border: none;
       color: var(--text-muted, #94a3b8);
-      font-size: 13px;
+      font-size: 11px;
       cursor: pointer;
     }
     .btn-close:hover { color: var(--text-primary, #0f172a); }
 
     .modal-body {
-      padding: 12px 14px;
+      padding: 9px 11px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
     }
 
     .form-group {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
     }
 
     .form-group label {
-      font-size: 10.5px;
+      font-size: 9.5px;
       font-weight: 600;
       color: var(--text-secondary, #475569);
     }
@@ -1064,69 +1068,70 @@ export interface UnifiedTeamItem {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #cbd5e1);
       border-radius: var(--radius-sm, 4px);
-      padding: 5px 8px;
+      padding: 3px 6px;
       color: var(--text-primary, #0f172a);
-      font-size: 11px;
+      font-size: 10px;
+      height: 23px;
       outline: none;
       font-family: inherit;
       transition: all 0.15s ease;
     }
 
     .form-input:focus {
-      border-color: var(--primary, #2563eb);
-      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+      border-color: var(--color-brand-primary, #1e593a);
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.15);
     }
 
     .form-hint, .loading-hint {
-      font-size: 9.5px;
+      font-size: 8.5px;
       color: var(--text-muted, #64748b);
-      margin: 2px 0 0;
+      margin: 1px 0 0;
       line-height: 1.3;
     }
 
     .modal-perm-boxes {
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      margin-top: 2px;
+      gap: 3px;
+      margin-top: 1px;
     }
 
     .modal-perm-chip {
       display: flex;
       align-items: center;
-      gap: 7px;
-      padding: 5px 9px;
-      border-radius: 4px;
+      gap: 5px;
+      padding: 3px 7px;
+      border-radius: 3px;
       border: 1px solid var(--border, #cbd5e1);
       background: #ffffff;
       cursor: pointer;
-      font-size: 10.5px;
+      font-size: 9.5px;
       color: var(--text-primary, #0f172a);
       user-select: none;
       transition: all 0.15s ease;
     }
 
     .modal-perm-chip:hover:not(.locked) {
-      border-color: var(--primary, #2563eb);
-      background: var(--primary-light, rgba(37, 99, 235, 0.04));
+      border-color: var(--color-brand-primary, #1e593a);
+      background: var(--color-brand-mint, #e2ede4);
     }
 
     .modal-perm-chip.locked {
-      background: rgba(37, 99, 235, 0.06);
-      border-color: rgba(37, 99, 235, 0.25);
-      color: var(--primary, #2563eb);
+      background: rgba(30, 89, 58, 0.08);
+      border-color: rgba(30, 89, 58, 0.25);
+      color: var(--color-brand-primary, #1e593a);
       cursor: default;
     }
 
     .modal-perm-chip input[type="checkbox"] {
-      width: 12px;
-      height: 12px;
-      accent-color: var(--primary, #2563eb);
+      width: 10px;
+      height: 10px;
+      accent-color: var(--color-brand-primary, #1e593a);
     }
 
     .chip-lock {
       margin-left: auto;
-      font-size: 9.5px;
+      font-size: 8.5px;
       font-weight: 500;
     }
 
@@ -1134,21 +1139,22 @@ export interface UnifiedTeamItem {
       display: flex;
       align-items: center;
       justify-content: flex-end;
-      gap: 7px;
-      padding: 8px 14px;
+      gap: 5px;
+      padding: 6px 11px;
       border-top: 1px solid var(--border, #e2e8f0);
       background: var(--bg-base, #f8fafc);
-      border-bottom-left-radius: 8px;
-      border-bottom-right-radius: 8px;
+      border-bottom-left-radius: 6px;
+      border-bottom-right-radius: 6px;
     }
 
     .btn-secondary {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e8f0);
       color: var(--text-secondary, #475569);
-      padding: 4px 10px;
-      border-radius: 4px;
-      font-size: 10.5px;
+      padding: 2.5px 8px;
+      border-radius: 3px;
+      font-size: 9.5px;
+      height: 22px;
       font-weight: 500;
       cursor: pointer;
       transition: all 0.15s ease;
@@ -1160,19 +1166,20 @@ export interface UnifiedTeamItem {
     }
 
     .btn-primary {
-      background: var(--primary, #2563eb);
-      border: 1px solid var(--primary, #2563eb);
+      background: var(--color-brand-primary, #1e593a);
+      border: 1px solid var(--color-brand-primary, #1e593a);
       color: #ffffff;
-      padding: 4px 12px;
-      border-radius: 4px;
-      font-size: 10.5px;
+      padding: 2.5px 10px;
+      border-radius: 3px;
+      font-size: 9.5px;
+      height: 22px;
       font-weight: 600;
       cursor: pointer;
       transition: background 0.15s ease;
     }
 
     .btn-primary:hover:not(:disabled) {
-      background: var(--primary-hover, #1d4ed8);
+      background: var(--color-brand-header, #153c27);
     }
 
     .btn-primary:disabled {

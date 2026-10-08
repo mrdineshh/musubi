@@ -180,7 +180,7 @@ import { ReplyContext } from '../email-thread/email-thread.component';
               rel="noopener noreferrer"
               class="btn-join-meet"
               (click)="$event.stopPropagation()">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
               Join Google Meet
             </a>
             <span *ngIf="!m.googleMeetUrl && m.location" class="meeting-location-text">
@@ -309,20 +309,20 @@ import { ReplyContext } from '../email-thread/email-thread.component';
   styles: [`
     .timeline-entry {
       display: flex;
-      gap: 16px;
+      gap: 6px;
       position: relative;
-      padding-bottom: 20px;
+      padding-bottom: 8px;
     }
     .timeline-entry:last-child {
-      padding-bottom: 8px;
+      padding-bottom: 2px;
     }
 
     /* Vertical line connecting nodes */
     .timeline-entry::before {
       content: '';
       position: absolute;
-      left: 15px;
-      top: 30px;
+      left: 9px;
+      top: 19px;
       bottom: 0;
       width: 2px;
       background: var(--border, #e2e8e2);
@@ -332,8 +332,8 @@ import { ReplyContext } from '../email-thread/email-thread.component';
     }
 
     .timeline-node {
-      width: 32px;
-      height: 32px;
+      width: 18px;
+      height: 18px;
       border-radius: 50%;
       display: flex;
       align-items: center;
@@ -342,9 +342,9 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       z-index: 1;
       background: #e2ede4;
       color: #1b5938;
-      border: 2px solid #ffffff;
-      box-shadow: 0 0 0 1px #d6eee0, 0 1px 3px rgba(0,0,0,0.05);
-      margin-top: 2px;
+      border: 1.5px solid #ffffff;
+      box-shadow: 0 0 0 1px #d6eee0, 0 1px 2px rgba(0,0,0,0.05);
+      margin-top: 1px;
     }
     .node-note { background: #e2ede4; color: #1b5938; }
     .node-call { background: #e2ede4; color: #1b5938; }
@@ -357,38 +357,38 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       min-width: 0;
       background: #ffffff;
       border: 1px solid var(--border, #e2e8e2);
-      border-radius: var(--radius-md, 10px);
-      padding: 16px 20px;
-      box-shadow: var(--shadow-sm, 0 1px 3px rgba(18, 38, 26, 0.05));
-      transition: all var(--transition, 0.18s ease);
+      border-radius: var(--radius-sm, 4px);
+      padding: 6px 9px;
+      box-shadow: var(--shadow-sm, 0 1px 2px rgba(18, 38, 26, 0.04));
+      transition: all var(--transition, 0.16s ease);
       cursor: pointer;
     }
     .activity-card-body:hover {
       border-color: var(--border-dark, #cad5cc);
-      box-shadow: var(--shadow-md, 0 4px 10px -2px rgba(18, 38, 26, 0.06));
+      box-shadow: var(--shadow-md, 0 3px 8px -2px rgba(18, 38, 26, 0.06));
     }
 
     .activity-header-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 8px;
+      gap: 6px;
+      margin-bottom: 3px;
       flex-wrap: wrap;
     }
     .activity-title-group {
       flex: 1;
-      min-width: 160px;
+      min-width: 120px;
     }
     .title-with-icon {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 5px;
     }
     .card-type-icon {
-      width: 26px;
-      height: 26px;
-      border-radius: 6px;
+      width: 16px;
+      height: 16px;
+      border-radius: 3px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -405,24 +405,24 @@ import { ReplyContext } from '../email-thread/email-thread.component';
 
     .activity-subject-text {
       margin: 0;
-      font-size: 13.5px;
+      font-size: 10.5px;
       font-weight: 650;
       color: var(--text-primary, #14251a);
-      line-height: 1.35;
+      line-height: 1.3;
       word-break: break-word;
     }
 
     .activity-meta-right {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 5px;
       flex-shrink: 0;
     }
 
     .direction-badge {
-      font-size: 11px;
+      font-size: 8.5px;
       font-weight: 600;
-      padding: 2px 8px;
+      padding: 1px 5px;
       border-radius: 9999px;
       white-space: nowrap;
       background: #eaf5ee;
@@ -443,26 +443,26 @@ import { ReplyContext } from '../email-thread/email-thread.component';
     .gmail-badge {
       display: inline-flex;
       align-items: center;
-      gap: 3px;
-      font-size: 10.5px;
+      gap: 2px;
+      font-size: 8.5px;
       font-weight: 600;
       color: #485c50;
       background: #edf6f0;
       border: 1px solid #d4e8db;
-      padding: 2px 6px;
-      border-radius: 6px;
+      padding: 1px 4px;
+      border-radius: 3px;
       white-space: nowrap;
     }
 
     .activity-timestamp {
-      font-size: 11.5px;
+      font-size: 9px;
       color: var(--text-muted, #788d81);
       white-space: nowrap;
     }
     .activity-author-by {
       color: var(--text-secondary, #485c50);
       font-weight: 500;
-      margin-left: 3px;
+      margin-left: 2px;
     }
 
     .activity-menu-wrapper {
@@ -473,10 +473,10 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       border: none;
       color: var(--text-muted, #788d81);
       cursor: pointer;
-      font-size: 12px;
-      letter-spacing: 1.5px;
-      padding: 2px 6px;
-      border-radius: 4px;
+      font-size: 10px;
+      letter-spacing: 1px;
+      padding: 1px 3px;
+      border-radius: 2px;
       line-height: 1;
       transition: all var(--transition);
     }
@@ -490,25 +490,25 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       top: 100%;
       background: #ffffff;
       border: 1px solid var(--border, #e2e8e2);
-      border-radius: var(--radius-sm, 6px);
+      border-radius: var(--radius-sm, 4px);
       box-shadow: var(--shadow-md);
       z-index: 20;
-      min-width: 110px;
-      padding: 4px;
+      min-width: 85px;
+      padding: 2px;
       display: flex;
       flex-direction: column;
     }
     .menu-action-item {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       width: 100%;
-      padding: 6px 8px;
+      padding: 3px 5px;
       border: none;
       background: none;
-      font-size: 12px;
+      font-size: 9.5px;
       color: var(--text-primary, #14251a);
-      border-radius: 4px;
+      border-radius: 3px;
       cursor: pointer;
       text-align: left;
       transition: background var(--transition);
@@ -525,9 +525,9 @@ import { ReplyContext } from '../email-thread/email-thread.component';
 
     /* Status Chips */
     .meta-chip {
-      font-size: 11px;
+      font-size: 8.5px;
       font-weight: 600;
-      padding: 2px 8px;
+      padding: 1px 4.5px;
       border-radius: 9999px;
       white-space: nowrap;
       border: 1px solid transparent;
@@ -547,25 +547,25 @@ import { ReplyContext } from '../email-thread/email-thread.component';
     .email-meta-block {
       background: #fbfaf7;
       border: 1px solid var(--border-light, #edf2ed);
-      border-radius: var(--radius-sm, 6px);
-      padding: 10px 14px;
-      margin-bottom: 10px;
+      border-radius: var(--radius-sm, 4px);
+      padding: 4px 7px;
+      margin-bottom: 4px;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 2px;
     }
     .meta-row {
       display: flex;
       align-items: baseline;
-      gap: 6px;
-      font-size: 12px;
-      line-height: 1.4;
+      gap: 4px;
+      font-size: 9.5px;
+      line-height: 1.3;
       word-break: break-word;
     }
     .meta-label {
       font-weight: 600;
       color: var(--text-muted, #788d81);
-      min-width: 44px;
+      min-width: 30px;
     }
     .meta-value {
       color: var(--text-primary, #14251a);
@@ -574,31 +574,31 @@ import { ReplyContext } from '../email-thread/email-thread.component';
 
     /* Email Body & Actions */
     .email-body-area {
-      margin-top: 6px;
-      margin-bottom: 10px;
+      margin-top: 3px;
+      margin-bottom: 4px;
     }
     .email-actions-footer {
       display: flex;
       align-items: center;
-      gap: 8px;
-      margin-top: 12px;
-      padding-top: 10px;
+      gap: 4px;
+      margin-top: 5px;
+      padding-top: 4px;
       border-top: 1px solid var(--border-light, #edf2ed);
       flex-wrap: wrap;
     }
     .btn-email-action {
       background: #ffffff;
       border: 1px solid var(--border, #e2e8e2);
-      padding: 6px 12px;
-      border-radius: var(--radius-sm, 6px);
-      font-size: 12px;
+      padding: 2.5px 6px;
+      border-radius: var(--radius-sm, 4px);
+      font-size: 9.5px;
       font-weight: 550;
       color: var(--text-primary, #14251a);
       cursor: pointer;
       transition: all var(--transition);
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 3px;
     }
     .btn-email-action:hover {
       background: var(--green-50, #edf6f0);
@@ -608,48 +608,50 @@ import { ReplyContext } from '../email-thread/email-thread.component';
 
     /* Meeting Specific Styles */
     .meeting-card-details {
-      margin-top: 10px;
-      margin-bottom: 10px;
-      padding: 12px 14px;
+      margin-top: 4px;
+      margin-bottom: 4px;
+      padding: 4px 7px;
       background: #fbfaf7;
       border: 1px solid var(--border-light, #edf2ed);
-      border-radius: var(--radius-sm, 6px);
+      border-radius: var(--radius-sm, 4px);
     }
     .meeting-actions-row {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 4px;
       flex-wrap: wrap;
-      margin-bottom: 8px;
+      margin-bottom: 3px;
     }
     .btn-join-meet {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 7px 14px;
+      gap: 4px;
+      padding: 2px 7px;
+      height: 20px;
       background: var(--green-800, #19482f);
       color: #ffffff;
-      border-radius: var(--radius-sm, 6px);
-      font-size: 12px;
+      border-radius: var(--radius-sm, 4px);
+      font-size: 9.5px;
       font-weight: 600;
       text-decoration: none;
       transition: background var(--transition);
-      box-shadow: 0 1px 2px rgba(18, 48, 30, 0.15);
+      box-shadow: 0 1px 2px rgba(18, 48, 30, 0.12);
     }
     .btn-join-meet:hover {
       background: var(--green-900, #112e1e);
       color: #ffffff;
     }
     .meeting-location-text {
-      font-size: 12px;
+      font-size: 9.5px;
       color: var(--text-secondary, #485c50);
       font-weight: 500;
     }
     .btn-meeting-sync, .btn-meeting-cancel {
-      font-size: 11.5px;
+      font-size: 9px;
       font-weight: 600;
-      padding: 6px 12px;
-      border-radius: var(--radius-sm, 6px);
+      padding: 2px 5px;
+      height: 20px;
+      border-radius: var(--radius-sm, 4px);
       cursor: pointer;
       border: 1px solid var(--border, #e2e8e2);
       background: #ffffff;
@@ -664,10 +666,11 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       margin-left: auto;
     }
     .outcome-select-compact {
-      font-size: 11.5px;
+      font-size: 9px;
       font-weight: 600;
-      padding: 4px 8px;
-      border-radius: var(--radius-sm, 6px);
+      padding: 1.5px 4px;
+      height: 20px;
+      border-radius: var(--radius-sm, 4px);
       border: 1px solid var(--border, #e2e8e2);
       background-color: #ffffff;
       color: var(--text-primary, #14251a);
@@ -677,25 +680,25 @@ import { ReplyContext } from '../email-thread/email-thread.component';
     .meeting-attendees-row {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       flex-wrap: wrap;
-      margin-top: 8px;
-      padding-top: 8px;
+      margin-top: 3px;
+      padding-top: 3px;
       border-top: 1px dashed var(--border-light, #edf2ed);
     }
     .attendees-label {
-      font-size: 11.5px;
+      font-size: 9px;
       font-weight: 600;
       color: var(--text-muted, #788d81);
     }
     .attendee-chips-wrap {
       display: flex;
       flex-wrap: wrap;
-      gap: 4px;
+      gap: 2.5px;
     }
     .att-chip {
-      font-size: 11px;
-      padding: 2px 8px;
+      font-size: 8.5px;
+      padding: 1px 4.5px;
       border-radius: 9999px;
       font-weight: 550;
       background: #edf6f0;
@@ -727,14 +730,14 @@ import { ReplyContext } from '../email-thread/email-thread.component';
     }
 
     .activity-text-content {
-      margin-top: 6px;
-      margin-bottom: 8px;
+      margin-top: 3px;
+      margin-bottom: 4px;
     }
     .body-paragraph {
       margin: 0;
-      font-size: 12.5px;
+      font-size: 10px;
       color: var(--text-secondary, #485c50);
-      line-height: 1.5;
+      line-height: 1.4;
       white-space: pre-wrap;
     }
     .body-paragraph.collapsed {
@@ -747,8 +750,8 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       background: none;
       border: none;
       padding: 0;
-      margin-top: 4px;
-      font-size: 11.5px;
+      margin-top: 2px;
+      font-size: 9px;
       color: var(--primary, #1e593a);
       font-weight: 600;
       cursor: pointer;
@@ -757,28 +760,28 @@ import { ReplyContext } from '../email-thread/email-thread.component';
     .associated-chips-footer {
       display: flex;
       align-items: center;
-      gap: 6px;
-      margin-top: 8px;
-      padding-top: 8px;
+      gap: 4px;
+      margin-top: 4px;
+      padding-top: 4px;
       border-top: 1px dashed var(--border-light, #edf2ed);
       flex-wrap: wrap;
     }
     .assoc-footer-label {
-      font-size: 11.5px;
+      font-size: 9px;
       color: var(--text-muted, #788d81);
       font-weight: 500;
     }
     .assoc-badges-wrap {
       display: flex;
       flex-wrap: wrap;
-      gap: 4px;
+      gap: 2.5px;
     }
     .assoc-tag-badge {
       display: inline-flex;
       align-items: center;
-      padding: 2px 7px;
+      padding: 1px 4.5px;
       border-radius: 9999px;
-      font-size: 11px;
+      font-size: 8.5px;
       font-weight: 600;
       text-decoration: none;
       background: #edf6f0;

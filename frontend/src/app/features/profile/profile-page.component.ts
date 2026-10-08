@@ -876,9 +876,9 @@ interface VisibilityDimension {
   `,
   styles: [`
     .profile-page-container {
-      max-width: 1000px;
+      max-width: 880px;
       margin: 0 auto;
-      padding: 16px 14px 32px;
+      padding: 10px 10px 20px;
     }
 
     /* ── Header Row ──────────────────────────────────────────────────────── */
@@ -886,19 +886,19 @@ interface VisibilityDimension {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
     }
 
     .breadcrumbs {
       display: flex;
       align-items: center;
-      gap: 6px;
-      font-size: 11px;
+      gap: 5px;
+      font-size: 9.5px;
       color: var(--text-muted, #64748b);
     }
 
     .breadcrumb-link {
-      color: var(--primary, #2563eb);
+      color: var(--color-brand-primary, #1e593a);
       text-decoration: none;
       font-weight: 500;
     }
@@ -930,17 +930,17 @@ interface VisibilityDimension {
       justify-content: center;
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e8f0);
-      border-radius: var(--radius-md, 8px);
-      padding: 40px 14px;
-      gap: 10px;
+      border-radius: var(--radius-md, 6px);
+      padding: 24px 10px;
+      gap: 8px;
       color: var(--text-secondary, #64748b);
     }
 
     .spinner {
-      width: 20px;
-      height: 20px;
-      border: 2px solid rgba(37, 99, 235, 0.15);
-      border-top-color: var(--primary, #2563eb);
+      width: 16px;
+      height: 16px;
+      border: 2px solid #e2ede4;
+      border-top-color: var(--color-brand-primary, #1e593a);
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
     }
@@ -957,36 +957,36 @@ interface VisibilityDimension {
     .hero-card {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e8f0);
-      border-radius: var(--radius-md, 8px);
+      border-radius: var(--radius-md, 6px);
       box-shadow: var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.05));
       overflow: hidden;
-      margin-bottom: 16px;
+      margin-bottom: 10px;
     }
 
     .hero-body {
-      padding: 16px 20px 14px;
+      padding: 10px 14px 8px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 12px;
       flex-wrap: wrap;
     }
 
     .hero-info {
       flex: 1;
-      min-width: 200px;
+      min-width: 180px;
     }
 
     .name-row {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-wrap: wrap;
-      margin-bottom: 5px;
+      margin-bottom: 4px;
     }
 
     .user-display-name {
-      font-size: 16px;
+      font-size: 13.5px;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
       margin: 0;
@@ -996,10 +996,10 @@ interface VisibilityDimension {
     .status-pill {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      font-size: 10.5px;
+      gap: 3px;
+      font-size: 9px;
       font-weight: 600;
-      padding: 2px 7px;
+      padding: 1.5px 5px;
       border-radius: 9999px;
     }
 
@@ -1014,8 +1014,8 @@ interface VisibilityDimension {
     }
 
     .status-dot {
-      width: 5px;
-      height: 5px;
+      width: 4px;
+      height: 4px;
       border-radius: 50%;
       background: currentColor;
     }
@@ -1023,43 +1023,43 @@ interface VisibilityDimension {
     .meta-row {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 10px;
       flex-wrap: wrap;
       color: var(--text-secondary, #64748b);
-      font-size: 11px;
+      font-size: 9.5px;
     }
 
     .meta-item {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
     }
 
     .hero-stats {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
     .stat-box {
       background: var(--bg-base, #f8fafc);
       border: 1px solid var(--border, #e2e8f0);
-      border-radius: 6px;
-      padding: 6px 12px;
+      border-radius: 4px;
+      padding: 4px 8px;
       text-align: center;
-      min-width: 65px;
+      min-width: 55px;
     }
 
     .stat-value {
       display: block;
-      font-size: 14px;
+      font-size: 12px;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
       line-height: 1.2;
     }
 
     .stat-label {
-      font-size: 10px;
+      font-size: 8.5px;
       font-weight: 500;
       color: var(--text-muted, #94a3b8);
       text-transform: uppercase;
@@ -1071,17 +1071,17 @@ interface VisibilityDimension {
       display: flex;
       border-top: 1px solid var(--border, #e2e8f0);
       background: var(--bg-surface, #ffffff);
-      padding: 0 10px;
-      gap: 3px;
+      padding: 0 8px;
+      gap: 2px;
       overflow-x: auto;
     }
 
     .tab-btn {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 8px 12px;
-      font-size: 11.5px;
+      gap: 4px;
+      padding: 5px 8px;
+      font-size: 10px;
       font-weight: 600;
       color: var(--text-secondary, #64748b);
       background: transparent;
@@ -1093,61 +1093,61 @@ interface VisibilityDimension {
     }
 
     .tab-btn:hover {
-      color: var(--primary, #2563eb);
+      color: var(--color-brand-primary, #1e593a);
     }
 
     .tab-btn.active {
-      color: var(--primary, #2563eb);
-      border-bottom-color: var(--primary, #2563eb);
+      color: var(--color-brand-primary, #1e593a);
+      border-bottom-color: var(--color-brand-primary, #1e593a);
     }
 
     .tab-badge {
-      font-size: 10px;
+      font-size: 8.5px;
       padding: 1px 5px;
       border-radius: 9999px;
-      background: rgba(37, 99, 235, 0.1);
-      color: var(--primary, #2563eb);
+      background: var(--color-brand-mint, #e2ede4);
+      color: var(--color-brand-primary, #1e593a);
     }
 
     /* ── Section Cards ───────────────────────────────────────────────────── */
     .section-card {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e8f0);
-      border-radius: var(--radius-md, 8px);
+      border-radius: var(--radius-md, 6px);
       box-shadow: var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.05));
-      padding: 16px 20px;
-      margin-bottom: 16px;
+      padding: 10px 14px;
+      margin-bottom: 10px;
     }
 
     .section-header {
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 16px;
-      padding-bottom: 10px;
+      gap: 10px;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
       border-bottom: 1px solid var(--border, #e2e8f0);
     }
 
     .section-title {
-      font-size: 13.5px;
+      font-size: 11.5px;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
-      margin: 0 0 3px;
+      margin: 0 0 2px;
       letter-spacing: -0.01em;
     }
 
     .section-subtitle {
-      font-size: 11px;
+      font-size: 9.5px;
       color: var(--text-secondary, #64748b);
       margin: 0;
-      line-height: 1.45;
+      line-height: 1.4;
     }
 
     .count-pill {
-      font-size: 10.5px;
+      font-size: 9px;
       font-weight: 600;
-      padding: 2px 7px;
+      padding: 1.5px 5px;
       border-radius: 9999px;
       background: var(--bg-base, #f1f5f9);
       color: var(--text-secondary, #475569);
@@ -1157,15 +1157,15 @@ interface VisibilityDimension {
     /* ── Teams Grid ──────────────────────────────────────────────────────── */
     .teams-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 8px;
     }
 
     .team-card {
       background: var(--bg-surface, #ffffff);
       border: 1.5px solid var(--border, #e2e8f0);
-      border-radius: 6px;
-      padding: 12px;
+      border-radius: 5px;
+      padding: 8px 10px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -1173,7 +1173,7 @@ interface VisibilityDimension {
     }
 
     .team-card:hover {
-      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      box-shadow: 0 3px 8px rgba(0,0,0,0.05);
       border-color: #cbd5e1;
     }
 
@@ -1185,16 +1185,16 @@ interface VisibilityDimension {
 
     .team-card-top {
       display: flex;
-      gap: 10px;
-      margin-bottom: 10px;
+      gap: 8px;
+      margin-bottom: 6px;
     }
 
     .team-avatar-box {
-      width: 28px;
-      height: 28px;
-      border-radius: 6px;
-      background: rgba(37, 99, 235, 0.08);
-      color: var(--primary, #2563eb);
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
+      background: var(--color-brand-mint, #e2ede4);
+      color: var(--color-brand-primary, #1e593a);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1202,8 +1202,9 @@ interface VisibilityDimension {
     }
 
     .team-card.is-primary-team .team-avatar-box {
-      background: rgba(16, 185, 129, 0.12);
-      color: #059669;
+      background: #edf6f0;
+      color: var(--color-brand-dark, #143523);
+      border: 1px solid #c8ddce;
     }
 
     .team-title-wrap {
@@ -1215,12 +1216,12 @@ interface VisibilityDimension {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
-      margin-bottom: 3px;
+      gap: 5px;
+      margin-bottom: 2px;
     }
 
     .team-name {
-      font-size: 12.5px;
+      font-size: 11px;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
       margin: 0;
@@ -1230,20 +1231,20 @@ interface VisibilityDimension {
     }
 
     .badge-primary-star {
-      font-size: 10px;
+      font-size: 8.5px;
       font-weight: 700;
       color: #047857;
       background: rgba(16, 185, 129, 0.14);
-      padding: 1px 5px;
+      padding: 1px 4px;
       border-radius: 3px;
       white-space: nowrap;
     }
 
     .team-desc {
-      font-size: 11px;
+      font-size: 9.5px;
       color: var(--text-secondary, #64748b);
       margin: 0;
-      line-height: 1.4;
+      line-height: 1.35;
     }
 
     .team-desc.empty {
@@ -1254,19 +1255,19 @@ interface VisibilityDimension {
     .team-meta-list {
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      padding: 8px 0;
+      gap: 4px;
+      padding: 5px 0;
       border-top: 1px solid var(--border, #f1f5f9);
       border-bottom: 1px solid var(--border, #f1f5f9);
-      margin-bottom: 10px;
-      font-size: 11px;
+      margin-bottom: 8px;
+      font-size: 9.5px;
     }
 
     .meta-row-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 5px;
     }
 
     .meta-label {
@@ -1285,9 +1286,9 @@ interface VisibilityDimension {
       display: inline-flex;
       align-items: center;
       gap: 3px;
-      font-size: 10px;
+      font-size: 8.5px;
       font-weight: 600;
-      padding: 1px 6px;
+      padding: 1px 5px;
       border-radius: 3px;
     }
 
@@ -1302,12 +1303,12 @@ interface VisibilityDimension {
     }
 
     .team-status-dot {
-      width: 6px;
-      height: 6px;
+      width: 5px;
+      height: 5px;
       border-radius: 50%;
       background: #94a3b8;
       display: inline-block;
-      margin-right: 4px;
+      margin-right: 3px;
     }
 
     .team-status-dot.active {
@@ -1322,29 +1323,29 @@ interface VisibilityDimension {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 4px;
-      padding: 4px 8px;
+      gap: 3px;
+      padding: 3px 6px;
       background: rgba(16, 185, 129, 0.08);
       color: #047857;
-      border-radius: 4px;
-      font-size: 11px;
+      border-radius: 3px;
+      font-size: 9.5px;
       font-weight: 600;
     }
 
     .btn-outline-primary {
       background: transparent;
-      border: 1px solid var(--primary, #2563eb);
-      color: var(--primary, #2563eb);
+      border: 1px solid var(--color-brand-primary, #1e593a);
+      color: var(--color-brand-primary, #1e593a);
       font-weight: 600;
       border-radius: 4px;
-      font-size: 11px;
-      height: 24px;
-      padding: 2px 8px;
+      font-size: 9.5px;
+      height: 22px;
+      padding: 1px 8px;
       transition: all 0.15s ease;
     }
 
     .btn-outline-primary:hover:not(:disabled) {
-      background: rgba(37, 99, 235, 0.06);
+      background: var(--color-brand-mint, #e2ede4);
     }
 
     .w-full {
@@ -1353,34 +1354,34 @@ interface VisibilityDimension {
 
     .empty-state-box {
       text-align: center;
-      padding: 32px 16px;
+      padding: 20px 10px;
       color: var(--text-secondary, #64748b);
-      max-width: 360px;
+      max-width: 300px;
       margin: 0 auto;
     }
 
     .empty-icon-wrap {
-      width: 44px;
-      height: 44px;
+      width: 32px;
+      height: 32px;
       border-radius: 50%;
       background: var(--bg-base, #f1f5f9);
       color: var(--text-muted, #94a3b8);
       display: flex;
       align-items: center;
       justify-content: center;
-      margin: 0 auto 12px;
+      margin: 0 auto 8px;
     }
 
     .empty-state-box h4 {
-      font-size: 13.5px;
+      font-size: 11.5px;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
-      margin: 0 0 6px;
+      margin: 0 0 4px;
     }
 
     .empty-state-box p {
-      font-size: 11px;
-      line-height: 1.45;
+      font-size: 9.5px;
+      line-height: 1.4;
       margin: 0;
     }
 
@@ -1388,29 +1389,29 @@ interface VisibilityDimension {
     .admin-locked-tag {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      font-size: 10.5px;
+      gap: 3px;
+      font-size: 9px;
       font-weight: 600;
       color: #7e22ce;
       background: rgba(147, 51, 234, 0.08);
       border: 1px solid rgba(147, 51, 234, 0.2);
-      padding: 2px 7px;
+      padding: 1.5px 5px;
       border-radius: 9999px;
     }
 
     .admin-notice {
       display: flex;
       align-items: flex-start;
-      gap: 10px;
-      padding: 10px 14px;
-      border-radius: 6px;
-      background: rgba(37, 99, 235, 0.05);
-      border: 1px solid rgba(37, 99, 235, 0.18);
-      margin-bottom: 16px;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 5px;
+      background: #edf6f0;
+      border: 1px solid #c8ddce;
+      margin-bottom: 10px;
     }
 
     .admin-notice-icon {
-      color: var(--primary, #2563eb);
+      color: var(--color-brand-primary, #1e593a);
       flex-shrink: 0;
       margin-top: 1px;
     }
@@ -1421,37 +1422,37 @@ interface VisibilityDimension {
 
     .admin-notice-text strong {
       display: block;
-      font-size: 12px;
+      font-size: 10.5px;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
-      margin-bottom: 2px;
+      margin-bottom: 1px;
     }
 
     .admin-notice-text p {
       margin: 0;
-      font-size: 11px;
+      font-size: 9.5px;
       color: var(--text-secondary, #475569);
-      line-height: 1.45;
+      line-height: 1.4;
     }
 
     .scopes-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 12px;
-      margin-bottom: 14px;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
     }
 
     .scope-card {
       border: 1.5px solid var(--border, #e2e8f0);
-      border-radius: 6px;
-      padding: 12px;
+      border-radius: 5px;
+      padding: 8px 10px;
       background: var(--bg-surface, #ffffff);
       transition: all 0.15s ease;
     }
 
     .scope-card.scope-granted {
-      border-color: rgba(16, 185, 129, 0.4);
-      background: linear-gradient(180deg, rgba(16, 185, 129, 0.03) 0%, #ffffff 100%);
+      border-color: #c8ddce;
+      background: #fafcfa;
     }
 
     .scope-card.scope-restricted {
@@ -1464,23 +1465,24 @@ interface VisibilityDimension {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
 
     .scope-icon-box {
-      width: 26px;
-      height: 26px;
-      border-radius: 6px;
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: rgba(37, 99, 235, 0.08);
-      color: var(--primary, #2563eb);
+      background: var(--color-brand-mint, #e2ede4);
+      color: var(--color-brand-primary, #1e593a);
     }
 
     .scope-card.scope-granted .scope-icon-box {
-      background: rgba(16, 185, 129, 0.12);
-      color: #059669;
+      background: #edf6f0;
+      color: var(--color-brand-dark, #143523);
+      border: 1px solid #c8ddce;
     }
 
     .scope-card.scope-restricted .scope-icon-box {
@@ -1492,9 +1494,9 @@ interface VisibilityDimension {
       display: inline-flex;
       align-items: center;
       gap: 3px;
-      font-size: 10px;
+      font-size: 8.5px;
       font-weight: 700;
-      padding: 2px 6px;
+      padding: 1px 5px;
       border-radius: 9999px;
     }
 
@@ -1509,55 +1511,55 @@ interface VisibilityDimension {
     }
 
     .scope-name {
-      font-size: 12px;
+      font-size: 10.5px;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
-      margin: 0 0 4px;
+      margin: 0 0 2px;
     }
 
     .scope-desc {
-      font-size: 11px;
+      font-size: 9.5px;
       color: var(--text-secondary, #64748b);
       margin: 0;
-      line-height: 1.4;
+      line-height: 1.35;
     }
 
     .scopes-footer {
       display: flex;
       align-items: center;
-      gap: 6px;
-      font-size: 11px;
+      gap: 5px;
+      font-size: 9.5px;
       color: var(--text-muted, #64748b);
-      padding-top: 10px;
+      padding-top: 8px;
       border-top: 1px solid var(--border, #f1f5f9);
     }
 
     /* ── Details Grid ────────────────────────────────────────────────────── */
     .details-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 8px;
     }
 
     .detail-item {
-      padding: 10px;
+      padding: 6px 8px;
       background: var(--bg-base, #f8fafc);
       border: 1px solid var(--border, #e2e8f0);
-      border-radius: 6px;
+      border-radius: 4px;
     }
 
     .detail-label {
       display: block;
-      font-size: 10px;
+      font-size: 8.5px;
       font-weight: 600;
       color: var(--text-muted, #64748b);
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      margin-bottom: 3px;
+      margin-bottom: 2px;
     }
 
     .detail-value {
-      font-size: 11.5px;
+      font-size: 10px;
       color: var(--text-primary, #0f172a);
       word-break: break-all;
     }
@@ -1571,7 +1573,7 @@ interface VisibilityDimension {
     }
 
     .text-xs {
-      font-size: 10.5px;
+      font-size: 9px;
     }
 
     /* ── Modal Dialog ────────────────────────────────────────────────────── */
@@ -1584,14 +1586,14 @@ interface VisibilityDimension {
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 14px;
+      padding: 10px;
     }
 
     .modal-dialog {
       background: var(--bg-surface, #ffffff);
-      border-radius: 8px;
+      border-radius: 6px;
       width: 100%;
-      max-width: 400px;
+      max-width: 360px;
       box-shadow: var(--shadow-lg, 0 10px 15px -3px rgba(0, 0, 0, 0.1));
       display: flex;
       flex-direction: column;
@@ -1611,23 +1613,23 @@ interface VisibilityDimension {
     }
 
     .modal-header {
-      padding: 12px 16px;
+      padding: 8px 12px;
       border-bottom: 1px solid var(--border, #e2e8f0);
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
     }
 
     .modal-title {
-      font-size: 13.5px;
+      font-size: 11.5px;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
       margin: 0 0 2px;
     }
 
     .modal-subtitle {
-      font-size: 11px;
+      font-size: 9.5px;
       color: var(--text-secondary, #64748b);
       margin: 0;
     }
@@ -1637,7 +1639,7 @@ interface VisibilityDimension {
       border: none;
       color: var(--text-muted, #94a3b8);
       cursor: pointer;
-      padding: 3px;
+      padding: 2px;
       border-radius: 4px;
       display: flex;
       align-items: center;
@@ -1650,21 +1652,21 @@ interface VisibilityDimension {
     }
 
     .modal-body {
-      padding: 14px 16px;
+      padding: 10px 12px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 8px;
     }
 
     .form-group {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
     }
 
     .form-label {
-      font-size: 11px;
+      font-size: 9.5px;
       font-weight: 600;
       color: var(--text-primary, #1e293b);
     }
@@ -1674,11 +1676,11 @@ interface VisibilityDimension {
     }
 
     .form-input {
-      height: 26px;
-      padding: 0 8px;
+      height: 24px;
+      padding: 0 7px;
       border: 1px solid var(--border, #cbd5e1);
       border-radius: 4px;
-      font-size: 11px;
+      font-size: 10px;
       color: var(--text-primary, #0f172a);
       background: #ffffff;
       outline: none;
@@ -1686,8 +1688,8 @@ interface VisibilityDimension {
     }
 
     .form-input:focus {
-      border-color: var(--primary, #2563eb);
-      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+      border-color: var(--color-brand-primary, #1e593a);
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.15);
     }
 
     .read-only-input {
@@ -1698,22 +1700,22 @@ interface VisibilityDimension {
     }
 
     .modal-footer {
-      padding: 10px 16px;
+      padding: 8px 12px;
       border-top: 1px solid var(--border, #e2e8f0);
       display: flex;
       align-items: center;
       justify-content: flex-end;
-      gap: 6px;
+      gap: 5px;
       background: var(--bg-base, #f8fafc);
-      border-bottom-left-radius: 8px;
-      border-bottom-right-radius: 8px;
+      border-bottom-left-radius: 6px;
+      border-bottom-right-radius: 6px;
     }
 
     @media (max-width: 768px) {
       .hero-body {
         flex-direction: column;
         align-items: flex-start;
-        padding: 14px 12px;
+        padding: 10px 8px;
       }
       .hero-stats {
         width: 100%;
@@ -1730,7 +1732,7 @@ interface VisibilityDimension {
     /* ── Integration Cards (Phase 7) ────────────────────────────────────── */
     .int-card {
       border: 1.5px solid var(--border, #e2e8f0);
-      border-radius: 6px;
+      border-radius: 5px;
       background: var(--bg-surface, #ffffff);
       overflow: hidden;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -1749,15 +1751,15 @@ interface VisibilityDimension {
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 12px;
-      padding: 12px 14px;
+      gap: 8px;
+      padding: 8px 10px;
       flex-wrap: wrap;
     }
 
     .int-icon-box {
-      width: 32px;
-      height: 32px;
-      border-radius: 6px;
+      width: 26px;
+      height: 26px;
+      border-radius: 5px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1766,30 +1768,30 @@ interface VisibilityDimension {
 
     .int-title {
       margin: 0;
-      font-size: 13px;
+      font-size: 11.5px;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
     }
 
     .int-desc {
       margin: 2px 0 0;
-      font-size: 11px;
+      font-size: 9.5px;
       color: var(--text-secondary, #64748b);
-      line-height: 1.45;
+      line-height: 1.4;
     }
 
     .int-meta-row {
       display: flex;
       align-items: center;
-      gap: 4px;
-      margin-top: 4px;
-      font-size: 10.5px;
+      gap: 3px;
+      margin-top: 3px;
+      font-size: 9px;
       color: var(--text-muted, #94a3b8);
     }
 
     .int-actions {
       display: flex;
-      gap: 6px;
+      gap: 5px;
       align-items: center;
       flex-shrink: 0;
       flex-wrap: wrap;
@@ -1800,9 +1802,9 @@ interface VisibilityDimension {
       display: inline-flex;
       align-items: center;
       gap: 3px;
-      font-size: 10px;
+      font-size: 8.5px;
       font-weight: 700;
-      padding: 2px 6px;
+      padding: 1px 5px;
       border-radius: 9999px;
       border: 1px solid transparent;
     }
@@ -1835,13 +1837,13 @@ interface VisibilityDimension {
     .reauth-banner {
       display: flex;
       align-items: center;
-      gap: 6px;
-      margin-top: 8px;
-      padding: 6px 10px;
+      gap: 5px;
+      margin-top: 6px;
+      padding: 4px 8px;
       border-radius: 4px;
       background: rgba(245, 158, 11, 0.08);
       border: 1px solid rgba(245, 158, 11, 0.3);
-      font-size: 11px;
+      font-size: 9.5px;
       color: #92400e;
     }
 
@@ -1849,9 +1851,9 @@ interface VisibilityDimension {
     .sync-status-grid {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px 16px;
-      margin-top: 8px;
-      padding: 8px 10px;
+      gap: 6px 12px;
+      margin-top: 6px;
+      padding: 6px 8px;
       background: var(--bg-base, #f8fafc);
       border-radius: 4px;
       border: 1px solid var(--border, #f1f5f9);
@@ -1861,11 +1863,11 @@ interface VisibilityDimension {
       display: flex;
       flex-direction: column;
       gap: 2px;
-      min-width: 100px;
+      min-width: 80px;
     }
 
     .sync-stat-label {
-      font-size: 9.5px;
+      font-size: 8.5px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.05em;
@@ -1873,7 +1875,7 @@ interface VisibilityDimension {
     }
 
     .sync-stat-value {
-      font-size: 11px;
+      font-size: 9.5px;
       font-weight: 500;
       color: var(--text-primary, #0f172a);
     }
@@ -1882,13 +1884,13 @@ interface VisibilityDimension {
     .job-running-banner {
       display: flex;
       align-items: center;
-      gap: 5px;
-      margin-top: 8px;
-      padding: 6px 10px;
+      gap: 4px;
+      margin-top: 6px;
+      padding: 4px 8px;
       border-radius: 4px;
       background: rgba(37, 99, 235, 0.06);
       border: 1px solid rgba(37, 99, 235, 0.18);
-      font-size: 11px;
+      font-size: 9.5px;
       color: #1d4ed8;
       font-weight: 500;
     }
@@ -1897,11 +1899,11 @@ interface VisibilityDimension {
     .sync-result-banner {
       display: flex;
       align-items: center;
-      gap: 6px;
-      margin-top: 8px;
-      padding: 6px 10px;
+      gap: 5px;
+      margin-top: 6px;
+      padding: 4px 8px;
       border-radius: 4px;
-      font-size: 11px;
+      font-size: 9.5px;
       font-weight: 500;
       animation: fadeSlideIn 0.25s ease;
     }
@@ -1932,11 +1934,11 @@ interface VisibilityDimension {
       width: 100%;
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 8px 14px;
+      gap: 5px;
+      padding: 6px 10px;
       background: var(--bg-base, #f8fafc);
       border: none;
-      font-size: 11px;
+      font-size: 9.5px;
       font-weight: 600;
       color: var(--text-secondary, #64748b);
       cursor: pointer;
@@ -1950,39 +1952,39 @@ interface VisibilityDimension {
     }
 
     .sync-history-body {
-      padding: 0 14px 10px;
+      padding: 0 10px 8px;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
     }
 
     .sync-history-empty {
-      font-size: 11px;
+      font-size: 9.5px;
       color: var(--text-muted, #94a3b8);
-      padding: 6px 0;
+      padding: 4px 0;
     }
 
     .sync-job-row {
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 8px;
-      padding: 6px 8px;
+      gap: 6px;
+      padding: 4px 6px;
       border-radius: 4px;
       border: 1px solid var(--border, #e2e8f0);
       background: var(--bg-surface, #ffffff);
-      font-size: 10.5px;
+      font-size: 9px;
     }
 
     .sync-job-left {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
     .job-status-dot {
-      width: 6px;
-      height: 6px;
+      width: 5px;
+      height: 5px;
       border-radius: 50%;
       flex-shrink: 0;
       background: #94a3b8;
@@ -2001,12 +2003,12 @@ interface VisibilityDimension {
       display: block;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
-      font-size: 11px;
+      font-size: 9.5px;
     }
 
     .job-time {
       display: block;
-      font-size: 10px;
+      font-size: 8.5px;
       color: var(--text-muted, #94a3b8);
     }
 
@@ -2015,32 +2017,32 @@ interface VisibilityDimension {
     }
 
     .job-counts {
-      font-size: 10.5px;
+      font-size: 9px;
       color: var(--text-secondary, #64748b);
     }
 
     .job-error {
-      font-size: 10.5px;
+      font-size: 9px;
       color: var(--danger, #ef4444);
     }
 
     .modal-dialog-lg {
-      max-width: 500px;
+      max-width: 440px;
     }
 
     /* ── Signatures Tab Styles ─────────────────────────────────────────── */
     .signatures-list-grid {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 12px;
-      margin-top: 8px;
+      gap: 8px;
+      margin-top: 6px;
     }
 
     .signature-card {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e8f0);
-      border-radius: 6px;
-      padding: 12px;
+      border-radius: 5px;
+      padding: 8px 10px;
       transition: all 0.15s ease;
     }
     .signature-card.is-default-sig {
@@ -2052,19 +2054,19 @@ interface VisibilityDimension {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 8px;
+      gap: 6px;
+      margin-bottom: 6px;
       flex-wrap: wrap;
     }
 
     .sig-title-row {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
     }
 
     .sig-name {
-      font-size: 12.5px;
+      font-size: 11px;
       font-weight: 600;
       color: #1e293b;
       margin: 0;
@@ -2073,7 +2075,7 @@ interface VisibilityDimension {
     .sig-actions-row {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
     }
 
     .btn-danger-text {
@@ -2087,30 +2089,30 @@ interface VisibilityDimension {
       background: #ffffff;
       border: 1px solid #e2e8f0;
       border-radius: 4px;
-      padding: 8px 10px;
-      margin-bottom: 8px;
+      padding: 6px 8px;
+      margin-bottom: 6px;
     }
 
     .sig-preview-modal-box {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
       border-radius: 4px;
-      padding: 8px 10px;
-      margin-top: 6px;
+      padding: 6px 8px;
+      margin-top: 4px;
     }
 
     .sig-preview-label {
-      font-size: 10px;
+      font-size: 8.5px;
       font-weight: 600;
       color: #94a3b8;
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      margin-bottom: 4px;
+      margin-bottom: 3px;
     }
 
     .sig-rendered-html {
-      font-size: 11.5px;
-      line-height: 1.45;
+      font-size: 9.5px;
+      line-height: 1.4;
       color: #334155;
       word-break: break-word;
     }

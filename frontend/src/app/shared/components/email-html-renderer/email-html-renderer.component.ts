@@ -86,7 +86,7 @@ export interface EmailAttachmentItem {
   styles: [`
     .email-renderer-container {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      font-size: 11.5px;
+      font-size: 10px;
       line-height: 1.4;
       color: #1e293b;
       word-break: break-word;
@@ -109,12 +109,12 @@ export interface EmailAttachmentItem {
     }
 
     .email-html-body ::ng-deep a {
-      color: #2563eb;
+      color: var(--color-brand-primary, #1e593a);
       text-decoration: underline;
     }
 
     .email-html-body ::ng-deep a:hover {
-      color: #1d4ed8;
+      color: var(--color-brand-header, #153c27);
     }
 
     .email-html-body ::ng-deep table {
@@ -170,9 +170,9 @@ export interface EmailAttachmentItem {
     }
 
     .email-html-body ::ng-deep .mention-tag-link.mention-at {
-      background: #eff6ff;
-      color: #2563eb !important;
-      border: 1px solid #bfdbfe;
+      background: var(--color-brand-mint, #e2ede4);
+      color: var(--color-brand-text, #143523) !important;
+      border: 1px solid var(--color-brand-border, #c8ddce);
     }
 
     .email-html-body ::ng-deep .mention-tag-link.mention-plus {
@@ -183,39 +183,39 @@ export interface EmailAttachmentItem {
 
     /* Attachments Area */
     .email-attachments-section {
-      margin-top: 8px;
-      padding-top: 8px;
+      margin-top: 6px;
+      padding-top: 6px;
       border-top: 1px solid #f1f5f9;
     }
 
     .attachments-header {
       display: flex;
       align-items: center;
-      gap: 5px;
-      font-size: 10.5px;
+      gap: 4px;
+      font-size: 9.5px;
       font-weight: 600;
       color: #64748b;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
 
     .attachments-grid {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 5px;
     }
 
     .attachment-card {
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 4px 8px;
+      gap: 5px;
+      padding: 3px 6px;
       background: #f8fafc;
       border: 1px solid #e2e8f0;
-      border-radius: 4px;
+      border-radius: 3px;
       cursor: pointer;
       transition: all 0.15s ease;
       user-select: none;
-      max-width: 200px;
+      max-width: 170px;
     }
 
     .attachment-card:hover {
@@ -226,9 +226,9 @@ export interface EmailAttachmentItem {
     }
 
     .attachment-icon-box {
-      width: 22px;
-      height: 22px;
-      border-radius: 4px;
+      width: 18px;
+      height: 18px;
+      border-radius: 3px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -260,7 +260,7 @@ export interface EmailAttachmentItem {
     }
 
     .attachment-name {
-      font-size: 10.5px;
+      font-size: 9.5px;
       font-weight: 500;
       color: #1e293b;
       white-space: nowrap;
@@ -269,7 +269,7 @@ export interface EmailAttachmentItem {
     }
 
     .attachment-size {
-      font-size: 9px;
+      font-size: 8.5px;
       color: #94a3b8;
     }
 
@@ -277,8 +277,8 @@ export interface EmailAttachmentItem {
       background: none;
       border: none;
       color: #64748b;
-      padding: 3px;
-      border-radius: 4px;
+      padding: 2px;
+      border-radius: 3px;
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -286,15 +286,15 @@ export interface EmailAttachmentItem {
     }
 
     .attachment-download-btn:hover {
-      color: #2563eb;
-      background: #e2e8f0;
+      color: var(--color-brand-primary, #1e593a);
+      background: var(--bg-surface-hover, #f1f5f9);
     }
 
     .attachment-spinner {
       width: 10px;
       height: 10px;
       border: 2px solid #cbd5e1;
-      border-top-color: #2563eb;
+      border-top-color: var(--color-brand-primary, #1e593a);
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
     }

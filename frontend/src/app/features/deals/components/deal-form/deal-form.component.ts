@@ -199,13 +199,13 @@ export interface DealFormPayload extends DealCreateRequest {
   styles: [`
     .inline-form-wrapper {
       background: var(--bg-surface-hover);
-      padding: 12px 14px;
-      border-radius: var(--radius-md);
+      padding: 8px 10px;
+      border-radius: var(--radius-sm, 4px);
       border: 1px dashed var(--border);
     }
-    .inline-form-header { margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
-    .inline-form-header h3 { font-size: 13.5px; margin-bottom: 3px; font-weight: 600; }
-    .inline-form-header p { font-size: 10.5px; color: var(--text-secondary); }
+    .inline-form-header { margin-bottom: 8px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    .inline-form-header h3 { font-size: 11.5px; margin-bottom: 2px; font-weight: 600; }
+    .inline-form-header p { font-size: 9.5px; color: var(--text-secondary); }
   `]
 })
 export class DealFormComponent implements OnInit {

@@ -20,8 +20,8 @@ import { ToastService } from '../../core/services/toast.service';
       </div>
 
       <!-- Filters & Search Toolbar -->
-      <div class="toolbar-container card" style="margin-bottom: 16px; padding: 14px 18px;">
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: flex-end;">
+      <div class="toolbar-container card" style="margin-bottom: 10px; padding: 8px 12px;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; align-items: flex-end;">
           <!-- Free-text search -->
           <div class="form-group">
             <label class="form-label">Search Description / Data</label>
@@ -36,7 +36,7 @@ import { ToastService } from '../../core/services/toast.service';
           <!-- Action filter -->
           <div class="form-group">
             <label class="form-label">Action</label>
-            <select class="input" [(ngModel)]="filterAction" (change)="applyFilters()">
+            <select class="filter-select" [(ngModel)]="filterAction" (change)="applyFilters()">
               <option value="">All Actions</option>
               <optgroup label="Contacts">
                 <option value="CONTACT_CREATED">CONTACT_CREATED</option>
@@ -94,7 +94,7 @@ import { ToastService } from '../../core/services/toast.service';
           <!-- Object Type filter -->
           <div class="form-group">
             <label class="form-label">Object Type</label>
-            <select class="input" [(ngModel)]="filterObjectType" (change)="applyFilters()">
+            <select class="filter-select" [(ngModel)]="filterObjectType" (change)="applyFilters()">
               <option value="">All Objects</option>
               <option value="CONTACT">CONTACT</option>
               <option value="COMPANY">COMPANY</option>
@@ -109,16 +109,16 @@ import { ToastService } from '../../core/services/toast.service';
           <!-- Actor filter -->
           <div class="form-group">
             <label class="form-label">Actor (User)</label>
-            <select class="input" [(ngModel)]="filterActorId" (change)="applyFilters()">
+            <select class="filter-select" [(ngModel)]="filterActorId" (change)="applyFilters()">
               <option value="">All Users</option>
               <option *ngFor="let u of users()" [value]="u.id">{{ u.name }}</option>
             </select>
           </div>
 
           <!-- Buttons -->
-          <div style="display: flex; gap: 6px;">
-            <button class="btn btn-primary" (click)="applyFilters()" style="flex: 1;">Filter</button>
-            <button class="btn btn-ghost" (click)="resetFilters()">Reset</button>
+          <div style="display: flex; gap: 5px;">
+            <button class="btn btn-primary btn-sm" (click)="applyFilters()" style="flex: 1;">Filter</button>
+            <button class="btn btn-ghost btn-sm" (click)="resetFilters()">Reset</button>
           </div>
         </div>
       </div>
@@ -137,54 +137,54 @@ import { ToastService } from '../../core/services/toast.service';
 
       <!-- Logs Table -->
       <div class="card" *ngIf="!isLoading() && !error()" style="padding: 0; overflow: hidden;">
-        <div *ngIf="logs().length === 0" style="padding: 24px; text-align: center; color: var(--text-muted); font-size: 11.5px;">
+        <div *ngIf="logs().length === 0" style="padding: 24px; text-align: center; color: var(--text-muted); font-size: 11px;">
           No audit log records found matching your filters.
         </div>
 
         <table *ngIf="logs().length > 0" class="crm-table" style="width: 100%; border-collapse: collapse;">
           <thead>
             <tr style="background: #fafcfa;">
-              <th style="width: 160px; padding: 12px 16px; font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border);">Timestamp</th>
-              <th style="padding: 12px 16px; font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border);">Actor</th>
-              <th style="padding: 12px 16px; font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border);">Action</th>
-              <th style="padding: 12px 16px; font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border);">Target Object</th>
-              <th style="padding: 12px 16px; font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border);">Description</th>
-              <th style="width: 90px; text-align: right; padding: 12px 16px; font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border);">Details</th>
+              <th style="width: 130px; padding: 4px 8px; font-size: 8.5px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border);">Timestamp</th>
+              <th style="padding: 4px 8px; font-size: 8.5px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border);">Actor</th>
+              <th style="padding: 4px 8px; font-size: 8.5px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border);">Action</th>
+              <th style="padding: 4px 8px; font-size: 8.5px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border);">Target Object</th>
+              <th style="padding: 4px 8px; font-size: 8.5px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border);">Description</th>
+              <th style="width: 70px; text-align: right; padding: 4px 8px; font-size: 8.5px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border);">Details</th>
             </tr>
           </thead>
           <tbody>
             <ng-container *ngFor="let log of logs()">
               <tr class="clickable" (click)="toggleExpand(log.id)" style="border-bottom: 1px solid #f0f4f1; transition: background 0.12s ease;">
-                <td style="padding: 12px 16px; font-size: 12px; color: var(--text-secondary); white-space: nowrap;">
+                <td style="padding: 4.5px 8px; font-size: 9.5px; color: var(--text-secondary); white-space: nowrap;">
                   {{ log.createdAt | date:'MMM d, y, HH:mm:ss' }}
                 </td>
-                <td style="padding: 12px 16px;">
-                  <div style="display: flex; align-items: center; gap: 8px;">
-                    <div style="width: 28px; height: 28px; border-radius: 50%; background: var(--color-brand-mint, #e2ede4); color: var(--color-brand-dark, #143523); font-weight: 700; font-size: 11px; display: flex; align-items: center; justify-content: center; border: 1px solid #c8ddce; flex-shrink: 0;">
+                <td style="padding: 4.5px 8px;">
+                  <div style="display: flex; align-items: center; gap: 5px;">
+                    <div style="width: 18px; height: 18px; border-radius: 50%; background: var(--color-brand-mint, #e2ede4); color: var(--color-brand-dark, #143523); font-weight: 700; font-size: 8px; display: flex; align-items: center; justify-content: center; border: 1px solid #c8ddce; flex-shrink: 0;">
                       {{ log.actorName ? log.actorName.charAt(0).toUpperCase() : 'S' }}
                     </div>
                     <div>
-                      <div style="font-weight: 600; font-size: 12.5px; color: var(--text-primary);">{{ log.actorName || 'System' }}</div>
-                      <div style="font-size: 11px; color: var(--text-secondary);">{{ log.actorEmail || '' }}</div>
+                      <div style="font-weight: 600; font-size: 10px; color: var(--text-primary);">{{ log.actorName || 'System' }}</div>
+                      <div style="font-size: 8.5px; color: var(--text-secondary);">{{ log.actorEmail || '' }}</div>
                     </div>
                   </div>
                 </td>
-                <td style="padding: 12px 16px;">
-                  <span class="status-badge" [style.background]="getActionBadgeColor(log.action)" style="font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 4px;">
+                <td style="padding: 4.5px 8px;">
+                  <span class="status-badge" [style.background]="getActionBadgeColor(log.action)" style="font-size: 8.5px; font-weight: 600; padding: 1px 5px; border-radius: 4px;">
                     {{ log.action }}
                   </span>
                 </td>
-                <td style="padding: 12px 16px;">
-                  <span *ngIf="log.objectType" class="badge badge-neutral" style="font-size: 11px; padding: 2px 7px;">
+                <td style="padding: 4.5px 8px;">
+                  <span *ngIf="log.objectType" class="badge badge-neutral" style="font-size: 8.5px; padding: 1px 5px;">
                     {{ log.objectType }}
                   </span>
-                  <span *ngIf="!log.objectType" style="color: var(--text-muted); font-size: 12px;">—</span>
+                  <span *ngIf="!log.objectType" style="color: var(--text-muted); font-size: 9.5px;">—</span>
                 </td>
-                <td style="padding: 12px 16px; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--text-primary);">
+                <td style="padding: 4.5px 8px; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; color: var(--text-primary);">
                   {{ log.description }}
                 </td>
-                <td style="padding: 12px 16px; text-align: right;">
-                  <button class="btn btn-ghost btn-sm" style="font-size: 11px;">
+                <td style="padding: 4.5px 8px; text-align: right;">
+                  <button class="btn btn-ghost btn-sm" style="font-size: 9px; height: 20px; padding: 0 5px;">
                     {{ expandedLogId() === log.id ? 'Hide ▲' : 'Inspect ▼' }}
                   </button>
                 </td>
@@ -192,7 +192,7 @@ import { ToastService } from '../../core/services/toast.service';
 
               <!-- Expanded Detail Row -->
               <tr *ngIf="expandedLogId() === log.id" style="background: var(--bg-surface-hover);">
-                <td colspan="6" style="padding: 10px 14px;">
+                <td colspan="6" style="padding: 8px 12px;">
                   <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;">
                     <!-- Metadata Info -->
                     <div>

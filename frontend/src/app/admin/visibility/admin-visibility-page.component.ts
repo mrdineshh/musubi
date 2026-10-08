@@ -268,16 +268,16 @@ interface VisibilityOption {
     }
 
     .page-header {
-      margin-bottom: 16px;
+      margin-bottom: 10px;
     }
 
     .breadcrumbs {
       display: flex;
       align-items: center;
-      gap: 6px;
-      font-size: 12px;
+      gap: 5px;
+      font-size: 11px;
       color: var(--text-muted, #8ea696);
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
 
     .breadcrumb-root {
@@ -295,25 +295,25 @@ interface VisibilityOption {
     }
 
     .page-title {
-      font-size: 20px;
+      font-size: 16px;
       font-weight: 700;
       color: var(--text-primary, #112e1e);
-      margin: 0 0 4px 0;
+      margin: 0 0 2px 0;
       letter-spacing: -0.01em;
     }
 
     .page-subtitle {
-      font-size: 13px;
+      font-size: 11px;
       color: var(--text-secondary, #5f7566);
       margin: 0;
-      line-height: 1.45;
+      line-height: 1.4;
     }
 
     /* ── 2-Column Grid Layout ── */
     .visibility-layout {
       display: grid;
-      grid-template-columns: 290px 1fr;
-      gap: 16px;
+      grid-template-columns: 240px 1fr;
+      gap: 12px;
       align-items: start;
     }
 
@@ -327,18 +327,18 @@ interface VisibilityOption {
     .users-sidebar-card {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e8e2);
-      border-radius: var(--radius-md, 8px);
+      border-radius: var(--radius-md, 6px);
       box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.03);
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      max-height: calc(100vh - 120px);
+      max-height: calc(100vh - 100px);
       position: sticky;
-      top: 16px;
+      top: 12px;
     }
 
     .sidebar-header {
-      padding: 12px 14px;
+      padding: 8px 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -346,23 +346,23 @@ interface VisibilityOption {
     }
 
     .sidebar-title {
-      font-size: 13px;
+      font-size: 11.5px;
       font-weight: 700;
       color: var(--text-primary, #112e1e);
       margin: 0;
     }
 
     .users-count {
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 600;
       color: var(--color-brand-primary, #1e593a);
       background: var(--color-brand-mint, #e2ede4);
-      padding: 2px 7px;
-      border-radius: 10px;
+      padding: 1px 6px;
+      border-radius: 8px;
     }
 
     .search-box {
-      padding: 10px 12px;
+      padding: 6px 8px;
       position: relative;
       border-bottom: 1px solid var(--border, #e2e8e2);
       background: #ffffff;
@@ -370,7 +370,7 @@ interface VisibilityOption {
 
     .search-icon {
       position: absolute;
-      left: 20px;
+      left: 16px;
       top: 50%;
       transform: translateY(-50%);
       color: var(--text-muted, #8ea696);
@@ -380,12 +380,12 @@ interface VisibilityOption {
     .search-input {
       width: 100%;
       box-sizing: border-box;
-      padding: 0 10px 0 32px;
+      padding: 0 8px 0 26px;
       background: #ffffff;
       border: 1px solid var(--border, #e2e8e2);
-      border-radius: var(--radius-sm, 6px);
-      font-size: 12.5px;
-      height: 34px;
+      border-radius: var(--radius-sm, 4px);
+      font-size: 11px;
+      height: 26px;
       color: var(--text-primary, #112e1e);
       outline: none;
       transition: all 0.15s ease;
@@ -400,18 +400,18 @@ interface VisibilityOption {
     .users-list {
       overflow-y: auto;
       flex: 1;
-      padding: 6px;
+      padding: 4px;
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 2px;
     }
 
     .user-list-item {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 8px 10px;
-      border-radius: 6px;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: 4px;
       cursor: pointer;
       transition: all 0.15s ease;
       border: 1px solid transparent;
@@ -427,28 +427,28 @@ interface VisibilityOption {
     }
 
     .user-avatar {
-      width: 28px;
-      height: 28px;
+      width: 22px;
+      height: 22px;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
       color: #fff;
-      font-size: 11px;
+      font-size: 9.5px;
       font-weight: 600;
       flex-shrink: 0;
       text-transform: uppercase;
     }
 
     .user-avatar-lg {
-      width: 32px;
-      height: 32px;
+      width: 26px;
+      height: 26px;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
       color: #fff;
-      font-size: 12px;
+      font-size: 10.5px;
       font-weight: 600;
       flex-shrink: 0;
       text-transform: uppercase;
@@ -470,7 +470,7 @@ interface VisibilityOption {
     }
 
     .user-name {
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 600;
       color: var(--text-primary, #0f172a);
       white-space: nowrap;
@@ -479,7 +479,7 @@ interface VisibilityOption {
     }
 
     .user-email {
-      font-size: 10px;
+      font-size: 9.5px;
       color: var(--text-muted, #64748b);
       white-space: nowrap;
       overflow: hidden;
@@ -487,10 +487,10 @@ interface VisibilityOption {
     }
 
     .role-badge {
-      font-size: 9.5px;
+      font-size: 8.5px;
       font-weight: 600;
-      padding: 2px 6px;
-      border-radius: 8px;
+      padding: 1.5px 5px;
+      border-radius: 6px;
       text-transform: uppercase;
       letter-spacing: 0.03em;
       white-space: nowrap;
@@ -503,20 +503,20 @@ interface VisibilityOption {
     .badge-viewer      { background: #f4f6f4; color: #5f7566; border: 1px solid #e2e8e2; }
 
     .team-badge {
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 500;
       color: var(--color-brand-primary, #1e593a);
       background: var(--color-brand-mint, #e2ede4);
-      padding: 2px 7px;
-      border-radius: 4px;
+      padding: 1.5px 6px;
+      border-radius: 3px;
       border: 1px solid #c8ddce;
     }
 
     .empty-users {
-      padding: 16px 12px;
+      padding: 14px 10px;
       text-align: center;
       color: var(--text-muted, #94a3b8);
-      font-size: 11px;
+      font-size: 10.5px;
     }
 
     .loading-users, .loading-config {
@@ -524,9 +524,9 @@ interface VisibilityOption {
       align-items: center;
       justify-content: center;
       gap: 6px;
-      padding: 24px 12px;
+      padding: 18px 10px;
       color: var(--text-muted, #64748b);
-      font-size: 11.5px;
+      font-size: 11px;
     }
 
     /* ── Main Configuration Card ── */
@@ -539,7 +539,7 @@ interface VisibilityOption {
     }
 
     .config-header {
-      padding: 10px 14px;
+      padding: 8px 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -550,21 +550,21 @@ interface VisibilityOption {
     .config-user-identity {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
 
     .config-user-name {
-      font-size: 13.5px;
+      font-size: 12px;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
-      margin: 0 0 2px 0;
+      margin: 0 0 1px 0;
     }
 
     .config-user-meta {
       display: flex;
       align-items: center;
-      gap: 6px;
-      font-size: 11px;
+      gap: 5px;
+      font-size: 10.5px;
       color: var(--text-muted, #64748b);
       flex-wrap: wrap;
     }
@@ -577,22 +577,22 @@ interface VisibilityOption {
       display: flex;
       align-items: center;
       gap: 4px;
-      font-size: 10.5px;
+      font-size: 10px;
       font-weight: 600;
       color: #b45309;
       background: #fef3c7;
       border: 1px solid #fde68a;
-      padding: 3px 8px;
-      border-radius: 12px;
+      padding: 2px 7px;
+      border-radius: 10px;
     }
 
     /* Admin notice banner */
     .admin-notice-banner {
       display: flex;
       align-items: flex-start;
-      gap: 10px;
-      margin: 12px 14px 0;
-      padding: 8px 12px;
+      gap: 8px;
+      margin: 10px 12px 0;
+      padding: 6px 10px;
       background: #fefce8;
       border: 1px solid #fef08a;
       border-radius: var(--radius-sm, 4px);
@@ -606,13 +606,13 @@ interface VisibilityOption {
     }
 
     .notice-text h4 {
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 600;
-      margin: 0 0 2px 0;
+      margin: 0 0 1px 0;
     }
 
     .notice-text p {
-      font-size: 10.5px;
+      font-size: 10px;
       margin: 0;
       line-height: 1.35;
       color: #a16207;
@@ -620,22 +620,22 @@ interface VisibilityOption {
 
     /* Options Section */
     .options-container {
-      padding: 12px 14px;
+      padding: 10px 12px;
     }
 
     .options-header {
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .options-header h3 {
-      font-size: 12.5px;
+      font-size: 11.5px;
       font-weight: 600;
       color: var(--text-primary, #0f172a);
-      margin: 0 0 2px 0;
+      margin: 0 0 1px 0;
     }
 
     .options-header p {
-      font-size: 11px;
+      font-size: 10.5px;
       color: var(--text-secondary, #475569);
       margin: 0;
     }
@@ -643,14 +643,14 @@ interface VisibilityOption {
     .options-list {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
 
     .option-card {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 8px 12px;
+      gap: 8px;
+      padding: 6px 10px;
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e8f0);
       border-radius: var(--radius-sm, 4px);
@@ -673,9 +673,9 @@ interface VisibilityOption {
     }
 
     .option-icon-box {
-      width: 32px;
-      height: 32px;
-      border-radius: 6px;
+      width: 24px;
+      height: 24px;
+      border-radius: 4px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -698,31 +698,31 @@ interface VisibilityOption {
     .option-title-row {
       display: flex;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 2px;
+      gap: 6px;
+      margin-bottom: 1px;
     }
 
     .option-title {
-      font-size: 13px;
+      font-size: 11.5px;
       font-weight: 600;
       color: var(--text-primary, #112e1e);
     }
 
     .option-pill {
-      font-size: 9.5px;
+      font-size: 9px;
       font-weight: 600;
       color: var(--color-brand-primary, #1e593a);
       background: var(--color-brand-mint, #e2ede4);
       border: 1px solid #c8ddce;
-      padding: 1px 6px;
-      border-radius: 8px;
+      padding: 1px 5px;
+      border-radius: 6px;
     }
 
     .option-description {
-      font-size: 11.5px;
+      font-size: 10px;
       color: var(--text-secondary, #5f7566);
       margin: 0;
-      line-height: 1.4;
+      line-height: 1.35;
     }
 
     .option-control {
@@ -733,8 +733,8 @@ interface VisibilityOption {
     .toggle-switch {
       position: relative;
       display: inline-block;
-      width: 36px;
-      height: 20px;
+      width: 28px;
+      height: 16px;
       cursor: pointer;
     }
 
@@ -755,14 +755,14 @@ interface VisibilityOption {
     .toggle-slider:before {
       position: absolute;
       content: "";
-      height: 16px;
-      width: 16px;
+      height: 12px;
+      width: 12px;
       left: 2px;
       bottom: 2px;
       background-color: white;
       border-radius: 50%;
       transition: 0.2s ease;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
     }
 
     .toggle-switch input:checked + .toggle-slider {
@@ -774,7 +774,7 @@ interface VisibilityOption {
     }
 
     .toggle-switch input:checked + .toggle-slider:before {
-      transform: translateX(16px);
+      transform: translateX(12px);
     }
 
     .toggle-switch input:disabled + .toggle-slider {
@@ -784,17 +784,17 @@ interface VisibilityOption {
 
     /* ── Footer / Actions ── */
     .config-footer {
-      margin-top: 16px;
-      padding-top: 14px;
+      margin-top: 8px;
+      padding-top: 8px;
       border-top: 1px solid var(--border, #e2e8e2);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 8px;
     }
 
     .footer-status {
-      font-size: 12px;
+      font-size: 9.5px;
       color: var(--text-muted, #8ea696);
     }
 
@@ -802,12 +802,12 @@ interface VisibilityOption {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      height: 36px;
-      padding: 0 16px;
-      font-size: 13px;
+      gap: 5px;
+      height: 24px;
+      padding: 0 10px;
+      font-size: 10px;
       font-weight: 600;
-      border-radius: var(--radius-sm, 6px);
+      border-radius: var(--radius-sm, 4px);
       cursor: pointer;
       transition: all 0.15s ease;
       border: 1px solid transparent;
@@ -830,18 +830,18 @@ interface VisibilityOption {
 
     /* ── Empty Selection ── */
     .empty-selection-card {
-      padding: 36px 16px;
+      padding: 24px 14px;
       text-align: center;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       color: var(--text-muted, #64748b);
     }
 
     .empty-icon {
-      width: 48px;
-      height: 48px;
+      width: 32px;
+      height: 32px;
       border-radius: 50%;
       background: var(--bg-base, #f1f5f9);
       display: flex;

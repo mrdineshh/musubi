@@ -17,26 +17,22 @@ import { RbacService } from '../../core/auth/rbac.service';
           *ngIf="showMenuBtn"
           class="header-action-icon-btn"
           (click)="menuClick.emit()"
+          title="Toggle Navigation Menu"
           aria-label="Toggle Menu"
+          id="header-sidebar-toggle-btn"
           style="margin-right: 4px;">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
             <line x1="3" y1="12" x2="21" y2="12"></line>
             <line x1="3" y1="6" x2="21" y2="6"></line>
             <line x1="3" y1="18" x2="21" y2="18"></line>
           </svg>
         </button>
 
-        <a routerLink="/dashboard" class="header-brand-logo" id="header-brand-logo">
-          <div class="brand-icon-spiral">
-            <!-- Econz Swirl Mark SVG in crisp white -->
-            <svg width="24" height="24" viewBox="0 0 32 32" fill="none">
-              <path d="M16 3C8.82 3 3 8.82 3 16s5.82 13 13 13c5.38 0 10.02-3.28 11.97-7.97a1.25 1.25 0 0 0-2.31-.96C24.08 24.1 20.28 26.5 16 26.5 10.2 26.5 5.5 21.8 5.5 16S10.2 5.5 16 5.5c4.71 0 8.71 3.1 9.98 7.39a1.25 1.25 0 0 0 2.4-.7A13.01 13.01 0 0 0 16 3z" fill="#ffffff"/>
-              <path d="M16 8.5c-4.14 0-7.5 3.36-7.5 7.5s3.36 7.5 7.5 7.5c3.15 0 5.86-1.94 6.96-4.69a1.25 1.25 0 0 0-2.32-.93C19.82 19.82 18.06 21 16 21c-2.76 0-5-2.24-5-5s2.24-5 5-5c1.86 0 3.48 1.02 4.34 2.53a1.25 1.25 0 0 0 2.16-1.25A7.47 7.47 0 0 0 16 8.5z" fill="#ffffff"/>
-            </svg>
+        <a routerLink="/dashboard" class="header-brand-logo" id="header-brand-logo" title="Econz CRM">
+          <div class="header-brand-logo-badge">
+            <img src="/Econz_logo.png" alt="Econz CRM" class="header-brand-logo-img" />
           </div>
-          <span class="brand-title-text">
-            econz<span class="brand-sub-crm"> CRM</span>
-          </span>
+          <span class="header-brand-crm-text">CRM</span>
         </a>
       </div>
 
@@ -44,7 +40,7 @@ import { RbacService } from '../../core/auth/rbac.service';
       <div class="header-actions">
         <!-- Theme Toggle Icon -->
         <button class="header-action-icon-btn" title="Toggle Theme" aria-label="Toggle Theme">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="5"></circle>
             <line x1="12" y1="1" x2="12" y2="3"></line>
             <line x1="12" y1="21" x2="12" y2="23"></line>
@@ -59,7 +55,7 @@ import { RbacService } from '../../core/auth/rbac.service';
 
         <!-- Notification Bell Icon -->
         <button class="header-action-icon-btn" title="Notifications" aria-label="Notifications">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
             <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
           </svg>
@@ -82,7 +78,7 @@ import { RbacService } from '../../core/auth/rbac.service';
               </span>
             </div>
             <span class="header-user-name">{{ getFirstName(displayName(user)) }}</span>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="opacity: 0.8; margin-left: -2px;">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="opacity: 0.8; margin-left: -2px;">
               <polyline points="6 9 12 15 18 9"></polyline>
             </svg>
           </button>
@@ -129,9 +125,9 @@ import { RbacService } from '../../core/auth/rbac.service';
   styles: [`
     .user-role-badge {
       display: inline-block;
-      font-size: 11px;
+      font-size: 9px;
       font-weight: 650;
-      padding: 2px 8px;
+      padding: 1.5px 6px;
       border-radius: 9999px;
       background: #eaf5ee;
       color: #1b6338;
@@ -140,7 +136,7 @@ import { RbacService } from '../../core/auth/rbac.service';
   `]
 })
 export class HeaderComponent {
-  @Input() showMenuBtn = false;
+  @Input() showMenuBtn = true;
   @Output() menuClick = new EventEmitter<void>();
   
   auth = inject(AuthService);

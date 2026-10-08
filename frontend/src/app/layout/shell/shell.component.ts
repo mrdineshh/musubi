@@ -12,12 +12,17 @@ import { RbacService } from '../../core/auth/rbac.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="app-shell" [class.sidebar-collapsed]="isSidebarCollapsed()">
-      <!-- Global Full-Width Header Bar (Image 1 Source of Truth) -->
-      <crm-header (menuClick)="toggleSidebar()" [showMenuBtn]="isMobile()"></crm-header>
+      <!-- Global Full-Width Header Bar -->
+      <crm-header (menuClick)="toggleSidebar()" [showMenuBtn]="true"></crm-header>
       
       <div class="app-body">
-        <div class="sidebar-backdrop" [class.visible]="!isSidebarCollapsed() && isMobile()" (click)="closeSidebarMobile()"></div>
-        <crm-sidebar [collapsed]="isSidebarCollapsed()" [mobileOpen]="!isSidebarCollapsed() && isMobile()" (toggle)="toggleSidebar()" (navigate)="closeSidebarMobile()"></crm-sidebar>
+        <div class="sidebar-backdrop" [class.visible]="!isSidebarCollapsed() && isMobile()" (click)="closeSidebar()"></div>
+        <crm-sidebar
+          [collapsed]="isSidebarCollapsed()"
+          [mobileOpen]="!isSidebarCollapsed() && isMobile()"
+          (toggle)="toggleSidebar()"
+          (navigate)="onNavigate()">
+        </crm-sidebar>
         
         <main class="app-content" role="main">
           <router-outlet></router-outlet>
@@ -30,7 +35,8 @@ import { RbacService } from '../../core/auth/rbac.service';
 export class ShellComponent implements OnInit {
   private rbac = inject(RbacService);
 
-  isSidebarCollapsed = signal(window.innerWidth < 992);
+  // DEFAULT STATE: Sidebar must ALWAYS start in its COLLAPSED state
+  isSidebarCollapsed = signal(true);
   isMobile = signal(window.innerWidth < 992);
 
   ngOnInit(): void {
@@ -45,7 +51,9 @@ export class ShellComponent implements OnInit {
     const mobile = window.innerWidth < 992;
     if (mobile !== this.isMobile()) {
       this.isMobile.set(mobile);
-      this.isSidebarCollapsed.set(mobile);
+      if (mobile) {
+        this.isSidebarCollapsed.set(true);
+      }
     }
   }
 
@@ -53,9 +61,12 @@ export class ShellComponent implements OnInit {
     this.isSidebarCollapsed.set(!this.isSidebarCollapsed());
   }
 
-  closeSidebarMobile() {
-    if (this.isMobile()) {
-      this.isSidebarCollapsed.set(true);
-    }
+  onNavigate() {
+    // When user selects any navigation item, automatically collapse sidebar again
+    this.isSidebarCollapsed.set(true);
+  }
+
+  closeSidebar() {
+    this.isSidebarCollapsed.set(true);
   }
 }

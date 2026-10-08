@@ -1304,15 +1304,15 @@ export interface ComposerAttachment {
     .gmail-docked-container {
       position: fixed;
       bottom: 0;
-      right: 20px;
-      width: 760px;
-      max-width: calc(100vw - 28px);
-      height: 560px;
-      max-height: calc(100vh - 40px);
+      right: 16px;
+      width: 500px;
+      max-width: calc(100vw - 20px);
+      height: 360px;
+      max-height: calc(100vh - 24px);
       background: #ffffff;
-      border-radius: 8px 8px 0 0;
-      box-shadow: 0 10px 36px rgba(15, 23, 42, 0.22), 0 2px 10px rgba(15, 23, 42, 0.08);
-      border: 1px solid #cbd5e1;
+      border-radius: 5px 5px 0 0;
+      box-shadow: 0 8px 24px rgba(18, 38, 26, 0.16), 0 2px 8px rgba(18, 38, 26, 0.08);
+      border: 1px solid var(--border-dark, #cad5cc);
       border-bottom: none;
       display: flex;
       flex-direction: column;
@@ -1322,59 +1322,59 @@ export interface ComposerAttachment {
                   height 0.2s cubic-bezier(0.16, 1, 0.3, 1),
                   transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
                   border-radius 0.2s ease;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-family: inherit;
     }
 
     .gmail-docked-container.is-minimized {
-      height: 38px !important;
-      width: 320px !important;
-      border-radius: 6px 6px 0 0;
+      height: 25px !important;
+      width: 220px !important;
+      border-radius: 4px 4px 0 0;
       cursor: pointer;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+      box-shadow: 0 4px 12px rgba(18, 38, 26, 0.12);
     }
 
     .gmail-docked-container.is-expanded {
-      width: 960px !important;
-      max-width: calc(100vw - 32px) !important;
-      height: calc(100vh - 36px) !important;
+      width: 720px !important;
+      max-width: calc(100vw - 20px) !important;
+      height: calc(100vh - 24px) !important;
       right: 50% !important;
       transform: translateX(50%) !important;
-      border-radius: 10px 10px 0 0 !important;
-      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.3);
+      border-radius: 6px 6px 0 0 !important;
+      box-shadow: 0 16px 40px rgba(18, 38, 26, 0.24);
     }
 
     .docked-header {
-      height: 36px;
-      background: #1e293b;
+      height: 25px;
+      background: var(--color-brand-header, #153c27);
       color: #ffffff;
-      padding: 0 10px;
+      padding: 0 8px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       user-select: none;
       flex-shrink: 0;
-      border-radius: 8px 8px 0 0;
+      border-radius: 5px 5px 0 0;
     }
     .gmail-docked-container.is-minimized .docked-header {
-      border-radius: 6px 6px 0 0;
+      border-radius: 5px 5px 0 0;
     }
 
     .docked-header-left {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       min-width: 0;
       flex: 1;
     }
     .docked-email-icon {
       display: flex;
       align-items: center;
-      color: #94a3b8;
+      color: rgba(255, 255, 255, 0.85);
     }
     .docked-title {
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 600;
-      color: #f8fafc;
+      color: #ffffff;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -1383,15 +1383,15 @@ export interface ComposerAttachment {
     .docked-header-controls {
       display: flex;
       align-items: center;
-      gap: 3px;
+      gap: 2px;
     }
     .win-btn {
-      width: 22px;
-      height: 22px;
+      width: 18px;
+      height: 18px;
       background: transparent;
       border: none;
-      color: #94a3b8;
-      border-radius: 3px;
+      color: rgba(255, 255, 255, 0.82);
+      border-radius: 2px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1399,11 +1399,11 @@ export interface ComposerAttachment {
       transition: all 0.15s ease;
     }
     .win-btn:hover {
-      background: rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.18);
       color: #ffffff;
     }
     .win-btn-close:hover {
-      background: #ef4444 !important;
+      background: #dc2626 !important;
       color: #ffffff !important;
     }
 
@@ -1438,20 +1438,20 @@ export interface ComposerAttachment {
     .email-field-row {
       display: flex;
       align-items: center;
-      min-height: 30px;
-      padding: 2px 10px;
-      border-bottom: 1px solid #f1f5f9;
+      min-height: 23px;
+      padding: 1.5px 8px;
+      border-bottom: 1px solid var(--border-light, #edf2ed);
       background: #ffffff;
-      gap: 6px;
+      gap: 5px;
       flex-shrink: 0;
     }
-    .email-field-row:hover { background: #fafafa; }
+    .email-field-row:hover { background: #fafcfa; }
 
     .field-label {
-      width: 44px;
-      font-size: 10.5px;
+      width: 36px;
+      font-size: 9.5px;
       font-weight: 600;
-      color: #64748b;
+      color: var(--text-muted, #788d81);
       flex-shrink: 0;
       user-select: none;
     }
@@ -1459,48 +1459,48 @@ export interface ComposerAttachment {
     .from-info-wrap {
       display: flex;
       align-items: center;
-      gap: 4px;
-      font-size: 11px;
-      color: #334155;
+      gap: 3px;
+      font-size: 9.5px;
+      color: var(--text-primary, #14251a);
       font-weight: 500;
       cursor: pointer;
     }
-    .from-email-address { font-weight: 500; color: #1e293b; }
+    .from-email-address { font-weight: 500; color: var(--text-primary, #14251a); }
 
     .email-chips-container {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
       flex: 1;
-      min-height: 22px;
+      min-height: 20px;
       cursor: text;
     }
     .email-recipient-chip {
       display: inline-flex;
       align-items: center;
-      gap: 3px;
-      padding: 1px 6px;
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      border-radius: 12px;
-      font-size: 10px;
-      color: #1e40af;
+      gap: 2.5px;
+      padding: 1px 5px;
+      background: #edf6f0;
+      border: 1px solid #c8ddce;
+      border-radius: 10px;
+      font-size: 9px;
+      color: #143523;
       font-weight: 500;
-      max-width: 260px;
+      max-width: 220px;
     }
     .email-recipient-chip.fixed {
-      background: #f1f5f9;
-      border-color: #cbd5e1;
-      color: #334155;
+      background: #f4f6f4;
+      border-color: #d2ddd4;
+      color: #2e4435;
     }
     .chip-avatar {
-      width: 14px;
-      height: 14px;
+      width: 12px;
+      height: 12px;
       border-radius: 50%;
-      background: #2563eb;
+      background: var(--color-brand-primary, #1e593a);
       color: #ffffff;
-      font-size: 8px;
+      font-size: 7.5px;
       font-weight: 700;
       display: flex;
       align-items: center;
@@ -1515,17 +1515,17 @@ export interface ComposerAttachment {
     .chip-remove-btn {
       background: none;
       border: none;
-      color: #64748b;
+      color: var(--text-muted, #788d81);
       cursor: pointer;
-      font-size: 14px;
+      font-size: 11px;
       line-height: 1;
-      padding: 0 4px;
+      padding: 0 3px;
       display: flex;
       align-items: center;
       justify-content: center;
       border-radius: 50%;
-      width: 16px;
-      height: 16px;
+      width: 14px;
+      height: 14px;
       margin-left: 2px;
       transition: color 0.15s ease, background 0.15s ease;
     }
@@ -1536,13 +1536,13 @@ export interface ComposerAttachment {
 
     .email-inline-input {
       flex: 1;
-      min-width: 110px;
+      min-width: 90px;
       border: none;
       outline: none;
       background: transparent;
-      font-size: 11px;
-      color: #1e293b;
-      padding: 2px 0;
+      font-size: 9.5px;
+      color: var(--text-primary, #14251a);
+      padding: 1px 0;
     }
 
     .to-row-actions {
@@ -1553,27 +1553,30 @@ export interface ComposerAttachment {
     }
     .contact-dropdown-select {
       font-size: 9.5px;
-      padding: 2px 5px;
-      border: 1px solid #bfdbfe;
+      padding: 1.5px 5px;
+      border: 1px solid #c8ddce;
       border-radius: 3px;
-      background: #eff6ff;
-      color: #1e40af;
+      background: #edf6f0;
+      color: #1e593a;
       font-weight: 600;
       cursor: pointer;
       outline: none;
       max-width: 130px;
+    }
+    .contact-dropdown-select:hover {
+      border-color: #1e593a;
     }
     .field-toggle-btn {
       background: none;
       border: none;
       font-size: 10px;
       font-weight: 600;
-      color: #64748b;
+      color: var(--text-muted, #788d81);
       cursor: pointer;
       padding: 1px 4px;
       border-radius: 3px;
     }
-    .field-toggle-btn:hover { color: #1e293b; background: #e2e8f0; }
+    .field-toggle-btn:hover { color: var(--text-primary, #14251a); background: #edf6f0; }
 
     .field-input-box {
       flex: 1;
@@ -1585,15 +1588,15 @@ export interface ComposerAttachment {
       border: none;
       outline: none;
       background: transparent;
-      font-size: 11px;
-      color: #1e293b;
-      padding: 2px 0;
+      font-size: 10.5px;
+      color: var(--text-primary, #14251a);
+      padding: 1.5px 0;
     }
-    .email-flat-input.subject-input { font-weight: 500; font-size: 11.5px; }
+    .email-flat-input.subject-input { font-weight: 550; font-size: 11px; }
     .btn-hide-field {
       background: none;
       border: none;
-      color: #94a3b8;
+      color: var(--text-muted, #788d81);
       cursor: pointer;
       font-size: 13px;
       line-height: 1;
@@ -1617,19 +1620,20 @@ export interface ComposerAttachment {
     }
     .docked-editor-canvas ::ng-deep .rich-editor-content {
       flex: 1;
-      min-height: 180px !important;
-      padding: 10px 14px;
+      min-height: 150px !important;
+      padding: 8px 12px;
+      font-size: 11px;
     }
 
     /* Docked Attachment Tray */
     .docked-attachment-tray {
-      padding: 6px 12px 8px 12px;
-      background: #f8fafc;
-      border-top: 1px solid #e2e8f0;
+      padding: 4px 10px;
+      background: #f9fbf9;
+      border-top: 1px solid var(--border, #e2e8e2);
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      max-height: 110px;
+      gap: 4px;
+      max-height: 90px;
       overflow-y: auto;
       flex-shrink: 0;
     }
@@ -1642,35 +1646,35 @@ export interface ComposerAttachment {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      font-size: 10.5px;
+      font-size: 10px;
       font-weight: 600;
-      color: #475569;
+      color: var(--text-secondary, #485c50);
     }
     .att-chips-wrap {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 5px;
     }
     .att-composer-chip {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 5px;
-      padding: 3px 8px;
-      max-width: 280px;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+      border: 1px solid #d4e8db;
+      border-radius: 4px;
+      padding: 2px 6px;
+      max-width: 260px;
+      box-shadow: 0 1px 2px rgba(18, 38, 26, 0.04);
       transition: all 0.12s ease;
     }
     .att-composer-chip:hover {
-      border-color: #94a3b8;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+      border-color: #a3c9b2;
+      box-shadow: 0 2px 4px rgba(18, 38, 26, 0.06);
     }
     .att-chip-icon {
       display: flex;
       align-items: center;
-      color: #2563eb;
+      color: #1e593a;
     }
     .att-chip-info {
       display: flex;
@@ -1679,22 +1683,22 @@ export interface ComposerAttachment {
       line-height: 1.2;
     }
     .att-chip-name {
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 500;
-      color: #1e293b;
+      color: var(--text-primary, #14251a);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 180px;
+      max-width: 170px;
     }
     .att-chip-size {
-      font-size: 9.5px;
-      color: #64748b;
+      font-size: 9px;
+      color: var(--text-muted, #788d81);
     }
     .att-chip-remove {
       background: none;
       border: none;
-      color: #94a3b8;
+      color: var(--text-muted, #788d81);
       cursor: pointer;
       font-size: 13px;
       line-height: 1;
@@ -1710,17 +1714,17 @@ export interface ComposerAttachment {
       position: relative;
     }
     .footer-btn-attach.has-attachments {
-      color: #2563eb;
-      background: #eff6ff;
-      border-color: #bfdbfe;
+      color: #1e593a;
+      background: #edf6f0;
+      border-color: #c8ddce;
     }
     .footer-att-badge {
       position: absolute;
       top: -4px;
       right: -4px;
-      background: #2563eb;
+      background: #1e593a;
       color: #ffffff;
-      font-size: 8.5px;
+      font-size: 8px;
       font-weight: 700;
       padding: 0 3px;
       min-width: 12px;
@@ -1734,109 +1738,111 @@ export interface ComposerAttachment {
     }
 
     .docked-footer-bar {
-      height: 40px;
-      padding: 0 10px;
-      background: #f8fafc;
-      border-top: 1px solid #e2e8f0;
+      height: 30px;
+      padding: 0 6px;
+      background: #f9fbf9;
+      border-top: 1px solid var(--border, #e2e8e2);
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-shrink: 0;
     }
-    .footer-left-group { display: flex; align-items: center; gap: 4px; }
+    .footer-left-group { display: flex; align-items: center; gap: 3px; }
     
     .btn-send-group {
       display: inline-flex;
       align-items: stretch;
-      border-radius: 4px;
+      border-radius: 3px;
       overflow: hidden;
-      background: #2563eb;
+      background: var(--color-brand-primary, #1e593a);
       position: relative;
     }
     .btn-gmail-send {
       display: inline-flex;
       align-items: center;
-      padding: 5px 12px;
-      background: #2563eb;
+      padding: 2.5px 9px;
+      background: var(--color-brand-primary, #1e593a);
       color: #ffffff;
       border: none;
-      font-size: 11.5px;
+      font-size: 10px;
       font-weight: 600;
       cursor: pointer;
+      transition: background 0.15s ease;
     }
-    .btn-gmail-send:hover:not(:disabled) { background: #1d4ed8; }
+    .btn-gmail-send:hover:not(:disabled) { background: var(--color-brand-dark, #143523); }
     .btn-gmail-send:disabled { opacity: 0.6; cursor: not-allowed; }
     
     .btn-send-dropdown-trigger {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 0 5px;
-      background: #1d4ed8;
+      padding: 0 4px;
+      background: var(--color-brand-dark, #143523);
       color: #ffffff;
       border: none;
       border-left: 1px solid rgba(255, 255, 255, 0.2);
       cursor: pointer;
+      transition: background 0.15s ease;
     }
-    .btn-send-dropdown-trigger:hover { background: #1e40af; }
+    .btn-send-dropdown-trigger:hover { background: #0c2015; }
 
     .send-schedule-popover {
       position: absolute;
       bottom: 100%;
       left: 0;
-      margin-bottom: 6px;
-      width: 220px;
+      margin-bottom: 5px;
+      width: 190px;
       background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+      border: 1px solid var(--border, #e2e8e2);
+      border-radius: 4px;
+      box-shadow: 0 8px 24px rgba(18, 38, 26, 0.12);
       z-index: 100;
-      padding: 4px 0;
+      padding: 3px 0;
     }
     .schedule-popover-item {
       width: 100%;
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 6px 10px;
+      gap: 5px;
+      padding: 4px 8px;
       background: none;
       border: none;
-      font-size: 11px;
-      color: #334155;
+      font-size: 9.5px;
+      color: var(--text-secondary, #485c50);
       text-align: left;
       cursor: pointer;
     }
-    .schedule-popover-item:hover { background: #eff6ff; color: #1e40af; }
+    .schedule-popover-item:hover { background: #edf6f0; color: #143523; }
 
     .footer-icons-row {
       display: flex;
       align-items: center;
       gap: 2px;
-      margin-left: 4px;
+      margin-left: 3px;
     }
     .footer-icon-btn {
-      width: 24px;
-      height: 24px;
+      width: 19px;
+      height: 19px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       background: transparent;
       border: 1px solid transparent;
       border-radius: 3px;
-      color: #64748b;
+      color: var(--text-muted, #788d81);
       cursor: pointer;
       transition: all 0.12s ease;
       padding: 0;
     }
     .footer-icon-btn:hover {
       background: #ffffff;
-      border-color: #cbd5e1;
-      color: #0f172a;
+      border-color: #d4e8db;
+      color: var(--text-primary, #14251a);
     }
     .footer-icon-btn.active {
-      background: #eff6ff;
-      color: #2563eb;
-      border-color: #bfdbfe;
+      background: #edf6f0;
+      color: #1e593a;
+      border-color: #c8ddce;
     }
 
     .footer-popover-wrap { position: relative; }
@@ -1846,13 +1852,13 @@ export interface ComposerAttachment {
       left: 0;
       margin-bottom: 6px;
       background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
-      padding: 6px;
+      border: 1px solid var(--border, #e2e8e2);
+      border-radius: 6px;
+      box-shadow: 0 8px 24px rgba(18, 38, 26, 0.14);
+      padding: 5px;
       display: grid;
-      grid-template-columns: repeat(4, 28px);
-      gap: 4px;
+      grid-template-columns: repeat(4, 26px);
+      gap: 3px;
       z-index: 100;
     }
 
@@ -1861,67 +1867,67 @@ export interface ComposerAttachment {
       bottom: 100%;
       left: 0;
       margin-bottom: 6px;
-      width: 240px;
+      width: 230px;
       background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+      border: 1px solid var(--border, #e2e8e2);
+      border-radius: 5px;
+      box-shadow: 0 10px 25px rgba(18, 38, 26, 0.14);
       z-index: 100;
       padding: 4px 0;
     }
     .sig-popover-header {
-      padding: 5px 10px;
-      font-size: 10px;
+      padding: 4px 8px;
+      font-size: 9.5px;
       font-weight: 700;
-      color: #64748b;
+      color: var(--text-muted, #788d81);
       text-transform: uppercase;
-      border-bottom: 1px solid #f1f5f9;
+      border-bottom: 1px solid var(--border-light, #edf2ed);
     }
     .sig-popover-item {
       width: 100%;
       display: flex;
       align-items: center;
       gap: 6px;
-      padding: 5px 10px;
+      padding: 4px 8px;
       background: none;
       border: none;
       text-align: left;
-      font-size: 11px;
+      font-size: 10px;
       cursor: pointer;
     }
-    .sig-popover-item:hover { background: #eff6ff; }
-    .sig-popover-item.active { background: #f1f5f9; font-weight: 600; }
-    .sig-check-mark { width: 12px; font-weight: bold; color: #2563eb; }
+    .sig-popover-item:hover { background: #edf6f0; }
+    .sig-popover-item.active { background: #edf6f0; font-weight: 600; color: #1e593a; }
+    .sig-check-mark { width: 12px; font-weight: bold; color: #1e593a; }
     .sig-details-box { display: flex; align-items: center; gap: 4px; }
     .sig-title-text { font-weight: 500; }
     .sig-default-badge {
       font-size: 8.5px;
       padding: 1px 4px;
       border-radius: 3px;
-      background: #dbeafe;
-      color: #1e40af;
+      background: #eaf5ee;
+      color: #1b6338;
       font-weight: 600;
     }
-    .sig-popover-divider { height: 1px; background: #e2e8f0; margin: 3px 0; }
+    .sig-popover-divider { height: 1px; background: var(--border, #e2e8e2); margin: 3px 0; }
     .sig-manage-link {
       display: flex;
       align-items: center;
       gap: 4px;
-      padding: 4px 10px;
-      font-size: 10px;
-      color: #2563eb;
+      padding: 4px 8px;
+      font-size: 9.5px;
+      color: #1e593a;
       text-decoration: none;
       font-weight: 500;
     }
-    .sig-manage-link:hover { background: #eff6ff; }
+    .sig-manage-link:hover { background: #edf6f0; }
 
     .btn-discard-trash {
-      width: 26px;
-      height: 26px;
+      width: 24px;
+      height: 24px;
       background: transparent;
       border: none;
-      color: #64748b;
-      border-radius: 4px;
+      color: var(--text-muted, #788d81);
+      border-radius: 3px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1931,10 +1937,10 @@ export interface ComposerAttachment {
 
     /* Right Sidebar */
     .docked-crm-sidebar {
-      width: 230px;
+      width: 210px;
       flex-shrink: 0;
-      background: #fafbfc;
-      border-left: 1px solid #e2e8f0;
+      background: #fafbfa;
+      border-left: 1px solid var(--border, #e2e8e2);
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -1942,10 +1948,10 @@ export interface ComposerAttachment {
 
     .sidebar-tab-switcher {
       display: flex;
-      padding: 6px 8px;
-      gap: 4px;
-      border-bottom: 1px solid #e2e8f0;
-      background: #f8fafc;
+      padding: 4px 6px;
+      gap: 3px;
+      border-bottom: 1px solid var(--border, #e2e8e2);
+      background: #f7f9f7;
       flex-shrink: 0;
     }
     .sidebar-tab-btn {
@@ -1954,46 +1960,46 @@ export interface ComposerAttachment {
       align-items: center;
       justify-content: center;
       gap: 4px;
-      padding: 4px 8px;
-      border-radius: 4px;
+      padding: 3px 6px;
+      border-radius: 3px;
       border: 1px solid transparent;
       background: transparent;
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 500;
-      color: #64748b;
+      color: var(--text-muted, #788d81);
       cursor: pointer;
       transition: all 0.15s ease;
     }
-    .sidebar-tab-btn:hover { color: #0f172a; }
+    .sidebar-tab-btn:hover { color: var(--text-primary, #14251a); }
     .sidebar-tab-btn.active {
       background: #ffffff;
-      color: #2563eb;
+      color: var(--color-brand-primary, #1e593a);
       font-weight: 600;
-      border-color: #cbd5e1;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+      border-color: #d4e8db;
+      box-shadow: 0 1px 2px rgba(18, 38, 26, 0.04);
     }
 
     .sidebar-pane-body {
       flex: 1;
       overflow-y: auto;
-      padding: 10px;
+      padding: 8px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
     }
 
     .sidebar-crm-section {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
     .sidebar-crm-sec-title {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 700;
-      color: #334155;
+      color: var(--text-primary, #14251a);
     }
     .sec-title-left {
       display: flex;
@@ -2001,8 +2007,8 @@ export interface ComposerAttachment {
       gap: 4px;
     }
     .sec-info-tag {
-      color: #94a3b8;
-      font-size: 11px;
+      color: var(--text-muted, #788d81);
+      font-size: 10.5px;
       cursor: help;
     }
 
@@ -2015,24 +2021,24 @@ export interface ComposerAttachment {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
-      padding: 3px 6px;
-      border-radius: 4px;
-      font-size: 10.5px;
-      border: 1px solid #e2e8f0;
+      gap: 5px;
+      padding: 2.5px 5px;
+      border-radius: 3px;
+      font-size: 10px;
+      border: 1px solid var(--border, #e2e8e2);
       background: #ffffff;
     }
     .sidebar-assoc-pill.assoc-pill--contact { border-color: #fed7aa; background: #fff7ed; color: #9a3412; }
-    .sidebar-assoc-pill.assoc-pill--company { border-color: #bfdbfe; background: #eff6ff; color: #1e40af; }
-    .sidebar-assoc-pill.assoc-pill--deal { border-color: #bbf7d0; background: #f0fdf4; color: #166534; }
+    .sidebar-assoc-pill.assoc-pill--company { border-color: #c8e1f0; background: #edf5fa; color: #1d658f; }
+    .sidebar-assoc-pill.assoc-pill--deal { border-color: #cce7d5; background: #edf6f0; color: #166534; }
 
     .sidebar-pill-type {
-      font-size: 8.5px;
+      font-size: 8px;
       font-weight: 700;
       text-transform: uppercase;
       padding: 1px 3px;
       border-radius: 2px;
-      background: rgba(0, 0, 0, 0.06);
+      background: rgba(0, 0, 0, 0.05);
     }
     .sidebar-pill-name {
       flex: 1;
@@ -2045,7 +2051,7 @@ export interface ComposerAttachment {
       background: none;
       border: none;
       font-size: 12px;
-      color: #94a3b8;
+      color: var(--text-muted, #788d81);
       cursor: pointer;
       padding: 0 2px;
       line-height: 1;
@@ -2058,29 +2064,29 @@ export interface ComposerAttachment {
       align-items: center;
       justify-content: center;
       gap: 4px;
-      padding: 4px 8px;
-      border: 1px dashed #cbd5e1;
-      border-radius: 4px;
+      padding: 3px 6px;
+      border: 1px dashed #c8ddce;
+      border-radius: 3px;
       background: #ffffff;
-      color: #2563eb;
-      font-size: 10.5px;
+      color: #1e593a;
+      font-size: 10px;
       font-weight: 600;
       cursor: pointer;
       width: 100%;
       transition: all 0.15s ease;
     }
-    .btn-sidebar-assoc-add:hover { background: #eff6ff; border-color: #93c5fd; }
+    .btn-sidebar-assoc-add:hover { background: #edf6f0; border-color: #1e593a; }
 
     .assoc-docked-dropdown {
       position: absolute;
       top: 100%;
       left: 0;
       margin-top: 3px;
-      width: 200px;
+      width: 190px;
       background: #ffffff;
-      border: 1px solid #cbd5e1;
+      border: 1px solid var(--border, #e2e8e2);
       border-radius: 4px;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+      box-shadow: 0 8px 20px rgba(18, 38, 26, 0.12);
       z-index: 100;
       overflow: hidden;
     }
@@ -2088,21 +2094,21 @@ export interface ComposerAttachment {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 4px 6px;
-      background: #f1f5f9;
-      font-size: 9.5px;
+      padding: 3px 6px;
+      background: #f7f9f7;
+      font-size: 9px;
       font-weight: 600;
-      color: #475569;
+      color: var(--text-secondary, #485c50);
     }
     .btn-close-mini {
       background: none;
       border: none;
       font-size: 11px;
       cursor: pointer;
-      color: #64748b;
+      color: var(--text-muted, #788d81);
     }
     .assoc-docked-dropdown-list {
-      max-height: 130px;
+      max-height: 120px;
       overflow-y: auto;
       padding: 2px;
     }
@@ -2111,22 +2117,22 @@ export interface ComposerAttachment {
       display: flex;
       align-items: center;
       gap: 5px;
-      padding: 4px 6px;
+      padding: 3.5px 5px;
       background: none;
       border: none;
       border-radius: 3px;
       text-align: left;
-      font-size: 10.5px;
+      font-size: 10px;
       cursor: pointer;
     }
-    .assoc-docked-item:hover { background: #eff6ff; }
+    .assoc-docked-item:hover { background: #edf6f0; }
     .assoc-item-name {
       flex: 1;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
       font-weight: 500;
-      color: #1e293b;
+      color: var(--text-primary, #14251a);
     }
 
     .sidebar-att-list {
@@ -2137,22 +2143,22 @@ export interface ComposerAttachment {
     .sidebar-att-card {
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 4px 6px;
+      gap: 5px;
+      padding: 3px 5px;
       background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 4px;
+      border: 1px solid var(--border, #e2e8e2);
+      border-radius: 3px;
     }
     .sidebar-att-icon-badge {
-      width: 20px;
-      height: 20px;
+      width: 18px;
+      height: 18px;
       border-radius: 3px;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      background: #fee2e2;
-      color: #dc2626;
+      background: #edf6f0;
+      color: #1e593a;
     }
     .sidebar-att-meta {
       display: flex;
@@ -2161,22 +2167,22 @@ export interface ComposerAttachment {
       flex: 1;
     }
     .sidebar-att-name {
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 600;
-      color: #1e293b;
+      color: var(--text-primary, #14251a);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
     .sidebar-att-size {
-      font-size: 9px;
-      color: #64748b;
+      font-size: 8.5px;
+      color: var(--text-muted, #788d81);
     }
     .sidebar-att-del-btn {
       background: none;
       border: none;
       font-size: 11px;
-      color: #94a3b8;
+      color: var(--text-muted, #788d81);
       cursor: pointer;
       padding: 0 2px;
     }
@@ -2187,131 +2193,131 @@ export interface ComposerAttachment {
       align-items: center;
       justify-content: center;
       gap: 4px;
-      padding: 4px 8px;
-      border: 1px dashed #cbd5e1;
-      border-radius: 4px;
+      padding: 3.5px 7px;
+      border: 1px dashed #c8ddce;
+      border-radius: 3px;
       background: #ffffff;
-      color: #475569;
-      font-size: 10.5px;
+      color: var(--text-secondary, #485c50);
+      font-size: 10px;
       font-weight: 500;
       cursor: pointer;
       width: 100%;
       transition: all 0.15s ease;
     }
-    .btn-sidebar-add-file:hover { background: #f8fafc; border-color: #94a3b8; }
+    .btn-sidebar-add-file:hover { background: #edf6f0; border-color: #1e593a; }
 
     .sidebar-signatures-tip {
-      font-size: 10px;
-      color: #64748b;
+      font-size: 9.5px;
+      color: var(--text-muted, #788d81);
       font-weight: 500;
       margin-bottom: 2px;
     }
     .sidebar-signatures-list {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
     .sidebar-signature-card {
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      padding: 8px 10px;
+      gap: 3px;
+      padding: 6px 8px;
       background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 6px;
+      border: 1px solid var(--border, #e2e8e2);
+      border-radius: 4px;
       text-align: left;
       cursor: pointer;
       transition: all 0.15s ease;
       position: relative;
     }
     .sidebar-signature-card:hover {
-      background: #f8fafc;
-      border-color: #93c5fd;
+      background: #fbfdfc;
+      border-color: #a3c9b2;
       transform: translateY(-1px);
-      box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+      box-shadow: 0 2px 4px rgba(18, 38, 26, 0.04);
     }
     .sidebar-signature-card.active {
-      background: #eff6ff;
-      border-color: #3b82f6;
-      box-shadow: 0 0 0 1px #3b82f6;
+      background: #edf6f0;
+      border-color: #1e593a;
+      box-shadow: 0 0 0 1px #1e593a;
     }
     .sig-card-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 5px;
     }
     .sig-card-title-group {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       min-width: 0;
     }
     .sig-card-title {
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 600;
-      color: #1e293b;
+      color: var(--text-primary, #14251a);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .sig-default-badge {
-      font-size: 8.5px;
-      padding: 1px 4px;
-      border-radius: 3px;
-      background: #dbeafe;
-      color: #1e40af;
+      font-size: 8px;
+      padding: 1px 3.5px;
+      border-radius: 2px;
+      background: #eaf5ee;
+      color: #1b6338;
       font-weight: 600;
     }
     .sig-card-active-check {
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
-      color: #2563eb;
+      color: #1e593a;
       flex-shrink: 0;
     }
     .sig-card-preview {
-      font-size: 9.5px;
-      color: #64748b;
-      line-height: 1.35;
+      font-size: 9px;
+      color: var(--text-muted, #788d81);
+      line-height: 1.3;
     }
     .sig-card-preview-content {
-      font-size: 9.5px;
-      color: #475569;
-      max-height: 52px;
+      font-size: 9px;
+      color: var(--text-secondary, #485c50);
+      max-height: 48px;
       overflow: hidden;
       text-overflow: ellipsis;
-      line-height: 1.35;
-      padding: 3px 6px;
-      background: #f8fafc;
-      border-radius: 4px;
-      border: 1px solid #f1f5f9;
+      line-height: 1.3;
+      padding: 2.5px 5px;
+      background: #fbfaf6;
+      border-radius: 3px;
+      border: 1px solid var(--border-light, #edf2ed);
       pointer-events: none;
     }
     .sidebar-sig-footer {
-      margin-top: 4px;
-      padding-top: 8px;
-      border-top: 1px solid #e2e8f0;
+      margin-top: 3px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border, #e2e8e2);
     }
     .btn-sidebar-manage-sig {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
+      gap: 4px;
       width: 100%;
-      padding: 6px 10px;
-      font-size: 10px;
+      padding: 4px 8px;
+      font-size: 9.5px;
       font-weight: 600;
-      color: #2563eb;
+      color: #1e593a;
       background: #ffffff;
-      border: 1px dashed #cbd5e1;
-      border-radius: 5px;
+      border: 1px dashed #c8ddce;
+      border-radius: 4px;
       text-decoration: none;
       transition: all 0.15s ease;
     }
     .btn-sidebar-manage-sig:hover {
-      background: #eff6ff;
-      border-color: #93c5fd;
-      color: #1d4ed8;
+      background: #edf6f0;
+      border-color: #1e593a;
+      color: #143523;
     }
 
 
@@ -2320,40 +2326,40 @@ export interface ComposerAttachment {
     /* ════════════════════════════════════════════════════════════════════════ */
     .crm-modal-container {
       background: #ffffff;
-      border-radius: 16px;
-      box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.25), 0 0 1px 1px rgba(15, 23, 42, 0.05);
-      width: 940px;
+      border-radius: 8px;
+      box-shadow: 0 20px 48px -12px rgba(15, 23, 42, 0.22), 0 0 1px 1px rgba(15, 23, 42, 0.05);
+      width: 740px;
       max-width: 95vw;
       max-height: 92vh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-family: inherit;
     }
 
     /* Header */
     .crm-modal-header {
-      padding: 18px 24px;
+      padding: 10px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       border-bottom: 1px solid #f1f5f9;
       background: #ffffff;
-      gap: 16px;
+      gap: 12px;
       flex-shrink: 0;
     }
 
     .crm-header-left {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 10px;
       min-width: 0;
     }
 
     .crm-type-badge-icon {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -2367,16 +2373,16 @@ export interface ComposerAttachment {
     .crm-header-text-block {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 1px;
     }
     .crm-modal-main-title {
-      font-size: 18px;
+      font-size: 13.5px;
       font-weight: 700;
       color: #0f172a;
       letter-spacing: -0.01em;
     }
     .crm-modal-main-subtitle {
-      font-size: 13px;
+      font-size: 10.5px;
       color: #64748b;
     }
 
@@ -2385,16 +2391,16 @@ export interface ComposerAttachment {
       display: flex;
       align-items: center;
       background: #f1f5f9;
-      padding: 3px;
-      border-radius: 8px;
+      padding: 2px;
+      border-radius: 6px;
       gap: 2px;
     }
     .crm-nav-tab {
-      padding: 5px 12px;
-      border-radius: 6px;
+      padding: 3px 8px;
+      border-radius: 4px;
       border: none;
       background: transparent;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 500;
       color: #64748b;
       cursor: pointer;
@@ -2405,21 +2411,21 @@ export interface ComposerAttachment {
       background: #ffffff;
       color: #0f172a;
       font-weight: 600;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
     }
 
     .crm-header-right {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 8px;
     }
 
     .crm-outcome-badge-static {
       display: inline-flex;
       align-items: center;
-      padding: 4px 10px;
-      border-radius: 20px;
-      font-size: 11.5px;
+      padding: 2px 7px;
+      border-radius: 12px;
+      font-size: 10px;
       font-weight: 600;
       border: 1px solid #e2e8f0;
       background: #f8fafc;
@@ -2427,8 +2433,8 @@ export interface ComposerAttachment {
     }
 
     .crm-btn-close-circle {
-      width: 32px;
-      height: 32px;
+      width: 24px;
+      height: 24px;
       border-radius: 50%;
       border: none;
       background: transparent;
@@ -2447,9 +2453,9 @@ export interface ComposerAttachment {
     /* Modal Form 2-Column Body */
     .crm-modal-form-body {
       display: grid;
-      grid-template-columns: 1fr 310px;
-      gap: 24px;
-      padding: 20px 24px;
+      grid-template-columns: 1fr 200px;
+      gap: 10px;
+      padding: 8px 12px;
       overflow-y: auto;
       flex: 1;
       min-height: 0;
@@ -2459,14 +2465,14 @@ export interface ComposerAttachment {
     .crm-left-column {
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 7px;
       min-width: 0;
     }
 
     .crm-right-column {
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 7px;
       min-width: 0;
     }
 
@@ -2474,26 +2480,26 @@ export interface ComposerAttachment {
     .crm-form-group {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 2.5px;
     }
     .crm-field-label {
-      font-size: 12.5px;
+      font-size: 9.5px;
       font-weight: 600;
       color: #1e293b;
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
     }
     .crm-req-star { color: #ef4444; font-weight: bold; }
-    .crm-info-icon { color: #94a3b8; font-size: 11px; cursor: help; }
+    .crm-info-icon { color: #94a3b8; font-size: 9px; cursor: help; }
 
     .crm-text-input {
       width: 100%;
-      height: 40px;
-      border-radius: 8px;
+      height: 24px;
+      border-radius: 3px;
       border: 1px solid #e2e8f0;
-      padding: 0 12px;
-      font-size: 13.5px;
+      padding: 0 6px;
+      font-size: 10px;
       color: #0f172a;
       outline: none;
       transition: all 0.15s ease;
@@ -2502,20 +2508,20 @@ export interface ComposerAttachment {
     }
     .crm-text-input:focus {
       border-color: #3b82f6;
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.12);
     }
     .crm-title-input {
-      font-size: 14px;
+      font-size: 10.5px;
       font-weight: 500;
     }
 
     .crm-select-input {
       width: 100%;
-      height: 40px;
-      border-radius: 8px;
+      height: 24px;
+      border-radius: 3px;
       border: 1px solid #e2e8f0;
-      padding: 0 12px;
-      font-size: 13px;
+      padding: 0 6px;
+      font-size: 10px;
       color: #0f172a;
       outline: none;
       background: #ffffff;
@@ -2523,42 +2529,42 @@ export interface ComposerAttachment {
     }
     .crm-select-input:focus {
       border-color: #3b82f6;
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.12);
     }
 
     /* Date / Time / Duration Row */
     .crm-datetime-row {
       display: flex;
       align-items: flex-end;
-      gap: 10px;
+      gap: 6px;
       flex-wrap: wrap;
     }
     .crm-dt-group {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 2px;
       flex: 1;
-      min-width: 200px;
+      min-width: 130px;
     }
     .crm-dt-group-duration {
-      flex: 0 0 130px;
-      min-width: 120px;
+      flex: 0 0 85px;
+      min-width: 75px;
     }
     .crm-dt-pill-box {
-      height: 40px;
+      height: 24px;
       display: flex;
       align-items: center;
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 0 10px;
-      gap: 6px;
+      border-radius: 3px;
+      padding: 0 5px;
+      gap: 3px;
       box-sizing: border-box;
       transition: all 0.15s ease;
     }
     .crm-dt-pill-box:focus-within {
       border-color: #3b82f6;
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.12);
     }
     .crm-dt-icon {
       color: #64748b;
@@ -2567,24 +2573,24 @@ export interface ComposerAttachment {
     .crm-dt-date-input {
       border: none;
       outline: none;
-      font-size: 12.5px;
+      font-size: 9.5px;
       font-weight: 500;
       color: #1e293b;
       background: transparent;
       flex: 1;
-      min-width: 90px;
+      min-width: 65px;
       cursor: pointer;
     }
     .crm-dt-divider {
       width: 1px;
-      height: 18px;
+      height: 12px;
       background: #e2e8f0;
       flex-shrink: 0;
     }
     .crm-dt-time-select {
       border: none;
       outline: none;
-      font-size: 12.5px;
+      font-size: 9.5px;
       font-weight: 500;
       color: #1e293b;
       background: transparent;
@@ -2592,7 +2598,7 @@ export interface ComposerAttachment {
       padding-right: 2px;
     }
     .crm-dt-arrow {
-      height: 40px;
+      height: 24px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -2600,18 +2606,18 @@ export interface ComposerAttachment {
       flex-shrink: 0;
     }
     .crm-duration-box {
-      padding: 0 8px;
+      padding: 0 5px;
     }
     .crm-duration-select {
       width: 100%;
-      font-size: 12.5px;
+      font-size: 9.5px;
     }
 
     /* Call fields grid */
     .crm-call-fields-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 12px;
+      gap: 6px;
     }
 
     /* Segmented Pill Group */
@@ -2620,19 +2626,19 @@ export interface ComposerAttachment {
       align-items: center;
       background: #f8fafc;
       border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 3px;
-      gap: 3px;
+      border-radius: 5px;
+      padding: 2px;
+      gap: 2px;
     }
     .crm-seg-btn {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
-      border-radius: 6px;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 4px;
       border: none;
       background: transparent;
-      font-size: 12.5px;
+      font-size: 11px;
       font-weight: 500;
       color: #475569;
       cursor: pointer;
@@ -2651,19 +2657,19 @@ export interface ComposerAttachment {
     .crm-location-control-section {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 6px;
     }
     .crm-location-type-header-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 10px;
       flex-wrap: wrap;
     }
     .crm-loc-left {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 3px;
     }
     .crm-loc-right {
       display: flex;
@@ -2673,18 +2679,18 @@ export interface ComposerAttachment {
     .crm-meet-toggle-wrap {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
     .crm-toggle-title {
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 600;
       color: #1e293b;
     }
     .crm-switch {
       position: relative;
       display: inline-block;
-      width: 32px;
-      height: 18px;
+      width: 28px;
+      height: 16px;
       flex-shrink: 0;
     }
     .crm-switch input { opacity: 0; width: 0; height: 0; }
@@ -2698,14 +2704,14 @@ export interface ComposerAttachment {
     .crm-slider:before {
       position: absolute;
       content: "";
-      height: 14px;
-      width: 14px;
-      left: 15px;
+      height: 12px;
+      width: 12px;
+      left: 13px;
       bottom: 2px;
       background-color: white;
       transition: .2s;
     }
-    .crm-slider.round { border-radius: 20px; }
+    .crm-slider.round { border-radius: 16px; }
     .crm-slider.round:before { border-radius: 50%; }
 
     .crm-toggle-text {
@@ -2713,12 +2719,12 @@ export interface ComposerAttachment {
       flex-direction: column;
     }
     .crm-toggle-main {
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 600;
       color: #1e293b;
     }
     .crm-toggle-sub {
-      font-size: 11px;
+      font-size: 9.5px;
       color: #64748b;
     }
 
@@ -2726,23 +2732,23 @@ export interface ComposerAttachment {
     .crm-meet-card {
       background: #eff6ff;
       border: 1px solid #bfdbfe;
-      border-radius: 10px;
-      padding: 10px 14px;
+      border-radius: 6px;
+      padding: 6px 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 8px;
     }
     .crm-meet-card-left {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       min-width: 0;
     }
     .crm-meet-icon-box {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
+      width: 24px;
+      height: 24px;
+      border-radius: 4px;
       background: #dbeafe;
       color: #2563eb;
       display: flex;
@@ -2757,14 +2763,14 @@ export interface ComposerAttachment {
       min-width: 0;
     }
     .crm-meet-label {
-      font-size: 11px;
+      font-size: 9.5px;
       font-weight: 700;
       color: #1d4ed8;
       text-transform: uppercase;
       letter-spacing: 0.02em;
     }
     .crm-meet-url {
-      font-size: 12.5px;
+      font-size: 11px;
       font-weight: 500;
       color: #1e293b;
       white-space: nowrap;
@@ -2775,13 +2781,13 @@ export interface ComposerAttachment {
     .crm-meet-card-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-shrink: 0;
     }
     .crm-btn-copy-meet {
-      width: 32px;
-      height: 32px;
-      border-radius: 6px;
+      width: 24px;
+      height: 24px;
+      border-radius: 4px;
       border: 1px solid #bfdbfe;
       background: #ffffff;
       color: #2563eb;
@@ -2794,47 +2800,47 @@ export interface ComposerAttachment {
     .crm-btn-copy-meet:hover { background: #dbeafe; }
 
     .crm-btn-join-meet {
-      height: 32px;
-      padding: 0 12px;
-      border-radius: 6px;
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 4px;
       border: 1px solid #bfdbfe;
       background: #ffffff;
       color: #2563eb;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 600;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       cursor: pointer;
       transition: all 0.15s ease;
     }
     .crm-btn-join-meet:hover { background: #dbeafe; }
 
     .crm-custom-loc-box {
-      margin-top: 4px;
+      margin-top: 2px;
     }
 
     /* Attendees Section */
     .crm-attendees-section {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 4px;
     }
     .crm-attendees-chips-wrap {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: 5px;
     }
     .crm-attendee-chip {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      padding: 4px 10px 4px 6px;
+      gap: 5px;
+      padding: 2px 8px 2px 4px;
       background: #f8fafc;
       border: 1px solid #e2e8f0;
-      border-radius: 20px;
-      max-width: 260px;
+      border-radius: 12px;
+      max-width: 220px;
     }
     .crm-attendee-chip.is-locked {
       background: #f0f7ff;
@@ -2849,16 +2855,16 @@ export interface ComposerAttachment {
       cursor: not-allowed;
     }
     .crm-attendee-locked-tag {
-      font-size: 10px;
+      font-size: 9px;
       font-weight: 600;
       color: #2563eb;
-      margin-left: 4px;
+      margin-left: 2px;
     }
     .crm-attendee-avatar {
-      width: 26px;
-      height: 26px;
+      width: 18px;
+      height: 18px;
       border-radius: 50%;
-      font-size: 10.5px;
+      font-size: 8.5px;
       font-weight: 700;
       display: flex;
       align-items: center;
@@ -2872,7 +2878,7 @@ export interface ComposerAttachment {
       min-width: 0;
     }
     .crm-attendee-name {
-      font-size: 12px;
+      font-size: 10.5px;
       font-weight: 600;
       color: #1e293b;
       white-space: nowrap;
@@ -2880,7 +2886,7 @@ export interface ComposerAttachment {
       text-overflow: ellipsis;
     }
     .crm-attendee-email {
-      font-size: 10.5px;
+      font-size: 9px;
       color: #64748b;
       white-space: nowrap;
       overflow: hidden;
@@ -2891,7 +2897,7 @@ export interface ComposerAttachment {
       border: none;
       color: #94a3b8;
       cursor: pointer;
-      font-size: 14px;
+      font-size: 12px;
       line-height: 1;
       padding: 0 2px;
       display: flex;
@@ -2905,13 +2911,13 @@ export interface ComposerAttachment {
     .crm-btn-add-attendee-trigger {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
+      gap: 4px;
+      padding: 3px 8px;
       background: #eff6ff;
       border: 1px dashed #93c5fd;
-      border-radius: 20px;
+      border-radius: 12px;
       color: #2563eb;
-      font-size: 12px;
+      font-size: 10.5px;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.15s ease;
@@ -2924,94 +2930,94 @@ export interface ComposerAttachment {
       position: absolute;
       top: 100%;
       left: 0;
-      margin-top: 6px;
-      width: 280px;
+      margin-top: 4px;
+      width: 240px;
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.15);
+      border-radius: 6px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
       z-index: 100;
       overflow: hidden;
       display: flex;
       flex-direction: column;
     }
     .crm-dropdown-header {
-      padding: 8px 12px;
+      padding: 6px 10px;
       background: #f8fafc;
       border-bottom: 1px solid #e2e8f0;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 11.5px;
+      font-size: 10.5px;
       font-weight: 700;
       color: #1e293b;
     }
     .crm-btn-close-sm {
       background: none;
       border: none;
-      font-size: 14px;
+      font-size: 12px;
       color: #94a3b8;
       cursor: pointer;
     }
     .crm-attendee-input-bar {
-      padding: 8px 12px;
+      padding: 6px 10px;
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       border-bottom: 1px solid #f1f5f9;
     }
     .crm-attendee-text-input {
       flex: 1;
-      height: 30px;
-      border-radius: 6px;
+      height: 25px;
+      border-radius: 4px;
       border: 1px solid #e2e8f0;
-      padding: 0 8px;
-      font-size: 11.5px;
+      padding: 0 6px;
+      font-size: 10.5px;
       outline: none;
     }
     .crm-attendee-text-input:focus { border-color: #3b82f6; }
     .crm-btn-add-mini {
-      height: 30px;
-      padding: 0 10px;
+      height: 25px;
+      padding: 0 8px;
       background: #2563eb;
       color: #ffffff;
       border: none;
-      border-radius: 6px;
-      font-size: 11.5px;
+      border-radius: 4px;
+      font-size: 10.5px;
       font-weight: 600;
       cursor: pointer;
     }
     .crm-dropdown-subtitle {
-      padding: 6px 12px 2px 12px;
-      font-size: 10.5px;
+      padding: 4px 10px 2px 10px;
+      font-size: 9.5px;
       font-weight: 600;
       color: #64748b;
       text-transform: uppercase;
     }
     .crm-dropdown-list {
-      max-height: 180px;
+      max-height: 150px;
       overflow-y: auto;
-      padding: 4px;
+      padding: 3px;
     }
     .crm-dropdown-item {
       width: 100%;
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 6px 8px;
+      gap: 6px;
+      padding: 4px 6px;
       background: none;
       border: none;
-      border-radius: 6px;
+      border-radius: 4px;
       text-align: left;
       cursor: pointer;
       transition: background 0.1s ease;
     }
     .crm-dropdown-item:hover { background: #f1f5f9; }
     .crm-dropdown-avatar {
-      width: 22px;
-      height: 22px;
+      width: 18px;
+      height: 18px;
       border-radius: 50%;
-      font-size: 9px;
+      font-size: 8.5px;
       font-weight: 700;
       display: flex;
       align-items: center;
@@ -3024,7 +3030,7 @@ export interface ComposerAttachment {
       min-width: 0;
     }
     .crm-item-name {
-      font-size: 12px;
+      font-size: 10.5px;
       font-weight: 600;
       color: #1e293b;
       white-space: nowrap;
@@ -3032,16 +3038,16 @@ export interface ComposerAttachment {
       text-overflow: ellipsis;
     }
     .crm-item-sub {
-      font-size: 10.5px;
+      font-size: 9px;
       color: #64748b;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .crm-dropdown-empty {
-      padding: 12px;
+      padding: 8px;
       text-align: center;
-      font-size: 11.5px;
+      font-size: 10.5px;
       color: #94a3b8;
     }
 
@@ -3049,34 +3055,34 @@ export interface ComposerAttachment {
     .crm-description-section {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 4px;
     }
     .crm-editor-box {
       border: 1px solid #e2e8f0;
-      border-radius: 10px;
+      border-radius: 6px;
       overflow: hidden;
       background: #ffffff;
       transition: border-color 0.15s ease;
     }
     .crm-editor-box:focus-within {
       border-color: #3b82f6;
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.12);
     }
     .crm-toolbar-row {
       display: flex;
       align-items: center;
-      padding: 6px 10px;
+      padding: 4px 8px;
       background: #f8fafc;
       border-bottom: 1px solid #e2e8f0;
-      gap: 4px;
+      gap: 3px;
       flex-wrap: wrap;
     }
     .crm-toolbar-select {
-      height: 26px;
-      padding: 0 6px;
+      height: 22px;
+      padding: 0 5px;
       border: 1px solid #cbd5e1;
-      border-radius: 4px;
-      font-size: 11.5px;
+      border-radius: 3px;
+      font-size: 10.5px;
       background: #ffffff;
       color: #334155;
       font-weight: 500;
@@ -3089,17 +3095,17 @@ export interface ComposerAttachment {
       gap: 2px;
     }
     .crm-tool-btn {
-      width: 26px;
-      height: 26px;
+      width: 22px;
+      height: 22px;
       display: flex;
       align-items: center;
       justify-content: center;
       background: transparent;
       border: 1px solid transparent;
-      border-radius: 4px;
+      border-radius: 3px;
       color: #475569;
       cursor: pointer;
-      font-size: 12px;
+      font-size: 11px;
       transition: all 0.1s ease;
     }
     .crm-tool-btn:hover {
@@ -3108,7 +3114,7 @@ export interface ComposerAttachment {
     }
     .crm-tool-divider {
       width: 1px;
-      height: 16px;
+      height: 12px;
       background: #cbd5e1;
       margin: 0 2px;
     }
@@ -3120,24 +3126,24 @@ export interface ComposerAttachment {
       position: absolute;
       top: 100%;
       left: 0;
-      margin-top: 4px;
+      margin-top: 3px;
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
-      padding: 6px;
+      border-radius: 6px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+      padding: 4px;
       display: grid;
-      grid-template-columns: repeat(4, 28px);
-      gap: 4px;
+      grid-template-columns: repeat(4, 24px);
+      gap: 3px;
       z-index: 100;
     }
     .crm-emoji-btn {
-      width: 28px;
-      height: 28px;
+      width: 24px;
+      height: 24px;
       border: none;
       background: transparent;
-      border-radius: 4px;
-      font-size: 14px;
+      border-radius: 3px;
+      font-size: 12px;
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -3150,7 +3156,7 @@ export interface ComposerAttachment {
 
     .crm-editor-box.is-focused {
       border-color: #3b82f6;
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.12);
     }
     .crm-editor-textarea-wrap {
       position: relative;
@@ -3160,16 +3166,16 @@ export interface ComposerAttachment {
     .crm-main-rich-editor {
       width: 100%;
       outline: none;
-      font-size: 13px;
+      font-size: 10px;
       font-family: inherit;
       color: #0f172a;
-      line-height: 1.5;
+      line-height: 1.4;
       background: #ffffff;
-      padding: 12px;
+      padding: 6px 8px;
       box-sizing: border-box;
       overflow-y: auto;
-      min-height: 110px;
-      height: 110px;
+      min-height: 65px;
+      height: 65px;
       word-break: break-word;
     }
     .crm-main-rich-editor:empty:before {
@@ -3178,73 +3184,73 @@ export interface ComposerAttachment {
       pointer-events: none;
       display: block;
     }
-    .crm-main-rich-editor p { margin: 0 0 6px 0; }
+    .crm-main-rich-editor p { margin: 0 0 3px 0; }
     .crm-main-rich-editor p:last-child { margin-bottom: 0; }
-    .crm-main-rich-editor h2 { font-size: 16px; font-weight: 700; margin: 6px 0 4px 0; color: #0f172a; }
-    .crm-main-rich-editor h3 { font-size: 14px; font-weight: 600; margin: 4px 0 2px 0; color: #1e293b; }
-    .crm-main-rich-editor ul, .crm-main-rich-editor ol { margin: 4px 0; padding-left: 20px; }
-    .crm-main-rich-editor blockquote { margin: 4px 0; padding-left: 10px; border-left: 3px solid #cbd5e1; color: #64748b; font-style: italic; }
+    .crm-main-rich-editor h2 { font-size: 11.5px; font-weight: 700; margin: 3px 0 2px 0; color: #0f172a; }
+    .crm-main-rich-editor h3 { font-size: 10.5px; font-weight: 600; margin: 2px 0 1px 0; color: #1e293b; }
+    .crm-main-rich-editor ul, .crm-main-rich-editor ol { margin: 2px 0; padding-left: 14px; }
+    .crm-main-rich-editor blockquote { margin: 2px 0; padding-left: 6px; border-left: 2px solid #cbd5e1; color: #64748b; font-style: italic; }
     .crm-main-rich-editor a { color: #2563eb; text-decoration: underline; }
     .crm-main-rich-editor u { text-decoration: underline; }
     .crm-main-rich-editor strong, .crm-main-rich-editor b { font-weight: 700; }
     .crm-main-rich-editor em, .crm-main-rich-editor i { font-style: italic; }
 
     .crm-rich-editor--note {
-      min-height: 200px;
-      height: 200px;
+      min-height: 110px;
+      height: 110px;
     }
     .crm-rich-editor--call {
-      min-height: 110px;
-      height: 110px;
+      min-height: 65px;
+      height: 65px;
     }
     .crm-rich-editor--meeting {
-      min-height: 110px;
-      height: 110px;
+      min-height: 65px;
+      height: 65px;
     }
     .crm-rich-editor--task {
-      min-height: 90px;
-      height: 90px;
+      min-height: 52px;
+      height: 52px;
     }
 
     /* Mentions popup */
     .crm-mention-popup {
       position: absolute;
-      top: 10px;
-      left: 14px;
-      width: 260px;
+      top: 8px;
+      left: 10px;
+      width: 220px;
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+      border-radius: 6px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
       z-index: 100;
       overflow: hidden;
     }
     .crm-mention-popup-header {
-      padding: 6px 10px;
+      padding: 4px 8px;
       background: #f8fafc;
       border-bottom: 1px solid #e2e8f0;
       display: flex;
       justify-content: space-between;
-      font-size: 10.5px;
+      font-size: 9.5px;
       font-weight: 700;
       color: #475569;
     }
-    .crm-mention-tip { font-weight: normal; color: #94a3b8; font-size: 9.5px; }
-    .crm-mention-list { max-height: 150px; overflow-y: auto; padding: 2px; }
+    .crm-mention-tip { font-weight: normal; color: #94a3b8; font-size: 8.5px; }
+    .crm-mention-list { max-height: 130px; overflow-y: auto; padding: 2px; }
     .crm-mention-item {
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 5px 8px;
+      gap: 5px;
+      padding: 4px 6px;
       cursor: pointer;
-      border-radius: 4px;
+      border-radius: 3px;
     }
     .crm-mention-item:hover, .crm-mention-item.active { background: #eff6ff; }
     .crm-mention-avatar {
-      width: 20px;
-      height: 20px;
+      width: 18px;
+      height: 18px;
       border-radius: 50%;
-      font-size: 9px;
+      font-size: 8px;
       font-weight: 700;
       display: flex;
       align-items: center;
@@ -3252,12 +3258,12 @@ export interface ComposerAttachment {
       flex-shrink: 0;
     }
     .crm-mention-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-    .crm-mention-name { font-size: 11.5px; font-weight: 600; color: #1e293b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .crm-mention-sub { font-size: 10px; color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .crm-mention-name { font-size: 10.5px; font-weight: 600; color: #1e293b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .crm-mention-sub { font-size: 9px; color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .crm-mention-badge {
-      font-size: 9px;
-      padding: 1px 4px;
-      border-radius: 3px;
+      font-size: 8px;
+      padding: 1px 3px;
+      border-radius: 2px;
       font-weight: 600;
     }
     .badge-user { background: #ede9fe; color: #7c3aed; }
@@ -3267,51 +3273,51 @@ export interface ComposerAttachment {
     .crm-sidebar-card {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
-      border-radius: 12px;
-      padding: 16px;
+      border-radius: 6px;
+      padding: 10px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 8px;
     }
     .crm-sidebar-card-title {
-      font-size: 13.5px;
+      font-size: 11px;
       font-weight: 700;
       color: #1e293b;
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 5px;
     }
     .crm-sidebar-subtitle {
-      font-size: 11.5px;
+      font-size: 9.5px;
       color: #64748b;
-      line-height: 1.35;
-      margin-top: -4px;
+      line-height: 1.3;
+      margin-top: -3px;
     }
 
     .crm-sidebar-field {
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 3px;
     }
     .crm-sidebar-label {
-      font-size: 11.5px;
+      font-size: 10px;
       font-weight: 600;
       color: #64748b;
     }
     .crm-sidebar-select-wrap {
-      height: 36px;
+      height: 26px;
       display: flex;
       align-items: center;
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 0 10px;
-      gap: 6px;
+      border-radius: 4px;
+      padding: 0 6px;
+      gap: 4px;
       transition: all 0.15s ease;
     }
     .crm-sidebar-select-wrap:focus-within {
       border-color: #3b82f6;
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.12);
     }
     .crm-field-icon {
       color: #64748b;
@@ -3322,7 +3328,7 @@ export interface ComposerAttachment {
       border: none;
       outline: none;
       background: transparent;
-      font-size: 12.5px;
+      font-size: 11px;
       font-weight: 500;
       color: #1e293b;
       cursor: pointer;
@@ -3334,17 +3340,17 @@ export interface ComposerAttachment {
     .crm-sidebar-author-box {
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 6px 8px;
+      gap: 6px;
+      padding: 4px 6px;
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 8px;
+      border-radius: 4px;
     }
     .crm-author-avatar {
-      width: 24px;
-      height: 24px;
+      width: 20px;
+      height: 20px;
       border-radius: 50%;
-      font-size: 10px;
+      font-size: 8.5px;
       font-weight: 700;
       display: flex;
       align-items: center;
@@ -3352,39 +3358,39 @@ export interface ComposerAttachment {
       flex-shrink: 0;
     }
     .crm-author-meta { display: flex; flex-direction: column; min-width: 0; }
-    .crm-author-name { font-size: 12px; font-weight: 600; color: #1e293b; }
-    .crm-author-email { font-size: 10.5px; color: #64748b; }
+    .crm-author-name { font-size: 10.5px; font-weight: 600; color: #1e293b; }
+    .crm-author-email { font-size: 9px; color: #64748b; }
 
     /* Associated Records List & Actions */
     .crm-assoc-chips-column {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 4px;
     }
     .crm-assoc-record-item {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 6px 10px;
+      border-radius: 4px;
+      padding: 4px 6px;
     }
     .crm-assoc-type-tag {
-      font-size: 9.5px;
+      font-size: 8.5px;
       font-weight: 700;
       text-transform: uppercase;
-      padding: 2px 6px;
-      border-radius: 4px;
+      padding: 1px 4px;
+      border-radius: 3px;
       background: #f1f5f9;
       color: #475569;
       flex-shrink: 0;
     }
     .crm-assoc-avatar {
-      width: 22px;
-      height: 22px;
+      width: 18px;
+      height: 18px;
       border-radius: 50%;
-      font-size: 9px;
+      font-size: 8px;
       font-weight: 700;
       display: flex;
       align-items: center;
@@ -3393,7 +3399,7 @@ export interface ComposerAttachment {
     }
     .crm-assoc-name {
       flex: 1;
-      font-size: 12.5px;
+      font-size: 10.5px;
       font-weight: 600;
       color: #1e293b;
       white-space: nowrap;
@@ -3405,7 +3411,7 @@ export interface ComposerAttachment {
       border: none;
       color: #94a3b8;
       cursor: pointer;
-      font-size: 14px;
+      font-size: 12px;
       line-height: 1;
       padding: 0 2px;
       display: flex;
@@ -3416,23 +3422,23 @@ export interface ComposerAttachment {
     .crm-assoc-action-buttons {
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      margin-top: 4px;
+      gap: 4px;
+      margin-top: 2px;
     }
     .crm-assoc-add-popover-wrap { position: relative; width: 100%; }
     .crm-btn-assoc-action {
       width: 100%;
-      height: 34px;
+      height: 26px;
       display: flex;
       align-items: center;
       justify-content: flex-start;
-      gap: 6px;
-      padding: 0 12px;
+      gap: 5px;
+      padding: 0 8px;
       background: #ffffff;
       border: 1px dashed #cbd5e1;
-      border-radius: 8px;
+      border-radius: 4px;
       color: #2563eb;
-      font-size: 12px;
+      font-size: 10.5px;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.15s ease;
@@ -3445,12 +3451,12 @@ export interface ComposerAttachment {
       position: absolute;
       bottom: 100%;
       left: 0;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
       width: 100%;
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.15);
+      border-radius: 6px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
       z-index: 100;
       overflow: hidden;
       display: flex;
@@ -3459,28 +3465,28 @@ export interface ComposerAttachment {
 
     /* Modal Footer */
     .crm-modal-footer {
-      padding: 14px 24px;
+      padding: 6px 12px;
       border-top: 1px solid #f1f5f9;
       background: #ffffff;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 6px;
       flex-shrink: 0;
     }
     .crm-footer-left { display: flex; align-items: center; }
-    .crm-footer-right { display: flex; align-items: center; gap: 10px; }
+    .crm-footer-right { display: flex; align-items: center; gap: 6px; }
 
     .crm-btn-delete-outline {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 8px 14px;
+      gap: 3px;
+      padding: 3px 8px;
       background: #ffffff;
       border: 1px solid #fecaca;
-      border-radius: 8px;
+      border-radius: 3px;
       color: #ef4444;
-      font-size: 13px;
+      font-size: 9.5px;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.15s ease;
@@ -3492,12 +3498,12 @@ export interface ComposerAttachment {
     .crm-btn-delete-outline:disabled { opacity: 0.6; cursor: not-allowed; }
 
     .crm-btn-ghost-cancel {
-      padding: 8px 18px;
+      padding: 3px 10px;
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 8px;
+      border-radius: 3px;
       color: #475569;
-      font-size: 13px;
+      font-size: 9.5px;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.15s ease;
@@ -3507,19 +3513,22 @@ export interface ComposerAttachment {
     .crm-btn-primary-action {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 8px 22px;
-      background: #4f46e5;
-      border: none;
-      border-radius: 8px;
+      gap: 4px;
+      padding: 3px 12px;
+      background: var(--color-brand-primary, #1e593a);
+      border: 1px solid var(--color-brand-primary, #1e593a);
+      border-radius: var(--radius-sm, 3px);
       color: #ffffff;
-      font-size: 13px;
+      font-size: 10px;
       font-weight: 600;
       cursor: pointer;
-      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.35);
+      box-shadow: 0 1px 3px rgba(30, 89, 58, 0.2);
       transition: all 0.15s ease;
     }
-    .crm-btn-primary-action:hover:not(:disabled) { background: #4338ca; }
+    .crm-btn-primary-action:hover:not(:disabled) {
+      background: var(--color-brand-header, #153c27);
+      border-color: var(--color-brand-header, #153c27);
+    }
     .crm-btn-primary-action:disabled { opacity: 0.6; cursor: not-allowed; }
 
     @media (max-width: 768px) {
