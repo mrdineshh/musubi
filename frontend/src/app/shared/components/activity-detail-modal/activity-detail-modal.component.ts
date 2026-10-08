@@ -257,12 +257,12 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
 
     .modal-dialog {
       background: var(--card-bg, #ffffff);
-      border-radius: 6px;
-      box-shadow: 0 15px 20px -5px rgba(0, 0, 0, 0.2), 0 8px 8px -5px rgba(0, 0, 0, 0.08);
+      border-radius: 12px;
+      box-shadow: 0 20px 48px -12px rgba(15, 23, 42, 0.22), 0 0 1px 1px rgba(15, 23, 42, 0.05);
       border: 1px solid var(--border-color, #e2e8f0);
       width: 100%;
-      max-width: 460px;
-      max-height: 90vh;
+      max-width: 520px;
+      max-height: 88vh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -270,13 +270,13 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     }
 
     .modal-header {
-      padding: 8px 12px;
+      padding: 12px 16px;
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      border-bottom: 1px solid var(--border-color, #e2e8f0);
-      background: var(--bg-subtle, #f8fafc);
-      gap: 10px;
+      border-bottom: 1px solid #f1f5f9;
+      background: #ffffff;
+      gap: 12px;
     }
 
     .header-left {
@@ -356,9 +356,9 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     .priority-low { background: #f1f5f9; color: #475569; }
 
     .modal-title {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-primary, #0f172a);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-heading, #090d16);
       margin: 0;
       line-height: 1.3;
       word-break: break-word;

@@ -15,8 +15,16 @@ import { RbacService } from '../../core/auth/rbac.service';
     <div class="modal-backdrop" *ngIf="isOpen" (click)="onBackdropClick($event)">
       <div class="modal-dialog" (click)="$event.stopPropagation()">
         <div class="modal-header">
-          <h2 class="modal-title">{{ isEditMode ? 'Edit Team' : 'Create New Team' }}</h2>
-          <button type="button" class="btn-close" (click)="closeModal()">✕</button>
+          <div class="header-left">
+            <div class="type-badge-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            </div>
+            <div class="header-text-block">
+              <h2 class="modal-title">{{ isEditMode ? 'Edit Team' : 'Create Team' }}</h2>
+              <div class="modal-subtitle">{{ isEditMode ? 'Update team information, scope, and management' : 'Configure team name, scope, and leadership' }}</div>
+            </div>
+          </div>
+          <button type="button" class="btn-close" (click)="closeModal()" title="Close">×</button>
         </div>
 
         <form (ngSubmit)="submitForm()" #form="ngForm">
@@ -128,7 +136,7 @@ import { RbacService } from '../../core/auth/rbac.service';
       left: 0;
       width: 100vw;
       height: 100vh;
-      background: rgba(15, 23, 42, 0.6);
+      background: rgba(15, 23, 42, 0.45);
       backdrop-filter: blur(4px);
       display: flex;
       align-items: center;
@@ -143,53 +151,89 @@ import { RbacService } from '../../core/auth/rbac.service';
     }
 
     .modal-dialog {
-      background: var(--bg-surface, #ffffff);
-      border-radius: var(--radius-md, 6px);
-      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-      border: 1px solid var(--border, #e2e8f0);
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 20px 48px -12px rgba(15, 23, 42, 0.16), 0 0 1px 1px rgba(15, 23, 42, 0.05);
+      border: 1px solid #e2e8f0;
       width: 100%;
-      max-width: 380px;
+      max-width: 440px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
     }
 
     .modal-header {
-      padding: 8px 12px;
-      border-bottom: 1px solid var(--border, #e2e8f0);
+      padding: 12px 18px;
+      border-bottom: 1px solid #f1f5f9;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: var(--bg-surface, #ffffff);
+      background: #ffffff;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .type-badge-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: #f0fdf4;
+      color: #15803d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .header-text-block {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
     }
 
     .modal-title {
-      font-size: 11.5px;
-      font-weight: 600;
+      font-size: 14px;
+      font-weight: 700;
       margin: 0;
-      color: var(--text-primary, #0f172a);
+      color: #090d16;
+      letter-spacing: -0.01em;
+    }
+
+    .modal-subtitle {
+      font-size: 11px;
+      color: #64748b;
     }
 
     .btn-close {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
       border: none;
       background: transparent;
-      color: var(--text-muted, #64748b);
-      font-size: 11.5px;
+      color: #64748b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
-      padding: 1px 3px;
-      border-radius: 3px;
+      font-size: 16px;
+      transition: all 0.15s ease;
     }
 
     .btn-close:hover {
-      background: rgba(0, 0, 0, 0.05);
-      color: var(--text-primary, #0f172a);
+      background: #f1f5f9;
+      color: #0f172a;
     }
 
     .modal-body {
-      padding: 10px 12px;
+      padding: 14px 18px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 12px;
       max-height: 70vh;
       overflow-y: auto;
     }
@@ -197,13 +241,13 @@ import { RbacService } from '../../core/auth/rbac.service';
     .form-group {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 3px;
     }
 
     .form-label {
-      font-size: 9.5px;
+      font-size: 10px;
       font-weight: 600;
-      color: var(--text-primary, #0f172a);
+      color: #1e293b;
     }
 
     .required {
@@ -212,13 +256,13 @@ import { RbacService } from '../../core/auth/rbac.service';
 
     .form-control {
       width: 100%;
-      height: 24px;
-      padding: 2px 7px;
-      border: 1px solid var(--border, #cbd5e1);
-      border-radius: 4px;
-      font-size: 10px;
-      background: var(--bg-surface, #ffffff);
-      color: var(--text-primary, #0f172a);
+      height: 28px;
+      padding: 0 8px;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      font-size: 11px;
+      background: #ffffff;
+      color: #0f172a;
       box-sizing: border-box;
       outline: none;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -226,30 +270,31 @@ import { RbacService } from '../../core/auth/rbac.service';
 
     textarea.form-control {
       height: auto;
-      min-height: 48px;
+      min-height: 60px;
+      padding: 6px 8px;
     }
 
     .form-control:focus {
-      border-color: #3b82f6;
-      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+      border-color: #1e593a;
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.15);
     }
 
     .field-error {
-      font-size: 8.5px;
+      font-size: 9px;
       color: #ef4444;
-      margin-top: 1px;
+      margin-top: 2px;
     }
 
     .form-hint {
-      font-size: 8.5px;
-      color: var(--text-muted, #64748b);
+      font-size: 9px;
+      color: #64748b;
       line-height: 1.3;
     }
 
     .alert {
-      padding: 4px 8px;
-      border-radius: 4px;
-      font-size: 9.5px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 10px;
     }
 
     .alert-danger {
@@ -259,51 +304,55 @@ import { RbacService } from '../../core/auth/rbac.service';
     }
 
     .modal-footer {
-      padding: 6px 12px;
-      border-top: 1px solid var(--border, #e2e8f0);
+      padding: 10px 18px;
+      border-top: 1px solid #f1f5f9;
+      background: #ffffff;
       display: flex;
       align-items: center;
       justify-content: flex-end;
-      gap: 5px;
-      background: var(--bg-muted, #f8fafc);
+      gap: 8px;
     }
 
     .btn {
-      padding: 2px 8px;
-      height: 24px;
-      border-radius: var(--radius-sm, 4px);
-      font-size: 10px;
-      font-weight: 500;
+      height: 28px;
+      padding: 0 14px;
+      border-radius: 6px;
+      font-size: 10.5px;
+      font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      border: 1px solid transparent;
-      transition: background-color 0.15s ease, opacity 0.15s ease;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+
+    .btn-secondary {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      color: #334155;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #f8fafc;
+      color: #0f172a;
+      border-color: #cbd5e1;
+    }
+
+    .btn-primary {
+      background: #1e593a;
+      border: 1px solid #1e593a;
+      color: #ffffff;
+      box-shadow: 0 1px 3px rgba(30, 89, 58, 0.2);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #153c27;
+      border-color: #153c27;
     }
 
     .btn:disabled {
       opacity: 0.6;
       cursor: not-allowed;
-    }
-
-    .btn-secondary {
-      background: #ffffff;
-      border-color: #cbd5e1;
-      color: #334155;
-    }
-
-    .btn-secondary:hover:not(:disabled) {
-      background: #f1f5f9;
-    }
-
-    .btn-primary {
-      background: #2563eb;
-      color: #ffffff;
-    }
-
-    .btn-primary:hover:not(:disabled) {
-      background: #1d4ed8;
     }
 
     .spinner-sm {

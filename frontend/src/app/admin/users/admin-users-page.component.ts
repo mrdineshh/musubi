@@ -211,19 +211,25 @@ import { ToastService } from '../../core/services/toast.service';
       </div>
 
       <!-- Add User Modal -->
-      <div *ngIf="showCreateModal()" class="modal-overlay" style="position: fixed; inset: 0; background: rgba(17, 46, 30, 0.45); backdrop-filter: blur(2px); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 10px;">
-        <div class="card" style="max-width: 340px; width: 100%; padding: 12px; box-shadow: 0 15px 20px -5px rgba(0, 0, 0, 0.1); border-radius: 5px;">
-          <h3 style="margin-top: 0; margin-bottom: 3px; font-size: 11.5px; font-weight: 700; color: var(--text-primary);">
-            Pre-register New User
-          </h3>
-          <p style="font-size: 9.5px; color: var(--text-secondary); margin-bottom: 8px; line-height: 1.35;">
-            The user will be authorized to log in using their Google account with this email address.
-          </p>
+      <div *ngIf="showCreateModal()" class="modal-overlay" style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 12px;">
+        <div class="crm-modal-container" style="max-width: 420px; width: 100%;">
+          <div class="crm-modal-header">
+            <div class="crm-header-left">
+              <div class="crm-type-badge-icon" style="background: #f0fdf4; color: #15803d;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+              </div>
+              <div class="crm-header-text-block">
+                <div class="crm-modal-main-title">Pre-register User</div>
+                <div class="crm-modal-main-subtitle">Authorize Google login access and set initial role</div>
+              </div>
+            </div>
+            <button type="button" class="crm-modal-close-btn" (click)="closeCreateUserModal()" title="Close">×</button>
+          </div>
 
-          <form (ngSubmit)="executeCreateUser()">
+          <form (ngSubmit)="executeCreateUser()" style="padding: 14px 18px; display: flex; flex-direction: column; gap: 12px;">
             <!-- Email -->
-            <div style="margin-bottom: 7px;">
-              <label style="display: block; font-size: 9.5px; font-weight: 600; margin-bottom: 2px; color: var(--text-primary);">
+            <div class="form-group" style="display: flex; flex-direction: column; gap: 3px;">
+              <label class="form-label" style="font-size: 10px; font-weight: 600; color: #1e293b;">
                 Email Address <span style="color: #ef4444;">*</span>
               </label>
               <input
@@ -233,12 +239,12 @@ import { ToastService } from '../../core/services/toast.service';
                 name="email"
                 required
                 placeholder="user@econz.net"
-                style="width: 100%; height: 24px; font-size: 10px;" />
+                style="width: 100%; height: 28px; font-size: 11px; border-radius: 6px;" />
             </div>
 
             <!-- Name -->
-            <div style="margin-bottom: 7px;">
-              <label style="display: block; font-size: 9.5px; font-weight: 600; margin-bottom: 2px; color: var(--text-primary);">
+            <div class="form-group" style="display: flex; flex-direction: column; gap: 3px;">
+              <label class="form-label" style="font-size: 10px; font-weight: 600; color: #1e293b;">
                 Full Name (Optional)
               </label>
               <input
@@ -246,13 +252,13 @@ import { ToastService } from '../../core/services/toast.service';
                 class="input"
                 [(ngModel)]="newUserName"
                 name="name"
-                placeholder="John Doe"
-                style="width: 100%; height: 24px; font-size: 10px;" />
+                placeholder="e.g. Jane Doe"
+                style="width: 100%; height: 28px; font-size: 11px; border-radius: 6px;" />
             </div>
 
             <!-- Role -->
-            <div style="margin-bottom: 10px;">
-              <label style="display: block; font-size: 9.5px; font-weight: 600; margin-bottom: 2px; color: var(--text-primary);">
+            <div class="form-group" style="display: flex; flex-direction: column; gap: 3px;">
+              <label class="form-label" style="font-size: 10px; font-weight: 600; color: #1e293b;">
                 Assigned Role <span style="color: #ef4444;">*</span>
               </label>
               <select
@@ -260,7 +266,7 @@ import { ToastService } from '../../core/services/toast.service';
                 [(ngModel)]="newUserRoleId"
                 name="roleId"
                 required
-                style="width: 100%; height: 24px; font-size: 10px;">
+                style="width: 100%; height: 28px; font-size: 11px; border-radius: 6px;">
                 <option value="" disabled selected>— Select a Role —</option>
                 <option *ngFor="let role of creatableRoles()" [value]="role.id">
                   {{ formatRoleName(role.name) }}
@@ -269,14 +275,15 @@ import { ToastService } from '../../core/services/toast.service';
             </div>
 
             <!-- Modal Actions -->
-            <div style="display: flex; justify-content: flex-end; gap: 5px;">
-              <button type="button" class="btn btn-ghost" (click)="closeCreateUserModal()" [disabled]="creatingUser()">
+            <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; padding-top: 10px; border-top: 1px solid #f1f5f9;">
+              <button type="button" class="btn btn-ghost" (click)="closeCreateUserModal()" [disabled]="creatingUser()" style="height: 28px; border-radius: 6px; font-size: 11px;">
                 Cancel
               </button>
               <button
                 type="submit"
                 class="btn btn-primary"
-                [disabled]="creatingUser() || !newUserEmail || !newUserRoleId">
+                [disabled]="creatingUser() || !newUserEmail || !newUserRoleId"
+                style="height: 28px; border-radius: 6px; font-size: 11px;">
                 {{ creatingUser() ? 'Creating...' : 'Create User' }}
               </button>
             </div>
@@ -285,22 +292,33 @@ import { ToastService } from '../../core/services/toast.service';
       </div>
 
       <!-- Delete Confirmation Modal -->
-      <div *ngIf="userToDelete()" class="modal-overlay" style="position: fixed; inset: 0; background: rgba(17, 46, 30, 0.45); backdrop-filter: blur(2px); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 12px;">
-        <div class="card" style="max-width: 360px; width: 100%; padding: 16px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); border-radius: 6px;">
-          <h3 style="margin-top: 0; margin-bottom: 6px; font-size: 14px; font-weight: 700; color: var(--text-primary);">
-            Delete User Account
-          </h3>
-          <p style="font-size: 11px; color: var(--text-secondary); line-height: 1.45; margin-bottom: 14px;">
-            Are you sure you want to permanently delete <strong>{{ userToDelete()?.name || userToDelete()?.email }}</strong> ({{ userToDelete()?.email }})?
-            Any records owned by this user will be safely reassigned to the primary administrator.
-          </p>
-          <div style="display: flex; justify-content: flex-end; gap: 6px;">
-            <button class="btn btn-ghost" (click)="cancelDelete()" [disabled]="deletingUserId() !== null">
-              Cancel
-            </button>
-            <button class="btn btn-danger" (click)="executeDeleteUser()" [disabled]="deletingUserId() !== null" style="background: #ef4444; color: #fff; border: none; padding: 0 12px; height: 28px; border-radius: 4px; font-size: 11.5px; font-weight: 600; cursor: pointer;">
-              {{ deletingUserId() ? 'Deleting...' : 'Delete User' }}
-            </button>
+      <div *ngIf="userToDelete()" class="modal-overlay" style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 12px;">
+        <div class="crm-modal-container" style="max-width: 400px; width: 100%;">
+          <div class="crm-modal-header">
+            <div class="crm-header-left">
+              <div class="crm-type-badge-icon" style="background: #fef2f2; color: #ef4444;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+              </div>
+              <div class="crm-header-text-block">
+                <div class="crm-modal-main-title">Delete User Account</div>
+                <div class="crm-modal-main-subtitle">Reassign records and revoke access</div>
+              </div>
+            </div>
+            <button type="button" class="crm-modal-close-btn" (click)="cancelDelete()" title="Close">×</button>
+          </div>
+          <div style="padding: 14px 18px;">
+            <p style="font-size: 11px; color: #334155; line-height: 1.5; margin: 0 0 14px 0;">
+              Are you sure you want to permanently delete <strong>{{ userToDelete()?.name || userToDelete()?.email }}</strong> ({{ userToDelete()?.email }})?
+              Any records owned by this user will be safely reassigned to the primary administrator.
+            </p>
+            <div style="display: flex; justify-content: flex-end; gap: 8px;">
+              <button class="btn btn-ghost" (click)="cancelDelete()" [disabled]="deletingUserId() !== null" style="height: 28px; border-radius: 6px; font-size: 11px;">
+                Cancel
+              </button>
+              <button class="btn btn-danger" (click)="executeDeleteUser()" [disabled]="deletingUserId() !== null" style="background: #ef4444; color: #fff; border: none; padding: 0 14px; height: 28px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer;">
+                {{ deletingUserId() ? 'Deleting...' : 'Delete User' }}
+              </button>
+            </div>
           </div>
         </div>
       </div>

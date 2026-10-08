@@ -19,131 +19,180 @@ export interface CompanyFormPayload extends CompanyCreateRequest {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form [formGroup]="form" (ngSubmit)="onSubmit()" class="crm-form">
-      <div class="form-grid">
-        <div class="form-group">
-          <label class="form-label" for="companyName">Company Name *</label>
-          <input id="companyName" type="text" formControlName="companyName" class="input" placeholder="e.g. Acme Corp" />
-          <div *ngIf="form.get('companyName')?.invalid && form.get('companyName')?.touched" class="form-error">
-            Company name is required.
+      <!-- ── Section 1: Company Information ── -->
+      <div class="crm-form-section">
+        <div class="crm-section-header">
+          <span class="crm-section-title">Company Information</span>
+          <span class="crm-section-line"></span>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="companyName">Company Name <span class="required-star">*</span></label>
+            <input id="companyName" type="text" formControlName="companyName" class="input" placeholder="e.g. Acme Corp" />
+            <div *ngIf="form.get('companyName')?.invalid && form.get('companyName')?.touched" class="form-error">
+              Company name is required.
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="domain">Domain <span class="required-star">*</span></label>
+            <input id="domain" type="text" formControlName="domain" class="input" placeholder="e.g. acme.com" />
+            <div *ngIf="form.get('domain')?.invalid && form.get('domain')?.touched" class="form-error">
+              Domain is required.
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="website">Website</label>
+            <input id="website" type="text" formControlName="website" class="input" placeholder="https://..." />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="industry">Industry</label>
+            <select id="industry" formControlName="industry" class="filter-select">
+              <option value="">Select industry...</option>
+              <option *ngFor="let ind of industries" [value]="ind">{{ ind }}</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="companyType">Company Type</label>
+            <select id="companyType" formControlName="companyType" class="filter-select">
+              <option value="">Select type...</option>
+              <option value="Prospect">Prospect</option>
+              <option value="Partner">Partner</option>
+              <option value="Reseller">Reseller</option>
+              <option value="Vendor">Vendor</option>
+              <option value="Customer">Customer</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="lifecycleStage">Lifecycle Stage</label>
+            <select id="lifecycleStage" formControlName="lifecycleStage" class="filter-select">
+              <option value="">Select stage...</option>
+              <option value="New">New</option>
+              <option value="Marketing Qualified">Marketing Qualified</option>
+              <option value="Sales Qualified">Sales Qualified</option>
+              <option value="Opportunity">Opportunity</option>
+              <option value="Customer">Customer</option>
+            </select>
           </div>
         </div>
+      </div>
 
-        <div class="form-group">
-          <label class="form-label" for="domain">Domain *</label>
-          <input id="domain" type="text" formControlName="domain" class="input" placeholder="e.g. acme.com" />
-          <div *ngIf="form.get('domain')?.invalid && form.get('domain')?.touched" class="form-error">
-            Domain is required.
+      <!-- ── Section 2: Ownership ── -->
+      <div class="crm-form-section">
+        <div class="crm-section-header">
+          <span class="crm-section-title">Ownership</span>
+          <span class="crm-section-line"></span>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Primary Owner</label>
+            <app-owner-picker
+              formControlName="ownerId"
+              [allowUnassigned]="true"
+              unassignedLabel="Current User (Default)"
+              placeholder="Select owner..."
+            ></app-owner-picker>
+          </div>
+
+          <div class="form-group" *ngIf="!rbac.isSalesRepresentative()">
+            <label class="form-label">Assigned Team</label>
+            <app-team-picker
+              formControlName="assignedTeamId"
+              [allowUnassigned]="true"
+              unassignedLabel="No Team Assigned"
+            ></app-team-picker>
           </div>
         </div>
+      </div>
 
-        <div class="form-group">
-          <label class="form-label" for="website">Website</label>
-          <input id="website" type="text" formControlName="website" class="input" placeholder="https://..." />
+      <!-- ── Section 3: Business Information ── -->
+      <div class="crm-form-section">
+        <div class="crm-section-header">
+          <span class="crm-section-title">Business Information</span>
+          <span class="crm-section-line"></span>
         </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="numberOfEmployees">Number of Employees</label>
+            <input id="numberOfEmployees" type="number" formControlName="numberOfEmployees" class="input" min="0" placeholder="e.g. 50" />
+          </div>
 
-        <div class="form-group">
-          <label class="form-label" for="industry">Industry</label>
-          <select id="industry" formControlName="industry" class="filter-select">
-            <option value="">Select industry...</option>
-            <option *ngFor="let ind of industries" [value]="ind">{{ ind }}</option>
-          </select>
+          <div class="form-group">
+            <label class="form-label" for="annualRevenue">Annual Revenue</label>
+            <input id="annualRevenue" type="number" formControlName="annualRevenue" class="input" min="0" placeholder="e.g. 1000000" />
+          </div>
+          
+          <div class="form-group form-group--full">
+            <label class="form-label" for="phone">Phone</label>
+            <input id="phone" type="text" formControlName="phone" class="input" placeholder="e.g. +1 (555) 123-4567" />
+          </div>
         </div>
+      </div>
 
-        <div class="form-group">
-          <label class="form-label" for="companyType">Company Type</label>
-          <select id="companyType" formControlName="companyType" class="filter-select">
-            <option value="">Select type...</option>
-            <option value="Prospect">Prospect</option>
-            <option value="Partner">Partner</option>
-            <option value="Reseller">Reseller</option>
-            <option value="Vendor">Vendor</option>
-            <option value="Customer">Customer</option>
-            <option value="Other">Other</option>
-          </select>
+      <!-- ── Section 4: Address ── -->
+      <div class="crm-form-section">
+        <div class="crm-section-header">
+          <span class="crm-section-title">Address & Location</span>
+          <span class="crm-section-line"></span>
         </div>
+        <div class="form-grid">
+          <div class="form-group form-group--full">
+            <label class="form-label" for="address">Address</label>
+            <input id="address" type="text" formControlName="address" class="input" placeholder="Street address" />
+          </div>
 
-        <div class="form-group">
-          <label class="form-label" for="lifecycleStage">Lifecycle Stage</label>
-          <select id="lifecycleStage" formControlName="lifecycleStage" class="filter-select">
-            <option value="">Select stage...</option>
-            <option value="New">New</option>
-            <option value="Marketing Qualified">Marketing Qualified</option>
-            <option value="Sales Qualified">Sales Qualified</option>
-            <option value="Opportunity">Opportunity</option>
-            <option value="Customer">Customer</option>
-          </select>
-        </div>
+          <div class="form-group">
+            <label class="form-label" for="city">City</label>
+            <input id="city" type="text" formControlName="city" class="input" placeholder="City" />
+          </div>
 
-        <div class="form-group">
-          <label class="form-label">Primary Owner</label>
-          <app-owner-picker
-            formControlName="ownerId"
-            [allowUnassigned]="true"
-            unassignedLabel="Current User (Default)"
-            placeholder="Select owner..."
-          ></app-owner-picker>
-        </div>
+          <div class="form-group">
+            <label class="form-label" for="stateRegion">State/Region</label>
+            <input id="stateRegion" type="text" formControlName="stateRegion" class="input" placeholder="State or Province" />
+          </div>
 
-        <div class="form-group" *ngIf="!rbac.isSalesRepresentative()">
-          <label class="form-label">Assigned Team</label>
-          <app-team-picker
-            formControlName="assignedTeamId"
-            [allowUnassigned]="true"
-            unassignedLabel="No Team Assigned"
-          ></app-team-picker>
-        </div>
+          <div class="form-group">
+            <label class="form-label" for="countryRegion">Country</label>
+            <input id="countryRegion" type="text" formControlName="countryRegion" class="input" placeholder="Country" />
+          </div>
 
-        <div class="form-group">
-          <label class="form-label" for="numberOfEmployees">Number of Employees</label>
-          <input id="numberOfEmployees" type="number" formControlName="numberOfEmployees" class="input" min="0" />
+          <div class="form-group">
+            <label class="form-label" for="postalCode">Postal Code</label>
+            <input id="postalCode" type="text" formControlName="postalCode" class="input" placeholder="Postal code" />
+          </div>
         </div>
+      </div>
 
-        <div class="form-group">
-          <label class="form-label" for="annualRevenue">Annual Revenue</label>
-          <input id="annualRevenue" type="number" formControlName="annualRevenue" class="input" min="0" />
+      <!-- ── Section 5: Additional Information ── -->
+      <div class="crm-form-section">
+        <div class="crm-section-header">
+          <span class="crm-section-title">Additional Information</span>
+          <span class="crm-section-line"></span>
         </div>
-        
-        <div class="form-group">
-          <label class="form-label" for="phone">Phone</label>
-          <input id="phone" type="text" formControlName="phone" class="input" />
-        </div>
+        <div class="form-grid">
+          <div class="form-group form-group--full">
+            <label class="form-label" for="linkedinCompanyPage">LinkedIn Page</label>
+            <input id="linkedinCompanyPage" type="text" formControlName="linkedinCompanyPage" class="input" placeholder="https://linkedin.com/company/..." />
+          </div>
 
-        <div class="form-group">
-          <label class="form-label" for="address">Address</label>
-          <input id="address" type="text" formControlName="address" class="input" />
+          <div class="form-group form-group--full">
+            <label class="form-label" for="description">Description</label>
+            <textarea id="description" formControlName="description" class="input" rows="3" placeholder="Brief description of the company..."></textarea>
+          </div>
         </div>
+      </div>
 
-        <div class="form-group">
-          <label class="form-label" for="city">City</label>
-          <input id="city" type="text" formControlName="city" class="input" />
+      <!-- ── Section 6: Dynamic Custom Properties ── -->
+      <div class="crm-form-section">
+        <div class="crm-section-header">
+          <span class="crm-section-title">Custom Properties</span>
+          <span class="crm-section-line"></span>
         </div>
-
-        <div class="form-group">
-          <label class="form-label" for="stateRegion">State/Region</label>
-          <input id="stateRegion" type="text" formControlName="stateRegion" class="input" />
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="countryRegion">Country</label>
-          <input id="countryRegion" type="text" formControlName="countryRegion" class="input" />
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="postalCode">Postal Code</label>
-          <input id="postalCode" type="text" formControlName="postalCode" class="input" />
-        </div>
-        
-        <div class="form-group form-group--full">
-          <label class="form-label" for="linkedinCompanyPage">LinkedIn Page</label>
-          <input id="linkedinCompanyPage" type="text" formControlName="linkedinCompanyPage" class="input" />
-        </div>
-
-        <div class="form-group form-group--full">
-          <label class="form-label" for="description">Description</label>
-          <textarea id="description" formControlName="description" class="input" rows="3"></textarea>
-        </div>
-
-        <!-- Dynamic Custom Properties -->
         <crm-custom-property-form-fields
           entityType="COMPANY"
           [entityId]="initialData?.id"

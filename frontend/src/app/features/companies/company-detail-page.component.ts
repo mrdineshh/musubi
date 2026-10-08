@@ -263,12 +263,20 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
 
     <!-- Edit Modal -->
     <div *ngIf="showEditModal()" class="modal-backdrop" (click)="closeEdit()">
-      <div class="modal-box" (click)="$event.stopPropagation()">
-        <div class="details-header">
-          <h2 class="details-title">Edit Company</h2>
-          <button class="btn btn-icon" (click)="closeEdit()">×</button>
+      <div class="crm-modal-container" style="max-width: 580px; max-height: 90vh; display: flex; flex-direction: column;" (click)="$event.stopPropagation()">
+        <div class="crm-modal-header">
+          <div class="crm-header-left">
+            <div class="crm-type-badge-icon" style="background: #f0fdf4; color: #15803d;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect><line x1="9" y1="22" x2="9" y2="22.01"></line><line x1="15" y1="22" x2="15" y2="22.01"></line><line x1="9" y1="18" x2="9" y2="18.01"></line><line x1="15" y1="18" x2="15" y2="18.01"></line><line x1="9" y1="14" x2="9" y2="14.01"></line><line x1="15" y1="14" x2="15" y2="14.01"></line><line x1="9" y1="10" x2="9" y2="10.01"></line><line x1="15" y1="10" x2="15" y2="10.01"></line><line x1="9" y1="6" x2="9" y2="6.01"></line><line x1="15" y1="6" x2="15" y2="6.01"></line></svg>
+            </div>
+            <div class="crm-header-text-block">
+              <div class="crm-modal-main-title">Edit Company</div>
+              <div class="crm-modal-main-subtitle">Update company information and CRM properties</div>
+            </div>
+          </div>
+          <button type="button" class="crm-modal-close-btn" (click)="closeEdit()" title="Close">×</button>
         </div>
-        <div style="padding: 24px;">
+        <div style="padding: 14px 18px; overflow-y: auto;">
           <crm-company-form 
             [initialData]="company()!"
             [submitting]="submitting()"

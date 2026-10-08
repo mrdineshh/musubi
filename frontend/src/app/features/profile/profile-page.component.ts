@@ -742,32 +742,35 @@ interface VisibilityDimension {
 
       <!-- ── EDIT PROFILE MODAL ─────────────────────────────────────────────── -->
       <div class="modal-backdrop" *ngIf="showEditModal()" (click)="closeEditModal()">
-        <div class="modal-dialog" (click)="$event.stopPropagation()">
-          <div class="modal-header">
-            <div>
-              <h3 class="modal-title">Edit Profile Information</h3>
-              <p class="modal-subtitle">Update your display name.</p>
+        <div class="crm-modal-container crm-modal-container--sm" (click)="$event.stopPropagation()">
+          <div class="crm-modal-header">
+            <div class="crm-modal-header-left">
+              <div class="crm-modal-header-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+              </div>
+              <div class="crm-modal-header-text">
+                <h3 class="crm-modal-title">Edit Profile Information</h3>
+                <p class="crm-modal-subtitle">Update your account display name</p>
+              </div>
             </div>
-            <button class="btn-close" (click)="closeEditModal()" aria-label="Close">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <line x1="18" y1="6" x2="6" y2="18"></line>
-                <line x1="6" y1="6" x2="18" y2="18"></line>
-              </svg>
-            </button>
+            <button class="crm-modal-close-btn" (click)="closeEditModal()" aria-label="Close">✕</button>
           </div>
 
           <form (ngSubmit)="saveProfile()" #profileForm="ngForm">
-            <div class="modal-body">
+            <div class="crm-modal-body">
               <!-- Display Name Input -->
-              <div class="form-group">
-                <label for="edit-name" class="form-label">
-                  Display Name <span class="required">*</span>
+              <div class="form-group crm-form-group">
+                <label for="edit-name" class="form-label crm-form-label">
+                  Display Name <span class="required-star">*</span>
                 </label>
                 <input
                   id="edit-name"
                   type="text"
                   name="editName"
-                  class="form-input"
+                  class="input crm-form-input"
                   placeholder="e.g. Pardhesh M"
                   [(ngModel)]="editName"
                   required
@@ -776,11 +779,11 @@ interface VisibilityDimension {
               </div>
 
               <!-- Read-only Email Field -->
-              <div class="form-group">
-                <label class="form-label">Email Address (Managed by Identity Provider)</label>
+              <div class="form-group crm-form-group" style="margin-top: 10px;">
+                <label class="form-label crm-form-label">Email Address (Managed by Identity Provider)</label>
                 <input
                   type="text"
-                  class="form-input read-only-input"
+                  class="input crm-form-input read-only-input"
                   [value]="editEmail"
                   disabled
                   readonly
@@ -788,7 +791,7 @@ interface VisibilityDimension {
               </div>
             </div>
 
-            <div class="modal-footer">
+            <div class="crm-modal-footer">
               <button type="button" class="btn btn-secondary" (click)="closeEditModal()" [disabled]="saving()">
                 Cancel
               </button>
@@ -805,27 +808,30 @@ interface VisibilityDimension {
 
       <!-- ── SIGNATURE EDIT/CREATE MODAL ────────────────────────────────────── -->
       <div class="modal-backdrop" *ngIf="showSignatureModal()" (click)="closeSignatureModal()">
-        <div class="modal-dialog modal-dialog-lg" (click)="$event.stopPropagation()">
-          <div class="modal-header">
-            <div>
-              <h3 class="modal-title">{{ editingSignature() ? 'Edit Email Signature' : 'Create Email Signature' }}</h3>
-              <p class="modal-subtitle">Design your rich HTML signature with branding, styling, and contact details.</p>
+        <div class="crm-modal-container crm-modal-container--md" (click)="$event.stopPropagation()">
+          <div class="crm-modal-header">
+            <div class="crm-modal-header-left">
+              <div class="crm-modal-header-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 19l7-7 3 3-7 7-3-3z"></path>
+                  <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path>
+                </svg>
+              </div>
+              <div class="crm-modal-header-text">
+                <h3 class="crm-modal-title">{{ editingSignature() ? 'Edit Email Signature' : 'Create Email Signature' }}</h3>
+                <p class="crm-modal-subtitle">Design your rich HTML signature with branding, styling, and contact details</p>
+              </div>
             </div>
-            <button class="btn-close" (click)="closeSignatureModal()" aria-label="Close">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <line x1="18" y1="6" x2="6" y2="18"></line>
-                <line x1="6" y1="6" x2="18" y2="18"></line>
-              </svg>
-            </button>
+            <button class="crm-modal-close-btn" (click)="closeSignatureModal()" aria-label="Close">✕</button>
           </div>
 
           <form (ngSubmit)="saveSignature()">
-            <div class="modal-body">
-              <div class="form-group" style="margin-bottom: 14px;">
-                <label class="form-label">Signature Name <span class="required">*</span></label>
+            <div class="crm-modal-body">
+              <div class="form-group crm-form-group">
+                <label class="form-label crm-form-label">Signature Name <span class="required-star">*</span></label>
                 <input
                   type="text"
-                  class="form-input"
+                  class="input crm-form-input"
                   placeholder="e.g. Official Work Signature, Short Formal"
                   [(ngModel)]="signatureFormName"
                   name="sigName"
@@ -833,8 +839,8 @@ interface VisibilityDimension {
                 />
               </div>
 
-              <div class="form-group" style="margin-bottom: 14px;">
-                <label class="form-label">Signature Content <span class="required">*</span></label>
+              <div class="form-group crm-form-group" style="margin-top: 10px;">
+                <label class="form-label crm-form-label">Signature Content <span class="required-star">*</span></label>
                 <crm-rich-text-editor
                   [(ngModel)]="signatureFormHtml"
                   name="sigContent"
@@ -843,26 +849,26 @@ interface VisibilityDimension {
                 </crm-rich-text-editor>
               </div>
 
-              <div class="form-group form-check" style="margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
-                <input
-                  type="checkbox"
-                  id="sigDefaultCheck"
-                  [(ngModel)]="signatureFormIsDefault"
-                  name="sigIsDefault"
-                />
-                <label for="sigDefaultCheck" class="form-label" style="margin: 0; cursor: pointer; font-weight: 500;">
-                  Set as default signature for new emails and replies
+              <div class="form-group crm-form-group" style="margin-top: 10px;">
+                <label class="modal-perm-chip" style="cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                  <input
+                    type="checkbox"
+                    id="sigDefaultCheck"
+                    [(ngModel)]="signatureFormIsDefault"
+                    name="sigIsDefault"
+                  />
+                  <span style="font-weight: 500; font-size: 10px;">Set as default signature for new emails and replies</span>
                 </label>
               </div>
 
               <!-- Live Preview Container in Modal -->
-              <div class="sig-preview-modal-box" *ngIf="signatureFormHtml()">
-                <div class="sig-preview-label">Preview:</div>
-                <div class="sig-rendered-html" [innerHTML]="sanitizeSig(signatureFormHtml())"></div>
+              <div class="sig-preview-modal-box" *ngIf="signatureFormHtml()" style="margin-top: 10px;">
+                <div class="sig-preview-label" style="font-size: 9.5px; font-weight: 600; color: #1e293b; margin-bottom: 4px;">Live Preview:</div>
+                <div class="sig-rendered-html" [innerHTML]="sanitizeSig(signatureFormHtml())" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:10px;"></div>
               </div>
             </div>
 
-            <div class="modal-footer">
+            <div class="crm-modal-footer">
               <button type="button" class="btn btn-secondary" (click)="closeSignatureModal()" [disabled]="savingSignature()">
                 Cancel
               </button>

@@ -341,36 +341,50 @@ export interface UnifiedTeamItem {
       <!-- ══════════════════════════════════════════════════════════════ -->
       <!-- MODAL 1: CHANGE PRIMARY OWNER                                  -->
       <!-- ══════════════════════════════════════════════════════════════ -->
+      <!-- ══════════════════════════════════════════════════════════════ -->
+      <!-- MODAL 1: CHANGE PRIMARY OWNER                                  -->
+      <!-- ══════════════════════════════════════════════════════════════ -->
       <div class="modal-backdrop" *ngIf="showChangeOwnerModal" (click)="showChangeOwnerModal = false">
-        <div class="modal-dialog" (click)="$event.stopPropagation()">
-          <div class="modal-header">
-            <h3>Change Owner</h3>
-            <button type="button" class="btn-close" (click)="showChangeOwnerModal = false">✕</button>
+        <div class="crm-modal-container crm-modal-container--sm" (click)="$event.stopPropagation()">
+          <div class="crm-modal-header">
+            <div class="crm-modal-header-left">
+              <div class="crm-modal-header-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+              </div>
+              <div class="crm-modal-header-text">
+                <h3 class="crm-modal-title">Change Primary Owner</h3>
+                <p class="crm-modal-subtitle">Transfer record ownership to another team member</p>
+              </div>
+            </div>
+            <button type="button" class="crm-modal-close-btn" (click)="showChangeOwnerModal = false">✕</button>
           </div>
-          <div class="modal-body">
-            <div class="form-group">
-              <label>Select New Owner</label>
+          <div class="crm-modal-body">
+            <div class="form-group crm-form-group">
+              <label class="form-label crm-form-label">Select New Owner</label>
               <app-owner-picker
                 [selectedUserId]="newOwnerId"
                 (selectedUserIdChange)="newOwnerId = $event"
                 [allowUnassigned]="true"
               ></app-owner-picker>
             </div>
-            <div class="form-group">
-              <label>Reason for Change (Optional)</label>
+            <div class="form-group crm-form-group" style="margin-top: 10px;">
+              <label class="form-label crm-form-label">Reason for Change (Optional)</label>
               <input
                 type="text"
-                class="form-input"
+                class="input crm-form-input"
                 placeholder="e.g. Territory realignment, account reassignment"
                 [(ngModel)]="changeReason"
               />
             </div>
           </div>
-          <div class="modal-footer">
-            <button type="button" class="btn-secondary" (click)="showChangeOwnerModal = false">Cancel</button>
+          <div class="crm-modal-footer">
+            <button type="button" class="btn btn-secondary" (click)="showChangeOwnerModal = false">Cancel</button>
             <button
               type="button"
-              class="btn-primary"
+              class="btn btn-primary"
               [disabled]="savingOwner"
               (click)="saveOwnerChange()"
             >
@@ -384,15 +398,28 @@ export interface UnifiedTeamItem {
       <!-- MODAL 2: SHARE WITH USER                                       -->
       <!-- ══════════════════════════════════════════════════════════════ -->
       <div class="modal-backdrop" *ngIf="showAddUserModal" (click)="showAddUserModal = false">
-        <div class="modal-dialog" (click)="$event.stopPropagation()">
-          <div class="modal-header">
-            <h3>Share with User</h3>
-            <button type="button" class="btn-close" (click)="showAddUserModal = false">✕</button>
+        <div class="crm-modal-container crm-modal-container--sm" (click)="$event.stopPropagation()">
+          <div class="crm-modal-header">
+            <div class="crm-modal-header-left">
+              <div class="crm-modal-header-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="9" cy="7" r="4"></circle>
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                </svg>
+              </div>
+              <div class="crm-modal-header-text">
+                <h3 class="crm-modal-title">Share with User</h3>
+                <p class="crm-modal-subtitle">Grant record access to an internal team member</p>
+              </div>
+            </div>
+            <button type="button" class="crm-modal-close-btn" (click)="showAddUserModal = false">✕</button>
           </div>
-          <div class="modal-body">
-            <div class="form-group">
-              <label>Select User <span class="text-danger">*</span></label>
-              <select class="form-input" [(ngModel)]="newShareUserId" [disabled]="loadingActiveUsers">
+          <div class="crm-modal-body">
+            <div class="form-group crm-form-group">
+              <label class="form-label crm-form-label">Select User <span class="required-star">*</span></label>
+              <select class="input filter-select crm-form-select" [(ngModel)]="newShareUserId" [disabled]="loadingActiveUsers">
                 <option value="">— Select a user to share with —</option>
                 <option *ngFor="let u of eligibleUsersForShare" [value]="u.id">
                   {{ u.name || u.email }} ({{ u.email }})
@@ -401,18 +428,18 @@ export interface UnifiedTeamItem {
               <span *ngIf="loadingActiveUsers" class="loading-hint">Loading active users...</span>
             </div>
 
-            <div class="form-group">
-              <label>Share Title / Role <span class="text-optional">(Optional)</span></label>
+            <div class="form-group crm-form-group" style="margin-top: 10px;">
+              <label class="form-label crm-form-label">Share Title / Role <span style="font-weight:400;color:#64748b;">(Optional)</span></label>
               <input
                 type="text"
-                class="form-input"
+                class="input crm-form-input"
                 placeholder="e.g. Collaborator, Reviewer, Contributor"
                 [(ngModel)]="newShareUserTitle"
               />
             </div>
 
-            <div class="form-group">
-              <label>Permissions</label>
+            <div class="form-group crm-form-group" style="margin-top: 10px;">
+              <label class="form-label crm-form-label">Permissions</label>
               <div class="modal-perm-boxes">
                 <label class="modal-perm-chip locked" title="View permission is always required">
                   <input type="checkbox" [checked]="true" disabled />
@@ -430,15 +457,15 @@ export interface UnifiedTeamItem {
               </div>
             </div>
           </div>
-          <div class="modal-footer">
-            <button type="button" class="btn-secondary" (click)="showAddUserModal = false">Cancel</button>
+          <div class="crm-modal-footer">
+            <button type="button" class="btn btn-secondary" (click)="showAddUserModal = false">Cancel</button>
             <button
               type="button"
-              class="btn-primary"
+              class="btn btn-primary"
               [disabled]="!newShareUserId || submittingShare"
               (click)="submitAddUserShare()"
             >
-              {{ submittingShare ? 'Sharing...' : 'Share' }}
+              {{ submittingShare ? 'Sharing...' : 'Share Record' }}
             </button>
           </div>
         </div>
@@ -448,15 +475,28 @@ export interface UnifiedTeamItem {
       <!-- MODAL 3: ASSIGN TEAM (Unified with Primary checkbox & perms)   -->
       <!-- ══════════════════════════════════════════════════════════════ -->
       <div class="modal-backdrop" *ngIf="showAddTeamModal" (click)="showAddTeamModal = false">
-        <div class="modal-dialog" (click)="$event.stopPropagation()">
-          <div class="modal-header">
-            <h3>Assign Team</h3>
-            <button type="button" class="btn-close" (click)="showAddTeamModal = false">✕</button>
+        <div class="crm-modal-container crm-modal-container--sm" (click)="$event.stopPropagation()">
+          <div class="crm-modal-header">
+            <div class="crm-modal-header-left">
+              <div class="crm-modal-header-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="9" cy="7" r="4"></circle>
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                </svg>
+              </div>
+              <div class="crm-modal-header-text">
+                <h3 class="crm-modal-title">Assign Team</h3>
+                <p class="crm-modal-subtitle">Assign an internal team with custom permissions</p>
+              </div>
+            </div>
+            <button type="button" class="crm-modal-close-btn" (click)="showAddTeamModal = false">✕</button>
           </div>
-          <div class="modal-body">
-            <div class="form-group">
-              <label>Select Team <span class="text-danger">*</span></label>
-              <select class="form-input" [(ngModel)]="newTeamAccessId" [disabled]="loadingTeamAccessOptions">
+          <div class="crm-modal-body">
+            <div class="form-group crm-form-group">
+              <label class="form-label crm-form-label">Select Team <span class="required-star">*</span></label>
+              <select class="input filter-select crm-form-select" [(ngModel)]="newTeamAccessId" [disabled]="loadingTeamAccessOptions">
                 <option value="">— Select a team —</option>
                 <option *ngFor="let t of eligibleTeamsForAccess" [value]="t.id">
                   {{ t.name }}
@@ -468,7 +508,7 @@ export interface UnifiedTeamItem {
               </p>
             </div>
 
-            <div class="form-group">
+            <div class="form-group crm-form-group" style="margin-top: 10px;">
               <label class="modal-perm-chip" style="cursor: pointer;">
                 <input type="checkbox" [(ngModel)]="newTeamIsPrimary" />
                 <span style="font-weight: 600;">Set as Primary Team</span>
@@ -478,8 +518,8 @@ export interface UnifiedTeamItem {
               </p>
             </div>
 
-            <div class="form-group">
-              <label>Permissions</label>
+            <div class="form-group crm-form-group" style="margin-top: 10px;">
+              <label class="form-label crm-form-label">Permissions</label>
               <div class="modal-perm-boxes">
                 <label class="modal-perm-chip locked" title="View permission is always required">
                   <input type="checkbox" [checked]="true" disabled />
@@ -497,11 +537,11 @@ export interface UnifiedTeamItem {
               </div>
             </div>
           </div>
-          <div class="modal-footer">
-            <button type="button" class="btn-secondary" (click)="showAddTeamModal = false">Cancel</button>
+          <div class="crm-modal-footer">
+            <button type="button" class="btn btn-secondary" (click)="showAddTeamModal = false">Cancel</button>
             <button
               type="button"
-              class="btn-primary"
+              class="btn btn-primary"
               [disabled]="!newTeamAccessId || submittingTeamAccess"
               (click)="submitAddTeamAccess()"
             >
@@ -1009,45 +1049,100 @@ export interface UnifiedTeamItem {
       to { opacity: 1; }
     }
 
-    .modal-dialog {
+    .crm-modal-container {
       background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e8f0);
-      border-radius: 6px;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
       width: 100%;
-      max-width: 360px;
-      box-shadow: 0 12px 18px -4px rgba(0, 0, 0, 0.12), 0 4px 6px -4px rgba(0, 0, 0, 0.05);
-      overflow: visible;
+      max-width: 440px;
+      box-shadow: 0 20px 48px -12px rgba(15, 23, 42, 0.22), 0 0 1px 1px rgba(15, 23, 42, 0.05);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      animation: modalFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    .modal-header {
+    .crm-modal-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 7px 11px;
-      border-bottom: 1px solid var(--border, #e2e8f0);
+      padding: 12px 16px;
+      border-bottom: 1px solid #f1f5f9;
+      background: #ffffff;
+      gap: 10px;
+      flex-shrink: 0;
     }
 
-    .modal-header h3 {
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--text-primary, #0f172a);
-      margin: 0;
+    .crm-modal-header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
     }
 
-    .btn-close {
-      background: none;
-      border: none;
-      color: var(--text-muted, #94a3b8);
-      font-size: 11px;
-      cursor: pointer;
+    .crm-modal-header-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background-color: var(--green-50, #edf6f0);
+      color: var(--green-700, #1e593a);
+      border: 1px solid var(--green-200, #c3e5cf);
     }
-    .btn-close:hover { color: var(--text-primary, #0f172a); }
 
-    .modal-body {
-      padding: 9px 11px;
+    .crm-modal-header-text {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 1.5px;
+      min-width: 0;
+    }
+
+    .crm-modal-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-heading, #090d16);
+      margin: 0;
+      line-height: 1.25;
+    }
+
+    .crm-modal-subtitle {
+      font-size: 10px;
+      font-weight: 450;
+      color: var(--text-muted, #64748b);
+      margin: 0;
+      line-height: 1.35;
+    }
+
+    .crm-modal-close-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted, #64748b);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+      padding: 0;
+      font-size: 13px;
+    }
+    .crm-modal-close-btn:hover {
+      background: #f1f5f9;
+      color: var(--text-primary, #0f172a);
+    }
+
+    .crm-modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
     }
 
     .form-group {
@@ -1056,56 +1151,80 @@ export interface UnifiedTeamItem {
       gap: 3px;
     }
 
-    .form-group label {
-      font-size: 9.5px;
+    .form-label {
+      font-size: 10px;
       font-weight: 600;
-      color: var(--text-secondary, #475569);
+      color: var(--text-label, #1e293b);
+      display: flex;
+      align-items: center;
+      gap: 3px;
     }
 
-    .form-input {
+    .required-star {
+      color: var(--danger, #ef4444);
+      font-weight: 700;
+    }
+
+    .input {
       width: 100%;
       box-sizing: border-box;
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #cbd5e1);
-      border-radius: var(--radius-sm, 4px);
-      padding: 3px 6px;
+      background: #ffffff;
+      border: 1px solid #d4dcd6;
+      border-radius: 6px;
+      padding: 0 9px;
       color: var(--text-primary, #0f172a);
-      font-size: 10px;
-      height: 23px;
+      font-size: 10.5px;
+      font-weight: 450;
+      height: 28px;
       outline: none;
       font-family: inherit;
-      transition: all 0.15s ease;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
-    .form-input:focus {
+    .input:hover {
+      border-color: #9cb2a3;
+    }
+
+    .input:focus {
       border-color: var(--color-brand-primary, #1e593a);
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.15);
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.12);
+    }
+
+    select.filter-select {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23334155' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+      padding-right: 24px;
+      cursor: pointer;
     }
 
     .form-hint, .loading-hint {
-      font-size: 8.5px;
+      font-size: 9px;
       color: var(--text-muted, #64748b);
-      margin: 1px 0 0;
-      line-height: 1.3;
+      margin: 2px 0 0;
+      line-height: 1.35;
     }
 
     .modal-perm-boxes {
       display: flex;
       flex-direction: column;
-      gap: 3px;
-      margin-top: 1px;
+      gap: 4px;
+      margin-top: 2px;
     }
 
     .modal-perm-chip {
       display: flex;
       align-items: center;
-      gap: 5px;
-      padding: 3px 7px;
-      border-radius: 3px;
-      border: 1px solid var(--border, #cbd5e1);
+      gap: 6px;
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 6px;
+      border: 1px solid #d4dcd6;
       background: #ffffff;
       cursor: pointer;
-      font-size: 9.5px;
+      font-size: 10px;
+      font-weight: 500;
       color: var(--text-primary, #0f172a);
       user-select: none;
       transition: all 0.15s ease;
@@ -1113,73 +1232,76 @@ export interface UnifiedTeamItem {
 
     .modal-perm-chip:hover:not(.locked) {
       border-color: var(--color-brand-primary, #1e593a);
-      background: var(--color-brand-mint, #e2ede4);
+      background: var(--color-brand-mint, #edf6f0);
     }
 
     .modal-perm-chip.locked {
-      background: rgba(30, 89, 58, 0.08);
-      border-color: rgba(30, 89, 58, 0.25);
+      background: rgba(30, 89, 58, 0.06);
+      border-color: rgba(30, 89, 58, 0.2);
       color: var(--color-brand-primary, #1e593a);
       cursor: default;
     }
 
     .modal-perm-chip input[type="checkbox"] {
-      width: 10px;
-      height: 10px;
+      width: 12px;
+      height: 12px;
       accent-color: var(--color-brand-primary, #1e593a);
     }
 
     .chip-lock {
       margin-left: auto;
-      font-size: 8.5px;
-      font-weight: 500;
+      font-size: 9px;
+      font-weight: 550;
     }
 
-    .modal-footer {
+    .crm-modal-footer {
       display: flex;
       align-items: center;
       justify-content: flex-end;
-      gap: 5px;
-      padding: 6px 11px;
-      border-top: 1px solid var(--border, #e2e8f0);
-      background: var(--bg-base, #f8fafc);
-      border-bottom-left-radius: 6px;
-      border-bottom-right-radius: 6px;
+      gap: 8px;
+      padding: 10px 16px;
+      border-top: 1px solid #edf2ed;
+      background: #fbfdfc;
+      border-bottom-left-radius: 12px;
+      border-bottom-right-radius: 12px;
     }
 
     .btn-secondary {
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e8f0);
-      color: var(--text-secondary, #475569);
-      padding: 2.5px 8px;
-      border-radius: 3px;
-      font-size: 9.5px;
-      height: 22px;
-      font-weight: 500;
+      background: #ffffff;
+      border: 1px solid #d4dcd6;
+      color: var(--text-secondary, #334155);
+      padding: 0 12px;
+      border-radius: 6px;
+      font-size: 10.5px;
+      height: 28px;
+      font-weight: 550;
       cursor: pointer;
       transition: all 0.15s ease;
     }
 
     .btn-secondary:hover {
-      background: var(--bg-surface-hover, #f1f5f9);
-      color: var(--text-primary, #0f172a);
+      background: #f8fafc;
+      border-color: #9cb2a3;
+      color: #0f172a;
     }
 
     .btn-primary {
       background: var(--color-brand-primary, #1e593a);
       border: 1px solid var(--color-brand-primary, #1e593a);
       color: #ffffff;
-      padding: 2.5px 10px;
-      border-radius: 3px;
-      font-size: 9.5px;
-      height: 22px;
+      padding: 0 14px;
+      border-radius: 6px;
+      font-size: 10.5px;
+      height: 28px;
       font-weight: 600;
       cursor: pointer;
       transition: background 0.15s ease;
+      box-shadow: 0 1px 2px rgba(18, 48, 30, 0.15);
     }
 
     .btn-primary:hover:not(:disabled) {
       background: var(--color-brand-header, #153c27);
+      border-color: var(--color-brand-header, #153c27);
     }
 
     .btn-primary:disabled {

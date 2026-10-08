@@ -140,25 +140,27 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
       align-items: center;
       justify-content: space-between;
       width: 100%;
-      min-height: 23px;
-      padding: 2px 6px;
+      min-height: 28px;
+      height: 28px;
+      padding: 0 8px;
       background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #cbd5e1);
-      border-radius: var(--radius-sm, 3px);
+      border: 1px solid #d4dcd6;
+      border-radius: 6px;
       color: var(--text-primary, #0f172a);
       cursor: pointer;
       text-align: left;
       transition: border-color var(--transition, 0.15s ease), box-shadow var(--transition, 0.15s ease);
+      box-sizing: border-box;
     }
 
     .picker-trigger:hover:not(:disabled) {
-      border-color: var(--color-brand-primary, #1e593a);
+      border-color: #9cb2a3;
     }
 
     .picker-trigger:focus-visible {
       outline: none;
       border-color: var(--color-brand-primary, #1e593a);
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.15);
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.12);
     }
 
     .picker-trigger:disabled {

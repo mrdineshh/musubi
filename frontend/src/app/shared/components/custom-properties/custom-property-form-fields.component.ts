@@ -26,42 +26,42 @@ export interface FormPropertyField {
   imports: [CommonModule, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div *ngIf="fields().length > 0" class="custom-fields-section">
-      <div class="custom-fields-header">
-        <h4 class="custom-fields-title">Custom Properties</h4>
-        <div class="custom-fields-line"></div>
+    <div *ngIf="fields().length > 0" class="custom-fields-section crm-form-section">
+      <div class="custom-fields-header crm-section-header">
+        <h4 class="custom-fields-title crm-section-title">Custom Properties</h4>
+        <div class="custom-fields-line crm-section-line"></div>
       </div>
 
-      <div class="form-grid">
-        <div *ngFor="let field of fields()" class="form-group" [class.form-group--full]="field.dataType === 'TEXT' && ((field.description?.length ?? 0) > 40)">
-          <label class="form-label" [for]="'form-cp-' + field.internalName">
+      <div class="form-grid crm-form-grid">
+        <div *ngFor="let field of fields()" class="form-group crm-form-group" [class.form-group--full]="field.dataType === 'TEXT' && ((field.description?.length ?? 0) > 40)">
+          <label class="form-label crm-form-label" [for]="'form-cp-' + field.internalName">
             {{ field.label }}
           </label>
 
           <!-- TEXT -->
           <input *ngIf="field.dataType === 'TEXT'"
-                 type="text" class="input"
+                 type="text" class="input crm-form-input"
                  [id]="'form-cp-' + field.internalName"
                  [(ngModel)]="fieldValues[field.internalName]"
                  [placeholder]="field.description || field.label">
 
           <!-- NUMBER -->
           <input *ngIf="field.dataType === 'NUMBER'"
-                 type="number" class="input"
+                 type="number" class="input crm-form-input"
                  [id]="'form-cp-' + field.internalName"
                  [(ngModel)]="fieldValues[field.internalName]"
                  [placeholder]="field.label">
 
           <!-- URL -->
           <input *ngIf="field.dataType === 'URL'"
-                 type="url" class="input"
+                 type="url" class="input crm-form-input"
                  [id]="'form-cp-' + field.internalName"
                  [(ngModel)]="fieldValues[field.internalName]"
                  placeholder="https://...">
 
           <!-- PHONE -->
           <input *ngIf="field.dataType === 'PHONE'"
-                 type="tel" class="input"
+                 type="tel" class="input crm-form-input"
                  [id]="'form-cp-' + field.internalName"
                  [(ngModel)]="fieldValues[field.internalName]"
                  placeholder="+1 (555) 000-0000">
@@ -89,19 +89,19 @@ export interface FormPropertyField {
 
           <!-- DATE -->
           <input *ngIf="field.dataType === 'DATE'"
-                 type="date" class="input"
+                 type="date" class="input crm-form-input"
                  [id]="'form-cp-' + field.internalName"
                  [(ngModel)]="fieldValues[field.internalName]">
 
           <!-- DATETIME -->
           <input *ngIf="field.dataType === 'DATETIME'"
-                 type="datetime-local" class="input"
+                 type="datetime-local" class="input crm-form-input"
                  [id]="'form-cp-' + field.internalName"
                  [(ngModel)]="fieldValues[field.internalName]">
 
           <!-- ENUM -->
           <select *ngIf="field.dataType === 'ENUM'"
-                  class="input filter-select"
+                  class="input filter-select crm-form-select"
                   [id]="'form-cp-' + field.internalName"
                   [(ngModel)]="fieldValues[field.internalName]">
             <option [value]="''">— Select —</option>
@@ -113,54 +113,116 @@ export interface FormPropertyField {
   `,
   styles: [`
     .custom-fields-section {
-      margin-top: 8px;
-      margin-bottom: 5px;
+      margin-top: 10px;
+      margin-bottom: 6px;
       grid-column: 1 / -1;
     }
     .custom-fields-header {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #edf2ed;
       margin-bottom: 6px;
     }
     .custom-fields-title {
-      font-size: 9px;
-      font-weight: 700;
+      font-size: 9.5px;
+      font-weight: 750;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-secondary, #64748b);
+      letter-spacing: 0.04em;
+      color: var(--text-heading, #090d16);
       margin: 0;
       white-space: nowrap;
     }
     .custom-fields-line {
       flex: 1;
       height: 1px;
-      background: var(--border, #e2e8f0);
+      background: #edf2ed;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 12px;
+      align-items: start;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+    .form-group--full {
+      grid-column: 1 / -1;
+    }
+    .form-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-label, #1e293b);
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      line-height: 1.3;
+    }
+    .input {
+      width: 100%;
+      height: 28px;
+      padding: 0 9px;
+      background-color: #ffffff;
+      border: 1px solid #d4dcd6;
+      border-radius: 6px;
+      color: var(--text-primary, #0f172a);
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 450;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      box-sizing: border-box;
+    }
+    .input:hover {
+      border-color: #9cb2a3;
+    }
+    .input:focus {
+      outline: none;
+      border-color: var(--color-brand-primary, #1e593a);
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.12);
+      background-color: #ffffff;
+    }
+    .input::placeholder {
+      color: #94a3b8;
+      font-weight: 400;
+    }
+    select.filter-select {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23334155' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+      padding-right: 24px;
+      cursor: pointer;
     }
     .boolean-toggle-row {
       display: flex;
       align-items: center;
-      gap: 3px;
-      padding: 1px 0;
+      gap: 5px;
+      height: 28px;
     }
     .bool-btn {
       display: inline-flex;
       align-items: center;
-      gap: 2.5px;
-      padding: 2px 6px;
-      border: 1px solid var(--border, #e2e8f0);
-      background: var(--bg-surface, #fff);
-      border-radius: var(--radius-sm, 3px);
-      font-size: 9px;
-      font-weight: 500;
-      color: var(--text-secondary, #64748b);
+      gap: 4px;
+      height: 26px;
+      padding: 0 8px;
+      border: 1px solid #d4dcd6;
+      background: #ffffff;
+      border-radius: 6px;
+      font-size: 9.5px;
+      font-weight: 550;
+      color: #334155;
       cursor: pointer;
       transition: all 0.15s ease;
     }
     .bool-btn:hover {
-      border-color: #cbd5e1;
+      border-color: #9cb2a3;
       background: #f8fafc;
-      color: var(--text-primary, #1e293b);
+      color: #0f172a;
     }
     .bool-btn.active-yes {
       background: #ecfdf5;
@@ -181,8 +243,8 @@ export interface FormPropertyField {
       background: #ef4444;
     }
     .bool-dot {
-      width: 4px;
-      height: 4px;
+      width: 5px;
+      height: 5px;
       border-radius: 50%;
       background: #cbd5e1;
     }
@@ -190,25 +252,30 @@ export interface FormPropertyField {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 14px;
-      height: 14px;
+      width: 18px;
+      height: 18px;
       border-radius: 50%;
-      border: 1px solid var(--border, #e2e8f0);
+      border: 1px solid #e2e8f0;
       background: #f8fafc;
-      color: var(--text-muted, #94a3b8);
-      font-size: 8px;
+      color: #94a3b8;
+      font-size: 9px;
       cursor: pointer;
       transition: all 0.15s ease;
     }
     .bool-clear-btn:hover {
       background: #e2e8f0;
-      color: var(--text-primary, #1e293b);
+      color: #0f172a;
     }
     .bool-unset-label {
-      font-size: 8.5px;
-      color: var(--text-muted, #94a3b8);
+      font-size: 9px;
+      color: #94a3b8;
       font-style: italic;
       margin-left: 2px;
+    }
+    @media (max-width: 640px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
     }
   `]
 })

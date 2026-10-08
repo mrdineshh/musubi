@@ -140,12 +140,20 @@ type ViewState = 'list' | 'create' | 'edit';
 
       <!-- Create/Edit View -->
       <div *ngSwitchCase="'create'" class="modal-backdrop">
-        <div class="modal-box" style="max-width: 480px; max-height: 90vh; display: flex; flex-direction: column;">
-          <div class="details-header" style="flex-shrink: 0;">
-            <h2 class="details-title">Create Deal</h2>
-            <button class="btn btn-icon" (click)="closeModals()">×</button>
+        <div class="crm-modal-container" style="max-width: 580px; max-height: 90vh; display: flex; flex-direction: column;">
+          <div class="crm-modal-header">
+            <div class="crm-header-left">
+              <div class="crm-type-badge-icon" style="background: #f0fdf4; color: #15803d;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+              </div>
+              <div class="crm-header-text-block">
+                <div class="crm-modal-main-title">Create Deal</div>
+                <div class="crm-modal-main-subtitle">Add deal information and pipeline details</div>
+              </div>
+            </div>
+            <button type="button" class="crm-modal-close-btn" (click)="closeModals()" title="Close">×</button>
           </div>
-          <div style="padding: 10px 14px; overflow-y: auto;">
+          <div style="padding: 14px 18px; overflow-y: auto;">
             <crm-deal-form 
               [submitting]="submitting()"
               (save)="createDeal($event)" 
@@ -156,12 +164,20 @@ type ViewState = 'list' | 'create' | 'edit';
       </div>
 
       <div *ngSwitchCase="'edit'" class="modal-backdrop">
-        <div class="modal-box" style="max-width: 480px; max-height: 90vh; display: flex; flex-direction: column;">
-          <div class="details-header" style="flex-shrink: 0;">
-            <h2 class="details-title">Edit Deal</h2>
-            <button class="btn btn-icon" (click)="closeModals()">×</button>
+        <div class="crm-modal-container" style="max-width: 580px; max-height: 90vh; display: flex; flex-direction: column;">
+          <div class="crm-modal-header">
+            <div class="crm-header-left">
+              <div class="crm-type-badge-icon" style="background: #f0fdf4; color: #15803d;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+              </div>
+              <div class="crm-header-text-block">
+                <div class="crm-modal-main-title">Edit Deal</div>
+                <div class="crm-modal-main-subtitle">Update deal information and pipeline details</div>
+              </div>
+            </div>
+            <button type="button" class="crm-modal-close-btn" (click)="closeModals()" title="Close">×</button>
           </div>
-          <div style="padding: 10px 14px; overflow-y: auto;">
+          <div style="padding: 14px 18px; overflow-y: auto;">
             <crm-deal-form 
               [initialData]="selectedDeal()"
               [submitting]="submitting()"

@@ -260,15 +260,23 @@ interface GroupedPermissions {
       <!-- MODAL: ADD / EDIT USER OVERRIDE                                      -->
       <!-- ════════════════════════════════════════════════════════════════════ -->
       <div class="modal-backdrop" *ngIf="showOverrideModal()" (click)="closeOverrideModal()">
-        <div class="modal-dialog" (click)="$event.stopPropagation()" style="max-width: 400px;">
-          <div class="modal-header">
-            <h3 style="font-size: 13px; margin: 0;">Add Explicit Permission Override</h3>
-            <button class="btn-icon" (click)="closeOverrideModal()">✕</button>
+        <div class="crm-modal-container" (click)="$event.stopPropagation()" style="max-width: 440px; width: 100%;">
+          <div class="crm-modal-header">
+            <div class="crm-header-left">
+              <div class="crm-type-badge-icon" style="background: #f0fdf4; color: #15803d;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+              </div>
+              <div class="crm-header-text-block">
+                <div class="crm-modal-main-title">Permission Override</div>
+                <div class="crm-modal-main-subtitle">Configure explicit user grant or deny policy</div>
+              </div>
+            </div>
+            <button type="button" class="crm-modal-close-btn" (click)="closeOverrideModal()" title="Close">×</button>
           </div>
-          <div class="modal-body crm-form">
-            <div class="form-group">
-              <label class="form-label">Target Permission</label>
-              <select class="input" [(ngModel)]="modalPermissionId">
+          <div style="padding: 14px 18px; display: flex; flex-direction: column; gap: 12px;">
+            <div class="form-group" style="display: flex; flex-direction: column; gap: 3px;">
+              <label class="form-label" style="font-size: 10px; font-weight: 600; color: #1e293b;">Target Permission</label>
+              <select class="filter-select" [(ngModel)]="modalPermissionId" style="width: 100%; height: 28px; font-size: 11px; border-radius: 6px;">
                 <option value="">— Select a permission —</option>
                 <option *ngFor="let p of allPermissions()" [value]="p.id">
                   [{{ p.module }}] {{ p.name }}
@@ -276,28 +284,29 @@ interface GroupedPermissions {
               </select>
             </div>
 
-            <div class="form-group">
-              <label class="form-label">Override Policy</label>
-              <div style="display: flex; gap: 12px; margin-top: 4px;">
-                <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; font-size: 11px;">
-                  <input type="radio" name="modalGranted" [value]="true" [(ngModel)]="modalGranted">
-                  <span style="font-weight: 600; color: #059669;">GRANT (Allow)</span>
+            <div class="form-group" style="display: flex; flex-direction: column; gap: 3px;">
+              <label class="form-label" style="font-size: 10px; font-weight: 600; color: #1e293b;">Override Policy</label>
+              <div style="display: flex; gap: 14px; margin-top: 4px;">
+                <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 11px;">
+                  <input type="radio" name="modalGranted" [value]="true" [(ngModel)]="modalGranted" style="accent-color: #1e593a;">
+                  <span style="font-weight: 600; color: #15803d;">GRANT (Allow)</span>
                 </label>
-                <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; font-size: 11px;">
-                  <input type="radio" name="modalGranted" [value]="false" [(ngModel)]="modalGranted">
+                <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 11px;">
+                  <input type="radio" name="modalGranted" [value]="false" [(ngModel)]="modalGranted" style="accent-color: #ef4444;">
                   <span style="font-weight: 600; color: #dc2626;">DENY (Block)</span>
                 </label>
               </div>
-              <p style="font-size: 10px; color: var(--text-muted); margin-top: 4px;">
+              <p style="font-size: 10px; color: #64748b; margin-top: 4px; line-height: 1.35;">
                 Deny overrides take precedence over any role-level grants.
               </p>
             </div>
-          </div>
-          <div class="modal-footer">
-            <button class="btn btn-ghost" (click)="closeOverrideModal()">Cancel</button>
-            <button class="btn btn-primary" (click)="saveUserOverride()" [disabled]="!modalPermissionId">
-              Save Override
-            </button>
+
+            <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; padding-top: 10px; border-top: 1px solid #f1f5f9;">
+              <button class="btn btn-ghost" (click)="closeOverrideModal()" style="height: 28px; border-radius: 6px; font-size: 11px;">Cancel</button>
+              <button class="btn btn-primary" (click)="saveUserOverride()" [disabled]="!modalPermissionId" style="height: 28px; border-radius: 6px; font-size: 11px;">
+                Save Override
+              </button>
+            </div>
           </div>
         </div>
       </div>

@@ -35,7 +35,68 @@ type TimelineItem =
   template: `
     <div class="workspace-timeline-container">
       
-      <!-- ─── TOP TABS (Notes, Calls, Tasks, Meetings, Emails - Image 1) ── -->
+      <!-- ─── TOP CREATION BUTTONS (Note, Call, Task, Meeting, Email) ─── -->
+      <div class="activity-creation-bar" *ngIf="effectiveCanCreate">
+        <button 
+          type="button" 
+          class="btn-activity-create" 
+          (click)="openComposerWithType('NOTE')">
+          <svg class="create-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+          </svg>
+          <span class="create-label">Note</span>
+        </button>
+
+        <button 
+          type="button" 
+          class="btn-activity-create" 
+          (click)="openComposerWithType('CALL')">
+          <svg class="create-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+          </svg>
+          <span class="create-label">Call</span>
+        </button>
+
+        <button 
+          type="button" 
+          class="btn-activity-create" 
+          (click)="openComposerWithType('TASK')">
+          <svg class="create-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="9 11 12 14 22 4"></polyline>
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+          </svg>
+          <span class="create-label">Task</span>
+        </button>
+
+        <button 
+          type="button" 
+          class="btn-activity-create" 
+          (click)="openComposerWithType('MEETING')">
+          <svg class="create-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          <span class="create-label">Meeting</span>
+        </button>
+
+        <button 
+          type="button" 
+          class="btn-activity-create" 
+          (click)="openComposerWithType('EMAIL')">
+          <svg class="create-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+            <polyline points="22,6 12,13 2,6"></polyline>
+          </svg>
+          <span class="create-label">Email</span>
+        </button>
+      </div>
+
+      <!-- ─── TOP FILTER TABS (Notes, Calls, Tasks, Meetings, Emails) ────── -->
       <div class="activity-tabs-header">
         <div class="activity-top-nav">
           <button 
@@ -115,17 +176,6 @@ type TimelineItem =
             <span class="tab-badge-count" *ngIf="getCountForType('EMAIL') > 0">{{ getCountForType('EMAIL') }}</span>
           </button>
         </div>
-
-        <!-- Quick Log Trigger on Right -->
-        <div class="activity-top-actions" *ngIf="effectiveCanCreate">
-          <button 
-            type="button" 
-            class="btn btn-primary btn-sm" 
-            (click)="openComposerWithType(selectedTab() === 'ALL' || selectedTab() === 'NOTE' ? 'NOTE' : (selectedTab() === 'CALL' ? 'CALL' : (selectedTab() === 'TASK' ? 'TASK' : (selectedTab() === 'MEETING' ? 'MEETING' : 'EMAIL'))))">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-            <span>Log {{ selectedTab() === 'ALL' ? 'Activity' : (selectedTab() | titlecase) }}</span>
-          </button>
-        </div>
       </div>
 
       <!-- ─── DOCKED / MODAL: Activity Composer (Add Mode) ──────────────── -->
@@ -198,10 +248,7 @@ type TimelineItem =
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
         </div>
         <p class="empty-title">No {{ selectedTab() === 'ALL' ? 'activities' : selectedTab().toLowerCase() + 's' }} logged yet</p>
-        <p class="empty-subtitle">Log notes, calls, tasks, and emails to keep a full timeline of interactions.</p>
-        <button *ngIf="effectiveCanCreate" class="btn btn-primary btn-sm" (click)="openComposerWithType('NOTE')" style="margin-top: 8px;">
-          Log Activity
-        </button>
+        <p class="empty-subtitle">Use the buttons above to log notes, calls, tasks, meetings, and emails.</p>
       </div>
 
       <!-- ─── CONNECTED TIMELINE LIST ────────────────────────────────────── -->
@@ -352,18 +399,69 @@ type TimelineItem =
       border: 1px solid #d4e8db;
     }
 
-    .activity-top-actions {
-      display: flex;
-      align-items: center;
+    /* ─── Top Activity Creation Bar (5 Buttons) ────────────────────────── */
+    .activity-creation-bar {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
       margin-bottom: 2px;
-      flex-shrink: 0;
+      width: 100%;
     }
 
-    .activity-top-actions .btn {
-      height: 20px;
-      padding: 1.5px 6px;
-      font-size: 9.5px;
+    .btn-activity-create {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 27px;
+      padding: 0 8px;
+      background: var(--bg-surface, #ffffff);
+      border: 1px solid var(--border, #e2e8e2);
+      border-radius: var(--radius-sm, 4px);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-primary, #14251a);
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(18, 38, 26, 0.03);
+      transition: all var(--transition, 0.16s ease);
       white-space: nowrap;
+      user-select: none;
+    }
+
+    .btn-activity-create:hover {
+      background: var(--green-50, #edf6f0);
+      border-color: var(--green-700, #1e593a);
+      color: var(--green-900, #112e1e);
+      box-shadow: 0 1px 3px rgba(30, 89, 58, 0.08);
+      transform: translateY(-0.5px);
+    }
+
+    .btn-activity-create:active {
+      background: var(--green-100, #d6eee0);
+      border-color: var(--green-800, #19482f);
+      transform: translateY(0.5px);
+      box-shadow: none;
+    }
+
+    .btn-activity-create:focus-visible {
+      outline: 2px solid var(--green-700, #1e593a);
+      outline-offset: 1px;
+    }
+
+    .btn-activity-create .create-icon {
+      color: var(--green-700, #1e593a);
+      flex-shrink: 0;
+      transition: color var(--transition, 0.16s ease);
+    }
+
+    .btn-activity-create:hover .create-icon {
+      color: var(--green-900, #112e1e);
+    }
+
+    .btn-activity-create .create-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 1;
     }
 
     /* ─── Timeline List ─────────────────────────────────────────────────── */
@@ -455,8 +553,18 @@ type TimelineItem =
     }
 
     @media (max-width: 768px) {
-      .quick-actions-bar {
-        grid-template-columns: repeat(2, 1fr);
+      .activity-creation-bar {
+        grid-template-columns: repeat(auto-fit, minmax(65px, 1fr));
+        gap: 4px;
+      }
+      .btn-activity-create {
+        height: 25px;
+        padding: 0 4px;
+        gap: 4px;
+        font-size: 9.5px;
+      }
+      .btn-activity-create .create-label {
+        font-size: 9.5px;
       }
     }
   `]

@@ -24,136 +24,182 @@ export interface DealFormPayload extends DealCreateRequest {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form [formGroup]="form" (ngSubmit)="onSubmit()" class="crm-form" *ngIf="!showCompanyForm() && !showContactForm()">
-      <div class="form-grid">
-        <div class="form-group form-group--full">
-          <label class="form-label" for="dealName">Deal Name *</label>
-          <input id="dealName" type="text" formControlName="dealName" class="input" />
-          <div *ngIf="form.get('dealName')?.invalid && form.get('dealName')?.touched" class="form-error">
-            Deal name is required.
+      <!-- ── Section 1: Deal Information ── -->
+      <div class="crm-form-section">
+        <div class="crm-section-header">
+          <span class="crm-section-title">Deal Information</span>
+          <span class="crm-section-line"></span>
+        </div>
+        <div class="form-grid">
+          <div class="form-group form-group--full">
+            <label class="form-label" for="dealName">Deal Name <span class="required-star">*</span></label>
+            <input id="dealName" type="text" formControlName="dealName" class="input" placeholder="e.g. Acme Enterprise License" />
+            <div *ngIf="form.get('dealName')?.invalid && form.get('dealName')?.touched" class="form-error">
+              Deal name is required.
+            </div>
           </div>
-        </div>
 
-        <div class="form-group">
-          <label class="form-label" for="amount">Amount *</label>
-          <input id="amount" type="number" formControlName="amount" class="input" min="0" />
-          <div *ngIf="form.get('amount')?.invalid && form.get('amount')?.touched" class="form-error">
-            Amount is required.
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="topLine">Top Line (Revenue)</label>
-          <input id="topLine" type="number" formControlName="topLine" class="input" min="0" placeholder="e.g. 1000000" />
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="bottomLine">Bottom Line (Profit)</label>
-          <input id="bottomLine" type="number" formControlName="bottomLine" class="input" min="0" placeholder="e.g. 200000" />
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="currency">Currency</label>
-          <select id="currency" formControlName="currency" class="filter-select">
-            <option value="USD">USD</option>
-            <option value="EUR">EUR</option>
-            <option value="GBP">GBP</option>
-            <option value="INR">INR</option>
-          </select>
-        </div>
-
-        <!-- Company Selection -->
-        <div class="form-group" style="display: flex; flex-direction: column;">
-          <label class="form-label" for="companyId">Company *</label>
-          <div style="display: flex; gap: 6px;">
-            <select id="companyId" formControlName="companyId" class="filter-select" style="flex: 1;" (change)="onCompanyChange()">
-              <option value="">Select Company...</option>
-              <option *ngFor="let company of companies()" [value]="company.id">
-                {{ company.companyName }}
-              </option>
+          <div class="form-group">
+            <label class="form-label" for="pipeline">Pipeline</label>
+            <select id="pipeline" formControlName="pipeline" class="filter-select">
+              <option value="">Select pipeline...</option>
+              <option value="Sales Pipeline">Sales Pipeline</option>
+              <option value="Renewals">Renewals</option>
             </select>
-            <button type="button" class="btn btn-ghost" (click)="openCompanyForm()">+ New</button>
           </div>
-          <div *ngIf="form.get('companyId')?.invalid && form.get('companyId')?.touched" class="form-error">
-            Company is required.
-          </div>
-        </div>
 
-        <!-- Contact Selection (Depends on Company) -->
-        <div class="form-group" style="display: flex; flex-direction: column;">
-          <label class="form-label" for="contactIds">Contacts *</label>
-          <div style="display: flex; gap: 6px;">
-            <select id="contactIds" formControlName="contactIds" class="filter-select" style="flex: 1; min-height: 65px;" multiple>
-              <option *ngIf="!form.get('companyId')?.value" value="" disabled>Select a company first</option>
-              <option *ngFor="let contact of availableContacts()" [value]="contact.id">
-                {{ contact.firstName }} {{ contact.lastName }}
-              </option>
+          <div class="form-group">
+            <label class="form-label" for="dealStage">Deal Stage <span class="required-star">*</span></label>
+            <select id="dealStage" formControlName="dealStage" class="filter-select">
+              <option value="">Select stage...</option>
+              <option *ngFor="let st of dealStages" [value]="st">{{ st }}</option>
             </select>
-            <button type="button" class="btn btn-ghost" (click)="openContactForm()" [disabled]="!form.get('companyId')?.value">
-              + New
-            </button>
+            <div *ngIf="form.get('dealStage')?.invalid && form.get('dealStage')?.touched" class="form-error">
+              Deal stage is required.
+            </div>
           </div>
-          <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">Hold Ctrl/Cmd to select multiple.</div>
-          <div *ngIf="form.get('contactIds')?.invalid && form.get('contactIds')?.touched" class="form-error">
-            At least one contact is required.
+
+          <div class="form-group">
+            <label class="form-label" for="dealType">Deal Type</label>
+            <select id="dealType" formControlName="dealType" class="filter-select">
+              <option value="">Select type...</option>
+              <option value="New Business">New Business</option>
+              <option value="Existing Business">Existing Business</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="closeDate">Close Date <span class="required-star">*</span></label>
+            <input id="closeDate" type="date" formControlName="closeDate" class="input" />
+            <div *ngIf="form.get('closeDate')?.invalid && form.get('closeDate')?.touched" class="form-error">
+              Close date is required.
+            </div>
           </div>
         </div>
+      </div>
 
-        <div class="form-group">
-          <label class="form-label" for="pipeline">Pipeline</label>
-          <select id="pipeline" formControlName="pipeline" class="filter-select">
-            <option value="">Select pipeline...</option>
-            <option value="Sales Pipeline">Sales Pipeline</option>
-            <option value="Renewals">Renewals</option>
-          </select>
+      <!-- ── Section 2: Financial Details ── -->
+      <div class="crm-form-section">
+        <div class="crm-section-header">
+          <span class="crm-section-title">Financial Details</span>
+          <span class="crm-section-line"></span>
         </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="amount">Amount <span class="required-star">*</span></label>
+            <input id="amount" type="number" formControlName="amount" class="input" min="0" placeholder="e.g. 50000" />
+            <div *ngIf="form.get('amount')?.invalid && form.get('amount')?.touched" class="form-error">
+              Amount is required.
+            </div>
+          </div>
 
-        <div class="form-group">
-          <label class="form-label" for="dealStage">Deal Stage *</label>
-          <select id="dealStage" formControlName="dealStage" class="filter-select">
-            <option value="">Select stage...</option>
-            <option *ngFor="let st of dealStages" [value]="st">{{ st }}</option>
-          </select>
+          <div class="form-group">
+            <label class="form-label" for="currency">Currency</label>
+            <select id="currency" formControlName="currency" class="filter-select">
+              <option value="USD">USD ($)</option>
+              <option value="EUR">EUR (€)</option>
+              <option value="GBP">GBP (£)</option>
+              <option value="INR">INR (₹)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="topLine">Top Line (Revenue)</label>
+            <input id="topLine" type="number" formControlName="topLine" class="input" min="0" placeholder="e.g. 1000000" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="bottomLine">Bottom Line (Profit)</label>
+            <input id="bottomLine" type="number" formControlName="bottomLine" class="input" min="0" placeholder="e.g. 200000" />
+          </div>
         </div>
+      </div>
 
-        <div class="form-group">
-          <label class="form-label" for="closeDate">Close Date *</label>
-          <input id="closeDate" type="date" formControlName="closeDate" class="input" />
+      <!-- ── Section 3: Associations & Ownership ── -->
+      <div class="crm-form-section">
+        <div class="crm-section-header">
+          <span class="crm-section-title">Associations & Ownership</span>
+          <span class="crm-section-line"></span>
         </div>
+        <div class="form-grid">
+          <!-- Company Selection -->
+          <div class="form-group" style="display: flex; flex-direction: column;">
+            <label class="form-label" for="companyId">Company <span class="required-star">*</span></label>
+            <div style="display: flex; gap: 6px;">
+              <select id="companyId" formControlName="companyId" class="filter-select" style="flex: 1;" (change)="onCompanyChange()">
+                <option value="">Select Company...</option>
+                <option *ngFor="let company of companies()" [value]="company.id">
+                  {{ company.companyName }}
+                </option>
+              </select>
+              <button type="button" class="btn btn-ghost" (click)="openCompanyForm()" style="white-space: nowrap; height: 28px;">+ New</button>
+            </div>
+            <div *ngIf="form.get('companyId')?.invalid && form.get('companyId')?.touched" class="form-error">
+              Company is required.
+            </div>
+          </div>
 
-        <div class="form-group">
-          <label class="form-label" for="dealType">Deal Type</label>
-          <select id="dealType" formControlName="dealType" class="filter-select">
-            <option value="">Select type...</option>
-            <option value="New Business">New Business</option>
-            <option value="Existing Business">Existing Business</option>
-          </select>
+          <!-- Contact Selection (Depends on Company) -->
+          <div class="form-group" style="display: flex; flex-direction: column;">
+            <label class="form-label" for="contactIds">Contacts <span class="required-star">*</span></label>
+            <div style="display: flex; gap: 6px;">
+              <select id="contactIds" formControlName="contactIds" class="filter-select" style="flex: 1; min-height: 65px;" multiple>
+                <option *ngIf="!form.get('companyId')?.value" value="" disabled>Select a company first</option>
+                <option *ngFor="let contact of availableContacts()" [value]="contact.id">
+                  {{ contact.firstName }} {{ contact.lastName }}
+                </option>
+              </select>
+              <button type="button" class="btn btn-ghost" (click)="openContactForm()" [disabled]="!form.get('companyId')?.value" style="white-space: nowrap; height: 28px;">
+                + New
+              </button>
+            </div>
+            <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">Hold Ctrl/Cmd to select multiple.</div>
+            <div *ngIf="form.get('contactIds')?.invalid && form.get('contactIds')?.touched" class="form-error">
+              At least one contact is required.
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Deal Owner</label>
+            <app-owner-picker
+              formControlName="dealOwnerId"
+              [allowUnassigned]="true"
+              unassignedLabel="Current User (Default)"
+              placeholder="Select deal owner..."
+            ></app-owner-picker>
+          </div>
+
+          <div class="form-group" *ngIf="!rbac.isSalesRepresentative()">
+            <label class="form-label">Assigned Team</label>
+            <app-team-picker
+              formControlName="assignedTeamId"
+              [allowUnassigned]="true"
+              unassignedLabel="No Team Assigned"
+            ></app-team-picker>
+          </div>
         </div>
+      </div>
 
-        <div class="form-group">
-          <label class="form-label">Deal Owner</label>
-          <app-owner-picker
-            formControlName="dealOwnerId"
-            [allowUnassigned]="true"
-            unassignedLabel="Current User (Default)"
-            placeholder="Select deal owner..."
-          ></app-owner-picker>
+      <!-- ── Section 4: Additional Information ── -->
+      <div class="crm-form-section">
+        <div class="crm-section-header">
+          <span class="crm-section-title">Additional Information</span>
+          <span class="crm-section-line"></span>
         </div>
-
-        <div class="form-group" *ngIf="!rbac.isSalesRepresentative()">
-          <label class="form-label">Assigned Team</label>
-          <app-team-picker
-            formControlName="assignedTeamId"
-            [allowUnassigned]="true"
-            unassignedLabel="No Team Assigned"
-          ></app-team-picker>
+        <div class="form-grid">
+          <div class="form-group form-group--full">
+            <label class="form-label" for="description">Description</label>
+            <textarea id="description" formControlName="description" class="input" rows="3" placeholder="Brief deal summary or strategic notes..."></textarea>
+          </div>
         </div>
+      </div>
 
-        <div class="form-group form-group--full">
-          <label class="form-label" for="description">Description</label>
-          <textarea id="description" formControlName="description" class="input" rows="3"></textarea>
+      <!-- ── Section 5: Dynamic Custom Properties ── -->
+      <div class="crm-form-section">
+        <div class="crm-section-header">
+          <span class="crm-section-title">Custom Properties</span>
+          <span class="crm-section-line"></span>
         </div>
-
-        <!-- Dynamic Custom Properties -->
         <crm-custom-property-form-fields
           entityType="DEAL"
           [entityId]="initialData?.id"

@@ -136,159 +136,194 @@ interface RecordCandidate {
   `,
   styles: [`
     .assoc-modal {
-      max-width: 360px;
+      max-width: 440px;
       width: 100%;
-      border-radius: var(--radius-md, 6px);
+      border-radius: 12px;
       padding: 0;
-      background: var(--bg-surface);
-      box-shadow: var(--shadow-xl);
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 20px 48px -12px rgba(15, 23, 42, 0.16), 0 0 1px 1px rgba(15, 23, 42, 0.05);
       overflow: hidden;
     }
     .assoc-modal-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 8px 12px;
-      background: #f8fafc;
-      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      background: #ffffff;
+      border-bottom: 1px solid #f1f5f9;
     }
     .assoc-modal-title-wrap {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 12px;
     }
     .assoc-modal-icon {
-      width: 22px;
-      height: 22px;
-      border-radius: var(--radius-sm, 4px);
-      background: #eff6ff;
-      color: var(--primary);
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: #f0fdf4;
+      color: #15803d;
       display: flex;
       align-items: center;
       justify-content: center;
+      flex-shrink: 0;
     }
     .assoc-modal-title {
-      font-size: 11.5px;
+      font-size: 14px;
       font-weight: 700;
-      color: var(--text-primary);
+      color: #090d16;
       margin: 0;
+      letter-spacing: -0.01em;
     }
     .assoc-modal-subtitle {
-      font-size: 9px;
-      color: var(--text-muted);
+      font-size: 11px;
+      color: #64748b;
       margin: 1px 0 0 0;
     }
     .btn-close-assoc {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
       background: none;
       border: none;
-      font-size: 14px;
-      line-height: 1;
-      color: var(--text-muted);
+      font-size: 16px;
+      color: #64748b;
       cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
     }
     .btn-close-assoc:hover {
-      color: var(--text-primary);
+      background: #f1f5f9;
+      color: #0f172a;
     }
     .assoc-modal-body {
-      padding: 10px 12px;
+      padding: 14px 18px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 12px;
     }
     .type-selector-pills {
       display: flex;
-      gap: 5px;
+      gap: 6px;
     }
     .type-pill {
       flex: 1;
+      height: 28px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 3px;
-      padding: 3px 6px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm, 4px);
-      background: var(--bg-surface);
-      color: var(--text-secondary);
-      font-size: 9.5px;
+      gap: 5px;
+      padding: 0 10px;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #334155;
+      font-size: 11px;
       font-weight: 600;
       cursor: pointer;
-      transition: all var(--transition);
+      transition: all 0.15s ease;
     }
     .type-pill:hover {
-      border-color: var(--primary);
-      color: var(--primary);
-      background: #f8fafc;
+      border-color: #1e593a;
+      color: #166534;
+      background: #f0fdf4;
     }
     .type-pill.active {
-      border-color: var(--primary);
-      background: #eff6ff;
-      color: var(--primary);
+      border-color: #1e593a;
+      background: #ecfdf5;
+      color: #166534;
     }
     .search-input-wrap {
       position: relative;
-      margin-bottom: 5px;
+      margin-bottom: 6px;
     }
     .search-icon {
       position: absolute;
-      left: 7px;
+      left: 9px;
       top: 50%;
       transform: translateY(-50%);
-      color: var(--text-muted);
+      color: #94a3b8;
     }
     .search-field {
-      padding-left: 24px;
+      height: 28px;
+      padding-left: 28px;
+      border-radius: 6px;
+      border: 1px solid #e2e8f0;
+      font-size: 11px;
+      color: #0f172a;
+    }
+    .search-field:focus {
+      border-color: #1e593a;
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.15);
     }
     .candidates-container {
-      max-height: 120px;
+      max-height: 140px;
       overflow-y: auto;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm, 4px);
-      background: #fafafa;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      background: #ffffff;
     }
     .candidate-row {
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 4px 6px;
+      gap: 8px;
+      padding: 6px 10px;
       border-bottom: 1px solid #f1f5f9;
       cursor: pointer;
-      transition: background 0.15s ease;
+      transition: background 0.1s ease;
     }
     .candidate-row:last-child {
       border-bottom: none;
     }
     .candidate-row:hover {
-      background: #f1f5f9;
+      background: #f8fafc;
     }
     .candidate-row.selected {
-      background: #eff6ff;
+      background: #ecfdf5;
     }
     .candidate-info {
       flex: 1;
     }
     .candidate-name {
-      font-size: 10px;
+      font-size: 11px;
       font-weight: 600;
-      color: var(--text-primary);
+      color: #0f172a;
     }
     .candidate-sub {
-      font-size: 8.5px;
-      color: var(--text-muted);
+      font-size: 9.5px;
+      color: #64748b;
     }
     .candidates-loading, .candidates-empty {
       padding: 12px;
       text-align: center;
-      font-size: 9.5px;
-      color: var(--text-muted);
+      font-size: 10.5px;
+      color: #64748b;
     }
     .assoc-modal-footer {
       display: flex;
       justify-content: flex-end;
-      gap: 6px;
-      margin-top: 4px;
-      padding-top: 8px;
-      border-top: 1px solid var(--border);
+      gap: 8px;
+      margin-top: 6px;
+      padding-top: 10px;
+      border-top: 1px solid #f1f5f9;
+    }
+    .assoc-modal-footer .btn {
+      height: 28px;
+      padding: 0 14px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .assoc-modal-footer .btn-primary {
+      background: #1e593a;
+      border: 1px solid #1e593a;
+      color: #ffffff;
+    }
+    .assoc-modal-footer .btn-primary:hover:not(:disabled) {
+      background: #153c27;
     }
   `]
 })

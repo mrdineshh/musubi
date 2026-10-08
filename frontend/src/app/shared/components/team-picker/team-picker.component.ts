@@ -148,11 +148,12 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
       align-items: center;
       justify-content: space-between;
       width: 100%;
-      min-height: 23px;
-      padding: 2px 6px;
+      min-height: 28px;
+      height: 28px;
+      padding: 0 8px;
       background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e8f0);
-      border-radius: var(--radius-sm, 3px);
+      border: 1px solid #d4dcd6;
+      border-radius: 6px;
       color: var(--text-primary, #0f172a);
       cursor: pointer;
       text-align: left;
@@ -161,12 +162,14 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
     }
 
     .picker-trigger:hover:not(:disabled) {
-      border-color: var(--primary, #3b82f6);
+      border-color: #9cb2a3;
     }
 
-    .is-open .picker-trigger {
-      border-color: var(--primary, #3b82f6);
-      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.12);
+    .is-open .picker-trigger,
+    .picker-trigger:focus-visible {
+      outline: none;
+      border-color: var(--color-brand-primary, #1e593a);
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.12);
     }
 
     .is-disabled .picker-trigger {

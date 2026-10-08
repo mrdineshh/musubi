@@ -225,9 +225,9 @@ import { RbacService } from '../../../core/auth/rbac.service';
       width: 100%;
     }
     .prop-field-label {
-      font-size: 9px;
-      font-weight: 550;
-      color: var(--text-secondary);
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-label, #1e293b);
       display: flex;
       align-items: center;
       gap: 3px;
@@ -236,20 +236,20 @@ import { RbacService } from '../../../core/auth/rbac.service';
 
     .prop-field-input {
       width: 100%;
-      height: 22px;
+      height: 26px;
       box-sizing: border-box;
-      padding: 1.5px 6px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm, 3px);
-      background: #fff;
-      font-size: 9.5px;
-      color: var(--text-primary);
+      padding: 0 8px;
+      border: 1px solid #d4dcd6;
+      border-radius: 6px;
+      background: #ffffff;
+      font-size: 10px;
+      color: var(--text-primary, #0f172a);
       outline: none;
-      transition: border-color var(--transition);
+      transition: border-color var(--transition, 0.15s ease), box-shadow var(--transition, 0.15s ease);
     }
     .prop-field-input:focus {
-      border-color: var(--primary);
-      box-shadow: var(--shadow-glow);
+      border-color: var(--primary, #1e593a);
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.12);
     }
     .prop-field-input[readonly], .prop-field-input:disabled {
       background: #fbfaf7;

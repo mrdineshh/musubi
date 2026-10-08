@@ -21,139 +21,166 @@ export interface ContactFormPayload extends ContactCreateRequest {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form [formGroup]="form" (ngSubmit)="onSubmit()" class="crm-form" *ngIf="!showCompanyForm()">
-      <div class="form-grid">
-        <div class="form-group">
-          <label class="form-label" for="firstName">First Name *</label>
-          <input id="firstName" type="text" formControlName="firstName" class="input" />
-          <div *ngIf="form.get('firstName')?.invalid && form.get('firstName')?.touched" class="form-error">
-            First name is required.
+      <!-- ── Section 1: Contact Information ── -->
+      <div class="crm-form-section">
+        <div class="crm-section-header">
+          <span class="crm-section-title">Contact Information</span>
+          <span class="crm-section-line"></span>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="firstName">First Name <span class="required-star">*</span></label>
+            <input id="firstName" type="text" formControlName="firstName" class="input" placeholder="e.g. John" />
+            <div *ngIf="form.get('firstName')?.invalid && form.get('firstName')?.touched" class="form-error">
+              First name is required.
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="lastName">Last Name <span class="required-star">*</span></label>
+            <input id="lastName" type="text" formControlName="lastName" class="input" placeholder="e.g. Doe" />
+            <div *ngIf="form.get('lastName')?.invalid && form.get('lastName')?.touched" class="form-error">
+              Last name is required.
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="email">Email <span class="required-star">*</span></label>
+            <input id="email" type="email" formControlName="email" class="input" placeholder="e.g. john@example.com" />
+            <div *ngIf="form.get('email')?.invalid && form.get('email')?.touched" class="form-error">
+              A valid email is required.
+            </div>
+          </div>
+
+          <!-- Company Selection -->
+          <div class="form-group">
+            <label class="form-label" for="companyId">Company <span class="required-star">*</span></label>
+            <div style="display: flex; gap: 6px;">
+              <select id="companyId" formControlName="companyId" class="filter-select" style="flex: 1;">
+                <option value="">Select Company...</option>
+                <option *ngFor="let company of companies()" [value]="company.id">
+                  {{ company.companyName }}
+                </option>
+              </select>
+              <button type="button" class="btn btn-ghost" (click)="openCompanyForm()" style="white-space: nowrap; height: 28px;">+ New</button>
+            </div>
+            <div *ngIf="form.get('companyId')?.invalid && form.get('companyId')?.touched" class="form-error">
+              Company is required.
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="jobTitle">Job Title</label>
+            <input id="jobTitle" type="text" formControlName="jobTitle" class="input" placeholder="e.g. VP of Engineering" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="phone">Phone</label>
+            <input id="phone" type="text" formControlName="phone" class="input" placeholder="e.g. +1 (555) 123-4567" />
+          </div>
+
+          <div class="form-group form-group--full">
+            <label class="form-label" for="mobilePhone">Mobile Phone</label>
+            <input id="mobilePhone" type="text" formControlName="mobilePhone" class="input" placeholder="e.g. +1 (555) 987-6543" />
           </div>
         </div>
+      </div>
 
-        <div class="form-group">
-          <label class="form-label" for="lastName">Last Name *</label>
-          <input id="lastName" type="text" formControlName="lastName" class="input" />
-          <div *ngIf="form.get('lastName')?.invalid && form.get('lastName')?.touched" class="form-error">
-            Last name is required.
-          </div>
+      <!-- ── Section 2: CRM Information ── -->
+      <div class="crm-form-section">
+        <div class="crm-section-header">
+          <span class="crm-section-title">CRM Information</span>
+          <span class="crm-section-line"></span>
         </div>
-
-        <div class="form-group">
-          <label class="form-label" for="email">Email *</label>
-          <input id="email" type="email" formControlName="email" class="input" />
-          <div *ngIf="form.get('email')?.invalid && form.get('email')?.touched" class="form-error">
-            A valid email is required.
-          </div>
-        </div>
-
-        <!-- Company Selection -->
-        <div class="form-group" style="display: flex; flex-direction: column;">
-          <label class="form-label" for="companyId">Company *</label>
-          <div style="display: flex; gap: 8px;">
-            <select id="companyId" formControlName="companyId" class="filter-select" style="flex: 1;">
-              <option value="">Select Company...</option>
-              <option *ngFor="let company of companies()" [value]="company.id">
-                {{ company.companyName }}
-              </option>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="lifecycleStage">Lifecycle Stage</label>
+            <select id="lifecycleStage" formControlName="lifecycleStage" class="filter-select">
+              <option value="">Select stage...</option>
+              <option value="New">New</option>
+              <option value="Marketing Qualified">Marketing Qualified</option>
+              <option value="Sales Qualified">Sales Qualified</option>
+              <option value="Opportunity">Opportunity</option>
+              <option value="Customer">Customer</option>
             </select>
-            <button type="button" class="btn btn-ghost" (click)="openCompanyForm()">+ New</button>
           </div>
-          <div *ngIf="form.get('companyId')?.invalid && form.get('companyId')?.touched" class="form-error">
-            Company is required.
+
+          <div class="form-group">
+            <label class="form-label" for="leadStatus">Lead Status</label>
+            <select id="leadStatus" formControlName="leadStatus" class="filter-select">
+              <option value="">Select status...</option>
+              <option value="New">New</option>
+              <option value="In progress">In progress</option>
+              <option value="Connected">Connected</option>
+              <option value="Low engagement">Low engagement</option>
+              <option value="High engagement">High engagement</option>
+              <option value="Re-Marketing">Re-Marketing</option>
+              <option value="Unqualified drop">Unqualified drop</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Primary Owner</label>
+            <app-owner-picker
+              formControlName="ownerId"
+              [allowUnassigned]="true"
+              unassignedLabel="Current User (Default)"
+              placeholder="Select owner..."
+            ></app-owner-picker>
+          </div>
+
+          <div class="form-group" *ngIf="!rbac.isSalesRepresentative()">
+            <label class="form-label">Assigned Team</label>
+            <app-team-picker
+              formControlName="assignedTeamId"
+              [allowUnassigned]="true"
+              unassignedLabel="No Team Assigned"
+            ></app-team-picker>
           </div>
         </div>
+      </div>
 
-        <div class="form-group">
-          <label class="form-label" for="jobTitle">Job Title</label>
-          <input id="jobTitle" type="text" formControlName="jobTitle" class="input" />
+      <!-- ── Section 3: Address & Location ── -->
+      <div class="crm-form-section">
+        <div class="crm-section-header">
+          <span class="crm-section-title">Address & Location</span>
+          <span class="crm-section-line"></span>
         </div>
+        <div class="form-grid">
+          <div class="form-group form-group--full">
+            <label class="form-label" for="address">Street Address</label>
+            <input id="address" type="text" formControlName="address" class="input" placeholder="e.g. 100 Main Street, Suite 400" />
+          </div>
 
-        <div class="form-group">
-          <label class="form-label" for="phone">Phone</label>
-          <input id="phone" type="text" formControlName="phone" class="input" />
+          <div class="form-group">
+            <label class="form-label" for="city">City</label>
+            <input id="city" type="text" formControlName="city" class="input" placeholder="e.g. San Francisco" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="stateRegion">State / Region</label>
+            <input id="stateRegion" type="text" formControlName="stateRegion" class="input" placeholder="e.g. CA" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="countryRegion">Country</label>
+            <input id="countryRegion" type="text" formControlName="countryRegion" class="input" placeholder="e.g. United States" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="postalCode">Postal Code</label>
+            <input id="postalCode" type="text" formControlName="postalCode" class="input" placeholder="e.g. 94105" />
+          </div>
+
+          <div class="form-group form-group--full">
+            <label class="form-label" for="timeZone">Time Zone</label>
+            <input id="timeZone" type="text" formControlName="timeZone" class="input" placeholder="e.g. America/Los_Angeles" />
+          </div>
         </div>
+      </div>
 
-        <div class="form-group">
-          <label class="form-label" for="mobilePhone">Mobile Phone</label>
-          <input id="mobilePhone" type="text" formControlName="mobilePhone" class="input" />
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="lifecycleStage">Lifecycle Stage</label>
-          <select id="lifecycleStage" formControlName="lifecycleStage" class="filter-select">
-            <option value="">Select stage...</option>
-            <option value="New">New</option>
-            <option value="Marketing Qualified">Marketing Qualified</option>
-            <option value="Sales Qualified">Sales Qualified</option>
-            <option value="Opportunity">Opportunity</option>
-            <option value="Customer">Customer</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="leadStatus">Lead Status</label>
-          <select id="leadStatus" formControlName="leadStatus" class="filter-select">
-            <option value="">Select status...</option>
-            <option value="New">New</option>
-            <option value="In progress">In progress</option>
-            <option value="Connected">Connected</option>
-            <option value="Low engagement">Low engagement</option>
-            <option value="High engagement">High engagement</option>
-            <option value="Re-Marketing">Re-Marketing</option>
-            <option value="Unqualified drop">Unqualified drop</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Primary Owner</label>
-          <app-owner-picker
-            formControlName="ownerId"
-            [allowUnassigned]="true"
-            unassignedLabel="Current User (Default)"
-            placeholder="Select owner..."
-          ></app-owner-picker>
-        </div>
-
-        <div class="form-group" *ngIf="!rbac.isSalesRepresentative()">
-          <label class="form-label">Assigned Team</label>
-          <app-team-picker
-            formControlName="assignedTeamId"
-            [allowUnassigned]="true"
-            unassignedLabel="No Team Assigned"
-          ></app-team-picker>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="address">Address</label>
-          <input id="address" type="text" formControlName="address" class="input" />
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="city">City</label>
-          <input id="city" type="text" formControlName="city" class="input" />
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="stateRegion">State/Region</label>
-          <input id="stateRegion" type="text" formControlName="stateRegion" class="input" />
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="countryRegion">Country</label>
-          <input id="countryRegion" type="text" formControlName="countryRegion" class="input" />
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="postalCode">Postal Code</label>
-          <input id="postalCode" type="text" formControlName="postalCode" class="input" />
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="timeZone">Time Zone</label>
-          <input id="timeZone" type="text" formControlName="timeZone" class="input" />
-        </div>
-
-        <!-- Dynamic Custom Properties -->
+      <!-- ── Section 4: Dynamic Custom Properties ── -->
+      <div class="crm-form-section">
         <crm-custom-property-form-fields
           entityType="CONTACT"
           [entityId]="initialData?.id"
@@ -164,7 +191,7 @@ export interface ContactFormPayload extends ContactCreateRequest {
       <div class="form-actions">
         <button type="button" class="btn btn-ghost" (click)="cancel.emit()" [disabled]="submitting">Cancel</button>
         <button type="submit" class="btn btn-primary" [disabled]="form.invalid || submitting">
-          {{ submitting ? 'Saving...' : 'Save Contact' }}
+          {{ submitting ? 'Saving...' : (initialData ? 'Save Changes' : 'Create Contact') }}
         </button>
       </div>
     </form>
