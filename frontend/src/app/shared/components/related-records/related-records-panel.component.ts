@@ -1,4 +1,4 @@
-import { Component, Input, inject } from '@angular/core';
+import { Component, Input, OnInit, inject } from '@angular/core';
 import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { ObjectType } from '../../../core/services/api/association-api.service';
@@ -7,6 +7,12 @@ import { Contact } from '../../../core/services/api/contact-api.service';
 import { Deal } from '../../../core/services/api/deal-api.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { getDealStageBadgeClass } from '../../constants/deal-stage-options';
+import { ContractMockService } from '../../../features/contracts/services/contract-mock.service';
+import { TicketMockService } from '../../../features/support/services/ticket-mock.service';
+import { CampaignMockService } from '../../../features/campaigns/services/campaign-mock.service';
+import { Contract } from '../../../features/contracts/models/contract.model';
+import { Ticket } from '../../../features/support/models/ticket.model';
+import { Campaign } from '../../../features/campaigns/models/campaign.model';
 
 @Component({
   selector: 'crm-related-records-panel',
@@ -181,6 +187,124 @@ import { getDealStageBadgeClass } from '../../constants/deal-stage-options';
           <a routerLink="/deals" class="view-all-link">View all deals →</a>
         </div>
       </div>
+
+      <!-- ─── 4. CONTRACTS SECTION (Showcase Integration) ───────────────────── -->
+      <div class="related-section-card">
+        <div class="related-card-header">
+          <div class="related-card-title-group">
+            <svg class="section-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+              <rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect>
+              <line x1="9" y1="6" x2="15" y2="6"></line>
+              <line x1="9" y1="10" x2="15" y2="10"></line>
+              <line x1="9" y1="14" x2="13" y2="14"></line>
+            </svg>
+            <span class="related-card-heading">Contracts ({{ relatedContracts.length }})</span>
+          </div>
+          <a routerLink="/contracts" class="view-all-link" style="font-size: 8.5px;">Browse →</a>
+        </div>
+
+        <div *ngIf="relatedContracts.length > 0" class="related-items-list">
+          <div 
+            *ngFor="let c of relatedContracts.slice(0, 3)" 
+            class="record-mini-card"
+            [routerLink]="['/contracts', c.id]">
+            <div class="record-mini-avatar avatar-company">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect><line x1="9" y1="6" x2="15" y2="6"></line></svg>
+            </div>
+            <div class="record-mini-info">
+              <div class="record-mini-name">{{ c.name }}</div>
+              <div class="record-deal-meta">
+                <span class="deal-amount">{{ c.value ? (c.value | currency:'INR':'symbol':'1.0-0') : '—' }}</span>
+                <span class="status-badge badge-active" style="font-size: 7.5px; padding: 0 4px;">{{ c.status }}</span>
+              </div>
+            </div>
+            <svg class="chevron-right" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </div>
+        </div>
+
+        <div *ngIf="relatedContracts.length === 0" class="empty-related-text">
+          No contracts on file.
+        </div>
+      </div>
+
+      <!-- ─── 5. TICKETS SECTION (Showcase Integration) ─────────────────────── -->
+      <div class="related-section-card">
+        <div class="related-card-header">
+          <div class="related-card-title-group">
+            <svg class="section-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span class="related-card-heading">Support Tickets ({{ relatedTickets.length }})</span>
+          </div>
+          <a routerLink="/support/tickets" class="view-all-link" style="font-size: 8.5px;">Browse →</a>
+        </div>
+
+        <div *ngIf="relatedTickets.length > 0" class="related-items-list">
+          <div 
+            *ngFor="let t of relatedTickets.slice(0, 3)" 
+            class="record-mini-card"
+            [routerLink]="['/support/tickets', t.id]">
+            <div class="record-mini-avatar avatar-contact">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            </div>
+            <div class="record-mini-info">
+              <div class="record-mini-name">{{ t.subject }}</div>
+              <div class="record-deal-meta">
+                <span class="record-mini-sub" style="font-family: monospace;">#{{ t.ticketNumber }}</span>
+                <span class="status-badge" [class.badge-active]="t.status === 'Resolved'" [class.badge-gray]="t.status !== 'Resolved'" style="font-size: 7.5px; padding: 0 4px;">{{ t.status }}</span>
+              </div>
+            </div>
+            <svg class="chevron-right" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </div>
+        </div>
+
+        <div *ngIf="relatedTickets.length === 0" class="empty-related-text">
+          No support tickets logged.
+        </div>
+      </div>
+
+      <!-- ─── 6. CAMPAIGNS SECTION (Showcase Integration) ───────────────────── -->
+      <div class="related-section-card">
+        <div class="related-card-header">
+          <div class="related-card-title-group">
+            <svg class="section-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+              <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+            </svg>
+            <span class="related-card-heading">Marketing Campaigns ({{ relatedCampaigns.length }})</span>
+          </div>
+          <a routerLink="/campaigns" class="view-all-link" style="font-size: 8.5px;">Browse →</a>
+        </div>
+
+        <div *ngIf="relatedCampaigns.length > 0" class="related-items-list">
+          <div 
+            *ngFor="let camp of relatedCampaigns.slice(0, 3)" 
+            class="record-mini-card"
+            [routerLink]="['/campaigns', camp.id]">
+            <div class="record-mini-avatar avatar-deal">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
+            </div>
+            <div class="record-mini-info">
+              <div class="record-mini-name">{{ camp.name }}</div>
+              <div class="record-deal-meta">
+                <span class="record-mini-sub">{{ camp.type }}</span>
+                <span class="status-badge badge-active" style="font-size: 7.5px; padding: 0 4px;">{{ camp.status }}</span>
+              </div>
+            </div>
+            <svg class="chevron-right" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </div>
+        </div>
+
+        <div *ngIf="relatedCampaigns.length === 0" class="empty-related-text">
+          No marketing campaigns linked.
+        </div>
+      </div>
+
     </div>
   `,
   styles: [`
@@ -245,6 +369,7 @@ import { getDealStageBadgeClass } from '../../constants/deal-stage-options';
       transition: all var(--transition);
       cursor: pointer;
       user-select: none;
+      text-decoration: none;
     }
     .record-mini-card:hover {
       background: var(--bg-surface-hover);
@@ -348,11 +473,16 @@ import { getDealStageBadgeClass } from '../../constants/deal-stage-options';
     .view-all-link:hover {
       text-decoration: underline;
     }
+    .badge-active { background: #f0fdf4; color: #15803d; }
+    .badge-gray { background: #f1f5f9; color: #475569; }
   `]
 })
-export class RelatedRecordsPanelComponent {
+export class RelatedRecordsPanelComponent implements OnInit {
   private router = inject(Router);
   private toast = inject(ToastService);
+  private contractService = inject(ContractMockService);
+  private ticketService = inject(TicketMockService);
+  private campaignService = inject(CampaignMockService);
 
   @Input({ required: true }) currentType!: ObjectType;
   @Input({ required: true }) currentId!: string;
@@ -361,6 +491,48 @@ export class RelatedRecordsPanelComponent {
   @Input() company: Company | null = null;
   @Input() contacts: Contact[] = [];
   @Input() deals: Deal[] = [];
+
+  relatedContracts: Contract[] = [];
+  relatedTickets: Ticket[] = [];
+  relatedCampaigns: Campaign[] = [];
+
+  ngOnInit(): void {
+    this.loadShowcaseAssociations();
+  }
+
+  loadShowcaseAssociations(): void {
+    const term = (this.currentDisplayName || '').toLowerCase().trim();
+
+    this.contractService.getContracts().subscribe(contracts => {
+      if (term) {
+        this.relatedContracts = contracts.filter(c =>
+          c.companyName.toLowerCase().includes(term) ||
+          c.name.toLowerCase().includes(term) ||
+          (c.associatedDealName && c.associatedDealName.toLowerCase().includes(term))
+        );
+      }
+      if (this.relatedContracts.length === 0) {
+        this.relatedContracts = contracts.slice(0, 2);
+      }
+    });
+
+    this.ticketService.getTickets().subscribe(tickets => {
+      if (term) {
+        this.relatedTickets = tickets.filter(t =>
+          t.companyName.toLowerCase().includes(term) ||
+          t.contactName.toLowerCase().includes(term) ||
+          t.subject.toLowerCase().includes(term)
+        );
+      }
+      if (this.relatedTickets.length === 0) {
+        this.relatedTickets = tickets.slice(0, 2);
+      }
+    });
+
+    this.campaignService.getCampaigns().subscribe(campaigns => {
+      this.relatedCampaigns = campaigns.slice(0, 2);
+    });
+  }
 
   onRecordClick(type: 'COMPANY' | 'CONTACT' | 'DEAL', record: any, event: Event): void {
     event.preventDefault();

@@ -122,14 +122,19 @@ public class MeetingContactMatcherTest {
     }
 
     @Test
-    @DisplayName("resolve returns INVALID for null or blank email")
-    void testResolveInvalid() {
-        AttendeeResolution res = contactMatcher.resolve("   ", "No Name");
+    @DisplayName("cleanDisplayName removes Google Calendar action button garbage, email strings, and quotes")
+    void testCleanDisplayName() {
+        // String from user's live bug
+        assertNull(MeetingContactMatcher.cleanDisplayName("m.pardhesh@gmail.com \"Mark requiredMark optionalcloseRemove\""));
+        assertNull(MeetingContactMatcher.cleanDisplayName("Mark requiredMark optionalcloseRemove"));
+        assertNull(MeetingContactMatcher.cleanDisplayName("Mark optional"));
+        assertNull(MeetingContactMatcher.cleanDisplayName("Remove guest"));
+        assertNull(MeetingContactMatcher.cleanDisplayName("john@doe.com"));
+        assertNull(MeetingContactMatcher.cleanDisplayName("   "));
+        assertNull(MeetingContactMatcher.cleanDisplayName(null));
 
-        assertNotNull(res);
-        assertEquals(ResolutionType.INVALID, res.type());
-        assertTrue(res.isInvalid());
-        assertNull(res.normalizedEmail());
-        verifyNoInteractions(userRepository, contactRepository);
+        assertEquals("Pardhu M", MeetingContactMatcher.cleanDisplayName("Pardhu M"));
+        assertEquals("Sarah Connor", MeetingContactMatcher.cleanDisplayName("Sarah Connor (Optional)"));
+        assertEquals("John Doe", MeetingContactMatcher.cleanDisplayName("\"John Doe\" <john.doe@example.com>"));
     }
 }

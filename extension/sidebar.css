@@ -585,6 +585,22 @@
   box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.15);
 }
 
+.econz-form-input.econz-input-invalid {
+  border-color: #ef4444 !important;
+  background-color: #fef2f2 !important;
+}
+
+.econz-modal-error-banner {
+  background: #fef2f2;
+  border: 1px solid #fca5a5;
+  border-radius: 6px;
+  color: #b91c1c;
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 500;
+}
+
 .econz-modal-footer {
   padding: 12px 18px;
   background: #f8fafc;

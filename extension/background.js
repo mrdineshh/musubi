@@ -310,7 +310,10 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
               firstName: payload.firstName,
               lastName: payload.lastName,
               email: payload.email,
-              companyId: payload.companyId || undefined
+              companyId: payload.companyId || undefined,
+              companyName: payload.companyName || undefined,
+              companyDomain: payload.companyDomain || undefined,
+              jobTitle: payload.jobTitle || undefined
             }
           );
           sendResponse(res);

@@ -13,6 +13,7 @@ import { ConfirmationDialogComponent } from '../confirmation-dialog/confirmation
 import { LoadingStateComponent } from '../states/states.component';
 import { ToastService } from '../../../core/services/toast.service';
 import { RbacService } from '../../../core/auth/rbac.service';
+import { NotificationService } from '../../../core/services/notification.service';
 
 /** A single item in the rendered timeline: either a standalone activity or an email thread group. */
 type TimelineItem =
@@ -37,11 +38,12 @@ type TimelineItem =
       
       <!-- ─── TOP CREATION BUTTONS (Note, Call, Task, Meeting, Email) ─── -->
       <div class="activity-creation-bar" *ngIf="effectiveCanCreate">
+        <!-- 1. Note Button -->
         <button 
           type="button" 
-          class="btn-activity-create" 
+          class="btn-activity-create btn-activity-create--note" 
           (click)="openComposerWithType('NOTE')">
-          <svg class="create-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg class="create-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
             <polyline points="14 2 14 8 20 8"></polyline>
             <line x1="16" y1="13" x2="8" y2="13"></line>
@@ -50,32 +52,35 @@ type TimelineItem =
           <span class="create-label">Note</span>
         </button>
 
+        <!-- 2. Call Button -->
         <button 
           type="button" 
-          class="btn-activity-create" 
+          class="btn-activity-create btn-activity-create--call" 
           (click)="openComposerWithType('CALL')">
-          <svg class="create-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg class="create-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
           </svg>
           <span class="create-label">Call</span>
         </button>
 
+        <!-- 3. Task Button -->
         <button 
           type="button" 
-          class="btn-activity-create" 
+          class="btn-activity-create btn-activity-create--task" 
           (click)="openComposerWithType('TASK')">
-          <svg class="create-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg class="create-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <polyline points="9 11 12 14 22 4"></polyline>
             <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
           </svg>
           <span class="create-label">Task</span>
         </button>
 
+        <!-- 4. Meeting Button -->
         <button 
           type="button" 
-          class="btn-activity-create" 
+          class="btn-activity-create btn-activity-create--meeting" 
           (click)="openComposerWithType('MEETING')">
-          <svg class="create-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg class="create-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
             <line x1="16" y1="2" x2="16" y2="6"></line>
             <line x1="8" y1="2" x2="8" y2="6"></line>
@@ -84,11 +89,12 @@ type TimelineItem =
           <span class="create-label">Meeting</span>
         </button>
 
+        <!-- 5. Email Button -->
         <button 
           type="button" 
-          class="btn-activity-create" 
+          class="btn-activity-create btn-activity-create--email" 
           (click)="openComposerWithType('EMAIL')">
-          <svg class="create-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg class="create-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
             <polyline points="22,6 12,13 2,6"></polyline>
           </svg>
@@ -96,24 +102,31 @@ type TimelineItem =
         </button>
       </div>
 
-      <!-- ─── TOP FILTER TABS (Notes, Calls, Tasks, Meetings, Emails) ────── -->
+      <!-- ─── TOP FILTER TABS (All, Notes, Calls, Tasks, Meetings, Emails) ── -->
       <div class="activity-tabs-header">
         <div class="activity-top-nav">
+          <!-- All -->
           <button 
             type="button" 
             class="activity-tab-btn" 
             [class.active]="selectedTab() === 'ALL'" 
             (click)="setTab('ALL')">
+            <svg class="tab-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+              <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+              <path d="M2 17l10 5 10-5"></path>
+              <path d="M2 12l10 5 10-5"></path>
+            </svg>
             <span>All</span>
             <span class="tab-badge-count">{{ allActivities().length }}</span>
           </button>
           
+          <!-- Notes -->
           <button 
             type="button" 
             class="activity-tab-btn" 
             [class.active]="selectedTab() === 'NOTE'" 
             (click)="setTab('NOTE')">
-            <svg class="tab-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <svg class="tab-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
               <polyline points="14 2 14 8 20 8"></polyline>
               <line x1="16" y1="13" x2="8" y2="13"></line>
@@ -123,24 +136,26 @@ type TimelineItem =
             <span class="tab-badge-count" *ngIf="getCountForType('NOTE') > 0">{{ getCountForType('NOTE') }}</span>
           </button>
 
+          <!-- Calls -->
           <button 
             type="button" 
             class="activity-tab-btn" 
             [class.active]="selectedTab() === 'CALL'" 
             (click)="setTab('CALL')">
-            <svg class="tab-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <svg class="tab-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
               <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
             </svg>
             <span>Calls</span>
             <span class="tab-badge-count" *ngIf="getCountForType('CALL') > 0">{{ getCountForType('CALL') }}</span>
           </button>
 
+          <!-- Tasks -->
           <button 
             type="button" 
             class="activity-tab-btn" 
             [class.active]="selectedTab() === 'TASK'" 
             (click)="setTab('TASK')">
-            <svg class="tab-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <svg class="tab-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
               <polyline points="9 11 12 14 22 4"></polyline>
               <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
             </svg>
@@ -148,12 +163,13 @@ type TimelineItem =
             <span class="tab-badge-count" *ngIf="getCountForType('TASK') > 0">{{ getCountForType('TASK') }}</span>
           </button>
 
+          <!-- Meetings -->
           <button 
             type="button" 
             class="activity-tab-btn" 
             [class.active]="selectedTab() === 'MEETING'" 
             (click)="setTab('MEETING')">
-            <svg class="tab-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <svg class="tab-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
               <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
               <line x1="16" y1="2" x2="16" y2="6"></line>
               <line x1="8" y1="2" x2="8" y2="6"></line>
@@ -163,12 +179,13 @@ type TimelineItem =
             <span class="tab-badge-count" *ngIf="getCountForType('MEETING') > 0">{{ getCountForType('MEETING') }}</span>
           </button>
 
+          <!-- Emails -->
           <button 
             type="button" 
             class="activity-tab-btn" 
             [class.active]="selectedTab() === 'EMAIL'" 
             (click)="setTab('EMAIL')">
-            <svg class="tab-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <svg class="tab-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
               <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
               <polyline points="22,6 12,13 2,6"></polyline>
             </svg>
@@ -248,34 +265,36 @@ type TimelineItem =
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
         </div>
         <p class="empty-title">No {{ selectedTab() === 'ALL' ? 'activities' : selectedTab().toLowerCase() + 's' }} logged yet</p>
-        <p class="empty-subtitle">Use the buttons above to log notes, calls, tasks, meetings, and emails.</p>
+        <p class="empty-subtitle">Use the buttons above to log notes, record calls, create tasks, schedule meetings, or send emails.</p>
       </div>
 
       <!-- ─── CONNECTED TIMELINE LIST ────────────────────────────────────── -->
       <div *ngIf="!loading() && filteredActivities().length > 0" class="connected-timeline-list">
-
+        
+        <!-- Render timeline items -->
         <ng-container *ngFor="let item of timelineItems()">
-          <!-- Email thread conversation box -->
+          
+          <!-- Case A: Email Thread Group -->
           <crm-email-thread
             *ngIf="item.kind === 'thread'"
             [threadActivities]="item.activities"
             [canReply]="effectiveCanCreate"
-            (reply)="openReplyComposer($event)"
             (messageClick)="openDetailModal($event)"
-            (threadSynced)="loadActivities()">
+            (reply)="openReplyComposer($event)">
           </crm-email-thread>
 
-          <!-- Standalone activity (note, call, task, non-threaded email) -->
+          <!-- Case B: Standalone Activity (NOTE, CALL, TASK, MEETING, or single EMAIL) -->
           <crm-activity-item
             *ngIf="item.kind === 'activity'"
             [activity]="item.activity"
             [canEdit]="effectiveCanEdit"
             [canDelete]="effectiveCanDelete"
-            (activityClick)="openDetailModal($event)"
             (edit)="openEdit($event)"
             (delete)="confirmDelete($event)"
+            (activityClick)="openDetailModal($event)"
             (reply)="openReplyComposer($event)">
           </crm-activity-item>
+
         </ng-container>
 
         <!-- Timeline End Footer Indicator -->
@@ -313,7 +332,7 @@ type TimelineItem =
       <!-- ─── REPLY COMPOSER (DOCKED POPUP) ──────────────────────────────── -->
       <crm-activity-composer
         *ngIf="replyContext()"
-        [entityType]="entityType"
+        [entityType]="entityType" 
         [entityId]="entityId"
         [entityDisplayName]="entityDisplayName"
         [defaultType]="'EMAIL'"
@@ -331,7 +350,7 @@ type TimelineItem =
       gap: 6px;
     }
 
-    /* ─── Activity Tabs Header (Image 1 Source of Truth) ─────────────── */
+    /* ─── Activity Tabs Header ─────────────────────────────────────────── */
     .activity-tabs-header {
       display: flex;
       align-items: center;
@@ -355,8 +374,8 @@ type TimelineItem =
     .activity-tab-btn {
       display: inline-flex;
       align-items: center;
-      gap: 3px;
-      padding: 3px 6px;
+      gap: 3.5px;
+      padding: 3px 6.5px;
       border: none;
       background: none;
       font-size: 10px;
@@ -436,9 +455,13 @@ type TimelineItem =
       transform: translateY(-0.5px);
     }
 
+    .btn-activity-create--note:hover { background: #edf6f0; border-color: #1e593a; color: #112e1e; }
+    .btn-activity-create--call:hover { background: #e6f6f3; border-color: #0f766e; color: #0b3c37; }
+    .btn-activity-create--task:hover { background: #f0f7ea; border-color: #4d7c0f; color: #284407; }
+    .btn-activity-create--meeting:hover { background: #edf5ed; border-color: #15803d; color: #0d381b; }
+    .btn-activity-create--email:hover { background: #ebf5f8; border-color: #0369a1; color: #0c354f; }
+
     .btn-activity-create:active {
-      background: var(--green-100, #d6eee0);
-      border-color: var(--green-800, #19482f);
       transform: translateY(0.5px);
       box-shadow: none;
     }
@@ -454,9 +477,10 @@ type TimelineItem =
       transition: color var(--transition, 0.16s ease);
     }
 
-    .btn-activity-create:hover .create-icon {
-      color: var(--green-900, #112e1e);
-    }
+    .btn-activity-create--call .create-icon { color: #0f766e; }
+    .btn-activity-create--task .create-icon { color: #4d7c0f; }
+    .btn-activity-create--meeting .create-icon { color: #15803d; }
+    .btn-activity-create--email .create-icon { color: #0369a1; }
 
     .btn-activity-create .create-label {
       font-size: 10.5px;
@@ -577,6 +601,7 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
   private api = inject(ActivityApiService);
   private toast = inject(ToastService);
   private rbac = inject(RbacService);
+  private notifService = inject(NotificationService);
 
   activeMainTab = signal<'ACTIVITIES' | 'ASSOCIATIONS'>('ACTIVITIES');
   allActivities = signal<ActivityResponse[]>([]);
@@ -641,17 +666,7 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
       items.push({ kind: 'thread', gmailThreadId, activities: msgs, sortDate: latestDate });
     }
 
-    // Convert thread map entries to thread timeline items
     return items.sort((a, b) => b.sortDate - a.sortDate);
-  });
-
-  sortedActivities = computed(() => {
-    const list = [...this.filteredActivities()];
-    return list.sort((a, b) => {
-      const dateA = parseUtcDate(a.activityDate || a.createdAt)?.getTime() || 0;
-      const dateB = parseUtcDate(b.activityDate || b.createdAt)?.getTime() || 0;
-      return dateB - dateA;
-    });
   });
 
   ngOnInit() {
@@ -743,6 +758,42 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
     this.showComposer.set(false);
     this.allActivities.set([created, ...this.allActivities()]);
     this.toast.success('Activity logged successfully.');
+
+    // Generate dynamic notification
+    const entityLabel = this.entityDisplayName || `${this.entityType}`;
+    const mod = this.entityType === 'CONTACT' ? 'CONTACT' : (this.entityType === 'COMPANY' ? 'COMPANY' : (this.entityType === 'DEAL' ? 'DEAL' : 'GENERAL'));
+
+    let title = 'Activity Logged';
+    let msg = `New activity recorded on ${entityLabel}`;
+
+    if (created.activityType === 'CALL') {
+      title = 'Outbound Call Logged';
+      msg = `Call logged with ${entityLabel}`;
+    } else if (created.activityType === 'TASK') {
+      title = 'Task Created';
+      msg = `New task created on ${entityLabel}: ${created.subject || 'Follow up'}`;
+    } else if (created.activityType === 'MEETING') {
+      title = 'Meeting Scheduled';
+      msg = `Meeting scheduled with ${entityLabel}: ${created.meeting?.title || created.subject || 'Meeting'}`;
+    } else if (created.activityType === 'NOTE') {
+      title = 'Note Added';
+      msg = `Note added to ${entityLabel}`;
+    } else if (created.activityType === 'EMAIL') {
+      title = 'Email Logged';
+      msg = `Email recorded with ${entityLabel}`;
+    }
+
+    const routeBase = this.entityType === 'CONTACT' ? '/contacts' : (this.entityType === 'COMPANY' ? '/companies' : (this.entityType === 'DEAL' ? '/deals' : '/'));
+
+    this.notifService.addNotification({
+      type: created.activityType === 'TASK' ? 'TASK_ASSIGNED' : (created.activityType === 'MEETING' ? 'MEETING_REMINDER' : (created.activityType === 'CALL' ? 'CALL_LOGGED' : 'GENERAL')),
+      title,
+      message: msg,
+      module: mod,
+      recordId: this.entityId,
+      linkUrl: `${routeBase}/${this.entityId}`,
+      priority: created.priority === 'HIGH' ? 'HIGH' : 'NORMAL'
+    });
   }
 
   onActivityUpdated(updated: ActivityResponse) {
@@ -860,7 +911,6 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
 
   onReplySent(created: ActivityResponse) {
     this.replyContext.set(null);
-    // Add the new reply activity so it appears in the thread immediately
     this.allActivities.set([created, ...this.allActivities()]);
     this.toast.success('Reply sent successfully.');
   }

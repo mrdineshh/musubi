@@ -1,0 +1,321 @@
+import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Contract, ContractType, ContractStatus } from '../../models/contract.model';
+
+@Component({
+  selector: 'crm-contract-form',
+  standalone: true,
+  imports: [CommonModule, ReactiveFormsModule],
+  template: `
+    <form [formGroup]="contractForm" (ngSubmit)="onSubmit()" class="crm-compact-form">
+      
+      <!-- Section 1: Core Agreement Details -->
+      <div class="form-section">
+        <h4 class="section-title">Contract Information</h4>
+        <div class="form-grid-2">
+          
+          <div class="crm-form-field col-span-2">
+            <label class="crm-form-label">Contract Name <span class="required">*</span></label>
+            <input
+              type="text"
+              formControlName="name"
+              class="crm-compact-input"
+              placeholder="e.g. Enterprise Cloud Agreement"
+              [class.is-invalid]="isFieldInvalid('name')"
+            />
+            <span class="field-error" *ngIf="isFieldInvalid('name')">Contract name is required</span>
+          </div>
+
+          <div class="crm-form-field">
+            <label class="crm-form-label">Company / Account <span class="required">*</span></label>
+            <input
+              type="text"
+              formControlName="companyName"
+              class="crm-compact-input"
+              placeholder="e.g. Acme Corporation"
+              [class.is-invalid]="isFieldInvalid('companyName')"
+            />
+            <span class="field-error" *ngIf="isFieldInvalid('companyName')">Company is required</span>
+          </div>
+
+          <div class="crm-form-field">
+            <label class="crm-form-label">Contract Type <span class="required">*</span></label>
+            <select formControlName="type" class="crm-compact-select">
+              <option *ngFor="let t of contractTypes" [value]="t">{{ t }}</option>
+            </select>
+          </div>
+
+          <div class="crm-form-field">
+            <label class="crm-form-label">Status <span class="required">*</span></label>
+            <select formControlName="status" class="crm-compact-select">
+              <option *ngFor="let s of contractStatuses" [value]="s">{{ s }}</option>
+            </select>
+          </div>
+
+          <div class="crm-form-field">
+            <label class="crm-form-label">Contract Value (₹)</label>
+            <input
+              type="number"
+              formControlName="value"
+              class="crm-compact-input"
+              placeholder="e.g. 2400000"
+            />
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Section 2: Schedule & Commitment -->
+      <div class="form-section">
+        <h4 class="section-title">Schedule & Commitment</h4>
+        <div class="form-grid-2">
+          
+          <div class="crm-form-field">
+            <label class="crm-form-label">Start Date</label>
+            <input type="date" formControlName="startDate" class="crm-compact-input" />
+          </div>
+
+          <div class="crm-form-field">
+            <label class="crm-form-label">End Date</label>
+            <input type="date" formControlName="endDate" class="crm-compact-input" />
+          </div>
+
+          <div class="crm-form-field">
+            <label class="crm-form-label">Renewal Reminder Date</label>
+            <input type="date" formControlName="renewalDate" class="crm-compact-input" />
+          </div>
+
+          <div class="crm-form-field">
+            <label class="crm-form-label">Contract Owner</label>
+            <select formControlName="ownerName" class="crm-compact-select">
+              <option value="Rahul Sharma">Rahul Sharma</option>
+              <option value="Sarah Johnson">Sarah Johnson</option>
+              <option value="Pardhesh M">Pardhesh M</option>
+              <option value="John Doe">John Doe</option>
+            </select>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Section 3: Commercial & Deal Associations -->
+      <div class="form-section">
+        <h4 class="section-title">Deal Association & Terms</h4>
+        <div class="form-grid-2">
+          
+          <div class="crm-form-field col-span-2">
+            <label class="crm-form-label">Associated CRM Deal</label>
+            <input
+              type="text"
+              formControlName="associatedDealName"
+              class="crm-compact-input"
+              placeholder="e.g. Enterprise Cloud Expansion Deal"
+            />
+          </div>
+
+          <div class="crm-form-field col-span-2">
+            <label class="crm-form-label">Agreement Summary / SLA Terms</label>
+            <textarea
+              formControlName="description"
+              class="crm-compact-textarea"
+              rows="2"
+              placeholder="Outline service commitments, key clauses, or renewal stipulations..."
+            ></textarea>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Action Footer -->
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary btn-sm" (click)="onCancel()" [disabled]="submitting">
+          Cancel
+        </button>
+        <button type="submit" class="btn btn-primary btn-sm" [disabled]="submitting || contractForm.invalid">
+          {{ submitting ? 'Saving...' : (initialData ? 'Update Contract' : 'Create Contract') }}
+        </button>
+      </div>
+
+    </form>
+  `,
+  styles: [`
+    .crm-compact-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .form-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .section-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #0f172a;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin: 0;
+      padding-bottom: 3px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 10px;
+    }
+    .col-span-2 {
+      grid-column: span 2;
+    }
+    .crm-form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .crm-form-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: #1e293b;
+      line-height: 1.2;
+    }
+    .required {
+      color: #dc2626;
+    }
+    .crm-compact-input, .crm-compact-select, .crm-compact-textarea {
+      height: 28px;
+      font-size: 11px;
+      padding: 3px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      background: #ffffff;
+      color: #0f172a;
+      outline: none;
+      transition: border-color 0.15s;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .crm-compact-textarea {
+      height: auto;
+      resize: vertical;
+      font-family: inherit;
+    }
+    .crm-compact-input:focus, .crm-compact-select:focus, .crm-compact-textarea:focus {
+      border-color: #1e593a;
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.12);
+    }
+    .is-invalid {
+      border-color: #ef4444 !important;
+    }
+    .field-error {
+      font-size: 9px;
+      color: #dc2626;
+    }
+    .form-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid #e2e8f0;
+      margin-top: 4px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      height: 28px;
+      transition: all 0.15s;
+    }
+    .btn-primary {
+      background: #1e593a;
+      color: #ffffff;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: #153c27;
+    }
+    .btn-secondary {
+      background: #ffffff;
+      border-color: #cbd5e1;
+      color: #0f172a;
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: #f8fafc;
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  `]
+})
+export class ContractFormComponent implements OnInit {
+  @Input() initialData?: Contract;
+  @Input() submitting = false;
+  @Output() save = new EventEmitter<Partial<Contract>>();
+  @Output() cancel = new EventEmitter<void>();
+
+  contractForm!: FormGroup;
+
+  contractTypes: ContractType[] = [
+    'Service Agreement',
+    'Subscription',
+    'SLA',
+    'Master Service Agreement',
+    'NDA',
+    'Partnership',
+    'Other'
+  ];
+
+  contractStatuses: ContractStatus[] = [
+    'Draft',
+    'Pending Approval',
+    'Active',
+    'Expiring Soon',
+    'Expired',
+    'Terminated'
+  ];
+
+  constructor(private fb: FormBuilder) {}
+
+  ngOnInit(): void {
+    this.initForm();
+  }
+
+  initForm(): void {
+    this.contractForm = this.fb.group({
+      name: [this.initialData?.name || '', [Validators.required]],
+      companyName: [this.initialData?.companyName || '', [Validators.required]],
+      type: [this.initialData?.type || 'Service Agreement', [Validators.required]],
+      status: [this.initialData?.status || 'Draft', [Validators.required]],
+      value: [this.initialData?.value || null],
+      startDate: [this.initialData?.startDate || new Date().toISOString().split('T')[0]],
+      endDate: [this.initialData?.endDate || ''],
+      renewalDate: [this.initialData?.renewalDate || ''],
+      ownerName: [this.initialData?.ownerName || 'Rahul Sharma'],
+      associatedDealName: [this.initialData?.associatedDealName || ''],
+      description: [this.initialData?.description || '']
+    });
+  }
+
+  isFieldInvalid(field: string): boolean {
+    const ctrl = this.contractForm.get(field);
+    return !!(ctrl && ctrl.invalid && (ctrl.dirty || ctrl.touched));
+  }
+
+  onSubmit(): void {
+    if (this.contractForm.invalid) {
+      this.contractForm.markAllAsTouched();
+      return;
+    }
+    this.save.emit(this.contractForm.value);
+  }
+
+  onCancel(): void {
+    this.cancel.emit();
+  }
+}

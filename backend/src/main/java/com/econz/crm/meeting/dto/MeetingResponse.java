@@ -110,18 +110,21 @@ public class MeetingResponse {
         String phone = null;
         UUID crmUserId = null;
         String crmUserName = null;
+        String effDisplayName = com.econz.crm.meeting.MeetingContactMatcher.cleanDisplayName(a.getDisplayName());
 
-        if (a.isCrmContact()) {
+        if (a.isCrmContact() && a.getContact() != null) {
             resolution = "CRM_CONTACT";
             contactId = a.getContact().getId();
-            contactName = a.getContact().getFirstName() + (a.getContact().getLastName() != null ? " " + a.getContact().getLastName() : "");
+            contactName = (a.getContact().getFirstName() + (a.getContact().getLastName() != null && !a.getContact().getLastName().isBlank() ? " " + a.getContact().getLastName() : "")).trim();
             jobTitle = a.getContact().getJobTitle();
             companyName = a.getContact().getCompany() != null ? a.getContact().getCompany().getCompanyName() : null;
             phone = a.getContact().getPhone() != null ? a.getContact().getPhone() : a.getContact().getMobilePhone();
-        } else if (a.isCrmUser()) {
+            effDisplayName = contactName;
+        } else if (a.isCrmUser() && a.getCrmUser() != null) {
             resolution = "CRM_USER";
             crmUserId = a.getCrmUser().getId();
-            crmUserName = a.getCrmUser().getDisplayName();
+            crmUserName = a.getCrmUser().getDisplayName() != null && !a.getCrmUser().getDisplayName().isBlank() ? a.getCrmUser().getDisplayName() : a.getCrmUser().getEmail();
+            effDisplayName = crmUserName;
         } else {
             resolution = "EXTERNAL_UNKNOWN";
         }
@@ -129,7 +132,7 @@ public class MeetingResponse {
         return AttendeeDto.builder()
                 .id(a.getId())
                 .email(a.getEmail())
-                .displayName(a.getDisplayName())
+                .displayName(effDisplayName)
                 .attendeeType(a.getAttendeeType().name())
                 .responseStatus(a.getResponseStatus().name())
                 .organizer(a.isOrganizer())

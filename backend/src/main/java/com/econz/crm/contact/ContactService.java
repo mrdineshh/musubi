@@ -7,6 +7,7 @@ import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.common.exception.RelationshipConflictException;
 import com.econz.crm.common.exception.ResourceNotFoundException;
 import com.econz.crm.company.Company;
+import com.econz.crm.company.CompanyRepository;
 import com.econz.crm.company.CompanyService;
 import com.econz.crm.contact.dto.ContactCreateRequest;
 import com.econz.crm.contact.dto.ContactResponse;
@@ -43,6 +44,7 @@ import java.util.*;
 public class ContactService {
 
     private final ContactRepository contactRepository;
+    private final CompanyRepository companyRepository;
     private final CompanyService companyService;
     private final TeamRepository teamRepository;
     private final TeamMemberRepository teamMemberRepository;
@@ -63,12 +65,34 @@ public class ContactService {
 
     @Transactional
     public ContactResponse create(ContactCreateRequest req, User actor) {
-        Company company = companyService.findOrThrow(req.getCompanyId());
-        checkEmailDuplicate(req.getEmail(), null);
-
         // Resolve owner: explicit selection > default to actor
         User owner = resolveOwner(req.getOwnerId(), actor);
         Team assignedTeam = resolveAssignedTeam(req.getAssignedTeamId(), actor);
+
+        Company company = req.getCompanyId() != null ? companyService.findOrThrow(req.getCompanyId()) : null;
+        if (company == null && req.getCompanyName() != null && !req.getCompanyName().isBlank()) {
+            String name = req.getCompanyName().trim();
+            String domain = req.getCompanyDomain() != null && !req.getCompanyDomain().isBlank()
+                    ? req.getCompanyDomain().trim().toLowerCase().replaceAll("^https?://", "").replaceAll("/.*$", "")
+                    : null;
+            company = companyRepository.findByCompanyNameIgnoreCase(name).orElse(null);
+            if (company == null && domain != null && !domain.isBlank()) {
+                company = companyRepository.findByDomainIgnoreCase(domain).orElse(null);
+            }
+            if (company == null) {
+                Company c = Company.builder()
+                        .companyName(name)
+                        .domain(domain)
+                        .owner(owner)
+                        .createdBy(actor)
+                        .build();
+                company = companyRepository.save(c);
+            } else if (company.getDomain() == null && domain != null && !domain.isBlank()) {
+                company.setDomain(domain);
+                companyRepository.save(company);
+            }
+        }
+        checkEmailDuplicate(req.getEmail(), null);
 
         Contact contact = Contact.builder()
                 .firstName(req.getFirstName().trim())
@@ -344,7 +368,8 @@ public class ContactService {
             checkEmailDuplicate(req.getEmail(), id);
             contact.setEmail(normalizeEmail(req.getEmail()));
         }
-        if (req.getCompanyId() != null && !req.getCompanyId().equals(contact.getCompany().getId())) {
+        UUID currentCompanyId = contact.getCompany() != null ? contact.getCompany().getId() : null;
+        if (req.getCompanyId() != null && !req.getCompanyId().equals(currentCompanyId)) {
             // Block company change if contact is linked to any deals
             boolean inDeals = isContactInDeals(id);
             if (inDeals) {

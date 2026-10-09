@@ -4,11 +4,12 @@ import { SidebarComponent } from '../sidebar/sidebar.component';
 import { HeaderComponent } from '../header/header.component';
 import { ToastComponent } from '../../shared/components/toast/toast.component';
 import { RbacService } from '../../core/auth/rbac.service';
+import { AiAssistantDrawerComponent } from '../../features/ai-assistant/ai-assistant-drawer.component';
 
 @Component({
   selector: 'crm-shell',
   standalone: true,
-  imports: [RouterOutlet, SidebarComponent, HeaderComponent, ToastComponent],
+  imports: [RouterOutlet, SidebarComponent, HeaderComponent, ToastComponent, AiAssistantDrawerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="app-shell" [class.sidebar-collapsed]="isSidebarCollapsed()">
@@ -29,6 +30,10 @@ import { RbacService } from '../../core/auth/rbac.service';
         </main>
       </div>
     </div>
+
+    <!-- Global AI Assistant Sliding Right Drawer & Button -->
+    <crm-ai-assistant-drawer></crm-ai-assistant-drawer>
+
     <crm-toast></crm-toast>
   `,
 })

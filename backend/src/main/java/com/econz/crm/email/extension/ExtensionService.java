@@ -915,43 +915,43 @@ public class ExtensionService {
         String email = req.getEmail().trim().toLowerCase();
         String domain = email.contains("@") ? email.substring(email.indexOf("@") + 1) : null;
 
+        // 1. Resolve Company
         Company company = null;
 
         // a) User explicitly selected an existing company in the extension dropdown
         if (req.getCompanyId() != null) {
             company = companyRepository.findById(req.getCompanyId()).orElse(null);
             if (company == null) {
-                log.warn("[ExtensionService] Provided companyId {} not found — falling back to domain/name lookup", req.getCompanyId());
+                log.warn("[ExtensionService] Provided companyId {} not found", req.getCompanyId());
             }
         }
 
-        // b) Fall back to domain or name-based resolution
-        if (company == null) {
-            String companyName = req.getCompanyName();
+        // b) If user provided companyName (and optionally companyDomain), find or create that company
+        if (company == null && req.getCompanyName() != null && !req.getCompanyName().isBlank()) {
+            String companyName = req.getCompanyName().trim();
+            String explicitDomain = req.getCompanyDomain() != null && !req.getCompanyDomain().isBlank()
+                    ? req.getCompanyDomain().trim().toLowerCase().replaceAll("^https?://", "").replaceAll("/.*$", "")
+                    : (domain != null && !isGenericEmailDomain(domain) ? domain : null);
 
-            if (domain != null && !isGenericEmailDomain(domain)) {
-                company = companyRepository.findByDomainIgnoreCase(domain).orElse(null);
+            company = companyRepository.findByCompanyNameIgnoreCase(companyName).orElse(null);
+            if (company == null && explicitDomain != null && !explicitDomain.isBlank()) {
+                company = companyRepository.findByDomainIgnoreCase(explicitDomain).orElse(null);
             }
-
             if (company == null) {
-                if (companyName == null || companyName.isBlank()) {
-                    if (domain != null && !isGenericEmailDomain(domain)) {
-                        companyName = capitalizeDomain(domain);
-                    } else {
-                        companyName = req.getFirstName() + " " + req.getLastName() + " (Individual)";
-                    }
-                }
-                final String finalDomain = domain;
-                company = Company.builder()
-                        .companyName(companyName.trim())
-                        .domain(finalDomain != null && !isGenericEmailDomain(finalDomain) ? finalDomain : null)
+                Company c = Company.builder()
+                        .companyName(companyName)
+                        .domain(explicitDomain)
                         .owner(actor)
                         .createdBy(actor)
                         .build();
-                company = companyRepository.save(company);
-                log.info("[ExtensionService] Created company: {} (id={})", company.getCompanyName(), company.getId());
+                company = companyRepository.save(c);
+                log.info("[ExtensionService] Created company: {} with domain {} (id={})", company.getCompanyName(), company.getDomain(), company.getId());
+            } else if (company.getDomain() == null && explicitDomain != null && !explicitDomain.isBlank()) {
+                company.setDomain(explicitDomain);
+                companyRepository.save(company);
             }
         }
+        // If neither companyId nor companyName is provided, company is null (contact is unassociated)
 
         // 2. Check duplicate Contact
         Contact contact = contactRepository.findByEmailIgnoreCase(email).orElse(null);
@@ -1005,10 +1005,10 @@ public class ExtensionService {
 
         return ExtensionCreateContactResponse.builder()
                 .contactId(contact.getId())
-                .contactName(contact.getFirstName() + " " + contact.getLastName())
+                .contactName((contact.getFirstName() + (contact.getLastName() != null && !contact.getLastName().isBlank() ? " " + contact.getLastName() : "")).trim())
                 .contactEmail(contact.getEmail())
-                .companyId(company.getId())
-                .companyName(company.getCompanyName())
+                .companyId(company != null ? company.getId() : null)
+                .companyName(company != null ? company.getCompanyName() : null)
                 .ownerUserId(actor.getId())
                 .ownerName(actor.getDisplayName())
                 .crmThreadId(crmThreadId)
@@ -1022,12 +1022,5 @@ public class ExtensionService {
         return d.equals("gmail.com") || d.equals("yahoo.com") || d.equals("hotmail.com")
                 || d.equals("outlook.com") || d.equals("icloud.com") || d.equals("aol.com")
                 || d.equals("protonmail.com") || d.equals("zoho.com");
-    }
-
-    private String capitalizeDomain(String domain) {
-        if (domain == null || domain.isBlank()) return "Organization";
-        String base = domain.split("\\.")[0];
-        if (base.isEmpty()) return "Organization";
-        return Character.toUpperCase(base.charAt(0)) + base.substring(1);
     }
 }

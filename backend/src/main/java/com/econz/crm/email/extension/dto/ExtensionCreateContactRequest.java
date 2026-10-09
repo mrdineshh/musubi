@@ -31,6 +31,9 @@ public class ExtensionCreateContactRequest {
     /** Company name text — used only if companyId is null (creates a new company if not found). */
     private String companyName;
 
+    /** Company domain text — used when creating a new company. */
+    private String companyDomain;
+
     private String phone;
 
     private String jobTitle;

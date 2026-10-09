@@ -38,6 +38,14 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
                 <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
               </svg>
 
+              <!-- MEETING -->
+              <svg *ngIf="activity.activityType === 'MEETING'" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+
               <!-- EMAIL -->
               <svg *ngIf="activity.activityType === 'EMAIL'" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                 <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
@@ -56,7 +64,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
                 </span>
 
                 <span *ngIf="activity.direction && activity.activityType === 'CALL'" class="badge-direction" [ngClass]="activity.direction === 'INBOUND' ? 'direction-received' : 'direction-sent'">
-                  {{ activity.direction === 'INBOUND' ? 'Incoming Call' : 'Outgoing Call' }}
+                  {{ activity.direction === 'INBOUND' ? '↙ Inbound Call' : '↗ Outbound Call' }}
                 </span>
 
                 <span *ngIf="activity.status && activity.activityType === 'TASK'" class="badge-status">
@@ -65,6 +73,10 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
 
                 <span *ngIf="activity.priority && activity.activityType === 'TASK'" class="badge-priority" [ngClass]="'priority-' + activity.priority.toLowerCase()">
                   {{ activity.priority }}
+                </span>
+
+                <span *ngIf="activity.meeting?.outcome" class="badge-status">
+                  {{ activity.meeting?.outcome }}
                 </span>
               </div>
               <h3 class="modal-title">{{ (activity.meeting?.title || activity.subject) || '(No Subject)' }}</h3>
@@ -131,9 +143,9 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
           <!-- CALL Specific Fields -->
           <div *ngIf="activity.activityType === 'CALL'" class="call-details-panel">
             <div class="detail-grid">
-              <div class="grid-cell" *ngIf="activity.durationSeconds != null">
+              <div class="grid-cell" *ngIf="activity.durationSeconds != null && activity.durationSeconds > 0">
                 <span class="cell-label">Duration</span>
-                <span class="cell-val">{{ formatDuration(activity.durationSeconds) }}</span>
+                <span class="cell-val">☎ {{ formatDuration(activity.durationSeconds) }}</span>
               </div>
               <div class="grid-cell" *ngIf="activity.outcome">
                 <span class="cell-label">Call Outcome</span>
@@ -141,7 +153,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
               </div>
               <div class="grid-cell" *ngIf="activity.direction">
                 <span class="cell-label">Direction</span>
-                <span class="cell-val">{{ activity.direction }}</span>
+                <span class="cell-val">{{ activity.direction === 'OUTBOUND' ? 'Outbound' : 'Inbound' }}</span>
               </div>
             </div>
           </div>
@@ -149,6 +161,10 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
           <!-- TASK Specific Fields -->
           <div *ngIf="activity.activityType === 'TASK'" class="task-details-panel">
             <div class="detail-grid">
+              <div class="grid-cell">
+                <span class="cell-label">Due Date</span>
+                <span class="cell-val">📅 {{ formatTaskDueDate() }}</span>
+              </div>
               <div class="grid-cell" *ngIf="activity.status">
                 <span class="cell-label">Status</span>
                 <span class="cell-val">{{ activity.status }}</span>
@@ -160,10 +176,50 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
             </div>
           </div>
 
+          <!-- MEETING Specific Fields -->
+          <div *ngIf="activity.activityType === 'MEETING' && activity.meeting as m" class="meeting-details-panel">
+            <div class="detail-grid">
+              <div class="grid-cell" *ngIf="m.startTime">
+                <span class="cell-label">Time</span>
+                <span class="cell-val">📅 {{ formatMeetingTime(m.startTime, m.endTime) }}</span>
+              </div>
+              <div class="grid-cell" *ngIf="m.outcome">
+                <span class="cell-label">Meeting Outcome</span>
+                <span class="cell-val">{{ m.outcome }}</span>
+              </div>
+              <div class="grid-cell" *ngIf="m.location">
+                <span class="cell-label">Location</span>
+                <span class="cell-val">{{ m.location }}</span>
+              </div>
+              <div class="grid-cell" *ngIf="m.googleMeetUrl">
+                <span class="cell-label">Video Call</span>
+                <a [href]="m.googleMeetUrl" target="_blank" rel="noopener noreferrer" class="cell-val meet-link">
+                  Join Google Meet ↗
+                </a>
+              </div>
+            </div>
+
+            <!-- Attendees -->
+            <div class="meeting-modal-attendees" *ngIf="hasAttendees(m)">
+              <span class="cell-label">Attendees:</span>
+              <div class="modal-att-chips">
+                <span *ngFor="let att of m.crmContactAttendees" class="modal-att-chip att-contact">
+                  {{ att.contactName || att.displayName || att.email }}
+                </span>
+                <span *ngFor="let att of m.crmUserAttendees" class="modal-att-chip att-user">
+                  {{ att.crmUserName || att.displayName || att.email }} (Team)
+                </span>
+                <span *ngFor="let att of m.unknownAttendees" class="modal-att-chip att-ext">
+                  {{ att.displayName || att.email }}
+                </span>
+              </div>
+            </div>
+          </div>
+
           <!-- Content / Body Section -->
           <div class="content-section">
             <h4 class="section-title">
-              {{ activity.activityType === 'EMAIL' ? 'Email Message' : (activity.activityType === 'CALL' ? 'Call Notes' : (activity.activityType === 'TASK' ? 'Task Description' : 'Note Content')) }}
+              {{ activity.activityType === 'EMAIL' ? 'Email Message' : (activity.activityType === 'CALL' ? 'Call Notes' : (activity.activityType === 'TASK' ? 'Task Description' : (activity.activityType === 'MEETING' ? 'Meeting Agenda / Notes' : 'Note Content'))) }}
             </h4>
             <div class="content-box">
               <ng-container *ngIf="activity.activityType === 'EMAIL'">
@@ -245,7 +301,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background-color: rgba(15, 23, 42, 0.65);
+      background-color: rgba(15, 23, 42, 0.6);
       backdrop-filter: blur(4px);
       display: flex;
       align-items: center;
@@ -257,7 +313,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
 
     .modal-dialog {
       background: var(--card-bg, #ffffff);
-      border-radius: 12px;
+      border-radius: 8px;
       box-shadow: 0 20px 48px -12px rgba(15, 23, 42, 0.22), 0 0 1px 1px rgba(15, 23, 42, 0.05);
       border: 1px solid var(--border-color, #e2e8f0);
       width: 100%;
@@ -274,7 +330,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      border-bottom: 1px solid #f1f5f9;
+      border-bottom: 1px solid #edf2ee;
       background: #ffffff;
       gap: 12px;
     }
@@ -296,10 +352,11 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       justify-content: center;
       flex-shrink: 0;
     }
-    .type-note { background: #fef3c7; color: #b45309; }
-    .type-call { background: #dcfce7; color: #15803d; }
-    .type-task { background: #e0f2fe; color: #0369a1; }
-    .type-email { background: #ede9fe; color: #6d28d9; }
+    .type-note { background: #edf6f0; color: #1e593a; border: 1px solid #d4e8db; }
+    .type-call { background: #e6f6f3; color: #12645a; border: 1px solid #bde5de; }
+    .type-task { background: #f0f7ea; color: #386620; border: 1px solid #d4e8cb; }
+    .type-meeting { background: #edf5ed; color: #235b28; border: 1px solid #cee4ce; }
+    .type-email { background: #ebf5f8; color: #1a596e; border: 1px solid #c9e3ec; }
 
     .header-titles {
       flex: 1;
@@ -322,10 +379,11 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       padding: 1px 5px;
       border-radius: 3px;
     }
-    .badge-note { background: #fef3c7; color: #92400e; }
-    .badge-call { background: #dcfce7; color: #166534; }
-    .badge-task { background: #e0f2fe; color: #075985; }
-    .badge-email { background: #ede9fe; color: #5b21b6; }
+    .badge-note { background: #edf6f0; color: #1e593a; }
+    .badge-call { background: #e6f6f3; color: #12645a; }
+    .badge-task { background: #f0f7ea; color: #386620; }
+    .badge-meeting { background: #edf5ed; color: #235b28; }
+    .badge-email { background: #ebf5f8; color: #1a596e; }
 
     .badge-direction {
       font-size: 8.5px;
@@ -333,14 +391,14 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       padding: 1px 5px;
       border-radius: 3px;
     }
-    .direction-sent { background: #f1f5f9; color: #475569; }
-    .direction-received { background: #e0e7ff; color: #3730a3; }
+    .direction-sent { background: #eaf5ee; color: #1b6338; }
+    .direction-received { background: #edf5fa; color: #1d658f; }
 
     .badge-status {
       font-size: 8.5px;
       font-weight: 600;
-      background: #f1f5f9;
-      color: #334155;
+      background: #edf6f0;
+      color: #1e593a;
       padding: 1px 5px;
       border-radius: 3px;
     }
@@ -351,14 +409,14 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       padding: 1px 5px;
       border-radius: 3px;
     }
-    .priority-high, .priority-urgent { background: #fee2e2; color: #991b1b; }
-    .priority-medium { background: #ffedd5; color: #9a3412; }
-    .priority-low { background: #f1f5f9; color: #475569; }
+    .priority-high, .priority-urgent { background: #fdf2f2; color: #9c2727; }
+    .priority-medium { background: #fdf7eb; color: #8a5806; }
+    .priority-low { background: #f0f4f1; color: #43584b; }
 
     .modal-title {
       font-size: 13px;
       font-weight: 700;
-      color: var(--text-heading, #090d16);
+      color: var(--text-heading, #14251a);
       margin: 0;
       line-height: 1.3;
       word-break: break-word;
@@ -367,7 +425,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     .btn-close {
       background: none;
       border: none;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted, #788d81);
       cursor: pointer;
       padding: 2px;
       border-radius: 4px;
@@ -377,8 +435,8 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       transition: all 0.15s ease;
     }
     .btn-close:hover {
-      background: var(--bg-hover, #e2e8f0);
-      color: var(--text-primary, #0f172a);
+      background: #edf6f0;
+      color: #14251a;
     }
 
     .meta-banner {
@@ -387,8 +445,8 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       gap: 10px;
       flex-wrap: wrap;
       padding: 5px 12px;
-      background: #f8fafc;
-      border-bottom: 1px solid var(--border-color, #e2e8f0);
+      background: #fbfaf7;
+      border-bottom: 1px solid #edf2ee;
       font-size: 9.5px;
     }
 
@@ -398,15 +456,15 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       gap: 3px;
     }
     .meta-label {
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted, #788d81);
       font-weight: 500;
     }
     .meta-value {
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #14251a);
       font-weight: 600;
     }
     .meta-value.highlight {
-      color: #0284c7;
+      color: #1e593a;
     }
 
     .modal-body {
@@ -418,10 +476,10 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       gap: 8px;
     }
 
-    .email-details-panel {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 5px;
+    .email-details-panel, .meeting-details-panel {
+      background: #fbfaf7;
+      border: 1px solid #edf2ee;
+      border-radius: 4px;
       padding: 6px 10px;
       display: flex;
       flex-direction: column;
@@ -436,18 +494,18 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     }
     .detail-label {
       font-weight: 600;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted, #788d81);
       min-width: 40px;
       font-size: 8.5px;
       text-transform: uppercase;
       letter-spacing: 0.3px;
     }
     .detail-value {
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #14251a);
       word-break: break-all;
     }
     .address-tag {
-      background: #f1f5f9;
+      background: #edf6f0;
       padding: 1px 5px;
       border-radius: 3px;
       font-size: 9px;
@@ -455,21 +513,21 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     .tech-id-row {
       margin-top: 2px;
       padding-top: 3px;
-      border-top: 1px dashed #e2e8f0;
+      border-top: 1px dashed #e2e8e2;
     }
     .mono-text {
       font-family: monospace;
       font-size: 8.5px;
-      color: #64748b;
+      color: #788d81;
     }
 
     .detail-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(95px, 1fr));
       gap: 6px;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 5px;
+      background: #fbfaf7;
+      border: 1px solid #edf2ee;
+      border-radius: 4px;
       padding: 6px 10px;
     }
     .grid-cell {
@@ -480,13 +538,41 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     .cell-label {
       font-size: 8.5px;
       font-weight: 600;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted, #788d81);
       text-transform: uppercase;
     }
     .cell-val {
       font-size: 9.5px;
       font-weight: 600;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #14251a);
+    }
+    .meet-link {
+      color: #1e593a;
+      text-decoration: none;
+    }
+    .meet-link:hover {
+      text-decoration: underline;
+    }
+
+    .meeting-modal-attendees {
+      margin-top: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .modal-att-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+    }
+    .modal-att-chip {
+      font-size: 8.5px;
+      padding: 1px 5px;
+      border-radius: 9999px;
+      font-weight: 550;
+      background: #edf6f0;
+      color: #1e593a;
+      border: 1px solid #d4e8db;
     }
 
     .content-section {
@@ -498,7 +584,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     .section-title {
       font-size: 9.5px;
       font-weight: 600;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted, #788d81);
       text-transform: uppercase;
       letter-spacing: 0.4px;
       margin: 0;
@@ -506,8 +592,8 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
 
     .content-box {
       background: #ffffff;
-      border: 1px solid var(--border-color, #e2e8f0);
-      border-radius: 5px;
+      border: 1px solid #e2e8e2;
+      border-radius: 4px;
       padding: 8px 10px;
       min-height: 55px;
       max-height: 220px;
@@ -518,7 +604,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       margin: 0;
       font-size: 10px;
       line-height: 1.45;
-      color: var(--text-primary, #1e293b);
+      color: var(--text-primary, #14251a);
       white-space: pre-wrap;
       word-break: break-word;
     }
@@ -526,7 +612,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     .body-empty {
       margin: 0;
       font-size: 9.5px;
-      color: var(--text-muted, #94a3b8);
+      color: var(--text-muted, #788d81);
       font-style: italic;
     }
 
@@ -552,14 +638,14 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       font-weight: 500;
       text-decoration: none;
       transition: all 0.15s ease;
-      border: 1px solid #e2e8f0;
-      background: #f8fafc;
-      color: #334155;
+      border: 1px solid #e2e8e2;
+      background: #fbfaf7;
+      color: var(--text-primary, #14251a);
     }
     .assoc-pill:hover {
-      border-color: #cbd5e1;
-      background: #f1f5f9;
-      color: #0f172a;
+      border-color: #cad5cc;
+      background: #edf6f0;
+      color: #14251a;
     }
 
     .assoc-type-badge {
@@ -568,14 +654,14 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       text-transform: uppercase;
       padding: 1px 3px;
       border-radius: 2px;
-      background: #e2e8f0;
-      color: #475569;
+      background: #edf6f0;
+      color: #1e593a;
     }
 
     .modal-footer {
       padding: 8px 12px;
-      border-top: 1px solid var(--border-color, #e2e8f0);
-      background: var(--bg-subtle, #f8fafc);
+      border-top: 1px solid #edf2ee;
+      background: var(--bg-subtle, #fbfaf7);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -612,22 +698,22 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
 
     .btn-outline {
       background: #ffffff;
-      border-color: #cbd5e1;
-      color: #334155;
+      border-color: var(--border, #e2e8e2);
+      color: var(--text-primary, #14251a);
     }
     .btn-outline:hover {
-      background: #f1f5f9;
-      border-color: #94a3b8;
-      color: #0f172a;
+      background: #edf6f0;
+      border-color: #1e593a;
+      color: #112e1e;
     }
 
     .btn-secondary {
-      background: #e2e8f0;
-      color: #334155;
+      background: #edf2ee;
+      color: var(--text-primary, #14251a);
+      border-color: #d6e0d9;
     }
     .btn-secondary:hover {
-      background: #cbd5e1;
-      color: #0f172a;
+      background: #e2ede4;
     }
 
     @keyframes fadeIn {
@@ -720,6 +806,35 @@ export class ActivityDetailModalComponent {
     if (mins > 0 && secs > 0) return `${mins}m ${secs}s`;
     if (mins > 0) return `${mins}m`;
     return `${secs}s`;
+  }
+
+  formatTaskDueDate(): string {
+    const d = this.activity.activityDate || (this.activity.metadata as any)?.dueDate;
+    if (!d) return 'None';
+    const parsed = parseUtcDate(d);
+    if (!parsed) return d;
+    return parsed.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  formatMeetingTime(startTime?: string, endTime?: string): string {
+    if (!startTime) return '';
+    const start = parseUtcDate(startTime);
+    if (!start) return '';
+    const timeStr = start.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    if (!endTime) return timeStr;
+    const end = parseUtcDate(endTime);
+    if (!end) return timeStr;
+    const endStr = end.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const diffMins = Math.round((end.getTime() - start.getTime()) / 60000);
+    return `${timeStr} – ${endStr} (${diffMins} mins)`;
+  }
+
+  hasAttendees(m: any): boolean {
+    return !!(
+      (m.crmContactAttendees && m.crmContactAttendees.length > 0) ||
+      (m.crmUserAttendees && m.crmUserAttendees.length > 0) ||
+      (m.unknownAttendees && m.unknownAttendees.length > 0)
+    );
   }
 
   isEdited(): boolean {

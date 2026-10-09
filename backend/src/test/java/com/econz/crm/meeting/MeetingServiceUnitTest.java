@@ -315,7 +315,6 @@ public class MeetingServiceUnitTest {
         when(meetingRepository.findById(meetingId)).thenReturn(Optional.of(meeting));
         when(attendeeRepository.findById(attendeeId)).thenReturn(Optional.of(attendee));
         when(contactRepository.findByEmailIgnoreCase("newcontact@customer.com")).thenReturn(Optional.empty());
-        when(companyRepository.findByDomainIgnoreCase("customer.com")).thenReturn(Optional.of(testCompany));
 
         UUID createdContactId = UUID.randomUUID();
         ContactResponse createdCr = ContactResponse.builder().id(createdContactId).email("newcontact@customer.com").build();
@@ -603,5 +602,52 @@ public class MeetingServiceUnitTest {
         when(recordAccessService.canAccessActivity(testUser, activity)).thenReturn(true);
 
         assertThrows(ForbiddenException.class, () -> meetingService.cancel(meetingId, null, testUser));
+    }
+
+    @Test
+    @DisplayName("upsertFromCalendarSync - two events with identical title remain completely independent")
+    void testUpsertFromCalendarSync_IdenticalTitle_TreatedAsIndependentEvent() {
+        // Event A already in CRM
+        UUID meetingAId = UUID.randomUUID();
+        Activity activityA = Activity.builder().id(UUID.randomUUID()).subject("Sprint Review").build();
+        Meeting meetingA = Meeting.builder()
+                .id(meetingAId)
+                .googleCalendarId("primary")
+                .googleEventId("evt_AAA")
+                .title("Sprint Review")
+                .activity(activityA)
+                .build();
+
+        // When searching for new Event B with same title
+        when(meetingRepository.findByGoogleCalendarIdAndGoogleEventId("primary", "evt_BBB"))
+                .thenReturn(Optional.empty());
+        when(meetingRepository.findByGoogleEventId("evt_BBB"))
+                .thenReturn(Optional.empty());
+
+        when(activityRepository.saveAndFlush(any(Activity.class))).thenAnswer(inv -> {
+            Activity a = inv.getArgument(0);
+            a.setId(UUID.randomUUID());
+            return a;
+        });
+        when(meetingRepository.save(any(Meeting.class))).thenAnswer(inv -> {
+            Meeting m = inv.getArgument(0);
+            m.setId(UUID.randomUUID());
+            return m;
+        });
+
+        CalendarSyncService.SyncedEvent eventB = new CalendarSyncService.SyncedEvent(
+                "evt_BBB", "primary", "ical_BBB", "sarah@econz.net", "Sprint Review",
+                "Different Description", Instant.now(), Instant.now().plus(1, ChronoUnit.HOURS),
+                "UTC", null, null, "confirmed", List.of()
+        );
+
+        Meeting savedMeetingB = meetingService.upsertFromCalendarSync(eventB, testUser);
+
+        assertNotNull(savedMeetingB);
+        assertEquals("evt_BBB", savedMeetingB.getGoogleEventId());
+        assertEquals("Sprint Review", savedMeetingB.getTitle());
+        // Verify meetingRepository was NEVER searched by title fallback
+        verify(meetingRepository, never()).findByTitleIgnoreCaseAndOrganizerEmailIgnoreCase(any(), any());
+        verify(meetingRepository, never()).findByTitleIgnoreCase(any());
     }
 }

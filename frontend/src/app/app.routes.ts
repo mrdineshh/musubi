@@ -41,6 +41,39 @@ export const routes: Routes = [
         path: 'deals/:id',
         loadComponent: () => import('./features/deals/deal-detail-page.component').then(m => m.DealDetailPageComponent)
       },
+      // ─── Marketing Showcase ──────────────────────────────────────────
+      {
+        path: 'campaigns',
+        loadComponent: () => import('./features/campaigns/campaigns-page.component').then(m => m.CampaignsPageComponent)
+      },
+      {
+        path: 'campaigns/:id',
+        loadComponent: () => import('./features/campaigns/campaign-detail-page.component').then(m => m.CampaignDetailPageComponent)
+      },
+      // ─── Sales / Contracts Showcase ──────────────────────────────────
+      {
+        path: 'contracts',
+        loadComponent: () => import('./features/contracts/contracts-page.component').then(m => m.ContractsPageComponent)
+      },
+      {
+        path: 'contracts/:id',
+        loadComponent: () => import('./features/contracts/contract-detail-page.component').then(m => m.ContractDetailPageComponent)
+      },
+      // ─── Service / Support Showcase ──────────────────────────────────
+      {
+        path: 'support',
+        children: [
+          { path: '', redirectTo: 'tickets', pathMatch: 'full' },
+          {
+            path: 'tickets',
+            loadComponent: () => import('./features/support/tickets-page.component').then(m => m.TicketsPageComponent)
+          },
+          {
+            path: 'tickets/:id',
+            loadComponent: () => import('./features/support/ticket-detail-page.component').then(m => m.TicketDetailPageComponent)
+          }
+        ]
+      },
       {
         path: 'reports',
         loadComponent: () => import('./features/reports/reports-page.component').then(m => m.ReportsPageComponent)

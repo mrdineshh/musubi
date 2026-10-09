@@ -27,7 +27,7 @@ interface VisibilityDimension {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="profile-page-container">
-      <!-- Breadcrumbs Header -->
+      <!-- Breadcrumbs & Top Header Bar -->
       <div class="page-header-row">
         <div class="breadcrumbs">
           <a routerLink="/dashboard" class="breadcrumb-link">CRM</a>
@@ -36,14 +36,14 @@ interface VisibilityDimension {
         </div>
         <div class="header-actions">
           <button class="btn btn-secondary" (click)="loadProfile()" [disabled]="loading()">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" [class.spin]="loading()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" [class.spin]="loading()">
               <path d="M23 4v6h-6"></path>
               <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
             </svg>
             Refresh
           </button>
           <button class="btn btn-primary" (click)="openEditModal()" [disabled]="!profile()">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
               <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
             </svg>
@@ -55,52 +55,68 @@ interface VisibilityDimension {
       <!-- Loading State -->
       <div class="loading-state-card" *ngIf="loading()">
         <div class="spinner"></div>
-        <p>Loading user profile & access details...</p>
+        <p>Loading user profile &amp; access details...</p>
       </div>
 
       <!-- Profile Content -->
       <div class="profile-content" *ngIf="!loading() && profile() as user">
-        <!-- Hero Identity Banner Card -->
+        <!-- Hero Identity Header Card -->
         <div class="hero-card">
           <div class="hero-body">
-            <div class="hero-info">
-              <div class="name-row">
-                <h1 class="user-display-name">{{ user.name || 'CRM User' }}</h1>
-                <span class="status-pill" [class.status-active]="user.isActive" [class.status-inactive]="!user.isActive">
-                  <span class="status-dot"></span>
-                  {{ user.isActive ? 'Active Account' : 'Inactive Account' }}
-                </span>
+            <!-- Left Avatar & Info -->
+            <div class="hero-left">
+              <div class="user-avatar-wrap">
+                <div class="user-avatar-circle">
+                  <img *ngIf="user.profilePicture" [src]="user.profilePicture" [alt]="user.name || user.email" class="user-avatar-img">
+                  <span *ngIf="!user.profilePicture">{{ getInitials(user.name || user.email) }}</span>
+                </div>
               </div>
 
-              <div class="meta-row">
-                <div class="meta-item">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-                    <polyline points="22,6 12,13 2,6"></polyline>
-                  </svg>
-                  <span>{{ user.email }}</span>
+              <div class="hero-info">
+                <div class="name-row">
+                  <h1 class="user-display-name">{{ user.name || 'CRM User' }}</h1>
+                  <span class="status-pill" [class.status-active]="user.isActive" [class.status-inactive]="!user.isActive">
+                    <span class="status-dot"></span>
+                    {{ user.isActive ? 'Active Account' : 'Inactive Account' }}
+                  </span>
+                  <span class="role-badge" *ngIf="user.role">
+                    {{ formatRole(user.role) }}
+                  </span>
                 </div>
-                <div class="meta-item" *ngIf="primaryTeam()">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                    <circle cx="9" cy="7" r="4"></circle>
-                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-                  </svg>
-                  <span>Primary Team: <strong>{{ primaryTeam()?.teamName }}</strong></span>
-                </div>
-                <div class="meta-item" *ngIf="user.createdAt">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                    <line x1="16" y1="2" x2="16" y2="6"></line>
-                    <line x1="8" y1="2" x2="8" y2="6"></line>
-                    <line x1="3" y1="10" x2="21" y2="10"></line>
-                  </svg>
-                  <span>Member Since {{ user.createdAt | date:'mediumDate' }}</span>
+
+                <div class="meta-row">
+                  <div class="meta-item">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                      <polyline points="22,6 12,13 2,6"></polyline>
+                    </svg>
+                    <span>{{ user.email }}</span>
+                  </div>
+
+                  <div class="meta-item" *ngIf="primaryTeam()">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                      <circle cx="9" cy="7" r="4"></circle>
+                      <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                      <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>
+                    <span>Primary Team: <strong>{{ primaryTeam()?.teamName }}</strong></span>
+                  </div>
+
+                  <div class="meta-item" *ngIf="user.createdAt">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                      <line x1="16" y1="2" x2="16" y2="6"></line>
+                      <line x1="8" y1="2" x2="8" y2="6"></line>
+                      <line x1="3" y1="10" x2="21" y2="10"></line>
+                    </svg>
+                    <span>Member Since {{ user.createdAt | date:'mediumDate' }}</span>
+                  </div>
                 </div>
               </div>
             </div>
 
+            <!-- Right Summary Stat Pills -->
             <div class="hero-stats">
               <div class="stat-box">
                 <span class="stat-value">{{ user.teams.length }}</span>
@@ -113,20 +129,20 @@ interface VisibilityDimension {
             </div>
           </div>
 
-          <!-- Navigation Tabs -->
+          <!-- Navigation Tabs Bar -->
           <div class="profile-tabs">
             <button
               class="tab-btn"
               [class.active]="activeTab() === 'teams'"
               (click)="activeTab.set('teams')"
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
                 <circle cx="9" cy="7" r="4"></circle>
                 <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
                 <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
               </svg>
-              Teams & Memberships
+              Teams &amp; Memberships
               <span class="tab-badge" *ngIf="user.teams.length">{{ user.teams.length }}</span>
             </button>
 
@@ -135,11 +151,11 @@ interface VisibilityDimension {
               [class.active]="activeTab() === 'visibility'"
               (click)="activeTab.set('visibility')"
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                 <circle cx="12" cy="12" r="3"></circle>
               </svg>
-              Record Access & Visibility
+              Record Access &amp; Visibility
             </button>
 
             <button
@@ -147,14 +163,14 @@ interface VisibilityDimension {
               [class.active]="activeTab() === 'integrations'"
               (click)="activeTab.set('integrations')"
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
                 <line x1="16" y1="2" x2="16" y2="6"></line>
                 <line x1="8" y1="2" x2="8" y2="6"></line>
                 <line x1="3" y1="10" x2="21" y2="10"></line>
               </svg>
               Google Integrations
-              <span class="tab-badge" *ngIf="calendarStatus()?.connected" style="background:#dcfce7; color:#15803d;">Connected</span>
+              <span class="tab-badge tab-badge--success" *ngIf="calendarStatus()?.connected">Connected</span>
             </button>
 
             <button
@@ -162,7 +178,7 @@ interface VisibilityDimension {
               [class.active]="activeTab() === 'signatures'"
               (click)="activeTab.set('signatures')"
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M12 19l7-7 3 3-7 7-3-3z"></path>
                 <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path>
                 <path d="M2 2l7.586 7.586"></path>
@@ -177,7 +193,7 @@ interface VisibilityDimension {
               [class.active]="activeTab() === 'details'"
               (click)="activeTab.set('details')"
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <circle cx="12" cy="12" r="10"></circle>
                 <line x1="12" y1="16" x2="12" y2="12"></line>
                 <line x1="12" y1="8" x2="12.01" y2="8"></line>
@@ -200,7 +216,7 @@ interface VisibilityDimension {
               <span class="count-pill">{{ user.teams.length }} {{ (user.teams.length === 1) ? 'Team' : 'Teams' }}</span>
             </div>
 
-            <!-- Teams List -->
+            <!-- Teams Grid -->
             <div class="teams-grid" *ngIf="user.teams && user.teams.length > 0; else noTeamsTpl">
               <div
                 *ngFor="let team of user.teams"
@@ -209,7 +225,7 @@ interface VisibilityDimension {
               >
                 <div class="team-card-top">
                   <div class="team-avatar-box">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                       <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
                       <circle cx="9" cy="7" r="4"></circle>
                       <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
@@ -233,7 +249,7 @@ interface VisibilityDimension {
                   <div class="meta-row-item">
                     <span class="meta-label">Role in Team:</span>
                     <span class="badge-tag" [class.badge-manager]="team.isManager" [class.badge-member]="!team.isManager">
-                      <svg *ngIf="team.isManager" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <svg *ngIf="team.isManager" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
                       </svg>
                       {{ team.isManager ? 'Team Manager' : 'Team Member' }}
@@ -247,8 +263,10 @@ interface VisibilityDimension {
 
                   <div class="meta-row-item">
                     <span class="meta-label">Status:</span>
-                    <span class="team-status-dot" [class.active]="team.isTeamActive"></span>
-                    <span class="meta-val">{{ team.isTeamActive ? 'Active Team' : 'Inactive Team' }}</span>
+                    <div style="display: inline-flex; align-items: center; gap: 4px;">
+                      <span class="team-status-dot" [class.active]="team.isTeamActive"></span>
+                      <span class="meta-val">{{ team.isTeamActive ? 'Active Team' : 'Inactive Team' }}</span>
+                    </div>
                   </div>
 
                   <div class="meta-row-item" *ngIf="team.joinedAt">
@@ -264,14 +282,14 @@ interface VisibilityDimension {
                     [disabled]="settingPrimary()"
                     (click)="setAsPrimaryTeam(team.teamId)"
                   >
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                       <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
                     </svg>
                     Set as Primary Team
                   </button>
 
                   <div *ngIf="team.isPrimary" class="primary-active-box">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                       <polyline points="20 6 9 17 4 12"></polyline>
                     </svg>
                     <span>Default Team for New Records</span>
@@ -283,7 +301,7 @@ interface VisibilityDimension {
             <ng-template #noTeamsTpl>
               <div class="empty-state-box">
                 <div class="empty-icon-wrap">
-                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                     <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
                     <circle cx="9" cy="7" r="4"></circle>
                     <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
@@ -304,13 +322,13 @@ interface VisibilityDimension {
           <div class="section-card">
             <div class="section-header">
               <div>
-                <h3 class="section-title">Record Visibility Scopes</h3>
+                <h3 class="section-title">Record Access &amp; Visibility</h3>
                 <p class="section-subtitle">
-                  Visibility controls define which record categories (Deals, Companies, and Contacts) are visible to your account.
+                  Control how records are visible to your account across CRM modules (Deals, Companies, and Contacts).
                 </p>
               </div>
               <div class="admin-locked-tag" *ngIf="user.visibility.isAdminLocked">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
                   <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
                 </svg>
@@ -318,7 +336,7 @@ interface VisibilityDimension {
               </div>
             </div>
 
-            <!-- Admin Notice Banner with clean single-line inline text -->
+            <!-- Admin Notice Banner -->
             <div class="admin-notice" *ngIf="user.visibility.isAdminLocked">
               <div class="admin-notice-icon">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -326,9 +344,16 @@ interface VisibilityDimension {
                 </svg>
               </div>
               <div class="admin-notice-text">
-                <strong>Unrestricted Organization Visibility</strong>
-                <p>Because your role is <strong>{{ formatRole(user.role) }}</strong>, you automatically receive full visibility into all records across the CRM regardless of assignment or ownership.</p>
+                <div class="admin-notice-title">Unrestricted Organization Visibility</div>
+                <p>
+                  Because your role is <strong>{{ formatRole(user.role) }}</strong>, you automatically receive full visibility into all records across the CRM regardless of assignment or ownership.
+                </p>
               </div>
+            </div>
+
+            <!-- Section Label -->
+            <div class="subsection-title-row">
+              <span class="subsection-label">Visibility Scopes</span>
             </div>
 
             <!-- Visibility Scopes Grid -->
@@ -342,17 +367,17 @@ interface VisibilityDimension {
                 <div class="scope-header">
                   <div class="scope-icon-box" [ngSwitch]="dim.icon">
                     <!-- Created -->
-                    <svg *ngSwitchCase="'created'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <svg *ngSwitchCase="'created'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                       <line x1="12" y1="5" x2="12" y2="19"></line>
                       <line x1="5" y1="12" x2="19" y2="12"></line>
                     </svg>
                     <!-- Owned -->
-                    <svg *ngSwitchCase="'owned'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <svg *ngSwitchCase="'owned'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                       <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                       <circle cx="12" cy="7" r="4"></circle>
                     </svg>
                     <!-- Shared -->
-                    <svg *ngSwitchCase="'shared'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <svg *ngSwitchCase="'shared'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                       <circle cx="18" cy="5" r="3"></circle>
                       <circle cx="6" cy="12" r="3"></circle>
                       <circle cx="18" cy="19" r="3"></circle>
@@ -360,14 +385,14 @@ interface VisibilityDimension {
                       <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
                     </svg>
                     <!-- Team -->
-                    <svg *ngSwitchCase="'team'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <svg *ngSwitchCase="'team'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                       <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
                       <circle cx="9" cy="7" r="4"></circle>
                       <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
                       <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
                     </svg>
                     <!-- All -->
-                    <svg *ngSwitchCase="'all'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <svg *ngSwitchCase="'all'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                       <circle cx="12" cy="12" r="10"></circle>
                       <line x1="2" y1="12" x2="22" y2="12"></line>
                       <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
@@ -375,10 +400,10 @@ interface VisibilityDimension {
                   </div>
 
                   <span class="scope-status-pill" [class.status-granted]="dim.granted" [class.status-restricted]="!dim.granted">
-                    <svg *ngIf="dim.granted" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                    <svg *ngIf="dim.granted" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
                       <polyline points="20 6 9 17 4 12"></polyline>
                     </svg>
-                    <svg *ngIf="!dim.granted" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <svg *ngIf="!dim.granted" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                       <line x1="18" y1="6" x2="6" y2="18"></line>
                       <line x1="6" y1="6" x2="18" y2="18"></line>
                     </svg>
@@ -393,7 +418,7 @@ interface VisibilityDimension {
 
             <!-- Footer Explanation -->
             <div class="scopes-footer">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <circle cx="12" cy="12" r="10"></circle>
                 <line x1="12" y1="16" x2="12" y2="12"></line>
                 <line x1="12" y1="8" x2="12.01" y2="8"></line>
@@ -412,7 +437,7 @@ interface VisibilityDimension {
                 <p class="section-subtitle">Account identifiers and profile audit timestamps.</p>
               </div>
               <button class="btn btn-secondary btn-sm" (click)="openEditModal()">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
                   <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
                 </svg>
@@ -437,6 +462,19 @@ interface VisibilityDimension {
               </div>
 
               <div class="detail-item">
+                <span class="detail-label">Account Status</span>
+                <span class="detail-value">
+                  <span class="status-pill status-active" *ngIf="user.isActive"><span class="status-dot"></span>Active</span>
+                  <span class="status-pill status-inactive" *ngIf="!user.isActive"><span class="status-dot"></span>Inactive</span>
+                </span>
+              </div>
+
+              <div class="detail-item">
+                <span class="detail-label">Assigned Role</span>
+                <span class="detail-value font-medium">{{ formatRole(user.role) }}</span>
+              </div>
+
+              <div class="detail-item">
                 <span class="detail-label">Account Creation Date</span>
                 <span class="detail-value">{{ user.createdAt ? (user.createdAt | date:'medium') : 'N/A' }}</span>
               </div>
@@ -454,27 +492,30 @@ interface VisibilityDimension {
           <div class="section-card">
             <div class="section-header">
               <div>
-                <h3 class="section-title">Google Workspace &amp; Calendar Integration</h3>
+                <h3 class="section-title">Google Workspace &amp; Integrations</h3>
                 <p class="section-subtitle">
-                  Connect your Google account to enable bidirectional synchronization of Meetings, Google Meet conferences, and Gmail communication.
+                  Connect your Google account to enable calendar, meetings, Gmail communication, and synchronization.
                 </p>
               </div>
             </div>
 
-            <div class="integrations-grid" style="display: grid; grid-template-columns: 1fr; gap: 20px; margin-top: 16px;">
-
-              <!-- ── Calendar Card ─────────────────────────────────────────── -->
+            <div class="integrations-list">
+              <!-- Calendar Card -->
               <div class="int-card" [class.int-card--connected]="calendarStatus()?.connected"
                 [class.int-card--warning]="calendarStatus()?.integrationStatus === 'REAUTH_REQUIRED'">
 
-                <!-- Card Header Row -->
                 <div class="int-card-header">
-                  <div style="display:flex;gap:14px;align-items:flex-start;flex:1;min-width:0;">
-                    <div class="int-icon-box" style="background:#eef2ff;color:#4f46e5;">
-                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                  <div class="int-card-left">
+                    <div class="int-icon-box int-icon-box--calendar">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="16" y1="2" x2="16" y2="6"></line>
+                        <line x1="8" y1="2" x2="8" y2="6"></line>
+                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                      </svg>
                     </div>
-                    <div style="flex:1;min-width:0;">
-                      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <div class="int-info-block">
+                      <div class="int-title-row">
                         <h4 class="int-title">Google Calendar &amp; Meetings</h4>
                         <span class="status-pill"
                           [class.status-active]="calendarStatus()?.integrationStatus === 'CONNECTED'"
@@ -495,95 +536,112 @@ interface VisibilityDimension {
                       <p class="int-desc">Sync meetings, auto-generate Google Meet links, and invite attendees directly from CRM timelines.</p>
 
                       <div *ngIf="calendarStatus()?.calendarEmail" class="int-meta-row">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                          <polyline points="22,6 12,13 2,6"></polyline>
+                        </svg>
                         Connected as: <strong>{{ calendarStatus()?.calendarEmail }}</strong>
                       </div>
 
                       <!-- Re-auth warning -->
                       <div *ngIf="calendarStatus()?.integrationStatus === 'REAUTH_REQUIRED'" class="reauth-banner">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                          <line x1="12" y1="9" x2="12" y2="13"></line>
+                          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                        </svg>
                         Google session expired — click <strong>Reconnect</strong> to restore sync.
                       </div>
 
-                      <!-- Sync status detail grid -->
+                      <!-- Sync status metadata grid -->
                       <div *ngIf="calendarStatus()?.connected" class="sync-status-grid">
-                        <div class="sync-stat-item" *ngIf="calendarStatus()?.lastSyncCompletedAt">
+                        <div class="sync-stat-item">
                           <span class="sync-stat-label">Last Synced</span>
-                          <span class="sync-stat-value">{{ calendarStatus()?.lastSyncCompletedAt | date:'medium' }}</span>
+                          <span class="sync-stat-value">
+                            {{ calendarStatus()?.lastSyncCompletedAt ? (calendarStatus()?.lastSyncCompletedAt | date:'medium') : 'Never' }}
+                          </span>
                         </div>
-                        <div class="sync-stat-item" *ngIf="calendarStatus()?.lastFullSyncAt">
+                        <div class="sync-stat-item">
                           <span class="sync-stat-label">Last Full Sync</span>
-                          <span class="sync-stat-value">{{ calendarStatus()?.lastFullSyncAt | date:'medium' }}</span>
+                          <span class="sync-stat-value">
+                            {{ calendarStatus()?.lastFullSyncAt ? (calendarStatus()?.lastFullSyncAt | date:'medium') : 'Never' }}
+                          </span>
                         </div>
-                        <div class="sync-stat-item" *ngIf="calendarStatus()?.lastSyncErrorAt">
-                          <span class="sync-stat-label" style="color:var(--danger,#ef4444)">Last Error</span>
-                          <span class="sync-stat-value" style="color:var(--danger,#ef4444)">{{ calendarStatus()?.lastSyncErrorAt | date:'medium' }}</span>
+                        <div class="sync-stat-item">
+                          <span class="sync-stat-label" [style.color]="calendarStatus()?.lastSyncErrorAt ? 'var(--danger,#b91c1c)' : 'inherit'">Last Error</span>
+                          <span class="sync-stat-value" [style.color]="calendarStatus()?.lastSyncErrorAt ? 'var(--danger,#b91c1c)' : 'inherit'">
+                            {{ calendarStatus()?.lastSyncErrorAt ? (calendarStatus()?.lastSyncErrorAt | date:'medium') : 'None' }}
+                          </span>
                         </div>
-                        <div class="sync-stat-item" *ngIf="calendarStatus()?.watchExpiry">
+                        <div class="sync-stat-item">
                           <span class="sync-stat-label">Watch Expires</span>
-                          <span class="sync-stat-value">{{ calendarStatus()?.watchExpiry | date:'medium' }}</span>
+                          <span class="sync-stat-value">
+                            {{ calendarStatus()?.watchExpiry ? (calendarStatus()?.watchExpiry | date:'medium') : 'N/A' }}
+                          </span>
                         </div>
-                        <div class="sync-stat-item" *ngIf="calendarStatus()?.lastErrorMessage">
-                          <span class="sync-stat-label" style="color:var(--danger,#ef4444)">Error Detail</span>
-                          <span class="sync-stat-value" style="color:#64748b;word-break:break-word;">{{ calendarStatus()?.lastErrorMessage }}</span>
-                        </div>
+                      </div>
+
+                      <!-- Error detail if exists -->
+                      <div *ngIf="calendarStatus()?.lastErrorMessage" class="error-detail-banner">
+                        <span class="error-detail-label">Last Error Detail:</span>
+                        <span class="error-detail-text">{{ calendarStatus()?.lastErrorMessage }}</span>
                       </div>
 
                       <!-- Live running job banner -->
                       <div *ngIf="calendarStatus()?.latestSyncJob?.status === 'RUNNING'" class="job-running-banner">
-                        <svg class="spin" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"></path><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+                        <svg class="spin" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <path d="M23 4v6h-6"></path><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                        </svg>
                         Sync in progress ({{ calendarStatus()?.latestSyncJob?.triggerType }})…
                         <span *ngIf="calendarStatus()?.latestSyncJob?.eventsProcessed">
                           {{ calendarStatus()?.latestSyncJob?.eventsProcessed }} events so far
                         </span>
                       </div>
 
-                      <!-- Inline sync result (shown right after Sync Now) -->
+                      <!-- Inline sync result banner -->
                       <div *ngIf="lastSyncResult() && !syncingCalendar()" class="sync-result-banner"
                         [class.sync-result-success]="lastSyncResult()?.status === 'ok' && !lastSyncResult()?.authExpired"
                         [class.sync-result-error]="lastSyncResult()?.status !== 'ok' || lastSyncResult()?.authExpired">
                         <ng-container *ngIf="lastSyncResult()?.status === 'ok' && !lastSyncResult()?.authExpired">
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
                           Sync complete &mdash;
                           <strong>{{ lastSyncResult()?.processed ?? 0 }} event{{ (lastSyncResult()?.processed ?? 0) === 1 ? '' : 's' }}</strong> processed
                         </ng-container>
                         <ng-container *ngIf="lastSyncResult()?.authExpired">
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path></svg>
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path></svg>
                           Google session expired &mdash; reconnect to resume sync
                         </ng-container>
                         <ng-container *ngIf="lastSyncResult()?.status !== 'ok' && !lastSyncResult()?.authExpired">
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
                           {{ lastSyncResult()?.error || 'Sync failed' }}
                         </ng-container>
                       </div>
-
                     </div>
                   </div>
 
-                  <!-- Action buttons -->
+                  <!-- Actions -->
                   <div class="int-actions">
                     <button *ngIf="calendarStatus()?.connected"
                       id="calendar-sync-now-btn" class="btn btn-secondary btn-sm"
                       (click)="syncCalendar()" [disabled]="syncingCalendar()"
-                      title="Pull latest Google Calendar events into CRM (uses stored backend token)">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" [class.spin]="syncingCalendar()"><path d="M23 4v6h-6"></path><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+                      title="Pull latest Google Calendar events into CRM">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" [class.spin]="syncingCalendar()"><path d="M23 4v6h-6"></path><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
                       {{ syncingCalendar() ? 'Syncing…' : 'Sync Now' }}
                     </button>
                     <button *ngIf="!calendarStatus()?.connected"
                       id="calendar-connect-btn" class="btn btn-primary btn-sm"
                       (click)="connectCalendar()" [disabled]="calendarLoading()">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
                       Connect Calendar
                     </button>
                     <button *ngIf="calendarStatus()?.integrationStatus === 'REAUTH_REQUIRED'"
                       id="calendar-reconnect-btn" class="btn btn-primary btn-sm"
                       (click)="connectCalendar()" [disabled]="calendarLoading()">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"></path><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"></path><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
                       Reconnect
                     </button>
                     <button *ngIf="calendarStatus()?.connected"
-                      id="calendar-disconnect-btn" class="btn btn-secondary btn-sm"
-                      style="color:var(--danger,#ef4444);"
+                      id="calendar-disconnect-btn" class="btn btn-secondary btn-sm btn-danger-text"
                       (click)="disconnectCalendar()" [disabled]="calendarLoading()">
                       Disconnect
                     </button>
@@ -593,12 +651,13 @@ interface VisibilityDimension {
                 <!-- Sync history accordion -->
                 <div *ngIf="calendarStatus()?.connected" class="sync-history-section">
                   <button type="button" class="sync-history-toggle" (click)="toggleSyncHistory()">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
                     Recent Sync Jobs
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                       [style.transform]="showSyncHistory() ? 'rotate(180deg)' : 'rotate(0)'"
                       style="transition:transform 0.2s ease;margin-left:auto;">
-                      <polyline points="6 9 12 15 18 9"></polyline></svg>
+                      <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
                   </button>
                   <div *ngIf="showSyncHistory()" class="sync-history-body">
                     <div *ngIf="syncJobs().length === 0" class="sync-history-empty">No sync jobs recorded yet</div>
@@ -623,31 +682,28 @@ interface VisibilityDimension {
                     </div>
                   </div>
                 </div>
+              </div>
 
-              </div><!-- /Calendar Card -->
-
-              <!-- ── Gmail Card ──────────────────────────────────────────────── -->
+              <!-- Gmail Card -->
               <div class="int-card int-card--connected">
                 <div class="int-card-header">
-                  <div style="display:flex;gap:14px;align-items:center;flex:1;">
-                    <div class="int-icon-box" style="background:#faf5ff;color:#7c3aed;">
-                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                  <div class="int-card-left">
+                    <div class="int-icon-box int-icon-box--gmail">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
                     </div>
                     <div>
-                      <div style="display:flex;align-items:center;gap:8px;">
+                      <div class="int-title-row">
                         <h4 class="int-title">Gmail &amp; Email Threading</h4>
                         <span class="status-pill status-active"><span class="status-dot"></span>Active</span>
                       </div>
                       <p class="int-desc">Send emails, view threaded replies, and sync customer communication natively from CRM timelines.</p>
                     </div>
                   </div>
-                  <div class="int-actions"></div>
                 </div>
-              </div><!-- /Gmail Card -->
-
-            </div><!-- /integrations-grid -->
-          </div><!-- /section-card -->
-        </div><!-- /tab-pane (integrations) -->
+              </div>
+            </div>
+          </div>
+        </div>
 
         <!-- ── TAB 5: EMAIL SIGNATURES ──────────────────────────────────────── -->
         <div class="tab-pane" *ngIf="activeTab() === 'signatures'">
@@ -660,7 +716,7 @@ interface VisibilityDimension {
                 </p>
               </div>
               <button class="btn btn-primary btn-sm" (click)="openCreateSignatureModal()">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                   <line x1="12" y1="5" x2="12" y2="19"></line>
                   <line x1="5" y1="12" x2="19" y2="12"></line>
                 </svg>
@@ -721,8 +777,8 @@ interface VisibilityDimension {
 
             <ng-template #noSignaturesTpl>
               <div class="empty-state-box">
-                <div class="empty-icon-wrap" style="background: #ede9fe; color: #7c3aed;">
-                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <div class="empty-icon-wrap" style="background: var(--green-50,#edf6f0); color: var(--primary,#1e593a);">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                     <path d="M12 19l7-7 3 3-7 7-3-3z"></path>
                     <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path>
                   </svg>
@@ -731,7 +787,7 @@ interface VisibilityDimension {
                 <p>
                   Create your first email signature to have it automatically inserted at the bottom of composed emails and replies.
                 </p>
-                <button class="btn btn-primary btn-sm" (click)="openCreateSignatureModal()" style="margin-top: 12px;">
+                <button class="btn btn-primary btn-sm" (click)="openCreateSignatureModal()" style="margin-top: 10px;">
                   + Create First Signature
                 </button>
               </div>
@@ -761,29 +817,27 @@ interface VisibilityDimension {
 
           <form (ngSubmit)="saveProfile()" #profileForm="ngForm">
             <div class="crm-modal-body">
-              <!-- Display Name Input -->
-              <div class="form-group crm-form-group">
-                <label for="edit-name" class="form-label crm-form-label">
+              <div class="crm-form-group">
+                <label for="edit-name" class="crm-form-label">
                   Display Name <span class="required-star">*</span>
                 </label>
                 <input
                   id="edit-name"
                   type="text"
                   name="editName"
-                  class="input crm-form-input"
-                  placeholder="e.g. Pardhesh M"
+                  class="crm-form-input"
+                  placeholder="e.g. Pardhesh Maddala"
                   [(ngModel)]="editName"
                   required
                   maxlength="255"
                 />
               </div>
 
-              <!-- Read-only Email Field -->
-              <div class="form-group crm-form-group" style="margin-top: 10px;">
-                <label class="form-label crm-form-label">Email Address (Managed by Identity Provider)</label>
+              <div class="crm-form-group" style="margin-top: 12px;">
+                <label class="crm-form-label">Email Address (Managed by Identity Provider)</label>
                 <input
                   type="text"
-                  class="input crm-form-input read-only-input"
+                  class="crm-form-input read-only-input"
                   [value]="editEmail"
                   disabled
                   readonly
@@ -796,7 +850,7 @@ interface VisibilityDimension {
                 Cancel
               </button>
               <button type="submit" class="btn btn-primary" [disabled]="saving() || !editName.trim()">
-                <svg *ngIf="saving()" class="spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg *ngIf="saving()" class="spin" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <circle cx="12" cy="12" r="10"></circle>
                 </svg>
                 {{ saving() ? 'Saving...' : 'Save Changes' }}
@@ -827,11 +881,11 @@ interface VisibilityDimension {
 
           <form (ngSubmit)="saveSignature()">
             <div class="crm-modal-body">
-              <div class="form-group crm-form-group">
-                <label class="form-label crm-form-label">Signature Name <span class="required-star">*</span></label>
+              <div class="crm-form-group">
+                <label class="crm-form-label">Signature Name <span class="required-star">*</span></label>
                 <input
                   type="text"
-                  class="input crm-form-input"
+                  class="crm-form-input"
                   placeholder="e.g. Official Work Signature, Short Formal"
                   [(ngModel)]="signatureFormName"
                   name="sigName"
@@ -839,8 +893,8 @@ interface VisibilityDimension {
                 />
               </div>
 
-              <div class="form-group crm-form-group" style="margin-top: 10px;">
-                <label class="form-label crm-form-label">Signature Content <span class="required-star">*</span></label>
+              <div class="crm-form-group" style="margin-top: 12px;">
+                <label class="crm-form-label">Signature Content <span class="required-star">*</span></label>
                 <crm-rich-text-editor
                   [(ngModel)]="signatureFormHtml"
                   name="sigContent"
@@ -849,22 +903,23 @@ interface VisibilityDimension {
                 </crm-rich-text-editor>
               </div>
 
-              <div class="form-group crm-form-group" style="margin-top: 10px;">
+              <div class="crm-form-group" style="margin-top: 12px;">
                 <label class="modal-perm-chip" style="cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
                   <input
                     type="checkbox"
                     id="sigDefaultCheck"
                     [(ngModel)]="signatureFormIsDefault"
                     name="sigIsDefault"
+                    style="width: 13px; height: 13px; accent-color: var(--primary, #1e593a);"
                   />
-                  <span style="font-weight: 500; font-size: 10px;">Set as default signature for new emails and replies</span>
+                  <span style="font-weight: 500; font-size: 10px; color: var(--text-primary, #0f172a);">Set as default signature for new emails and replies</span>
                 </label>
               </div>
 
               <!-- Live Preview Container in Modal -->
-              <div class="sig-preview-modal-box" *ngIf="signatureFormHtml()" style="margin-top: 10px;">
-                <div class="sig-preview-label" style="font-size: 9.5px; font-weight: 600; color: #1e293b; margin-bottom: 4px;">Live Preview:</div>
-                <div class="sig-rendered-html" [innerHTML]="sanitizeSig(signatureFormHtml())" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:10px;"></div>
+              <div class="sig-preview-modal-box" *ngIf="signatureFormHtml()" style="margin-top: 12px;">
+                <div class="sig-preview-label">Live Preview:</div>
+                <div class="sig-rendered-html" [innerHTML]="sanitizeSig(signatureFormHtml())"></div>
               </div>
             </div>
 
@@ -879,32 +934,33 @@ interface VisibilityDimension {
           </form>
         </div>
       </div>
+    </div>
   `,
   styles: [`
     .profile-page-container {
-      max-width: 880px;
+      max-width: 960px;
       margin: 0 auto;
-      padding: 10px 10px 20px;
+      padding: 12px 14px 24px;
     }
 
-    /* ── Header Row ──────────────────────────────────────────────────────── */
+    /* ── Top Header Row ─────────────────────────────────────────────────── */
     .page-header-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
 
     .breadcrumbs {
       display: flex;
       align-items: center;
       gap: 5px;
-      font-size: 9.5px;
+      font-size: 10px;
       color: var(--text-muted, #64748b);
     }
 
     .breadcrumb-link {
-      color: var(--color-brand-primary, #1e593a);
+      color: var(--primary, #1e593a);
       text-decoration: none;
       font-weight: 500;
     }
@@ -919,7 +975,7 @@ interface VisibilityDimension {
 
     .breadcrumb-current {
       font-weight: 600;
-      color: var(--text-primary, #1e293b);
+      color: var(--text-primary, #0f172a);
     }
 
     .header-actions {
@@ -928,25 +984,25 @@ interface VisibilityDimension {
       gap: 6px;
     }
 
-    /* ── Loading Card ────────────────────────────────────────────────────── */
+    /* ── Loading Card ───────────────────────────────────────────────────── */
     .loading-state-card {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e8f0);
+      border: 1px solid var(--border, #e2e8e2);
       border-radius: var(--radius-md, 6px);
-      padding: 24px 10px;
-      gap: 8px;
+      padding: 32px 16px;
+      gap: 10px;
       color: var(--text-secondary, #64748b);
     }
 
     .spinner {
-      width: 16px;
-      height: 16px;
+      width: 18px;
+      height: 18px;
       border: 2px solid #e2ede4;
-      border-top-color: var(--color-brand-primary, #1e593a);
+      border-top-color: var(--primary, #1e593a);
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
     }
@@ -959,40 +1015,74 @@ interface VisibilityDimension {
       animation: spin 0.8s linear infinite;
     }
 
-    /* ── Hero Identity Card ──────────────────────────────────────────────── */
+    /* ── Hero Identity Card ─────────────────────────────────────────────── */
     .hero-card {
       background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e8f0);
+      border: 1px solid var(--border, #e2e8e2);
       border-radius: var(--radius-md, 6px);
-      box-shadow: var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.05));
+      box-shadow: var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.04));
       overflow: hidden;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
 
     .hero-body {
-      padding: 10px 14px 8px;
+      padding: 14px 18px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 16px;
       flex-wrap: wrap;
+    }
+
+    .hero-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .user-avatar-wrap {
+      flex-shrink: 0;
+    }
+
+    .user-avatar-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background-color: var(--green-100, #d6eee0);
+      color: var(--green-950, #0a1f13);
+      border: 1.5px solid #c8ddce;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+
+    .user-avatar-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
     }
 
     .hero-info {
       flex: 1;
-      min-width: 180px;
+      min-width: 0;
     }
 
     .name-row {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       flex-wrap: wrap;
       margin-bottom: 4px;
     }
 
     .user-display-name {
-      font-size: 13.5px;
+      font-size: 15px;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
       margin: 0;
@@ -1002,21 +1092,23 @@ interface VisibilityDimension {
     .status-pill {
       display: inline-flex;
       align-items: center;
-      gap: 3px;
+      gap: 4px;
       font-size: 9px;
       font-weight: 600;
-      padding: 1.5px 5px;
+      padding: 1.5px 6px;
       border-radius: 9999px;
     }
 
     .status-pill.status-active {
-      background: rgba(16, 185, 129, 0.1);
-      color: #059669;
+      background: var(--success-bg, #eaf5ee);
+      color: var(--success, #1b7a43);
+      border: 1px solid var(--success-border, #c3e5cf);
     }
 
     .status-pill.status-inactive {
-      background: rgba(239, 68, 68, 0.1);
-      color: #dc2626;
+      background: var(--danger-light, #fbeeed);
+      color: var(--danger, #b91c1c);
+      border: 1px solid var(--danger-border, #f6caca);
     }
 
     .status-dot {
@@ -1026,39 +1118,57 @@ interface VisibilityDimension {
       background: currentColor;
     }
 
+    .role-badge {
+      font-size: 8.5px;
+      font-weight: 600;
+      padding: 1.5px 6px;
+      border-radius: 4px;
+      background: var(--green-50, #edf6f0);
+      color: var(--green-850, #153c27);
+      border: 1px solid #c8ddce;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
     .meta-row {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       flex-wrap: wrap;
-      color: var(--text-secondary, #64748b);
-      font-size: 9.5px;
+      color: var(--text-secondary, #475569);
+      font-size: 10px;
     }
 
     .meta-item {
       display: inline-flex;
       align-items: center;
-      gap: 3px;
+      gap: 4px;
+    }
+
+    .meta-item svg {
+      color: var(--text-muted, #64748b);
+      flex-shrink: 0;
     }
 
     .hero-stats {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
     }
 
     .stat-box {
-      background: var(--bg-base, #f8fafc);
-      border: 1px solid var(--border, #e2e8f0);
-      border-radius: 4px;
-      padding: 4px 8px;
+      background: var(--bg-surface-subtle, #fbfaf6);
+      border: 1px solid var(--border, #e2e8e2);
+      border-radius: var(--radius-md, 5px);
+      padding: 6px 12px;
       text-align: center;
-      min-width: 55px;
+      min-width: 68px;
+      box-shadow: var(--shadow-xs);
     }
 
     .stat-value {
       display: block;
-      font-size: 12px;
+      font-size: 13.5px;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
       line-height: 1.2;
@@ -1066,18 +1176,18 @@ interface VisibilityDimension {
 
     .stat-label {
       font-size: 8.5px;
-      font-weight: 500;
-      color: var(--text-muted, #94a3b8);
+      font-weight: 600;
+      color: var(--text-muted, #64748b);
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
 
-    /* ── Tab Navigation Bar ──────────────────────────────────────────────── */
+    /* ── Tab Navigation Strip ───────────────────────────────────────────── */
     .profile-tabs {
       display: flex;
-      border-top: 1px solid var(--border, #e2e8f0);
+      border-top: 1px solid var(--border, #e2e8e2);
       background: var(--bg-surface, #ffffff);
-      padding: 0 8px;
+      padding: 0 10px;
       gap: 2px;
       overflow-x: auto;
     }
@@ -1085,58 +1195,68 @@ interface VisibilityDimension {
     .tab-btn {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      padding: 5px 8px;
-      font-size: 10px;
+      gap: 5px;
+      padding: 8px 12px;
+      font-size: 10.5px;
       font-weight: 600;
-      color: var(--text-secondary, #64748b);
+      color: var(--text-secondary, #475569);
       background: transparent;
       border: none;
-      border-bottom: 2px solid transparent;
+      border-bottom: 2.5px solid transparent;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: all var(--transition);
       white-space: nowrap;
+      font-family: inherit;
     }
 
     .tab-btn:hover {
-      color: var(--color-brand-primary, #1e593a);
+      color: var(--primary, #1e593a);
+      background-color: var(--green-50, #edf6f0);
     }
 
     .tab-btn.active {
-      color: var(--color-brand-primary, #1e593a);
-      border-bottom-color: var(--color-brand-primary, #1e593a);
+      color: var(--primary, #1e593a);
+      border-bottom-color: var(--primary, #1e593a);
+      background-color: transparent;
+      font-weight: 650;
     }
 
     .tab-badge {
       font-size: 8.5px;
+      font-weight: 600;
       padding: 1px 5px;
       border-radius: 9999px;
-      background: var(--color-brand-mint, #e2ede4);
-      color: var(--color-brand-primary, #1e593a);
+      background: var(--green-100, #d6eee0);
+      color: var(--primary, #1e593a);
     }
 
-    /* ── Section Cards ───────────────────────────────────────────────────── */
+    .tab-badge--success {
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    /* ── Section Cards ──────────────────────────────────────────────────── */
     .section-card {
       background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e8f0);
+      border: 1px solid var(--border, #e2e8e2);
       border-radius: var(--radius-md, 6px);
-      box-shadow: var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.05));
-      padding: 10px 14px;
-      margin-bottom: 10px;
+      box-shadow: var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.04));
+      padding: 14px 18px;
+      margin-bottom: 12px;
     }
 
     .section-header {
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 10px;
-      padding-bottom: 6px;
-      border-bottom: 1px solid var(--border, #e2e8f0);
+      gap: 12px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-light, #edf2ed);
     }
 
     .section-title {
-      font-size: 11.5px;
+      font-size: 12.5px;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
       margin: 0 0 2px;
@@ -1144,8 +1264,8 @@ interface VisibilityDimension {
     }
 
     .section-subtitle {
-      font-size: 9.5px;
-      color: var(--text-secondary, #64748b);
+      font-size: 10px;
+      color: var(--text-secondary, #475569);
       margin: 0;
       line-height: 1.4;
     }
@@ -1153,33 +1273,48 @@ interface VisibilityDimension {
     .count-pill {
       font-size: 9px;
       font-weight: 600;
-      padding: 1.5px 5px;
+      padding: 2px 7px;
       border-radius: 9999px;
-      background: var(--bg-base, #f1f5f9);
+      background: var(--bg-surface-subtle, #fbfaf6);
+      border: 1px solid var(--border, #e2e8e2);
       color: var(--text-secondary, #475569);
       white-space: nowrap;
     }
 
-    /* ── Teams Grid ──────────────────────────────────────────────────────── */
+    .subsection-title-row {
+      margin: 12px 0 8px;
+      display: flex;
+      align-items: center;
+    }
+
+    .subsection-label {
+      font-size: 9px;
+      font-weight: 750;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted, #64748b);
+    }
+
+    /* ── Teams Grid ─────────────────────────────────────────────────────── */
     .teams-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-      gap: 8px;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
     }
 
     .team-card {
       background: var(--bg-surface, #ffffff);
-      border: 1.5px solid var(--border, #e2e8f0);
-      border-radius: 5px;
-      padding: 8px 10px;
+      border: 1px solid var(--border, #e2e8e2);
+      border-radius: 6px;
+      padding: 10px 12px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      transition: all 0.2s ease;
+      transition: all 0.18s ease;
     }
 
     .team-card:hover {
-      box-shadow: 0 3px 8px rgba(0,0,0,0.05);
+      box-shadow: 0 3px 8px rgba(0,0,0,0.06);
       border-color: #cbd5e1;
     }
 
@@ -1191,16 +1326,17 @@ interface VisibilityDimension {
 
     .team-card-top {
       display: flex;
-      gap: 8px;
-      margin-bottom: 6px;
+      gap: 10px;
+      margin-bottom: 8px;
     }
 
     .team-avatar-box {
-      width: 22px;
-      height: 22px;
-      border-radius: 4px;
-      background: var(--color-brand-mint, #e2ede4);
-      color: var(--color-brand-primary, #1e593a);
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: var(--green-50, #edf6f0);
+      color: var(--primary, #1e593a);
+      border: 1px solid #c8ddce;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1209,8 +1345,8 @@ interface VisibilityDimension {
 
     .team-card.is-primary-team .team-avatar-box {
       background: #edf6f0;
-      color: var(--color-brand-dark, #143523);
-      border: 1px solid #c8ddce;
+      color: var(--green-900, #112e1e);
+      border-color: #a7f3d0;
     }
 
     .team-title-wrap {
@@ -1222,12 +1358,12 @@ interface VisibilityDimension {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 5px;
+      gap: 6px;
       margin-bottom: 2px;
     }
 
     .team-name {
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
       margin: 0;
@@ -1240,9 +1376,9 @@ interface VisibilityDimension {
       font-size: 8.5px;
       font-weight: 700;
       color: #047857;
-      background: rgba(16, 185, 129, 0.14);
-      padding: 1px 4px;
-      border-radius: 3px;
+      background: rgba(16, 185, 129, 0.12);
+      padding: 1px 5px;
+      border-radius: 4px;
       white-space: nowrap;
     }
 
@@ -1261,11 +1397,11 @@ interface VisibilityDimension {
     .team-meta-list {
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      padding: 5px 0;
-      border-top: 1px solid var(--border, #f1f5f9);
-      border-bottom: 1px solid var(--border, #f1f5f9);
-      margin-bottom: 8px;
+      gap: 5px;
+      padding: 6px 0;
+      border-top: 1px solid var(--border-light, #edf2ed);
+      border-bottom: 1px solid var(--border-light, #edf2ed);
+      margin-bottom: 10px;
       font-size: 9.5px;
     }
 
@@ -1273,7 +1409,7 @@ interface VisibilityDimension {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 5px;
+      gap: 6px;
     }
 
     .meta-label {
@@ -1281,7 +1417,7 @@ interface VisibilityDimension {
     }
 
     .meta-val {
-      color: var(--text-primary, #1e293b);
+      color: var(--text-primary, #0f172a);
     }
 
     .font-medium {
@@ -1304,7 +1440,7 @@ interface VisibilityDimension {
     }
 
     .badge-member {
-      background: var(--bg-base, #f1f5f9);
+      background: var(--bg-surface-subtle, #f1f5f9);
       color: var(--text-secondary, #475569);
     }
 
@@ -1314,7 +1450,6 @@ interface VisibilityDimension {
       border-radius: 50%;
       background: #94a3b8;
       display: inline-block;
-      margin-right: 3px;
     }
 
     .team-status-dot.active {
@@ -1329,29 +1464,14 @@ interface VisibilityDimension {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 3px;
-      padding: 3px 6px;
+      gap: 4px;
+      padding: 4px 8px;
       background: rgba(16, 185, 129, 0.08);
       color: #047857;
-      border-radius: 3px;
-      font-size: 9.5px;
-      font-weight: 600;
-    }
-
-    .btn-outline-primary {
-      background: transparent;
-      border: 1px solid var(--color-brand-primary, #1e593a);
-      color: var(--color-brand-primary, #1e593a);
-      font-weight: 600;
+      border: 1px solid rgba(16, 185, 129, 0.2);
       border-radius: 4px;
       font-size: 9.5px;
-      height: 22px;
-      padding: 1px 8px;
-      transition: all 0.15s ease;
-    }
-
-    .btn-outline-primary:hover:not(:disabled) {
-      background: var(--color-brand-mint, #e2ede4);
+      font-weight: 600;
     }
 
     .w-full {
@@ -1360,34 +1480,34 @@ interface VisibilityDimension {
 
     .empty-state-box {
       text-align: center;
-      padding: 20px 10px;
+      padding: 24px 16px;
       color: var(--text-secondary, #64748b);
-      max-width: 300px;
+      max-width: 360px;
       margin: 0 auto;
     }
 
     .empty-icon-wrap {
-      width: 32px;
-      height: 32px;
+      width: 40px;
+      height: 40px;
       border-radius: 50%;
-      background: var(--bg-base, #f1f5f9);
+      background: var(--bg-surface-subtle, #f1f5f9);
       color: var(--text-muted, #94a3b8);
       display: flex;
       align-items: center;
       justify-content: center;
-      margin: 0 auto 8px;
+      margin: 0 auto 10px;
     }
 
     .empty-state-box h4 {
-      font-size: 11.5px;
+      font-size: 12px;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
       margin: 0 0 4px;
     }
 
     .empty-state-box p {
-      font-size: 9.5px;
-      line-height: 1.4;
+      font-size: 10px;
+      line-height: 1.45;
       margin: 0;
     }
 
@@ -1395,65 +1515,69 @@ interface VisibilityDimension {
     .admin-locked-tag {
       display: inline-flex;
       align-items: center;
-      gap: 3px;
-      font-size: 9px;
+      gap: 4px;
+      font-size: 9.5px;
       font-weight: 600;
       color: #7e22ce;
       background: rgba(147, 51, 234, 0.08);
       border: 1px solid rgba(147, 51, 234, 0.2);
-      padding: 1.5px 5px;
+      padding: 2px 7px;
       border-radius: 9999px;
     }
 
     .admin-notice {
       display: flex;
       align-items: flex-start;
-      gap: 8px;
-      padding: 8px 12px;
-      border-radius: 5px;
-      background: #edf6f0;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 6px;
+      background: var(--green-50, #edf6f0);
       border: 1px solid #c8ddce;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
 
     .admin-notice-icon {
-      color: var(--color-brand-primary, #1e593a);
+      color: var(--primary, #1e593a);
       flex-shrink: 0;
-      margin-top: 1px;
+      margin-top: 2px;
     }
 
     .admin-notice-text {
       flex: 1;
     }
 
-    .admin-notice-text strong {
-      display: block;
-      font-size: 10.5px;
+    .admin-notice-title {
+      font-size: 11.5px;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
-      margin-bottom: 1px;
+      margin-bottom: 2px;
     }
 
     .admin-notice-text p {
       margin: 0;
-      font-size: 9.5px;
-      color: var(--text-secondary, #475569);
+      font-size: 10px;
+      color: var(--text-secondary, #334155);
       line-height: 1.4;
     }
 
     .scopes-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-      gap: 8px;
-      margin-bottom: 10px;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
     }
 
     .scope-card {
-      border: 1.5px solid var(--border, #e2e8f0);
-      border-radius: 5px;
-      padding: 8px 10px;
+      border: 1px solid var(--border, #e2e8e2);
+      border-radius: 6px;
+      padding: 10px 12px;
       background: var(--bg-surface, #ffffff);
-      transition: all 0.15s ease;
+      transition: all 0.18s ease;
+    }
+
+    .scope-card:hover {
+      box-shadow: 0 3px 8px rgba(0,0,0,0.05);
+      border-color: #cad5cc;
     }
 
     .scope-card.scope-granted {
@@ -1462,8 +1586,8 @@ interface VisibilityDimension {
     }
 
     .scope-card.scope-restricted {
-      border-color: var(--border, #e2e8f0);
-      background: var(--bg-base, #f8fafc);
+      border-color: var(--border, #e2e8e2);
+      background: var(--bg-surface-subtle, #fbfaf6);
       opacity: 0.85;
     }
 
@@ -1471,92 +1595,90 @@ interface VisibilityDimension {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
     }
 
     .scope-icon-box {
-      width: 22px;
-      height: 22px;
-      border-radius: 4px;
+      width: 26px;
+      height: 26px;
+      border-radius: 5px;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: var(--color-brand-mint, #e2ede4);
-      color: var(--color-brand-primary, #1e593a);
-    }
-
-    .scope-card.scope-granted .scope-icon-box {
-      background: #edf6f0;
-      color: var(--color-brand-dark, #143523);
+      background: var(--green-50, #edf6f0);
+      color: var(--primary, #1e593a);
       border: 1px solid #c8ddce;
     }
 
     .scope-card.scope-restricted .scope-icon-box {
       background: rgba(148, 163, 184, 0.15);
       color: #64748b;
+      border-color: #e2e8f0;
     }
 
     .scope-status-pill {
       display: inline-flex;
       align-items: center;
       gap: 3px;
-      font-size: 8.5px;
+      font-size: 9px;
       font-weight: 700;
-      padding: 1px 5px;
+      padding: 1.5px 6px;
       border-radius: 9999px;
     }
 
     .scope-status-pill.status-granted {
-      background: rgba(16, 185, 129, 0.12);
-      color: #047857;
+      background: var(--success-bg, #eaf5ee);
+      color: var(--success, #1b7a43);
+      border: 1px solid var(--success-border, #c3e5cf);
     }
 
     .scope-status-pill.status-restricted {
       background: rgba(148, 163, 184, 0.15);
       color: #64748b;
+      border: 1px solid #cbd5e1;
     }
 
     .scope-name {
-      font-size: 10.5px;
+      font-size: 11px;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
-      margin: 0 0 2px;
+      margin: 0 0 3px;
     }
 
     .scope-desc {
-      font-size: 9.5px;
-      color: var(--text-secondary, #64748b);
+      font-size: 10px;
+      color: var(--text-secondary, #475569);
       margin: 0;
-      line-height: 1.35;
+      line-height: 1.4;
     }
 
     .scopes-footer {
       display: flex;
       align-items: center;
-      gap: 5px;
-      font-size: 9.5px;
+      gap: 6px;
+      font-size: 10px;
       color: var(--text-muted, #64748b);
-      padding-top: 8px;
-      border-top: 1px solid var(--border, #f1f5f9);
+      padding-top: 10px;
+      border-top: 1px solid var(--border-light, #edf2ed);
     }
 
     /* ── Details Grid ────────────────────────────────────────────────────── */
     .details-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-      gap: 8px;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 10px;
     }
 
     .detail-item {
-      padding: 6px 8px;
-      background: var(--bg-base, #f8fafc);
-      border: 1px solid var(--border, #e2e8f0);
-      border-radius: 4px;
+      padding: 8px 10px;
+      background: var(--bg-surface-subtle, #fbfaf6);
+      border: 1px solid var(--border, #e2e8e2);
+      border-radius: 5px;
     }
 
     .detail-label {
       display: block;
-      font-size: 8.5px;
+      font-size: 9px;
       font-weight: 600;
       color: var(--text-muted, #64748b);
       text-transform: uppercase;
@@ -1565,7 +1687,7 @@ interface VisibilityDimension {
     }
 
     .detail-value {
-      font-size: 10px;
+      font-size: 10.5px;
       color: var(--text-primary, #0f172a);
       word-break: break-all;
     }
@@ -1579,297 +1701,170 @@ interface VisibilityDimension {
     }
 
     .text-xs {
-      font-size: 9px;
-    }
-
-    /* ── Modal Dialog ────────────────────────────────────────────────────── */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.45);
-      backdrop-filter: blur(4px);
-      z-index: 999;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 10px;
-    }
-
-    .modal-dialog {
-      background: var(--bg-surface, #ffffff);
-      border-radius: 6px;
-      width: 100%;
-      max-width: 360px;
-      box-shadow: var(--shadow-lg, 0 10px 15px -3px rgba(0, 0, 0, 0.1));
-      display: flex;
-      flex-direction: column;
-      max-height: 90vh;
-      animation: modalEnter 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    @keyframes modalEnter {
-      from {
-        opacity: 0;
-        transform: scale(0.96) translateY(8px);
-      }
-      to {
-        opacity: 1;
-        transform: scale(1) translateY(0);
-      }
-    }
-
-    .modal-header {
-      padding: 8px 12px;
-      border-bottom: 1px solid var(--border, #e2e8f0);
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .modal-title {
-      font-size: 11.5px;
-      font-weight: 700;
-      color: var(--text-primary, #0f172a);
-      margin: 0 0 2px;
-    }
-
-    .modal-subtitle {
       font-size: 9.5px;
-      color: var(--text-secondary, #64748b);
-      margin: 0;
     }
 
-    .btn-close {
-      background: transparent;
-      border: none;
-      color: var(--text-muted, #94a3b8);
-      cursor: pointer;
-      padding: 2px;
-      border-radius: 4px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .btn-close:hover {
-      color: var(--text-primary, #0f172a);
-      background: var(--bg-base, #f1f5f9);
-    }
-
-    .modal-body {
-      padding: 10px 12px;
-      overflow-y: auto;
+    /* ── Integration Cards ──────────────────────────────────────────────── */
+    .integrations-list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 12px;
+      margin-top: 4px;
     }
 
-    .form-group {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-
-    .form-label {
-      font-size: 9.5px;
-      font-weight: 600;
-      color: var(--text-primary, #1e293b);
-    }
-
-    .required {
-      color: var(--danger, #ef4444);
-    }
-
-    .form-input {
-      height: 24px;
-      padding: 0 7px;
-      border: 1px solid var(--border, #cbd5e1);
-      border-radius: 4px;
-      font-size: 10px;
-      color: var(--text-primary, #0f172a);
-      background: #ffffff;
-      outline: none;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .form-input:focus {
-      border-color: var(--color-brand-primary, #1e593a);
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.15);
-    }
-
-    .read-only-input {
-      background: var(--bg-base, #f1f5f9);
-      color: var(--text-secondary, #64748b);
-      cursor: not-allowed;
-      border-color: var(--border, #e2e8f0);
-    }
-
-    .modal-footer {
-      padding: 8px 12px;
-      border-top: 1px solid var(--border, #e2e8f0);
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 5px;
-      background: var(--bg-base, #f8fafc);
-      border-bottom-left-radius: 6px;
-      border-bottom-right-radius: 6px;
-    }
-
-    @media (max-width: 768px) {
-      .hero-body {
-        flex-direction: column;
-        align-items: flex-start;
-        padding: 10px 8px;
-      }
-      .hero-stats {
-        width: 100%;
-        justify-content: space-between;
-      }
-      .stat-box {
-        flex: 1;
-      }
-      .teams-grid, .scopes-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    /* ── Integration Cards (Phase 7) ────────────────────────────────────── */
     .int-card {
-      border: 1.5px solid var(--border, #e2e8f0);
-      border-radius: 5px;
+      border: 1px solid var(--border, #e2e8e2);
+      border-radius: 6px;
       background: var(--bg-surface, #ffffff);
       overflow: hidden;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      transition: all 0.18s ease;
     }
 
     .int-card--connected {
-      border-color: rgba(16, 185, 129, 0.3);
+      border-color: #c8ddce;
     }
 
     .int-card--warning {
-      border-color: rgba(245, 158, 11, 0.45);
-      background: linear-gradient(180deg, rgba(245, 158, 11, 0.03) 0%, #fff 100%);
+      border-color: rgba(245, 158, 11, 0.4);
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.02) 0%, #fff 100%);
     }
 
     .int-card-header {
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 8px;
-      padding: 8px 10px;
+      gap: 12px;
+      padding: 12px 14px;
       flex-wrap: wrap;
     }
 
+    .int-card-left {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      flex: 1;
+      min-width: 240px;
+    }
+
     .int-icon-box {
-      width: 26px;
-      height: 26px;
-      border-radius: 5px;
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
     }
 
+    .int-icon-box--calendar {
+      background: #eef2ff;
+      color: #4f46e5;
+    }
+
+    .int-icon-box--gmail {
+      background: #fdf2f8;
+      color: #db2777;
+    }
+
+    .int-info-block {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .int-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
     .int-title {
       margin: 0;
-      font-size: 11.5px;
+      font-size: 12px;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
     }
 
     .int-desc {
-      margin: 2px 0 0;
-      font-size: 9.5px;
-      color: var(--text-secondary, #64748b);
+      margin: 3px 0 0;
+      font-size: 10px;
+      color: var(--text-secondary, #475569);
       line-height: 1.4;
     }
 
     .int-meta-row {
       display: flex;
       align-items: center;
-      gap: 3px;
-      margin-top: 3px;
-      font-size: 9px;
-      color: var(--text-muted, #94a3b8);
+      gap: 4px;
+      margin-top: 4px;
+      font-size: 9.5px;
+      color: var(--text-muted, #64748b);
     }
 
     .int-actions {
       display: flex;
-      gap: 5px;
+      gap: 6px;
       align-items: center;
       flex-shrink: 0;
       flex-wrap: wrap;
     }
 
-    /* Watch status pill */
     .watch-pill {
       display: inline-flex;
       align-items: center;
       gap: 3px;
-      font-size: 8.5px;
+      font-size: 9px;
       font-weight: 700;
-      padding: 1px 5px;
+      padding: 1px 6px;
       border-radius: 9999px;
-      border: 1px solid transparent;
     }
 
     .watch-pill.watch-active {
-      background: rgba(16, 185, 129, 0.1);
-      color: #059669;
-      border-color: rgba(16, 185, 129, 0.25);
+      background: var(--success-bg, #eaf5ee);
+      color: var(--success, #1b7a43);
+      border: 1px solid var(--success-border, #c3e5cf);
     }
 
     .watch-pill.watch-warn {
       background: rgba(245, 158, 11, 0.1);
       color: #b45309;
-      border-color: rgba(245, 158, 11, 0.3);
+      border: 1px solid rgba(245, 158, 11, 0.25);
     }
 
     .watch-pill.watch-error {
       background: rgba(239, 68, 68, 0.08);
       color: #dc2626;
-      border-color: rgba(239, 68, 68, 0.2);
+      border: 1px solid rgba(239, 68, 68, 0.2);
     }
 
-    /* Warning status pill modifier */
-    .status-pill.status-warning {
-      background: rgba(245, 158, 11, 0.1);
-      color: #b45309;
-    }
-
-    /* Re-auth banner */
     .reauth-banner {
       display: flex;
       align-items: center;
-      gap: 5px;
-      margin-top: 6px;
-      padding: 4px 8px;
-      border-radius: 4px;
+      gap: 6px;
+      margin-top: 8px;
+      padding: 6px 10px;
+      border-radius: 5px;
       background: rgba(245, 158, 11, 0.08);
       border: 1px solid rgba(245, 158, 11, 0.3);
-      font-size: 9.5px;
+      font-size: 10px;
       color: #92400e;
     }
 
-    /* Sync status detail grid */
     .sync-status-grid {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px 12px;
-      margin-top: 6px;
-      padding: 6px 8px;
-      background: var(--bg-base, #f8fafc);
-      border-radius: 4px;
-      border: 1px solid var(--border, #f1f5f9);
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 8px 12px;
+      margin-top: 10px;
+      padding: 8px 12px;
+      background: var(--bg-surface-subtle, #fbfaf6);
+      border-radius: 5px;
+      border: 1px solid var(--border, #e2e8e2);
     }
 
     .sync-stat-item {
       display: flex;
       flex-direction: column;
       gap: 2px;
-      min-width: 80px;
     }
 
     .sync-stat-label {
@@ -1877,109 +1872,121 @@ interface VisibilityDimension {
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      color: var(--text-muted, #94a3b8);
+      color: var(--text-muted, #64748b);
     }
 
     .sync-stat-value {
-      font-size: 9.5px;
-      font-weight: 500;
+      font-size: 10px;
+      font-weight: 550;
       color: var(--text-primary, #0f172a);
     }
 
-    /* Live running job indicator */
+    .error-detail-banner {
+      margin-top: 6px;
+      padding: 4px 8px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 4px;
+      font-size: 9.5px;
+      color: var(--danger, #b91c1c);
+    }
+
+    .error-detail-label {
+      font-weight: 700;
+      margin-right: 4px;
+    }
+
     .job-running-banner {
       display: flex;
       align-items: center;
-      gap: 4px;
-      margin-top: 6px;
-      padding: 4px 8px;
-      border-radius: 4px;
-      background: rgba(37, 99, 235, 0.06);
-      border: 1px solid rgba(37, 99, 235, 0.18);
-      font-size: 9.5px;
-      color: #1d4ed8;
+      gap: 5px;
+      margin-top: 8px;
+      padding: 6px 10px;
+      border-radius: 5px;
+      background: rgba(30, 89, 58, 0.06);
+      border: 1px solid rgba(30, 89, 58, 0.2);
+      font-size: 10px;
+      color: var(--primary, #1e593a);
       font-weight: 500;
     }
 
-    /* Inline sync result banner */
     .sync-result-banner {
       display: flex;
       align-items: center;
-      gap: 5px;
-      margin-top: 6px;
-      padding: 4px 8px;
-      border-radius: 4px;
-      font-size: 9.5px;
+      gap: 6px;
+      margin-top: 8px;
+      padding: 6px 10px;
+      border-radius: 5px;
+      font-size: 10px;
       font-weight: 500;
       animation: fadeSlideIn 0.25s ease;
     }
 
     @keyframes fadeSlideIn {
-      from { opacity: 0; transform: translateY(-4px); }
+      from { opacity: 0; transform: translateY(-3px); }
       to   { opacity: 1; transform: translateY(0); }
     }
 
     .sync-result-success {
-      background: rgba(16, 185, 129, 0.08);
-      border: 1px solid rgba(16, 185, 129, 0.25);
-      color: #065f46;
+      background: var(--success-bg, #eaf5ee);
+      border: 1px solid var(--success-border, #c3e5cf);
+      color: var(--success, #1b7a43);
     }
 
     .sync-result-error {
-      background: rgba(239, 68, 68, 0.06);
-      border: 1px solid rgba(239, 68, 68, 0.2);
-      color: #991b1b;
+      background: var(--danger-light, #fbeeed);
+      border: 1px solid var(--danger-border, #f6caca);
+      color: var(--danger, #b91c1c);
     }
 
-    /* Sync history accordion */
     .sync-history-section {
-      border-top: 1px solid var(--border, #e2e8f0);
+      border-top: 1px solid var(--border-light, #edf2ed);
     }
 
     .sync-history-toggle {
       width: 100%;
       display: flex;
       align-items: center;
-      gap: 5px;
-      padding: 6px 10px;
-      background: var(--bg-base, #f8fafc);
+      gap: 6px;
+      padding: 8px 14px;
+      background: var(--bg-surface-subtle, #fbfaf6);
       border: none;
-      font-size: 9.5px;
+      font-size: 10px;
       font-weight: 600;
-      color: var(--text-secondary, #64748b);
+      color: var(--text-secondary, #475569);
       cursor: pointer;
       text-align: left;
-      transition: background 0.12s ease, color 0.12s ease;
+      transition: background 0.15s ease, color 0.15s ease;
     }
 
     .sync-history-toggle:hover {
-      background: #f1f5f9;
-      color: var(--text-primary, #0f172a);
+      background: var(--green-50, #edf6f0);
+      color: var(--primary, #1e593a);
     }
 
     .sync-history-body {
-      padding: 0 10px 8px;
+      padding: 6px 14px 10px;
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 4px;
     }
 
     .sync-history-empty {
-      font-size: 9.5px;
+      font-size: 10px;
       color: var(--text-muted, #94a3b8);
-      padding: 4px 0;
+      padding: 6px 0;
     }
 
     .sync-job-row {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
-      gap: 6px;
-      padding: 4px 6px;
+      gap: 8px;
+      padding: 5px 8px;
       border-radius: 4px;
-      border: 1px solid var(--border, #e2e8f0);
+      border: 1px solid var(--border, #e2e8e2);
       background: var(--bg-surface, #ffffff);
-      font-size: 9px;
+      font-size: 9.5px;
     }
 
     .sync-job-left {
@@ -1989,8 +1996,8 @@ interface VisibilityDimension {
     }
 
     .job-status-dot {
-      width: 5px;
-      height: 5px;
+      width: 6px;
+      height: 6px;
       border-radius: 50%;
       flex-shrink: 0;
       background: #94a3b8;
@@ -2009,13 +2016,13 @@ interface VisibilityDimension {
       display: block;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
-      font-size: 9.5px;
+      font-size: 10px;
     }
 
     .job-time {
       display: block;
-      font-size: 8.5px;
-      color: var(--text-muted, #94a3b8);
+      font-size: 9px;
+      color: var(--text-muted, #64748b);
     }
 
     .sync-job-right {
@@ -2023,34 +2030,31 @@ interface VisibilityDimension {
     }
 
     .job-counts {
-      font-size: 9px;
-      color: var(--text-secondary, #64748b);
+      font-size: 9.5px;
+      color: var(--text-secondary, #475569);
     }
 
     .job-error {
-      font-size: 9px;
-      color: var(--danger, #ef4444);
+      font-size: 9.5px;
+      color: var(--danger, #b91c1c);
     }
 
-    .modal-dialog-lg {
-      max-width: 440px;
-    }
-
-    /* ── Signatures Tab Styles ─────────────────────────────────────────── */
+    /* ── Signatures Tab ─────────────────────────────────────────────────── */
     .signatures-list-grid {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 8px;
-      margin-top: 6px;
+      gap: 10px;
+      margin-top: 4px;
     }
 
     .signature-card {
       background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e8f0);
-      border-radius: 5px;
-      padding: 8px 10px;
+      border: 1px solid var(--border, #e2e8e2);
+      border-radius: 6px;
+      padding: 10px 14px;
       transition: all 0.15s ease;
     }
+
     .signature-card.is-default-sig {
       border-color: #a7f3d0;
       background: #f0fdf4;
@@ -2060,66 +2064,66 @@ interface VisibilityDimension {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
-      margin-bottom: 6px;
+      gap: 8px;
+      margin-bottom: 8px;
       flex-wrap: wrap;
     }
 
     .sig-title-row {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
     }
 
     .sig-name {
-      font-size: 11px;
-      font-weight: 600;
-      color: #1e293b;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-primary, #0f172a);
       margin: 0;
     }
 
     .sig-actions-row {
       display: flex;
       align-items: center;
-      gap: 3px;
+      gap: 4px;
     }
 
     .btn-danger-text {
-      color: #dc2626 !important;
+      color: var(--danger, #b91c1c) !important;
     }
+
     .btn-danger-text:hover {
-      background: #fee2e2 !important;
+      background: var(--danger-light, #fbeeed) !important;
     }
 
     .sig-preview-box {
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 4px;
-      padding: 6px 8px;
+      border-radius: 5px;
+      padding: 8px 10px;
       margin-bottom: 6px;
     }
 
     .sig-preview-modal-box {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
-      border-radius: 4px;
-      padding: 6px 8px;
-      margin-top: 4px;
+      border-radius: 5px;
+      padding: 8px 10px;
     }
 
     .sig-preview-label {
       font-size: 8.5px;
-      font-weight: 600;
-      color: #94a3b8;
+      font-weight: 700;
+      color: var(--text-muted, #64748b);
       text-transform: uppercase;
-      letter-spacing: 0.04em;
-      margin-bottom: 3px;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
     }
 
     .sig-rendered-html {
-      font-size: 9.5px;
-      line-height: 1.4;
-      color: #334155;
+      font-size: 10px;
+      line-height: 1.45;
+      color: var(--text-secondary, #334155);
       word-break: break-word;
     }
 
@@ -2131,6 +2135,29 @@ interface VisibilityDimension {
     .sig-footer {
       display: flex;
       justify-content: flex-end;
+    }
+
+    .read-only-input {
+      background: var(--bg-surface-subtle, #fbfaf6);
+      color: var(--text-secondary, #64748b);
+      cursor: not-allowed;
+    }
+
+    @media (max-width: 768px) {
+      .hero-body {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .hero-stats {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .stat-box {
+        flex: 1;
+      }
+      .teams-grid, .scopes-grid {
+        grid-template-columns: 1fr;
+      }
     }
   `]
 })
@@ -2153,9 +2180,7 @@ export class ProfilePageComponent implements OnInit {
   calendarStatus = signal<CalendarStatusResponse | null>(null);
   calendarLoading = signal(false);
   syncingCalendar = signal(false);
-  /** Last sync outcome displayed beneath the Sync Now button */
   lastSyncResult = signal<CalendarSyncOutcome | null>(null);
-  /** Recent sync job history */
   syncJobs = signal<SyncJobSummary[]>([]);
   showSyncHistory = signal(false);
 
@@ -2198,7 +2223,7 @@ export class ProfilePageComponent implements OnInit {
       {
         key: 'canSeeCreated',
         name: 'Created Records',
-        description: 'Enables access to records originally created by your user account across all modules.',
+        description: 'Records originally created by your account are visible to you across CRM modules.',
         granted: vis.canSeeCreated,
         icon: 'created',
         badgeText: vis.canSeeCreated ? 'Granted' : 'Restricted'
@@ -2206,7 +2231,7 @@ export class ProfilePageComponent implements OnInit {
       {
         key: 'canSeeOwned',
         name: 'Owned Records',
-        description: 'Enables access to records where you are designated as the primary account owner.',
+        description: 'Records where you are designated as the primary account owner are visible to you.',
         granted: vis.canSeeOwned,
         icon: 'owned',
         badgeText: vis.canSeeOwned ? 'Granted' : 'Restricted'
@@ -2214,7 +2239,7 @@ export class ProfilePageComponent implements OnInit {
       {
         key: 'canSeeShared',
         name: 'Shared Records',
-        description: 'Enables access to records explicitly shared with your account with view/edit scopes.',
+        description: 'Records explicitly shared with your account are visible according to their assigned access scope.',
         granted: vis.canSeeShared,
         icon: 'shared',
         badgeText: vis.canSeeShared ? 'Granted' : 'Restricted'
@@ -2222,7 +2247,7 @@ export class ProfilePageComponent implements OnInit {
       {
         key: 'canSeeTeam',
         name: 'Team Records',
-        description: 'Enables access to records belonging to any active team in which you hold membership.',
+        description: 'Records assigned to teams you belong to are visible according to team access rules.',
         granted: vis.canSeeTeam,
         icon: 'team',
         badgeText: vis.canSeeTeam ? 'Granted' : 'Restricted'
@@ -2242,6 +2267,18 @@ export class ProfilePageComponent implements OnInit {
     this.loadProfile();
     this.loadCalendarStatus();
     this.loadSignatures();
+  }
+
+  getInitials(nameOrEmail?: string): string {
+    if (!nameOrEmail) return 'U';
+    const trimmed = nameOrEmail.trim();
+    if (trimmed.includes(' ')) {
+      const parts = trimmed.split(' ').filter(p => p.length > 0);
+      if (parts.length >= 2) {
+        return (parts[0][0] + parts[1][0]).toUpperCase();
+      }
+    }
+    return trimmed.substring(0, 2).toUpperCase();
   }
 
   loadSignatures(): void {
@@ -2296,9 +2333,9 @@ export class ProfilePageComponent implements OnInit {
         isDefault: this.signatureFormIsDefault()
       };
       this.userSignatureApi.update(edit.id, updateReq).subscribe({
-        next: (res) => {
+        next: () => {
           this.savingSignature.set(false);
-          this.toast.success('Signature updated');
+          this.toast.success('Signature updated successfully');
           this.closeSignatureModal();
           this.loadSignatures();
         },
@@ -2314,9 +2351,9 @@ export class ProfilePageComponent implements OnInit {
         isDefault: this.signatureFormIsDefault()
       };
       this.userSignatureApi.create(createReq).subscribe({
-        next: (res) => {
+        next: () => {
           this.savingSignature.set(false);
-          this.toast.success('Signature created');
+          this.toast.success('Signature created successfully');
           this.closeSignatureModal();
           this.loadSignatures();
         },
@@ -2384,16 +2421,10 @@ export class ProfilePageComponent implements OnInit {
     });
   }
 
-  /**
-   * Phase 7: Uses only the cached Google token — never triggers a browser popup.
-   * The backend uses its stored OAuth token as the primary source.
-   * The cached frontend token (from sign-in) is sent as a header bonus only if still valid.
-   */
   syncCalendar(): void {
     this.syncingCalendar.set(true);
     this.lastSyncResult.set(null);
 
-    // Use cached token only if valid — never trigger a popup (backend has stored token)
     const cachedToken = this.authService.getCachedGoogleToken();
 
     this.meetingApi.syncCalendar(cachedToken ?? undefined).subscribe({

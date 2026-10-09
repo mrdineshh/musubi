@@ -6,6 +6,7 @@
 
   let currentContextEvent = null;
   let lastActiveCRMData = null;
+  let currentContextRequestId = 0;
   let authToken = null;
   let currentUser = null;
   let backendUrl = 'https://econz-crm-backend-399149856825.asia-south1.run.app';
@@ -377,12 +378,41 @@
 
   function cleanPersonDisplayName(str) {
     if (!str) return '';
-    return str
+    let cleaned = str
       .replace(/\s*\(.*?\)/g, '')
-      .replace(/Calendar:/gi, '')
+      .replace(/^calendar:\s*/gi, '')
       .replace(/,\s*(?:Attending|Awaiting|Yes|No|Maybe|organizer|optional|needs action).*/gi, '')
       .replace(/\b(?:Attending|Awaiting|needs action)\b.*/gi, '')
       .trim();
+
+    // Strip email addresses from display name
+    cleaned = cleaned.replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, ' ');
+
+    // Defensive strip for Google Calendar concatenated action phrases
+    cleaned = cleaned
+      .replace(/(?:Mark required|Mark optional|closeRemove|Remove guest|Show schedule|Hide schedule|view schedule for|view schedule of|schedule of)/gi, ' ');
+
+    // Defensive strip for standalone status words
+    cleaned = cleaned
+      .replace(/\b(?:hide schedule of|show schedule of|view schedule for|remove|hide|show|view schedule of|optional|required|guest|organizer)\b/gi, ' ')
+      .replace(/["'\[\]()<>{};:]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    const uiWords = ['visibility', 'close', 'edit', 'delete', 'check_box', 'meeting_room', 'person', 'star', 'help', 'remove', 'organizer', 'hide schedule', 'show schedule', 'mark required', 'mark optional', 'closeremove', 'optional', 'required'];
+    if (uiWords.some(w => cleaned.toLowerCase() === w || cleaned.toLowerCase().startsWith(w + ' '))) {
+      return '';
+    }
+
+    if (cleaned.length < 2 || cleaned.length > 50) {
+      return '';
+    }
+
+    if (/^[0-9\W_]+$/.test(cleaned)) {
+      return '';
+    }
+
+    return cleaned;
   }
 
   function isInternalTeamEmail(email) {
@@ -522,15 +552,7 @@
       }
     }
 
-    // 4. Fallback to existing active CRM data title or previous context title
-    if (!summary) {
-      if (lastActiveCRMData?.meeting?.title && !isGenericCalendarTitle(lastActiveCRMData.meeting.title)) {
-        summary = lastActiveCRMData.meeting.title;
-      } else if (currentContextEvent?.summary && !isGenericCalendarTitle(currentContextEvent.summary)) {
-        summary = currentContextEvent.summary;
-      }
-    }
-
+    // 4. Fallback: if no title found on current dialog, return empty string
     return summary;
   }
 
@@ -701,23 +723,46 @@
       // Check if organizer label is attached
       const isOrg = organizerEmail && email === organizerEmail;
 
-      // Extract clean name from aria-label
+      // Extract clean name from structured guest chip elements
       let name = '';
-      const labelEl = el.querySelector('[aria-label]') || el.closest('[aria-label]');
-      if (labelEl) {
-        const ariaLabel = labelEl.getAttribute('aria-label') || '';
-        const namePart = cleanPersonDisplayName(ariaLabel);
-        if (namePart && namePart.length > 1 && namePart.length < 60 && !EMAIL_REGEX.test(namePart)) {
-          name = namePart;
+      const nameEl = el.querySelector('[data-name], .Y5FYJe, span[jsname]:not([role="button"]):not(button)');
+      if (nameEl && nameEl.textContent) {
+        const candidate = cleanPersonDisplayName(nameEl.textContent);
+        if (candidate && candidate.length > 1 && candidate.length < 60 && !EMAIL_REGEX.test(candidate)) {
+          name = candidate;
         }
       }
+
+      if (!name) {
+        const chipContainer = el.closest('.wDPhG, [data-chip-value], [role="listitem"]');
+        if (chipContainer) {
+          try {
+            const clone = chipContainer.cloneNode(true);
+            clone.querySelectorAll('button, [role="button"], svg, [aria-hidden="true"], [data-hovercard-id], [data-email], .nv30rb').forEach(b => b.remove());
+            const textCandidate = cleanPersonDisplayName(clone.textContent || '');
+            if (textCandidate && textCandidate.length > 1 && textCandidate.length < 60 && !EMAIL_REGEX.test(textCandidate)) {
+              name = textCandidate;
+            }
+          } catch (_) {}
+        }
+      }
+
+      if (!name) {
+        const chipContainer = el.closest('.wDPhG, [data-chip-value], [role="listitem"]');
+        const labelEl = (chipContainer || el).querySelector('[aria-label]') || (chipContainer ? chipContainer.getAttribute('aria-label') : null);
+        const ariaLabel = typeof labelEl === 'string' ? labelEl : (labelEl?.getAttribute('aria-label') || '');
+        if (ariaLabel) {
+          const namePart = cleanPersonDisplayName(ariaLabel);
+          if (namePart && namePart.length > 1 && namePart.length < 60 && !EMAIL_REGEX.test(namePart)) {
+            name = namePart;
+          }
+        }
+      }
+
       if (!name) {
         const cleaned = cleanPersonDisplayName(el.textContent || '');
         if (cleaned && cleaned.length > 1 && cleaned.length < 60 && !EMAIL_REGEX.test(cleaned) && !cleaned.includes('\n')) {
-          const uiWords = ['visibility', 'close', 'edit', 'delete', 'check_box', 'meeting_room', 'person', 'star', 'help', 'remove', 'organizer', 'hide schedule'];
-          if (!uiWords.some(w => cleaned.toLowerCase().includes(w))) {
-            name = cleaned;
-          }
+          name = cleaned;
         }
       }
 
@@ -763,6 +808,7 @@
       || currentContextEvent.organizerEmail !== organizerEmail;
 
     if (isDifferent) {
+      lastActiveCRMData = null; // Clear previous event CRM state immediately
       currentContextEvent = {
         summary,
         eventId: eventIdAttr,
@@ -790,6 +836,8 @@
   function clearEventContext() {
     if (!currentContextEvent) return;
     currentContextEvent = null;
+    lastActiveCRMData = null;
+    currentContextRequestId++;
     const bodyContainer = document.getElementById('econz-cal-body');
     if (bodyContainer) {
       bodyContainer.innerHTML = `
@@ -956,6 +1004,8 @@
     const bodyContainer = document.getElementById('econz-cal-body');
     if (!bodyContainer) return;
 
+    const thisRequestId = ++currentContextRequestId;
+
     // Strict client-side check: Block non-participants immediately
     if (!eventContext.isCreateMode && !isUserParticipantInEvent(eventContext)) {
       renderNonParticipantState(eventContext);
@@ -986,6 +1036,12 @@
           attendeeEmails: eventContext.attendeeEmails || []
         }
       }, (res) => {
+        // Guard: drop stale responses from previous requests
+        if (thisRequestId !== currentContextRequestId) {
+          console.debug('[Econz CRM] Dropping stale calendar context response');
+          return;
+        }
+
         if (typeof chrome === 'undefined' || !chrome.runtime || chrome.runtime.lastError || !res || !res.success) {
           console.warn('[Econz CRM] Context fetch error/fallback:', chrome.runtime?.lastError || res?.error);
           if (res && (res.status === 401 || (res.error && res.error.toLowerCase().includes('expired')))) {
@@ -1011,6 +1067,7 @@
         }
       });
     } catch (err) {
+      if (thisRequestId !== currentContextRequestId) return;
       console.warn('[Econz CRM] Context fetch error:', err);
       if (!isUserParticipantInEvent(eventContext)) {
         renderNonParticipantState(eventContext);
@@ -1379,9 +1436,14 @@
     const existing = document.getElementById('econz-quick-add-modal');
     if (existing) existing.remove();
 
-    const parts = (name || '').trim().split(' ');
+    const cleanName = cleanPersonDisplayName(name);
+    const parts = (cleanName || '').trim().split(/\s+/).filter(Boolean);
     const firstName = parts[0] || '';
     const lastName = parts.slice(1).join(' ') || '';
+
+    const GENERIC = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'icloud.com', 'aol.com', 'protonmail.com', 'zoho.com'];
+    const emailDomain = (email || '').split('@')[1];
+    const initialDomain = (emailDomain && !GENERIC.includes(emailDomain.toLowerCase())) ? emailDomain : '';
 
     const modal = document.createElement('div');
     modal.id = 'econz-quick-add-modal';
@@ -1395,6 +1457,7 @@
           <button type="button" class="econz-cal-close-btn" style="background:none; color:var(--crm-cal-text-muted);" id="econz-modal-close-btn">×</button>
         </div>
         <div class="econz-modal-body">
+          <div id="econz-modal-error" class="econz-modal-error-banner" style="display:none;"></div>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
             <div class="econz-form-group">
               <label class="econz-form-label">First Name <span style="color:#ef4444;">*</span></label>
@@ -1410,14 +1473,18 @@
             <input type="email" class="econz-form-input" id="econz-add-email" value="${escapeHtml(email)}" ${email ? 'readonly style="background:#f8fafc;"' : ''} required />
           </div>
           <div class="econz-form-group" style="position:relative;">
-            <label class="econz-form-label">Company</label>
-            <input type="text" class="econz-form-input" id="econz-add-company" placeholder="Search or type a company name" autocomplete="off" />
+            <label class="econz-form-label">Company <span style="color:#ef4444;">*</span></label>
+            <input type="text" class="econz-form-input" id="econz-add-company" placeholder="Search or type a company name" autocomplete="off" required />
             <div id="econz-company-hint" style="font-size:11px;color:var(--crm-cal-text-muted);margin-top:4px;"></div>
             <div id="econz-company-results" style="display:none;position:absolute;left:0;right:0;top:100%;z-index:10;background:#fff;border:1px solid #e5e7eb;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:180px;overflow-y:auto;"></div>
           </div>
+          <div class="econz-form-group" id="econz-domain-group" style="display:none;">
+            <label class="econz-form-label">Company Domain <span style="color:#ef4444;">*</span></label>
+            <input type="text" class="econz-form-input" id="econz-add-domain" value="${escapeHtml(initialDomain)}" placeholder="e.g. acme.com" />
+          </div>
           <div class="econz-form-group">
-            <label class="econz-form-label">Job Title</label>
-            <input type="text" class="econz-form-input" id="econz-add-job-title" placeholder="e.g. VP of Operations" />
+            <label class="econz-form-label">Job Title <span style="color:#ef4444;">*</span></label>
+            <input type="text" class="econz-form-input" id="econz-add-job-title" placeholder="e.g. Operations Lead" required />
           </div>
         </div>
         <div class="econz-modal-footer">
@@ -1436,40 +1503,68 @@
 
     // ── Company picker ──────────────────────────────────────────────────
     let selectedCompanyId = null;
+    let isCreatingNewCompany = false;
     let companyTimer = null;
     const compInput = document.getElementById('econz-add-company');
+    const domainGroup = document.getElementById('econz-domain-group');
+    const domainInput = document.getElementById('econz-add-domain');
     const compResults = document.getElementById('econz-company-results');
     const compHint = document.getElementById('econz-company-hint');
 
     const unwrapList = (d) => Array.isArray(d) ? d : (d && (d.content || d.items)) || [];
 
+    function showDomainField() {
+      if (domainGroup) domainGroup.style.display = 'flex';
+      if (domainInput && !domainInput.value && initialDomain) {
+        domainInput.value = initialDomain;
+      }
+    }
+
+    function hideDomainField() {
+      if (domainGroup) domainGroup.style.display = 'none';
+      if (domainInput) {
+        domainInput.classList.remove('econz-input-invalid');
+      }
+    }
+
     function selectCompany(c) {
       selectedCompanyId = c.id;
+      isCreatingNewCompany = false;
       compInput.value = c.companyName;
+      hideDomainField();
       compResults.style.display = 'none';
       compHint.innerHTML = `<span style="color:#16a34a;font-weight:600;">✓ Linked to CRM company: ${escapeHtml(c.companyName)}</span>`;
     }
 
     compInput?.addEventListener('input', () => {
-      selectedCompanyId = null;
-      compHint.textContent = compInput.value.trim() ? 'New company will be created if none selected.' : '';
-      clearTimeout(companyTimer);
       const q = compInput.value.trim();
-      if (q.length < 2) { compResults.style.display = 'none'; return; }
+      selectedCompanyId = null;
+
+      if (!q) {
+        isCreatingNewCompany = false;
+        hideDomainField();
+        compHint.textContent = '';
+        compResults.style.display = 'none';
+        clearTimeout(companyTimer);
+        return;
+      }
+
+      compHint.textContent = 'Select existing company or choose to create new.';
+      clearTimeout(companyTimer);
       companyTimer = setTimeout(async () => {
         const res = await sendBg({ type: 'SEARCH_COMPANIES', payload: { query: q } });
         const list = res.success ? unwrapList(res.data) : [];
 
         let resultsHtml = list.map(c => `
-          <div class="econz-company-opt" data-id="${escapeHtml(c.id)}" data-name="${escapeHtml(c.companyName)}"
+          <div class="econz-company-opt" data-id="${escapeHtml(c.id)}" data-name="${escapeHtml(c.companyName)}" data-domain="${escapeHtml(c.domain || '')}"
                style="padding:8px 10px;font-size:12.5px;cursor:pointer;border-bottom:1px solid #f1f5f9;">
             <strong>${escapeHtml(c.companyName)}</strong>${c.domain ? ` <span style="color:#64748b;">· ${escapeHtml(c.domain)}</span>` : ''}
           </div>`).join('');
 
-        // Also add "+ Create '<q>' as new Company" option
+        // "+ Create '<q>' as new Company" option
         resultsHtml += `
           <div class="econz-company-opt econz-company-create-opt" data-create-name="${escapeHtml(q)}"
-               style="padding:8px 10px;font-size:12.5px;cursor:pointer;">
+               style="padding:8px 10px;font-size:12.5px;cursor:pointer;background:#f8fafc;color:var(--crm-cal-primary,#4f46e5);font-weight:600;">
             <span>+ Create "<strong>${escapeHtml(q)}</strong>" as new Company</span>
           </div>`;
 
@@ -1479,33 +1574,30 @@
         compResults.querySelectorAll('.econz-company-opt:not(.econz-company-create-opt)').forEach(opt => {
           opt.addEventListener('click', (e) => {
             e.stopPropagation();
-            selectCompany({ id: opt.getAttribute('data-id'), companyName: opt.getAttribute('data-name') });
+            selectCompany({
+              id: opt.getAttribute('data-id'),
+              companyName: opt.getAttribute('data-name'),
+              domain: opt.getAttribute('data-domain')
+            });
           });
         });
 
-        compResults.querySelector('.econz-company-create-opt')?.addEventListener('click', async (e) => {
+        compResults.querySelector('.econz-company-create-opt')?.addEventListener('click', (e) => {
           e.stopPropagation();
-          const createName = e.currentTarget.getAttribute('data-create-name');
-          const domain = (email || '').split('@')[1];
-          const createRes = await sendBg({
-            type: 'CREATE_COMPANY',
-            payload: { companyName: createName, domain: domain && !GENERIC.includes(domain.toLowerCase()) ? domain : undefined }
-          });
-          if (createRes.success && createRes.data) {
-            selectCompany({ id: createRes.data.id, companyName: createRes.data.companyName || createName });
-          } else {
-            compHint.textContent = 'Company will be created with contact.';
-            compResults.style.display = 'none';
-          }
+          const createName = e.currentTarget.getAttribute('data-create-name') || q;
+          compInput.value = createName;
+          selectedCompanyId = null;
+          isCreatingNewCompany = true;
+          showDomainField();
+          compResults.style.display = 'none';
+          compHint.innerHTML = `<span style="color:#4f46e5;font-weight:600;">+ Creating new company: <strong>${escapeHtml(createName)}</strong></span>`;
         });
       }, 250);
     });
 
     // Suggest company from email domain (skip generic providers)
-    const GENERIC = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'icloud.com', 'aol.com', 'protonmail.com', 'zoho.com'];
-    const domain = (email || '').split('@')[1];
-    if (domain && !GENERIC.includes(domain.toLowerCase())) {
-      sendBg({ type: 'DOMAIN_MATCH_COMPANY', payload: { domain } }).then(res => {
+    if (emailDomain && !GENERIC.includes(emailDomain.toLowerCase())) {
+      sendBg({ type: 'DOMAIN_MATCH_COMPANY', payload: { domain: emailDomain } }).then(res => {
         const c = res.success ? res.data : null;
         if (c && c.id) {
           compHint.innerHTML = `
@@ -1525,16 +1617,62 @@
       });
     }
 
+    // ── Input helpers for error management ───────────────────────────────
+    const fNameInput = document.getElementById('econz-add-first-name');
+    const lNameInput = document.getElementById('econz-add-last-name');
+    const mailInput = document.getElementById('econz-add-email');
+    const jobInput = document.getElementById('econz-add-job-title');
+    const errorBanner = document.getElementById('econz-modal-error');
+
+    const showModalError = (msg) => {
+      if (errorBanner) {
+        errorBanner.textContent = msg;
+        errorBanner.style.display = 'block';
+      }
+    };
+    const hideModalError = () => {
+      if (errorBanner) {
+        errorBanner.textContent = '';
+        errorBanner.style.display = 'none';
+      }
+    };
+
+    [fNameInput, lNameInput, mailInput, compInput, domainInput, jobInput].forEach(inp => {
+      inp?.addEventListener('input', () => {
+        inp.classList.remove('econz-input-invalid');
+        hideModalError();
+      });
+    });
+
     // ── Save ────────────────────────────────────────────────────────────
     document.getElementById('econz-modal-save-btn')?.addEventListener('click', async () => {
-      const fName = (document.getElementById('econz-add-first-name')?.value || '').trim();
-      const lName = (document.getElementById('econz-add-last-name')?.value || '').trim();
-      const mail = (document.getElementById('econz-add-email')?.value || '').trim();
-      const comp = (compInput?.value || '').trim();
-      const job = (document.getElementById('econz-add-job-title')?.value || '').trim();
+      hideModalError();
+      [fNameInput, lNameInput, mailInput, compInput, domainInput, jobInput].forEach(inp => inp?.classList.remove('econz-input-invalid'));
 
-      if (!fName || !lName || !mail) {
-        alert('Please fill in First Name, Last Name, and Email Address.');
+      const fName = (fNameInput?.value || '').trim();
+      const lName = (lNameInput?.value || '').trim();
+      const mail = (mailInput?.value || '').trim();
+      const comp = (compInput?.value || '').trim();
+      const dom = (domainInput?.value || '').trim();
+      const job = (jobInput?.value || '').trim();
+
+      const missing = [];
+      if (!fName) { missing.push('First Name'); fNameInput?.classList.add('econz-input-invalid'); }
+      if (!lName) { missing.push('Last Name'); lNameInput?.classList.add('econz-input-invalid'); }
+      if (!mail) { missing.push('Email Address'); mailInput?.classList.add('econz-input-invalid'); }
+      if (!comp && !selectedCompanyId) { missing.push('Company'); compInput?.classList.add('econz-input-invalid'); }
+
+      const isDomainVisible = domainGroup && domainGroup.style.display !== 'none';
+      if ((isDomainVisible || isCreatingNewCompany || (!selectedCompanyId && comp)) && !dom) {
+        showDomainField();
+        missing.push('Company Domain');
+        domainInput?.classList.add('econz-input-invalid');
+      }
+
+      if (!job) { missing.push('Job Title'); jobInput?.classList.add('econz-input-invalid'); }
+
+      if (missing.length > 0) {
+        showModalError(`Please fill in all required fields: ${missing.join(', ')}.`);
         return;
       }
 
@@ -1547,23 +1685,36 @@
         // Single atomic call: creates the contact AND links it to the meeting attendee.
         res = await sendBg({
           type: 'ADD_ATTENDEE_AS_CONTACT',
-          payload: { meetingId, attendeeId, firstName: fName, lastName: lName, email: mail, companyId: selectedCompanyId || undefined }
+          payload: {
+            meetingId,
+            attendeeId,
+            firstName: fName,
+            lastName: lName,
+            email: mail,
+            companyId: selectedCompanyId || undefined,
+            companyName: selectedCompanyId ? undefined : (comp || undefined),
+            companyDomain: selectedCompanyId ? undefined : (dom || undefined),
+            jobTitle: job || undefined
+          }
         });
       } else {
         // Event not tracked in CRM yet (e.g. draft) — create standalone contact.
         res = await sendBg({
           type: 'CREATE_CONTACT',
           payload: {
-            firstName: fName, lastName: lName, email: mail,
+            firstName: fName,
+            lastName: lName,
+            email: mail,
             companyId: selectedCompanyId || undefined,
             companyName: selectedCompanyId ? undefined : (comp || undefined),
+            companyDomain: selectedCompanyId ? undefined : (dom || undefined),
             jobTitle: job || undefined
           }
         });
       }
 
       if (!res.success) {
-        alert(res.error || 'Failed to create contact');
+        showModalError(res.error || 'Failed to create contact. Please try again.');
         resetBtn();
         return;
       }

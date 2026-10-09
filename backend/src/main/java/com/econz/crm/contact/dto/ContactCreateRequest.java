@@ -2,7 +2,6 @@ package com.econz.crm.contact.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 import java.util.UUID;
@@ -20,8 +19,20 @@ public class ContactCreateRequest {
     @Email(message = "Email must be a valid email address.")
     private String email;
 
-    @NotNull(message = "Company ID is required.")
+    /**
+     * Optional. If omitted, the contact is created without an associated company.
+     */
     private UUID companyId;
+
+    /**
+     * Optional company name text — used if companyId is null to resolve or create a company.
+     */
+    private String companyName;
+
+    /**
+     * Optional company domain — used when creating or resolving a company with companyName.
+     */
+    private String companyDomain;
 
     private String phone;
     private String mobilePhone;

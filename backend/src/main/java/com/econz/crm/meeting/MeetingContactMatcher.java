@@ -56,6 +56,30 @@ public class MeetingContactMatcher {
     }
 
     /**
+     * Cleans and sanitizes an attendee display name by removing Google Calendar button junk,
+     * action phrases ("Mark required", "Mark optional", "closeRemove", etc.), email addresses, and punctuation.
+     *
+     * @param rawName raw display name string
+     * @return clean display name, or null if empty or invalid
+     */
+    public static String cleanDisplayName(String rawName) {
+        if (rawName == null || rawName.isBlank()) return null;
+        String s = rawName.trim();
+        // Remove email addresses if inside display name
+        s = s.replaceAll("(?i)[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}", " ");
+        // Strip Google Calendar concatenated action phrases first
+        s = s.replaceAll("(?i)(Mark required|Mark optional|closeRemove|Remove guest|Show schedule|Hide schedule|schedule of)", " ");
+        // Strip standalone action words and status tags
+        s = s.replaceAll("(?i)\\b(needs action|Attending|Awaiting|organizer|Remove|close|optional|required|guest|Yes|No|Maybe)\\b", " ");
+        // Strip non-name symbols like quotes, brackets, extra punctuation
+        s = s.replaceAll("[\"'\\[\\]()<>{};:]+", " ");
+        s = s.replaceAll("\\s+", " ").trim();
+        if (s.length() < 2 || s.length() > 60) return null;
+        if (s.matches("^[0-9\\W_]+$")) return null;
+        return s;
+    }
+
+    /**
      * Resolves an attendee email to its CRM identity.
      *
      * @param rawEmail    raw email from Google Calendar attendee list
@@ -72,20 +96,25 @@ public class MeetingContactMatcher {
         // Step 1: Internal CRM User check
         Optional<User> userOpt = userRepository.findByEmailIgnoreCase(email);
         if (userOpt.isPresent()) {
-            log.debug("[MeetingContactMatcher] {} → CRM User (id={})", email, userOpt.get().getId());
-            return AttendeeResolution.forCrmUser(userOpt.get(), email, displayName);
+            User u = userOpt.get();
+            String uName = u.getDisplayName() != null && !u.getDisplayName().isBlank() ? u.getDisplayName() : u.getEmail();
+            log.debug("[MeetingContactMatcher] {} → CRM User (id={})", email, u.getId());
+            return AttendeeResolution.forCrmUser(u, email, uName);
         }
 
         // Step 2: Existing CRM Contact check
         Optional<Contact> contactOpt = contactRepository.findByEmailIgnoreCase(email);
         if (contactOpt.isPresent()) {
-            log.debug("[MeetingContactMatcher] {} → CRM Contact (id={})", email, contactOpt.get().getId());
-            return AttendeeResolution.forCrmContact(contactOpt.get(), email, displayName);
+            Contact c = contactOpt.get();
+            String cName = (c.getFirstName() + (c.getLastName() != null && !c.getLastName().isBlank() ? " " + c.getLastName() : "")).trim();
+            log.debug("[MeetingContactMatcher] {} → CRM Contact (id={})", email, c.getId());
+            return AttendeeResolution.forCrmContact(c, email, cName);
         }
 
         // Step 3: Unknown external attendee
+        String cleanName = cleanDisplayName(displayName);
         log.debug("[MeetingContactMatcher] {} → Unknown external attendee (not in CRM)", email);
-        return AttendeeResolution.forExternal(email, displayName);
+        return AttendeeResolution.forExternal(email, cleanName);
     }
 
     // ─── Resolution result ────────────────────────────────────────────────────

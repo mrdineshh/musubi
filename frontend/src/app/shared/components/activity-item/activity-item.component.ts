@@ -19,9 +19,9 @@ import { ReplyContext } from '../email-thread/email-thread.component';
   imports: [CommonModule, FormsModule, RouterModule, EmailHtmlRendererComponent],
   template: `
     <div class="timeline-entry">
-      <!-- Connected Timeline Node (Icon on vertical line) -->
+      <!-- Connected Timeline Node (Differentiated per activity type) -->
       <div class="timeline-node" [ngClass]="'node-' + activity.activityType.toLowerCase()">
-        <!-- NOTE ICON -->
+        <!-- NOTE ICON: Document with text lines -->
         <svg *ngIf="activity.activityType === 'NOTE'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
           <polyline points="14 2 14 8 20 8"></polyline>
@@ -29,18 +29,18 @@ import { ReplyContext } from '../email-thread/email-thread.component';
           <line x1="16" y1="17" x2="8" y2="17"></line>
         </svg>
 
-        <!-- CALL ICON -->
+        <!-- CALL ICON: Telephone handset -->
         <svg *ngIf="activity.activityType === 'CALL'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
           <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
         </svg>
 
-        <!-- TASK ICON -->
+        <!-- TASK ICON: Checklist checkmark -->
         <svg *ngIf="activity.activityType === 'TASK'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
           <polyline points="9 11 12 14 22 4"></polyline>
           <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
         </svg>
 
-        <!-- MEETING ICON -->
+        <!-- MEETING ICON: Calendar grid -->
         <svg *ngIf="activity.activityType === 'MEETING'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
           <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
           <line x1="16" y1="2" x2="16" y2="6"></line>
@@ -48,39 +48,53 @@ import { ReplyContext } from '../email-thread/email-thread.component';
           <line x1="3" y1="10" x2="21" y2="10"></line>
         </svg>
 
-        <!-- EMAIL ICON -->
+        <!-- EMAIL ICON: Mail envelope -->
         <svg *ngIf="activity.activityType === 'EMAIL'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
           <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
           <polyline points="22,6 12,13 2,6"></polyline>
         </svg>
       </div>
 
-      <!-- Activity Card -->
-      <div class="activity-card-body" (click)="onCardClick($event)">
+      <!-- Activity Card with subtle type theme -->
+      <div 
+        class="activity-card-body" 
+        [ngClass]="'card-theme--' + activity.activityType.toLowerCase()"
+        (click)="onCardClick($event)">
         
         <!-- Header Row -->
         <div class="activity-header-row">
           <div class="activity-title-group">
             <div class="title-with-icon">
-              <!-- Type icon box -->
+              <!-- Type icon box with dedicated theme color -->
               <div class="card-type-icon" [ngClass]="'icon-box--' + activity.activityType.toLowerCase()">
+                <!-- NOTE -->
                 <svg *ngIf="activity.activityType === 'NOTE'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                   <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="16" y1="13" x2="8" y2="13"></line>
+                  <line x1="16" y1="17" x2="8" y2="17"></line>
                 </svg>
+
+                <!-- CALL -->
                 <svg *ngIf="activity.activityType === 'CALL'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
                 </svg>
+
+                <!-- TASK -->
                 <svg *ngIf="activity.activityType === 'TASK'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <polyline points="9 11 12 14 22 4"></polyline>
                   <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
                 </svg>
+
+                <!-- MEETING -->
                 <svg *ngIf="activity.activityType === 'MEETING'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
                   <line x1="16" y1="2" x2="16" y2="6"></line>
                   <line x1="8" y1="2" x2="8" y2="6"></line>
                   <line x1="3" y1="10" x2="21" y2="10"></line>
                 </svg>
+
+                <!-- EMAIL -->
                 <svg *ngIf="activity.activityType === 'EMAIL'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
                   <polyline points="22,6 12,13 2,6"></polyline>
@@ -124,13 +138,31 @@ import { ReplyContext } from '../email-thread/email-thread.component';
               </span>
             </ng-container>
 
-            <!-- Call / Task Badges in header -->
-            <span *ngIf="activity.activityType === 'CALL' && activity.direction" class="meta-chip chip-call">
-              {{ activity.direction === 'OUTBOUND' ? '↗ Outbound' : '↙ Inbound' }}
-            </span>
-            <span *ngIf="activity.activityType === 'TASK' && activity.status" class="meta-chip chip-task">
-              {{ activity.status }}
-            </span>
+            <!-- Call Badges in header -->
+            <ng-container *ngIf="activity.activityType === 'CALL'">
+              <span *ngIf="activity.durationSeconds != null && activity.durationSeconds > 0" class="meta-chip chip-call-duration" title="Call duration">
+                ☎ {{ formatCallDuration(activity.durationSeconds) }}
+              </span>
+              <span *ngIf="activity.outcome" class="meta-chip chip-call-outcome">
+                {{ activity.outcome }}
+              </span>
+              <span *ngIf="activity.direction" class="meta-chip chip-call-dir">
+                {{ activity.direction === 'OUTBOUND' ? '↗ Outbound' : '↙ Inbound' }}
+              </span>
+            </ng-container>
+
+            <!-- Task Badges in header -->
+            <ng-container *ngIf="activity.activityType === 'TASK'">
+              <span *ngIf="getTaskDueDateDisplay()" class="meta-chip chip-task-due" title="Task due date">
+                📅 Due: {{ getTaskDueDateDisplay() }}
+              </span>
+              <span *ngIf="activity.status" class="meta-chip chip-task" [class.chip-task-completed]="isTaskCompleted()">
+                {{ isTaskCompleted() ? '✓ Completed' : activity.status }}
+              </span>
+              <span *ngIf="activity.priority && activity.priority !== 'NORMAL'" class="meta-chip" [ngClass]="'chip-priority-' + activity.priority.toLowerCase()">
+                {{ activity.priority }}
+              </span>
+            </ng-container>
 
             <span class="activity-timestamp">
               {{ formatActivityDate(activity.activityDate || activity.createdAt) }}
@@ -142,7 +174,7 @@ import { ReplyContext } from '../email-thread/email-thread.component';
               
               <div class="activity-dropdown-menu" *ngIf="showMenu()" (click)="$event.stopPropagation()">
                 <button *ngIf="canEdit && (!isMeeting() || (isMeetingHost() && !isMeetingCancelled()))" type="button" class="menu-action-item" (click)="onEdit()">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8z"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                   Edit
                 </button>
                 <button *ngIf="canDelete && (!isMeeting() || isMeetingHost())" type="button" class="menu-action-item menu-action-danger" (click)="onDelete()">
@@ -151,6 +183,39 @@ import { ReplyContext } from '../email-thread/email-thread.component';
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+
+        <!-- CALL SPECIFIC DETAIL BANNER -->
+        <div *ngIf="activity.activityType === 'CALL' && (activity.durationSeconds || activity.outcome || activity.direction)" class="call-meta-banner">
+          <div class="call-meta-item" *ngIf="activity.durationSeconds != null && activity.durationSeconds > 0">
+            <span class="call-meta-icon">☎</span>
+            <span class="call-meta-val"><strong>{{ formatCallDuration(activity.durationSeconds) }}</strong></span>
+          </div>
+          <div class="call-meta-item" *ngIf="activity.outcome">
+            <span class="call-meta-label">Outcome:</span>
+            <span class="call-meta-val">{{ activity.outcome }}</span>
+          </div>
+          <div class="call-meta-item" *ngIf="activity.direction">
+            <span class="call-meta-label">Direction:</span>
+            <span class="call-meta-val">{{ activity.direction === 'OUTBOUND' ? 'Outbound Call' : 'Inbound Call' }}</span>
+          </div>
+        </div>
+
+        <!-- TASK SPECIFIC DETAIL BANNER -->
+        <div *ngIf="activity.activityType === 'TASK' && (getTaskDueDateDisplay() || activity.status || activity.priority)" class="task-meta-banner">
+          <div class="task-meta-item" *ngIf="getTaskDueDateDisplay()">
+            <span class="task-meta-icon">📅</span>
+            <span class="task-meta-label">Due:</span>
+            <span class="task-meta-val"><strong>{{ getTaskDueDateDisplay() }}</strong></span>
+          </div>
+          <div class="task-meta-item" *ngIf="activity.status">
+            <span class="task-meta-label">Status:</span>
+            <span class="task-meta-val" [class.status-done]="isTaskCompleted()">{{ activity.status }}</span>
+          </div>
+          <div class="task-meta-item" *ngIf="activity.priority">
+            <span class="task-meta-label">Priority:</span>
+            <span class="task-meta-val">{{ activity.priority }}</span>
           </div>
         </div>
 
@@ -235,15 +300,15 @@ import { ReplyContext } from '../email-thread/email-thread.component';
                 class="att-chip att-chip--contact"
                 [title]="att.email">
                 <a *ngIf="att.contactId" [routerLink]="['/contacts', att.contactId]" class="att-link" (click)="$event.stopPropagation()">
-                  {{ att.displayName || att.email }}
+                  {{ att.contactName || att.displayName || att.email }}
                 </a>
-                <span *ngIf="!att.contactId">{{ att.displayName || att.email }}</span>
+                <span *ngIf="!att.contactId">{{ att.contactName || att.displayName || att.email }}</span>
               </span>
               <span
                 *ngFor="let att of m.crmUserAttendees"
                 class="att-chip att-chip--user"
                 [title]="att.email">
-                {{ att.displayName || att.email }} (Team)
+                {{ att.crmUserName || att.displayName || att.email }} (Team)
               </span>
               <span
                 *ngFor="let att of m.unknownAttendees"
@@ -278,7 +343,7 @@ import { ReplyContext } from '../email-thread/email-thread.component';
           </div>
         </div>
 
-        <!-- NON-EMAIL Activity Body / Description -->
+        <!-- NON-EMAIL Activity Body / Description (Notes, Calls, Tasks) -->
         <div class="activity-text-content" *ngIf="activity.activityType !== 'EMAIL' && activity.body">
           <p class="body-paragraph" [class.collapsed]="!expanded() && isLongBody()">
             {{ activity.body }}
@@ -331,6 +396,7 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       display: none;
     }
 
+    /* Distinct timeline node per activity type */
     .timeline-node {
       width: 18px;
       height: 18px;
@@ -340,17 +406,16 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       justify-content: center;
       flex-shrink: 0;
       z-index: 1;
-      background: #e2ede4;
-      color: #1b5938;
       border: 1.5px solid #ffffff;
       box-shadow: 0 0 0 1px #d6eee0, 0 1px 2px rgba(0,0,0,0.05);
       margin-top: 1px;
+      transition: all 0.15s ease;
     }
-    .node-note { background: #e2ede4; color: #1b5938; }
-    .node-call { background: #e2ede4; color: #1b5938; }
-    .node-task { background: #e2ede4; color: #1b5938; }
-    .node-meeting { background: #e2ede4; color: #1b5938; }
-    .node-email { background: #e2ede4; color: #1b5938; }
+    .node-note { background: #e2ede4; color: #1b5938; box-shadow: 0 0 0 1px #d0e6d6, 0 1px 2px rgba(0,0,0,0.04); }
+    .node-call { background: #dcf0ec; color: #115e54; box-shadow: 0 0 0 1px #bde5de, 0 1px 2px rgba(0,0,0,0.04); }
+    .node-task { background: #e8f2e2; color: #335c1d; box-shadow: 0 0 0 1px #d4e8cb, 0 1px 2px rgba(0,0,0,0.04); }
+    .node-meeting { background: #e2ece2; color: #215426; box-shadow: 0 0 0 1px #cee4ce, 0 1px 2px rgba(0,0,0,0.04); }
+    .node-email { background: #dfeef3; color: #175367; box-shadow: 0 0 0 1px #c9e3ec, 0 1px 2px rgba(0,0,0,0.04); }
 
     .activity-card-body {
       flex: 1;
@@ -367,6 +432,13 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       border-color: var(--border-dark, #cad5cc);
       box-shadow: var(--shadow-md, 0 3px 8px -2px rgba(18, 38, 26, 0.06));
     }
+
+    /* Subtle left accent border for instant visual recognition */
+    .card-theme--note { border-left: 2.5px solid #2e7d4c; }
+    .card-theme--call { border-left: 2.5px solid #0f766e; }
+    .card-theme--task { border-left: 2.5px solid #4d7c0f; }
+    .card-theme--meeting { border-left: 2.5px solid #15803d; }
+    .card-theme--email { border-left: 2.5px solid #0369a1; }
 
     .activity-header-row {
       display: flex;
@@ -385,23 +457,23 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       align-items: center;
       gap: 5px;
     }
+
+    /* Distinct icon box per activity type */
     .card-type-icon {
-      width: 16px;
-      height: 16px;
-      border-radius: 3px;
+      width: 17px;
+      height: 17px;
+      border-radius: 3.5px;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      background: #edf6f0;
-      color: #1e593a;
-      border: 1px solid #d4e8db;
+      transition: all 0.15s ease;
     }
-    .icon-box--note { background: #edf6f0; color: #1e593a; }
-    .icon-box--call { background: #edf6f0; color: #1e593a; }
-    .icon-box--task { background: #edf6f0; color: #1e593a; }
-    .icon-box--meeting { background: #edf6f0; color: #1e593a; }
-    .icon-box--email { background: #edf6f0; color: #1e593a; }
+    .icon-box--note { background: #edf6f0; color: #1e593a; border: 1px solid #d4e8db; }
+    .icon-box--call { background: #e6f6f3; color: #12645a; border: 1px solid #bde5de; }
+    .icon-box--task { background: #f0f7ea; color: #386620; border: 1px solid #d4e8cb; }
+    .icon-box--meeting { background: #edf5ed; color: #235b28; border: 1px solid #cee4ce; }
+    .icon-box--email { background: #ebf5f8; color: #1a596e; border: 1px solid #c9e3ec; }
 
     .activity-subject-text {
       margin: 0;
@@ -523,17 +595,23 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       background: var(--danger-light, #fbeeed);
     }
 
-    /* Status Chips */
+    /* Status & Meta Chips */
     .meta-chip {
       font-size: 8.5px;
       font-weight: 600;
-      padding: 1px 4.5px;
+      padding: 1px 5px;
       border-radius: 9999px;
       white-space: nowrap;
       border: 1px solid transparent;
     }
-    .chip-call { background: #edf6f0; color: #1e593a; border-color: #d4e8db; }
-    .chip-task { background: #fdf7eb; color: #925d07; border-color: #f6e1b3; }
+    .chip-call-duration { background: #e6f6f3; color: #12645a; border-color: #bde5de; }
+    .chip-call-outcome { background: #edf6f0; color: #1e593a; border-color: #d4e8db; }
+    .chip-call-dir { background: #f0f7f5; color: #145950; border-color: #c9e6e1; }
+    .chip-task-due { background: #fdf7eb; color: #8a5806; border-color: #f5e1b2; }
+    .chip-task { background: #f1f7ec; color: #396623; border-color: #d8e9cc; }
+    .chip-task-completed { background: #eaf5ee; color: #1b6338; border-color: #cce7d5; }
+    .chip-priority-high { background: #fdf2f2; color: #9c2727; border-color: #f8d7d7; }
+    .chip-priority-low { background: #f0f4f1; color: #43584b; border-color: #d3dfd7; }
     .chip-meeting-time { background: #edf5fa; color: #1d658f; border-color: #c8e1f0; }
     .chip-neutral { background: #edf2ee; color: #43574c; border-color: #d6e0d9; }
 
@@ -543,10 +621,75 @@ import { ReplyContext } from '../email-thread/email-thread.component';
     .chip-outcome-noshow { background: #fdf7eb; color: #925d07; border-color: #f6e1b3; }
     .chip-outcome-rescheduled { background: #edf2ee; color: #43574c; border-color: #d6e0d9; }
 
+    /* Call Detail Banner */
+    .call-meta-banner {
+      background: #f4faf8;
+      border: 1px solid #d7ece7;
+      border-radius: var(--radius-sm, 4px);
+      padding: 3px 6px;
+      margin: 3px 0 4px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 9.5px;
+    }
+    .call-meta-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .call-meta-icon {
+      color: #12645a;
+      font-size: 9px;
+    }
+    .call-meta-label {
+      color: var(--text-muted, #788d81);
+      font-weight: 500;
+    }
+    .call-meta-val {
+      color: #12645a;
+      font-weight: 600;
+    }
+
+    /* Task Detail Banner */
+    .task-meta-banner {
+      background: #f8faf5;
+      border: 1px solid #e1ecdb;
+      border-radius: var(--radius-sm, 4px);
+      padding: 3px 6px;
+      margin: 3px 0 4px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 9.5px;
+    }
+    .task-meta-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .task-meta-icon {
+      color: #386620;
+      font-size: 9px;
+    }
+    .task-meta-label {
+      color: var(--text-muted, #788d81);
+      font-weight: 500;
+    }
+    .task-meta-val {
+      color: var(--text-primary, #14251a);
+      font-weight: 600;
+    }
+    .task-meta-val.status-done {
+      color: #1b6338;
+    }
+
     /* Email Meta Block */
     .email-meta-block {
-      background: #fbfaf7;
-      border: 1px solid var(--border-light, #edf2ed);
+      background: #f7fafc;
+      border: 1px solid #deeaef;
       border-radius: var(--radius-sm, 4px);
       padding: 4px 7px;
       margin-bottom: 4px;
@@ -866,6 +1009,30 @@ export class ActivityItemComponent implements OnInit {
     ).subscribe((res: any) => {
       if (res?.data) this.activity.meeting = res.data as any;
     });
+  }
+
+  formatCallDuration(seconds?: number): string {
+    if (!seconds || seconds <= 0) return '';
+    const mins = Math.floor(seconds / 60);
+    const remainderSecs = seconds % 60;
+    if (mins > 0 && remainderSecs > 0) return `${mins}m ${remainderSecs}s`;
+    if (mins > 0) return `${mins} min`;
+    return `${remainderSecs} sec`;
+  }
+
+  getTaskDueDateDisplay(): string | null {
+    if (this.activity.activityType !== 'TASK') return null;
+    const dateVal = this.activity.activityDate || (this.activity.metadata as any)?.dueDate;
+    if (!dateVal) return null;
+    const d = parseUtcDate(dateVal);
+    if (!d) return null;
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  isTaskCompleted(): boolean {
+    if (this.activity.activityType !== 'TASK') return false;
+    const status = (this.activity.status || '').toUpperCase();
+    return status === 'COMPLETED' || status === 'DONE' || status === 'RESOLVED';
   }
 
   async onSyncMeeting(meetingId: string) {

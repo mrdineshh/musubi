@@ -11,7 +11,7 @@ import { RbacService } from '../../core/auth/rbac.service';
   template: `
     <aside class="sidebar" [class.collapsed]="collapsed" [class.mobile-open]="mobileOpen" role="navigation" aria-label="CRM navigation">
       <nav class="sidebar-nav">
-        <!-- Main Core Navigation (Image 1 Source of Truth) -->
+        <!-- Dashboard -->
         <a *ngIf="rbac.can('dashboard.view')" routerLink="/dashboard" routerLinkActive="active" class="nav-item" id="nav-dashboard" title="Dashboard" (click)="onNavigate()">
           <svg class="nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
@@ -19,6 +19,11 @@ import { RbacService } from '../../core/auth/rbac.service';
           </svg>
           <span *ngIf="!collapsed">Dashboard</span>
         </a>
+
+        <!-- CRM Section -->
+        <div class="nav-section-title" *ngIf="!collapsed">
+          CRM
+        </div>
 
         <a *ngIf="rbac.can('contact.view')" routerLink="/contacts" routerLinkActive="active" class="nav-item" id="nav-contacts" title="Contacts" (click)="onNavigate()">
           <svg class="nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -59,6 +64,50 @@ import { RbacService } from '../../core/auth/rbac.service';
           </svg>
           <span *ngIf="!collapsed">Teams</span>
         </a>
+
+        <!-- Marketing Section -->
+        <div class="nav-section-title" *ngIf="!collapsed">
+          Marketing
+        </div>
+
+        <a routerLink="/campaigns" routerLinkActive="active" class="nav-item" id="nav-campaigns" title="Campaigns" (click)="onNavigate()">
+          <svg class="nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+          </svg>
+          <span *ngIf="!collapsed">Campaigns</span>
+        </a>
+
+        <!-- Sales Section -->
+        <div class="nav-section-title" *ngIf="!collapsed">
+          Sales
+        </div>
+
+        <a routerLink="/contracts" routerLinkActive="active" class="nav-item" id="nav-contracts" title="Contracts" (click)="onNavigate()">
+          <svg class="nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect>
+            <line x1="9" y1="6" x2="15" y2="6"></line>
+            <line x1="9" y1="10" x2="15" y2="10"></line>
+            <line x1="9" y1="14" x2="13" y2="14"></line>
+          </svg>
+          <span *ngIf="!collapsed">Contracts</span>
+        </a>
+
+        <!-- Service Section -->
+        <div class="nav-section-title" *ngIf="!collapsed">
+          Service
+        </div>
+
+        <a routerLink="/support/tickets" routerLinkActive="active" class="nav-item" id="nav-support" title="Support / Tickets" (click)="onNavigate()">
+          <svg class="nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span *ngIf="!collapsed">Support</span>
+        </a>
+
+        <!-- Analytics Section -->
+        <div class="nav-section-title" *ngIf="!collapsed">
+          Analytics
+        </div>
 
         <a *ngIf="rbac.can('report.view')" routerLink="/reports" routerLinkActive="active" class="nav-item" id="nav-reports" title="Reports" (click)="onNavigate()">
           <svg class="nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">

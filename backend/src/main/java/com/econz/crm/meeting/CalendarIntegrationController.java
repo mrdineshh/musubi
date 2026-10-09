@@ -271,8 +271,8 @@ public class CalendarIntegrationController {
         // Return the full updated context response
         return getEventContext(
                 eventId,
-                calendarId,
                 title,
+                calendarId,
                 organizerEmail,
                 syncedAttendees.stream().map(CalendarSyncService.SyncedAttendee::email).toList(),
                 user
@@ -325,13 +325,6 @@ public class CalendarIntegrationController {
             meeting = meetingRepository.findByGoogleCalendarIdAndGoogleEventId(calendarId, eventId)
                     .or(() -> meetingRepository.findByGoogleEventId(eventId))
                     .orElse(null);
-        }
-
-        if (meeting == null && title != null && !title.isBlank()) {
-            List<Meeting> titleMatches = meetingRepository.findByTitleIgnoreCaseAndOrganizerEmailIgnoreCase(title.trim(), user.getEmail());
-            if (!titleMatches.isEmpty()) {
-                meeting = titleMatches.get(0);
-            }
         }
 
         String userEmail = MeetingContactMatcher.normalizeEmail(user.getEmail());
@@ -438,9 +431,10 @@ public class CalendarIntegrationController {
             if (meetingResponse.getCrmContactAttendees() != null) {
                 for (com.econz.crm.meeting.dto.MeetingResponse.AttendeeDto a : meetingResponse.getCrmContactAttendees()) {
                     if (a.getEmail() != null && processedEmails.add(a.getEmail().toLowerCase())) {
+                        String name = a.getContactName() != null && !a.getContactName().isBlank() ? a.getContactName() : a.getDisplayName();
                         MatchedAttendeeDto dto = MatchedAttendeeDto.builder()
                                 .email(a.getEmail())
-                                .displayName(a.getDisplayName() != null ? a.getDisplayName() : a.getContactName())
+                                .displayName(name)
                                 .resolutionType("CRM_CONTACT")
                                 .contactId(a.getContactId())
                                 .meetingAttendeeId(a.getId())
@@ -457,9 +451,10 @@ public class CalendarIntegrationController {
             if (meetingResponse.getCrmUserAttendees() != null) {
                 for (com.econz.crm.meeting.dto.MeetingResponse.AttendeeDto a : meetingResponse.getCrmUserAttendees()) {
                     if (a.getEmail() != null && processedEmails.add(a.getEmail().toLowerCase())) {
+                        String name = a.getCrmUserName() != null && !a.getCrmUserName().isBlank() ? a.getCrmUserName() : a.getDisplayName();
                         MatchedAttendeeDto dto = MatchedAttendeeDto.builder()
                                 .email(a.getEmail())
-                                .displayName(a.getDisplayName() != null ? a.getDisplayName() : a.getCrmUserName())
+                                .displayName(name)
                                 .resolutionType("CRM_USER")
                                 .userId(a.getCrmUserId())
                                 .meetingAttendeeId(a.getId())
@@ -475,7 +470,7 @@ public class CalendarIntegrationController {
                     if (a.getEmail() != null && processedEmails.add(a.getEmail().toLowerCase())) {
                         MatchedAttendeeDto dto = MatchedAttendeeDto.builder()
                                 .email(a.getEmail())
-                                .displayName(a.getDisplayName())
+                                .displayName(MeetingContactMatcher.cleanDisplayName(a.getDisplayName()))
                                 .resolutionType("EXTERNAL_UNKNOWN")
                                 .meetingAttendeeId(a.getId())
                                 .organizer(a.getEmail().equalsIgnoreCase(effOrganizerEmail))
@@ -513,9 +508,10 @@ public class CalendarIntegrationController {
                 boolean isOrg = email.equalsIgnoreCase(effOrganizerEmail);
                 if (res != null && res.type() == MeetingContactMatcher.ResolutionType.CRM_CONTACT && res.contact() != null) {
                     var c = res.contact();
+                    String cName = (c.getFirstName() + (c.getLastName() != null && !c.getLastName().isBlank() ? " " + c.getLastName() : "")).trim();
                     var dto = MatchedAttendeeDto.builder()
                             .email(email)
-                            .displayName(c.getFirstName() + (c.getLastName() != null ? " " + c.getLastName() : ""))
+                            .displayName(cName)
                             .resolutionType("CRM_CONTACT")
                             .contactId(c.getId())
                             .companyName(c.getCompany() != null ? c.getCompany().getCompanyName() : null)
@@ -529,7 +525,7 @@ public class CalendarIntegrationController {
                 } else if (res != null && res.type() == MeetingContactMatcher.ResolutionType.CRM_USER && res.crmUser() != null) {
                     var dto = MatchedAttendeeDto.builder()
                             .email(email)
-                            .displayName(res.crmUser().getDisplayName())
+                            .displayName(res.crmUser().getDisplayName() != null && !res.crmUser().getDisplayName().isBlank() ? res.crmUser().getDisplayName() : res.crmUser().getEmail())
                             .resolutionType("CRM_USER")
                             .userId(res.crmUser().getId())
                             .meetingAttendeeId(existingAttendee != null ? existingAttendee.getId() : null)
@@ -540,7 +536,7 @@ public class CalendarIntegrationController {
                 } else if (res != null && res.type() == MeetingContactMatcher.ResolutionType.EXTERNAL_UNKNOWN) {
                     var dto = MatchedAttendeeDto.builder()
                             .email(email)
-                            .displayName(existingAttendee != null ? existingAttendee.getDisplayName() : null)
+                            .displayName(existingAttendee != null ? MeetingContactMatcher.cleanDisplayName(existingAttendee.getDisplayName()) : null)
                             .resolutionType("EXTERNAL_UNKNOWN")
                             // meetingAttendeeId is critical — it lets the extension link the contact to the meeting
                             .meetingAttendeeId(existingAttendee != null ? existingAttendee.getId() : null)

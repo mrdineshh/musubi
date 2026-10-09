@@ -1274,6 +1274,10 @@
     const firstName = parts[0] || (email ? email.split('@')[0] : '');
     const lastName = parts.slice(1).join(' ') || '';
 
+    const GENERIC = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'icloud.com', 'aol.com', 'protonmail.com', 'zoho.com'];
+    const emailDomain = (email || '').split('@')[1];
+    const initialDomain = (emailDomain && !GENERIC.includes(emailDomain.toLowerCase())) ? emailDomain : '';
+
     const modal = document.createElement('div');
     modal.id = 'econz-quick-add-modal';
     modal.innerHTML = `
@@ -1286,6 +1290,7 @@
           <button type="button" class="crm-header-btn" style="background:none; color:var(--crm-text-muted);" id="econz-modal-close-btn">×</button>
         </div>
         <div class="econz-modal-body">
+          <div id="econz-modal-error" class="econz-modal-error-banner" style="display:none;"></div>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
             <div class="econz-form-group">
               <label class="econz-form-label">First Name <span style="color:#ef4444;">*</span></label>
@@ -1301,14 +1306,18 @@
             <input type="email" class="econz-form-input" id="econz-add-email" value="${escapeHtml(email)}" ${email ? 'readonly style="background:#f8fafc;"' : ''} required />
           </div>
           <div class="econz-form-group" style="position:relative;">
-            <label class="econz-form-label">Company</label>
-            <input type="text" class="econz-form-input" id="econz-add-company" placeholder="Search or type a company name" autocomplete="off" />
+            <label class="econz-form-label">Company <span style="color:#ef4444;">*</span></label>
+            <input type="text" class="econz-form-input" id="econz-add-company" placeholder="Search or type a company name" autocomplete="off" required />
             <div id="econz-company-hint" style="font-size:11px;color:var(--crm-text-muted);margin-top:4px;"></div>
             <div id="econz-company-results" style="display:none;position:absolute;left:0;right:0;top:100%;z-index:10;background:#fff;border:1px solid #e5e7eb;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:180px;overflow-y:auto;"></div>
           </div>
+          <div class="econz-form-group" id="econz-domain-group" style="display:none;">
+            <label class="econz-form-label">Company Domain <span style="color:#ef4444;">*</span></label>
+            <input type="text" class="econz-form-input" id="econz-add-domain" value="${escapeHtml(initialDomain)}" placeholder="e.g. acme.com" />
+          </div>
           <div class="econz-form-group">
-            <label class="econz-form-label">Job Title</label>
-            <input type="text" class="econz-form-input" id="econz-add-job-title" placeholder="e.g. VP of Operations" />
+            <label class="econz-form-label">Job Title <span style="color:#ef4444;">*</span></label>
+            <input type="text" class="econz-form-input" id="econz-add-job-title" placeholder="e.g. Operations Lead" required />
           </div>
         </div>
         <div class="econz-modal-footer">
@@ -1327,40 +1336,68 @@
 
     // ── Company picker ────────────────────────────────────────────────────────
     let selectedCompanyId = null;
+    let isCreatingNewCompany = false;
     let companyTimer = null;
     const compInput = document.getElementById('econz-add-company');
+    const domainGroup = document.getElementById('econz-domain-group');
+    const domainInput = document.getElementById('econz-add-domain');
     const compResults = document.getElementById('econz-company-results');
     const compHint = document.getElementById('econz-company-hint');
 
     const unwrapList = (d) => Array.isArray(d) ? d : (d && (d.content || d.items)) || [];
 
+    function showDomainField() {
+      if (domainGroup) domainGroup.style.display = 'flex';
+      if (domainInput && !domainInput.value && initialDomain) {
+        domainInput.value = initialDomain;
+      }
+    }
+
+    function hideDomainField() {
+      if (domainGroup) domainGroup.style.display = 'none';
+      if (domainInput) {
+        domainInput.classList.remove('econz-input-invalid');
+      }
+    }
+
     function selectCompany(c) {
       selectedCompanyId = c.id;
+      isCreatingNewCompany = false;
       compInput.value = c.companyName;
+      hideDomainField();
       compResults.style.display = 'none';
       compHint.innerHTML = `<span style="color:#16a34a;font-weight:600;">✓ Linked to CRM company: ${escapeHtml(c.companyName)}</span>`;
     }
 
     compInput?.addEventListener('input', () => {
-      selectedCompanyId = null;
-      compHint.textContent = compInput.value.trim() ? 'New company will be created if none selected.' : '';
-      clearTimeout(companyTimer);
       const q = compInput.value.trim();
-      if (q.length < 2) { compResults.style.display = 'none'; return; }
+      selectedCompanyId = null;
+
+      if (!q) {
+        isCreatingNewCompany = false;
+        hideDomainField();
+        compHint.textContent = '';
+        compResults.style.display = 'none';
+        clearTimeout(companyTimer);
+        return;
+      }
+
+      compHint.textContent = 'Select existing company or choose to create new.';
+      clearTimeout(companyTimer);
       companyTimer = setTimeout(async () => {
         const res = await sendBg({ type: 'SEARCH_COMPANIES', payload: { query: q } });
         const list = res.success ? unwrapList(res.data) : [];
 
         let resultsHtml = list.map(c => `
-          <div class="econz-company-opt" data-id="${escapeHtml(c.id)}" data-name="${escapeHtml(c.companyName)}"
+          <div class="econz-company-opt" data-id="${escapeHtml(c.id)}" data-name="${escapeHtml(c.companyName)}" data-domain="${escapeHtml(c.domain || '')}"
                style="padding:8px 10px;font-size:12.5px;cursor:pointer;border-bottom:1px solid #f1f5f9;">
             <strong>${escapeHtml(c.companyName)}</strong>${c.domain ? ` <span style="color:#64748b;">· ${escapeHtml(c.domain)}</span>` : ''}
           </div>`).join('');
 
-        // Also add "+ Create '<q>' as new Company" option
+        // "+ Create '<q>' as new Company" option
         resultsHtml += `
           <div class="econz-company-opt econz-company-create-opt" data-create-name="${escapeHtml(q)}"
-               style="padding:8px 10px;font-size:12.5px;cursor:pointer;">
+               style="padding:8px 10px;font-size:12.5px;cursor:pointer;background:#f8fafc;color:var(--crm-primary,#4f46e5);font-weight:600;">
             <span>+ Create "<strong>${escapeHtml(q)}</strong>" as new Company</span>
           </div>`;
 
@@ -1370,33 +1407,30 @@
         compResults.querySelectorAll('.econz-company-opt:not(.econz-company-create-opt)').forEach(opt => {
           opt.addEventListener('click', (e) => {
             e.stopPropagation();
-            selectCompany({ id: opt.getAttribute('data-id'), companyName: opt.getAttribute('data-name') });
+            selectCompany({
+              id: opt.getAttribute('data-id'),
+              companyName: opt.getAttribute('data-name'),
+              domain: opt.getAttribute('data-domain')
+            });
           });
         });
 
-        compResults.querySelector('.econz-company-create-opt')?.addEventListener('click', async (e) => {
+        compResults.querySelector('.econz-company-create-opt')?.addEventListener('click', (e) => {
           e.stopPropagation();
-          const createName = e.currentTarget.getAttribute('data-create-name');
-          const domain = (email || '').split('@')[1];
-          const createRes = await sendBg({
-            type: 'CREATE_COMPANY',
-            payload: { companyName: createName, domain: domain && !GENERIC.includes(domain.toLowerCase()) ? domain : undefined }
-          });
-          if (createRes.success && createRes.data) {
-            selectCompany({ id: createRes.data.id, companyName: createRes.data.companyName || createName });
-          } else {
-            compHint.textContent = 'Company will be created with contact.';
-            compResults.style.display = 'none';
-          }
+          const createName = e.currentTarget.getAttribute('data-create-name') || q;
+          compInput.value = createName;
+          selectedCompanyId = null;
+          isCreatingNewCompany = true;
+          showDomainField();
+          compResults.style.display = 'none';
+          compHint.innerHTML = `<span style="color:#4f46e5;font-weight:600;">+ Creating new company: <strong>${escapeHtml(createName)}</strong></span>`;
         });
       }, 250);
     });
 
     // Suggest company from email domain (skip generic providers)
-    const GENERIC = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'icloud.com', 'aol.com', 'protonmail.com', 'zoho.com'];
-    const domain = (email || '').split('@')[1];
-    if (domain && !GENERIC.includes(domain.toLowerCase())) {
-      sendBg({ type: 'DOMAIN_MATCH_COMPANY', payload: { domain } }).then(res => {
+    if (emailDomain && !GENERIC.includes(emailDomain.toLowerCase())) {
+      sendBg({ type: 'DOMAIN_MATCH_COMPANY', payload: { domain: emailDomain } }).then(res => {
         const c = res.success ? res.data : null;
         if (c && c.id) {
           compHint.innerHTML = `
@@ -1416,16 +1450,62 @@
       });
     }
 
+    // ── Input helpers for error management ───────────────────────────────
+    const fNameInput = document.getElementById('econz-add-first-name');
+    const lNameInput = document.getElementById('econz-add-last-name');
+    const mailInput = document.getElementById('econz-add-email');
+    const jobInput = document.getElementById('econz-add-job-title');
+    const errorBanner = document.getElementById('econz-modal-error');
+
+    const showModalError = (msg) => {
+      if (errorBanner) {
+        errorBanner.textContent = msg;
+        errorBanner.style.display = 'block';
+      }
+    };
+    const hideModalError = () => {
+      if (errorBanner) {
+        errorBanner.textContent = '';
+        errorBanner.style.display = 'none';
+      }
+    };
+
+    [fNameInput, lNameInput, mailInput, compInput, domainInput, jobInput].forEach(inp => {
+      inp?.addEventListener('input', () => {
+        inp.classList.remove('econz-input-invalid');
+        hideModalError();
+      });
+    });
+
     // ── Save Contact ──────────────────────────────────────────────────────────
     document.getElementById('econz-modal-save-btn')?.addEventListener('click', async () => {
-      const fName = (document.getElementById('econz-add-first-name')?.value || '').trim();
-      const lName = (document.getElementById('econz-add-last-name')?.value || '').trim();
-      const mail = (document.getElementById('econz-add-email')?.value || '').trim();
-      const comp = (compInput?.value || '').trim();
-      const job = (document.getElementById('econz-add-job-title')?.value || '').trim();
+      hideModalError();
+      [fNameInput, lNameInput, mailInput, compInput, domainInput, jobInput].forEach(inp => inp?.classList.remove('econz-input-invalid'));
 
-      if (!fName || !lName || !mail) {
-        alert('Please fill in First Name, Last Name, and Email Address.');
+      const fName = (fNameInput?.value || '').trim();
+      const lName = (lNameInput?.value || '').trim();
+      const mail = (mailInput?.value || '').trim();
+      const comp = (compInput?.value || '').trim();
+      const dom = (domainInput?.value || '').trim();
+      const job = (jobInput?.value || '').trim();
+
+      const missing = [];
+      if (!fName) { missing.push('First Name'); fNameInput?.classList.add('econz-input-invalid'); }
+      if (!lName) { missing.push('Last Name'); lNameInput?.classList.add('econz-input-invalid'); }
+      if (!mail) { missing.push('Email Address'); mailInput?.classList.add('econz-input-invalid'); }
+      if (!comp && !selectedCompanyId) { missing.push('Company'); compInput?.classList.add('econz-input-invalid'); }
+
+      const isDomainVisible = domainGroup && domainGroup.style.display !== 'none';
+      if ((isDomainVisible || isCreatingNewCompany || (!selectedCompanyId && comp)) && !dom) {
+        showDomainField();
+        missing.push('Company Domain');
+        domainInput?.classList.add('econz-input-invalid');
+      }
+
+      if (!job) { missing.push('Job Title'); jobInput?.classList.add('econz-input-invalid'); }
+
+      if (missing.length > 0) {
+        showModalError(`Please fill in all required fields: ${missing.join(', ')}.`);
         return;
       }
 
@@ -1441,6 +1521,7 @@
           email: mail,
           companyId: selectedCompanyId || undefined,
           companyName: selectedCompanyId ? undefined : (comp || undefined),
+          companyDomain: selectedCompanyId ? undefined : (dom || undefined),
           jobTitle: job || undefined,
           gmailThreadId: ctx?.threadId,
           triggerGmailMessageId: ctx?.messageId,
@@ -1453,7 +1534,7 @@
       });
 
       if (!res.success) {
-        alert(res.error || 'Failed to create contact');
+        showModalError(res.error || 'Failed to create contact. Please try again.');
         resetBtn();
         return;
       }

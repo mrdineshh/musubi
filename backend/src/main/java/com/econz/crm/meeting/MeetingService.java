@@ -11,8 +11,6 @@ import com.econz.crm.association.dto.AssociationRef;
 import com.econz.crm.audit.AuditLogService;
 import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.common.exception.ResourceNotFoundException;
-import com.econz.crm.company.Company;
-import com.econz.crm.company.CompanyRepository;
 import com.econz.crm.contact.Contact;
 import com.econz.crm.contact.ContactRepository;
 import com.econz.crm.contact.ContactService;
@@ -66,7 +64,6 @@ public class MeetingService {
     private final MeetingContactMatcher contactMatcher;
     private final ContactRepository contactRepository;
     private final ContactService contactService;
-    private final CompanyRepository companyRepository;
     private final UserOAuthTokenRepository oauthTokenRepository;
     private final GoogleCalendarService googleCalendarService;
     private final OutboxService outboxService;
@@ -519,7 +516,8 @@ public class MeetingService {
                         contactReq.setEmail(attendee.getEmail());
                     }
                     if (contactReq.getFirstName() == null || contactReq.getFirstName().isBlank()) {
-                        String name = attendee.getDisplayName() != null ? attendee.getDisplayName() : "";
+                        String name = MeetingContactMatcher.cleanDisplayName(attendee.getDisplayName());
+                        if (name == null || name.isBlank()) name = "";
                         String[] parts = name.split(" ", 2);
                         contactReq.setFirstName(parts.length > 0 && !parts[0].isBlank() ? parts[0] : attendee.getEmail());
                         if (parts.length > 1 && !parts[1].isBlank()) contactReq.setLastName(parts[1]);
@@ -528,28 +526,11 @@ public class MeetingService {
                         contactReq.setLastName("(Unknown)");
                     }
 
-                    // Resolve Company if not provided
-                    if (contactReq.getCompanyId() == null) {
-                        String email = attendee.getEmail();
-                        String domain = email.contains("@") ? email.substring(email.indexOf("@") + 1).toLowerCase(Locale.ROOT) : null;
-                        Company company = null;
-                        if (domain != null && !isGenericEmailDomain(domain)) {
-                            company = companyRepository.findByDomainIgnoreCase(domain).orElse(null);
-                        }
-                        if (company == null) {
-                            String companyName = (domain != null && !isGenericEmailDomain(domain))
-                                    ? capitalizeDomain(domain)
-                                    : (contactReq.getFirstName() + " " + contactReq.getLastName() + " (Individual)").trim();
-                            company = companyRepository.save(Company.builder()
-                                    .companyName(companyName.trim())
-                                    .domain(domain != null && !isGenericEmailDomain(domain) ? domain : null)
-                                    .owner(currentUser)
-                                    .createdBy(currentUser)
-                                    .build());
-                            log.info("[MeetingService] Created fallback company '{}' (id={}) for attendee {}",
-                                    company.getCompanyName(), company.getId(), attendee.getEmail());
-                        }
-                        contactReq.setCompanyId(company.getId());
+                    // Company is strictly optional — do NOT create a fake/individual company if not provided!
+                    if (contactReq.getCompanyId() != null) {
+                        contactReq.setCompanyId(contactReq.getCompanyId());
+                    } else {
+                        contactReq.setCompanyId(null);
                     }
 
                     ContactResponse cr = contactService.create(contactReq, currentUser);
@@ -557,8 +538,10 @@ public class MeetingService {
                             .orElseThrow(() -> new RuntimeException("Contact just created but not found: " + cr.getId()));
                 });
 
-        // Link attendee to new/existing Contact
+        // Link attendee to new/existing Contact and ensure displayName is authoritative Contact name
         attendee.setContact(contact);
+        String cName = (contact.getFirstName() + (contact.getLastName() != null && !contact.getLastName().isBlank() ? " " + contact.getLastName() : "")).trim();
+        attendee.setDisplayName(cName);
         attendeeRepository.save(attendee);
 
         // Create Association: ACTIVITY → CONTACT
@@ -662,18 +645,6 @@ public class MeetingService {
                 .findByGoogleCalendarIdAndGoogleEventId(event.calendarId(), event.eventId())
                 .or(() -> meetingRepository.findByGoogleEventId(event.eventId()))
                 .orElse(null);
-
-        if (meeting == null && event.title() != null && !event.title().isBlank()) {
-            String orgEmail = event.organizerEmail() != null ? event.organizerEmail() : owner.getEmail();
-            List<Meeting> titleMatches = meetingRepository.findByTitleIgnoreCaseAndOrganizerEmailIgnoreCase(event.title().trim(), orgEmail);
-            for (Meeting tm : titleMatches) {
-                if (tm.getGoogleEventId() != null && tm.getGoogleEventId().startsWith("gcal_draft_")) {
-                    tm.setGoogleEventId(event.eventId());
-                    meeting = tm;
-                    break;
-                }
-            }
-        }
 
         if (meeting == null) {
             isNew = true;
@@ -863,21 +834,28 @@ public class MeetingService {
                 if (sa.isOrganizer()) {
                     ea.setOrganizer(true);
                 }
-                if (sa.displayName() != null && !sa.displayName().isBlank() && (ea.getDisplayName() == null || ea.getDisplayName().isBlank())) {
-                    ea.setDisplayName(sa.displayName());
-                }
                 // If previously external unknown, re-resolve to see if Contact/User was added since
                 if (ea.isUnknownExternal()) {
                     AttendeeResolution res = contactMatcher.resolve(sa.email(), sa.displayName());
                     if (res.isCrmContact() && res.contact() != null) {
                         ea.setContact(res.contact());
+                        ea.setDisplayName(res.displayName());
                         saveAssociation(activity.getId(), ObjectType.CONTACT, res.contact().getId());
                         if (res.contact().getCompany() != null) {
                             saveAssociation(activity.getId(), ObjectType.COMPANY, res.contact().getCompany().getId());
                         }
                     } else if (res.isCrmUser() && res.crmUser() != null) {
                         ea.setCrmUser(res.crmUser());
+                        ea.setDisplayName(res.displayName());
+                    } else if (res.displayName() != null && !res.displayName().isBlank()) {
+                        ea.setDisplayName(res.displayName());
                     }
+                } else if (ea.isCrmContact() && ea.getContact() != null) {
+                    String effName = (ea.getContact().getFirstName() + (ea.getContact().getLastName() != null && !ea.getContact().getLastName().isBlank() ? " " + ea.getContact().getLastName() : "")).trim();
+                    ea.setDisplayName(effName);
+                } else if (ea.isCrmUser() && ea.getCrmUser() != null) {
+                    String effName = ea.getCrmUser().getDisplayName() != null && !ea.getCrmUser().getDisplayName().isBlank() ? ea.getCrmUser().getDisplayName() : ea.getCrmUser().getEmail();
+                    ea.setDisplayName(effName);
                 }
                 attendeeRepository.save(ea);
             } else {
@@ -910,8 +888,7 @@ public class MeetingService {
         if (existingOpt.isPresent()) {
             MeetingAttendee ea = existingOpt.get();
             if (isOrganizer) ea.setOrganizer(true);
-            if (resolution.displayName() != null && !resolution.displayName().isBlank()
-                    && (ea.getDisplayName() == null || ea.getDisplayName().isBlank())) {
+            if (resolution.displayName() != null && !resolution.displayName().isBlank()) {
                 ea.setDisplayName(resolution.displayName());
             }
             if (resolution.isCrmUser() && ea.getCrmUser() == null) {
@@ -979,25 +956,6 @@ public class MeetingService {
                 ObjectType.ACTIVITY, activityId, ObjectType.CONTACT, contactId);
     }
 
-    // ─── Domain and Company helpers ──────────────────────────────────────────
-
-    private static final Set<String> GENERIC_DOMAINS = Set.of(
-            "gmail.com", "googlemail.com", "yahoo.com", "ymail.com",
-            "hotmail.com", "outlook.com", "live.com", "msn.com",
-            "icloud.com", "me.com", "mac.com", "aol.com", "zoho.com", "protonmail.com"
-    );
-
-    private boolean isGenericEmailDomain(String domain) {
-        if (domain == null) return true;
-        return GENERIC_DOMAINS.contains(domain.trim().toLowerCase(Locale.ROOT));
-    }
-
-    private String capitalizeDomain(String domain) {
-        if (domain == null || domain.isBlank()) return "Unknown Company";
-        String name = domain.contains(".") ? domain.substring(0, domain.indexOf('.')) : domain;
-        if (name.isEmpty()) return "Unknown Company";
-        return Character.toUpperCase(name.charAt(0)) + name.substring(1);
-    }
 
     // ─── Response builder ─────────────────────────────────────────────────────
 

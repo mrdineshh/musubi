@@ -1,13 +1,15 @@
-import { Component, inject, ChangeDetectionStrategy, Input, Output, EventEmitter } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy, Input, Output, EventEmitter, HostListener, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { RbacService } from '../../core/auth/rbac.service';
+import { NotificationService } from '../../core/services/notification.service';
+import { NotificationCenterComponent } from './notification-center.component';
 
 @Component({
   selector: 'crm-header',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, NotificationCenterComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="crm-header" role="banner">
@@ -36,22 +38,39 @@ import { RbacService } from '../../core/auth/rbac.service';
         </a>
       </div>
 
-      <!-- Right: Theme, Notifications, User Avatar Pill (Image 1) -->
+      <!-- Right: Theme, Notifications, User Avatar Pill -->
       <div class="header-actions">
 
+        <!-- Notification Bell Icon & Dropdown Popover -->
+        <div class="notification-menu-wrapper" id="header-notification-wrapper">
+          <button 
+            type="button"
+            class="header-action-icon-btn" 
+            [class.active]="notifOpen"
+            (click)="toggleNotificationPopover($event)"
+            [title]="notifService.unreadCount() > 0 ? ('Notifications (' + notifService.unreadCount() + ' unread)') : 'Notifications'" 
+            aria-label="Notifications"
+            [attr.aria-expanded]="notifOpen"
+            id="header-notification-bell-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+            <span *ngIf="notifService.unreadCount() > 0" class="header-notification-badge" id="header-notification-count-badge">
+              {{ notifService.unreadCount() > 99 ? '99+' : notifService.unreadCount() }}
+            </span>
+          </button>
 
-        <!-- Notification Bell Icon -->
-        <button class="header-action-icon-btn" title="Notifications" aria-label="Notifications">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-          </svg>
-          <span class="header-notification-badge"></span>
-        </button>
+          <!-- Notification Dropdown Popover Panel -->
+          <crm-notification-center 
+            *ngIf="notifOpen" 
+            (close)="notifOpen = false">
+          </crm-notification-center>
+        </div>
 
         <!-- User Profile Pill -->
-        <div class="user-menu" *ngIf="auth.user() as user">
-          <button class="user-pill-btn" (click)="toggleDropdown()" [attr.aria-expanded]="open" aria-haspopup="true" id="user-menu-btn">
+        <div class="user-menu" *ngIf="auth.user() as user" id="header-user-menu-wrapper">
+          <button class="user-pill-btn" (click)="toggleDropdown($event)" [attr.aria-expanded]="open" aria-haspopup="true" id="user-menu-btn">
             <div class="header-user-avatar">
               <img
                 *ngIf="avatarUrl(user)"
@@ -110,6 +129,36 @@ import { RbacService } from '../../core/auth/rbac.service';
     </header>
   `,
   styles: [`
+    .notification-menu-wrapper {
+      position: relative;
+    }
+
+    .header-action-icon-btn.active {
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+    }
+
+    .header-notification-badge {
+      position: absolute;
+      top: -3px;
+      right: -4px;
+      min-width: 14px;
+      height: 14px;
+      padding: 0 3px;
+      border-radius: 9999px;
+      background-color: #22c55e;
+      color: #0b2e1b;
+      font-size: 7.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid #14472b;
+      line-height: 1;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      letter-spacing: -0.02em;
+    }
+
     .user-role-badge {
       display: inline-block;
       font-size: 9px;
@@ -128,11 +177,49 @@ export class HeaderComponent {
   
   auth = inject(AuthService);
   rbac = inject(RbacService);
+  notifService = inject(NotificationService);
   private router = inject(Router);
+  private elementRef = inject(ElementRef);
+
   open = false;
+  notifOpen = false;
   avatarError = false;
 
-  toggleDropdown(): void { this.open = !this.open; }
+  toggleDropdown(event?: Event): void {
+    if (event) event.stopPropagation();
+    this.open = !this.open;
+    if (this.open) {
+      this.notifOpen = false;
+    }
+  }
+
+  toggleNotificationPopover(event?: Event): void {
+    if (event) event.stopPropagation();
+    this.notifOpen = !this.notifOpen;
+    if (this.notifOpen) {
+      this.open = false;
+    }
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement;
+    const clickedInsideNotif = target.closest('#header-notification-wrapper');
+    const clickedInsideUser = target.closest('#header-user-menu-wrapper');
+
+    if (!clickedInsideNotif) {
+      this.notifOpen = false;
+    }
+    if (!clickedInsideUser) {
+      this.open = false;
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.notifOpen = false;
+    this.open = false;
+  }
 
   displayName(user: { displayName?: string | null; email?: string | null }): string {
     return this.rbac.profile()?.name || user.displayName || user.email || 'User';
@@ -170,6 +257,7 @@ export class HeaderComponent {
 
   async signOut(): Promise<void> {
     this.open = false;
+    this.notifOpen = false;
     await this.auth.signOut();
     this.router.navigate(['/login']);
   }

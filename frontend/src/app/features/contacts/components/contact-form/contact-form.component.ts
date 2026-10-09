@@ -54,7 +54,7 @@ export interface ContactFormPayload extends ContactCreateRequest {
 
           <!-- Company Selection -->
           <div class="form-group">
-            <label class="form-label" for="companyId">Company <span class="required-star">*</span></label>
+            <label class="form-label" for="companyId">Company</label>
             <div style="display: flex; gap: 6px;">
               <select id="companyId" formControlName="companyId" class="filter-select" style="flex: 1;">
                 <option value="">Select Company...</option>
@@ -63,9 +63,6 @@ export interface ContactFormPayload extends ContactCreateRequest {
                 </option>
               </select>
               <button type="button" class="btn btn-ghost" (click)="openCompanyForm()" style="white-space: nowrap; height: 28px;">+ New</button>
-            </div>
-            <div *ngIf="form.get('companyId')?.invalid && form.get('companyId')?.touched" class="form-error">
-              Company is required.
             </div>
           </div>
 
@@ -251,7 +248,7 @@ export class ContactFormComponent implements OnInit {
     countryRegion: [''],
     postalCode: [''],
     timeZone: [''],
-    companyId: ['', Validators.required],
+    companyId: [''],
     ownerId: [null],
     assignedTeamId: [null],
   });

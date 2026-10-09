@@ -21,6 +21,8 @@ public interface CompanyRepository extends JpaRepository<Company, UUID>, JpaSpec
 
     Optional<Company> findByDomainIgnoreCase(String domain);
 
+    Optional<Company> findByCompanyNameIgnoreCase(String companyName);
+
     List<Company> findByOwnerId(UUID ownerId);
 
     List<Company> findByAssignedTeamId(UUID assignedTeamId);

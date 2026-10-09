@@ -13,20 +13,25 @@ import { ToastService } from '../../core/services/toast.service';
   imports: [CommonModule, FormsModule, RouterModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="page-container">
-      <!-- Header -->
-      <div class="page-header">
+    <div class="users-page-container">
+      <!-- Breadcrumbs & Page Header -->
+      <div class="page-header-row">
         <div>
+          <div class="breadcrumbs">
+            <span class="breadcrumb-root">Administration</span>
+            <span class="breadcrumb-sep">/</span>
+            <span class="breadcrumb-current">User Management</span>
+          </div>
           <h1 class="page-title">User Management</h1>
-          <p class="page-subtitle">Controlled onboarding: Pre-register users and configure roles</p>
+          <p class="page-subtitle">Control user onboarding, roles, teams, and account status across the CRM.</p>
         </div>
         <button
           *ngIf="rbac.can('user.create')"
           class="btn btn-primary"
           (click)="openCreateUserModal()"
           id="btn-add-user"
-          style="display: inline-flex; align-items: center; gap: 6px;">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
             <line x1="12" y1="5" x2="12" y2="19"></line>
             <line x1="5" y1="12" x2="19" y2="12"></line>
           </svg>
@@ -34,106 +39,150 @@ import { ToastService } from '../../core/services/toast.service';
         </button>
       </div>
 
-      <!-- Search and Filter Bar -->
-      <div class="card" style="margin-bottom: 10px; padding: 8px 12px;">
-        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+      <!-- KPI Summary Metric Strip -->
+      <div class="stats-strip" *ngIf="!isLoading() && !error()">
+        <div class="stat-pill-card">
+          <span class="stat-pill-value">{{ totalUsersCount() }}</span>
+          <span class="stat-pill-label">Total Users</span>
+        </div>
+        <div class="stat-pill-card">
+          <span class="stat-pill-value stat-pill-value--active">{{ activeUsersCount() }}</span>
+          <span class="stat-pill-label">Active Users</span>
+        </div>
+        <div class="stat-pill-card">
+          <span class="stat-pill-value">{{ salesManagersCount() }}</span>
+          <span class="stat-pill-label">Sales Managers</span>
+        </div>
+        <div class="stat-pill-card">
+          <span class="stat-pill-value">{{ salesRepsCount() }}</span>
+          <span class="stat-pill-label">Sales Reps</span>
+        </div>
+        <div class="stat-pill-card">
+          <span class="stat-pill-value">{{ adminsCount() }}</span>
+          <span class="stat-pill-label">Administrators</span>
+        </div>
+      </div>
+
+      <!-- Unified Search and Filter Toolbar -->
+      <div class="toolbar-card">
+        <div class="toolbar-flex">
           <!-- Search Input -->
-          <div style="flex: 1; min-width: 200px; position: relative;">
-            <input
-              type="text"
-              class="input"
-              placeholder="Search by name or email..."
-              [ngModel]="searchQuery()"
-              (ngModelChange)="searchQuery.set($event)"
-              style="width: 100%; height: 28px; padding-left: 28px; font-size: 11.5px;" />
-            <svg style="position: absolute; left: 8px; top: 50%; transform: translateY(-50%); color: var(--text-muted);" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <div class="search-wrap">
+            <svg class="search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
+            <input
+              type="text"
+              class="crm-form-input search-field"
+              placeholder="Search users by name or email..."
+              [ngModel]="searchQuery()"
+              (ngModelChange)="searchQuery.set($event)"
+            />
+            <button
+              *ngIf="searchQuery()"
+              type="button"
+              class="search-clear-btn"
+              (click)="searchQuery.set('')"
+              title="Clear search"
+            >
+              ✕
+            </button>
           </div>
 
           <!-- Role Filter -->
-          <div style="min-width: 110px;">
+          <div class="filter-dropdown-wrap">
             <select
-              class="filter-select"
+              class="crm-form-select filter-select-control"
               [ngModel]="roleFilter()"
               (ngModelChange)="roleFilter.set($event)"
-              style="width: 100%; height: 24px; font-size: 10px;">
+            >
               <option value="ALL">All Roles</option>
               <option *ngFor="let role of roles()" [value]="role.name">{{ formatRoleName(role.name) }}</option>
             </select>
           </div>
 
           <!-- Status Filter -->
-          <div style="min-width: 100px;">
+          <div class="filter-dropdown-wrap">
             <select
-              class="filter-select"
+              class="crm-form-select filter-select-control"
               [ngModel]="statusFilter()"
               (ngModelChange)="statusFilter.set($event)"
-              style="width: 100%; height: 24px; font-size: 10px;">
+            >
               <option value="ALL">All Status</option>
-              <option value="ACTIVE">Active</option>
-              <option value="INACTIVE">Deactivated</option>
+              <option value="ACTIVE">Active Only</option>
+              <option value="INACTIVE">Deactivated Only</option>
             </select>
           </div>
+
+          <!-- Reset Filter Button if active -->
+          <button
+            *ngIf="hasActiveFilters()"
+            type="button"
+            class="btn btn-ghost btn-sm reset-filter-btn"
+            (click)="resetFilters()"
+          >
+            Reset Filters
+          </button>
         </div>
       </div>
 
-      <!-- Loading state -->
-      <div class="loading-state" *ngIf="isLoading()" style="text-align: center; padding: 24px;">
+      <!-- Loading State -->
+      <div class="loading-state-card" *ngIf="isLoading()">
         <div class="spinner"></div>
-        <p style="margin-top: 6px; color: var(--text-muted); font-size: 10px;">Loading users...</p>
+        <p>Loading user accounts and roles...</p>
       </div>
 
-      <!-- Error state -->
-      <div class="empty-state" *ngIf="!isLoading() && error()" style="text-align: center; padding: 24px;">
-        <p class="text-danger" style="color: #ef4444; margin-bottom: 6px; font-size: 10px;">{{ error() }}</p>
-        <button class="btn btn-primary btn-sm" (click)="loadData()">Retry</button>
+      <!-- Error State -->
+      <div class="error-state-card" *ngIf="!isLoading() && error()">
+        <div class="error-icon">✕</div>
+        <p class="error-message">{{ error() }}</p>
+        <button class="btn btn-secondary btn-sm" (click)="loadData()">Retry</button>
       </div>
 
-      <!-- Users Table -->
-      <div class="card table-wrapper" *ngIf="!isLoading() && !error()" style="overflow: hidden;">
-        <div style="overflow-x: auto;">
-          <table class="crm-table" style="width: 100%; border-collapse: collapse; min-width: 680px;">
+      <!-- Users Table Card -->
+      <div class="table-card" *ngIf="!isLoading() && !error()">
+        <div class="table-scroll-container">
+          <table class="crm-users-table">
             <thead>
-              <tr style="background: #fafcfa;">
-                <th style="padding: 4px 8px; text-align: left; font-size: 8.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); border-bottom: 1px solid var(--border);">User</th>
-                <th style="padding: 4px 8px; text-align: left; font-size: 8.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); border-bottom: 1px solid var(--border);">Role</th>
-                <th style="padding: 4px 8px; text-align: left; font-size: 8.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); border-bottom: 1px solid var(--border);">Primary Team</th>
-                <th style="padding: 4px 8px; text-align: left; font-size: 8.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); border-bottom: 1px solid var(--border);">Status</th>
-                <th style="padding: 4px 8px; text-align: left; font-size: 8.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); border-bottom: 1px solid var(--border);">Joined</th>
-                <th style="padding: 4px 8px; text-align: left; font-size: 8.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); border-bottom: 1px solid var(--border);">Actions</th>
+              <tr>
+                <th style="width: 280px;">User</th>
+                <th style="width: 170px;">Role</th>
+                <th style="width: 160px;">Primary Team</th>
+                <th style="width: 130px;">Status</th>
+                <th style="width: 110px;">Joined</th>
+                <th style="width: 110px; text-align: right;">Actions</th>
               </tr>
             </thead>
             <tbody>
-              <tr *ngFor="let user of filteredUsers()" style="border-bottom: 1px solid #f0f4f1; transition: background 0.12s ease;">
+              <tr *ngFor="let user of filteredUsers()" class="user-row">
                 <!-- User Info -->
-                <td style="padding: 4.5px 8px;">
-                  <div style="display: flex; align-items: center; gap: 6px;">
-                    <div style="width: 20px; height: 20px; border-radius: 50%; background: var(--color-brand-mint, #e2ede4); display: flex; align-items: center; justify-content: center; font-size: 8.5px; font-weight: 700; color: var(--color-brand-dark, #143523); flex-shrink: 0; overflow: hidden; border: 1px solid #c8ddce;">
-                      <img *ngIf="user.profilePicture" [src]="user.profilePicture" [alt]="user.name" style="width: 100%; height: 100%; object-fit: cover;">
-                      <span *ngIf="!user.profilePicture">{{ user.name ? user.name.charAt(0).toUpperCase() : (user.email.charAt(0).toUpperCase()) }}</span>
+                <td>
+                  <div class="user-cell">
+                    <div class="user-avatar-circle">
+                      <img *ngIf="user.profilePicture" [src]="user.profilePicture" [alt]="user.name || user.email" class="avatar-img">
+                      <span *ngIf="!user.profilePicture">{{ getInitials(user.name || user.email) }}</span>
                     </div>
-                    <div>
-                      <div style="display: flex; align-items: center; gap: 3px;">
-                        <span style="font-weight: 600; font-size: 10px; color: var(--text-primary);">{{ user.name || 'Invited User' }}</span>
-                        <span *ngIf="isBootstrapAdmin(user)" style="font-size: 8px; background: #e2ede4; color: #1e593a; border: 1px solid #c8ddce; padding: 0.5px 3.5px; border-radius: 2px; font-weight: 600;">Super Admin</span>
+                    <div class="user-info-text">
+                      <div class="user-name-line">
+                        <span class="user-name">{{ user.name || 'Invited User' }}</span>
+                        <span *ngIf="isBootstrapAdmin(user)" class="super-admin-pill">Super Admin</span>
                       </div>
-                      <div style="font-size: 9px; color: var(--text-secondary); margin-top: 1px;">{{ user.email }}</div>
+                      <div class="user-email">{{ user.email }}</div>
                     </div>
                   </div>
                 </td>
 
                 <!-- Role Selector -->
-                <td style="padding: 4.5px 8px;">
+                <td>
                   <select
                     [id]="'role-' + user.id"
                     [ngModel]="user.roleId || ''"
                     (ngModelChange)="onRoleSelect(user, $event)"
                     [disabled]="savingUserId() === user.id || isBootstrapAdmin(user) || (!rbac.isSuperAdmin() && user.roleName === 'SUPER_ADMIN')"
                     [title]="isBootstrapAdmin(user) ? 'Bootstrap Super Admin role is protected' : 'Select role'"
-                    class="filter-select"
-                    style="height: 22px; padding: 1px 5px; font-size: 9.5px; border-radius: 3px; min-width: 110px;">
+                    class="crm-form-select table-role-select"
+                  >
                     <option value="" disabled>— Select Role —</option>
                     <option
                       *ngFor="let role of assignableRoles(user)"
@@ -144,16 +193,16 @@ import { ToastService } from '../../core/services/toast.service';
                 </td>
 
                 <!-- Primary Team -->
-                <td style="padding: 4.5px 8px;">
-                  <span *ngIf="user.primaryTeam" class="badge" style="font-size: 8.5px; padding: 1px 5px; border-radius: 8px; font-weight: 500; background: #edf6f0; color: #1e593a; border: 1px solid #c8ddce;">
+                <td>
+                  <span *ngIf="user.primaryTeam" class="team-badge">
                     {{ user.primaryTeam.name }}
                   </span>
-                  <span *ngIf="!user.primaryTeam" style="color: var(--text-muted); font-size: 9.5px;">—</span>
+                  <span *ngIf="!user.primaryTeam" class="empty-dash">—</span>
                 </td>
 
-                <!-- Active Status Toggle -->
-                <td style="padding: 4.5px 8px;">
-                  <label style="display: inline-flex; align-items: center; gap: 5px;" [style.cursor]="isBootstrapAdmin(user) || (!rbac.isSuperAdmin() && user.roleName === 'SUPER_ADMIN') ? 'not-allowed' : 'pointer'">
+                <!-- Status Toggle + Badge -->
+                <td>
+                  <label class="status-toggle-wrap" [style.cursor]="isBootstrapAdmin(user) || (!rbac.isSuperAdmin() && user.roleName === 'SUPER_ADMIN') ? 'not-allowed' : 'pointer'">
                     <input
                       type="checkbox"
                       [id]="'active-' + user.id"
@@ -161,37 +210,35 @@ import { ToastService } from '../../core/services/toast.service';
                       (change)="onActiveChange(user, $event)"
                       [disabled]="savingUserId() === user.id || isBootstrapAdmin(user) || (!rbac.isSuperAdmin() && user.roleName === 'SUPER_ADMIN')"
                       [title]="isBootstrapAdmin(user) ? 'Bootstrap Super Admin account cannot be deactivated' : 'Toggle active status'"
-                      style="width: 11px; height: 11px; cursor: pointer; accent-color: var(--color-brand-primary, #1e593a);">
-                    <span class="badge"
-                          style="font-size: 8.5px; padding: 1px 5px; border-radius: 8px; font-weight: 500;"
-                          [style.background]="user.isActive ? '#edf6f0' : '#fef2f2'"
-                          [style.color]="user.isActive ? '#143523' : '#dc2626'"
-                          [style.border]="user.isActive ? '1px solid #c8ddce' : '1px solid #fecaca'">
+                      class="status-checkbox"
+                    />
+                    <span class="status-pill" [class.status-active]="user.isActive" [class.status-inactive]="!user.isActive">
+                      <span class="status-dot"></span>
                       {{ user.isActive ? 'Active' : 'Deactivated' }}
                     </span>
                   </label>
                 </td>
 
                 <!-- Joined Date -->
-                <td style="padding: 4.5px 8px; font-size: 9.5px; color: var(--text-secondary);">
+                <td class="joined-cell">
                   {{ user.createdAt | date:'MMM d, yyyy' }}
                 </td>
 
                 <!-- Actions -->
-                <td style="padding: 4.5px 8px;">
-                  <div style="display: flex; align-items: center; gap: 5px;">
-                    <span *ngIf="savingUserId() === user.id" style="font-size: 9px; color: var(--text-muted);">Saving...</span>
-                    <span *ngIf="savedUserId() === user.id" style="font-size: 9px; color: #16a34a; font-weight: 500;">✓ Saved</span>
-                    <span *ngIf="deletingUserId() === user.id" style="font-size: 9px; color: var(--danger, #ef4444);">Deleting...</span>
+                <td class="actions-cell">
+                  <div class="actions-wrap">
+                    <span *ngIf="savingUserId() === user.id" class="status-indicator-text saving">Saving...</span>
+                    <span *ngIf="savedUserId() === user.id" class="status-indicator-text saved">✓ Saved</span>
+                    <span *ngIf="deletingUserId() === user.id" class="status-indicator-text deleting">Deleting...</span>
 
                     <button
                       *ngIf="canDeleteUser(user) && savingUserId() !== user.id && deletingUserId() !== user.id"
                       type="button"
-                      class="btn btn-ghost"
+                      class="btn btn-secondary btn-sm delete-btn"
                       (click)="confirmDeleteUser(user)"
                       title="Delete user account"
-                      style="color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 3px; height: 21px; padding: 0 5px; font-size: 9.5px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 3px;">
-                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    >
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <polyline points="3 6 5 6 21 6"></polyline>
                         <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
                       </svg>
@@ -203,127 +250,643 @@ import { ToastService } from '../../core/services/toast.service';
             </tbody>
           </table>
 
-          <!-- Empty state -->
-          <div *ngIf="filteredUsers().length === 0" style="padding: 24px; text-align: center; color: var(--text-muted); font-size: 10px;">
-            No users match the search/filter criteria.
+          <!-- Empty state inside table -->
+          <div *ngIf="filteredUsers().length === 0" class="empty-table-state">
+            <div class="empty-icon-circle">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+            </div>
+            <h4>No matching users found</h4>
+            <p>Try adjusting your search keywords or filter criteria.</p>
+            <button *ngIf="hasActiveFilters()" class="btn btn-secondary btn-sm" (click)="resetFilters()" style="margin-top: 8px;">
+              Reset Filters
+            </button>
           </div>
         </div>
       </div>
 
-      <!-- Add User Modal -->
-      <div *ngIf="showCreateModal()" class="modal-overlay" style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 12px;">
-        <div class="crm-modal-container" style="max-width: 420px; width: 100%;">
+      <!-- ── ADD USER MODAL ─────────────────────────────────────────────────── -->
+      <div *ngIf="showCreateModal()" class="modal-backdrop" (click)="closeCreateUserModal()">
+        <div class="crm-modal-container crm-modal-container--sm" (click)="$event.stopPropagation()">
           <div class="crm-modal-header">
-            <div class="crm-header-left">
-              <div class="crm-type-badge-icon" style="background: #f0fdf4; color: #15803d;">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+            <div class="crm-modal-header-left">
+              <div class="crm-modal-header-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="8.5" cy="7" r="4"></circle>
+                  <line x1="20" y1="8" x2="20" y2="14"></line>
+                  <line x1="23" y1="11" x2="17" y2="11"></line>
+                </svg>
               </div>
-              <div class="crm-header-text-block">
-                <div class="crm-modal-main-title">Pre-register User</div>
-                <div class="crm-modal-main-subtitle">Authorize Google login access and set initial role</div>
+              <div class="crm-modal-header-text">
+                <h3 class="crm-modal-title">Pre-register User</h3>
+                <p class="crm-modal-subtitle">Authorize Google Workspace login access and assign initial role</p>
               </div>
             </div>
-            <button type="button" class="crm-modal-close-btn" (click)="closeCreateUserModal()" title="Close">×</button>
+            <button type="button" class="crm-modal-close-btn" (click)="closeCreateUserModal()" title="Close">✕</button>
           </div>
 
-          <form (ngSubmit)="executeCreateUser()" style="padding: 14px 18px; display: flex; flex-direction: column; gap: 12px;">
-            <!-- Email -->
-            <div class="form-group" style="display: flex; flex-direction: column; gap: 3px;">
-              <label class="form-label" style="font-size: 10px; font-weight: 600; color: #1e293b;">
-                Email Address <span style="color: #ef4444;">*</span>
-              </label>
-              <input
-                type="email"
-                class="input"
-                [(ngModel)]="newUserEmail"
-                name="email"
-                required
-                placeholder="user@econz.net"
-                style="width: 100%; height: 28px; font-size: 11px; border-radius: 6px;" />
-            </div>
+          <form (ngSubmit)="executeCreateUser()">
+            <div class="crm-modal-body">
+              <!-- Email -->
+              <div class="crm-form-group">
+                <label class="crm-form-label">
+                  Email Address <span class="required-star">*</span>
+                </label>
+                <input
+                  type="email"
+                  class="crm-form-input"
+                  [(ngModel)]="newUserEmail"
+                  name="email"
+                  required
+                  placeholder="user@econz.net"
+                />
+                <span class="field-hint">The user will authenticate using this Google Workspace email address.</span>
+              </div>
 
-            <!-- Name -->
-            <div class="form-group" style="display: flex; flex-direction: column; gap: 3px;">
-              <label class="form-label" style="font-size: 10px; font-weight: 600; color: #1e293b;">
-                Full Name (Optional)
-              </label>
-              <input
-                type="text"
-                class="input"
-                [(ngModel)]="newUserName"
-                name="name"
-                placeholder="e.g. Jane Doe"
-                style="width: 100%; height: 28px; font-size: 11px; border-radius: 6px;" />
-            </div>
+              <!-- Name -->
+              <div class="crm-form-group" style="margin-top: 12px;">
+                <label class="crm-form-label">
+                  Full Name (Optional)
+                </label>
+                <input
+                  type="text"
+                  class="crm-form-input"
+                  [(ngModel)]="newUserName"
+                  name="name"
+                  placeholder="e.g. Jane Doe"
+                />
+                <span class="field-hint">Display name shown across CRM modules and timelines.</span>
+              </div>
 
-            <!-- Role -->
-            <div class="form-group" style="display: flex; flex-direction: column; gap: 3px;">
-              <label class="form-label" style="font-size: 10px; font-weight: 600; color: #1e293b;">
-                Assigned Role <span style="color: #ef4444;">*</span>
-              </label>
-              <select
-                class="filter-select"
-                [(ngModel)]="newUserRoleId"
-                name="roleId"
-                required
-                style="width: 100%; height: 28px; font-size: 11px; border-radius: 6px;">
-                <option value="" disabled selected>— Select a Role —</option>
-                <option *ngFor="let role of creatableRoles()" [value]="role.id">
-                  {{ formatRoleName(role.name) }}
-                </option>
-              </select>
+              <!-- Role -->
+              <div class="crm-form-group" style="margin-top: 12px;">
+                <label class="crm-form-label">
+                  Assigned Role <span class="required-star">*</span>
+                </label>
+                <select
+                  class="crm-form-select"
+                  [(ngModel)]="newUserRoleId"
+                  name="roleId"
+                  required
+                >
+                  <option value="" disabled selected>— Select a Role —</option>
+                  <option *ngFor="let role of creatableRoles()" [value]="role.id">
+                    {{ formatRoleName(role.name) }}
+                  </option>
+                </select>
+                <span class="field-hint">Determines initial access permissions and visibility rules.</span>
+              </div>
             </div>
 
             <!-- Modal Actions -->
-            <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; padding-top: 10px; border-top: 1px solid #f1f5f9;">
-              <button type="button" class="btn btn-ghost" (click)="closeCreateUserModal()" [disabled]="creatingUser()" style="height: 28px; border-radius: 6px; font-size: 11px;">
+            <div class="crm-modal-footer">
+              <button type="button" class="btn btn-secondary" (click)="closeCreateUserModal()" [disabled]="creatingUser()">
                 Cancel
               </button>
               <button
                 type="submit"
                 class="btn btn-primary"
-                [disabled]="creatingUser() || !newUserEmail || !newUserRoleId"
-                style="height: 28px; border-radius: 6px; font-size: 11px;">
-                {{ creatingUser() ? 'Creating...' : 'Create User' }}
+                [disabled]="creatingUser() || !newUserEmail.trim() || !newUserRoleId"
+              >
+                {{ creatingUser() ? 'Creating User...' : 'Create User' }}
               </button>
             </div>
           </form>
         </div>
       </div>
 
-      <!-- Delete Confirmation Modal -->
-      <div *ngIf="userToDelete()" class="modal-overlay" style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 12px;">
-        <div class="crm-modal-container" style="max-width: 400px; width: 100%;">
+      <!-- ── DELETE CONFIRMATION MODAL ─────────────────────────────────────── -->
+      <div *ngIf="userToDelete()" class="modal-backdrop" (click)="cancelDelete()">
+        <div class="crm-modal-container crm-modal-container--sm" (click)="$event.stopPropagation()">
           <div class="crm-modal-header">
-            <div class="crm-header-left">
-              <div class="crm-type-badge-icon" style="background: #fef2f2; color: #ef4444;">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+            <div class="crm-modal-header-left">
+              <div class="crm-modal-header-icon" style="background: #fef2f2; color: #ef4444; border-color: #fee2e2;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                </svg>
               </div>
-              <div class="crm-header-text-block">
-                <div class="crm-modal-main-title">Delete User Account</div>
-                <div class="crm-modal-main-subtitle">Reassign records and revoke access</div>
+              <div class="crm-modal-header-text">
+                <h3 class="crm-modal-title">Delete User Account</h3>
+                <p class="crm-modal-subtitle">Reassign records and revoke CRM access</p>
               </div>
             </div>
-            <button type="button" class="crm-modal-close-btn" (click)="cancelDelete()" title="Close">×</button>
+            <button type="button" class="crm-modal-close-btn" (click)="cancelDelete()" title="Close">✕</button>
           </div>
-          <div style="padding: 14px 18px;">
-            <p style="font-size: 11px; color: #334155; line-height: 1.5; margin: 0 0 14px 0;">
+
+          <div class="crm-modal-body">
+            <p class="delete-confirm-text">
               Are you sure you want to permanently delete <strong>{{ userToDelete()?.name || userToDelete()?.email }}</strong> ({{ userToDelete()?.email }})?
               Any records owned by this user will be safely reassigned to the primary administrator.
             </p>
-            <div style="display: flex; justify-content: flex-end; gap: 8px;">
-              <button class="btn btn-ghost" (click)="cancelDelete()" [disabled]="deletingUserId() !== null" style="height: 28px; border-radius: 6px; font-size: 11px;">
-                Cancel
-              </button>
-              <button class="btn btn-danger" (click)="executeDeleteUser()" [disabled]="deletingUserId() !== null" style="background: #ef4444; color: #fff; border: none; padding: 0 14px; height: 28px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer;">
-                {{ deletingUserId() ? 'Deleting...' : 'Delete User' }}
-              </button>
-            </div>
+          </div>
+
+          <div class="crm-modal-footer">
+            <button type="button" class="btn btn-secondary" (click)="cancelDelete()" [disabled]="deletingUserId() !== null">
+              Cancel
+            </button>
+            <button type="button" class="btn btn-danger" (click)="executeDeleteUser()" [disabled]="deletingUserId() !== null">
+              {{ deletingUserId() ? 'Deleting...' : 'Delete User' }}
+            </button>
           </div>
         </div>
       </div>
     </div>
-  `
+  `,
+  styles: [`
+    .users-page-container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 12px 14px 24px;
+    }
+
+    /* ── Top Header Bar ─────────────────────────────────────────────────── */
+    .page-header-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .breadcrumbs {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10px;
+      color: var(--text-muted, #64748b);
+      margin-bottom: 3px;
+    }
+
+    .breadcrumb-root {
+      color: var(--text-secondary, #475569);
+      font-weight: 500;
+    }
+
+    .breadcrumb-sep {
+      color: var(--text-muted, #94a3b8);
+    }
+
+    .breadcrumb-current {
+      font-weight: 600;
+      color: var(--primary, #1e593a);
+    }
+
+    .page-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary, #0f172a);
+      margin: 0 0 2px;
+      letter-spacing: -0.015em;
+    }
+
+    .page-subtitle {
+      font-size: 10.5px;
+      color: var(--text-secondary, #475569);
+      margin: 0;
+      line-height: 1.4;
+    }
+
+    /* ── Stats Strip ─────────────────────────────────────────────────────── */
+    .stats-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .stat-pill-card {
+      background: var(--bg-surface, #ffffff);
+      border: 1px solid var(--border, #e2e8e2);
+      border-radius: var(--radius-md, 5px);
+      padding: 6px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      min-width: 90px;
+      box-shadow: var(--shadow-xs);
+      transition: border-color var(--transition);
+    }
+
+    .stat-pill-card:hover {
+      border-color: #cbd5e1;
+    }
+
+    .stat-pill-value {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary, #0f172a);
+      line-height: 1.2;
+    }
+
+    .stat-pill-value--active {
+      color: var(--success, #1b7a43);
+    }
+
+    .stat-pill-label {
+      font-size: 8.5px;
+      font-weight: 600;
+      color: var(--text-muted, #64748b);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-top: 1px;
+    }
+
+    /* ── Toolbar Card ───────────────────────────────────────────────────── */
+    .toolbar-card {
+      background: var(--bg-surface, #ffffff);
+      border: 1px solid var(--border, #e2e8e2);
+      border-radius: var(--radius-md, 6px);
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .toolbar-flex {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .search-wrap {
+      flex: 1;
+      min-width: 220px;
+      position: relative;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted, #64748b);
+      pointer-events: none;
+    }
+
+    .search-field {
+      padding-left: 28px;
+      padding-right: 24px;
+      font-size: 10.5px;
+      height: 28px;
+    }
+
+    .search-clear-btn {
+      position: absolute;
+      right: 7px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: transparent;
+      border: none;
+      color: var(--text-muted, #94a3b8);
+      font-size: 11px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px;
+    }
+
+    .search-clear-btn:hover {
+      color: var(--text-primary, #0f172a);
+    }
+
+    .filter-dropdown-wrap {
+      min-width: 120px;
+    }
+
+    .filter-select-control {
+      height: 28px;
+      font-size: 10px;
+      font-weight: 500;
+    }
+
+    .reset-filter-btn {
+      font-size: 9.5px;
+      color: var(--text-secondary, #475569);
+    }
+
+    /* ── Table & List ───────────────────────────────────────────────────── */
+    .table-card {
+      background: var(--bg-surface, #ffffff);
+      border: 1px solid var(--border, #e2e8e2);
+      border-radius: var(--radius-md, 6px);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .table-scroll-container {
+      overflow-x: auto;
+      max-width: 100%;
+    }
+
+    .crm-users-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    .crm-users-table th {
+      background-color: var(--bg-surface-subtle, #fbfaf6);
+      padding: 6px 10px;
+      font-size: 8.5px;
+      font-weight: 700;
+      color: var(--text-secondary, #475569);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--border, #e2e8e2);
+      user-select: none;
+    }
+
+    .crm-users-table td {
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border-light, #edf2ed);
+      font-size: 10px;
+      color: var(--text-primary, #0f172a);
+      vertical-align: middle;
+    }
+
+    .crm-users-table tbody tr.user-row {
+      transition: background-color var(--transition);
+    }
+
+    .crm-users-table tbody tr.user-row:hover {
+      background-color: var(--bg-surface-hover, #f2f6f3);
+    }
+
+    .crm-users-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .user-cell {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .user-avatar-circle {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background-color: var(--green-100, #d6eee0);
+      color: var(--green-950, #0a1f13);
+      border: 1px solid #c8ddce;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9.5px;
+      font-weight: 700;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .avatar-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .user-info-text {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+
+    .user-name-line {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .user-name {
+      font-weight: 600;
+      font-size: 10.5px;
+      color: var(--text-primary, #0f172a);
+    }
+
+    .super-admin-pill {
+      font-size: 8px;
+      background: var(--green-100, #d6eee0);
+      color: var(--primary, #1e593a);
+      border: 1px solid #c8ddce;
+      padding: 0.5px 4px;
+      border-radius: 3px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .user-email {
+      font-size: 9.5px;
+      color: var(--text-muted, #64748b);
+    }
+
+    .table-role-select {
+      height: 24px;
+      padding: 1px 20px 1px 6px;
+      font-size: 9.5px;
+      border-radius: 4px;
+      min-width: 120px;
+    }
+
+    .team-badge {
+      font-size: 9px;
+      padding: 2px 7px;
+      border-radius: 9999px;
+      font-weight: 550;
+      background: var(--green-50, #edf6f0);
+      color: var(--green-850, #153c27);
+      border: 1px solid #c8ddce;
+      display: inline-block;
+    }
+
+    .empty-dash {
+      color: var(--text-muted, #94a3b8);
+      font-size: 10px;
+    }
+
+    .status-toggle-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-checkbox {
+      width: 12px;
+      height: 12px;
+      cursor: pointer;
+      accent-color: var(--primary, #1e593a);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3.5px;
+      font-size: 8.5px;
+      font-weight: 600;
+      padding: 1.5px 6px;
+      border-radius: 9999px;
+    }
+
+    .status-pill.status-active {
+      background: var(--success-bg, #eaf5ee);
+      color: var(--success, #1b7a43);
+      border: 1px solid var(--success-border, #c3e5cf);
+    }
+
+    .status-pill.status-inactive {
+      background: var(--danger-light, #fbeeed);
+      color: var(--danger, #b91c1c);
+      border: 1px solid var(--danger-border, #f6caca);
+    }
+
+    .status-dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .joined-cell {
+      font-size: 9.5px;
+      color: var(--text-secondary, #64748b);
+    }
+
+    .actions-cell {
+      text-align: right;
+    }
+
+    .actions-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    .delete-btn {
+      color: var(--danger, #b91c1c);
+      border-color: var(--danger-border, #f6caca);
+    }
+
+    .delete-btn:hover:not(:disabled) {
+      background-color: var(--danger-light, #fbeeed);
+      border-color: var(--danger, #b91c1c);
+      color: var(--danger, #b91c1c);
+    }
+
+    .status-indicator-text {
+      font-size: 9px;
+      font-weight: 500;
+    }
+
+    .status-indicator-text.saving {
+      color: var(--text-muted, #64748b);
+    }
+
+    .status-indicator-text.saved {
+      color: #16a34a;
+    }
+
+    .status-indicator-text.deleting {
+      color: var(--danger, #b91c1c);
+    }
+
+    /* ── Empty & Loading States ─────────────────────────────────────────── */
+    .empty-table-state {
+      padding: 32px 16px;
+      text-align: center;
+      color: var(--text-secondary, #64748b);
+    }
+
+    .empty-icon-circle {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--bg-surface-subtle, #fbfaf6);
+      color: var(--text-muted, #94a3b8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 8px;
+    }
+
+    .empty-table-state h4 {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-primary, #0f172a);
+      margin: 0 0 3px;
+    }
+
+    .empty-table-state p {
+      font-size: 10px;
+      margin: 0;
+    }
+
+    .loading-state-card, .error-state-card {
+      background: var(--bg-surface, #ffffff);
+      border: 1px solid var(--border, #e2e8e2);
+      border-radius: var(--radius-md, 6px);
+      padding: 32px 16px;
+      text-align: center;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid #e2ede4;
+      border-top-color: var(--primary, #1e593a);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 8px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .error-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #fef2f2;
+      color: #ef4444;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 8px;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .error-message {
+      font-size: 10.5px;
+      color: var(--danger, #b91c1c);
+      margin-bottom: 8px;
+    }
+
+    /* ── Form Modal Field Hints ─────────────────────────────────────────── */
+    .field-hint {
+      font-size: 9px;
+      color: var(--text-muted, #64748b);
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+
+    .delete-confirm-text {
+      font-size: 11px;
+      color: var(--text-secondary, #334155);
+      line-height: 1.5;
+      margin: 0;
+    }
+  `]
 })
 export class AdminUsersPageComponent implements OnInit {
   private userApi = inject(UserApiService);
@@ -352,6 +915,17 @@ export class AdminUsersPageComponent implements OnInit {
   newUserName = '';
   newUserRoleId = '';
 
+  // KPI summary counters
+  totalUsersCount = computed(() => this.users().length);
+  activeUsersCount = computed(() => this.users().filter(u => u.isActive).length);
+  salesManagersCount = computed(() => this.users().filter(u => u.roleName === 'SALES_MANAGER').length);
+  salesRepsCount = computed(() => this.users().filter(u => u.roleName === 'SALES_REPRESENTATIVE').length);
+  adminsCount = computed(() => this.users().filter(u => u.roleName === 'ADMIN' || u.roleName === 'SUPER_ADMIN').length);
+
+  hasActiveFilters = computed(() => {
+    return this.searchQuery().trim().length > 0 || this.roleFilter() !== 'ALL' || this.statusFilter() !== 'ALL';
+  });
+
   filteredUsers = computed(() => {
     let list = this.users();
     const query = this.searchQuery().trim().toLowerCase();
@@ -378,6 +952,24 @@ export class AdminUsersPageComponent implements OnInit {
     this.loadData();
   }
 
+  getInitials(nameOrEmail?: string): string {
+    if (!nameOrEmail) return 'U';
+    const trimmed = nameOrEmail.trim();
+    if (trimmed.includes(' ')) {
+      const parts = trimmed.split(' ').filter(p => p.length > 0);
+      if (parts.length >= 2) {
+        return (parts[0][0] + parts[1][0]).toUpperCase();
+      }
+    }
+    return trimmed.substring(0, 2).toUpperCase();
+  }
+
+  resetFilters(): void {
+    this.searchQuery.set('');
+    this.roleFilter.set('ALL');
+    this.statusFilter.set('ALL');
+  }
+
   formatRoleName(roleName: string): string {
     switch (roleName) {
       case 'SUPER_ADMIN': return 'Super Admin';
@@ -385,7 +977,7 @@ export class AdminUsersPageComponent implements OnInit {
       case 'SALES_MANAGER': return 'Sales Manager';
       case 'SALES_REPRESENTATIVE': return 'Sales Representative';
       case 'VIEWER': return 'Viewer';
-      default: return roleName;
+      default: return roleName ? roleName.replace(/_/g, ' ') : '';
     }
   }
 
