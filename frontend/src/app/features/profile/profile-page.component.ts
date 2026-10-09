@@ -10,6 +10,10 @@ import { RichTextEditorComponent } from '../../shared/components/rich-text-edito
 import { AuthService } from '../../core/auth/auth.service';
 import { RbacService } from '../../core/auth/rbac.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
+import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
+import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
+import { PhoneInputComponent } from '../../shared/components/phone-input/phone-input.component';
 
 interface VisibilityDimension {
   key: string;
@@ -23,7 +27,7 @@ interface VisibilityDimension {
 @Component({
   selector: 'crm-profile-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, RichTextEditorComponent],
+  imports: [CommonModule, FormsModule, RouterModule, RichTextEditorComponent, CrmDatePipe, CrmPhonePipe, PhoneInputComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="profile-page-container">
@@ -67,8 +71,14 @@ interface VisibilityDimension {
             <div class="hero-left">
               <div class="user-avatar-wrap">
                 <div class="user-avatar-circle">
-                  <img *ngIf="user.profilePicture" [src]="user.profilePicture" [alt]="user.name || user.email" class="user-avatar-img">
-                  <span *ngIf="!user.profilePicture">{{ getInitials(user.name || user.email) }}</span>
+                  <img
+                    *ngIf="avatarUrl() && !avatarError()"
+                    [src]="avatarUrl()"
+                    [alt]="user.name || user.email"
+                    class="user-avatar-img"
+                    (error)="avatarError.set(true)"
+                  />
+                  <span *ngIf="!avatarUrl() || avatarError()">{{ getInitials(user.name || user.email) }}</span>
                 </div>
               </div>
 
@@ -110,7 +120,7 @@ interface VisibilityDimension {
                       <line x1="8" y1="2" x2="8" y2="6"></line>
                       <line x1="3" y1="10" x2="21" y2="10"></line>
                     </svg>
-                    <span>Member Since {{ user.createdAt | date:'mediumDate' }}</span>
+                    <span>Member Since {{ user.createdAt | crmDate }}</span>
                   </div>
                 </div>
               </div>
@@ -121,10 +131,6 @@ interface VisibilityDimension {
               <div class="stat-box">
                 <span class="stat-value">{{ user.teams.length }}</span>
                 <span class="stat-label">Teams</span>
-              </div>
-              <div class="stat-box">
-                <span class="stat-value">{{ activeVisibilityCount() }}/5</span>
-                <span class="stat-label">Access Scopes</span>
               </div>
             </div>
           </div>
@@ -271,7 +277,7 @@ interface VisibilityDimension {
 
                   <div class="meta-row-item" *ngIf="team.joinedAt">
                     <span class="meta-label">Joined:</span>
-                    <span class="meta-val text-muted">{{ team.joinedAt | date:'mediumDate' }}</span>
+                    <span class="meta-val text-muted">{{ team.joinedAt | crmDate }}</span>
                   </div>
                 </div>
 
@@ -457,8 +463,18 @@ interface VisibilityDimension {
               </div>
 
               <div class="detail-item">
-                <span class="detail-label">System User ID</span>
-                <span class="detail-value font-mono text-xs">{{ user.id }}</span>
+                <span class="detail-label">Contact Number</span>
+                <span class="detail-value font-medium">{{ (user.phone | crmPhone) || 'Not configured' }}</span>
+              </div>
+
+              <div class="detail-item">
+                <span class="detail-label">Job Role</span>
+                <span class="detail-value font-medium">{{ user.jobRole || 'Not configured' }}</span>
+              </div>
+
+              <div class="detail-item">
+                <span class="detail-label">Place / Location</span>
+                <span class="detail-value">{{ user.location || 'Not configured' }}</span>
               </div>
 
               <div class="detail-item">
@@ -476,12 +492,12 @@ interface VisibilityDimension {
 
               <div class="detail-item">
                 <span class="detail-label">Account Creation Date</span>
-                <span class="detail-value">{{ user.createdAt ? (user.createdAt | date:'medium') : 'N/A' }}</span>
+                <span class="detail-value">{{ user.createdAt ? (user.createdAt | crmDate:'datetime') : 'N/A' }}</span>
               </div>
 
               <div class="detail-item">
                 <span class="detail-label">Last Profile Update</span>
-                <span class="detail-value">{{ user.updatedAt ? (user.updatedAt | date:'medium') : 'N/A' }}</span>
+                <span class="detail-value">{{ user.updatedAt ? (user.updatedAt | crmDate:'datetime') : 'N/A' }}</span>
               </div>
             </div>
           </div>
@@ -558,25 +574,25 @@ interface VisibilityDimension {
                         <div class="sync-stat-item">
                           <span class="sync-stat-label">Last Synced</span>
                           <span class="sync-stat-value">
-                            {{ calendarStatus()?.lastSyncCompletedAt ? (calendarStatus()?.lastSyncCompletedAt | date:'medium') : 'Never' }}
+                            {{ calendarStatus()?.lastSyncCompletedAt ? (calendarStatus()?.lastSyncCompletedAt | crmDate:'datetime') : 'Never' }}
                           </span>
                         </div>
                         <div class="sync-stat-item">
                           <span class="sync-stat-label">Last Full Sync</span>
                           <span class="sync-stat-value">
-                            {{ calendarStatus()?.lastFullSyncAt ? (calendarStatus()?.lastFullSyncAt | date:'medium') : 'Never' }}
+                            {{ calendarStatus()?.lastFullSyncAt ? (calendarStatus()?.lastFullSyncAt | crmDate:'datetime') : 'Never' }}
                           </span>
                         </div>
                         <div class="sync-stat-item">
                           <span class="sync-stat-label" [style.color]="calendarStatus()?.lastSyncErrorAt ? 'var(--danger,#b91c1c)' : 'inherit'">Last Error</span>
                           <span class="sync-stat-value" [style.color]="calendarStatus()?.lastSyncErrorAt ? 'var(--danger,#b91c1c)' : 'inherit'">
-                            {{ calendarStatus()?.lastSyncErrorAt ? (calendarStatus()?.lastSyncErrorAt | date:'medium') : 'None' }}
+                            {{ calendarStatus()?.lastSyncErrorAt ? (calendarStatus()?.lastSyncErrorAt | crmDate:'datetime') : 'None' }}
                           </span>
                         </div>
                         <div class="sync-stat-item">
                           <span class="sync-stat-label">Watch Expires</span>
                           <span class="sync-stat-value">
-                            {{ calendarStatus()?.watchExpiry ? (calendarStatus()?.watchExpiry | date:'medium') : 'N/A' }}
+                            {{ calendarStatus()?.watchExpiry ? (calendarStatus()?.watchExpiry | crmDate:'datetime') : 'N/A' }}
                           </span>
                         </div>
                       </div>
@@ -669,7 +685,7 @@ interface VisibilityDimension {
                           [class.dot-fail]="job.status === 'FAILED'"></span>
                         <div>
                           <span class="job-trigger">{{ job.triggerType }}</span>
-                          <span class="job-time">{{ job.startedAt | date:'medium' }}</span>
+                          <span class="job-time">{{ job.startedAt | crmDate:'datetime' }}</span>
                         </div>
                       </div>
                       <div class="sync-job-right">
@@ -770,7 +786,7 @@ interface VisibilityDimension {
                 </div>
 
                 <div class="sig-footer">
-                  <span class="text-muted text-xs">Updated: {{ sig.updatedAt | date:'mediumDate' }}</span>
+                  <span class="text-muted text-xs">Updated: {{ sig.updatedAt | crmDate }}</span>
                 </div>
               </div>
             </div>
@@ -809,7 +825,7 @@ interface VisibilityDimension {
               </div>
               <div class="crm-modal-header-text">
                 <h3 class="crm-modal-title">Edit Profile Information</h3>
-                <p class="crm-modal-subtitle">Update your account display name</p>
+                <p class="crm-modal-subtitle">Update your personal contact and profile details</p>
               </div>
             </div>
             <button class="crm-modal-close-btn" (click)="closeEditModal()" aria-label="Close">✕</button>
@@ -819,7 +835,7 @@ interface VisibilityDimension {
             <div class="crm-modal-body">
               <div class="crm-form-group">
                 <label for="edit-name" class="crm-form-label">
-                  Display Name <span class="required-star">*</span>
+                  Full Display Name <span class="required-star">*</span>
                 </label>
                 <input
                   id="edit-name"
@@ -833,7 +849,38 @@ interface VisibilityDimension {
                 />
               </div>
 
-              <div class="crm-form-group" style="margin-top: 12px;">
+              <div class="crm-form-group" style="margin-top: 10px;">
+                <label class="crm-form-label">Contact Number</label>
+                <crm-phone-input [(ngModel)]="editPhone" name="editPhone"></crm-phone-input>
+              </div>
+
+              <div class="crm-form-group" style="margin-top: 10px;">
+                <label for="edit-job-role" class="crm-form-label">Job Role</label>
+                <input
+                  id="edit-job-role"
+                  type="text"
+                  name="editJobRole"
+                  class="crm-form-input"
+                  placeholder="e.g. Cloud Tech Intern"
+                  [(ngModel)]="editJobRole"
+                  maxlength="255"
+                />
+              </div>
+
+              <div class="crm-form-group" style="margin-top: 10px;">
+                <label for="edit-location" class="crm-form-label">Place / Location</label>
+                <input
+                  id="edit-location"
+                  type="text"
+                  name="editLocation"
+                  class="crm-form-input"
+                  placeholder="e.g. Bengaluru, India"
+                  [(ngModel)]="editLocation"
+                  maxlength="255"
+                />
+              </div>
+
+              <div class="crm-form-group" style="margin-top: 10px;">
                 <label class="crm-form-label">Email Address (Managed by Identity Provider)</label>
                 <input
                   type="text"
@@ -2168,6 +2215,7 @@ export class ProfilePageComponent implements OnInit {
   private userSignatureApi = inject(UserSignatureApiService);
   private authService = inject(AuthService);
   private toast = inject(ToastService);
+  private confirmDialog = inject(ConfirmDialogService);
   private sanitizer = inject(DomSanitizer);
 
   loading = signal(true);
@@ -2193,9 +2241,17 @@ export class ProfilePageComponent implements OnInit {
   signatureFormHtml = signal('');
   signatureFormIsDefault = signal(false);
   savingSignature = signal(false);
+  avatarError = signal(false);
+  avatarUrl = computed(() => {
+    const p = this.profile();
+    return p?.profilePicture || this.authService.user()?.photoURL || null;
+  });
 
   // Edit form model
   editName = '';
+  editPhone = '';
+  editJobRole = '';
+  editLocation = '';
   editEmail = '';
 
   primaryTeam = computed(() => {
@@ -2377,15 +2433,23 @@ export class ProfilePageComponent implements OnInit {
     });
   }
 
-  deleteSignature(id: string): void {
-    if (!confirm('Are you sure you want to delete this email signature?')) return;
+  async deleteSignature(id: string): Promise<void> {
+    const confirmed = await this.confirmDialog.confirm({
+      title: 'Delete Signature?',
+      message: 'Are you sure you want to delete this email signature?',
+      confirmText: 'Delete Signature',
+      confirmTheme: 'danger'
+    });
+
+    if (!confirmed) return;
+
     this.userSignatureApi.delete(id).subscribe({
       next: () => {
         this.toast.success('Signature deleted');
         this.loadSignatures();
       },
       error: (err) => {
-        this.toast.error(err.error?.message || 'Failed to delete signature');
+        this.toast.error(err, 'Failed to delete signature');
       }
     });
   }
@@ -2404,7 +2468,7 @@ export class ProfilePageComponent implements OnInit {
       },
       error: (err) => {
         console.error('Failed to load profile:', err);
-        this.toast.error('Failed to load user profile details');
+        this.toast.error(err, 'Failed to load user profile details');
         this.loading.set(false);
       }
     });
@@ -2451,7 +2515,7 @@ export class ProfilePageComponent implements OnInit {
       },
       error: (err: any) => {
         this.syncingCalendar.set(false);
-        this.toast.error(err.error?.error?.message || err.error?.message || 'Failed to sync Google Calendar');
+        this.toast.error(err, 'Failed to sync Google Calendar');
       }
     });
   }
@@ -2482,7 +2546,7 @@ export class ProfilePageComponent implements OnInit {
         },
         error: (err) => {
           this.calendarLoading.set(false);
-          this.toast.error(err.error?.error?.message || err.error?.message || 'Failed to connect Google Calendar');
+          this.toast.error(err, 'Failed to connect Google Calendar');
         }
       });
     } catch (e: any) {
@@ -2491,8 +2555,16 @@ export class ProfilePageComponent implements OnInit {
     }
   }
 
-  disconnectCalendar(): void {
-    if (!confirm('Are you sure you want to disconnect Google Calendar integration?')) return;
+  async disconnectCalendar(): Promise<void> {
+    const confirmed = await this.confirmDialog.confirm({
+      title: 'Disconnect Google Calendar?',
+      message: 'Are you sure you want to disconnect Google Calendar integration? Events will no longer synchronize automatically.',
+      confirmText: 'Disconnect Calendar',
+      confirmTheme: 'danger'
+    });
+
+    if (!confirmed) return;
+
     this.calendarLoading.set(true);
     this.meetingApi.disconnectCalendar().subscribe({
       next: () => {
@@ -2505,7 +2577,7 @@ export class ProfilePageComponent implements OnInit {
       },
       error: (err) => {
         this.calendarLoading.set(false);
-        this.toast.error(err.error?.error?.message || err.error?.message || 'Failed to disconnect Google Calendar');
+        this.toast.error(err, 'Failed to disconnect Google Calendar');
       }
     });
   }
@@ -2514,6 +2586,9 @@ export class ProfilePageComponent implements OnInit {
     const user = this.profile();
     if (!user) return;
     this.editName = user.name || '';
+    this.editPhone = user.phone || '';
+    this.editJobRole = user.jobRole || '';
+    this.editLocation = user.location || '';
     this.editEmail = user.email || '';
     this.showEditModal.set(true);
   }
@@ -2530,7 +2605,10 @@ export class ProfilePageComponent implements OnInit {
 
     this.saving.set(true);
     const req: UpdateUserProfileRequest = {
-      name: this.editName.trim()
+      name: this.editName.trim(),
+      phone: this.editPhone?.trim() || null,
+      jobRole: this.editJobRole?.trim() || null,
+      location: this.editLocation?.trim() || null
     };
 
     this.userApi.updateMyProfile(req).subscribe({

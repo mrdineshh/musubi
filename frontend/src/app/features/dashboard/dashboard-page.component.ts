@@ -15,11 +15,15 @@ import {
 } from '../../core/services/api/dashboard-api.service';
 import { RbacService } from '../../core/auth/rbac.service';
 import { ToastService } from '../../core/services/toast.service';
+import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
+import { CrmNumberPipe } from '../../shared/pipes/crm-number.pipe';
+import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
+import { formatCrmDate } from '../../shared/utils/date.utils';
 
 @Component({
   selector: 'crm-dashboard-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, CrmCurrencyPipe, CrmNumberPipe],
   template: `
     <div class="dashboard-container">
       
@@ -142,7 +146,7 @@ import { ToastService } from '../../core/services/toast.service';
               </div>
             </div>
             <div class="kpi-value-wrap">
-              <h2 class="kpi-value">{{ (d.kpis.totalCompanies || 0) | number }}</h2>
+              <h2 class="kpi-value">{{ (d.kpis.totalCompanies || 0) | crmNumber }}</h2>
               <span class="kpi-subtext">Active accessible companies</span>
             </div>
           </div>
@@ -161,7 +165,7 @@ import { ToastService } from '../../core/services/toast.service';
               </div>
             </div>
             <div class="kpi-value-wrap">
-              <h2 class="kpi-value">{{ (d.kpis.totalContacts || 0) | number }}</h2>
+              <h2 class="kpi-value">{{ (d.kpis.totalContacts || 0) | crmNumber }}</h2>
               <span class="kpi-subtext">Accessible CRM contacts</span>
             </div>
           </div>
@@ -178,7 +182,7 @@ import { ToastService } from '../../core/services/toast.service';
               </div>
             </div>
             <div class="kpi-value-wrap">
-              <h2 class="kpi-value">{{ (d.kpis.totalDeals || 0) | number }}</h2>
+              <h2 class="kpi-value">{{ (d.kpis.totalDeals || 0) | crmNumber }}</h2>
               <span class="kpi-subtext">Pipeline opportunities</span>
             </div>
           </div>
@@ -195,7 +199,7 @@ import { ToastService } from '../../core/services/toast.service';
               </div>
             </div>
             <div class="kpi-value-wrap">
-              <h2 class="kpi-value font-currency" [title]="d.kpis.totalTopLineFormatted">{{ d.kpis.totalTopLineFormatted || '₹0.00' }}</h2>
+              <h2 class="kpi-value font-currency" [title]="d.kpis.totalTopLineFormatted">{{ d.kpis.totalTopLine | crmCurrency:'INR':'standard':false }}</h2>
               <span class="kpi-subtext">Pipeline gross revenue</span>
             </div>
           </div>
@@ -212,7 +216,7 @@ import { ToastService } from '../../core/services/toast.service';
               </div>
             </div>
             <div class="kpi-value-wrap">
-              <h2 class="kpi-value font-currency" [title]="d.kpis.totalBottomLineFormatted">{{ d.kpis.totalBottomLineFormatted || '₹0.00' }}</h2>
+              <h2 class="kpi-value font-currency" [title]="d.kpis.totalBottomLineFormatted">{{ d.kpis.totalBottomLine | crmCurrency:'INR':'standard':false }}</h2>
               <span class="kpi-subtext">Pipeline net profit</span>
             </div>
           </div>
@@ -229,7 +233,7 @@ import { ToastService } from '../../core/services/toast.service';
               </div>
             </div>
             <div class="kpi-value-wrap">
-              <h2 class="kpi-value">{{ (d.kpis.totalOpenDeals || 0) | number }}</h2>
+              <h2 class="kpi-value">{{ (d.kpis.totalOpenDeals || 0) | crmNumber }}</h2>
               <span class="kpi-subtext">Active open pipeline deals</span>
             </div>
           </div>
@@ -262,7 +266,7 @@ import { ToastService } from '../../core/services/toast.service';
               </div>
             </div>
             <div class="kpi-value-wrap">
-              <h2 class="kpi-value font-currency" [title]="d.kpis.averageDealValueFormatted">{{ d.kpis.averageDealValueFormatted || '₹0.00' }}</h2>
+              <h2 class="kpi-value font-currency" [title]="d.kpis.averageDealValueFormatted">{{ d.kpis.averageDealValue | crmCurrency:'INR':'standard':false }}</h2>
               <span class="kpi-subtext">Avg amount per accessible deal</span>
             </div>
           </div>
@@ -295,7 +299,7 @@ import { ToastService } from '../../core/services/toast.service';
                     <span class="stage-dot" [style.background-color]="s.color"></span>
                     <span class="stage-name" [title]="s.stage">{{ s.stage }}</span>
                   </div>
-                  <span class="stage-count">{{ s.count }}</span>
+                  <span class="stage-count">{{ s.count | crmNumber }}</span>
                 </div>
                 <div class="stage-progress-track">
                   <div
@@ -333,7 +337,7 @@ import { ToastService } from '../../core/services/toast.service';
                     <span class="stage-dot" [style.background-color]="s.color"></span>
                     <span class="stage-name" [title]="s.stage">{{ s.stage }}</span>
                   </div>
-                  <span class="stage-val-amount">{{ s.totalAmountFormatted }}</span>
+                  <span class="stage-val-amount">{{ s.totalAmount | crmCurrency:'INR':'standard':false }}</span>
                 </div>
                 <div class="stage-progress-track">
                   <div
@@ -379,7 +383,7 @@ import { ToastService } from '../../core/services/toast.service';
                     class="donut-segment" />
                 </svg>
                 <div class="donut-center-content">
-                  <span class="center-stat-val">{{ getTotalActivitiesCount() | number }}</span>
+                  <span class="center-stat-val">{{ getTotalActivitiesCount() | crmNumber }}</span>
                   <span class="center-stat-label">Activities</span>
                 </div>
               </div>
@@ -391,7 +395,7 @@ import { ToastService } from '../../core/services/toast.service';
                     <span class="legend-type-title">{{ t.label }}</span>
                   </div>
                   <div class="legend-item-right">
-                    <span class="legend-type-val">{{ t.count }}</span>
+                    <span class="legend-type-val">{{ t.count | crmNumber }}</span>
                     <span class="legend-type-pct">({{ t.percentage }}%)</span>
                   </div>
                 </div>
@@ -635,7 +639,7 @@ import { ToastService } from '../../core/services/toast.service';
                     [style.background]="item.color">
                   </div>
                 </div>
-                <span class="breakdown-val">{{ item.count }}</span>
+                <span class="breakdown-val">{{ item.count | crmNumber }}</span>
               </div>
             </div>
             <ng-template #noLifecycleTpl>
@@ -660,7 +664,7 @@ import { ToastService } from '../../core/services/toast.service';
                     [style.background]="item.color">
                   </div>
                 </div>
-                <span class="breakdown-val">{{ item.count }}</span>
+                <span class="breakdown-val">{{ item.count | crmNumber }}</span>
               </div>
             </div>
             <ng-template #noIndustryTpl>
@@ -727,7 +731,7 @@ import { ToastService } from '../../core/services/toast.service';
                         [style.background]="item.color">
                       </div>
                     </div>
-                    <span class="breakdown-val">{{ item.count }}</span>
+                    <span class="breakdown-val">{{ item.count | crmNumber }}</span>
                   </div>
                 </div>
                 <ng-template #noTeamDealsTpl>
@@ -752,7 +756,7 @@ import { ToastService } from '../../core/services/toast.service';
                         [style.background]="item.color">
                       </div>
                     </div>
-                    <span class="breakdown-val" [title]="item.totalAmount">{{ item.totalAmount }}</span>
+                    <span class="breakdown-val" [title]="item.totalAmount">{{ item.totalAmountRaw != null ? (item.totalAmountRaw | crmCurrency:'INR':'standard':false) : item.totalAmount }}</span>
                   </div>
                 </div>
                 <ng-template #noTeamValTpl>
@@ -776,7 +780,7 @@ import { ToastService } from '../../core/services/toast.service';
                       <span class="stage-dot" [style.background-color]="s.color"></span>
                       <span class="stage-name" [title]="s.stage">{{ s.stage }}</span>
                     </div>
-                    <span class="stage-count">{{ s.count }} ({{ s.totalAmountFormatted }})</span>
+                    <span class="stage-count">{{ s.count | crmNumber }} ({{ s.totalAmount != null ? (s.totalAmount | crmCurrency:'INR':'standard':false) : s.totalAmountFormatted }})</span>
                   </div>
                   <div class="stage-progress-track">
                     <div
@@ -1140,19 +1144,19 @@ import { ToastService } from '../../core/services/toast.service';
           <div *ngIf="currentTeamAnalytics() as team" class="team-creation-summary-grid">
             <div class="kpi-card mini-team-kpi">
               <span class="kpi-label">Companies Created</span>
-              <h3 class="kpi-value text-blue">{{ team.companiesCreated | number }}</h3>
+              <h3 class="kpi-value text-blue">{{ team.companiesCreated | crmNumber }}</h3>
               <span class="kpi-subtext">Assigned to {{ team.teamName }}</span>
             </div>
 
             <div class="kpi-card mini-team-kpi">
               <span class="kpi-label">Contacts Created</span>
-              <h3 class="kpi-value text-emerald">{{ team.contactsCreated | number }}</h3>
+              <h3 class="kpi-value text-emerald">{{ team.contactsCreated | crmNumber }}</h3>
               <span class="kpi-subtext">Assigned to {{ team.teamName }}</span>
             </div>
 
             <div class="kpi-card mini-team-kpi">
               <span class="kpi-label">Deals Created</span>
-              <h3 class="kpi-value text-amber">{{ team.dealsCreated | number }}</h3>
+              <h3 class="kpi-value text-amber">{{ team.dealsCreated | crmNumber }}</h3>
               <span class="kpi-subtext">Assigned to {{ team.teamName }}</span>
             </div>
           </div>
@@ -2407,10 +2411,7 @@ export class DashboardPageComponent implements OnInit {
 
   formatDateDisplay(isoDate: string): string {
     if (!isoDate) return '';
-    const parts = isoDate.split('-');
-    if (parts.length !== 3) return isoDate;
-    const d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
-    return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    return formatCrmDate(isoDate);
   }
 
   private formatIso(d: Date): string {

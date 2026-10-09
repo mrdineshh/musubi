@@ -17,11 +17,14 @@ import { getDealStageBadgeClass } from '../../shared/constants/deal-stage-option
 import { OwnershipPanelComponent } from '../../shared/components/ownership-panel/ownership-panel.component';
 import { OwnerSummary } from '../../core/services/api/ownership-api.service';
 
+import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
+import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
+
 @Component({
   selector: 'crm-deal-detail-page',
   standalone: true,
   imports: [
-    CommonModule, RouterModule, DatePipe, CurrencyPipe,
+    CommonModule, RouterModule, CrmDatePipe, CrmCurrencyPipe,
     DealFormComponent, ConfirmationDialogComponent,
     LoadingStateComponent, ErrorStateComponent, CustomPropertiesPanelComponent,
     ActivityTimelineComponent, RelatedRecordsPanelComponent, OwnershipPanelComponent
@@ -110,7 +113,7 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
                 <span class="prop-label">Amount</span>
               </div>
               <span class="prop-value font-medium">
-                {{ deal()?.amount ? (deal()?.amount | currency:deal()?.currency:'symbol':'1.0-0') : '—' }}
+                {{ deal()?.amount ? (deal()?.amount | crmCurrency:deal()?.currency) : '—' }}
               </span>
             </div>
 
@@ -120,7 +123,7 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
                 <span class="prop-label">Top Line (Revenue)</span>
               </div>
               <span class="prop-value font-medium">
-                {{ deal()?.topLine ? (deal()?.topLine | currency:deal()?.currency:'symbol':'1.0-0') : '—' }}
+                {{ deal()?.topLine ? (deal()?.topLine | crmCurrency:deal()?.currency) : '—' }}
               </span>
             </div>
 
@@ -130,7 +133,7 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
                 <span class="prop-label">Bottom Line (Profit)</span>
               </div>
               <span class="prop-value font-medium">
-                {{ deal()?.bottomLine ? (deal()?.bottomLine | currency:deal()?.currency:'symbol':'1.0-0') : '—' }}
+                {{ deal()?.bottomLine ? (deal()?.bottomLine | crmCurrency:deal()?.currency) : '—' }}
               </span>
             </div>
 
@@ -181,7 +184,7 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
                 <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
                 <span class="prop-label">Close Date</span>
               </div>
-              <span class="prop-value">{{ deal()?.closeDate | date:'mediumDate' }}</span>
+              <span class="prop-value">{{ deal()?.closeDate | crmDate }}</span>
             </div>
 
             <div class="property-row" *ngIf="company()?.companyName">
@@ -231,7 +234,7 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
           <div class="property-rows-list">
             <div class="property-row">
               <span class="prop-label">Created Date</span>
-              <span class="prop-value">{{ deal()?.createdAt | date:'mediumDate' }}</span>
+              <span class="prop-value">{{ deal()?.createdAt | crmDate }}</span>
             </div>
             <div class="property-row">
               <span class="prop-label">Modified By</span>
@@ -239,7 +242,7 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
             </div>
             <div class="property-row">
               <span class="prop-label">Last Modified</span>
-              <span class="prop-value">{{ deal()?.updatedAt | date:'mediumDate' }}</span>
+              <span class="prop-value">{{ deal()?.updatedAt | crmDate }}</span>
             </div>
           </div>
         </div>

@@ -16,6 +16,7 @@ import { RichTextEditorComponent } from '../rich-text-editor/rich-text-editor.co
 import { AuthService } from '../../../core/auth/auth.service';
 import { RbacService } from '../../../core/auth/rbac.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
 
 export interface MentionCandidate {
   id: string;
@@ -334,13 +335,21 @@ export interface ComposerAttachment {
                   <input #fileInputRef type="file" style="display:none" multiple (change)="onAttachmentSelected($event)" />
 
                   <!-- Insert Link -->
-                  <button
-                    type="button"
-                    class="footer-icon-btn"
-                    (click)="triggerEditorLink()"
-                    title="Insert link (Ctrl+K)">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
-                  </button>
+                  <div class="footer-popover-wrap">
+                    <button
+                      type="button"
+                      class="footer-icon-btn"
+                      [class.active]="showFooterUrlPopover()"
+                      (click)="toggleFooterUrlPopover()"
+                      title="Insert link (Ctrl+K)">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+                    </button>
+                    <div *ngIf="showFooterUrlPopover()" class="footer-url-dropdown" (mousedown)="$event.stopPropagation()">
+                      <input type="text" class="footer-url-input" [(ngModel)]="footerUrlValue" (keydown.enter)="applyFooterUrl()" placeholder="https://example.com" />
+                      <button type="button" class="footer-url-apply-btn" (click)="applyFooterUrl()">Link</button>
+                      <button type="button" class="footer-url-cancel-btn" (click)="showFooterUrlPopover.set(false)">✕</button>
+                    </div>
+                  </div>
 
                   <!-- Insert Emoji -->
                   <div class="footer-popover-wrap">
@@ -996,9 +1005,16 @@ export interface ComposerAttachment {
                   <button type="button" class="crm-tool-btn" (click)="execCmd('insertOrderedList')" title="Numbered list">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="10" y1="6" x2="21" y2="6"></line><line x1="10" y1="12" x2="21" y2="12"></line><line x1="10" y1="18" x2="21" y2="18"></line><path d="M4 6h1v4"></path><path d="M4 10h2"></path><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"></path></svg>
                   </button>
-                  <button type="button" class="crm-tool-btn" (click)="insertLinkModal()" title="Insert Link (Ctrl+K)">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
-                  </button>
+                  <div class="crm-url-popover-wrap">
+                    <button type="button" class="crm-tool-btn" [class.active]="showModalUrlPopover()" (click)="toggleModalUrlPopover()" title="Insert Link (Ctrl+K)">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+                    </button>
+                    <div *ngIf="showModalUrlPopover()" class="crm-url-dropdown" (mousedown)="$event.stopPropagation()">
+                      <input type="text" class="crm-url-input" [(ngModel)]="modalUrlValue" (keydown.enter)="applyModalUrl()" placeholder="https://example.com" />
+                      <button type="button" class="crm-url-apply-btn" (click)="applyModalUrl()">Link</button>
+                      <button type="button" class="crm-url-cancel-btn" (click)="showModalUrlPopover.set(false)">✕</button>
+                    </div>
+                  </div>
                   <div class="crm-emoji-popover-wrap">
                     <button type="button" class="crm-tool-btn" (click)="showEmojiPicker.update(v => !v)" title="Insert Emoji">
                       <span>😊</span>
@@ -1831,6 +1847,55 @@ export interface ComposerAttachment {
       grid-template-columns: repeat(4, 26px);
       gap: 3px;
       z-index: 100;
+    }
+    .footer-url-dropdown {
+      position: absolute;
+      bottom: 100%;
+      left: 0;
+      margin-bottom: 6px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.15);
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      z-index: 120;
+      width: 260px;
+    }
+    .footer-url-input {
+      flex: 1;
+      height: 24px;
+      padding: 0 6px;
+      font-size: 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      outline: none;
+    }
+    .footer-url-input:focus {
+      border-color: #1e593a;
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.15);
+    }
+    .footer-url-apply-btn {
+      height: 24px;
+      padding: 0 8px;
+      background: #1e593a;
+      color: #ffffff;
+      border: none;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .footer-url-cancel-btn {
+      height: 24px;
+      padding: 0 5px;
+      background: transparent;
+      color: #94a3b8;
+      border: none;
+      font-size: 11px;
+      cursor: pointer;
     }
 
     .sig-popover-menu {
@@ -3092,8 +3157,58 @@ export interface ComposerAttachment {
       margin: 0 2px;
     }
 
-    .crm-emoji-popover-wrap {
+    .crm-emoji-popover-wrap,
+    .crm-url-popover-wrap {
       position: relative;
+    }
+    .crm-url-dropdown {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      margin-top: 3px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+      padding: 5px 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      z-index: 110;
+      width: 250px;
+    }
+    .crm-url-input {
+      flex: 1;
+      height: 24px;
+      padding: 0 6px;
+      font-size: 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      outline: none;
+    }
+    .crm-url-input:focus {
+      border-color: #1e593a;
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.15);
+    }
+    .crm-url-apply-btn {
+      height: 24px;
+      padding: 0 8px;
+      background: #1e593a;
+      color: #ffffff;
+      border: none;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .crm-url-cancel-btn {
+      height: 24px;
+      padding: 0 4px;
+      background: transparent;
+      color: #94a3b8;
+      border: none;
+      font-size: 11px;
+      cursor: pointer;
     }
     .crm-emoji-dropdown {
       position: absolute;
@@ -3543,6 +3658,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
   private dealApi = inject(DealApiService);
   private userApi = inject(UserApiService);
   private toast = inject(ToastService);
+  private confirmDialog = inject(ConfirmDialogService);
   private rbac = inject(RbacService);
 
   activeType = signal<ActivityType>('NOTE');
@@ -4978,14 +5094,28 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
     select.value = 'p';
   }
 
-  insertLinkModal() {
-    if (!this.modalEditorBodyRef) return;
-    this.modalEditorBodyRef.nativeElement.focus();
-    const url = prompt('Enter URL for the link:', 'https://');
-    if (url && url.trim()) {
-      document.execCommand('createLink', false, url.trim());
+  showModalUrlPopover = signal(false);
+  modalUrlValue = 'https://';
+
+  toggleModalUrlPopover() {
+    this.showModalUrlPopover.update(v => !v);
+    if (this.showModalUrlPopover()) {
+      this.modalUrlValue = 'https://';
+    }
+  }
+
+  applyModalUrl() {
+    const url = this.modalUrlValue.trim();
+    this.showModalUrlPopover.set(false);
+    if (url && url !== 'https://' && this.modalEditorBodyRef) {
+      this.modalEditorBodyRef.nativeElement.focus();
+      document.execCommand('createLink', false, url);
       this.onModalEditorInput();
     }
+  }
+
+  insertLinkModal() {
+    this.toggleModalUrlPopover();
   }
 
   insertEmojiAtCursor(emoji: string) {
@@ -5218,11 +5348,26 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
     this.toast.info(`Email scheduled for ${slot === 'TOMORROW_MORNING' ? 'tomorrow morning at 8:00 AM' : 'next business day'}`);
   }
 
-  triggerEditorLink() {
-    const url = prompt('Enter URL for the link:', 'https://');
-    if (url && url.trim()) {
-      document.execCommand('createLink', false, url.trim());
+  showFooterUrlPopover = signal(false);
+  footerUrlValue = 'https://';
+
+  toggleFooterUrlPopover() {
+    this.showFooterUrlPopover.update(v => !v);
+    if (this.showFooterUrlPopover()) {
+      this.footerUrlValue = 'https://';
     }
+  }
+
+  applyFooterUrl() {
+    const url = this.footerUrlValue.trim();
+    this.showFooterUrlPopover.set(false);
+    if (url && url !== 'https://') {
+      document.execCommand('createLink', false, url);
+    }
+  }
+
+  triggerEditorLink() {
+    this.toggleFooterUrlPopover();
   }
 
   insertEmojiToEditor(emoji: string) {
@@ -5340,10 +5485,18 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
     }
   }
 
-  deleteCurrentActivity() {
+  async deleteCurrentActivity(): Promise<void> {
     if (!this.editActivity) return;
     const typeLabel = this.activeType() === 'MEETING' ? 'meeting' : (this.activeType() === 'CALL' ? 'call' : (this.activeType() === 'NOTE' ? 'note' : 'task'));
-    if (!confirm(`Are you sure you want to delete this ${typeLabel}?`)) return;
+    
+    const confirmed = await this.confirmDialog.confirm({
+      title: `Delete ${typeLabel}?`,
+      message: `Are you sure you want to permanently delete this ${typeLabel}? This action cannot be undone.`,
+      confirmText: 'Delete',
+      confirmTheme: 'danger'
+    });
+
+    if (!confirmed) return;
 
     this.submitting.set(true);
     this.api.delete(this.editActivity.id).subscribe({
@@ -5355,7 +5508,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
       },
       error: (err) => {
         this.submitting.set(false);
-        this.toast.error(err.error?.message || `Failed to delete ${typeLabel}.`);
+        this.toast.error(err, `Failed to delete ${typeLabel}.`);
       }
     });
   }

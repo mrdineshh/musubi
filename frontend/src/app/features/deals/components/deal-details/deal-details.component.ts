@@ -1,11 +1,13 @@
 import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule, DatePipe, CurrencyPipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { Deal } from '../../../../core/services/api/deal-api.service';
+import { CrmDatePipe } from '../../../../shared/pipes/crm-date.pipe';
+import { CrmCurrencyPipe } from '../../../../shared/pipes/crm-currency.pipe';
 
 @Component({
   selector: 'crm-deal-details',
   standalone: true,
-  imports: [CommonModule, DatePipe, CurrencyPipe],
+  imports: [CommonModule, CrmDatePipe, CrmCurrencyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="details-view" *ngIf="deal">
@@ -31,7 +33,7 @@ import { Deal } from '../../../../core/services/api/deal-api.service';
             <div class="detail-item">
               <span class="detail-label">Amount</span>
               <span class="detail-value" style="color: var(--success); font-weight: 600;">
-                {{ deal.amount | currency:deal.currency || 'USD' }}
+                {{ deal.amount | crmCurrency:deal.currency || 'INR' }}
               </span>
             </div>
             <div class="detail-item">
@@ -40,7 +42,7 @@ import { Deal } from '../../../../core/services/api/deal-api.service';
             </div>
             <div class="detail-item">
               <span class="detail-label">Close Date</span>
-              <span class="detail-value">{{ deal.closeDate ? (deal.closeDate | date:'mediumDate') : '—' }}</span>
+              <span class="detail-value">{{ deal.closeDate ? (deal.closeDate | crmDate) : '—' }}</span>
             </div>
             <div class="detail-item">
               <span class="detail-label">Pipeline</span>
@@ -53,14 +55,14 @@ import { Deal } from '../../../../core/services/api/deal-api.service';
             <div class="detail-item">
               <span class="detail-label">Top Line (Revenue)</span>
               <span class="detail-value">
-                <ng-container *ngIf="deal.topLine">{{ deal.topLine | currency:deal.currency || 'USD' }}</ng-container>
+                <ng-container *ngIf="deal.topLine">{{ deal.topLine | crmCurrency:deal.currency || 'INR' }}</ng-container>
                 <ng-container *ngIf="!deal.topLine">—</ng-container>
               </span>
             </div>
             <div class="detail-item">
               <span class="detail-label">Bottom Line (Profit)</span>
               <span class="detail-value">
-                <ng-container *ngIf="deal.bottomLine">{{ deal.bottomLine | currency:deal.currency || 'USD' }}</ng-container>
+                <ng-container *ngIf="deal.bottomLine">{{ deal.bottomLine | crmCurrency:deal.currency || 'INR' }}</ng-container>
                 <ng-container *ngIf="!deal.bottomLine">—</ng-container>
               </span>
             </div>
@@ -91,15 +93,11 @@ import { Deal } from '../../../../core/services/api/deal-api.service';
           <div class="details-grid">
             <div class="detail-item">
               <span class="detail-label">Created At</span>
-              <span class="detail-value">{{ deal.createdAt | date:'medium' }}</span>
+              <span class="detail-value">{{ deal.createdAt | crmDate:'datetime' }}</span>
             </div>
             <div class="detail-item">
               <span class="detail-label">Last Updated</span>
-              <span class="detail-value">{{ deal.updatedAt | date:'medium' }}</span>
-            </div>
-            <div class="detail-item">
-              <span class="detail-label">Deal ID</span>
-              <span class="detail-value" style="font-family: monospace; font-size: 9.5px;">{{ deal.id }}</span>
+              <span class="detail-value">{{ deal.updatedAt | crmDate:'datetime' }}</span>
             </div>
           </div>
         </div>

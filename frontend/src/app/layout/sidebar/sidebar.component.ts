@@ -180,37 +180,7 @@ import { RbacService } from '../../core/auth/rbac.service';
             <span *ngIf="!collapsed">Properties</span>
           </a>
         </ng-container>
-
-        <!-- Settings Link -->
-        <a routerLink="/profile" routerLinkActive="active" class="nav-item" id="nav-settings" title="Settings" (click)="onNavigate()" style="margin-top: 4px;">
-          <svg class="nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="3"/>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-          </svg>
-          <span *ngIf="!collapsed">Settings</span>
-        </a>
       </nav>
-
-      <!-- Collapse Toggle Button at Bottom of Sidebar -->
-      <div class="sidebar-footer-toggle">
-        <button
-          type="button"
-          class="sidebar-toggle-control-btn"
-          (click)="toggle.emit()"
-          [title]="collapsed ? 'Expand sidebar' : 'Collapse sidebar'"
-          aria-label="Toggle Sidebar"
-          id="sidebar-bottom-toggle-btn">
-          <svg *ngIf="!collapsed" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="11 17 6 12 11 7"></polyline>
-            <polyline points="18 17 13 12 18 7"></polyline>
-          </svg>
-          <svg *ngIf="collapsed" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="13 17 18 12 13 7"></polyline>
-            <polyline points="6 17 11 12 6 7"></polyline>
-          </svg>
-          <span *ngIf="!collapsed" class="sidebar-toggle-text">Collapse</span>
-        </button>
-      </div>
     </aside>
   `,
 })

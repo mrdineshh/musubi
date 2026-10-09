@@ -3,13 +3,14 @@ import { RouterOutlet } from '@angular/router';
 import { SidebarComponent } from '../sidebar/sidebar.component';
 import { HeaderComponent } from '../header/header.component';
 import { ToastComponent } from '../../shared/components/toast/toast.component';
+import { GlobalConfirmDialogComponent } from '../../shared/components/confirmation-dialog/global-confirm-dialog.component';
 import { RbacService } from '../../core/auth/rbac.service';
 import { AiAssistantDrawerComponent } from '../../features/ai-assistant/ai-assistant-drawer.component';
 
 @Component({
   selector: 'crm-shell',
   standalone: true,
-  imports: [RouterOutlet, SidebarComponent, HeaderComponent, ToastComponent, AiAssistantDrawerComponent],
+  imports: [RouterOutlet, SidebarComponent, HeaderComponent, ToastComponent, GlobalConfirmDialogComponent, AiAssistantDrawerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="app-shell" [class.sidebar-collapsed]="isSidebarCollapsed()">
@@ -34,7 +35,9 @@ import { AiAssistantDrawerComponent } from '../../features/ai-assistant/ai-assis
     <!-- Global AI Assistant Sliding Right Drawer & Button -->
     <crm-ai-assistant-drawer></crm-ai-assistant-drawer>
 
+    <!-- Global Toast Notifications & Confirm Dialog -->
     <crm-toast></crm-toast>
+    <crm-global-confirm-dialog></crm-global-confirm-dialog>
   `,
 })
 export class ShellComponent implements OnInit {

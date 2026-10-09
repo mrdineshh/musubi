@@ -6,11 +6,12 @@ import { forkJoin } from 'rxjs';
 import { UserApiService, UserAdminDto, RoleDto, UpdateUserRoleRequest, CreateUserRequest } from '../../core/services/api/user-api.service';
 import { RbacService } from '../../core/auth/rbac.service';
 import { ToastService } from '../../core/services/toast.service';
+import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
 
 @Component({
   selector: 'crm-admin-users-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, CrmDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="users-page-container">
@@ -160,7 +161,7 @@ import { ToastService } from '../../core/services/toast.service';
                 <td>
                   <div class="user-cell">
                     <div class="user-avatar-circle">
-                      <img *ngIf="user.profilePicture" [src]="user.profilePicture" [alt]="user.name || user.email" class="avatar-img">
+                      <img *ngIf="user.profilePicture" [src]="user.profilePicture" [alt]="user.name || user.email" class="avatar-img" (error)="user.profilePicture = null">
                       <span *ngIf="!user.profilePicture">{{ getInitials(user.name || user.email) }}</span>
                     </div>
                     <div class="user-info-text">
@@ -221,7 +222,7 @@ import { ToastService } from '../../core/services/toast.service';
 
                 <!-- Joined Date -->
                 <td class="joined-cell">
-                  {{ user.createdAt | date:'MMM d, yyyy' }}
+                  {{ user.createdAt | crmDate }}
                 </td>
 
                 <!-- Actions -->

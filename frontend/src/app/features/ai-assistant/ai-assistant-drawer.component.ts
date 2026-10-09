@@ -15,8 +15,14 @@ import { AiRecordCard } from './models/ai-assistant.model';
       type="button"
       class="ai-trigger-btn"
       [class.active]="aiService.isOpen()"
-      (click)="aiService.togglePanel()"
-      title="Open AI Assistant (Econz Copilot)"
+      [class.dragging]="isDragging()"
+      [style.top.px]="topPx()"
+      (pointerdown)="onPointerDown($event)"
+      (pointermove)="onPointerMove($event)"
+      (pointerup)="onPointerUp($event)"
+      (pointercancel)="onPointerUp($event)"
+      (click)="onTriggerClick()"
+      title="Open AI Assistant (Econz Copilot) · Drag up/down to reposition"
       aria-label="Open AI Assistant"
       id="ai-assistant-global-trigger-btn">
       <div class="ai-trigger-icon-wrap">
@@ -221,8 +227,6 @@ import { AiRecordCard } from './models/ai-assistant.model';
     .ai-trigger-btn {
       position: fixed;
       right: 0;
-      top: 50%;
-      transform: translateY(-50%);
       z-index: 998;
       display: flex;
       flex-direction: column;
@@ -234,16 +238,30 @@ import { AiRecordCard } from './models/ai-assistant.model';
       border-right: none;
       border-radius: 6px 0 0 6px;
       box-shadow: -2px 2px 8px rgba(0, 0, 0, 0.08);
-      cursor: pointer;
+      cursor: grab;
+      touch-action: none;
       color: #0f172a;
-      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: background 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                  color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                  border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                  padding-left 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                  box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
       user-select: none;
+      -webkit-user-select: none;
     }
-    .ai-trigger-btn:hover {
+    .ai-trigger-btn:hover:not(.dragging) {
       background: #f0fdf4;
       border-color: #1e593a;
       color: #15803d;
       padding-left: 8px;
+    }
+    .ai-trigger-btn.dragging {
+      cursor: grabbing;
+      box-shadow: -4px 4px 16px rgba(0, 0, 0, 0.18);
+      transition: none;
+      background: #f0fdf4;
+      border-color: #1e593a;
+      color: #15803d;
     }
     .ai-trigger-btn.active {
       background: #1e593a;
@@ -774,6 +792,98 @@ export class AiAssistantDrawerComponent implements AfterViewChecked {
   @ViewChild('composerTextarea') private composerTextarea?: ElementRef;
 
   userInput = '';
+
+  // ─── DRAGGABLE AI COPILOT TRIGGER STATE ────────────────────────────────────
+  topPx = signal<number>(this.getInitialTopPosition());
+  isDragging = signal<boolean>(false);
+
+  private dragStartY = 0;
+  private elementStartY = 0;
+  private hasDragged = false;
+  private readonly dragThreshold = 4; // px threshold to distinguish click vs drag
+
+  private getInitialTopPosition(): number {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('econz_copilot_top_px');
+      if (saved) {
+        const parsed = parseFloat(saved);
+        if (!isNaN(parsed)) {
+          return this.clampTop(parsed);
+        }
+      }
+      return Math.max(50, Math.min(window.innerHeight - 100, Math.round(window.innerHeight * 0.5 - 40)));
+    }
+    return 300;
+  }
+
+  private clampTop(top: number): number {
+    const minTop = 45; // Below header bar
+    const buttonHeight = 85;
+    const maxTop = typeof window !== 'undefined' ? Math.max(minTop, window.innerHeight - buttonHeight - 10) : 600;
+    return Math.max(minTop, Math.min(maxTop, top));
+  }
+
+  @HostListener('window:resize')
+  onResize(): void {
+    const current = this.topPx();
+    const clamped = this.clampTop(current);
+    if (current !== clamped) {
+      this.topPx.set(clamped);
+      localStorage.setItem('econz_copilot_top_px', String(clamped));
+    }
+  }
+
+  onPointerDown(event: PointerEvent): void {
+    if (event.button !== 0) return;
+    this.isDragging.set(false);
+    this.hasDragged = false;
+    this.dragStartY = event.clientY;
+    this.elementStartY = this.topPx();
+
+    const target = event.currentTarget as HTMLElement;
+    if (target && target.setPointerCapture) {
+      try {
+        target.setPointerCapture(event.pointerId);
+      } catch (_) {}
+    }
+  }
+
+  onPointerMove(event: PointerEvent): void {
+    if (event.buttons !== 1 && event.pointerType === 'mouse') return;
+    const deltaY = event.clientY - this.dragStartY;
+    if (!this.hasDragged && Math.abs(deltaY) > this.dragThreshold) {
+      this.hasDragged = true;
+      this.isDragging.set(true);
+    }
+    if (this.hasDragged) {
+      const newTop = this.clampTop(this.elementStartY + deltaY);
+      this.topPx.set(newTop);
+    }
+  }
+
+  onPointerUp(event: PointerEvent): void {
+    const target = event.currentTarget as HTMLElement;
+    if (target && target.releasePointerCapture) {
+      try {
+        target.releasePointerCapture(event.pointerId);
+      } catch (_) {}
+    }
+
+    if (this.hasDragged) {
+      this.isDragging.set(false);
+      localStorage.setItem('econz_copilot_top_px', String(this.topPx()));
+      setTimeout(() => {
+        this.hasDragged = false;
+      }, 80);
+    } else {
+      this.isDragging.set(false);
+    }
+  }
+
+  onTriggerClick(): void {
+    if (this.hasDragged) return;
+    this.aiService.togglePanel();
+  }
 
   @HostListener('window:keydown.escape')
   onEscape(): void {

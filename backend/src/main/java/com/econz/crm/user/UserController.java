@@ -46,6 +46,9 @@ public class UserController {
                 currentUser.getDisplayName(),
                 currentUser.getEmail(),
                 currentUser.getProfilePicture(),
+                currentUser.getPhone(),
+                currentUser.getJobRole(),
+                currentUser.getLocation(),
                 roleName,
                 permissions,
                 currentUser.isActive()
@@ -63,7 +66,7 @@ public class UserController {
     }
 
     /**
-     * PATCH /api/v1/users/me/profile — updates the authenticated user's profile information (name, avatar).
+     * PATCH /api/v1/users/me/profile — updates the authenticated user's profile information (name, avatar, phone, jobRole, location).
      */
     @PatchMapping("/me/profile")
     @Transactional
@@ -73,6 +76,15 @@ public class UserController {
         currentUser.setName(req.name().trim());
         if (req.profilePicture() != null) {
             currentUser.setProfilePicture(req.profilePicture().trim().isEmpty() ? null : req.profilePicture().trim());
+        }
+        if (req.phone() != null) {
+            currentUser.setPhone(req.phone().trim().isEmpty() ? null : req.phone().trim());
+        }
+        if (req.jobRole() != null) {
+            currentUser.setJobRole(req.jobRole().trim().isEmpty() ? null : req.jobRole().trim());
+        }
+        if (req.location() != null) {
+            currentUser.setLocation(req.location().trim().isEmpty() ? null : req.location().trim());
         }
         User saved = userRepository.save(currentUser);
         return ApiResponse.of(buildUserProfile(saved));
@@ -107,6 +119,9 @@ public class UserController {
                 user.getName(),
                 user.getEmail(),
                 user.getProfilePicture(),
+                user.getPhone(),
+                user.getJobRole(),
+                user.getLocation(),
                 roleName,
                 user.isActive(),
                 user.getCreatedAt(),
@@ -178,6 +193,9 @@ public class UserController {
         String name,
         String email,
         String profilePicture,
+        String phone,
+        String jobRole,
+        String location,
         String role,
         Set<String> permissions,
         boolean isActive

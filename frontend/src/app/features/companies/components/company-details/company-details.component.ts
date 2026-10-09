@@ -1,11 +1,14 @@
 import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { Company } from '../../../../core/services/api/company-api.service';
+import { CrmDatePipe } from '../../../../shared/pipes/crm-date.pipe';
+import { CrmCurrencyPipe } from '../../../../shared/pipes/crm-currency.pipe';
+import { CrmPhonePipe } from '../../../../shared/pipes/crm-phone.pipe';
 
 @Component({
   selector: 'crm-company-details',
   standalone: true,
-  imports: [CommonModule, DatePipe],
+  imports: [CommonModule, CrmDatePipe, CrmCurrencyPipe, CrmPhonePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="details-view" *ngIf="company">
@@ -46,7 +49,7 @@ import { Company } from '../../../../core/services/api/company-api.service';
             </div>
             <div class="detail-item">
               <span class="detail-label">Annual Revenue</span>
-              <span class="detail-value">{{ company.annualRevenue ? (company.annualRevenue | currency) : '—' }}</span>
+              <span class="detail-value">{{ company.annualRevenue ? (company.annualRevenue | crmCurrency:'INR') : '—' }}</span>
             </div>
           </div>
           <div class="detail-item detail-item--full" *ngIf="company.description">
@@ -60,7 +63,7 @@ import { Company } from '../../../../core/services/api/company-api.service';
           <div class="details-grid">
             <div class="detail-item">
               <span class="detail-label">Phone</span>
-              <span class="detail-value">{{ company.phone || '—' }}</span>
+              <span class="detail-value">{{ company.phone ? (company.phone | crmPhone) : '—' }}</span>
             </div>
             <div class="detail-item">
               <span class="detail-label">Address</span>
@@ -85,15 +88,11 @@ import { Company } from '../../../../core/services/api/company-api.service';
           <div class="details-grid">
             <div class="detail-item">
               <span class="detail-label">Created At</span>
-              <span class="detail-value">{{ company.createdAt | date:'medium' }}</span>
+              <span class="detail-value">{{ company.createdAt | crmDate:'datetime' }}</span>
             </div>
             <div class="detail-item">
               <span class="detail-label">Last Updated</span>
-              <span class="detail-value">{{ company.updatedAt | date:'medium' }}</span>
-            </div>
-            <div class="detail-item">
-              <span class="detail-label">Company ID</span>
-              <span class="detail-value" style="font-family: monospace; font-size: 9.5px;">{{ company.id }}</span>
+              <span class="detail-value">{{ company.updatedAt | crmDate:'datetime' }}</span>
             </div>
           </div>
         </div>

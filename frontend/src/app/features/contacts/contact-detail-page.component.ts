@@ -16,11 +16,14 @@ import { RelatedRecordsPanelComponent } from '../../shared/components/related-re
 import { OwnershipPanelComponent } from '../../shared/components/ownership-panel/ownership-panel.component';
 import { OwnerSummary } from '../../core/services/api/ownership-api.service';
 
+import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
+import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
+
 @Component({
   selector: 'crm-contact-detail-page',
   standalone: true,
   imports: [
-    CommonModule, RouterModule, DatePipe,
+    CommonModule, RouterModule, CrmDatePipe, CrmPhonePipe,
     ContactFormComponent, ConfirmationDialogComponent,
     LoadingStateComponent, ErrorStateComponent, CustomPropertiesPanelComponent,
     ActivityTimelineComponent, RelatedRecordsPanelComponent, OwnershipPanelComponent
@@ -87,8 +90,6 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
                 </div>
               </div>
             </div>
-            
-            <button class="btn-icon" title="Record actions" style="margin-top: -2px;">•••</button>
           </div>
         </div>
 
@@ -193,7 +194,7 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
               </span>
               <span class="prop-value">
                 <a [href]="'tel:' + contact()?.phone" class="link-primary">
-                  {{ contact()?.phone }}
+                  {{ contact()?.phone | crmPhone }}
                 </a>
               </span>
             </div>
@@ -228,11 +229,11 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
           <div class="property-rows-list">
             <div class="property-row">
               <span class="prop-label">Created Date</span>
-              <span class="prop-value">{{ contact()?.createdAt | date:'mediumDate' }}</span>
+              <span class="prop-value">{{ contact()?.createdAt | crmDate }}</span>
             </div>
             <div class="property-row">
               <span class="prop-label">Last Modified</span>
-              <span class="prop-value">{{ contact()?.updatedAt | date:'mediumDate' }}</span>
+              <span class="prop-value">{{ contact()?.updatedAt | crmDate }}</span>
             </div>
           </div>
         </div>

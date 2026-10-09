@@ -14,14 +14,17 @@ import { Contract } from '../../../features/contracts/models/contract.model';
 import { Ticket } from '../../../features/support/models/ticket.model';
 import { Campaign } from '../../../features/campaigns/models/campaign.model';
 
+import { CrmDatePipe } from '../../pipes/crm-date.pipe';
+import { CrmCurrencyPipe } from '../../pipes/crm-currency.pipe';
+
 @Component({
   selector: 'crm-related-records-panel',
   standalone: true,
   imports: [
     CommonModule, 
     RouterModule, 
-    CurrencyPipe, 
-    DatePipe
+    CrmCurrencyPipe, 
+    CrmDatePipe
   ],
   template: `
     <div class="related-panel-container">
@@ -164,13 +167,13 @@ import { Campaign } from '../../../features/campaigns/models/campaign.model';
                 </span>
               </div>
               <div class="record-deal-meta">
-                <span class="deal-amount">{{ deal.amount ? (deal.amount | currency:deal.currency:'symbol':'1.0-0') : '—' }}</span>
+                <span class="deal-amount">{{ deal.amount ? (deal.amount | crmCurrency:deal.currency) : '—' }}</span>
                 <span class="status-badge" [ngClass]="getStageBadgeClass(deal.dealStage)">
                   {{ deal.dealStage }}
                 </span>
               </div>
               <div class="record-mini-sub" *ngIf="deal.closeDate">
-                Close date: {{ deal.closeDate | date:'mediumDate' }}
+                Close date: {{ deal.closeDate | crmDate }}
               </div>
             </div>
             <svg class="chevron-right" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -214,7 +217,7 @@ import { Campaign } from '../../../features/campaigns/models/campaign.model';
             <div class="record-mini-info">
               <div class="record-mini-name">{{ c.name }}</div>
               <div class="record-deal-meta">
-                <span class="deal-amount">{{ c.value ? (c.value | currency:'INR':'symbol':'1.0-0') : '—' }}</span>
+                <span class="deal-amount">{{ c.value ? (c.value | crmCurrency:'INR') : '—' }}</span>
                 <span class="status-badge badge-active" style="font-size: 7.5px; padding: 0 4px;">{{ c.status }}</span>
               </div>
             </div>

@@ -35,8 +35,10 @@ import { CompanyApiService } from '../../../core/services/api/company-api.servic
 import { ContactApiService } from '../../../core/services/api/contact-api.service';
 import { DealApiService } from '../../../core/services/api/deal-api.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
 import { RbacService } from '../../../core/auth/rbac.service';
 import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
+import { CrmDatePipe } from '../../pipes/crm-date.pipe';
 
 export interface UnifiedTeamItem {
   teamId: string;
@@ -50,7 +52,7 @@ export interface UnifiedTeamItem {
 @Component({
   selector: 'app-ownership-panel',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, OwnerPickerComponent],
+  imports: [CommonModule, FormsModule, RouterModule, OwnerPickerComponent, CrmDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ownership-panel">
@@ -124,7 +126,7 @@ export interface UnifiedTeamItem {
             <div class="history-content">
               <div class="history-main">
                 <span class="history-target">{{ h.newOwnerName || 'Unassigned' }}</span>
-                <span class="history-time">{{ h.createdAt | date:'short' }}</span>
+                <span class="history-time">{{ h.createdAt | crmDate:'datetime' }}</span>
               </div>
               <div class="history-sub" *ngIf="h.previousOwnerName">
                 From: {{ h.previousOwnerName }}
@@ -187,7 +189,6 @@ export interface UnifiedTeamItem {
                 <label class="perm-checkbox locked" title="View permission is always enabled">
                   <input type="checkbox" [checked]="true" disabled />
                   <span>View</span>
-                  <span class="lock-icon">🔒</span>
                 </label>
                 <!-- Edit -->
                 <label class="perm-checkbox" [class.readonly-chip]="!canManageUserShares">
@@ -296,7 +297,6 @@ export interface UnifiedTeamItem {
                 <label class="perm-checkbox locked" title="View permission is always enabled">
                   <input type="checkbox" [checked]="true" disabled />
                   <span>View</span>
-                  <span class="lock-icon">🔒</span>
                 </label>
                 <!-- Edit -->
                 <label class="perm-checkbox" [class.readonly-chip]="!canManageTeamAccess">
@@ -444,7 +444,6 @@ export interface UnifiedTeamItem {
                 <label class="modal-perm-chip locked" title="View permission is always required">
                   <input type="checkbox" [checked]="true" disabled />
                   <span>View Access</span>
-                  <span class="chip-lock">🔒 Locked</span>
                 </label>
                 <label class="modal-perm-chip">
                   <input type="checkbox" [(ngModel)]="newShareUserEdit" />
@@ -524,7 +523,6 @@ export interface UnifiedTeamItem {
                 <label class="modal-perm-chip locked" title="View permission is always required">
                   <input type="checkbox" [checked]="true" disabled />
                   <span>View Access</span>
-                  <span class="chip-lock">🔒 Locked</span>
                 </label>
                 <label class="modal-perm-chip">
                   <input type="checkbox" [(ngModel)]="newTeamAccessEdit" />
@@ -1319,6 +1317,7 @@ export class OwnershipPanelComponent implements OnInit, OnChanges {
   private contactApi = inject(ContactApiService);
   private dealApi = inject(DealApiService);
   private toast = inject(ToastService);
+  private confirmDialog = inject(ConfirmDialogService);
   private rbac = inject(RbacService);
   private cdr = inject(ChangeDetectorRef);
 
@@ -1696,8 +1695,15 @@ export class OwnershipPanelComponent implements OnInit, OnChanges {
     });
   }
 
-  removeUserShare(user: UserShareSummary): void {
-    if (!confirm(`Remove sharing access for ${user.userName}?`)) return;
+  async removeUserShare(user: UserShareSummary): Promise<void> {
+    const confirmed = await this.confirmDialog.confirm({
+      title: 'Remove User Access?',
+      message: `Remove record sharing access for "${user.userName}"?`,
+      confirmText: 'Remove Access',
+      confirmTheme: 'danger'
+    });
+
+    if (!confirmed) return;
     this.savingUserId = user.userId;
 
     this.sharingApi.removeUserShare(this.objectType, this.recordId, user.userId).subscribe({
@@ -1708,7 +1714,7 @@ export class OwnershipPanelComponent implements OnInit, OnChanges {
         this.cdr.markForCheck();
       },
       error: (err) => {
-        this.toast.error(err.error?.message || 'Failed to remove user share.');
+        this.toast.error(err, 'Failed to remove user share.');
         this.savingUserId = null;
         this.cdr.markForCheck();
       }
@@ -1908,8 +1914,15 @@ export class OwnershipPanelComponent implements OnInit, OnChanges {
     });
   }
 
-  removeTeam(team: UnifiedTeamItem): void {
-    if (!confirm(`Remove access for team "${team.teamName}"?`)) return;
+  async removeTeam(team: UnifiedTeamItem): Promise<void> {
+    const confirmed = await this.confirmDialog.confirm({
+      title: 'Remove Team Access?',
+      message: `Remove record access for team "${team.teamName}"?`,
+      confirmText: 'Remove Access',
+      confirmTheme: 'danger'
+    });
+
+    if (!confirmed) return;
     this.savingTeamId = team.teamId;
 
     const unassignPrimary = team.isPrimary;
@@ -1947,7 +1960,7 @@ export class OwnershipPanelComponent implements OnInit, OnChanges {
         }
       },
       error: (err) => {
-        this.toast.error(err.error?.message || 'Failed to remove team access.');
+        this.toast.error(err, 'Failed to remove team access.');
         this.savingTeamId = null;
         this.cdr.markForCheck();
       }

@@ -4,11 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { AuditLogsApiService, AuditLogDto, AuditLogSearchParams } from '../../core/services/api/audit-logs-api.service';
 import { UserApiService, UserDto } from '../../core/services/api/user-api.service';
 import { ToastService } from '../../core/services/toast.service';
+import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
 
 @Component({
   selector: 'crm-admin-audit-logs-page',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, CrmDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page-container">
@@ -156,7 +157,7 @@ import { ToastService } from '../../core/services/toast.service';
             <ng-container *ngFor="let log of logs()">
               <tr class="clickable" (click)="toggleExpand(log.id)" style="border-bottom: 1px solid #f0f4f1; transition: background 0.12s ease;">
                 <td style="padding: 4.5px 8px; font-size: 9.5px; color: var(--text-secondary); white-space: nowrap;">
-                  {{ log.createdAt | date:'MMM d, y, HH:mm:ss' }}
+                  {{ log.createdAt | crmDate:'datetime' }}
                 </td>
                 <td style="padding: 4.5px 8px;">
                   <div style="display: flex; align-items: center; gap: 5px;">

@@ -104,6 +104,12 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+::-webkit-scrollbar-button {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
 /* ==========================================================================
    Typography
    ========================================================================== */
@@ -592,7 +598,7 @@ textarea.input, textarea.crm-form-input, textarea.crm-input {
 .header-brand-logo {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   text-decoration: none;
   color: #ffffff;
   user-select: none;
@@ -603,28 +609,17 @@ textarea.input, textarea.crm-form-input, textarea.crm-input {
   opacity: 0.96;
 }
 
-.header-brand-logo-badge {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #ffffff;
-  border-radius: 3px;
-  padding: 1.5px 5px;
-  height: 20px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-}
-
-.header-brand-logo-img {
-  height: 17px;
-  width: auto;
-  max-width: 80px;
-  object-fit: contain;
-  display: block;
+.header-brand-econz {
+  font-size: 12.5px;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  text-transform: uppercase;
 }
 
 .header-brand-crm-text {
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 12.5px;
+  font-weight: 750;
   letter-spacing: 0.04em;
   color: #ffffff;
   text-transform: uppercase;

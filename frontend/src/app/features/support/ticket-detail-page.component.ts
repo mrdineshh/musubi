@@ -1,5 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { TicketMockService } from './services/ticket-mock.service';
@@ -7,6 +7,8 @@ import { Ticket, TicketStatus, TicketPriority, TicketCategory } from './models/t
 import { TicketFormComponent } from './components/ticket-form/ticket-form.component';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmationDialogComponent } from '../../shared/components/confirmation-dialog/confirmation-dialog.component';
+import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
+import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
 
 @Component({
   selector: 'crm-ticket-detail-page',
@@ -15,7 +17,8 @@ import { ConfirmationDialogComponent } from '../../shared/components/confirmatio
     CommonModule,
     RouterModule,
     FormsModule,
-    DatePipe,
+    CrmDatePipe,
+    CrmCurrencyPipe,
     TicketFormComponent,
     ConfirmationDialogComponent
   ],
@@ -151,11 +154,11 @@ import { ConfirmationDialogComponent } from '../../shared/components/confirmatio
             <div class="property-rows-list">
               <div class="property-row">
                 <span class="prop-label">Created Date</span>
-                <span class="prop-value">{{ ticket()?.createdAt | date:'medium' }}</span>
+                <span class="prop-value">{{ ticket()?.createdAt | crmDate }}</span>
               </div>
               <div class="property-row">
                 <span class="prop-label">Last Updated</span>
-                <span class="prop-value">{{ ticket()?.updatedAt | date:'medium' }}</span>
+                <span class="prop-value">{{ ticket()?.updatedAt | crmDate:'datetime' }}</span>
               </div>
             </div>
           </div>
@@ -191,7 +194,7 @@ import { ConfirmationDialogComponent } from '../../shared/components/confirmatio
                         <span class="sender-role-tag agent-tag" *ngIf="msg.senderRole === 'AGENT'">Support Agent</span>
                       </div>
                     </div>
-                    <span class="msg-time">{{ msg.timestamp | date:'MMM d, y, h:mm a' }}</span>
+                    <span class="msg-time">{{ msg.timestamp | crmDate:'datetime' }}</span>
                   </div>
                   <div class="msg-body">
                     {{ msg.message }}
@@ -203,7 +206,7 @@ import { ConfirmationDialogComponent } from '../../shared/components/confirmatio
                   <div class="system-event-pill">
                     <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 14"></polyline></svg>
                     <span>{{ msg.message }}</span>
-                    <span class="sys-time">· {{ msg.timestamp | date:'shortTime' }}</span>
+                    <span class="sys-time">· {{ msg.timestamp | crmDate:'datetime' }}</span>
                   </div>
                 </div>
 
@@ -212,7 +215,7 @@ import { ConfirmationDialogComponent } from '../../shared/components/confirmatio
                   <div class="system-event-pill assignment-pill">
                     <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
                     <span>{{ msg.message }}</span>
-                    <span class="sys-time">· {{ msg.timestamp | date:'shortTime' }}</span>
+                    <span class="sys-time">· {{ msg.timestamp | crmDate:'datetime' }}</span>
                   </div>
                 </div>
 
@@ -337,7 +340,7 @@ import { ConfirmationDialogComponent } from '../../shared/components/confirmatio
                   <div class="record-mini-info">
                     <div class="record-mini-name">{{ ticket()?.relatedDealName }}</div>
                     <div class="record-mini-sub" *ngIf="ticket()?.relatedDealAmount">
-                      {{ ticket()?.relatedDealAmount | currency:'INR':'symbol':'1.0-0' }}
+                      {{ ticket()?.relatedDealAmount | crmCurrency:'INR' }}
                     </div>
                   </div>
                 </div>

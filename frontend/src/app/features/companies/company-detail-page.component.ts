@@ -16,11 +16,15 @@ import { RelatedRecordsPanelComponent } from '../../shared/components/related-re
 import { OwnershipPanelComponent } from '../../shared/components/ownership-panel/ownership-panel.component';
 import { OwnerSummary } from '../../core/services/api/ownership-api.service';
 
+import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
+import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
+import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
+
 @Component({
   selector: 'crm-company-detail-page',
   standalone: true,
   imports: [
-    CommonModule, RouterModule, DatePipe, CurrencyPipe,
+    CommonModule, RouterModule, CrmDatePipe, CrmCurrencyPipe, CrmPhonePipe,
     CompanyFormComponent, ConfirmationDialogComponent,
     LoadingStateComponent, ErrorStateComponent, CustomPropertiesPanelComponent,
     ActivityTimelineComponent, RelatedRecordsPanelComponent, OwnershipPanelComponent
@@ -162,7 +166,7 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
                 <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
                 <span class="prop-label">Annual Revenue</span>
               </div>
-              <span class="prop-value">{{ company()?.annualRevenue ? (company()?.annualRevenue | currency:'INR':'symbol':'1.0-0') : '—' }}</span>
+              <span class="prop-value">{{ company()?.annualRevenue ? (company()?.annualRevenue | crmCurrency:'INR') : '—' }}</span>
             </div>
 
             <div class="property-row" *ngIf="company()?.phone">
@@ -172,7 +176,7 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
               </div>
               <span class="prop-value">
                 <a [href]="'tel:' + company()?.phone" class="link-primary link-with-icon">
-                  {{ company()?.phone }}
+                  {{ company()?.phone | crmPhone }}
                 </a>
               </span>
             </div>
@@ -220,7 +224,7 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
             </div>
             <div class="property-row">
               <span class="prop-label">Created Date</span>
-              <span class="prop-value">{{ company()?.createdAt | date:'mediumDate' }}</span>
+              <span class="prop-value">{{ company()?.createdAt | crmDate }}</span>
             </div>
             <div class="property-row">
               <span class="prop-label">Modified By</span>
@@ -228,7 +232,7 @@ import { OwnerSummary } from '../../core/services/api/ownership-api.service';
             </div>
             <div class="property-row">
               <span class="prop-label">Last Modified</span>
-              <span class="prop-value">{{ company()?.updatedAt | date:'mediumDate' }}</span>
+              <span class="prop-value">{{ company()?.updatedAt | crmDate }}</span>
             </div>
           </div>
         </div>

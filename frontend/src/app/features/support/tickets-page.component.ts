@@ -1,5 +1,5 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { TicketMockService } from './services/ticket-mock.service';
@@ -7,6 +7,7 @@ import { Ticket, TicketStatus, TicketPriority, TicketCategory } from './models/t
 import { TicketFormComponent } from './components/ticket-form/ticket-form.component';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmationDialogComponent } from '../../shared/components/confirmation-dialog/confirmation-dialog.component';
+import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
 
 @Component({
   selector: 'crm-tickets-page',
@@ -15,7 +16,7 @@ import { ConfirmationDialogComponent } from '../../shared/components/confirmatio
     CommonModule,
     RouterModule,
     FormsModule,
-    DatePipe,
+    CrmDatePipe,
     TicketFormComponent,
     ConfirmationDialogComponent
   ],
@@ -199,8 +200,8 @@ import { ConfirmationDialogComponent } from '../../shared/components/confirmatio
                   <span>{{ t.assigneeName }}</span>
                 </div>
               </td>
-              <td class="text-muted">{{ t.createdAt | date:'MMM d' }}</td>
-              <td class="text-muted">{{ t.updatedAt | date:'shortTime' }}</td>
+              <td class="text-muted">{{ t.createdAt | crmDate }}</td>
+              <td class="text-muted">{{ t.updatedAt | crmDate:'datetime' }}</td>
               <td class="text-right" (click)="$event.stopPropagation()">
                 <div class="row-actions-group">
                   <button class="btn-row-action" (click)="openEditModal(t)" title="Edit Ticket">

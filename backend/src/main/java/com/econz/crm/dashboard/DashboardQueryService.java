@@ -23,7 +23,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -43,9 +42,8 @@ public class DashboardQueryService {
     private final VisibilityScopeHelper visibilityScopeHelper;
     private final TeamMemberRepository teamMemberRepository;
 
-    private static final DateTimeFormatter DAY_LABEL_FMT = DateTimeFormatter.ofPattern("dd MMM");
+    private static final DateTimeFormatter DAY_LABEL_FMT = DateTimeFormatter.ofPattern("dd/MM");
     private static final DateTimeFormatter MONTH_LABEL_FMT = DateTimeFormatter.ofPattern("MMM yyyy");
-    private static final Locale INDIA_LOCALE = Locale.of("en", "IN");
 
     private static final List<String> STANDARD_STAGES = List.of(
             "Lead",
@@ -1202,8 +1200,32 @@ public class DashboardQueryService {
 
     private String formatCurrency(BigDecimal amount) {
         if (amount == null) return "₹0.00";
-        NumberFormat nf = NumberFormat.getCurrencyInstance(INDIA_LOCALE);
-        return nf.format(amount).replace("INR", "₹").trim();
+        BigDecimal rounded = amount.setScale(2, RoundingMode.HALF_UP);
+        boolean isNegative = rounded.compareTo(BigDecimal.ZERO) < 0;
+        BigDecimal abs = rounded.abs();
+        long intPart = abs.longValue();
+        int cents = abs.remainder(BigDecimal.ONE).movePointRight(2).intValue();
+        String s = Long.toString(intPart);
+        String decPart = String.format(Locale.US, ".%02d", cents);
+
+        String formattedInt;
+        if (s.length() <= 3) {
+            formattedInt = s;
+        } else {
+            String lastThree = s.substring(s.length() - 3);
+            String rest = s.substring(0, s.length() - 3);
+            StringBuilder sb = new StringBuilder();
+            int len = rest.length();
+            for (int i = 0; i < len; i++) {
+                if (i > 0 && (len - i) % 2 == 0) {
+                    sb.append(",");
+                }
+                sb.append(rest.charAt(i));
+            }
+            sb.append(",").append(lastThree);
+            formattedInt = sb.toString();
+        }
+        return (isNegative ? "-₹" : "₹") + formattedInt + decPart;
     }
 
     private BigDecimal toBigDecimal(Object val) {

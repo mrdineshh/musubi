@@ -5,6 +5,7 @@ import { RouterModule } from '@angular/router';
 import { TeamApiService, TeamDetailDto } from '../../core/services/api/team-api.service';
 import { RbacService } from '../../core/auth/rbac.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
 import { TeamFormModalComponent } from './team-form-modal.component';
 
 @Component({
@@ -26,7 +27,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
           (click)="openCreateModal()"
           id="btn-create-team"
         >
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <line x1="12" y1="5" x2="12" y2="19"></line>
             <line x1="5" y1="12" x2="19" y2="12"></line>
           </svg>
@@ -39,7 +40,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
         <div class="filter-row">
           <!-- Search Bar -->
           <div class="search-box">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
             <input
@@ -49,12 +50,12 @@ import { TeamFormModalComponent } from './team-form-modal.component';
               [(ngModel)]="searchQuery"
               (ngModelChange)="onSearchChange()"
             />
-            <button *ngIf="searchQuery" type="button" class="clear-btn" (click)="searchQuery = ''; onSearchChange()">✕</button>
+            <button *ngIf="searchQuery" type="button" class="clear-btn" (click)="searchQuery = ''; onSearchChange()" aria-label="Clear search">✕</button>
           </div>
 
           <!-- Status Filter (Admins only) -->
           <div class="status-filter" *ngIf="isAdmin">
-            <select class="form-select" [(ngModel)]="statusFilter" (ngModelChange)="loadTeams()">
+            <select class="filter-select" [(ngModel)]="statusFilter" (ngModelChange)="loadTeams()">
               <option value="ACTIVE">Active Teams Only</option>
               <option value="ALL">All Teams (Active & Inactive)</option>
               <option value="INACTIVE">Inactive Teams Only</option>
@@ -143,7 +144,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
                 </td>
                 <td class="text-right">
                   <div class="action-buttons">
-                    <a [routerLink]="['/teams', team.id]" class="btn-action" title="View Team Details">
+                    <a [routerLink]="['/teams', team.id]" class="btn-icon" title="View Team Details" aria-label="View Team Details">
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                         <circle cx="12" cy="12" r="3"></circle>
@@ -152,9 +153,10 @@ import { TeamFormModalComponent } from './team-form-modal.component';
 
                     <button
                       *ngIf="rbac.can('team.edit')"
-                      class="btn-action"
+                      class="btn-icon btn-edit"
                       (click)="openEditModal(team)"
                       title="Edit Team"
+                      aria-label="Edit Team"
                     >
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
@@ -164,9 +166,10 @@ import { TeamFormModalComponent } from './team-form-modal.component';
 
                     <button
                       *ngIf="team.isActive && rbac.can('team.deactivate')"
-                      class="btn-action btn-danger-action"
+                      class="btn-icon btn-warning-action"
                       (click)="toggleTeamStatus(team)"
                       title="Deactivate Team"
+                      aria-label="Deactivate Team"
                     >
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <circle cx="12" cy="12" r="10"></circle>
@@ -176,9 +179,10 @@ import { TeamFormModalComponent } from './team-form-modal.component';
 
                     <button
                       *ngIf="!team.isActive && rbac.can('team.activate')"
-                      class="btn-action btn-success-action"
+                      class="btn-icon btn-success-action"
                       (click)="toggleTeamStatus(team)"
                       title="Activate Team"
+                      aria-label="Activate Team"
                     >
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
@@ -188,9 +192,10 @@ import { TeamFormModalComponent } from './team-form-modal.component';
 
                     <button
                       *ngIf="isAdmin || rbac.can('team.delete')"
-                      class="btn-action btn-danger-action"
+                      class="btn-icon btn-delete"
                       (click)="deleteTeam(team)"
                       title="Delete Team Permanently"
+                      aria-label="Delete Team"
                     >
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <polyline points="3 6 5 6 21 6"></polyline>
@@ -226,47 +231,47 @@ import { TeamFormModalComponent } from './team-form-modal.component';
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      margin-bottom: 6px;
-      gap: 6px;
+      margin-bottom: 8px;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
     .page-title {
-      font-size: 13.5px;
+      font-size: 14px;
       font-weight: 700;
-      color: var(--text-primary);
+      color: var(--text-primary, #0f172a);
       margin: 0 0 2px;
       letter-spacing: -0.015em;
     }
 
     .page-subtitle {
-      font-size: 9.5px;
-      color: var(--text-secondary);
+      font-size: 10px;
+      color: var(--text-secondary, #334155);
       margin: 0;
     }
 
     .card {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e8e2);
-      border-radius: var(--radius-md, 6px);
+      border-radius: var(--radius-md, 5px);
       box-shadow: var(--shadow-sm);
     }
 
     .filter-card {
-      margin-bottom: 6px;
-      padding: 4px 8px;
+      margin-bottom: 8px;
+      padding: 6px 10px;
     }
 
     .filter-row {
       display: flex;
-      gap: 6px;
+      gap: 8px;
       align-items: center;
       flex-wrap: wrap;
     }
 
     .search-box {
       flex: 1;
-      min-width: 180px;
+      min-width: 200px;
       position: relative;
       display: flex;
       align-items: center;
@@ -274,25 +279,26 @@ import { TeamFormModalComponent } from './team-form-modal.component';
 
     .search-box svg {
       position: absolute;
-      left: 7px;
-      color: var(--text-muted);
+      left: 8px;
+      color: var(--text-muted, #64748b);
+      pointer-events: none;
     }
 
     .search-input {
       width: 100%;
-      height: 24px;
-      padding: 2px 22px 2px 24px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      font-size: 10px;
-      background: var(--bg-surface);
-      color: var(--text-primary);
+      height: 28px;
+      padding: 2px 24px 2px 28px;
+      border: 1px solid var(--border-dark, #cad5cc);
+      border-radius: var(--radius-sm, 4px);
+      font-size: 10.5px;
+      background: var(--bg-surface, #ffffff);
+      color: var(--text-primary, #0f172a);
       outline: none;
       transition: border-color var(--transition);
     }
 
     .search-input:focus {
-      border-color: var(--primary);
+      border-color: var(--primary, #1e593a);
       box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.15);
     }
 
@@ -301,43 +307,50 @@ import { TeamFormModalComponent } from './team-form-modal.component';
       right: 6px;
       border: none;
       background: transparent;
-      color: var(--text-muted);
+      color: var(--text-muted, #64748b);
       cursor: pointer;
-      font-size: 10px;
-      padding: 1px 3px;
+      font-size: 11px;
+      padding: 2px 4px;
+      border-radius: 3px;
+    }
+
+    .clear-btn:hover {
+      color: var(--text-primary, #0f172a);
+      background: #f1f5f9;
     }
 
     .status-filter {
-      min-width: 120px;
+      min-width: 150px;
     }
 
-    .form-select {
+    .filter-select {
       width: 100%;
-      height: 24px;
-      padding: 2px 6px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      font-size: 10px;
-      background: var(--bg-surface);
-      color: var(--text-primary);
+      height: 28px;
+      padding: 2px 24px 2px 8px;
+      border: 1px solid var(--border-dark, #cad5cc);
+      border-radius: var(--radius-sm, 4px);
+      font-size: 10.5px;
+      background: var(--bg-surface, #ffffff);
+      color: var(--text-primary, #0f172a);
       cursor: pointer;
       outline: none;
     }
-    .form-select:focus {
-      border-color: var(--primary);
+
+    .filter-select:focus {
+      border-color: var(--primary, #1e593a);
       box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.15);
     }
 
     .state-container {
       text-align: center;
-      padding: 20px 10px;
+      padding: 24px 12px;
     }
 
     .spinner {
-      width: 16px;
-      height: 16px;
+      width: 20px;
+      height: 20px;
       border: 2px solid rgba(30, 89, 58, 0.2);
-      border-top-color: var(--primary);
+      border-top-color: var(--primary, #1e593a);
       border-radius: 50%;
       animation: spin 0.7s linear infinite;
       margin: 0 auto;
@@ -349,24 +362,24 @@ import { TeamFormModalComponent } from './team-form-modal.component';
 
     .state-text {
       margin-top: 6px;
-      color: var(--text-muted);
-      font-size: 10px;
+      color: var(--text-muted, #64748b);
+      font-size: 10.5px;
     }
 
     .error-msg {
       color: #ef4444;
-      font-size: 10px;
-      margin-bottom: 6px;
+      font-size: 10.5px;
+      margin-bottom: 8px;
     }
 
     .empty-card {
       text-align: center;
-      padding: 20px 12px;
+      padding: 24px 16px;
     }
 
     .empty-icon-wrap {
-      width: 30px;
-      height: 30px;
+      width: 34px;
+      height: 34px;
       border-radius: 50%;
       background: #e2ede4;
       color: #143523;
@@ -378,16 +391,16 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     }
 
     .empty-title {
-      font-size: 11.5px;
+      font-size: 12.5px;
       font-weight: 700;
-      color: var(--text-primary);
+      color: var(--text-primary, #0f172a);
       margin: 0 0 3px;
     }
 
     .empty-subtitle {
-      font-size: 9.5px;
-      color: var(--text-muted);
-      margin: 0 0 8px;
+      font-size: 10px;
+      color: var(--text-secondary, #334155);
+      margin: 0 0 10px;
     }
 
     .table-card {
@@ -401,25 +414,25 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     .data-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 10px;
+      font-size: 10.5px;
     }
 
     .data-table th {
-      padding: 4px 8px;
+      padding: 6px 10px;
       text-align: left;
-      font-size: 8.5px;
-      font-weight: 600;
+      font-size: 9px;
+      font-weight: 650;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-muted);
+      letter-spacing: 0.04em;
+      color: var(--text-muted, #64748b);
       background: #f9fbf9;
-      border-bottom: 1px solid var(--border-light);
+      border-bottom: 1px solid var(--border-light, #edf2ed);
     }
 
     .data-table td {
-      padding: 4.5px 8px;
-      border-bottom: 1px solid var(--border-light);
-      color: var(--text-primary);
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border-light, #edf2ed);
+      color: var(--text-primary, #0f172a);
       vertical-align: middle;
     }
 
@@ -428,7 +441,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     }
 
     .data-table tr.is-inactive td {
-      opacity: 0.7;
+      opacity: 0.75;
     }
 
     .team-primary-cell {
@@ -439,9 +452,9 @@ import { TeamFormModalComponent } from './team-form-modal.component';
 
     .team-name-link {
       font-weight: 600;
-      color: var(--primary);
+      color: var(--primary, #1e593a);
       text-decoration: none;
-      font-size: 10px;
+      font-size: 10.5px;
     }
 
     .team-name-link:hover {
@@ -449,9 +462,9 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     }
 
     .team-desc {
-      font-size: 9px;
-      color: var(--text-muted);
-      max-width: 320px;
+      font-size: 9.5px;
+      color: var(--text-muted, #64748b);
+      max-width: 340px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -460,12 +473,12 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     .manager-cell {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
     }
 
     .avatar-sm {
-      width: 18px;
-      height: 18px;
+      width: 20px;
+      height: 20px;
       border-radius: 50%;
       display: flex;
       align-items: center;
@@ -473,7 +486,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
       color: #143523;
       background: #e2ede4 !important;
       border: 1px solid #c7dcd0;
-      font-size: 8px;
+      font-size: 8.5px;
       font-weight: 700;
       flex-shrink: 0;
     }
@@ -485,31 +498,31 @@ import { TeamFormModalComponent } from './team-form-modal.component';
 
     .manager-name {
       font-weight: 600;
-      color: var(--text-primary);
-      font-size: 10px;
+      color: var(--text-primary, #0f172a);
+      font-size: 10.5px;
     }
 
     .manager-email {
-      font-size: 8.5px;
-      color: var(--text-muted);
+      font-size: 9px;
+      color: var(--text-muted, #64748b);
     }
 
     .badge-subtle {
       display: inline-flex;
-      padding: 1px 5px;
-      border-radius: var(--radius-sm);
+      padding: 1.5px 6px;
+      border-radius: var(--radius-sm, 4px);
       background: #f0f4f1;
       color: #2c4435;
       border: 1px solid #d2ded5;
-      font-size: 8.5px;
+      font-size: 9px;
       font-weight: 600;
     }
 
     .status-badge {
       display: inline-flex;
-      padding: 1px 5px;
-      border-radius: 999px;
-      font-size: 8.5px;
+      padding: 1.5px 7px;
+      border-radius: var(--radius-pill, 9999px);
+      font-size: 9px;
       font-weight: 600;
     }
 
@@ -526,8 +539,8 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     }
 
     .date-cell {
-      font-size: 9.5px;
-      color: var(--text-muted);
+      font-size: 10px;
+      color: var(--text-muted, #64748b);
     }
 
     .text-right {
@@ -537,72 +550,54 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     .action-buttons {
       display: inline-flex;
       align-items: center;
-      gap: 3px;
+      gap: 4px;
+      justify-content: flex-end;
     }
 
-    .btn-action {
+    .btn-icon {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 21px;
-      height: 21px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border);
+      width: 24px;
+      height: 24px;
+      border-radius: var(--radius-sm, 4px);
+      border: 1px solid var(--border, #cad5cc);
       background: #ffffff;
-      color: var(--text-secondary);
+      color: var(--text-secondary, #334155);
       cursor: pointer;
       text-decoration: none;
-      transition: background 0.15s ease;
+      transition: all 0.15s ease;
+      padding: 0;
     }
 
-    .btn-action:hover {
-      background: var(--green-50);
-      color: var(--primary);
+    .btn-icon:hover {
+      background: var(--green-50, #edf6f0);
+      color: var(--primary, #1e593a);
+      border-color: #9cb2a3;
     }
 
-    .btn-danger-action:hover {
+    .btn-delete:hover {
       background: #fee2e2;
       color: #dc2626;
       border-color: #fca5a5;
     }
 
+    .btn-warning-action:hover {
+      background: #fef3c7;
+      color: #b45309;
+      border-color: #fde68a;
+    }
+
     .btn-success-action:hover {
-      background: #e2ede4;
-      color: #143523;
-      border-color: #c7dcd0;
+      background: #d6eee0;
+      color: #112e1e;
+      border-color: #a3d9bc;
     }
 
-    .btn {
-      padding: 2px 8px;
-      height: 24px;
-      border-radius: var(--radius-sm);
-      font-size: 10px;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      border: 1px solid transparent;
-      transition: background-color 0.15s ease;
-    }
-
-    .btn-primary {
-      background: var(--primary, #1e593a);
-      color: #ffffff;
-    }
-
-    .btn-primary:hover {
-      background: var(--primary-hover, #153c27);
-    }
-
-    .btn-secondary {
-      background: #ffffff;
-      border-color: var(--border);
-      color: var(--text-primary);
-    }
-    .btn-secondary:hover {
-      background: #f8faf8;
-      border-color: var(--border-dark);
+    .btn-edit:hover {
+      background: #e0ece3;
+      color: #1e593a;
+      border-color: #a3d9bc;
     }
   `]
 })
@@ -610,6 +605,7 @@ export class TeamsPageComponent implements OnInit {
   private teamApi = inject(TeamApiService);
   public rbac = inject(RbacService);
   private toast = inject(ToastService);
+  private confirmDialog = inject(ConfirmDialogService);
   private cdr = inject(ChangeDetectorRef);
 
   teams: TeamDetailDto[] = [];
@@ -653,6 +649,7 @@ export class TeamsPageComponent implements OnInit {
       error: (err) => {
         this.isLoading = false;
         this.errorMessage = err.error?.message || 'Failed to load teams';
+        this.toast.error(err, 'Failed to load teams');
         this.cdr.markForCheck();
       }
     });
@@ -686,26 +683,39 @@ export class TeamsPageComponent implements OnInit {
     this.cdr.markForCheck();
   }
 
-  toggleTeamStatus(team: TeamDetailDto): void {
+  async toggleTeamStatus(team: TeamDetailDto): Promise<void> {
     const newStatus = !team.isActive;
     const action = newStatus ? 'activate' : 'deactivate';
-    if (!confirm(`Are you sure you want to ${action} team "${team.name}"?`)) return;
+
+    const confirmed = await this.confirmDialog.confirm({
+      title: newStatus ? 'Activate Team?' : 'Deactivate Team?',
+      message: `Are you sure you want to ${action} team "${team.name}"?`,
+      confirmText: newStatus ? 'Activate Team' : 'Deactivate Team',
+      confirmTheme: newStatus ? 'primary' : 'warning'
+    });
+
+    if (!confirmed) return;
 
     this.teamApi.setTeamStatus(team.id, { isActive: newStatus }).subscribe({
-      next: (res) => {
+      next: () => {
         this.toast.success(`Team "${team.name}" ${action}d successfully`);
         this.loadTeams();
       },
       error: (err) => {
-        this.toast.error(`Failed to ${action} team: ` + (err.error?.message || err.message));
+        this.toast.error(err, `Failed to ${action} team`);
       }
     });
   }
 
-  deleteTeam(team: TeamDetailDto): void {
-    if (!confirm(`Are you sure you want to permanently delete team "${team.name}"?\n\nThis will remove all team memberships and clear team connections from all records. This action cannot be undone.`)) {
-      return;
-    }
+  async deleteTeam(team: TeamDetailDto): Promise<void> {
+    const confirmed = await this.confirmDialog.confirm({
+      title: 'Delete team?',
+      message: `Are you sure you want to permanently delete "${team.name}"?\n\nDeleting this team will remove its memberships and team associations from records. This action cannot be undone.`,
+      confirmText: 'Delete Team',
+      confirmTheme: 'danger'
+    });
+
+    if (!confirmed) return;
 
     this.teamApi.deleteTeam(team.id).subscribe({
       next: () => {
@@ -713,7 +723,7 @@ export class TeamsPageComponent implements OnInit {
         this.loadTeams();
       },
       error: (err) => {
-        this.toast.error('Failed to delete team: ' + (err.error?.message || err.message));
+        this.toast.error(err, 'Failed to delete team');
       }
     });
   }

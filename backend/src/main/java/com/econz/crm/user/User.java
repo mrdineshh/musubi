@@ -39,6 +39,15 @@ public class User {
     @Column(name = "profile_picture", columnDefinition = "TEXT")
     private String profilePicture;
 
+    @Column(name = "phone", length = 50)
+    private String phone;
+
+    @Column(name = "job_role", length = 255)
+    private String jobRole;
+
+    @Column(name = "location", length = 255)
+    private String location;
+
     /**
      * The role assigned to this user, which determines their permissions.
      * Loaded eagerly so permission checks within the same request

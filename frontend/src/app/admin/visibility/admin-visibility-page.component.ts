@@ -11,6 +11,7 @@ import {
 } from '../../core/services/api/visibility-api.service';
 import { RbacService } from '../../core/auth/rbac.service';
 import { ToastService } from '../../core/services/toast.service';
+import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
 
 interface VisibilityOption {
   key: keyof UpdateVisibilityRequest;
@@ -22,7 +23,7 @@ interface VisibilityOption {
 @Component({
   selector: 'crm-admin-visibility-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, CrmDatePipe],
   template: `
     <div class="visibility-page-container">
       <!-- Top Page Header -->
@@ -224,7 +225,7 @@ interface VisibilityOption {
                 <!-- Footer / Action Area -->
                 <div class="config-footer" *ngIf="!selectedConfig()?.isAdminLocked">
                   <div class="footer-status" *ngIf="lastSavedAt()">
-                    <span>Last updated: {{ lastSavedAt() | date:'mediumTime' }}</span>
+                    <span>Last updated: {{ lastSavedAt() | crmDate:'datetime' }}</span>
                   </div>
                   <div class="footer-status" *ngIf="!lastSavedAt()">
                     <span>Changes take effect immediately across all records.</span>

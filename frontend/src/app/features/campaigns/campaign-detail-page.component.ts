@@ -8,6 +8,9 @@ import { CampaignFormComponent } from './components/campaign-form/campaign-form.
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmationDialogComponent } from '../../shared/components/confirmation-dialog/confirmation-dialog.component';
 
+import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
+import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
+
 @Component({
   selector: 'crm-campaign-detail-page',
   standalone: true,
@@ -15,8 +18,8 @@ import { ConfirmationDialogComponent } from '../../shared/components/confirmatio
     CommonModule,
     RouterModule,
     FormsModule,
-    DatePipe,
-    CurrencyPipe,
+    CrmDatePipe,
+    CrmCurrencyPipe,
     PercentPipe,
     CampaignFormComponent,
     ConfirmationDialogComponent
@@ -130,7 +133,7 @@ import { ConfirmationDialogComponent } from '../../shared/components/confirmatio
                   <svg class="prop-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
                   <span class="prop-label">Duration</span>
                 </div>
-                <span class="prop-value">{{ campaign()?.startDate | date:'mediumDate' }} — {{ campaign()?.endDate | date:'mediumDate' }}</span>
+                <span class="prop-value">{{ campaign()?.startDate | crmDate }} — {{ campaign()?.endDate | crmDate }}</span>
               </div>
 
               <div class="property-row">
@@ -138,7 +141,7 @@ import { ConfirmationDialogComponent } from '../../shared/components/confirmatio
                   <svg class="prop-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
                   <span class="prop-label">Budget</span>
                 </div>
-                <span class="prop-value">{{ campaign()?.budget ? (campaign()?.budget | currency:'INR':'symbol':'1.0-0') : '₹0' }}</span>
+                <span class="prop-value">{{ campaign()?.budget ? (campaign()?.budget | crmCurrency:'INR') : '₹0' }}</span>
               </div>
 
               <div class="property-row" *ngIf="campaign()?.description">
@@ -159,11 +162,11 @@ import { ConfirmationDialogComponent } from '../../shared/components/confirmatio
             <div class="property-rows-list">
               <div class="property-row">
                 <span class="prop-label">Created</span>
-                <span class="prop-value">{{ campaign()?.createdAt | date:'mediumDate' }}</span>
+                <span class="prop-value">{{ campaign()?.createdAt | crmDate }}</span>
               </div>
               <div class="property-row">
                 <span class="prop-label">Last Updated</span>
-                <span class="prop-value">{{ campaign()?.updatedAt | date:'medium' }}</span>
+                <span class="prop-value">{{ campaign()?.updatedAt | crmDate:'datetime' }}</span>
               </div>
             </div>
           </div>
@@ -211,7 +214,7 @@ import { ConfirmationDialogComponent } from '../../shared/components/confirmatio
               </div>
               <div class="perf-stat-item highlight-metric">
                 <span class="perf-stat-label">Revenue Influenced</span>
-                <span class="perf-stat-value revenue-val">{{ campaign()?.revenueInfluenced ? (campaign()?.revenueInfluenced | currency:'INR':'symbol':'1.0-0') : '₹0' }}</span>
+                <span class="perf-stat-value revenue-val">{{ campaign()?.revenueInfluenced ? (campaign()?.revenueInfluenced | crmCurrency:'INR') : '₹0' }}</span>
                 <span class="perf-stat-sub">Pipeline value</span>
               </div>
             </div>
@@ -265,7 +268,7 @@ import { ConfirmationDialogComponent } from '../../shared/components/confirmatio
                 <div class="timeline-content">
                   <div class="timeline-meta-row">
                     <span class="timeline-author">{{ act.author }}</span>
-                    <span class="timeline-date">{{ act.date | date:'MMM d, y, h:mm a' }}</span>
+                    <span class="timeline-date">{{ act.date | crmDate:'datetime' }}</span>
                   </div>
                   <div class="timeline-title">{{ act.title }}</div>
                   <div class="timeline-detail" *ngIf="act.detail">{{ act.detail }}</div>
@@ -360,7 +363,7 @@ import { ConfirmationDialogComponent } from '../../shared/components/confirmatio
                   <div class="record-mini-info">
                     <div class="record-mini-name">{{ item.name }}</div>
                     <div class="record-mini-sub" *ngIf="item.amount">
-                      {{ item.amount | currency:'INR':'symbol':'1.0-0' }} · <span class="deal-stage-pill">{{ item.stage || 'Pipeline' }}</span>
+                      {{ item.amount | crmCurrency:'INR' }} · <span class="deal-stage-pill">{{ item.stage || 'Pipeline' }}</span>
                     </div>
                   </div>
                   <button class="btn-remove-assoc" (click)="removeAssociation('DEAL', item.id)" title="Remove">×</button>

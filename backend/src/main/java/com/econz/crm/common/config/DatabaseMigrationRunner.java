@@ -106,6 +106,20 @@ public class DatabaseMigrationRunner implements ApplicationRunner {
             } else {
                 log.info("[DatabaseMigrationRunner] V27 schema is already up to date.");
             }
+
+            // 7. Check if V28 user profile columns (phone, job_role, location) exist
+            Integer v28Count = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM information_schema.columns WHERE table_name = 'users' AND column_name = 'job_role'",
+                    Integer.class
+            );
+
+            if (v28Count == null || v28Count == 0) {
+                log.info("[DatabaseMigrationRunner] Applying V28__user_profile_enhancements.sql...");
+                applyScript("V28__user_profile_enhancements.sql");
+                log.info("[DatabaseMigrationRunner] V28 migration applied successfully.");
+            } else {
+                log.info("[DatabaseMigrationRunner] V28 schema is already up to date.");
+            }
         } catch (Exception e) {
             log.error("[DatabaseMigrationRunner] Error verifying or applying migration: {}", e.getMessage(), e);
         }

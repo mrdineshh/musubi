@@ -8,6 +8,9 @@ import { ContractFormComponent } from './components/contract-form/contract-form.
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmationDialogComponent } from '../../shared/components/confirmation-dialog/confirmation-dialog.component';
 
+import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
+import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
+
 @Component({
   selector: 'crm-contracts-page',
   standalone: true,
@@ -15,8 +18,8 @@ import { ConfirmationDialogComponent } from '../../shared/components/confirmatio
     CommonModule,
     RouterModule,
     FormsModule,
-    DatePipe,
-    CurrencyPipe,
+    CrmDatePipe,
+    CrmCurrencyPipe,
     ContractFormComponent,
     ConfirmationDialogComponent
   ],
@@ -79,7 +82,7 @@ import { ConfirmationDialogComponent } from '../../shared/components/confirmatio
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
             </div>
           </div>
-          <div class="kpi-card-value">{{ metrics().totalContractValue | currency:'INR':'symbol':'1.0-0' }}</div>
+          <div class="kpi-card-value">{{ metrics().totalContractValue | crmCurrency:'INR' }}</div>
           <div class="kpi-card-sub">Cumulative portfolio ARR</div>
         </div>
       </div>
@@ -178,10 +181,10 @@ import { ConfirmationDialogComponent } from '../../shared/components/confirmatio
                 </span>
               </td>
               <td class="text-right font-medium">
-                {{ c.value ? (c.value | currency:'INR':'symbol':'1.0-0') : '—' }}
+                {{ c.value ? (c.value | crmCurrency:'INR') : '—' }}
               </td>
-              <td class="text-muted">{{ c.startDate | date:'mediumDate' }}</td>
-              <td class="text-muted">{{ c.endDate | date:'mediumDate' }}</td>
+              <td class="text-muted">{{ c.startDate | crmDate }}</td>
+              <td class="text-muted">{{ c.endDate | crmDate }}</td>
               <td>{{ c.ownerName }}</td>
               <td>
                 <span class="deal-pill" *ngIf="c.associatedDealName">

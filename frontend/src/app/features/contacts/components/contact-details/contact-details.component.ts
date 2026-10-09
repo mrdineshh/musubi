@@ -1,11 +1,13 @@
 import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { Contact } from '../../../../core/services/api/contact-api.service';
+import { CrmDatePipe } from '../../../../shared/pipes/crm-date.pipe';
+import { CrmPhonePipe } from '../../../../shared/pipes/crm-phone.pipe';
 
 @Component({
   selector: 'crm-contact-details',
   standalone: true,
-  imports: [CommonModule, DatePipe],
+  imports: [CommonModule, CrmDatePipe, CrmPhonePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="details-view" *ngIf="contact">
@@ -37,11 +39,11 @@ import { Contact } from '../../../../core/services/api/contact-api.service';
             </div>
             <div class="detail-item">
               <span class="detail-label">Phone</span>
-              <span class="detail-value">{{ contact.phone || '—' }}</span>
+              <span class="detail-value">{{ contact.phone ? (contact.phone | crmPhone) : '—' }}</span>
             </div>
             <div class="detail-item">
               <span class="detail-label">Mobile</span>
-              <span class="detail-value">{{ contact.mobilePhone || '—' }}</span>
+              <span class="detail-value">{{ contact.mobilePhone ? (contact.mobilePhone | crmPhone) : '—' }}</span>
             </div>
           </div>
         </div>
@@ -78,15 +80,11 @@ import { Contact } from '../../../../core/services/api/contact-api.service';
           <div class="details-grid">
             <div class="detail-item">
               <span class="detail-label">Created At</span>
-              <span class="detail-value">{{ contact.createdAt | date:'medium' }}</span>
+              <span class="detail-value">{{ contact.createdAt | crmDate:'datetime' }}</span>
             </div>
             <div class="detail-item">
               <span class="detail-label">Last Updated</span>
-              <span class="detail-value">{{ contact.updatedAt | date:'medium' }}</span>
-            </div>
-            <div class="detail-item">
-              <span class="detail-label">Contact ID</span>
-              <span class="detail-value" style="font-family: monospace; font-size: 9.5px;">{{ contact.id }}</span>
+              <span class="detail-value">{{ contact.updatedAt | crmDate:'datetime' }}</span>
             </div>
           </div>
         </div>

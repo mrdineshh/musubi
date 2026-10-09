@@ -9,6 +9,7 @@ import {
 } from '../../core/services/api/ownership-api.service';
 import { UserApiService, UserDto } from '../../core/services/api/user-api.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
 
 @Component({
   selector: 'crm-admin-bulk-ownership-page',
@@ -51,99 +52,127 @@ import { ToastService } from '../../core/services/toast.service';
         <!-- TAB 1: BULK REASSIGN BY OBJECT                                      -->
         <!-- ════════════════════════════════════════════════════════════════════ -->
         <div *ngIf="activeTab() === 'bulk'" class="tab-content">
-          <div class="card" style="max-width: 520px; margin: 0 auto 10px;">
-            <h3 style="margin-bottom: 6px; font-size: 11.5px;">Reassign Record Ownership</h3>
+          <div class="card form-container-card">
+            <div class="form-card-header">
+              <div class="form-header-left">
+                <div class="form-badge-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="9" cy="7" r="4"></circle>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="form-card-title">Reassign Record Ownership</h3>
+                  <p class="form-card-subtitle">Select an object type and source owner to reassign records to a new owner or unassign them.</p>
+                </div>
+              </div>
+            </div>
 
-            <div class="crm-form">
+            <div class="form-body">
               <div class="form-grid">
-                <!-- Object Type -->
+                <!-- Row 1: Object Type (50%) -->
                 <div class="form-group">
-                  <label class="form-label">Object Type *</label>
-                  <select class="input" [(ngModel)]="bulkObjectType">
+                  <label class="form-label" for="bulk-obj-type">Object Type <span class="required">*</span></label>
+                  <select id="bulk-obj-type" class="filter-select" [(ngModel)]="bulkObjectType">
                     <option value="COMPANY">Companies</option>
                     <option value="CONTACT">Contacts</option>
                     <option value="DEAL">Deals</option>
                   </select>
                 </div>
 
-                <!-- Source Owner -->
+                <!-- Row 1: Source Owner (50%) -->
                 <div class="form-group">
-                  <label class="form-label">Current Owner (Source) *</label>
-                  <select class="input" [(ngModel)]="bulkSourceOwnerId">
+                  <label class="form-label" for="bulk-source-owner">Current Owner (Source) <span class="required">*</span></label>
+                  <select id="bulk-source-owner" class="filter-select" [(ngModel)]="bulkSourceOwnerId">
                     <option value="">— Select Current Owner —</option>
                     <option *ngFor="let u of users()" [value]="u.id">{{ u.name }} ({{ u.email }})</option>
                   </select>
                 </div>
-              </div>
 
-              <!-- Target Owner -->
-              <div class="form-group">
-                <label class="form-label">New Owner (Destination) *</label>
-                <select class="input" [(ngModel)]="bulkTargetOwnerId">
-                  <option value="">— Unassign (Remove Owner) —</option>
-                  <option *ngFor="let u of activeUsers()" [value]="u.id">
-                    👤 {{ u.name }} ({{ u.email }})
-                  </option>
-                </select>
-                <span style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">
-                  Leave unselected to clear the owner field across matched records.
-                </span>
-              </div>
+                <!-- Row 2: Target Owner (Full Width) -->
+                <div class="form-group form-group-full">
+                  <label class="form-label" for="bulk-target-owner">New Owner (Destination)</label>
+                  <select id="bulk-target-owner" class="filter-select" [(ngModel)]="bulkTargetOwnerId">
+                    <option value="">— Unassign (Remove Owner) —</option>
+                    <option *ngFor="let u of activeUsers()" [value]="u.id">
+                      👤 {{ u.name }} ({{ u.email }})
+                    </option>
+                  </select>
+                  <span class="form-hint">
+                    Leave unselected to clear the owner field across matched records.
+                  </span>
+                </div>
 
-              <!-- Reason -->
-              <div class="form-group">
-                <label class="form-label">Change Reason (Recorded in Ownership Audit Log)</label>
-                <input
-                  class="input"
-                  type="text"
-                  [(ngModel)]="bulkReason"
-                  placeholder="e.g. Territory realignment, account handoff">
+                <!-- Row 3: Reason (Full Width) -->
+                <div class="form-group form-group-full">
+                  <label class="form-label" for="bulk-change-reason">
+                    Change Reason <span class="form-hint-inline">(Recorded in Ownership Audit Log)</span>
+                  </label>
+                  <input
+                    id="bulk-change-reason"
+                    class="form-control"
+                    type="text"
+                    [(ngModel)]="bulkReason"
+                    placeholder="e.g. Portfolio reassignment, territory realignment">
+                </div>
               </div>
 
               <!-- Actions (Dry Run + Execute) -->
-              <div style="display: flex; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);">
+              <div class="form-actions-row">
                 <button
-                  class="btn btn-ghost"
+                  type="button"
+                  class="btn btn-secondary"
                   (click)="runBulkDryRun()"
-                  [disabled]="isExecuting() || !bulkSourceOwnerId">
-                  {{ isDryRunning() ? 'Evaluating...' : '🔍 Dry Run (Preview Matches)' }}
+                  [disabled]="isExecuting() || isDryRunning() || !bulkSourceOwnerId">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                  {{ isDryRunning() ? 'Evaluating...' : 'Dry Run (Preview Matches)' }}
                 </button>
                 <button
+                  type="button"
                   class="btn btn-primary"
                   (click)="executeBulkReassign()"
-                  [disabled]="isExecuting() || !bulkSourceOwnerId">
-                  {{ isExecuting() ? 'Reassigning...' : '⚡ Apply Reassignment' }}
+                  [disabled]="isExecuting() || isDryRunning() || !bulkSourceOwnerId">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                  </svg>
+                  {{ isExecuting() ? 'Applying Reassignment...' : 'Apply Reassignment' }}
                 </button>
               </div>
             </div>
           </div>
 
           <!-- Dry Run / Result Preview Box -->
-          <div *ngIf="bulkResult()" class="card" style="max-width: 520px; margin: 0 auto;" [style.border-color]="bulkResult()?.dryRun ? 'var(--primary)' : 'var(--success)'">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+          <div *ngIf="bulkResult()" class="card result-card" [class.result-dryrun]="bulkResult()?.dryRun" [class.result-success]="!bulkResult()?.dryRun">
+            <div class="result-header">
               <div>
-                <span *ngIf="bulkResult()?.dryRun" class="badge badge-info" style="font-size: 9px; font-weight: 700;">
+                <span *ngIf="bulkResult()?.dryRun" class="status-pill status-info">
                   DRY RUN PREVIEW
                 </span>
-                <span *ngIf="!bulkResult()?.dryRun" class="badge badge-success" style="font-size: 9px; font-weight: 700;">
+                <span *ngIf="!bulkResult()?.dryRun" class="status-pill status-success">
                   ✓ REASSIGNMENT APPLIED
                 </span>
               </div>
-              <div style="font-size: 10px; color: var(--text-secondary);">
-                Matched: <strong>{{ bulkResult()?.matchedCount }}</strong> | Updated: <strong>{{ bulkResult()?.updatedCount }}</strong>
+              <div class="result-metrics">
+                <span>Matched Records: <strong>{{ bulkResult()?.matchedCount }}</strong></span>
+                <span class="metric-divider">|</span>
+                <span>Updated Records: <strong>{{ bulkResult()?.updatedCount }}</strong></span>
               </div>
             </div>
 
-            <div *ngIf="bulkResult()?.affectedRecordSummaries?.length" style="margin-top: 5px;">
-              <h4 style="font-size: 10px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; margin-bottom: 3px;">Affected Records Sample</h4>
-              <ul style="padding-left: 14px; font-size: 10px; color: var(--text-primary); display: flex; flex-direction: column; gap: 2px;">
+            <div *ngIf="bulkResult()?.affectedRecordSummaries?.length" class="affected-records-wrap">
+              <h4 class="affected-title">Affected Records Sample</h4>
+              <ul class="affected-list">
                 <li *ngFor="let summary of bulkResult()?.affectedRecordSummaries">{{ summary }}</li>
               </ul>
             </div>
 
-            <div *ngIf="bulkResult()?.errors?.length" style="margin-top: 6px; padding: 6px; background: rgba(239,68,68,0.08); border-radius: 4px;">
-              <strong style="color: var(--danger); font-size: 10px;">Errors encountered:</strong>
-              <ul style="padding-left: 14px; font-size: 9.5px; color: var(--danger); margin-top: 2px;">
+            <div *ngIf="bulkResult()?.errors?.length" class="result-errors-box">
+              <strong class="errors-title">Errors encountered:</strong>
+              <ul class="errors-list">
                 <li *ngFor="let err of bulkResult()?.errors">{{ err }}</li>
               </ul>
             </div>
@@ -154,21 +183,27 @@ import { ToastService } from '../../core/services/toast.service';
         <!-- TAB 2: USER OFFBOARDING TRANSFER                                    -->
         <!-- ════════════════════════════════════════════════════════════════════ -->
         <div *ngIf="activeTab() === 'transfer'" class="tab-content">
-          <div class="card" style="max-width: 520px; margin: 0 auto 10px;">
-            <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 5px;">
-              <span style="font-size: 14px;">🛡️</span>
-              <h3 style="margin: 0; font-size: 11.5px;">User Offboarding Record Transfer</h3>
+          <div class="card form-container-card">
+            <div class="form-card-header">
+              <div class="form-header-left">
+                <div class="form-badge-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="form-card-title">User Offboarding Record Transfer</h3>
+                  <p class="form-card-subtitle">Transfer all active Companies, Contacts, and Deals owned by a departing user to a successor in one operation.</p>
+                </div>
+              </div>
             </div>
-            <p style="font-size: 11px; color: var(--text-secondary); margin-bottom: 12px;">
-              Transfer all active Companies, Contacts, and Deals owned by a departing or deactivated user to a successor with a single transaction.
-            </p>
 
-            <div class="crm-form">
+            <div class="form-body">
               <div class="form-grid">
                 <!-- Source User -->
                 <div class="form-group">
-                  <label class="form-label">Offboarding User *</label>
-                  <select class="input" [(ngModel)]="transferSourceUserId">
+                  <label class="form-label" for="transfer-source-user">Offboarding User <span class="required">*</span></label>
+                  <select id="transfer-source-user" class="filter-select" [(ngModel)]="transferSourceUserId">
                     <option value="">— Select User —</option>
                     <option *ngFor="let u of users()" [value]="u.id">{{ u.name }} ({{ u.email }})</option>
                   </select>
@@ -176,28 +211,38 @@ import { ToastService } from '../../core/services/toast.service';
 
                 <!-- Target Successor -->
                 <div class="form-group">
-                  <label class="form-label">Successor (Recipient) *</label>
-                  <select class="input" [(ngModel)]="transferTargetUserId">
+                  <label class="form-label" for="transfer-target-user">Successor (Recipient) <span class="required">*</span></label>
+                  <select id="transfer-target-user" class="filter-select" [(ngModel)]="transferTargetUserId">
                     <option value="">— Select Successor —</option>
                     <option *ngFor="let u of activeUsers()" [value]="u.id">👤 {{ u.name }} ({{ u.email }})</option>
                   </select>
                 </div>
+
+                <!-- Reason (Full Width) -->
+                <div class="form-group form-group-full">
+                  <label class="form-label" for="transfer-reason">
+                    Handoff Note / Reason <span class="form-hint-inline">(Recorded in Ownership Audit Log)</span>
+                  </label>
+                  <input
+                    id="transfer-reason"
+                    class="form-control"
+                    type="text"
+                    [(ngModel)]="transferReason"
+                    placeholder="e.g. Employee departure handoff, account transition">
+                </div>
               </div>
 
-              <div class="form-group">
-                <label class="form-label">Handoff Note / Reason</label>
-                <input
-                  class="input"
-                  type="text"
-                  [(ngModel)]="transferReason"
-                  placeholder="e.g. Employee departure handoff">
-              </div>
-
-              <div style="display: flex; justify-content: flex-end; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);">
+              <div class="form-actions-row">
                 <button
+                  type="button"
                   class="btn btn-primary"
                   (click)="executeUserTransfer()"
                   [disabled]="isTransferring() || !transferSourceUserId || !transferTargetUserId">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="9" cy="7" r="4"></circle>
+                    <polyline points="16 11 18 13 22 9"></polyline>
+                  </svg>
                   {{ isTransferring() ? 'Transferring Portfolios...' : 'Transfer All Records' }}
                 </button>
               </div>
@@ -205,22 +250,57 @@ import { ToastService } from '../../core/services/toast.service';
           </div>
 
           <!-- Transfer Result Box -->
-          <div *ngIf="transferResult()" class="card" style="max-width: 640px; margin: 0 auto; border-color: var(--success);">
-            <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 6px;">
-              <span class="badge badge-success" style="font-size: 10px;">✓ TRANSFER COMPLETED</span>
+          <div *ngIf="transferResult()" class="card result-card result-success">
+            <div class="result-header">
+              <span class="status-pill status-success">✓ TRANSFER COMPLETED</span>
+              <div class="result-metrics">
+                <span>Total Records Transferred: <strong>{{ transferResult()?.updatedCount }}</strong></span>
+              </div>
             </div>
-            <p style="font-size: 11.5px; color: var(--text-primary);">
-              Successfully transferred <strong>{{ transferResult()?.updatedCount }}</strong> total records to recipient.
+            <p class="transfer-success-desc">
+              Successfully transferred <strong>{{ transferResult()?.updatedCount }}</strong> total records to the successor.
             </p>
-            <ul *ngIf="transferResult()?.affectedRecordSummaries?.length" style="padding-left: 16px; font-size: 11px; color: var(--text-secondary); margin-top: 6px; display: flex; flex-direction: column; gap: 3px;">
-              <li *ngFor="let s of transferResult()?.affectedRecordSummaries">{{ s }}</li>
-            </ul>
+            <div *ngIf="transferResult()?.affectedRecordSummaries?.length" class="affected-records-wrap">
+              <h4 class="affected-title">Transferred Record Breakdown</h4>
+              <ul class="affected-list">
+                <li *ngFor="let s of transferResult()?.affectedRecordSummaries">{{ s }}</li>
+              </ul>
+            </div>
           </div>
         </div>
       </div>
     </div>
   `,
   styles: [`
+    .page-container {
+      padding: 0;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 8px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .page-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary, #0f172a);
+      margin: 0 0 2px;
+      letter-spacing: -0.015em;
+    }
+
+    .page-subtitle {
+      font-size: 10px;
+      color: var(--text-secondary, #334155);
+      margin: 0;
+    }
+
     .tab-pill-group {
       display: flex;
       background: #edf2ed;
@@ -229,22 +309,307 @@ import { ToastService } from '../../core/services/toast.service';
       border: 1px solid var(--border, #e2e8e2);
       gap: 2px;
     }
+
     .tab-pill {
-      padding: 2.5px 7px;
+      padding: 3px 9px;
       border: none;
       background: transparent;
-      font-size: 9.5px;
-      font-weight: 500;
-      color: var(--text-secondary, #5f7566);
+      font-size: 10px;
+      font-weight: 550;
+      color: var(--text-secondary, #334155);
       border-radius: 3px;
       cursor: pointer;
       transition: all var(--transition, 0.15s ease);
+      font-family: inherit;
     }
+
     .tab-pill.active {
       background: #ffffff;
-      color: var(--color-brand-primary, #1e593a);
+      color: var(--primary, #1e593a);
+      font-weight: 650;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    .card {
+      background: var(--bg-surface, #ffffff);
+      border: 1px solid var(--border, #e2e8e2);
+      border-radius: var(--radius-md, 5px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Form Container Card */
+    .form-container-card {
+      max-width: 680px;
+      margin: 0 auto 10px;
+      overflow: hidden;
+    }
+
+    .form-card-header {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border-light, #edf2ed);
+      background: #fafbf9;
+    }
+
+    .form-header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .form-badge-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: var(--radius-sm, 4px);
+      background: #e2ede4;
+      color: #143523;
+      border: 1px solid #c7dcd0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .form-card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary, #0f172a);
+      margin: 0;
+    }
+
+    .form-card-subtitle {
+      font-size: 9.5px;
+      color: var(--text-muted, #64748b);
+      margin: 1px 0 0;
+    }
+
+    .form-body {
+      padding: 16px 18px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px 14px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .form-group-full {
+      grid-column: 1 / -1;
+    }
+
+    .form-label {
+      font-size: 10px;
       font-weight: 600;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      color: var(--text-primary, #0f172a);
+    }
+
+    .required {
+      color: #ef4444;
+    }
+
+    .form-hint {
+      font-size: 9.5px;
+      color: var(--text-muted, #64748b);
+      margin-top: 2px;
+    }
+
+    .form-hint-inline {
+      font-size: 9px;
+      font-weight: 400;
+      color: var(--text-muted, #64748b);
+    }
+
+    .filter-select {
+      width: 100%;
+      height: 28px;
+      padding: 2px 24px 2px 8px;
+      border: 1px solid var(--border-dark, #cad5cc);
+      border-radius: var(--radius-sm, 4px);
+      font-size: 10.5px;
+      background: var(--bg-surface, #ffffff);
+      color: var(--text-primary, #0f172a);
+      cursor: pointer;
+      outline: none;
+      transition: border-color var(--transition);
+    }
+
+    .filter-select:focus {
+      border-color: var(--primary, #1e593a);
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.15);
+    }
+
+    .form-control {
+      width: 100%;
+      height: 28px;
+      padding: 2px 8px;
+      border: 1px solid var(--border-dark, #cad5cc);
+      border-radius: var(--radius-sm, 4px);
+      font-size: 10.5px;
+      background: var(--bg-surface, #ffffff);
+      color: var(--text-primary, #0f172a);
+      outline: none;
+      transition: border-color var(--transition);
+      box-sizing: border-box;
+    }
+
+    .form-control:focus {
+      border-color: var(--primary, #1e593a);
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.15);
+    }
+
+    .form-actions-row {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-light, #edf2ed);
+    }
+
+    /* Result Card */
+    .result-card {
+      max-width: 680px;
+      margin: 0 auto 10px;
+      padding: 12px 16px;
+    }
+
+    .result-dryrun {
+      border-color: #9cb2a3;
+      background: #fafbf9;
+    }
+
+    .result-success {
+      border-color: #a3d9bc;
+      background: #fafbf9;
+    }
+
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .status-info {
+      background: #e0ece3;
+      color: #1e593a;
+      border: 1px solid #c7dcd0;
+    }
+
+    .status-success {
+      background: #dcfce7;
+      color: #15803d;
+      border: 1px solid #bbf7d0;
+    }
+
+    .result-metrics {
+      font-size: 10.5px;
+      color: var(--text-secondary, #334155);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .metric-divider {
+      color: var(--border-dark, #cad5cc);
+    }
+
+    .affected-records-wrap {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-light, #edf2ed);
+    }
+
+    .affected-title {
+      font-size: 9.5px;
+      font-weight: 650;
+      color: var(--text-muted, #64748b);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin: 0 0 4px;
+    }
+
+    .affected-list {
+      padding-left: 16px;
+      font-size: 10px;
+      color: var(--text-primary, #0f172a);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin: 0;
+    }
+
+    .result-errors-box {
+      margin-top: 8px;
+      padding: 8px 10px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 4px;
+    }
+
+    .errors-title {
+      color: #b91c1c;
+      font-size: 10px;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .errors-list {
+      padding-left: 16px;
+      font-size: 9.5px;
+      color: #b91c1c;
+      margin: 0;
+    }
+
+    .transfer-success-desc {
+      font-size: 11px;
+      color: var(--text-primary, #0f172a);
+      margin: 0 0 6px;
+    }
+
+    .loading-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--text-muted, #64748b);
+      font-size: 11px;
+    }
+
+    .spinner {
+      width: 20px;
+      height: 20px;
+      border: 2px solid rgba(30, 89, 58, 0.15);
+      border-top-color: var(--primary, #1e593a);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin: 0 auto 8px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @media (max-width: 640px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
     }
   `]
 })
@@ -252,6 +617,7 @@ export class AdminBulkOwnershipPageComponent implements OnInit {
   private ownershipApi = inject(OwnershipApiService);
   private userApi = inject(UserApiService);
   private toast = inject(ToastService);
+  private confirmDialog = inject(ConfirmDialogService);
 
   activeTab = signal<'bulk' | 'transfer'>('bulk');
   isLoadingUsers = signal(true);
@@ -322,12 +688,16 @@ export class AdminBulkOwnershipPageComponent implements OnInit {
     });
   }
 
-  executeBulkReassign(): void {
+  async executeBulkReassign(): Promise<void> {
     if (!this.bulkSourceOwnerId) return;
 
-    if (!confirm(`Are you sure you want to reassign all ${this.bulkObjectType.toLowerCase()} records from the selected user?`)) {
-      return;
-    }
+    const confirmed = await this.confirmDialog.confirm({
+      title: 'Apply Bulk Reassignment?',
+      message: `Are you sure you want to reassign all ${this.bulkObjectType.toLowerCase()} records from the selected user? This will modify ownership across these records.`,
+      confirmText: 'Apply Reassignment',
+      confirmTheme: 'primary'
+    });
+    if (!confirmed) return;
 
     this.isExecuting.set(true);
     const req: BulkReassignRequest = {
@@ -346,17 +716,21 @@ export class AdminBulkOwnershipPageComponent implements OnInit {
       },
       error: (err) => {
         this.isExecuting.set(false);
-        this.toast.error(err?.error?.error?.message || 'Failed to reassign records');
+        this.toast.error(err);
       }
     });
   }
 
-  executeUserTransfer(): void {
+  async executeUserTransfer(): Promise<void> {
     if (!this.transferSourceUserId || !this.transferTargetUserId) return;
 
-    if (!confirm('Are you sure you want to transfer all Companies, Contacts, and Deals to the successor?')) {
-      return;
-    }
+    const confirmed = await this.confirmDialog.confirm({
+      title: 'Execute Full Offboarding Transfer?',
+      message: 'Are you sure you want to transfer all Companies, Contacts, and Deals to the successor? This action will reassign all record ownership and permissions.',
+      confirmText: 'Transfer All Records',
+      confirmTheme: 'danger'
+    });
+    if (!confirmed) return;
 
     this.isTransferring.set(true);
     const req: OwnershipTransferRequest = {
@@ -372,7 +746,7 @@ export class AdminBulkOwnershipPageComponent implements OnInit {
       },
       error: (err) => {
         this.isTransferring.set(false);
-        this.toast.error(err?.error?.error?.message || 'Transfer failed');
+        this.toast.error(err);
       }
     });
   }

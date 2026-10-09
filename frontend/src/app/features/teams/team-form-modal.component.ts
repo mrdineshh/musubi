@@ -136,7 +136,7 @@ import { RbacService } from '../../core/auth/rbac.service';
       left: 0;
       width: 100vw;
       height: 100vh;
-      background: rgba(15, 23, 42, 0.45);
+      background: rgba(14, 28, 19, 0.45);
       backdrop-filter: blur(4px);
       display: flex;
       align-items: center;
@@ -152,9 +152,9 @@ import { RbacService } from '../../core/auth/rbac.service';
 
     .modal-dialog {
       background: #ffffff;
-      border-radius: 12px;
+      border-radius: var(--radius-md, 6px);
       box-shadow: 0 20px 48px -12px rgba(15, 23, 42, 0.16), 0 0 1px 1px rgba(15, 23, 42, 0.05);
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--border, #e2e8e2);
       width: 100%;
       max-width: 440px;
       overflow: hidden;
@@ -163,27 +163,28 @@ import { RbacService } from '../../core/auth/rbac.service';
     }
 
     .modal-header {
-      padding: 12px 18px;
-      border-bottom: 1px solid #f1f5f9;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-light, #edf2ed);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: #ffffff;
+      background: #fafbf9;
     }
 
     .header-left {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       min-width: 0;
     }
 
     .type-badge-icon {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      background: #f0fdf4;
-      color: #15803d;
+      width: 30px;
+      height: 30px;
+      border-radius: var(--radius-sm, 4px);
+      background: #e2ede4;
+      color: #143523;
+      border: 1px solid #c7dcd0;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -193,47 +194,48 @@ import { RbacService } from '../../core/auth/rbac.service';
     .header-text-block {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 1px;
     }
 
     .modal-title {
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 700;
       margin: 0;
-      color: #090d16;
+      color: var(--text-primary, #0f172a);
       letter-spacing: -0.01em;
     }
 
     .modal-subtitle {
-      font-size: 11px;
-      color: #64748b;
+      font-size: 9.5px;
+      color: var(--text-muted, #64748b);
     }
 
     .btn-close {
-      width: 28px;
-      height: 28px;
-      border-radius: 6px;
+      width: 24px;
+      height: 24px;
+      border-radius: var(--radius-sm, 4px);
       border: none;
       background: transparent;
-      color: #64748b;
+      color: var(--text-muted, #64748b);
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      font-size: 16px;
+      font-size: 15px;
       transition: all 0.15s ease;
+      line-height: 1;
     }
 
     .btn-close:hover {
-      background: #f1f5f9;
-      color: #0f172a;
+      background: var(--green-50, #edf6f0);
+      color: var(--text-primary, #0f172a);
     }
 
     .modal-body {
-      padding: 14px 18px;
+      padding: 14px 16px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
       max-height: 70vh;
       overflow-y: auto;
     }
@@ -247,7 +249,7 @@ import { RbacService } from '../../core/auth/rbac.service';
     .form-label {
       font-size: 10px;
       font-weight: 600;
-      color: #1e293b;
+      color: var(--text-primary, #0f172a);
     }
 
     .required {
@@ -258,11 +260,11 @@ import { RbacService } from '../../core/auth/rbac.service';
       width: 100%;
       height: 28px;
       padding: 0 8px;
-      border: 1px solid #e2e8f0;
-      border-radius: 6px;
-      font-size: 11px;
+      border: 1px solid var(--border-dark, #cad5cc);
+      border-radius: var(--radius-sm, 4px);
+      font-size: 10.5px;
       background: #ffffff;
-      color: #0f172a;
+      color: var(--text-primary, #0f172a);
       box-sizing: border-box;
       outline: none;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -270,30 +272,30 @@ import { RbacService } from '../../core/auth/rbac.service';
 
     textarea.form-control {
       height: auto;
-      min-height: 60px;
+      min-height: 56px;
       padding: 6px 8px;
     }
 
     .form-control:focus {
-      border-color: #1e593a;
+      border-color: var(--primary, #1e593a);
       box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.15);
     }
 
     .field-error {
-      font-size: 9px;
+      font-size: 9.5px;
       color: #ef4444;
       margin-top: 2px;
     }
 
     .form-hint {
       font-size: 9px;
-      color: #64748b;
+      color: var(--text-muted, #64748b);
       line-height: 1.3;
     }
 
     .alert {
       padding: 6px 10px;
-      border-radius: 6px;
+      border-radius: var(--radius-sm, 4px);
       font-size: 10px;
     }
 
@@ -304,60 +306,18 @@ import { RbacService } from '../../core/auth/rbac.service';
     }
 
     .modal-footer {
-      padding: 10px 18px;
-      border-top: 1px solid #f1f5f9;
-      background: #ffffff;
+      padding: 10px 16px;
+      border-top: 1px solid var(--border-light, #edf2ed);
+      background: #fafaf8;
       display: flex;
       align-items: center;
       justify-content: flex-end;
       gap: 8px;
     }
 
-    .btn {
-      height: 28px;
-      padding: 0 14px;
-      border-radius: 6px;
-      font-size: 10.5px;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.15s ease;
-    }
-
-    .btn-secondary {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      color: #334155;
-    }
-
-    .btn-secondary:hover:not(:disabled) {
-      background: #f8fafc;
-      color: #0f172a;
-      border-color: #cbd5e1;
-    }
-
-    .btn-primary {
-      background: #1e593a;
-      border: 1px solid #1e593a;
-      color: #ffffff;
-      box-shadow: 0 1px 3px rgba(30, 89, 58, 0.2);
-    }
-
-    .btn-primary:hover:not(:disabled) {
-      background: #153c27;
-      border-color: #153c27;
-    }
-
-    .btn:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-
     .spinner-sm {
-      width: 14px;
-      height: 14px;
+      width: 12px;
+      height: 12px;
       border: 2px solid rgba(255, 255, 255, 0.3);
       border-top-color: #ffffff;
       border-radius: 50%;

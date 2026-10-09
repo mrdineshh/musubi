@@ -8,6 +8,9 @@ import { ContractFormComponent } from './components/contract-form/contract-form.
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmationDialogComponent } from '../../shared/components/confirmation-dialog/confirmation-dialog.component';
 
+import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
+import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
+
 @Component({
   selector: 'crm-contract-detail-page',
   standalone: true,
@@ -15,8 +18,8 @@ import { ConfirmationDialogComponent } from '../../shared/components/confirmatio
     CommonModule,
     RouterModule,
     FormsModule,
-    DatePipe,
-    CurrencyPipe,
+    CrmDatePipe,
+    CrmCurrencyPipe,
     ContractFormComponent,
     ConfirmationDialogComponent
   ],
@@ -115,7 +118,7 @@ import { ConfirmationDialogComponent } from '../../shared/components/confirmatio
                   <span class="prop-label">Contract Value</span>
                 </div>
                 <span class="prop-value font-bold text-green">
-                  {{ contract()?.value ? (contract()?.value | currency:contract()?.currency:'symbol':'1.0-0') : '₹0' }}
+                  {{ contract()?.value ? (contract()?.value | crmCurrency:contract()?.currency) : '₹0' }}
                 </span>
               </div>
 
@@ -136,7 +139,7 @@ import { ConfirmationDialogComponent } from '../../shared/components/confirmatio
                   <svg class="prop-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
                   <span class="prop-label">Term Duration</span>
                 </div>
-                <span class="prop-value">{{ contract()?.startDate | date:'mediumDate' }} — {{ contract()?.endDate | date:'mediumDate' }}</span>
+                <span class="prop-value">{{ contract()?.startDate | crmDate }} — {{ contract()?.endDate | crmDate }}</span>
               </div>
 
               <div class="property-row" *ngIf="contract()?.renewalDate">
@@ -144,7 +147,7 @@ import { ConfirmationDialogComponent } from '../../shared/components/confirmatio
                   <svg class="prop-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
                   <span class="prop-label">Renewal Date</span>
                 </div>
-                <span class="prop-value text-amber font-medium">{{ contract()?.renewalDate | date:'mediumDate' }}</span>
+                <span class="prop-value text-amber font-medium">{{ contract()?.renewalDate | crmDate }}</span>
               </div>
 
               <div class="property-row">
@@ -173,11 +176,11 @@ import { ConfirmationDialogComponent } from '../../shared/components/confirmatio
             <div class="property-rows-list">
               <div class="property-row">
                 <span class="prop-label">Created</span>
-                <span class="prop-value">{{ contract()?.createdAt | date:'mediumDate' }}</span>
+                <span class="prop-value">{{ contract()?.createdAt | crmDate }}</span>
               </div>
               <div class="property-row">
                 <span class="prop-label">Last Modified</span>
-                <span class="prop-value">{{ contract()?.updatedAt | date:'medium' }}</span>
+                <span class="prop-value">{{ contract()?.updatedAt | crmDate:'datetime' }}</span>
               </div>
             </div>
           </div>
@@ -202,7 +205,7 @@ import { ConfirmationDialogComponent } from '../../shared/components/confirmatio
             <div class="commitment-stats-grid">
               <div class="c-stat-box">
                 <span class="c-stat-lbl">Contract Value (ARR)</span>
-                <span class="c-stat-val text-green">{{ contract()?.value ? (contract()?.value | currency:contract()?.currency:'symbol':'1.0-0') : '₹0' }}</span>
+                <span class="c-stat-val text-green">{{ contract()?.value ? (contract()?.value | crmCurrency:contract()?.currency) : '₹0' }}</span>
                 <span class="c-stat-sub">{{ contract()?.currency }} billing</span>
               </div>
 
@@ -214,7 +217,7 @@ import { ConfirmationDialogComponent } from '../../shared/components/confirmatio
 
               <div class="c-stat-box">
                 <span class="c-stat-lbl">Active Period</span>
-                <span class="c-stat-val">{{ contract()?.startDate | date:'MMM y' }} - {{ contract()?.endDate | date:'MMM y' }}</span>
+                <span class="c-stat-val">{{ contract()?.startDate | crmDate }} - {{ contract()?.endDate | crmDate }}</span>
                 <span class="c-stat-sub">365 Days term</span>
               </div>
             </div>
@@ -265,7 +268,7 @@ import { ConfirmationDialogComponent } from '../../shared/components/confirmatio
                 <div class="timeline-content">
                   <div class="timeline-meta-row">
                     <span class="timeline-author">{{ act.author }}</span>
-                    <span class="timeline-date">{{ act.date | date:'MMM d, y, h:mm a' }}</span>
+                    <span class="timeline-date">{{ act.date | crmDate:'datetime' }}</span>
                   </div>
                   <div class="timeline-title">{{ act.title }}</div>
                   <div class="timeline-detail" *ngIf="act.detail">{{ act.detail }}</div>
@@ -323,7 +326,7 @@ import { ConfirmationDialogComponent } from '../../shared/components/confirmatio
                   <div class="record-mini-info">
                     <div class="record-mini-name">{{ contract()?.associatedDealName }}</div>
                     <div class="record-mini-sub" *ngIf="contract()?.associatedDealAmount">
-                      {{ contract()?.associatedDealAmount | currency:'INR':'symbol':'1.0-0' }} · <span class="deal-won-pill">Closed Won</span>
+                      {{ contract()?.associatedDealAmount | crmCurrency:'INR' }} · <span class="deal-won-pill">Closed Won</span>
                     </div>
                   </div>
                 </div>

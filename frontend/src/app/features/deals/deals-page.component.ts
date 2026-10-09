@@ -12,6 +12,7 @@ import { CompanyApiService } from '../../core/services/api/company-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { CustomPropertyApiService, CustomPropertyDef } from '../../core/services/api/custom-property-api.service';
 import { ViewTabsComponent } from '../../shared/components/view-tabs/view-tabs.component';
+import { formatCrmCurrency } from '../../shared/utils/currency.utils';
 
 // Shared Components
 import { DataTableComponent, TableColumn } from '../../shared/components/data-table/data-table.component';
@@ -298,8 +299,7 @@ export class DealsPageComponent implements OnInit {
     { key: 'createdByName', label: 'Created By', sortable: false },
     { key: 'createdAt', label: 'Created Date', sortable: true, type: 'date' },
     { key: 'updatedByName', label: 'Modified By', sortable: false },
-    { key: 'updatedAt', label: 'Last Modified Date', sortable: true, type: 'date' },
-    { key: 'id', label: 'Deal ID' }
+    { key: 'updatedAt', label: 'Last Modified Date', sortable: true, type: 'date' }
   ];
 
   columns: TableColumn[] = [...this.baseColumns];
@@ -409,9 +409,9 @@ export class DealsPageComponent implements OnInit {
         const flatData = res.data.content.map(d => ({
           ...d,
           companyName: d.companyName || (d as any).company?.companyName || '—',
-          formattedAmount: this.currencyPipe.transform(d.amount, d.currency || 'USD'),
-          formattedTopLine: d.topLine != null ? this.currencyPipe.transform(d.topLine, d.currency || 'USD') : '—',
-          formattedBottomLine: d.bottomLine != null ? this.currencyPipe.transform(d.bottomLine, d.currency || 'USD') : '—',
+          formattedAmount: formatCrmCurrency(d.amount, d.currency || 'INR'),
+          formattedTopLine: d.topLine != null ? formatCrmCurrency(d.topLine, d.currency || 'INR') : '—',
+          formattedBottomLine: d.bottomLine != null ? formatCrmCurrency(d.bottomLine, d.currency || 'INR') : '—',
           contactNames: (d.contacts || []).map(c => `${c.firstName} ${c.lastName}`).join(', ') || '—',
           createdByName: d.createdByName || '—',
           updatedByName: d.updatedByName || '—'

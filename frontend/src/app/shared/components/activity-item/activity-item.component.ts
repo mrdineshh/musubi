@@ -5,6 +5,7 @@ import { RouterModule } from '@angular/router';
 import { ActivityResponse, ActivityType } from '../../../core/services/api/activity-api.service';
 import { MeetingApiService, MeetingResponse } from '../../../core/services/api/meeting-api.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { RbacService } from '../../../core/auth/rbac.service';
 import { parseUtcDate } from '../../utils/date.utils';
@@ -952,6 +953,7 @@ export class ActivityItemComponent implements OnInit {
 
   private meetingApi = inject(MeetingApiService);
   private toast = inject(ToastService);
+  private confirmDialog = inject(ConfirmDialogService);
   private authService = inject(AuthService);
   private rbac = inject(RbacService);
 
@@ -1068,7 +1070,14 @@ export class ActivityItemComponent implements OnInit {
       this.toast.error('Only the meeting host can cancel this meeting.');
       return;
     }
-    if (!confirm('Cancel this meeting? It will be cancelled in Google Calendar and attendees will be notified.')) return;
+    const confirmed = await this.confirmDialog.confirm({
+      title: 'Cancel Meeting?',
+      message: 'Cancel this meeting? It will be cancelled in Google Calendar and all attendees will be notified.',
+      confirmText: 'Cancel Meeting',
+      confirmTheme: 'danger'
+    });
+
+    if (!confirmed) return;
     this.meetingBusy.set(true);
     let googleToken: string | undefined;
     try {

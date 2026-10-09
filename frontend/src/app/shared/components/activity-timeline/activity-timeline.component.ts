@@ -361,6 +361,12 @@ type TimelineItem =
       gap: 4px;
       flex-wrap: nowrap;
       overflow-x: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .activity-tabs-header::-webkit-scrollbar {
+      display: none;
     }
 
     .activity-top-nav {

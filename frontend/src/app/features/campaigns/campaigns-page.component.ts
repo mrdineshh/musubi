@@ -25,6 +25,9 @@ function getCampaignStatusBadgeClass(status: CampaignStatus): string {
   }
 }
 
+import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
+import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
+
 @Component({
   selector: 'crm-campaigns-page',
   standalone: true,
@@ -32,8 +35,8 @@ function getCampaignStatusBadgeClass(status: CampaignStatus): string {
     CommonModule,
     FormsModule,
     RouterModule,
-    CurrencyPipe,
-    DatePipe,
+    CrmCurrencyPipe,
+    CrmDatePipe,
     CampaignFormComponent,
     ConfirmationDialogComponent
   ],
@@ -249,7 +252,7 @@ function getCampaignStatusBadgeClass(status: CampaignStatus): string {
               <!-- Dates -->
               <td>
                 <span style="font-size: 9px; color: var(--text-secondary);">
-                  {{ item.startDate | date:'mediumDate' }} &ndash; {{ item.endDate | date:'mediumDate' }}
+                  {{ item.startDate | crmDate }} &ndash; {{ item.endDate | crmDate }}
                 </span>
               </td>
 
@@ -270,7 +273,7 @@ function getCampaignStatusBadgeClass(status: CampaignStatus): string {
               <!-- Revenue Influenced -->
               <td style="text-align: right;">
                 <span style="font-size: 9.5px; font-weight: 650; color: var(--primary);">
-                  {{ item.revenueInfluenced > 0 ? ('₹' + (item.revenueInfluenced | number)) : '—' }}
+                  {{ item.revenueInfluenced > 0 ? (item.revenueInfluenced | crmCurrency:'INR') : '—' }}
                 </span>
               </td>
 

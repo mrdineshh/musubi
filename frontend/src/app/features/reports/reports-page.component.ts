@@ -17,6 +17,8 @@ import { RbacService } from '../../core/auth/rbac.service';
 import { ToastService } from '../../core/services/toast.service';
 import { STANDARD_INDUSTRY_OPTIONS } from '../../shared/constants/industry-options';
 import { STANDARD_DEAL_STAGES } from '../../shared/constants/deal-stage-options';
+import { formatIndianNumber, formatCrmCurrency } from '../../shared/utils/currency.utils';
+import { formatCrmDate, formatCrmDateTime } from '../../shared/utils/date.utils';
 
 // ─── Predefined Report Definition Interface ───────────────────────────────────
 
@@ -424,7 +426,7 @@ export const REPORT_CATALOG: ReportDefinition[] = [
             <div class="aggregates-strip" *ngIf="reportData()?.aggregates && getAggregateKeys().length > 0">
               <div class="aggregate-pill" *ngFor="let key of getAggregateKeys()">
                 <span class="aggregate-label">{{ key }}</span>
-                <span class="aggregate-value">{{ reportData()?.aggregates?.[key] }}</span>
+                <span class="aggregate-value">{{ formatAggregateValue(key, reportData()?.aggregates?.[key]) }}</span>
               </div>
             </div>
 
@@ -491,7 +493,7 @@ export const REPORT_CATALOG: ReportDefinition[] = [
                           </span>
                           <!-- Default Value -->
                           <span *ngSwitchDefault>
-                            {{ row.columns[header] !== null ? row.columns[header] : '&mdash;' }}
+                            {{ formatReportCellValue(header, row.columns[header]) }}
                           </span>
                         </span>
                       </td>
@@ -652,7 +654,7 @@ export const REPORT_CATALOG: ReportDefinition[] = [
           <div class="dd-aggregates" *ngIf="drilldownData()?.aggregates">
             <div class="aggregate-pill" *ngFor="let key of getDrilldownAggregateKeys()">
               <span class="aggregate-label">{{ key }}</span>
-              <span class="aggregate-value">{{ drilldownData()?.aggregates?.[key] }}</span>
+              <span class="aggregate-value">{{ formatAggregateValue(key, drilldownData()?.aggregates?.[key]) }}</span>
             </div>
           </div>
 
@@ -690,7 +692,7 @@ export const REPORT_CATALOG: ReportDefinition[] = [
                         <span *ngSwitchCase="'Stage'" class="badge badge-blue">{{ row.columns[h] }}</span>
                         <span *ngSwitchCase="'Direction'" [class]="getDirectionBadgeClass(row.columns[h])">{{ row.columns[h] }}</span>
                         <span *ngSwitchCase="'Status'" class="badge badge-gray">{{ row.columns[h] }}</span>
-                        <span *ngSwitchDefault>{{ row.columns[h] !== null ? row.columns[h] : '&mdash;' }}</span>
+                        <span *ngSwitchDefault>{{ formatReportCellValue(h, row.columns[h]) }}</span>
                       </span>
                     </td>
                     <td *ngIf="drilldownHasEntityRows()">
@@ -2310,5 +2312,62 @@ export class ReportsPageComponent implements OnInit {
     const d = this.drilldownData();
     if (!d || d.totalElements === 0) return 0;
     return Math.min((this.drilldownPageIndex() + 1) * this.drilldownPageSize, d.totalElements);
+  }
+
+  formatReportCellValue(header: string, val: any): string {
+    if (val === null || val === undefined || val === '') return '—';
+    const strVal = String(val).trim();
+    if (!strVal || strVal === '—') return '—';
+
+    // 1. Check if header or value represents a date
+    const isDateHeader = /date|at$|period|time/i.test(header);
+    if (/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?)?/.test(strVal)) {
+      return strVal.includes('T') || strVal.length > 10
+        ? formatCrmDateTime(strVal)
+        : formatCrmDate(strVal);
+    }
+    if (isDateHeader && !isNaN(Date.parse(strVal)) && /^[A-Za-z]{3}\s+\d{4}$/.test(strVal)) {
+      return strVal;
+    }
+
+    // 2. Check if header or value represents monetary amount / currency
+    const isCurrencyHeader = /amount|value|revenue|budget|top\s*line|bottom\s*line|price|cost/i.test(header);
+    if (strVal.startsWith('₹') || strVal.startsWith('INR')) {
+      const cleanNum = strVal.replace(/[₹INR\s,]/g, '');
+      const num = parseFloat(cleanNum);
+      if (!isNaN(num)) {
+        return formatCrmCurrency(num, 'INR', { showDecimals: num % 1 !== 0 });
+      }
+    } else if (isCurrencyHeader) {
+      const cleanNum = strVal.replace(/[^\d.-]/g, '');
+      const num = parseFloat(cleanNum);
+      if (!isNaN(num)) {
+        return formatCrmCurrency(num, 'INR', { showDecimals: num % 1 !== 0 });
+      }
+    }
+
+    // 3. Check if count / integer quantity
+    const isCountHeader = /count|number|total/i.test(header);
+    if (isCountHeader && /^\d+$/.test(strVal)) {
+      return formatIndianNumber(parseInt(strVal, 10), 0);
+    }
+
+    return strVal;
+  }
+
+  formatAggregateValue(key: string, val: any): string {
+    if (val === null || val === undefined || val === '') return '0';
+    const strVal = String(val).trim();
+    if (strVal.startsWith('₹') || strVal.startsWith('INR') || /amount|value|revenue|top\s*line|bottom\s*line/i.test(key)) {
+      const cleanNum = strVal.replace(/[₹INR\s,]/g, '');
+      const num = parseFloat(cleanNum);
+      if (!isNaN(num)) {
+        return formatCrmCurrency(num, 'INR', { showDecimals: num % 1 !== 0 });
+      }
+    }
+    if (/^\d+$/.test(strVal)) {
+      return formatIndianNumber(parseInt(strVal, 10), 0);
+    }
+    return strVal;
   }
 }

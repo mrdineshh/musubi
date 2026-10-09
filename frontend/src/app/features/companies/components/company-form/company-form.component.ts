@@ -7,6 +7,7 @@ import { CustomPropertyFormFieldsComponent } from '../../../../shared/components
 import { OwnerPickerComponent } from '../../../../shared/components/owner-picker/owner-picker.component';
 import { TeamPickerComponent } from '../../../../shared/components/team-picker/team-picker.component';
 import { RbacService } from '../../../../core/auth/rbac.service';
+import { PhoneInputComponent } from '../../../../shared/components/phone-input/phone-input.component';
 
 export interface CompanyFormPayload extends CompanyCreateRequest {
   customProperties?: Record<string, unknown>;
@@ -15,7 +16,7 @@ export interface CompanyFormPayload extends CompanyCreateRequest {
 @Component({
   selector: 'crm-company-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, CustomPropertyFormFieldsComponent, OwnerPickerComponent, TeamPickerComponent],
+  imports: [CommonModule, ReactiveFormsModule, CustomPropertyFormFieldsComponent, OwnerPickerComponent, TeamPickerComponent, PhoneInputComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form [formGroup]="form" (ngSubmit)="onSubmit()" class="crm-form">
@@ -129,7 +130,7 @@ export interface CompanyFormPayload extends CompanyCreateRequest {
           
           <div class="form-group form-group--full">
             <label class="form-label" for="phone">Phone</label>
-            <input id="phone" type="text" formControlName="phone" class="input" placeholder="e.g. +1 (555) 123-4567" />
+            <crm-phone-input id="phone" formControlName="phone"></crm-phone-input>
           </div>
         </div>
       </div>

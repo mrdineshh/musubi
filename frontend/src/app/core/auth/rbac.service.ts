@@ -7,6 +7,9 @@ export interface CurrentUserProfile {
   name: string;
   email: string;
   profilePicture: string | null;
+  phone?: string | null;
+  jobRole?: string | null;
+  location?: string | null;
   role: string;
   permissions: string[];
   isActive: boolean;

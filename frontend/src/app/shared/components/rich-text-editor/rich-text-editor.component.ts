@@ -133,14 +133,30 @@ import { DomSanitizer } from '@angular/platform-browser';
 
           <div class="t-divider"></div>
 
-          <!-- Insert Link / Image / Emoji / Clear -->
+          <!-- Link / Image & Emojis -->
           <div class="tool-group">
-            <button type="button" class="t-btn" (click)="insertLink()" title="Insert Link (Ctrl+K)">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
-            </button>
-            <button type="button" class="t-btn" (click)="insertImage()" title="Insert Image URL">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
-            </button>
+            <div class="emoji-popover-wrap">
+              <button type="button" class="t-btn" (click)="toggleUrlPopover('link')" title="Insert Link (Ctrl+K)">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+              </button>
+              <button type="button" class="t-btn" (click)="toggleUrlPopover('image')" title="Insert Image URL">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+              </button>
+
+              <div *ngIf="showUrlPopover()" class="url-dropdown-popover" (mousedown)="$event.stopPropagation()">
+                <span class="url-dropdown-label">{{ showUrlPopover() === 'link' ? 'Insert Link URL' : 'Insert Image URL' }}</span>
+                <div class="url-dropdown-row">
+                  <input
+                    type="text"
+                    class="url-dropdown-input"
+                    [(ngModel)]="urlInputValue"
+                    (keyup.enter)="applyUrlInsert()"
+                    placeholder="https://" />
+                  <button type="button" class="url-apply-btn" (click)="applyUrlInsert()">Apply</button>
+                  <button type="button" class="url-cancel-btn" (click)="closeUrlPopover()">✕</button>
+                </div>
+              </div>
+            </div>
             
             <!-- Emoji Picker Popover -->
             <div class="emoji-popover-wrap">
@@ -310,6 +326,71 @@ import { DomSanitizer } from '@angular/platform-browser';
       background: #eff6ff;
     }
 
+    /* URL Popover */
+    .url-dropdown-popover {
+      position: absolute;
+      bottom: 100%;
+      left: 0;
+      margin-bottom: 4px;
+      background: #ffffff;
+      border: 1px solid var(--border, #cbd5e1);
+      border-radius: var(--radius-sm, 6px);
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.15);
+      padding: 8px 10px;
+      z-index: 100;
+      width: 260px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .url-dropdown-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-primary, #0f172a);
+    }
+    .url-dropdown-row {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+    .url-dropdown-input {
+      flex: 1;
+      height: 24px;
+      padding: 2px 6px;
+      font-size: 10.5px;
+      border: 1px solid var(--border-dark, #cbd5e1);
+      border-radius: 4px;
+      outline: none;
+    }
+    .url-dropdown-input:focus {
+      border-color: var(--color-brand-primary, #1e593a);
+    }
+    .url-apply-btn {
+      height: 24px;
+      padding: 0 8px;
+      background: var(--color-brand-primary, #1e593a);
+      color: #ffffff;
+      border: none;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .url-cancel-btn {
+      height: 24px;
+      padding: 0 6px;
+      background: transparent;
+      color: var(--text-muted, #94a3b8);
+      border: none;
+      border-radius: 4px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .url-cancel-btn:hover {
+      background: #f1f5f9;
+      color: var(--text-primary, #0f172a);
+    }
+
     /* Content Area */
     .rich-editor-content {
       padding: 8px 10px;
@@ -437,18 +518,42 @@ export class RichTextEditorComponent implements ControlValueAccessor, AfterViewI
     this.exec('hiliteColor', color);
   }
 
-  insertLink() {
-    const url = prompt('Enter URL for the link:', 'https://');
-    if (url && url.trim()) {
-      this.exec('createLink', url.trim());
+  showUrlPopover = signal<'link' | 'image' | null>(null);
+  urlInputValue = '';
+
+  toggleUrlPopover(type: 'link' | 'image') {
+    if (this.showUrlPopover() === type) {
+      this.closeUrlPopover();
+    } else {
+      this.urlInputValue = 'https://';
+      this.showUrlPopover.set(type);
     }
   }
 
-  insertImage() {
-    const url = prompt('Enter image URL:', 'https://');
-    if (url && url.trim()) {
-      this.exec('insertImage', url.trim());
+  closeUrlPopover() {
+    this.showUrlPopover.set(null);
+    this.urlInputValue = '';
+  }
+
+  applyUrlInsert() {
+    const url = this.urlInputValue.trim();
+    const type = this.showUrlPopover();
+    this.closeUrlPopover();
+    if (url && url !== 'https://') {
+      if (type === 'link') {
+        this.exec('createLink', url);
+      } else if (type === 'image') {
+        this.exec('insertImage', url);
+      }
     }
+  }
+
+  insertLink() {
+    this.toggleUrlPopover('link');
+  }
+
+  insertImage() {
+    this.toggleUrlPopover('image');
   }
 
   insertEmoji(emoji: string) {

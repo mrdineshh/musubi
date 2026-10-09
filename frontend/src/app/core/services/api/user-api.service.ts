@@ -14,6 +14,9 @@ export interface UserAdminDto {
   name: string;
   email: string;
   profilePicture: string | null;
+  phone?: string | null;
+  jobRole?: string | null;
+  location?: string | null;
   roleName: string | null;
   roleId: string | null;
   isActive: boolean;
@@ -76,6 +79,9 @@ export interface UserProfileDto {
   name: string;
   email: string;
   profilePicture: string | null;
+  phone?: string | null;
+  jobRole?: string | null;
+  location?: string | null;
   role: string;
   isActive: boolean;
   createdAt: string;
@@ -88,6 +94,9 @@ export interface UserProfileDto {
 export interface UpdateUserProfileRequest {
   name: string;
   profilePicture?: string | null;
+  phone?: string | null;
+  jobRole?: string | null;
+  location?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })

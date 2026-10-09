@@ -12,6 +12,7 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
 
 import { STANDARD_DEAL_STAGES } from '../../constants/deal-stage-options';
 import { STANDARD_INDUSTRY_OPTIONS } from '../../constants/industry-options';
+import { CrmDatePipe } from '../../pipes/crm-date.pipe';
 
 // ─── Property definition (what the user sees in the dropdown) ──────────────
 
@@ -210,7 +211,7 @@ export interface FormGroup {
 @Component({
   selector: 'crm-view-tabs',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, CrmDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="view-tabs-container">
@@ -609,7 +610,7 @@ export interface FormGroup {
                         @if (view.isSystem) {
                           <span>Default system view &bull; Always pinned</span>
                         } @else {
-                          <span>Created {{ view.createdAt ? (view.createdAt | date:'mediumDate') : '' }}</span>
+                          <span>Created {{ view.createdAt ? (view.createdAt | crmDate) : '' }}</span>
                           @if (view.createdByName) {
                             <span>&bull; by {{ view.createdByName }}</span>
                           }

@@ -1,5 +1,6 @@
 import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { formatCrmDate } from '../../utils/date.utils';
 
 export interface TableColumn<T = unknown> {
   key: string;
@@ -39,7 +40,7 @@ export interface TableColumn<T = unknown> {
               (click)="rowClickable && rowClick.emit(row)">
             <td *ngFor="let col of columns">
               <span *ngIf="col.render" [innerHTML]="col.render(row)"></span>
-              <span *ngIf="!col.render">{{ getCellValue(row, col.key) }}</span>
+              <span *ngIf="!col.render">{{ getCellValue(row, col) }}</span>
             </td>
             <td class="col-actions" *ngIf="showActions">
 
@@ -80,9 +81,12 @@ export class DataTableComponent {
     return (row as { id: string }).id;
   }
 
-  getCellValue(row: unknown, key: string): string {
-    const val = (row as Record<string, unknown>)[key];
-    if (val === null || val === undefined) return '—';
+  getCellValue(row: unknown, col: TableColumn): string {
+    const val = (row as Record<string, unknown>)[col.key];
+    if (val === null || val === undefined || val === '') return '—';
+    if (col.type === 'date') {
+      return formatCrmDate(val as string | Date | number);
+    }
     return String(val);
   }
 

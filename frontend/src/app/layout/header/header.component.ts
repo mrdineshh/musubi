@@ -30,10 +30,8 @@ import { NotificationCenterComponent } from './notification-center.component';
           </svg>
         </button>
 
-        <a routerLink="/dashboard" class="header-brand-logo" id="header-brand-logo" title="Econz CRM">
-          <div class="header-brand-logo-badge">
-            <img src="/Econz_logo.png" alt="Econz CRM" class="header-brand-logo-img" />
-          </div>
+        <a routerLink="/dashboard" class="header-brand-logo" id="header-brand-logo" title="ECONZ CRM">
+          <span class="header-brand-econz">ECONZ</span>
           <span class="header-brand-crm-text">CRM</span>
         </a>
       </div>

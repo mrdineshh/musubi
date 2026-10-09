@@ -5,6 +5,7 @@ import { forkJoin } from 'rxjs';
 import { AdminPermissionsApiService, EffectivePermissionsResponse, UserPermissionResponse } from '../../core/services/api/admin-permissions-api.service';
 import { UserApiService, RoleDto, PermissionDto, UserAdminDto } from '../../core/services/api/user-api.service';
 import { ToastService } from '../../core/services/toast.service';
+import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
 
 interface GroupedPermissions {
   module: string;
@@ -14,7 +15,7 @@ interface GroupedPermissions {
 @Component({
   selector: 'crm-admin-permissions-page',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, CrmDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page-container">
@@ -59,37 +60,37 @@ interface GroupedPermissions {
         <!-- ════════════════════════════════════════════════════════════════════ -->
         <div *ngIf="activeTab() === 'roles'" class="tab-content">
           <!-- Role Selector Bar -->
-          <div class="role-selector-bar card">
-            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
-              <div style="display: flex; align-items: center; gap: 10px;">
-                <label style="font-weight: 600; font-size: 13px;">Selected Role:</label>
-                <div class="btn-group">
+          <div class="card role-selector-bar">
+            <div class="role-selector-content">
+              <div class="role-pills-wrap">
+                <span class="role-label">Selected Role:</span>
+                <div class="role-btn-group">
                   <button
                     *ngFor="let role of roles()"
-                    class="btn"
+                    class="btn btn-sm"
                     [class.btn-primary]="selectedRole()?.id === role.id"
-                    [class.btn-ghost]="selectedRole()?.id !== role.id"
+                    [class.btn-secondary]="selectedRole()?.id !== role.id"
                     (click)="selectRole(role)">
                     {{ role.name }}
                   </button>
                 </div>
               </div>
 
-              <div style="display: flex; align-items: center; gap: 8px;">
+              <div class="role-actions-group">
                 <button
-                  class="btn btn-ghost btn-sm"
+                  class="btn btn-secondary btn-sm"
                   (click)="selectAllForCurrentRole()"
                   [disabled]="selectedRole()?.name === 'SUPER_ADMIN'">
                   Select All
                 </button>
                 <button
-                  class="btn btn-ghost btn-sm"
+                  class="btn btn-secondary btn-sm"
                   (click)="clearAllForCurrentRole()"
                   [disabled]="selectedRole()?.name === 'SUPER_ADMIN'">
                   Clear All
                 </button>
                 <button
-                  class="btn btn-primary"
+                  class="btn btn-primary btn-sm"
                   (click)="saveRolePermissions()"
                   [disabled]="isSaving() || selectedRole()?.name === 'SUPER_ADMIN'">
                   {{ isSaving() ? 'Saving...' : 'Save Role Permissions' }}
@@ -97,33 +98,43 @@ interface GroupedPermissions {
               </div>
             </div>
 
-            <p *ngIf="selectedRole()?.name === 'SUPER_ADMIN'" style="margin-top: 10px; font-size: 12px; color: var(--text-muted);">
+            <p *ngIf="selectedRole()?.name === 'SUPER_ADMIN'" class="super-admin-note">
               ℹ️ The <strong>SUPER_ADMIN</strong> role has full access to all permissions across the system.
             </p>
           </div>
 
-          <!-- Permissions Matrix by Module -->
-          <div class="modules-grid">
-            <div *ngFor="let group of groupedPermissions()" class="card module-card">
-              <div class="module-card-header">
-                <h3>{{ group.module }}</h3>
-                <span class="badge badge-neutral">{{ group.permissions.length }} permissions</span>
+          <!-- Permissions Matrix in Single Unified Filling Card -->
+          <div class="card catalog-card">
+            <div class="catalog-card-header">
+              <div>
+                <h3 class="card-header-title">Role Permissions Matrix</h3>
+                <p class="card-header-subtitle">Module permissions assigned to the {{ selectedRole()?.name || 'role' }}</p>
               </div>
-              <div class="module-permissions-list">
-                <label
-                  *ngFor="let perm of group.permissions"
-                  class="permission-item"
-                  [class.disabled]="selectedRole()?.name === 'SUPER_ADMIN'">
-                  <input
-                    type="checkbox"
-                    [checked]="isPermissionAssigned(perm.id)"
-                    (change)="togglePermission(perm.id, $event)"
-                    [disabled]="selectedRole()?.name === 'SUPER_ADMIN'">
-                  <div class="perm-info">
-                    <span class="perm-name">{{ perm.name }}</span>
-                    <span class="perm-desc">{{ perm.description || perm.name }}</span>
-                  </div>
-                </label>
+              <span class="badge badge-subtle">{{ allPermissions().length }} permissions</span>
+            </div>
+
+            <div class="catalog-columns">
+              <div *ngFor="let group of groupedPermissions()" class="category-block">
+                <div class="category-header">
+                  <h4 class="category-title">{{ group.module }}</h4>
+                  <span class="badge badge-count">{{ group.permissions.length }}</span>
+                </div>
+                <div class="category-items">
+                  <label
+                    *ngFor="let perm of group.permissions"
+                    class="role-perm-item"
+                    [class.disabled]="selectedRole()?.name === 'SUPER_ADMIN'">
+                    <input
+                      type="checkbox"
+                      [checked]="isPermissionAssigned(perm.id)"
+                      (change)="togglePermission(perm.id, $event)"
+                      [disabled]="selectedRole()?.name === 'SUPER_ADMIN'">
+                    <div class="perm-text-block">
+                      <span class="perm-key">{{ perm.name }}</span>
+                      <span class="perm-desc">{{ perm.description || perm.name }}</span>
+                    </div>
+                  </label>
+                </div>
               </div>
             </div>
           </div>
@@ -133,13 +144,14 @@ interface GroupedPermissions {
         <!-- TAB 2: USER OVERRIDES                                               -->
         <!-- ════════════════════════════════════════════════════════════════════ -->
         <div *ngIf="activeTab() === 'users'" class="tab-content">
-          <div class="card" style="margin-bottom: 12px; padding: 10px 12px;">
-            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-              <div style="flex: 1; min-width: 220px;">
-                <label class="form-label">Select User to Inspect & Override Permissions:</label>
+          <!-- User Selection Panel -->
+          <div class="card user-selector-card">
+            <div class="user-selector-row">
+              <div class="user-select-group">
+                <label class="form-label" for="user-override-select">Select User to Inspect & Override Permissions:</label>
                 <select
-                  class="filter-select"
-                  style="width: 100%; max-width: 360px; height: 26px; font-size: 11px;"
+                  id="user-override-select"
+                  class="filter-select user-select-control"
                   [ngModel]="selectedUserId()"
                   (ngModelChange)="onSelectUser($event)">
                   <option value="">— Select a user —</option>
@@ -149,9 +161,13 @@ interface GroupedPermissions {
                 </select>
               </div>
 
-              <div *ngIf="effectivePerms()" style="display: flex; gap: 6px; align-items: flex-end;">
+              <div *ngIf="effectivePerms()" class="user-selector-action">
                 <button class="btn btn-primary btn-sm" (click)="openOverrideModal()">
-                  + Add Explicit Override
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                  </svg>
+                  Add Explicit Override
                 </button>
               </div>
             </div>
@@ -164,86 +180,126 @@ interface GroupedPermissions {
 
           <div *ngIf="!isLoadingUserPerms() && effectivePerms()" class="user-perms-container">
             <!-- User Summary Bar -->
-            <div class="card" style="background: var(--bg-surface-hover); border-color: var(--border); padding: 8px 12px; margin-bottom: 10px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-                <div>
-                  <span style="font-weight: 700; font-size: 13px;">{{ selectedUserName() }}</span>
-                  <span style="margin-left: 6px;" class="badge badge-info">{{ effectivePerms()?.roleName || 'No Role' }}</span>
-                </div>
-                <div style="display: flex; gap: 12px; font-size: 11px; color: var(--text-secondary);">
-                  <span>Effective Permissions: <strong>{{ effectivePerms()?.effectivePermissions?.length || 0 }}</strong></span>
-                  <span>Explicit Overrides: <strong>{{ effectivePerms()?.userOverrides?.length || 0 }}</strong></span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Overrides Table -->
-            <div class="card" style="margin-bottom: 14px;">
-              <h3 style="margin-bottom: 8px; font-size: 12.5px;">Explicit User Overrides</h3>
-              <div *ngIf="!effectivePerms()?.userOverrides?.length" style="padding: 12px; text-align: center; color: var(--text-muted); font-size: 11.5px;">
-                No explicit user overrides configured. This user inherits all permissions standardly from their role.
-              </div>
-              <table *ngIf="effectivePerms()?.userOverrides?.length" class="crm-table" style="width: 100%;">
-                <thead>
-                  <tr>
-                    <th>Permission</th>
-                    <th>Module</th>
-                    <th>Explicit Policy</th>
-                    <th>Updated At</th>
-                    <th style="text-align: right;">Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr *ngFor="let ov of effectivePerms()?.userOverrides">
-                    <td>
-                      <strong>{{ ov.permissionName }}</strong>
-                      <div style="font-size: 10px; color: var(--text-muted);">{{ ov.description }}</div>
-                    </td>
-                    <td><span class="badge badge-neutral">{{ ov.module }}</span></td>
-                    <td>
-                      <span *ngIf="ov.granted" class="status-badge" style="background: rgba(16,185,129,0.12); color: #059669; font-weight: 600; font-size: 9.5px;">
-                        ✓ EXPLICIT GRANT
-                      </span>
-                      <span *ngIf="!ov.granted" class="status-badge" style="background: rgba(239,68,68,0.12); color: #dc2626; font-weight: 600; font-size: 9.5px;">
-                        ✕ EXPLICIT DENY
-                      </span>
-                    </td>
-                    <td style="font-size: 11px; color: var(--text-muted);">{{ ov.updatedAt | date:'medium' }}</td>
-                    <td style="text-align: right;">
-                      <button class="btn btn-ghost btn-sm btn-delete" (click)="removeOverride(ov.permissionId)" title="Revert to role inheritance" style="font-size: 10.5px;">
-                        Remove Override
-                      </button>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <!-- All Catalog Permissions Breakdown with Badges -->
-            <div class="card">
-              <h3 style="margin-bottom: 8px; font-size: 12.5px;">Catalog Effective Breakdown</h3>
-              <div class="modules-grid">
-                <div *ngFor="let group of groupedPermissions()" class="card module-card" style="margin-bottom: 0;">
-                  <div class="module-card-header">
-                    <h4>{{ group.module }}</h4>
+            <div class="card user-summary-card">
+              <div class="user-summary-inner">
+                <div class="user-info-meta">
+                  <div class="user-avatar-badge">
+                    {{ getUserInitials() }}
                   </div>
-                  <div class="module-permissions-list">
-                    <div *ngFor="let perm of group.permissions" class="permission-item" style="cursor: default;">
-                      <div class="perm-info" style="flex: 1;">
-                        <span class="perm-name">{{ perm.name }}</span>
+                  <div class="user-identity">
+                    <div class="user-name-role">
+                      <span class="user-name">{{ selectedUserObj()?.name || selectedUserName() }}</span>
+                      <span class="badge badge-role">{{ effectivePerms()?.roleName || 'No Role' }}</span>
+                    </div>
+                    <span class="user-email" *ngIf="selectedUserObj()?.email">{{ selectedUserObj()?.email }}</span>
+                  </div>
+                </div>
+
+                <div class="user-metrics-group">
+                  <div class="metric-pill">
+                    <span class="metric-label">Effective Permissions</span>
+                    <span class="metric-value">{{ effectivePerms()?.effectivePermissions?.length || 0 }}</span>
+                  </div>
+                  <div class="metric-pill">
+                    <span class="metric-label">Explicit Overrides</span>
+                    <span class="metric-value" [class.metric-highlight]="(effectivePerms()?.userOverrides?.length || 0) > 0">
+                      {{ effectivePerms()?.userOverrides?.length || 0 }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Explicit User Overrides Section -->
+            <div class="card section-card">
+              <div class="section-card-header">
+                <h3 class="section-title">Explicit User Overrides</h3>
+              </div>
+
+              <div *ngIf="!effectivePerms()?.userOverrides?.length" class="empty-overrides-state">
+                <div class="empty-icon-shield">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                  </svg>
+                </div>
+                <p class="empty-overrides-text">
+                  No explicit user overrides configured. This user inherits all permissions standardly from their role.
+                </p>
+              </div>
+
+              <div *ngIf="effectivePerms()?.userOverrides?.length" class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Permission</th>
+                      <th>Module</th>
+                      <th>Explicit Policy</th>
+                      <th>Updated At</th>
+                      <th class="text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let ov of effectivePerms()?.userOverrides">
+                      <td>
+                        <div class="perm-table-cell">
+                          <span class="perm-key">{{ ov.permissionName }}</span>
+                          <span class="perm-desc" *ngIf="ov.description">{{ ov.description }}</span>
+                        </div>
+                      </td>
+                      <td><span class="badge badge-subtle">{{ ov.module }}</span></td>
+                      <td>
+                        <span *ngIf="ov.granted" class="status-badge-custom badge-grant">
+                          ✓ EXPLICIT GRANT
+                        </span>
+                        <span *ngIf="!ov.granted" class="status-badge-custom badge-deny">
+                          ✕ EXPLICIT DENY
+                        </span>
+                      </td>
+                      <td><span class="date-cell">{{ ov.updatedAt | crmDate:'datetime' }}</span></td>
+                      <td class="text-right">
+                        <button class="btn btn-secondary btn-sm btn-delete-text" (click)="removeOverride(ov.permissionId)" title="Revert to role inheritance">
+                          Remove Override
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Catalog Effective Breakdown (Single Complete Filling Card) -->
+            <div class="card catalog-card">
+              <div class="catalog-card-header">
+                <div>
+                  <h3 class="card-header-title">Catalog Effective Breakdown</h3>
+                  <p class="card-header-subtitle">Complete permission breakdown for {{ selectedUserObj()?.name || 'user' }} across all modules</p>
+                </div>
+                <span class="badge badge-subtle">{{ allPermissions().length }} permissions</span>
+              </div>
+
+              <div class="catalog-columns">
+                <div *ngFor="let group of groupedPermissions()" class="category-block">
+                  <div class="category-header">
+                    <h4 class="category-title">{{ group.module }}</h4>
+                    <span class="badge badge-count">{{ group.permissions.length }}</span>
+                  </div>
+                  <div class="category-items">
+                    <div *ngFor="let perm of group.permissions" class="permission-row">
+                      <div class="perm-text-block">
+                        <span class="perm-key">{{ perm.name }}</span>
                         <span class="perm-desc">{{ perm.description || perm.name }}</span>
                       </div>
-                      <div>
-                        <span *ngIf="getUserPermStatus(perm) === 'DENIED_EXPLICIT'" class="status-badge" style="background: rgba(239,68,68,0.12); color: #dc2626; font-size: 9.5px; font-weight: 600;">
-                          DENY (User)
+                      <div class="perm-status-wrap">
+                        <span *ngIf="getUserPermStatus(perm) === 'DENIED_EXPLICIT'" class="perm-status-pill status-deny" title="Explicitly denied for this user">
+                          Explicitly Denied
                         </span>
-                        <span *ngIf="getUserPermStatus(perm) === 'GRANTED_EXPLICIT'" class="status-badge" style="background: rgba(16,185,129,0.12); color: #059669; font-size: 9.5px; font-weight: 600;">
-                          GRANT (User)
+                        <span *ngIf="getUserPermStatus(perm) === 'GRANTED_EXPLICIT'" class="perm-status-pill status-grant" title="Explicitly granted for this user">
+                          Explicitly Granted
                         </span>
-                        <span *ngIf="getUserPermStatus(perm) === 'INHERITED_ROLE'" class="status-badge" style="background: var(--color-brand-mint, #e2ede4); color: var(--color-brand-primary, #1e593a); border: 1px solid #c8ddce; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 4px;">
+                        <span *ngIf="getUserPermStatus(perm) === 'INHERITED_ROLE'" class="perm-status-pill status-inherited" title="Granted via assigned role">
                           Role Inherited
                         </span>
-                        <span *ngIf="getUserPermStatus(perm) === 'NOT_GRANTED'" class="status-badge" style="background: rgba(148,163,184,0.12); color: #64748b; font-size: 9.5px;">
+                        <span *ngIf="getUserPermStatus(perm) === 'NOT_GRANTED'" class="perm-status-pill status-not-granted" title="Not granted">
                           Not Granted
                         </span>
                       </div>
@@ -260,23 +316,26 @@ interface GroupedPermissions {
       <!-- MODAL: ADD / EDIT USER OVERRIDE                                      -->
       <!-- ════════════════════════════════════════════════════════════════════ -->
       <div class="modal-backdrop" *ngIf="showOverrideModal()" (click)="closeOverrideModal()">
-        <div class="crm-modal-container" (click)="$event.stopPropagation()" style="max-width: 440px; width: 100%;">
-          <div class="crm-modal-header">
-            <div class="crm-header-left">
-              <div class="crm-type-badge-icon" style="background: #f0fdf4; color: #15803d;">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+        <div class="modal-dialog" (click)="$event.stopPropagation()">
+          <div class="modal-header">
+            <div class="modal-header-left">
+              <div class="modal-badge-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                </svg>
               </div>
-              <div class="crm-header-text-block">
-                <div class="crm-modal-main-title">Permission Override</div>
-                <div class="crm-modal-main-subtitle">Configure explicit user grant or deny policy</div>
+              <div>
+                <h3 class="modal-title">Add Permission Override</h3>
+                <p class="modal-subtitle">Configure explicit user grant or deny policy</p>
               </div>
             </div>
-            <button type="button" class="crm-modal-close-btn" (click)="closeOverrideModal()" title="Close">×</button>
+            <button type="button" class="btn-close" (click)="closeOverrideModal()" aria-label="Close">✕</button>
           </div>
-          <div style="padding: 14px 18px; display: flex; flex-direction: column; gap: 12px;">
-            <div class="form-group" style="display: flex; flex-direction: column; gap: 3px;">
-              <label class="form-label" style="font-size: 10px; font-weight: 600; color: #1e293b;">Target Permission</label>
-              <select class="filter-select" [(ngModel)]="modalPermissionId" style="width: 100%; height: 28px; font-size: 11px; border-radius: 6px;">
+
+          <div class="modal-body">
+            <div class="form-group">
+              <label class="form-label" for="override-perm-select">Target Permission <span class="required">*</span></label>
+              <select id="override-perm-select" class="filter-select" [(ngModel)]="modalPermissionId">
                 <option value="">— Select a permission —</option>
                 <option *ngFor="let p of allPermissions()" [value]="p.id">
                   [{{ p.module }}] {{ p.name }}
@@ -284,35 +343,64 @@ interface GroupedPermissions {
               </select>
             </div>
 
-            <div class="form-group" style="display: flex; flex-direction: column; gap: 3px;">
-              <label class="form-label" style="font-size: 10px; font-weight: 600; color: #1e293b;">Override Policy</label>
-              <div style="display: flex; gap: 14px; margin-top: 4px;">
-                <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 11px;">
-                  <input type="radio" name="modalGranted" [value]="true" [(ngModel)]="modalGranted" style="accent-color: #1e593a;">
-                  <span style="font-weight: 600; color: #15803d;">GRANT (Allow)</span>
+            <div class="form-group">
+              <label class="form-label">Override Policy <span class="required">*</span></label>
+              <div class="policy-radio-group">
+                <label class="policy-radio-label policy-grant">
+                  <input type="radio" name="modalGranted" [value]="true" [(ngModel)]="modalGranted">
+                  <span>GRANT (Allow)</span>
                 </label>
-                <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 11px;">
-                  <input type="radio" name="modalGranted" [value]="false" [(ngModel)]="modalGranted" style="accent-color: #ef4444;">
-                  <span style="font-weight: 600; color: #dc2626;">DENY (Block)</span>
+                <label class="policy-radio-label policy-deny">
+                  <input type="radio" name="modalGranted" [value]="false" [(ngModel)]="modalGranted">
+                  <span>DENY (Block)</span>
                 </label>
               </div>
-              <p style="font-size: 10px; color: #64748b; margin-top: 4px; line-height: 1.35;">
+              <p class="form-hint">
                 Deny overrides take precedence over any role-level grants.
               </p>
             </div>
+          </div>
 
-            <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; padding-top: 10px; border-top: 1px solid #f1f5f9;">
-              <button class="btn btn-ghost" (click)="closeOverrideModal()" style="height: 28px; border-radius: 6px; font-size: 11px;">Cancel</button>
-              <button class="btn btn-primary" (click)="saveUserOverride()" [disabled]="!modalPermissionId" style="height: 28px; border-radius: 6px; font-size: 11px;">
-                Save Override
-              </button>
-            </div>
+          <div class="modal-footer">
+            <button class="btn btn-secondary" (click)="closeOverrideModal()">Cancel</button>
+            <button class="btn btn-primary" (click)="saveUserOverride()" [disabled]="!modalPermissionId">
+              Save Override
+            </button>
           </div>
         </div>
       </div>
     </div>
   `,
   styles: [`
+    .page-container {
+      padding: 0;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 8px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .page-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary, #0f172a);
+      margin: 0 0 2px;
+      letter-spacing: -0.015em;
+    }
+
+    .page-subtitle {
+      font-size: 10px;
+      color: var(--text-secondary, #334155);
+      margin: 0;
+    }
+
     .tab-pill-group {
       display: flex;
       background: #edf2ed;
@@ -321,138 +409,740 @@ interface GroupedPermissions {
       border: 1px solid var(--border, #e2e8e2);
       gap: 2px;
     }
+
     .tab-pill {
-      padding: 2.5px 7px;
+      padding: 3px 9px;
       border: none;
       background: transparent;
-      font-size: 9.5px;
-      font-weight: 500;
-      color: var(--text-secondary, #5f7566);
+      font-size: 10px;
+      font-weight: 550;
+      color: var(--text-secondary, #334155);
       border-radius: 3px;
       cursor: pointer;
       transition: all var(--transition, 0.15s ease);
+      font-family: inherit;
     }
+
     .tab-pill.active {
       background: #ffffff;
-      color: var(--color-brand-primary, #1e593a);
-      font-weight: 600;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      color: var(--primary, #1e593a);
+      font-weight: 650;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
     }
+
+    .card {
+      background: var(--bg-surface, #ffffff);
+      border: 1px solid var(--border, #e2e8e2);
+      border-radius: var(--radius-md, 5px);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 8px;
+    }
+
+    /* Role Selector Bar */
     .role-selector-bar {
-      margin-bottom: 6px;
-      padding: 5px 8px;
-      border-radius: var(--radius-md, 6px);
+      padding: 8px 12px;
     }
-    .btn-group {
+
+    .role-selector-content {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .role-pills-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .role-label {
+      font-weight: 650;
+      font-size: 10.5px;
+      color: var(--text-primary, #0f172a);
+    }
+
+    .role-btn-group {
       display: flex;
       gap: 4px;
       flex-wrap: wrap;
     }
-    .modules-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-      gap: 6px;
-    }
-    .module-card {
-      margin-bottom: 0;
-      padding: 6px 8px;
-      border-radius: var(--radius-md, 6px);
-      border: 1px solid var(--border, #e2e8e2);
-      box-shadow: 0 1px 3px rgba(0,0,0,0.02);
-    }
-    .module-card-header {
+
+    .role-actions-group {
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      margin-bottom: 5px;
-      padding-bottom: 4px;
-      border-bottom: 1px solid var(--border, #e2e8e2);
+      gap: 6px;
+      flex-wrap: wrap;
     }
-    .module-card-header h3, .module-card-header h4 {
-      font-size: 10.5px;
-      font-weight: 700;
-      color: var(--text-primary, #112e1e);
-      margin: 0;
-      padding: 0;
-      border: none;
+
+    .super-admin-note {
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border-light, #edf2ed);
+      font-size: 10px;
+      color: var(--text-muted, #64748b);
     }
-    .module-permissions-list {
+
+    /* User Selector Card */
+    .user-selector-card {
+      padding: 8px 12px;
+    }
+
+    .user-selector-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .user-select-group {
+      flex: 1;
+      min-width: 260px;
+      max-width: 520px;
       display: flex;
       flex-direction: column;
       gap: 3px;
     }
-    .permission-item {
-      display: flex;
-      align-items: flex-start;
-      gap: 6px;
-      padding: 2.5px 5px;
+
+    .user-select-control {
+      width: 100%;
+      height: 28px;
+      font-size: 10.5px;
+      border: 1px solid var(--border-dark, #cad5cc);
       border-radius: var(--radius-sm, 4px);
-      transition: background var(--transition, 0.15s ease);
-      cursor: pointer;
     }
-    .permission-item:hover {
-      background: #f1f6f2;
+
+    .user-selector-action {
+      flex-shrink: 0;
     }
-    .permission-item.disabled {
-      cursor: not-allowed;
-      opacity: 0.8;
+
+    /* User Summary Bar */
+    .user-summary-card {
+      padding: 8px 12px;
+      background: #fafbf9;
+      border-color: #cad5cc;
     }
-    .permission-item input[type="checkbox"] {
-      margin-top: 1px;
-      cursor: pointer;
-      accent-color: var(--color-brand-primary, #1e593a);
+
+    .user-summary-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
     }
-    .perm-info {
+
+    .user-info-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .user-avatar-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #e2ede4;
+      color: #143523;
+      border: 1px solid #c7dcd0;
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .user-identity {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+
+    .user-name-role {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .user-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary, #0f172a);
+    }
+
+    .user-email {
+      font-size: 9.5px;
+      color: var(--text-muted, #64748b);
+    }
+
+    .user-metrics-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .metric-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      background: #ffffff;
+      border: 1px solid var(--border, #e2e8e2);
+      border-radius: var(--radius-sm, 4px);
+    }
+
+    .metric-label {
+      font-size: 9.5px;
+      color: var(--text-secondary, #334155);
+      font-weight: 500;
+    }
+
+    .metric-value {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-primary, #0f172a);
+    }
+
+    .metric-highlight {
+      color: var(--primary, #1e593a);
+    }
+
+    /* Section Card */
+    .section-card {
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .section-card-header {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border-light, #edf2ed);
+      background: #fafbf9;
+    }
+
+    .section-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-primary, #0f172a);
+      margin: 0;
+    }
+
+    .empty-overrides-state {
+      padding: 18px 14px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .empty-icon-shield {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #e2ede4;
+      color: #143523;
+      border: 1px solid #c7dcd0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .empty-overrides-text {
+      font-size: 10.5px;
+      color: var(--text-muted, #64748b);
+      margin: 0;
+      max-width: 500px;
+    }
+
+    /* Data Table for Overrides */
+    .table-responsive {
+      overflow-x: auto;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10px;
+    }
+
+    .data-table th {
+      padding: 6px 10px;
+      text-align: left;
+      font-size: 8.5px;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted, #64748b);
+      background: #f9fbf9;
+      border-bottom: 1px solid var(--border-light, #edf2ed);
+    }
+
+    .data-table td {
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border-light, #edf2ed);
+      color: var(--text-primary, #0f172a);
+      vertical-align: middle;
+    }
+
+    .data-table tr:hover td {
+      background: #f7faf7;
+    }
+
+    .perm-table-cell {
       display: flex;
       flex-direction: column;
       gap: 1px;
     }
-    .perm-name {
+
+    .text-right {
+      text-align: right;
+    }
+
+    .date-cell {
       font-size: 9.5px;
-      font-weight: 600;
-      color: var(--text-primary, #112e1e);
-      font-family: monospace;
+      color: var(--text-muted, #64748b);
     }
-    .perm-desc {
+
+    .status-badge-custom {
+      display: inline-flex;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 9px;
+      font-weight: 650;
+      letter-spacing: 0.02em;
+    }
+
+    .badge-grant {
+      background: #dcfce7;
+      color: #15803d;
+      border: 1px solid #bbf7d0;
+    }
+
+    .badge-deny {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fca5a5;
+    }
+
+    .btn-delete-text {
+      color: #b91c1c;
+    }
+
+    .btn-delete-text:hover {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
+
+    /* Unified Catalog Card & Columns */
+    .catalog-card {
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .catalog-card-header {
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--border-light, #edf2ed);
+      background: #fafbf9;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-header-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary, #0f172a);
+      margin: 0;
+    }
+
+    .card-header-subtitle {
+      font-size: 9.5px;
+      color: var(--text-muted, #64748b);
+      margin: 1px 0 0;
+    }
+
+    .catalog-columns {
+      column-count: 4;
+      column-gap: 14px;
+      column-rule: 1px solid #edf2ed;
+      padding: 10px 14px;
+    }
+
+    @media (max-width: 1300px) {
+      .catalog-columns {
+        column-count: 3;
+      }
+    }
+
+    @media (max-width: 950px) {
+      .catalog-columns {
+        column-count: 2;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .catalog-columns {
+        column-count: 1;
+      }
+    }
+
+    .category-block {
+      break-inside: avoid-column;
+      page-break-inside: avoid;
+      display: inline-block;
+      width: 100%;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #f0f4f1;
+    }
+
+    .category-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 4px;
+      margin-bottom: 4px;
+      border-bottom: 1.5px solid #dbe5de;
+    }
+
+    .category-title {
+      font-size: 11px;
+      font-weight: 750;
+      color: var(--text-primary, #0f172a);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin: 0;
+    }
+
+    .badge-count {
       font-size: 8.5px;
-      color: var(--text-secondary, #5f7566);
+      font-weight: 600;
+      padding: 1px 5px;
+      background: #eef3ef;
+      color: #2e4438;
+      border-radius: 3px;
     }
+
+    .category-items {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .permission-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 3.5px 5px;
+      border-radius: var(--radius-sm, 4px);
+      transition: background 0.12s ease;
+    }
+
+    .permission-row:hover {
+      background: #f4f8f5;
+    }
+
+    .role-perm-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      padding: 3.5px 5px;
+      border-radius: var(--radius-sm, 4px);
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+
+    .role-perm-item:hover {
+      background: #f4f8f5;
+    }
+
+    .role-perm-item.disabled {
+      cursor: not-allowed;
+      opacity: 0.85;
+    }
+
+    .role-perm-item input[type="checkbox"] {
+      margin-top: 2px;
+      cursor: pointer;
+      accent-color: var(--primary, #1e593a);
+      flex-shrink: 0;
+    }
+
+    .perm-text-block {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .perm-key {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-primary, #0f172a);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      letter-spacing: -0.01em;
+      word-break: break-word;
+    }
+
+    .perm-desc {
+      font-size: 9px;
+      color: var(--text-secondary, #334155);
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .perm-status-wrap {
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .perm-status-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 1.5px 6px;
+      border-radius: 4px;
+      font-size: 8.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .status-inherited {
+      background: #e2ede4;
+      color: #143523;
+      border: 1px solid #c7dcd0;
+    }
+
+    .status-not-granted {
+      background: #f1f4f2;
+      color: #64748b;
+      border: 1px solid #e2e8e2;
+      font-weight: 500;
+    }
+
+    .status-grant {
+      background: #dcfce7;
+      color: #15803d;
+      border: 1px solid #bbf7d0;
+    }
+
+    .status-deny {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fca5a5;
+    }
+
+    .badge {
+      display: inline-flex;
+      padding: 1.5px 6px;
+      border-radius: 4px;
+      font-size: 9px;
+      font-weight: 600;
+    }
+
+    .badge-role {
+      background: #f2f5f3;
+      color: #2e4438;
+      border: 1px solid #dce4de;
+    }
+
+    .badge-subtle {
+      background: #f4f6f4;
+      color: #4b5d52;
+      border: 1px solid #dbe3dc;
+    }
+
+    .loading-state, .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--text-muted, #64748b);
+      font-size: 11px;
+    }
+
+    .spinner {
+      width: 20px;
+      height: 20px;
+      border: 2px solid rgba(30, 89, 58, 0.15);
+      border-top-color: var(--primary, #1e593a);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin: 0 auto 8px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .text-danger {
+      color: #ef4444;
+      margin-bottom: 8px;
+    }
+
+    /* Modal */
     .modal-backdrop {
       position: fixed;
       top: 0; left: 0; right: 0; bottom: 0;
-      background: rgba(17, 46, 30, 0.45);
+      background: rgba(14, 28, 19, 0.45);
       display: flex;
       align-items: center;
       justify-content: center;
       z-index: 1000;
-      backdrop-filter: blur(2px);
+      backdrop-filter: blur(4px);
       padding: 10px;
+      animation: fadeIn 0.15s ease-out;
     }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
     .modal-dialog {
       background: #ffffff;
       border: 1px solid var(--border, #e2e8e2);
       border-radius: var(--radius-md, 6px);
-      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+      box-shadow: 0 20px 48px -12px rgba(15, 23, 42, 0.16);
       width: 100%;
-      max-height: 90vh;
-      overflow-y: auto;
+      max-width: 440px;
+      overflow: hidden;
     }
+
     .modal-header {
-      padding: 6px 10px;
-      border-bottom: 1px solid var(--border, #e2e8e2);
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-light, #edf2ed);
       display: flex;
       justify-content: space-between;
       align-items: center;
+      background: #fafbf9;
     }
+
+    .modal-header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-badge-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-sm, 4px);
+      background: #e2ede4;
+      color: #143523;
+      border: 1px solid #c7dcd0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .modal-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-primary, #0f172a);
+      margin: 0;
+    }
+
+    .modal-subtitle {
+      font-size: 9.5px;
+      color: var(--text-muted, #64748b);
+      margin: 0;
+    }
+
+    .btn-close {
+      border: none;
+      background: transparent;
+      font-size: 14px;
+      cursor: pointer;
+      color: var(--text-muted, #64748b);
+      padding: 2px 6px;
+      line-height: 1;
+      border-radius: var(--radius-sm, 4px);
+    }
+
+    .btn-close:hover {
+      background: var(--green-50, #edf6f0);
+      color: var(--text-primary, #0f172a);
+    }
+
     .modal-body {
-      padding: 8px 10px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .form-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-primary, #0f172a);
+    }
+
+    .required {
+      color: #ef4444;
+    }
+
+    .policy-radio-group {
+      display: flex;
+      gap: 12px;
+      margin-top: 3px;
+    }
+
+    .policy-radio-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-size: 10.5px;
+      font-weight: 600;
+    }
+
+    .policy-grant span {
+      color: #15803d;
+    }
+
+    .policy-grant input[type="radio"] {
+      accent-color: #1e593a;
+    }
+
+    .policy-deny span {
+      color: #b91c1c;
+    }
+
+    .policy-deny input[type="radio"] {
+      accent-color: #ef4444;
+    }
+
+    .form-hint {
+      font-size: 9.5px;
+      color: var(--text-muted, #64748b);
+      margin-top: 3px;
+      line-height: 1.35;
+    }
+
     .modal-footer {
-      padding: 6px 10px;
-      border-top: 1px solid var(--border, #e2e8e2);
+      padding: 10px 16px;
+      border-top: 1px solid var(--border-light, #edf2ed);
+      background: #fafaf8;
       display: flex;
       justify-content: flex-end;
-      gap: 5px;
+      gap: 8px;
     }
   `]
 })
@@ -496,10 +1186,20 @@ export class AdminPermissionsPageComponent implements OnInit {
     }));
   });
 
+  selectedUserObj = computed(() => {
+    return this.users().find(user => user.id === this.selectedUserId()) || null;
+  });
+
   selectedUserName = computed(() => {
-    const u = this.users().find(user => user.id === this.selectedUserId());
+    const u = this.selectedUserObj();
     return u ? `${u.name} (${u.email})` : '';
   });
+
+  getUserInitials(): string {
+    const name = this.selectedUserObj()?.name || '';
+    if (!name) return '?';
+    return name.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2);
+  }
 
   ngOnInit(): void {
     this.loadAll();

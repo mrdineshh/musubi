@@ -330,8 +330,7 @@ export class CompaniesPageComponent implements OnInit {
     { key: 'createdByName', label: 'Created By', sortable: false },
     { key: 'createdAt', label: 'Created Date', sortable: true, type: 'date' },
     { key: 'updatedByName', label: 'Modified By', sortable: false },
-    { key: 'updatedAt', label: 'Last Modified Date', sortable: true, type: 'date' },
-    { key: 'id', label: 'Company ID' }
+    { key: 'updatedAt', label: 'Last Modified Date', sortable: true, type: 'date' }
   ];
 
   /** Rendered columns = base + dynamic custom-property columns */

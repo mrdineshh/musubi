@@ -9,6 +9,7 @@ import { RbacService } from '../../../../core/auth/rbac.service';
 import { CustomPropertyFormFieldsComponent } from '../../../../shared/components/custom-properties/custom-property-form-fields.component';
 import { OwnerPickerComponent } from '../../../../shared/components/owner-picker/owner-picker.component';
 import { TeamPickerComponent } from '../../../../shared/components/team-picker/team-picker.component';
+import { PhoneInputComponent } from '../../../../shared/components/phone-input/phone-input.component';
 
 export interface ContactFormPayload extends ContactCreateRequest {
   customProperties?: Record<string, unknown>;
@@ -17,7 +18,7 @@ export interface ContactFormPayload extends ContactCreateRequest {
 @Component({
   selector: 'crm-contact-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, CompanyFormComponent, CustomPropertyFormFieldsComponent, OwnerPickerComponent, TeamPickerComponent],
+  imports: [CommonModule, ReactiveFormsModule, CompanyFormComponent, CustomPropertyFormFieldsComponent, OwnerPickerComponent, TeamPickerComponent, PhoneInputComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form [formGroup]="form" (ngSubmit)="onSubmit()" class="crm-form" *ngIf="!showCompanyForm()">
@@ -73,12 +74,12 @@ export interface ContactFormPayload extends ContactCreateRequest {
 
           <div class="form-group">
             <label class="form-label" for="phone">Phone</label>
-            <input id="phone" type="text" formControlName="phone" class="input" placeholder="e.g. +1 (555) 123-4567" />
+            <crm-phone-input id="phone" formControlName="phone"></crm-phone-input>
           </div>
 
           <div class="form-group form-group--full">
             <label class="form-label" for="mobilePhone">Mobile Phone</label>
-            <input id="mobilePhone" type="text" formControlName="mobilePhone" class="input" placeholder="e.g. +1 (555) 987-6543" />
+            <crm-phone-input id="mobilePhone" formControlName="mobilePhone"></crm-phone-input>
           </div>
         </div>
       </div>
