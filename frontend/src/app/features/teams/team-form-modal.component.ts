@@ -259,26 +259,46 @@ import { RbacService } from '../../core/auth/rbac.service';
     .form-control {
       width: 100%;
       height: 28px;
-      padding: 0 8px;
+      padding: 0 9px;
       border: 1px solid var(--border-dark, #cad5cc);
-      border-radius: var(--radius-sm, 4px);
+      border-radius: 6px;
       font-size: 10.5px;
       background: #ffffff;
       color: var(--text-primary, #0f172a);
       box-sizing: border-box;
       outline: none;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      transition: border-color var(--transition, 0.15s ease), box-shadow var(--transition, 0.15s ease);
+    }
+
+    .form-control:hover:not(:disabled) {
+      border-color: #9cb2a3;
+    }
+
+    select.form-control {
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23334155' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+      padding-right: 24px;
+      cursor: pointer;
+    }
+
+    select.form-control:hover:not(:disabled) {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%230f172a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
     }
 
     textarea.form-control {
       height: auto;
       min-height: 56px;
-      padding: 6px 8px;
+      padding: 6px 9px;
+      resize: vertical;
+      line-height: 1.45;
     }
 
     .form-control:focus {
       border-color: var(--primary, #1e593a);
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.15);
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.14);
     }
 
     .field-error {

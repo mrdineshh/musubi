@@ -1340,10 +1340,20 @@ export const REPORT_CATALOG: ReportDefinition[] = [
 
     .size-select {
       height: 22px;
-      padding: 1px 6px;
+      padding: 1px 20px 1px 6px;
       font-size: 9.5px;
       border-radius: 4px;
-      border: 1px solid var(--border, #e2e8e2);
+      border: 1px solid var(--border, #d4dcd6);
+      background-position: right 5px center;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .size-select:hover {
+      border-color: #9cb2a3;
+    }
+    .size-select:focus {
+      outline: none;
+      border-color: #1e593a;
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.14);
     }
 
     .page-nav-btns {

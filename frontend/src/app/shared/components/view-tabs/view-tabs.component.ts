@@ -893,16 +893,20 @@ export interface FormGroup {
     .required-star { color: #dc2626; }
 
     .form-input, .form-select {
-      width: 100%; padding: 2.5px 6px; font-size: 9.5px;
-      border: 1px solid var(--border, #cbd5e1); border-radius: var(--radius-sm, 3px);
+      width: 100%; padding: 0 8px; font-size: 10px;
+      border: 1px solid var(--border-dark, #d4dcd6); border-radius: 5px;
       background: #ffffff; color: var(--text-primary);
-      outline: none; transition: border-color .15s, box-shadow .15s;
+      outline: none; transition: border-color .15s ease, box-shadow .15s ease;
       box-sizing: border-box;
-      height: 23px;
+      height: 26px;
+    }
+    .form-input:hover, .form-select:hover {
+      border-color: #9cb2a3;
     }
     .form-input:focus, .form-select:focus {
       border-color: var(--primary, #1e593a);
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.15);
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.14);
+      background: #ffffff;
     }
 
     /* ── Filter Builder in Modal ── */
@@ -941,7 +945,7 @@ export interface FormGroup {
     .group-conditions-list { display: flex; flex-direction: column; gap: 5px; }
     .condition-row {
       display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-      background: #ffffff; padding: 4px 7px; border-radius: var(--radius-sm, 4px);
+      background: #ffffff; padding: 5px 8px; border-radius: 5px;
       border: 1px solid var(--border, #e2e8e2);
     }
     .condition-prefix { width: 40px; flex-shrink: 0; text-align: center; }
@@ -952,36 +956,37 @@ export interface FormGroup {
     .prop-selector-wrap { position: relative; }
     .prop-picker-btn {
       display: inline-flex; align-items: center; gap: 5px;
-      padding: 3px 7px; border: 1px solid var(--border, #cbd5e1); border-radius: var(--radius-sm, 4px);
+      padding: 0 8px; border: 1px solid var(--border-dark, #d4dcd6); border-radius: 5px;
       background: #ffffff; font-size: 10px; cursor: pointer;
       color: var(--text-secondary); min-width: 120px; max-width: 170px;
       transition: all .15s ease;
-      height: 23px; box-sizing: border-box;
+      height: 26px; box-sizing: border-box;
     }
-    .prop-picker-btn--selected { color: var(--text-primary); font-weight: 500; }
-    .prop-picker-btn:hover { border-color: var(--primary, #1e593a); background: var(--green-50); }
+    .prop-picker-btn--selected { color: var(--text-primary); font-weight: 600; }
+    .prop-picker-btn:hover { border-color: #9cb2a3; background: var(--green-50); color: var(--text-primary); }
     .prop-picker-label { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .custom-badge-mini { font-size: 8px; padding: 0.5px 3px; border-radius: 2px; background: #e2ede4; color: #143523; }
 
     .prop-dropdown-menu {
       position: absolute; top: calc(100% + 3px); left: 0; z-index: 10000;
-      background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius-md, 5px);
-      box-shadow: 0 8px 20px -3px rgba(18,38,26,0.15), 0 0 0 1px rgba(18,38,26,0.05);
+      background: #ffffff; border: 1px solid var(--border-dark, #cad5cc); border-radius: 6px;
+      box-shadow: 0 10px 25px -4px rgba(18, 38, 26, 0.14), 0 4px 10px -2px rgba(18, 38, 26, 0.06);
       width: 220px; overflow: hidden;
     }
     .prop-search-box {
       display: flex; align-items: center; gap: 5px; padding: 5px 8px;
-      border-bottom: 1px solid var(--border-light); background: #fafaf8;
+      border-bottom: 1px solid var(--border-light, #edf2ed); background: #fafaf8;
     }
     .prop-search-ctrl {
       flex: 1; border: none; outline: none; font-size: 10px; background: transparent;
+      color: var(--text-primary);
     }
     .prop-options-scroll { max-height: 160px; overflow-y: auto; padding: 4px; }
     .prop-empty-notice { text-align: center; padding: 10px; font-size: 9.5px; color: var(--text-muted); }
     .prop-option-row {
       display: flex; align-items: center; gap: 5px; width: 100%; padding: 4px 7px;
-      border: none; background: transparent; border-radius: var(--radius-sm); font-size: 10px;
-      cursor: pointer; text-align: left; color: var(--text-primary); transition: background .12s;
+      border: none; background: transparent; border-radius: 4px; font-size: 10px;
+      cursor: pointer; text-align: left; color: var(--text-primary); transition: background .12s ease;
     }
     .prop-option-row:hover { background: var(--green-50); }
     .prop-option-row--active { background: #d6eee0; color: #112e1e; font-weight: 600; }
@@ -989,9 +994,24 @@ export interface FormGroup {
     .custom-pill { font-size: 8px; padding: 0.5px 4px; border-radius: 999px; background: #e2ede4; color: #143523; }
     .prop-type-tag { font-size: 8.5px; color: var(--text-muted); }
 
-    .operator-select { width: 105px; padding: 2.5px 6px; font-size: 10px; height: 23px; }
+    .operator-select {
+      width: 110px; padding: 0 20px 0 7px; font-size: 10px; height: 26px;
+      appearance: none; -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%23334155' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 6px center;
+      cursor: pointer;
+    }
     .value-ctrl-wrap { flex: 1; min-width: 90px; max-width: 150px; }
-    .value-input { padding: 2.5px 6px; font-size: 10px; height: 23px; }
+    .value-input { padding: 0 8px; font-size: 10px; height: 26px; }
+    select.value-input {
+      padding-right: 20px;
+      appearance: none; -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%23334155' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 6px center;
+      cursor: pointer;
+    }
 
     .btn-icon-danger {
       border: none; background: transparent; cursor: pointer; padding: 3px;

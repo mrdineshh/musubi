@@ -168,14 +168,16 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
     .is-open .picker-trigger,
     .picker-trigger:focus-visible {
       outline: none;
-      border-color: var(--color-brand-primary, #1e593a);
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.12);
+      border-color: var(--primary, #1e593a);
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.14);
+      background: #ffffff;
     }
 
     .is-disabled .picker-trigger {
-      opacity: 0.6;
+      opacity: 0.75;
       cursor: not-allowed;
-      background: var(--bg-muted, #f8fafc);
+      background: var(--bg-surface-subtle, #fbfaf6);
+      border-color: #e2e8e2;
     }
 
     .selected-content {
@@ -187,7 +189,7 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
     }
 
     .unassigned-placeholder {
-      opacity: 0.7;
+      opacity: 0.75;
     }
 
     .placeholder-text {
@@ -202,8 +204,8 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      background: var(--color-brand-mint, #e2ede4);
-      color: var(--color-brand-text, #143523);
+      background: var(--green-100, #d6eee0);
+      color: var(--primary, #1e593a);
       flex-shrink: 0;
     }
 
@@ -220,7 +222,7 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
 
     .team-name {
       font-size: 9.5px;
-      font-weight: 500;
+      font-weight: 600;
       color: var(--text-primary, #0f172a);
       white-space: nowrap;
       overflow: hidden;
@@ -229,7 +231,7 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
 
     .chevron-icon {
       flex-shrink: 0;
-      color: var(--text-muted, #94a3b8);
+      color: var(--text-muted, #64748b);
       transition: transform 0.2s ease;
       margin-left: 4px;
     }
@@ -240,15 +242,16 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
 
     .picker-dropdown {
       position: absolute;
-      top: calc(100% + 2px);
+      top: calc(100% + 3px);
       left: 0;
       right: 0;
       background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e8f0);
-      border-radius: var(--radius-sm, 4px);
-      box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.1), 0 4px 8px -4px rgba(0, 0, 0, 0.05);
+      border: 1px solid var(--border-dark, #cad5cc);
+      border-radius: 6px;
+      box-shadow: 0 10px 25px -4px rgba(18, 38, 26, 0.14), 0 4px 10px -2px rgba(18, 38, 26, 0.06);
       z-index: 999;
       overflow: hidden;
+      padding: 5px;
       animation: fadeIn 0.12s ease-out;
     }
 
@@ -261,10 +264,18 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
       display: flex;
       align-items: center;
       gap: 5px;
-      padding: 3px 6px;
-      border-bottom: 1px solid var(--border, #f1f5f9);
-      background: var(--bg-muted, #f8fafc);
-      color: var(--text-muted, #94a3b8);
+      padding: 3px 7px;
+      border: 1px solid var(--border, #d4dcd6);
+      border-radius: 4px;
+      background: var(--bg-surface-subtle, #fbfaf6);
+      color: var(--text-muted, #64748b);
+      margin-bottom: 4px;
+      transition: border-color var(--transition, 0.15s ease);
+    }
+
+    .dropdown-search:focus-within {
+      border-color: var(--primary, #1e593a);
+      background: #ffffff;
     }
 
     .search-input {
@@ -274,38 +285,41 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
       outline: none;
       font-size: 9.5px;
       color: var(--text-primary, #0f172a);
+      font-family: inherit;
     }
 
     .clear-search-btn {
       border: none;
       background: transparent;
-      color: var(--text-muted, #94a3b8);
+      color: var(--text-muted, #64748b);
       cursor: pointer;
       font-size: 9px;
-      padding: 1px 2px;
+      padding: 1px 3px;
       border-radius: 2px;
     }
 
     .clear-search-btn:hover {
       color: var(--text-primary, #0f172a);
-      background: rgba(0, 0, 0, 0.05);
     }
 
     .dropdown-list {
-      max-height: 140px;
+      max-height: 150px;
       overflow-y: auto;
-      padding: 2px;
+      padding: 1px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
     }
 
     .dropdown-item {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       width: 100%;
-      padding: 3px 5px;
+      padding: 4px 6px;
       border: none;
       background: transparent;
-      border-radius: 2px;
+      border-radius: 4px;
       cursor: pointer;
       text-align: left;
       transition: background 0.12s ease;
@@ -314,19 +328,23 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
     }
 
     .dropdown-item:hover {
-      background: #f8fafc;
+      background: var(--green-50, #edf6f0);
     }
 
     .dropdown-item.is-selected {
-      background: var(--color-brand-mint, #e2ede4);
-      color: var(--color-brand-text, #143523);
+      background: var(--green-100, #d6eee0);
+    }
+
+    .dropdown-item.is-selected .team-name {
+      color: var(--primary, #1e593a);
+      font-weight: 600;
     }
 
     .check-icon {
       margin-left: auto;
       font-weight: 700;
-      color: var(--color-brand-primary, #1e593a);
-      font-size: 0.8125rem;
+      color: var(--primary, #1e593a);
+      font-size: 10px;
     }
 
     .dropdown-empty {

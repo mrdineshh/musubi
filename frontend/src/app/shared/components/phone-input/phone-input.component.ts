@@ -59,10 +59,12 @@ import { COMMON_COUNTRIES, CountryCallingCode, parsePhoneNumber } from '../../ut
       width: 100%;
       height: 28px;
       background: #ffffff;
-      border: 1px solid var(--border, #d4dcd6);
-      border-radius: var(--radius-sm, 4px);
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      border: 1px solid var(--border-dark, #d4dcd6);
+      border-radius: 6px;
+      transition: border-color var(--transition, 0.15s ease), box-shadow var(--transition, 0.15s ease), background-color var(--transition, 0.15s ease);
       position: relative;
+      overflow: hidden;
+      box-sizing: border-box;
     }
 
     .phone-input-group:hover:not(.is-disabled) {
@@ -71,29 +73,37 @@ import { COMMON_COUNTRIES, CountryCallingCode, parsePhoneNumber } from '../../ut
 
     .phone-input-group:focus-within {
       border-color: var(--primary, #1e593a);
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.12);
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.14);
+      background: #ffffff;
     }
 
     .phone-input-group.has-error {
-      border-color: var(--danger, #ef4444);
+      border-color: var(--danger, #b91c1c) !important;
+      box-shadow: 0 0 0 2px rgba(185, 28, 28, 0.12) !important;
     }
 
     .phone-input-group.is-disabled {
-      background: #f8fafc;
+      background: var(--bg-surface-subtle, #fbfaf6);
+      border-color: #e2e8e2;
       cursor: not-allowed;
-      opacity: 0.75;
+      opacity: 0.85;
     }
 
     .country-select-wrapper {
       position: relative;
       flex-shrink: 0;
       height: 100%;
-      border-right: 1px solid var(--border, #e2e8e2);
+      border-right: 1px solid #d4dcd6;
       display: flex;
       align-items: center;
-      background: #f8fafc;
-      border-top-left-radius: 4px;
-      border-bottom-left-radius: 4px;
+      background: #f8faf8;
+      border-top-left-radius: 5px;
+      border-bottom-left-radius: 5px;
+      transition: background-color var(--transition, 0.15s ease);
+    }
+
+    .country-select-wrapper:hover {
+      background: #f0f5f1;
     }
 
     .country-select {
@@ -126,11 +136,13 @@ import { COMMON_COUNTRIES, CountryCallingCode, parsePhoneNumber } from '../../ut
     .dial-code {
       font-size: 10px;
       color: var(--text-secondary, #334155);
+      font-weight: 500;
     }
 
     .dropdown-chevron {
-      color: var(--text-muted, #94a3b8);
-      margin-left: 1px;
+      color: var(--text-muted, #64748b);
+      margin-left: 2px;
+      transition: transform 0.15s ease;
     }
 
     .national-phone-input {
@@ -138,8 +150,9 @@ import { COMMON_COUNTRIES, CountryCallingCode, parsePhoneNumber } from '../../ut
       height: 100%;
       border: none;
       background: transparent;
-      padding: 0 8px;
+      padding: 0 9px;
       font-size: 10.5px;
+      font-weight: 450;
       color: var(--text-primary, #0f172a);
       outline: none;
       font-family: inherit;
@@ -147,8 +160,9 @@ import { COMMON_COUNTRIES, CountryCallingCode, parsePhoneNumber } from '../../ut
     }
 
     .national-phone-input::placeholder {
-      color: var(--text-disabled, #94a3b8);
+      color: var(--text-muted, #64748b);
       font-size: 10px;
+      font-weight: 400;
     }
   `]
 })

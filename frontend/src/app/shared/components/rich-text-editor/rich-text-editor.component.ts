@@ -183,15 +183,15 @@ import { DomSanitizer } from '@angular/platform-browser';
       display: flex;
       flex-direction: column;
       background: #ffffff;
-      border: 1px solid var(--border, #cbd5e1);
-      border-radius: var(--radius-sm, 6px);
+      border: 1px solid var(--border-dark, #d4dcd6);
+      border-radius: 6px;
       overflow: hidden;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      transition: border-color var(--transition, 0.15s ease), box-shadow var(--transition, 0.15s ease);
       height: 100%;
     }
     .rich-editor-wrapper.focused {
-      border-color: var(--color-brand-primary, #1e593a);
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.15);
+      border-color: var(--primary, #1e593a);
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.14);
     }
     .rich-editor-wrapper.toolbar-bottom {
       border: none;
@@ -204,8 +204,8 @@ import { DomSanitizer } from '@angular/platform-browser';
       flex-wrap: wrap;
       gap: 2px;
       padding: 3px 6px;
-      background: #f8fafc;
-      border-bottom: 1px solid #e2e8f0;
+      background: var(--bg-surface-subtle, #fbfaf6);
+      border-bottom: 1px solid var(--border, #e2e8e2);
       user-select: none;
       flex-shrink: 0;
     }
@@ -231,25 +231,31 @@ import { DomSanitizer } from '@angular/platform-browser';
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 20px;
-      height: 20px;
+      width: 22px;
+      height: 22px;
       padding: 0;
       background: transparent;
       border: 1px solid transparent;
-      border-radius: 3px;
-      color: #475569;
+      border-radius: 4px;
+      color: var(--text-secondary, #475569);
       cursor: pointer;
       font-size: 10px;
-      transition: all 0.12s ease;
+      transition: all var(--transition, 0.12s ease);
     }
     .t-btn:hover {
       background: #ffffff;
-      border-color: #cbd5e1;
-      color: #0f172a;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+      border-color: #9cb2a3;
+      color: var(--text-primary, #0f172a);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
     }
     .t-btn:active {
-      background: #e2e8f0;
+      background: var(--green-50, #edf6f0);
+    }
+    .t-btn.active {
+      background: var(--green-100, #d6eee0);
+      color: var(--primary, #1e593a);
+      border-color: var(--green-300, #77c299);
+      font-weight: 600;
     }
 
     /* Color picker buttons */
@@ -333,9 +339,9 @@ import { DomSanitizer } from '@angular/platform-browser';
       left: 0;
       margin-bottom: 4px;
       background: #ffffff;
-      border: 1px solid var(--border, #cbd5e1);
-      border-radius: var(--radius-sm, 6px);
-      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.15);
+      border: 1px solid var(--border-dark, #cad5cc);
+      border-radius: 6px;
+      box-shadow: 0 10px 25px -4px rgba(18, 38, 26, 0.14), 0 4px 10px -2px rgba(18, 38, 26, 0.06);
       padding: 8px 10px;
       z-index: 100;
       width: 260px;
@@ -355,32 +361,39 @@ import { DomSanitizer } from '@angular/platform-browser';
     }
     .url-dropdown-input {
       flex: 1;
-      height: 24px;
-      padding: 2px 6px;
+      height: 26px;
+      padding: 0 8px;
       font-size: 10.5px;
-      border: 1px solid var(--border-dark, #cbd5e1);
+      border: 1px solid #d4dcd6;
       border-radius: 4px;
       outline: none;
+      transition: border-color var(--transition, 0.15s ease), box-shadow var(--transition, 0.15s ease);
+      box-sizing: border-box;
     }
     .url-dropdown-input:focus {
-      border-color: var(--color-brand-primary, #1e593a);
+      border-color: var(--primary, #1e593a);
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.14);
     }
     .url-apply-btn {
-      height: 24px;
-      padding: 0 8px;
-      background: var(--color-brand-primary, #1e593a);
+      height: 26px;
+      padding: 0 10px;
+      background: var(--primary, #1e593a);
       color: #ffffff;
       border: none;
       border-radius: 4px;
       font-size: 10px;
       font-weight: 600;
       cursor: pointer;
+      transition: background-color var(--transition, 0.15s ease);
+    }
+    .url-apply-btn:hover {
+      background: var(--primary-hover, #153c27);
     }
     .url-cancel-btn {
-      height: 24px;
-      padding: 0 6px;
+      height: 26px;
+      padding: 0 7px;
       background: transparent;
-      color: var(--text-muted, #94a3b8);
+      color: var(--text-muted, #64748b);
       border: none;
       border-radius: 4px;
       font-size: 11px;

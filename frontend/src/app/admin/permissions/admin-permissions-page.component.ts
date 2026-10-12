@@ -511,8 +511,17 @@ interface GroupedPermissions {
       width: 100%;
       height: 28px;
       font-size: 10.5px;
-      border: 1px solid var(--border-dark, #cad5cc);
-      border-radius: var(--radius-sm, 4px);
+      border: 1px solid var(--border-dark, #d4dcd6);
+      border-radius: var(--radius-sm, 6px);
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .user-select-control:hover {
+      border-color: #9cb2a3;
+    }
+    .user-select-control:focus {
+      outline: none;
+      border-color: #1e593a;
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.14);
     }
 
     .user-selector-action {

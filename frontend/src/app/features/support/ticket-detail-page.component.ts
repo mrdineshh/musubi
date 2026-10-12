@@ -798,7 +798,8 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
     .quick-status-select {
       height: 24px;
       font-size: 10px;
-      padding: 1px 4px;
+      padding: 1px 22px 1px 6px;
+      background-position: right 6px center;
     }
     .related-panel-container {
       display: flex;

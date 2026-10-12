@@ -182,21 +182,26 @@ export interface FormPropertyField {
     }
     .input:focus {
       outline: none;
-      border-color: var(--color-brand-primary, #1e593a);
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.12);
+      border-color: var(--primary, #1e593a);
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.14);
       background-color: #ffffff;
     }
     .input::placeholder {
-      color: #94a3b8;
+      color: var(--text-muted, #64748b);
       font-weight: 400;
     }
     select.filter-select {
       appearance: none;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23334155' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23334155' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
       background-repeat: no-repeat;
       background-position: right 8px center;
       padding-right: 24px;
       cursor: pointer;
+    }
+    select.filter-select:hover:not(:disabled) {
+      border-color: #9cb2a3;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%230f172a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
     }
     .boolean-toggle-row {
       display: flex;
@@ -215,32 +220,32 @@ export interface FormPropertyField {
       border-radius: 6px;
       font-size: 9.5px;
       font-weight: 550;
-      color: #334155;
+      color: var(--text-secondary, #334155);
       cursor: pointer;
       transition: all 0.15s ease;
     }
     .bool-btn:hover {
       border-color: #9cb2a3;
-      background: #f8fafc;
-      color: #0f172a;
+      background: var(--bg-surface-hover, #f2f6f3);
+      color: var(--text-primary, #0f172a);
     }
     .bool-btn.active-yes {
-      background: #ecfdf5;
-      border-color: #10b981;
-      color: #065f46;
+      background: var(--green-50, #edf6f0);
+      border-color: var(--green-300, #77c299);
+      color: var(--primary, #1e593a);
       font-weight: 600;
     }
     .bool-btn.active-yes .bool-dot {
-      background: #10b981;
+      background: var(--primary, #1e593a);
     }
     .bool-btn.active-no {
       background: #fef2f2;
-      border-color: #ef4444;
-      color: #991b1b;
+      border-color: #fca5a5;
+      color: #b91c1c;
       font-weight: 600;
     }
     .bool-btn.active-no .bool-dot {
-      background: #ef4444;
+      background: #b91c1c;
     }
     .bool-dot {
       width: 5px;
@@ -255,16 +260,16 @@ export interface FormPropertyField {
       width: 18px;
       height: 18px;
       border-radius: 50%;
-      border: 1px solid #e2e8f0;
-      background: #f8fafc;
-      color: #94a3b8;
+      border: 1px solid var(--border, #e2e8e2);
+      background: var(--bg-surface-subtle, #fbfaf6);
+      color: var(--text-muted, #64748b);
       font-size: 9px;
       cursor: pointer;
       transition: all 0.15s ease;
     }
     .bool-clear-btn:hover {
-      background: #e2e8f0;
-      color: #0f172a;
+      background: #e2e8e2;
+      color: var(--text-primary, #0f172a);
     }
     .bool-unset-label {
       font-size: 9px;

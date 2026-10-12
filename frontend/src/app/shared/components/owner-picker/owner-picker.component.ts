@@ -157,15 +157,19 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
       border-color: #9cb2a3;
     }
 
-    .picker-trigger:focus-visible {
+    .picker-trigger:focus-visible,
+    .is-open .picker-trigger {
       outline: none;
-      border-color: var(--color-brand-primary, #1e593a);
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.12);
+      border-color: var(--primary, #1e593a);
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.14);
+      background: #ffffff;
     }
 
     .picker-trigger:disabled {
-      opacity: 0.5;
+      opacity: 0.75;
+      background: var(--bg-surface-subtle, #fbfaf6);
       cursor: not-allowed;
+      border-color: #e2e8e2;
     }
 
     .selected-content {
@@ -177,11 +181,12 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
     }
 
     .unassigned-placeholder {
-      color: var(--text-muted, #94a3b8);
+      color: var(--text-muted, #64748b);
     }
 
     .placeholder-text {
       font-size: 9.5px;
+      color: var(--text-muted, #64748b);
     }
 
     .user-avatar {
@@ -199,8 +204,8 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
     }
 
     .unassigned-avatar {
-      background: var(--border, #e2e8f0);
-      color: var(--text-muted, #94a3b8);
+      background: var(--border, #e2e8e2);
+      color: var(--text-muted, #64748b);
     }
 
     .user-info {
@@ -228,7 +233,7 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
     }
 
     .chevron-icon {
-      color: var(--text-muted, #94a3b8);
+      color: var(--text-muted, #64748b);
       transition: transform 0.2s ease;
       flex-shrink: 0;
       margin-left: 5px;
@@ -245,10 +250,10 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
       right: 0;
       z-index: 10000;
       background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #cbd5e1);
-      border-radius: 5px;
-      box-shadow: 0 8px 20px -3px rgba(0, 0, 0, 0.15), 0 2px 6px -2px rgba(0, 0, 0, 0.06);
-      padding: 4px;
+      border: 1px solid var(--border-dark, #cad5cc);
+      border-radius: 6px;
+      box-shadow: 0 10px 25px -4px rgba(18, 38, 26, 0.14), 0 4px 10px -2px rgba(18, 38, 26, 0.06);
+      padding: 5px;
       max-height: 220px;
       display: flex;
       flex-direction: column;
@@ -258,12 +263,18 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
       display: flex;
       align-items: center;
       gap: 5px;
-      padding: 3px 6px;
-      background: var(--bg-base, #f8fafc);
-      border: 1px solid var(--border, #e2e8f0);
-      border-radius: 3px;
+      padding: 3px 7px;
+      background: var(--bg-surface-subtle, #fbfaf6);
+      border: 1px solid var(--border, #d4dcd6);
+      border-radius: 4px;
       margin-bottom: 4px;
-      color: var(--text-muted, #94a3b8);
+      color: var(--text-muted, #64748b);
+      transition: border-color var(--transition, 0.15s ease);
+    }
+
+    .dropdown-search:focus-within {
+      border-color: var(--primary, #1e593a);
+      background: #ffffff;
     }
 
     .dropdown-search .search-input {
@@ -279,10 +290,14 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
     .clear-search-btn {
       background: none;
       border: none;
-      color: var(--text-muted, #94a3b8);
+      color: var(--text-muted, #64748b);
       cursor: pointer;
       font-size: 9px;
       padding: 0 2px;
+    }
+
+    .clear-search-btn:hover {
+      color: var(--text-primary, #0f172a);
     }
 
     .dropdown-list {
@@ -290,7 +305,7 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
       max-height: 160px;
       display: flex;
       flex-direction: column;
-      gap: 1.5px;
+      gap: 2px;
     }
 
     .dropdown-item {
@@ -298,26 +313,30 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
       align-items: center;
       gap: 6px;
       width: 100%;
-      padding: 3px 6px;
+      padding: 4px 6px;
       background: transparent;
       border: none;
-      border-radius: 3px;
+      border-radius: 4px;
       cursor: pointer;
       text-align: left;
       transition: background var(--transition, 0.15s ease);
     }
 
     .dropdown-item:hover {
-      background: var(--bg-surface-hover, #f1f5f9);
+      background: var(--green-50, #edf6f0);
     }
 
     .dropdown-item.is-selected {
-      background: var(--color-brand-mint, #e2ede4);
+      background: var(--green-100, #d6eee0);
+    }
+
+    .dropdown-item.is-selected .user-name {
+      color: var(--primary, #1e593a);
     }
 
     .check-icon {
       margin-left: auto;
-      color: var(--color-brand-primary, #1e593a);
+      color: var(--primary, #1e593a);
       font-size: 10px;
       font-weight: 700;
     }
@@ -325,8 +344,8 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
     .dropdown-empty {
       padding: 16px 8px;
       text-align: center;
-      font-size: 12.5px;
-      color: var(--text-muted, #94a3b8);
+      font-size: 11px;
+      color: var(--text-muted, #64748b);
     }
   `]
 })

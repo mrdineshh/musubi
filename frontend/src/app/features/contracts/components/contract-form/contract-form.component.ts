@@ -184,32 +184,52 @@ import { Contract, ContractType, ContractStatus } from '../../models/contract.mo
     }
     .crm-compact-input, .crm-compact-select, .crm-compact-textarea {
       height: 28px;
-      font-size: 11px;
-      padding: 3px 8px;
-      border: 1px solid #cbd5e1;
-      border-radius: 4px;
+      font-size: 10.5px;
+      padding: 0 9px;
+      border: 1px solid #d4dcd6;
+      border-radius: 6px;
       background: #ffffff;
-      color: #0f172a;
+      color: var(--text-primary, #0f172a);
       outline: none;
-      transition: border-color 0.15s;
+      transition: border-color var(--transition, 0.15s ease), box-shadow var(--transition, 0.15s ease);
       width: 100%;
       box-sizing: border-box;
     }
+    .crm-compact-input:hover:not(:disabled), .crm-compact-select:hover:not(:disabled), .crm-compact-textarea:hover:not(:disabled) {
+      border-color: #9cb2a3;
+    }
+    select.crm-compact-select {
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23334155' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+      padding-right: 24px;
+      cursor: pointer;
+    }
+    select.crm-compact-select:hover:not(:disabled) {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%230f172a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    }
     .crm-compact-textarea {
       height: auto;
+      min-height: 56px;
+      padding: 6px 9px;
       resize: vertical;
       font-family: inherit;
+      line-height: 1.45;
     }
     .crm-compact-input:focus, .crm-compact-select:focus, .crm-compact-textarea:focus {
-      border-color: #1e593a;
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.12);
+      border-color: var(--primary, #1e593a);
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.14);
     }
     .is-invalid {
-      border-color: #ef4444 !important;
+      border-color: var(--danger, #b91c1c) !important;
+      box-shadow: 0 0 0 2px rgba(185, 28, 28, 0.12) !important;
     }
     .field-error {
       font-size: 9px;
-      color: #dc2626;
+      color: var(--danger, #b91c1c);
+      font-weight: 500;
     }
     .form-actions {
       display: flex;

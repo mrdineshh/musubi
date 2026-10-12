@@ -1539,18 +1539,23 @@ export interface ComposerAttachment {
     }
     .contact-dropdown-select {
       font-size: 9.5px;
-      padding: 1.5px 5px;
+      padding: 1.5px 6px;
       border: 1px solid #c8ddce;
-      border-radius: 3px;
+      border-radius: 4px;
       background: #edf6f0;
       color: #1e593a;
       font-weight: 600;
       cursor: pointer;
       outline: none;
       max-width: 130px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
     .contact-dropdown-select:hover {
       border-color: #1e593a;
+    }
+    .contact-dropdown-select:focus {
+      border-color: #1e593a;
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.14);
     }
     .field-toggle-btn {
       background: none;
@@ -2556,18 +2561,28 @@ export interface ComposerAttachment {
       width: 100%;
       height: 28px;
       border-radius: 6px;
-      border: 1px solid #e2e8f0;
-      padding: 0 8px;
+      border: 1px solid var(--border, #d4dcd6);
+      padding: 0 24px 0 8px;
       font-size: 11px;
       color: #0f172a;
       outline: none;
-      background: #ffffff;
+      background-color: #ffffff;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23334155' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+      background-size: 11px 11px;
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .crm-select-input:hover {
+      border-color: #9cb2a3;
     }
     .crm-select-input:focus {
       border-color: #1e593a;
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.15);
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.14);
     }
 
     /* Date / Time / Duration Row */
@@ -2593,16 +2608,19 @@ export interface ComposerAttachment {
       display: flex;
       align-items: center;
       background: #ffffff;
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--border, #d4dcd6);
       border-radius: 6px;
       padding: 0 8px;
       gap: 5px;
       box-sizing: border-box;
-      transition: all 0.15s ease;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .crm-dt-pill-box:hover {
+      border-color: #9cb2a3;
     }
     .crm-dt-pill-box:focus-within {
       border-color: #1e593a;
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.15);
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.14);
     }
     .crm-dt-icon {
       color: #64748b;
@@ -2622,7 +2640,7 @@ export interface ComposerAttachment {
     .crm-dt-divider {
       width: 1px;
       height: 14px;
-      background: #e2e8f0;
+      background: #d4dcd6;
       flex-shrink: 0;
     }
     .crm-dt-time-select {
@@ -3393,15 +3411,18 @@ export interface ComposerAttachment {
       display: flex;
       align-items: center;
       background: #ffffff;
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--border, #d4dcd6);
       border-radius: 6px;
       padding: 0 8px;
       gap: 4px;
-      transition: all 0.15s ease;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .crm-sidebar-select-wrap:hover {
+      border-color: #9cb2a3;
     }
     .crm-sidebar-select-wrap:focus-within {
       border-color: #1e593a;
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.15);
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.14);
     }
     .crm-field-icon {
       color: #64748b;
@@ -3411,7 +3432,15 @@ export interface ComposerAttachment {
       width: 100%;
       border: none;
       outline: none;
-      background: transparent;
+      background-color: transparent;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23334155' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 4px center;
+      background-size: 11px 11px;
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      padding-right: 18px;
       font-size: 11px;
       font-weight: 500;
       color: #0f172a;

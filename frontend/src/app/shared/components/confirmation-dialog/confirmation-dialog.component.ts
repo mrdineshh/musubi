@@ -157,7 +157,7 @@ import { CommonModule } from '@angular/common';
       padding: 0 14px;
       font-size: 11px;
       font-weight: 600;
-      border-radius: var(--radius-sm, 4px);
+      border-radius: var(--radius-sm, 6px);
     }
 
     .btn-spinner {

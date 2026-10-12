@@ -427,13 +427,14 @@ export interface OptionItem {
       .required-star { color: #ef4444; }
       .field-hint { font-size: 9px; font-weight: 400; color: #64748b; margin-left: auto; }
       .field-input {
-        width: 100%; padding: 0 8px; height: 28px; border-radius: 6px;
-        border: 1px solid #e2e8f0; background: #ffffff;
-        font-size: 11px; color: #0f172a; outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+        width: 100%; padding: 0 9px; height: 28px; border-radius: 6px;
+        border: 1px solid #d4dcd6; background: #ffffff;
+        font-size: 10.5px; color: #0f172a; outline: none; transition: border-color 0.15s ease, box-shadow 0.15s ease;
         box-sizing: border-box;
       }
-      .field-input:focus { border-color: #1e593a; box-shadow: 0 0 0 2px rgba(30,89,58,0.15); }
-      .field-textarea { resize: vertical; min-height: 56px; height: auto !important; font-family: inherit; padding: 6px 8px; font-size: 11px; }
+      .field-input:hover { border-color: #9cb2a3; }
+      .field-input:focus { border-color: #1e593a; box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.14); }
+      .field-textarea { resize: vertical; min-height: 56px; height: auto !important; font-family: inherit; padding: 6px 9px; font-size: 10.5px; }
       .field-number { width: 80px; }
       .field-hint-block { font-size: 9.5px; color: #64748b; }
 

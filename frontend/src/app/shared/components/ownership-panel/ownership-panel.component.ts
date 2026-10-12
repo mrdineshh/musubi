@@ -856,22 +856,28 @@ export interface UnifiedTeamItem {
     .perm-checkbox {
       display: inline-flex;
       align-items: center;
-      gap: 2.5px;
-      font-size: 8.5px;
-      padding: 0.5px 4px;
-      border-radius: 3px;
-      border: 1px solid var(--border, #cbd5e1);
+      gap: 3.5px;
+      font-size: 9px;
+      font-weight: 550;
+      padding: 1.5px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--border-dark, #d4dcd6);
       background: #ffffff;
-      color: var(--text-secondary, #475569);
+      color: var(--text-secondary, #334155);
       cursor: pointer;
       user-select: none;
-      transition: all 0.15s ease;
+      transition: all var(--transition, 0.15s ease);
+    }
+
+    .perm-checkbox:hover:not(.locked):not(.readonly-chip) {
+      border-color: #9cb2a3;
+      background: var(--green-50, #edf6f0);
     }
 
     .perm-checkbox input[type="checkbox"] {
-      width: 9px;
-      height: 9px;
-      accent-color: var(--color-brand-primary, #1e593a);
+      width: 11px;
+      height: 11px;
+      accent-color: var(--primary, #1e593a);
       cursor: pointer;
       margin: 0;
     }
@@ -879,7 +885,7 @@ export interface UnifiedTeamItem {
     .perm-checkbox.locked {
       background: rgba(30, 89, 58, 0.08);
       border-color: rgba(30, 89, 58, 0.25);
-      color: var(--color-brand-primary, #1e593a);
+      color: var(--primary, #1e593a);
       cursor: default;
     }
 
@@ -1229,21 +1235,21 @@ export interface UnifiedTeamItem {
     }
 
     .modal-perm-chip:hover:not(.locked) {
-      border-color: var(--color-brand-primary, #1e593a);
-      background: var(--color-brand-mint, #edf6f0);
+      border-color: var(--primary, #1e593a);
+      background: var(--green-50, #edf6f0);
     }
 
     .modal-perm-chip.locked {
       background: rgba(30, 89, 58, 0.06);
       border-color: rgba(30, 89, 58, 0.2);
-      color: var(--color-brand-primary, #1e593a);
+      color: var(--primary, #1e593a);
       cursor: default;
     }
 
     .modal-perm-chip input[type="checkbox"] {
       width: 12px;
       height: 12px;
-      accent-color: var(--color-brand-primary, #1e593a);
+      accent-color: var(--primary, #1e593a);
     }
 
     .chip-lock {

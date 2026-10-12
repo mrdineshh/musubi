@@ -383,18 +383,22 @@ interface VisibilityOption {
       box-sizing: border-box;
       padding: 0 8px 0 26px;
       background: #ffffff;
-      border: 1px solid var(--border, #e2e8e2);
-      border-radius: var(--radius-sm, 4px);
+      border: 1px solid var(--border, #d4dcd6);
+      border-radius: var(--radius-sm, 6px);
       font-size: 11px;
       height: 26px;
       color: var(--text-primary, #112e1e);
       outline: none;
-      transition: all 0.15s ease;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .search-input:hover {
+      border-color: #9cb2a3;
     }
 
     .search-input:focus {
       border-color: var(--color-brand-primary, #1e593a);
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.12);
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.14);
       background: #ffffff;
     }
 

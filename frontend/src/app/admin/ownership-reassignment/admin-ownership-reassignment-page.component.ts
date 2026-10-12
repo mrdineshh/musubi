@@ -429,38 +429,53 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
       width: 100%;
       height: 28px;
       padding: 2px 24px 2px 8px;
-      border: 1px solid var(--border-dark, #cad5cc);
-      border-radius: var(--radius-sm, 4px);
+      border: 1px solid var(--border-dark, #d4dcd6);
+      border-radius: var(--radius-sm, 6px);
       font-size: 10.5px;
-      background: var(--bg-surface, #ffffff);
+      background-color: var(--bg-surface, #ffffff);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23334155' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+      background-size: 11px 11px;
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
       color: var(--text-primary, #0f172a);
       cursor: pointer;
       outline: none;
-      transition: border-color var(--transition);
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .filter-select:hover {
+      border-color: #9cb2a3;
     }
 
     .filter-select:focus {
       border-color: var(--primary, #1e593a);
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.15);
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.14);
     }
 
     .form-control {
       width: 100%;
       height: 28px;
       padding: 2px 8px;
-      border: 1px solid var(--border-dark, #cad5cc);
-      border-radius: var(--radius-sm, 4px);
+      border: 1px solid var(--border-dark, #d4dcd6);
+      border-radius: var(--radius-sm, 6px);
       font-size: 10.5px;
       background: var(--bg-surface, #ffffff);
       color: var(--text-primary, #0f172a);
       outline: none;
-      transition: border-color var(--transition);
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
       box-sizing: border-box;
+    }
+
+    .form-control:hover {
+      border-color: #9cb2a3;
     }
 
     .form-control:focus {
       border-color: var(--primary, #1e593a);
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.15);
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.14);
     }
 
     .form-actions-row {

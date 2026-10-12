@@ -217,24 +217,24 @@ interface RecordCandidate {
       justify-content: center;
       gap: 5px;
       padding: 0 10px;
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--border-dark, #d4dcd6);
       border-radius: 6px;
       background: #ffffff;
-      color: #334155;
+      color: var(--text-secondary, #334155);
       font-size: 11px;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: all var(--transition, 0.15s ease);
     }
     .type-pill:hover {
-      border-color: #1e593a;
-      color: #166534;
-      background: #f0fdf4;
+      border-color: #9cb2a3;
+      color: var(--primary, #1e593a);
+      background: var(--green-50, #edf6f0);
     }
     .type-pill.active {
-      border-color: #1e593a;
-      background: #ecfdf5;
-      color: #166534;
+      border-color: var(--primary, #1e593a);
+      background: var(--green-100, #d6eee0);
+      color: var(--primary, #1e593a);
     }
     .search-input-wrap {
       position: relative;
@@ -245,24 +245,28 @@ interface RecordCandidate {
       left: 9px;
       top: 50%;
       transform: translateY(-50%);
-      color: #94a3b8;
+      color: var(--text-muted, #64748b);
     }
     .search-field {
       height: 28px;
       padding-left: 28px;
       border-radius: 6px;
-      border: 1px solid #e2e8f0;
-      font-size: 11px;
-      color: #0f172a;
+      border: 1px solid var(--border-dark, #d4dcd6);
+      font-size: 10.5px;
+      color: var(--text-primary, #0f172a);
+      transition: border-color var(--transition, 0.15s ease), box-shadow var(--transition, 0.15s ease);
+    }
+    .search-field:hover {
+      border-color: #9cb2a3;
     }
     .search-field:focus {
-      border-color: #1e593a;
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.15);
+      border-color: var(--primary, #1e593a);
+      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.14);
     }
     .candidates-container {
       max-height: 140px;
       overflow-y: auto;
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--border-dark, #d4dcd6);
       border-radius: 6px;
       background: #ffffff;
     }
@@ -273,16 +277,16 @@ interface RecordCandidate {
       padding: 6px 10px;
       border-bottom: 1px solid #f1f5f9;
       cursor: pointer;
-      transition: background 0.1s ease;
+      transition: background var(--transition, 0.12s ease);
     }
     .candidate-row:last-child {
       border-bottom: none;
     }
     .candidate-row:hover {
-      background: #f8fafc;
+      background: var(--green-50, #edf6f0);
     }
     .candidate-row.selected {
-      background: #ecfdf5;
+      background: var(--green-100, #d6eee0);
     }
     .candidate-info {
       flex: 1;
