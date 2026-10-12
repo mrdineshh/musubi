@@ -784,8 +784,20 @@ export class EmailThreadComponent {
   });
 
   subject = computed(() => {
-    const first = this.threadActivities[0];
-    return first?.subject || '(No subject)';
+    // Use the chronologically earliest message for the thread subject (most reliable source).
+    // threadActivities is not guaranteed to be sorted, so sort by date ascending first.
+    const sorted = [...this.threadActivities].sort((a, b) => {
+      const timeA = parseUtcDate(a.activityDate || a.createdAt)?.getTime() || 0;
+      const timeB = parseUtcDate(b.activityDate || b.createdAt)?.getTime() || 0;
+      return timeA - timeB;
+    });
+    // Find the first non-blank subject across all messages (earliest message wins)
+    for (const msg of sorted) {
+      if (msg.subject && msg.subject.trim() && msg.subject !== '(No Subject)') {
+        return msg.subject;
+      }
+    }
+    return '(No subject)';
   });
 
   gmailThreadId = computed(() => {
@@ -808,26 +820,40 @@ export class EmailThreadComponent {
 
     this.syncing.set(true);
 
-    let googleAccessToken: string | undefined;
-    try {
-      googleAccessToken = await this.authService.getGmailAccessToken();
-    } catch (e) {
-      console.debug('Optional Google token prompt skipped/failed:', e);
-    }
+    const cachedToken = this.authService.getCachedGoogleToken() || undefined;
 
-    this.communicationApi.syncThread(threadId, googleAccessToken).subscribe({
-      next: (res) => {
-        this.syncing.set(false);
-        this.showMenu.set(false);
-        this.toast.success(res.data?.message || 'Thread synchronized with Gmail');
-        this.threadSynced.emit();
-      },
-      error: (err) => {
-        this.syncing.set(false);
-        this.showMenu.set(false);
-        this.toast.error(err.error?.message || err.error?.error?.message || 'Failed to sync thread');
-      }
-    });
+    const doSync = (token?: string) => {
+      this.communicationApi.syncThread(threadId, token).subscribe({
+        next: (res) => {
+          this.syncing.set(false);
+          this.showMenu.set(false);
+          this.toast.success(res.data?.message || 'Thread synchronized with Gmail');
+          this.threadSynced.emit();
+        },
+        error: async (err) => {
+          const errMsg = (err.error?.message || err.error?.error?.message || '').toLowerCase();
+          const isAuthError = err.status === 401 || err.status === 403 || errMsg.includes('token') || errMsg.includes('auth');
+
+          if (isAuthError && !token) {
+            try {
+              const freshToken = await this.authService.getGmailAccessToken();
+              if (freshToken) {
+                doSync(freshToken);
+                return;
+              }
+            } catch {
+              // User cancelled popup
+            }
+          }
+
+          this.syncing.set(false);
+          this.showMenu.set(false);
+          this.toast.error(err.error?.message || err.error?.error?.message || 'Failed to sync thread');
+        }
+      });
+    };
+
+    doSync(cachedToken);
   }
 
   onCardClick(event: MouseEvent) {

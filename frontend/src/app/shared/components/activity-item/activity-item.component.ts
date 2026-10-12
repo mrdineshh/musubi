@@ -1039,12 +1039,7 @@ export class ActivityItemComponent implements OnInit {
 
   async onSyncMeeting(meetingId: string) {
     this.meetingBusy.set(true);
-    let googleToken: string | undefined;
-    try {
-      googleToken = await this.authService.getGoogleAccessToken();
-    } catch {
-      // User cancelled popup — proceed without token; backend uses stored token
-    }
+    const googleToken = this.authService.getCachedGoogleToken() || undefined;
     this.meetingApi.syncMeeting(meetingId, googleToken).subscribe({
       next: (res) => {
         if (res.data) this.activity.meeting = res.data as any;
@@ -1079,12 +1074,7 @@ export class ActivityItemComponent implements OnInit {
 
     if (!confirmed) return;
     this.meetingBusy.set(true);
-    let googleToken: string | undefined;
-    try {
-      googleToken = await this.authService.getGoogleAccessToken();
-    } catch {
-      // User cancelled popup
-    }
+    const googleToken = this.authService.getCachedGoogleToken() || undefined;
     this.meetingApi.cancel(meetingId, googleToken).subscribe({
       next: (res) => {
         this.meetingApi.getById(meetingId).subscribe({

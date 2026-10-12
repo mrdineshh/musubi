@@ -419,13 +419,7 @@ export class EmailHtmlRendererComponent implements OnInit, OnChanges, AfterViewI
     this.activeFetches.add(att.id);
 
     try {
-      let token = this.authService.getCachedGoogleToken();
-      if (!token) {
-        try {
-          token = await this.authService.getGmailAccessToken();
-        } catch {}
-      }
-
+      const token = this.authService.getCachedGoogleToken();
       const url = `/communications/email/attachments/${this.gmailMessageId}/${att.id}${token ? `?accessToken=${encodeURIComponent(token)}` : ''}`;
 
       this.api.getBlob(url).subscribe({

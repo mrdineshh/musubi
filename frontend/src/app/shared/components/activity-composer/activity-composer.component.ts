@@ -4016,7 +4016,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
       ? this.userSignatures().find(s => s.id === this.selectedSignatureId())
       : def;
     const sigHtml = sig?.htmlContent
-      ? `<br><div class="crm-signature">${sig.htmlContent}</div>`
+      ? `<div class="crm-signature" style="margin-top:14px;margin-bottom:0;padding:0;">${sig.htmlContent}</div>`
       : '';
     const quoteHtml = this.replyContext.bodyQuote || '';
 
@@ -5315,7 +5315,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
   applyInitialEmailHtml() {
     const def = this.defaultSignature();
     const sigHtml = def?.htmlContent
-      ? `<br><div class="crm-signature">${def.htmlContent}</div>`
+      ? `<div class="crm-signature" style="margin-top:14px;margin-bottom:0;padding:0;">${def.htmlContent}</div>`
       : '';
     const quoteHtml = this.replyContext?.bodyQuote || '';
     
@@ -5408,18 +5408,18 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
     this.selectedSignatureId.set(sigId);
     let currentHtml = this.emailHtmlBody() || '<p><br></p>';
     const sig = this.userSignatures().find(s => s.id === sigId);
-    const newSigHtml = sig ? `<div class="crm-signature">${sig.htmlContent}</div>` : '';
+    const newSigHtml = sig ? `<div class="crm-signature" style="margin-top:14px;margin-bottom:0;padding:0;">${sig.htmlContent}</div>` : '';
 
     if (currentHtml.includes('class="crm-signature"')) {
-      currentHtml = currentHtml.replace(/<div class="crm-signature">[\s\S]*?<\/div>/i, newSigHtml);
+      currentHtml = currentHtml.replace(/<div class="crm-signature"[^>]*>[\s\S]*?<\/div>/i, newSigHtml);
       this.emailHtmlBody.set(currentHtml);
     } else if (newSigHtml) {
       if (currentHtml.includes('class="gmail_quote"')) {
         const parts = currentHtml.split('<div class="gmail_quote"');
-        const updated = `${parts[0]}<br>${newSigHtml}<div class="gmail_quote"${parts.slice(1).join('<div class="gmail_quote"')}`;
+        const updated = `${parts[0]}${newSigHtml}<div class="gmail_quote"${parts.slice(1).join('<div class="gmail_quote"')}`;
         this.emailHtmlBody.set(updated);
       } else {
-        this.emailHtmlBody.set(`${currentHtml}<br>${newSigHtml}`);
+        this.emailHtmlBody.set(`${currentHtml}${newSigHtml}`);
       }
     }
     this.body = this.convertHtmlToPlainText(this.emailHtmlBody());

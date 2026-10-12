@@ -6,6 +6,7 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { UserApiService, UserProfileDto, UpdateUserProfileRequest } from '../../core/services/api/user-api.service';
 import { MeetingApiService, CalendarStatusResponse, CalendarSyncOutcome, SyncJobSummary } from '../../core/services/api/meeting-api.service';
 import { UserSignatureApiService, UserSignatureDto, UserSignatureCreateRequest, UserSignatureUpdateRequest } from '../../core/services/api/user-signature-api.service';
+import { CommunicationApiService } from '../../core/services/api/communication-api.service';
 import { RichTextEditorComponent } from '../../shared/components/rich-text-editor/rich-text-editor.component';
 import { AuthService } from '../../core/auth/auth.service';
 import { RbacService } from '../../core/auth/rbac.service';
@@ -715,6 +716,23 @@ interface VisibilityDimension {
                       <p class="int-desc">Send emails, view threaded replies, and sync customer communication natively from CRM timelines.</p>
                     </div>
                   </div>
+                </div>
+                <!-- Gmail Sync Actions -->
+                <div class="int-actions" style="padding: 10px 16px 14px 16px; border-top: 1px solid var(--border, #e2e8e2);">
+                  <p style="font-size: 10.5px; color: var(--text-muted, #64748b); margin: 0 0 8px 0; line-height: 1.4;">
+                    Gmail Watch monitors your Inbox and Sent folders so emails with CRM contacts are logged automatically.
+                    If sent emails are not appearing in CRM, click <strong>Reconnect</strong> to refresh the sync subscription.
+                  </p>
+                  <button
+                    id="gmail-reconnect-watch-btn"
+                    class="btn btn-secondary btn-sm"
+                    (click)="reconnectGmailWatch()"
+                    [disabled]="gmailWatchLoading()">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" [class.spin]="gmailWatchLoading()">
+                      <path d="M23 4v6h-6"></path><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                    </svg>
+                    {{ gmailWatchLoading() ? 'Reconnecting…' : 'Reconnect Gmail Sync' }}
+                  </button>
                 </div>
               </div>
             </div>
@@ -2213,6 +2231,7 @@ export class ProfilePageComponent implements OnInit {
   private rbacService = inject(RbacService);
   private meetingApi = inject(MeetingApiService);
   private userSignatureApi = inject(UserSignatureApiService);
+  private communicationApi = inject(CommunicationApiService);
   private authService = inject(AuthService);
   private toast = inject(ToastService);
   private confirmDialog = inject(ConfirmDialogService);
@@ -2223,6 +2242,7 @@ export class ProfilePageComponent implements OnInit {
   settingPrimary = signal(false);
   showEditModal = signal(false);
   activeTab = signal<'teams' | 'visibility' | 'integrations' | 'details' | 'signatures'>('teams');
+  gmailWatchLoading = signal(false);
 
   profile = signal<UserProfileDto | null>(null);
   calendarStatus = signal<CalendarStatusResponse | null>(null);
@@ -2580,6 +2600,32 @@ export class ProfilePageComponent implements OnInit {
         this.toast.error(err, 'Failed to disconnect Google Calendar');
       }
     });
+  }
+
+  /**
+   * Force-renews the Gmail Watch subscription to include both INBOX and SENT labels.
+   * This is required after any backend change to the watched label list because the
+   * old watch (registered before the fix) only monitors INBOX.
+   * Calling this forces Gmail to re-register the watch with the correct labels immediately.
+   */
+  async reconnectGmailWatch(): Promise<void> {
+    this.gmailWatchLoading.set(true);
+    try {
+      const token = await this.authService.getGmailAccessToken();
+      this.communicationApi.setupGmailWatch(token).subscribe({
+        next: () => {
+          this.gmailWatchLoading.set(false);
+          this.toast.success('Gmail sync reconnected — Inbox and Sent emails will now be tracked automatically.');
+        },
+        error: (err: any) => {
+          this.gmailWatchLoading.set(false);
+          this.toast.error(err?.error?.message || err?.message || 'Failed to reconnect Gmail sync');
+        }
+      });
+    } catch (e: any) {
+      this.gmailWatchLoading.set(false);
+      this.toast.error(e?.message || 'Google authentication required');
+    }
   }
 
   openEditModal(): void {

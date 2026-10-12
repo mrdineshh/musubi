@@ -852,8 +852,16 @@
 
   function extractEmailFromString(str) {
     if (!str) return null;
-    const match = str.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
-    return match ? match[0].toLowerCase() : null;
+    const match = str.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(?=[^a-zA-Z0-9]|$)/);
+    if (!match) return null;
+    const email = match[0].toLowerCase();
+    const parts = email.split('.');
+    const tld = parts[parts.length - 1];
+    if (!tld || tld.length > 8 || !/^[a-z]+$/.test(tld)) return null;
+    if (tld.endsWith('mobile') || tld.endsWith('phone') || tld.endsWith('tel') || tld.endsWith('fax') || tld.endsWith('email')) {
+      return null;
+    }
+    return email;
   }
 
   // Helper to extract the signed-in Google account email from Google Calendar DOM
@@ -1338,7 +1346,7 @@
               <div class="econz-attendee-name">
                 ${cId ? `
                   <a href="${escapeHtml(getCrmWebUrl('/contacts/' + cId))}" target="_blank" style="color:inherit;text-decoration:none;font-weight:600;" title="View contact in CRM">
-                    ${escapeHtml(c.displayName || c.email)} <span style="font-size:11px;color:#6366f1;">↗</span>
+                    ${escapeHtml(c.displayName || c.email)} <span style="font-size:11px;color:#1e593a;">↗</span>
                   </a>` : `<span>${escapeHtml(c.displayName || c.email)}</span>`}
               </div>
               <div class="econz-attendee-email">${escapeHtml(c.email)}${subInfo ? ` · <span style="color:#0284c7;">${escapeHtml(subInfo)}</span>` : ''}</div>
@@ -1564,7 +1572,7 @@
         // "+ Create '<q>' as new Company" option
         resultsHtml += `
           <div class="econz-company-opt econz-company-create-opt" data-create-name="${escapeHtml(q)}"
-               style="padding:8px 10px;font-size:12.5px;cursor:pointer;background:#f8fafc;color:var(--crm-cal-primary,#4f46e5);font-weight:600;">
+               style="padding:8px 10px;font-size:12.5px;cursor:pointer;background:#edf6f0;color:var(--crm-cal-primary,#1e593a);font-weight:600;">
             <span>+ Create "<strong>${escapeHtml(q)}</strong>" as new Company</span>
           </div>`;
 
@@ -1590,7 +1598,7 @@
           isCreatingNewCompany = true;
           showDomainField();
           compResults.style.display = 'none';
-          compHint.innerHTML = `<span style="color:#4f46e5;font-weight:600;">+ Creating new company: <strong>${escapeHtml(createName)}</strong></span>`;
+          compHint.innerHTML = `<span style="color:#1e593a;font-weight:600;">+ Creating new company: <strong>${escapeHtml(createName)}</strong></span>`;
         });
       }, 250);
     });

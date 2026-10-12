@@ -143,11 +143,12 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         }
 
         case 'RESOLVE_CONTEXT': {
-          // POST /api/v1/email/extension/resolve
+          // POST /api/v1/email/extension/resolve — read-only CRM lookup, no side effects
           const res = await apiFetch('/api/v1/email/extension/resolve', 'POST', {
             senderEmail: payload.senderEmail,
             gmailMessageId: payload.gmailMessageId,
-            gmailThreadId: payload.gmailThreadId
+            gmailThreadId: payload.gmailThreadId,
+            participantEmails: payload.participantEmails || []
           });
           sendResponse(res);
           break;

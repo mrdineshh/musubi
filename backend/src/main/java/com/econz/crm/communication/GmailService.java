@@ -458,28 +458,28 @@ public class GmailService {
         setupWatchInternal(user, gmail);
     }
 
-    /** Idempotent variant — skips if watch is already active and not near expiry. */
+    /**
+     * Always (re-)registers the Gmail Watch so that the latest label set (INBOX + SENT) takes effect.
+     * Previously this skipped re-registration when the watch was still active — that caused sent-mail
+     * events to be missed whenever the label list changed without a watch renewal.
+     * Now we always call gmail.users().watch() on every connect/send-email event.
+     * The Gmail API is idempotent: re-registering an active watch simply extends it.
+     */
     @Transactional
     public void setupWatchIfNeeded(User user, String accessToken, Gmail gmail)
             throws IOException, GeneralSecurityException {
         upsertOAuthToken(user, accessToken);
-        Optional<GmailWatchState> existing = gmailWatchStateRepository.findByUserId(user.getId());
-        if (existing.isPresent()) {
-            GmailWatchState state = existing.get();
-            // Renew if expiry is within 48 hours or watch is inactive
-            if (state.isWatchActive()
-                    && state.getWatchExpiry().isAfter(LocalDateTime.now(ZoneOffset.UTC).plusHours(48))) {
-                log.debug("[GmailService] Watch already active for userId={}, skipping setup", user.getId());
-                return;
-            }
-        }
+        // Always renew — re-registering ensures the SENT label is included.
+        // gmail.users().watch() is idempotent and safe to call repeatedly.
         setupWatchInternal(user, gmail);
     }
 
     private void setupWatchInternal(User user, Gmail gmail) throws IOException {
+        // Watch INBOX and SENT so emails sent directly from Gmail (not via CRM)
+        // also trigger Pub/Sub push notifications and are auto-logged to CRM.
         WatchRequest watchRequest = new WatchRequest()
                 .setTopicName(gmailWatchTopic)
-                .setLabelIds(List.of("INBOX"));
+                .setLabelIds(List.of("INBOX", "SENT"));
 
         WatchResponse watchResponse = gmail.users().watch("me", watchRequest).execute();
 
@@ -501,7 +501,7 @@ public class GmailService {
         state.setWatchActive(true);
         gmailWatchStateRepository.save(state);
 
-        log.info("[GmailService] Gmail Watch set up for userId={} gmailEmail={} historyId={} expiry={}",
+        log.info("[GmailService] Gmail Watch set up for userId={} gmailEmail={} historyId={} expiry={} labels=[INBOX,SENT]",
                 user.getId(), gmailEmail, historyId, expiry);
     }
 
@@ -548,9 +548,23 @@ public class GmailService {
 
         String accessToken = resolveAccessToken(state.getUser());
         if (accessToken == null) {
-            throw new IllegalStateException(
-                    "No valid access token for userId=" + state.getUser().getId()
-                            + " — cannot process Gmail history");
+            // No token at all — mark disconnected and ack to stop Pub/Sub retrying
+            log.warn("[GmailService] No OAuth token for userId={} gmailEmail={} — marking integration DISCONNECTED",
+                    state.getUser().getId(), gmailEmail);
+            emailSyncService.recordSyncFailure(state.getUser(),
+                    "Gmail access token missing. Please reconnect your Google account in Econz CRM.", true);
+            return; // Return 200 → Pub/Sub ack; retrying won't help without a new token
+        }
+
+        // Check stored token expiry before making any API call
+        UserOAuthToken storedToken = userOAuthTokenRepository.findByUserId(state.getUser().getId()).orElse(null);
+        if (storedToken != null && storedToken.getTokenExpiry() != null
+                && storedToken.getTokenExpiry().isBefore(java.time.LocalDateTime.now(ZoneOffset.UTC))) {
+            log.warn("[GmailService] Stored token is expired for userId={} gmailEmail={} — marking SCOPE_INCOMPLETE",
+                    state.getUser().getId(), gmailEmail);
+            emailSyncService.recordSyncFailure(state.getUser(),
+                    "Gmail access token expired. Please reconnect your Google account in Econz CRM to resume automatic email sync.", true);
+            return; // Ack Pub/Sub; processing will resume automatically once user reconnects and token is refreshed
         }
 
         Gmail gmail = buildGmailClient(accessToken);
@@ -561,6 +575,7 @@ public class GmailService {
             // Only update cursor after full successful processing of all pages
             state.setHistoryId(finalHistoryId);
             gmailWatchStateRepository.save(state);
+            emailSyncService.recordSyncSuccess(state.getUser(), gmailEmail);
             log.info("[GmailService] History processed for gmailEmail={} newHistoryId={}",
                     gmailEmail, finalHistoryId);
 
@@ -568,6 +583,20 @@ public class GmailService {
             if (e.getStatusCode() == 404) {
                 log.warn("[GmailService] historyId expired for gmailEmail={} — performing full resync", gmailEmail);
                 performFullResync(state, gmail);
+            } else if (e.getStatusCode() == 401) {
+                // Access token rejected by Gmail API (expired or revoked).
+                // Save the notification historyId as our new cursor so we don't re-process
+                // stale events once the user reconnects with a fresh token.
+                log.warn("[GmailService] Gmail API 401 for gmailEmail={} userId={} — token expired/revoked. Marking SCOPE_INCOMPLETE.",
+                        gmailEmail, state.getUser().getId());
+                if (notificationHistoryId != null && !notificationHistoryId.isBlank()) {
+                    state.setHistoryId(notificationHistoryId); // advance cursor to avoid processing same events repeatedly
+                    gmailWatchStateRepository.save(state);
+                }
+                emailSyncService.recordSyncFailure(state.getUser(),
+                        "Gmail access token expired or revoked. Please reconnect your Google account in Econz CRM to resume automatic email sync.", true);
+                // Return normally (not throw) so webhook returns 200 and Pub/Sub acks the message.
+                // Retrying with the same expired token would loop forever.
             } else {
                 throw new RuntimeException("Gmail History API error: " + e.getMessage(), e);
             }
@@ -614,23 +643,58 @@ public class GmailService {
                                 try {
                                     Message msgMeta = gmail.users().messages().get("me", gmailMsgId)
                                             .setFormat("METADATA")
-                                            .setMetadataHeaders(List.of("From", "To", "Subject", "Message-ID", "Message-Id"))
+                                            .setMetadataHeaders(List.of("From", "To", "Cc", "Subject", "Message-ID", "Message-Id"))
                                             .execute();
+
+                                    // Skip DRAFT messages — Gmail auto-saves drafts while composing,
+                                    // each auto-save fires a messageAdded history event. We only want
+                                    // to process messages that are actually SENT or in the INBOX.
+                                    List<String> msgLabels = msgMeta.getLabelIds();
+                                    if (msgLabels != null && msgLabels.contains("DRAFT")) {
+                                        log.debug("[GmailService] Skipping DRAFT gmailMessageId={} (auto-save, not yet sent)", gmailMsgId);
+                                        continue;
+                                    }
+
                                     Map<String, String> headers = parseHeaders(
                                             msgMeta.getPayload() != null ? msgMeta.getPayload().getHeaders() : null);
                                     String from = headers.getOrDefault("From", "");
                                     String to = headers.getOrDefault("To", "");
-                                    String subject = headers.getOrDefault("Subject", "(No Subject)");
+                                    String cc = headers.getOrDefault("Cc", "");
+                                    // Use thread subject as fallback when Subject header is absent OR blank
+                                    String subject = headers.getOrDefault("Subject", "");
+                                    if (subject.isBlank()) subject = "(No Subject)";
 
+                                    // Resolve contact from ALL addresses in From, To, and Cc.
+                                    // For sent emails, From = CRM user (not a contact); To/Cc contain the client.
+                                    // For received emails, From = client (contact); To = CRM user.
+                                    // We collect all candidate addresses and find the first CRM contact match.
+                                    List<String> candidateAddresses = new ArrayList<>();
+                                    // Add From first (highest priority for received emails)
                                     String pureFrom = extractPureEmail(from);
-                                    Optional<Contact> contactOpt = (pureFrom != null && !pureFrom.isBlank())
-                                            ? contactRepository.findByEmailIgnoreCase(pureFrom)
-                                            : Optional.empty();
+                                    if (pureFrom != null && !pureFrom.isBlank()) candidateAddresses.add(pureFrom);
+                                    // Then all To addresses
+                                    if (to != null && !to.isBlank()) {
+                                        Matcher toMatcher = EMAIL_PATTERN.matcher(to);
+                                        while (toMatcher.find()) candidateAddresses.add(toMatcher.group().toLowerCase().trim());
+                                    }
+                                    // Then all Cc addresses
+                                    if (cc != null && !cc.isBlank()) {
+                                        Matcher ccMatcher = EMAIL_PATTERN.matcher(cc);
+                                        while (ccMatcher.find()) candidateAddresses.add(ccMatcher.group().toLowerCase().trim());
+                                    }
 
-                                    if (contactOpt.isEmpty()) {
-                                        String pureTo = extractPureEmail(to);
-                                        if (pureTo != null && !pureTo.isBlank()) {
-                                            contactOpt = contactRepository.findByEmailIgnoreCase(pureTo);
+                                    // User's own email — skip it during contact lookup (it's a team member, not a contact)
+                                    String userEmail = user != null && user.getEmail() != null
+                                            ? user.getEmail().toLowerCase().trim() : "";
+
+                                    Optional<Contact> contactOpt = Optional.empty();
+                                    for (String addr : candidateAddresses) {
+                                        if (addr.equalsIgnoreCase(userEmail)) continue; // skip self
+                                        contactOpt = contactRepository.findByEmailIgnoreCase(addr);
+                                        if (contactOpt.isPresent()) {
+                                            log.debug("[GmailService] Matched CRM contact via address={} for gmailThreadId={}",
+                                                    addr, gmailThreadId);
+                                            break;
                                         }
                                     }
 
@@ -666,15 +730,28 @@ public class GmailService {
                                 }
                             }
 
-                            processInboundMessage(gmailMsgId, threadOpt.get(), gmail, user);
+                            // Each message is processed independently so a failure for one
+                            // message does not abort processing of subsequent messages in the batch.
+                            try {
+                                processInboundMessage(gmailMsgId, threadOpt.get(), gmail, user);
+                            } catch (Exception ex) {
+                                log.error("[GmailService] Failed to process inbound gmailMessageId={} threadId={} — skipping to next: {}",
+                                        gmailMsgId, gmailThreadId, ex.getMessage(), ex);
+                            }
                         }
                     }
 
-                    // 2. Process message deletions (Spec §13.2 Deletion Synchronization)
+                    // 2. Process message deletions — each runs in REQUIRES_NEW so a deletion failure
+                    // cannot poison the outer batch transaction (which would roll back added emails).
                     if (history.getMessagesDeleted() != null) {
                         for (HistoryMessageDeleted deleted : history.getMessagesDeleted()) {
                             String gmailMsgId = deleted.getMessage().getId();
-                            emailSyncService.syncMessageDeletion(gmailMsgId, user);
+                            try {
+                                emailSyncService.syncMessageDeletion(gmailMsgId, user);
+                            } catch (Exception ex) {
+                                log.warn("[GmailService] syncMessageDeletion failed for gmailMessageId={} — skipping: {}",
+                                        gmailMsgId, ex.getMessage());
+                            }
                         }
                     }
                 }
@@ -705,6 +782,40 @@ public class GmailService {
             boolean isCompleteRecord = existingMsg.getBodyHtml() != null && !existingMsg.getBodyHtml().isBlank()
                     && existingMsg.getWebSource() != WebSource.GMAIL_EXTENSION;
             if (isCompleteRecord) {
+                // Even for complete records: patch subject if it was saved blank (e.g. legacy bug)
+                if (existingMsg.getActivity() != null) {
+                    Activity act = existingMsg.getActivity();
+                    if (act.getSubject() == null || act.getSubject().isBlank()) {
+                        // Re-fetch just the headers to get the subject
+                        try {
+                            com.google.api.services.gmail.model.Message metaMsg = gmail.users().messages()
+                                    .get("me", gmailMessageId)
+                                    .setFormat("METADATA")
+                                    .setMetadataHeaders(List.of("Subject"))
+                                    .execute();
+                            Map<String, String> metaHdrs = parseHeaders(
+                                    metaMsg.getPayload() != null ? metaMsg.getPayload().getHeaders() : null);
+                            String fixedSubject = metaHdrs.getOrDefault("Subject", "");
+                            if (!fixedSubject.isBlank()) {
+                                act.setSubject(fixedSubject);
+                                activityRepository.save(act);
+                                // Also fix the thread subject if blank
+                                if (existingMsg.getThread() != null
+                                        && (existingMsg.getThread().getSubject() == null
+                                                || existingMsg.getThread().getSubject().isBlank()
+                                                || existingMsg.getThread().getSubject().equals("(No Subject)"))) {
+                                    existingMsg.getThread().setSubject(fixedSubject);
+                                    emailThreadRepository.save(existingMsg.getThread());
+                                }
+                                log.info("[GmailService] Patched blank subject for gmailMessageId={} subject='{}'",
+                                        gmailMessageId, fixedSubject);
+                            }
+                        } catch (Exception ex) {
+                            log.debug("[GmailService] Could not patch subject for gmailMessageId={}: {}",
+                                    gmailMessageId, ex.getMessage());
+                        }
+                    }
+                }
                 log.debug("[GmailService] Duplicate inbound gmailMessageId={} — skipping", gmailMessageId);
                 return;
             }
@@ -724,7 +835,12 @@ public class GmailService {
             String fromAddress = headers.getOrDefault("From", "");
             String toAddresses = headers.getOrDefault("To", "");
             String ccAddresses = headers.getOrDefault("Cc", "");
-            String subject = headers.getOrDefault("Subject", emailThread.getSubject());
+            // Use thread subject as fallback when Subject header is absent OR blank
+            String subject = headers.getOrDefault("Subject", "");
+            if (subject.isBlank()) {
+                subject = emailThread.getSubject() != null && !emailThread.getSubject().isBlank()
+                        ? emailThread.getSubject() : "(No Subject)";
+            }
             String rfcMessageId = headers.getOrDefault("Message-ID", "");
             String inReplyTo = headers.getOrDefault("In-Reply-To", "");
             String referencesHeader = headers.getOrDefault("References", "");
@@ -777,6 +893,10 @@ public class GmailService {
                 // Also update the linked Activity if present (only fields that exist on Activity)
                 if (existingMsg.getActivity() != null) {
                     Activity act = existingMsg.getActivity();
+                    // Always update subject — this is the most critical field missing from extension stubs
+                    if (subject != null && !subject.isBlank() && !subject.equals("(No Subject)")) {
+                        act.setSubject(subject);
+                    }
                     if (cleanBody != null && !cleanBody.isBlank()) act.setBody(cleanBody);
                     if (!fromAddress.isBlank()) act.setEmailFrom(fromAddress);
                     if (!toAddresses.isBlank()) act.setEmailTo(toAddresses);
@@ -924,6 +1044,28 @@ public class GmailService {
                     log.info("[GmailService] Reconciliation: found missing gmailMessageId={} in thread={}",
                             gmailMsgId, emailThread.getGmailThreadId());
                     processInboundMessage(gmailMsgId, emailThread, gmail, user);
+                }
+            }
+
+            // Refresh attachment metadata for existing messages that may have stale data
+            // (e.g. signature inline images stored as attachments before the DRAFT/inline fix).
+            // This makes the "Sync Thread" button self-heal old records.
+            for (com.google.api.services.gmail.model.Message msg : gmailThread.getMessages()) {
+                String gmailMsgId = msg.getId();
+                EmailMessage existing = emailMessageRepository.findByGmailMessageId(gmailMsgId).orElse(null);
+                if (existing == null || existing.getAttachmentMetadata() == null) continue;
+                try {
+                    com.google.api.services.gmail.model.Message fullMsg = gmail.users().messages()
+                            .get("me", gmailMsgId).setFormat("FULL").execute();
+                    String freshMeta = buildAttachmentMetadataJson(fullMsg.getPayload());
+                    if (!java.util.Objects.equals(freshMeta, existing.getAttachmentMetadata())) {
+                        existing.setAttachmentMetadata(freshMeta);
+                        emailMessageRepository.save(existing);
+                        log.info("[GmailService] Refreshed attachment metadata for gmailMessageId={}", gmailMsgId);
+                    }
+                } catch (Exception ex) {
+                    log.warn("[GmailService] Failed to refresh attachment metadata for gmailMessageId={}: {}",
+                            gmailMsgId, ex.getMessage());
                 }
             }
 
@@ -1196,6 +1338,27 @@ public class GmailService {
         }
         htmlBody = htmlSanitizerService.sanitize(htmlBody);
 
+        // Wrap the sanitized fragment in a full HTML document with a CSS reset.
+        // Sending a bare fragment causes Gmail, Outlook, and Apple Mail to apply
+        // their own default margins/padding/line-height, which makes the signature
+        // look different from one natively composed in Gmail. The reset below gives
+        // every client the same baseline so the signature renders consistently.
+        String fullHtmlDoc = "<!DOCTYPE html>" +
+                "<html><head>" +
+                "<meta charset=\"UTF-8\">" +
+                "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
+                "<style>" +
+                "body{margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#000;line-height:1.4;}" +
+                "p{margin:0 0 8px 0;padding:0;}" +
+                ".crm-signature p, .crm-signature td p, table td p{margin:0 0 2px 0;padding:0;line-height:1.35;}" +
+                ".crm-signature{margin-top:14px;margin-bottom:0;padding:0;}" +
+                "table{border-collapse:collapse;margin:0;padding:0;}" +
+                "img{border:0;display:block;}" +
+                "</style>" +
+                "</head><body>" +
+                htmlBody +
+                "</body></html>";
+
         try {
             jakarta.mail.internet.MimeMultipart altMultipart = new jakarta.mail.internet.MimeMultipart("alternative");
 
@@ -1204,9 +1367,9 @@ public class GmailService {
             textPart.setText(req.getBody() != null ? req.getBody() : "", "UTF-8", "plain");
             altMultipart.addBodyPart(textPart);
 
-            // 2. Rich HTML version
+            // 2. Rich HTML version — use the fully-wrapped document for consistent rendering
             jakarta.mail.internet.MimeBodyPart htmlPart = new jakarta.mail.internet.MimeBodyPart();
-            htmlPart.setContent(htmlBody, "text/html; charset=UTF-8");
+            htmlPart.setContent(fullHtmlDoc, "text/html; charset=UTF-8");
             altMultipart.addBodyPart(htmlPart);
 
             if (req.getAttachments() != null && !req.getAttachments().isEmpty()) {
@@ -1478,15 +1641,32 @@ public class GmailService {
 
     private static void collectAttachments(MessagePart part, List<Map<String, Object>> result) {
         if (part == null) return;
-        boolean hasFilename = part.getFilename() != null && !part.getFilename().isBlank();
-        boolean hasAttachmentId = part.getBody() != null && part.getBody().getAttachmentId() != null && !part.getBody().getAttachmentId().isBlank();
-        boolean hasData = part.getBody() != null && part.getBody().getData() != null && !part.getBody().getData().isBlank();
-        boolean hasSize = part.getBody() != null && part.getBody().getSize() != null && part.getBody().getSize() > 0;
 
+        String mimeType = part.getMimeType() != null ? part.getMimeType().toLowerCase(java.util.Locale.ROOT) : "";
+
+        // Skip container MIME types — recurse into their children only
+        if (mimeType.startsWith("multipart/") || mimeType.equals("text/plain") || mimeType.equals("text/html")) {
+            if (part.getParts() != null) {
+                for (MessagePart sub : part.getParts()) collectAttachments(sub, result);
+            }
+            return;
+        }
+
+        boolean hasFilename = part.getFilename() != null && !part.getFilename().isBlank();
+        boolean hasAttachmentId = part.getBody() != null && part.getBody().getAttachmentId() != null
+                && !part.getBody().getAttachmentId().isBlank();
+        boolean hasData = part.getBody() != null && part.getBody().getData() != null
+                && !part.getBody().getData().isBlank();
+        boolean hasSize = part.getBody() != null && part.getBody().getSize() != null
+                && part.getBody().getSize() > 0;
+
+        // Read Content-ID and Content-Disposition headers
         String contentId = null;
+        String contentDisposition = null;
         if (part.getHeaders() != null) {
             for (var header : part.getHeaders()) {
-                if ("Content-ID".equalsIgnoreCase(header.getName()) || "X-Attachment-Id".equalsIgnoreCase(header.getName())) {
+                String hName = header.getName();
+                if ("Content-ID".equalsIgnoreCase(hName) || "X-Attachment-Id".equalsIgnoreCase(hName)) {
                     contentId = header.getValue();
                     if (contentId != null) {
                         contentId = contentId.trim();
@@ -1495,19 +1675,67 @@ public class GmailService {
                         }
                     }
                 }
+                if ("Content-Disposition".equalsIgnoreCase(hName) && header.getValue() != null) {
+                    contentDisposition = header.getValue().toLowerCase(java.util.Locale.ROOT).trim();
+                }
             }
         }
 
-        boolean isImageMime = part.getMimeType() != null && part.getMimeType().toLowerCase().startsWith("image/");
-        boolean isInlineOrAttached = hasFilename || (contentId != null && !contentId.isBlank()) || (isImageMime && (hasAttachmentId || hasData || hasSize));
+        boolean isExplicitAttachment = contentDisposition != null && contentDisposition.startsWith("attachment");
+        boolean isExplicitInline    = contentDisposition != null && contentDisposition.startsWith("inline");
 
-        if (isInlineOrAttached && (hasAttachmentId || hasData || hasSize || (part.getPartId() != null && !part.getPartId().isBlank()))) {
+        // ── KEY RULE ──────────────────────────────────────────────────────────
+        // Inline images with a Content-ID are HTML-embedded graphics (e.g. the
+        // econz signature icons: facebook, twitter, linkedin, etc.).  They are
+        // rendered directly inside the email body via <img src="cid:…"> and are
+        // NOT user-attached files.  Skip them so they don't pollute the
+        // attachment list.
+        // ─────────────────────────────────────────────────────────────────────
+        if (isExplicitInline && contentId != null && !contentId.isBlank()) {
+            // Inline CID image — part of the HTML body, not a downloadable attachment
+            if (part.getParts() != null) {
+                for (MessagePart sub : part.getParts()) collectAttachments(sub, result);
+            }
+            return;
+        }
+
+        // Determine whether this part represents a genuine downloadable attachment:
+        //   1. Content-Disposition: attachment  → always yes
+        //   2. No/unknown disposition + has a real filename + has data/id  → yes
+        //      (covers images that users explicitly attach without a disposition header)
+        //   3. Image parts that are ONLY identified by a Content-ID and have no
+        //      explicit filename from the user → no (signature graphics)
+        boolean isImageMime = mimeType.startsWith("image/");
+
+        boolean shouldInclude;
+        if (isExplicitAttachment) {
+            // Unambiguously a file attachment
+            shouldInclude = hasAttachmentId || hasData || hasSize;
+        } else if (isImageMime) {
+            // For images without an explicit attachment disposition: only include
+            // if Gmail assigned a real attachmentId (meaning it's a separate blob,
+            // not just inline image data) AND the part has a real user-provided filename.
+            // This excludes signature icons that have inline base64 data + content-ID
+            // but no proper attachment filename.
+            shouldInclude = hasAttachmentId && hasFilename;
+        } else {
+            // Non-image parts (PDF, DOCX, ZIP, …) with a filename are attachments
+            shouldInclude = hasFilename && (hasAttachmentId || hasData || hasSize);
+        }
+
+        if (shouldInclude) {
             Map<String, Object> meta = new HashMap<>();
             String attId = hasAttachmentId
                     ? part.getBody().getAttachmentId()
-                    : (part.getPartId() != null && !part.getPartId().isBlank() ? "part:" + part.getPartId() : "att-" + UUID.randomUUID().toString().substring(0, 8));
+                    : (part.getPartId() != null && !part.getPartId().isBlank()
+                            ? "part:" + part.getPartId()
+                            : "att-" + UUID.randomUUID().toString().substring(0, 8));
             meta.put("id", attId);
-            String name = hasFilename ? part.getFilename() : (contentId != null ? contentId : "image-" + (result.size() + 1) + (part.getMimeType() != null && part.getMimeType().contains("png") ? ".png" : ".jpg"));
+            String name = hasFilename
+                    ? part.getFilename()
+                    : (contentId != null && !contentId.isBlank()
+                            ? contentId
+                            : "attachment-" + (result.size() + 1));
             meta.put("name", name);
             meta.put("mimeType", part.getMimeType() != null ? part.getMimeType() : "application/octet-stream");
             meta.put("size", part.getBody() != null && part.getBody().getSize() != null ? part.getBody().getSize() : 0);
@@ -1516,7 +1744,9 @@ public class GmailService {
             }
             result.add(meta);
         }
+
         if (part.getParts() != null) {
+
             for (MessagePart sub : part.getParts()) {
                 collectAttachments(sub, result);
             }

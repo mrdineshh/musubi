@@ -62,7 +62,7 @@ public class EmailSyncService {
      * @param gmailMessageId provider message ID deleted in Gmail
      * @param actor optional user who triggered or observed the sync
      */
-    @Transactional
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public boolean syncMessageDeletion(String gmailMessageId, User actor) {
         Optional<EmailMessage> msgOpt = emailMessageRepository.findByGmailMessageId(gmailMessageId);
         if (msgOpt.isEmpty()) {

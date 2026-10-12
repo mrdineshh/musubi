@@ -321,11 +321,24 @@
     `;
   }
 
-  // Extract pure email address using regex
+  // Extract pure email address using regex.
+  // The regex requires a word boundary (\b) after the TLD to prevent
+  // accidentally matching things like "user@domain.netMobile" where
+  // the email address runs directly into adjacent non-email text in the DOM.
   function extractEmailFromString(str) {
     if (!str) return null;
-    const match = str.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
-    return match ? match[0].toLowerCase() : null;
+    // Require the email to end at a word boundary (space, punctuation, EOL)
+    const match = str.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(?=[^a-zA-Z0-9]|$)/);
+    if (!match) return null;
+    const email = match[0].toLowerCase();
+    const parts = email.split('.');
+    const tld = parts[parts.length - 1];
+    if (!tld || tld.length > 8 || !/^[a-z]+$/.test(tld)) return null;
+    // Discard run-ons where email collided with adjacent label text (e.g. netmobile, comphone, nettel)
+    if (tld.endsWith('mobile') || tld.endsWith('phone') || tld.endsWith('tel') || tld.endsWith('fax') || tld.endsWith('email')) {
+      return null;
+    }
+    return email;
   }
 
   // Clean and format display name
@@ -611,27 +624,39 @@
     });
     seenEmails.add(normSender);
 
-    // Scan all participant chips in the open view
+    // Scan only header areas for participant chips (never the message body)
     const rootScope = openContainer || mainContainer || document.body;
     const candidateChips = rootScope.querySelectorAll(
-      'span[email], [data-hovercard-id], [data-email], a[href^="mailto:"], span.gD, span.g2, span.gI, span.gK, span.qu, span.yP, span.zF, .adn span, .hb span, .iw span, .gE span, table.cf.gJ span'
+      'span[email], [data-hovercard-id], [data-email], a[href^="mailto:"], span.gD, span.g2, span.gI, span.gK, span.qu, span.yP, span.zF, .gE span, .ajy span, .hb span, table.cf.gJ span'
     );
 
     candidateChips.forEach(el => {
-      const rawEmail = el.getAttribute('email')
+      // CRITICAL GUARD: Never extract participants from message body (.a3s, .ii), signatures, or quotes
+      if (el.closest('.a3s') || el.closest('.ii') || el.closest('.gmail_quote') || el.closest('blockquote') || el.closest('.crm-signature')) {
+        return;
+      }
+
+      // Prefer structured email attributes over raw textContent.
+      // textContent is only used as a last resort, and only when the trimmed
+      // text itself looks like a standalone email address (no other words).
+      const attrEmail = el.getAttribute('email')
         || el.getAttribute('data-hovercard-id')
         || el.getAttribute('data-email')
         || (el.getAttribute('href') || '').replace(/^mailto:/i, '')
         || el.getAttribute('aria-label')
-        || el.getAttribute('title')
-        || el.textContent;
+        || el.getAttribute('title');
+
+      // Only fall back to textContent if it's a compact standalone address
+      // (i.e., no spaces and looks like user@domain.tld).
+      const rawText = (el.textContent || '').trim();
+      const rawEmail = attrEmail || (/^[^\s@]+@[^\s@]+\.[^\s@]{2,8}$/.test(rawText) ? rawText : null);
 
       const email = extractEmailFromString(rawEmail);
       if (!email || seenEmails.has(email)) return;
       if (email.includes('.google.com') || email.includes('reply.google.com')) return;
       seenEmails.add(email);
 
-      const nameAttr = el.getAttribute('name') || el.getAttribute('aria-label') || el.getAttribute('title') || el.textContent;
+      const nameAttr = el.getAttribute('name') || el.getAttribute('aria-label') || el.getAttribute('title') || rawText;
       const cleanName = cleanDisplayName(nameAttr, email);
 
       participantMap.set(email, {
@@ -796,60 +821,32 @@
 
         if (isSidebarOpen) {
           refreshCurrentEmailContext();
-        } else {
-          triggerAutoSync(ctx);
         }
+        // NOTE: No background AUTO_SYNC here.
+        // For contacts already in CRM, email logging is fully automatic via
+        // Gmail Watch (Pub/Sub). The extension must NOT call AUTO_SYNC for them
+        // — that would cause duplicate records and unintended logging.
+        // The extension's write path (AUTO_SYNC) is invoked ONLY by the user
+        // explicitly clicking "Store in CRM" for contacts NOT yet in the CRM.
       }
     } finally {
       _routeChangeLocked = false;
     }
   }
 
-  // Trigger background auto-sync silently when sidebar is closed.
-  // GUARD: skip if messageId still equals threadId — that means
-  // data-legacy-message-id was never found in the DOM (email not fully rendered)
-  // and firing would store an empty stub under the wrong key, which later
-  // gets duplicated when the real sync arrives with the correct message ID.
-  function triggerAutoSync(ctx) {
-    if (!isExtensionValid()) return;
-    if (!ctx || !ctx.senderEmail || !ctx.threadId) return;
-    if (ctx.messageId === ctx.threadId) {
-      console.debug('[Econz CRM] triggerAutoSync: skipped — messageId === threadId (DOM not ready)');
-      return;
-    }
-    try {
-      chrome.runtime.sendMessage(
-        {
-          type: 'AUTO_SYNC',
-          payload: {
-            senderEmail: ctx.senderEmail,
-            gmailThreadId: ctx.threadId,
-            gmailMessageId: ctx.messageId,
-            subject: ctx.subject,
-            toAddresses: ctx.toAddresses,
-            participantEmails: ctx.participantEmails || [],
-            bodySnippet: ctx.bodySnippet,
-            bodyText: ctx.bodyText,
-            bodyHtml: ctx.bodyHtml,
-            sentByActor: !!ctx.sentByActor
-          }
-        },
-        (response) => {
-          if (typeof chrome === 'undefined' || !chrome.runtime || chrome.runtime.lastError) {
-            return;
-          }
-          if (response && response.success) {
-            const d = response.data;
-            if (d && d.autoSynced) {
-              console.log('[Econz CRM] Auto-synced email thread to CRM:', d.crmThreadId);
-            }
-          }
-        }
-      );
-    } catch (e) {}
-  }
+  // triggerAutoSync is intentionally removed.
+  // For contacts that are in CRM, all email logging (both INBOX and SENT)
+  // is handled automatically by the Gmail Watch + Pub/Sub pipeline on the backend.
+  // The extension must not invoke AUTO_SYNC for them — doing so created duplicates
+  // and bypassed the intended automatic pipeline.
+  // AUTO_SYNC is still available for the manual "Store in CRM" flow (contacts NOT in CRM).
 
-  // Refresh context and query CRM (used when sidebar is open)
+  // Refresh context and display CRM info (used when sidebar is open).
+  // Uses RESOLVE_CONTEXT (read-only) — this endpoint only looks up CRM state
+  // and never creates or logs any records.
+  // For CRM contacts, email logging is handled automatically by the backend pipeline.
+  // The extension only writes to CRM when the user explicitly clicks "Store in CRM"
+  // or "Add Contact" (for contacts NOT yet in the CRM).
   async function refreshCurrentEmailContext() {
     if (!isExtensionValid()) return;
     const body = document.getElementById('crm-sidebar-body');
@@ -884,18 +881,14 @@
     try {
       chrome.runtime.sendMessage(
         {
-          type: 'AUTO_SYNC',
+          // Use RESOLVE_CONTEXT (read-only) — shows CRM info without creating records.
+          // AUTO_SYNC is only used for the manual "Store in CRM" flow for unknown contacts.
+          type: 'RESOLVE_CONTEXT',
           payload: {
             senderEmail: ctx.senderEmail,
             gmailMessageId: ctx.messageId,
             gmailThreadId: ctx.threadId,
-            subject: ctx.subject,
-            toAddresses: ctx.toAddresses,
-            participantEmails: ctx.participantEmails || [],
-            bodySnippet: ctx.bodySnippet,
-            bodyText: ctx.bodyText,
-            bodyHtml: ctx.bodyHtml,
-            sentByActor: !!ctx.sentByActor
+            participantEmails: ctx.participantEmails || []
           }
         },
         (response) => {
@@ -1124,7 +1117,7 @@
 
     html += `
       <div class="econz-organizer-box">
-        <div class="econz-organizer-avatar" style="${senderIsTeam ? 'background:#ede9fe;color:#7c3aed;' : (senderIsContact ? 'background:#dbeafe;color:#2563eb;' : 'background:#ffedd5;color:#ea580c;')}">
+        <div class="econz-organizer-avatar" style="${senderIsTeam ? 'background:#d6eee0;color:#0a1f13;' : (senderIsContact ? 'background:#edf6f0;color:#1e593a;' : 'background:#fdf7eb;color:#925d07;')}">
           ${escapeHtml((senderDisplayName || 'S').charAt(0).toUpperCase())}
         </div>
         <div class="econz-organizer-info">
@@ -1201,11 +1194,11 @@
               <div class="econz-attendee-name">
                 ${cId ? `
                   <a href="${escapeHtml(getCrmWebUrl('/contacts/' + cId))}" target="_blank" style="color:inherit;text-decoration:none;font-weight:600;" title="View contact in CRM">
-                    ${escapeHtml(c.displayName || c.email)} <span style="font-size:11px;color:#6366f1;">↗</span>
+                    ${escapeHtml(c.displayName || c.email)} <span style="font-size:11px;color:#1e593a;">↗</span>
                   </a>` : `<span>${escapeHtml(c.displayName || c.email)}</span>`}
-                ${c.sender ? ' <span style="font-size:10px; color:#2563eb; font-weight:700;">(Sender)</span>' : ''}
+                ${c.sender ? ' <span style="font-size:10px; color:#1e593a; font-weight:700;">(Sender)</span>' : ''}
               </div>
-              <div class="econz-attendee-email">${escapeHtml(c.email)}${subInfo ? ` · <span style="color:#0284c7;">${escapeHtml(subInfo)}</span>` : ''}</div>
+              <div class="econz-attendee-email">${escapeHtml(c.email)}${subInfo ? ` · <span style="color:#1e593a;">${escapeHtml(subInfo)}</span>` : ''}</div>
             </div>
             <span class="econz-attendee-tag econz-badge-contact">✓ In CRM</span>
           </div>
@@ -1238,7 +1231,7 @@
           <div class="econz-attendee-card">
             <div class="econz-card-avatar avatar-team">${initial}</div>
             <div class="econz-attendee-info">
-              <div class="econz-attendee-name">${escapeHtml(u.displayName || u.email)}${u.sender ? ' <span style="font-size:10px; color:#7c3aed; font-weight:700;">(Sender)</span>' : ''}</div>
+              <div class="econz-attendee-name">${escapeHtml(u.displayName || u.email)}${u.sender ? ' <span style="font-size:10px; color:#153c27; font-weight:700;">(Sender)</span>' : ''}</div>
               <div class="econz-attendee-email">${escapeHtml(u.email)}</div>
             </div>
             <span class="econz-attendee-tag econz-badge-team">CRM Team</span>
@@ -1397,7 +1390,7 @@
         // "+ Create '<q>' as new Company" option
         resultsHtml += `
           <div class="econz-company-opt econz-company-create-opt" data-create-name="${escapeHtml(q)}"
-               style="padding:8px 10px;font-size:12.5px;cursor:pointer;background:#f8fafc;color:var(--crm-primary,#4f46e5);font-weight:600;">
+               style="padding:8px 10px;font-size:12.5px;cursor:pointer;background:#edf6f0;color:var(--crm-primary,#1e593a);font-weight:600;">
             <span>+ Create "<strong>${escapeHtml(q)}</strong>" as new Company</span>
           </div>`;
 
@@ -1423,7 +1416,7 @@
           isCreatingNewCompany = true;
           showDomainField();
           compResults.style.display = 'none';
-          compHint.innerHTML = `<span style="color:#4f46e5;font-weight:600;">+ Creating new company: <strong>${escapeHtml(createName)}</strong></span>`;
+          compHint.innerHTML = `<span style="color:#1e593a;font-weight:600;">+ Creating new company: <strong>${escapeHtml(createName)}</strong></span>`;
         });
       }, 250);
     });

@@ -89,6 +89,33 @@ public class HtmlSanitizerService {
                 }
             }
 
+            // Normalize .crm-signature styling so email clients (Gmail, Outlook) render it compactly
+            for (Element sig : doc.select(".crm-signature")) {
+                String style = sig.attr("style");
+                if (!style.contains("margin-top")) {
+                    sig.attr("style", (style.isEmpty() ? "" : style + ";") + "margin-top:14px;margin-bottom:0;padding:0;line-height:1.4;");
+                }
+            }
+            // Normalize paragraphs and headings inside signature or table cells to avoid huge spacing gaps
+            for (Element p : doc.select(".crm-signature p, .crm-signature table td p, .crm-signature div p, table td p")) {
+                String style = p.attr("style");
+                if (!style.contains("margin")) {
+                    p.attr("style", (style.isEmpty() ? "" : style + ";") + "margin:0 0 2px 0;padding:0;line-height:1.35;");
+                }
+            }
+            for (Element tbl : doc.select(".crm-signature table, table")) {
+                String style = tbl.attr("style");
+                if (!style.contains("border-collapse")) {
+                    tbl.attr("style", (style.isEmpty() ? "" : style + ";") + "border-collapse:collapse;margin:0;padding:0;");
+                }
+            }
+            for (Element td : doc.select(".crm-signature td")) {
+                String style = td.attr("style");
+                if (!style.contains("line-height")) {
+                    td.attr("style", (style.isEmpty() ? "" : style + ";") + "vertical-align:top;padding:1px 4px 1px 0;line-height:1.4;");
+                }
+            }
+
             return doc.body().html();
         } catch (Exception e) {
             log.warn("[HtmlSanitizerService] Sanitization failed, returning escaped text: {}", e.getMessage());
