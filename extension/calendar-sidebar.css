@@ -378,9 +378,9 @@
   flex-shrink: 0;
 }
 
-.dot-external { background: #925d07; }
-.dot-contact { background: #1e593a; }
-.dot-team { background: #153c27; }
+.econz-dot-external { background: #925d07; }
+.econz-dot-contact { background: #1e593a; }
+.econz-dot-team { background: #153c27; }
 
 .econz-cat-count {
   font-size: 11px;
@@ -389,9 +389,9 @@
   border-radius: 10px;
 }
 
-.count-external { background: #fdf7eb; color: #925d07; }
-.count-contact { background: #edf6f0; color: #1e593a; }
-.count-team { background: #d6eee0; color: #0a1f13; }
+.econz-count-external { background: #fdf7eb; color: #925d07; }
+.econz-count-contact { background: #edf6f0; color: #1e593a; }
+.econz-count-team { background: #d6eee0; color: #0a1f13; }
 
 .econz-category-subtitle {
   font-size: 11.5px;
@@ -434,9 +434,9 @@
   flex-shrink: 0;
 }
 
-.avatar-external { background: #fdf7eb; color: #925d07; border: 1px solid #f6e1b3; }
-.avatar-contact { background: #edf6f0; color: #1e593a; border: 1px solid #c3e5cf; }
-.avatar-team { background: #153c27; color: #d6eee0; }
+.econz-avatar-external { background: #fdf7eb; color: #925d07; border: 1px solid #f6e1b3; }
+.econz-avatar-contact { background: #edf6f0; color: #1e593a; border: 1px solid #c3e5cf; }
+.econz-avatar-team { background: #153c27; color: #d6eee0; }
 
 .econz-attendee-info {
   display: flex;

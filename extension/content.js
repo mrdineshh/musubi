@@ -1031,28 +1031,28 @@
       <div class="econz-category-card ${cls}">
         <div class="econz-category-header">
           <div class="econz-category-title"><span class="econz-cat-dot ${dot}"></span><span>${title}</span></div>
-          <span class="econz-cat-count ${dot.replace('dot-', 'count-')}">${count}</span>
+          <span class="econz-cat-count ${dot.replace('econz-dot-', 'econz-count-')}">${count}</span>
         </div>
         ${subtitle ? `<p class="econz-category-subtitle">${subtitle}</p>` : ''}
         <div class="econz-attendee-list">${rows}</div>
       </div>`;
 
     if (contactList.length > 0) {
-      html += section('econz-category-contact', 'dot-contact', 'Contacts in CRM', contactList.length,
+      html += section('econz-category-contact', 'econz-dot-contact', 'Contacts in CRM', contactList.length,
         isTracked ? 'This conversation is logged on their CRM page.' : '',
-        contactList.map(p => row(p, 'avatar-contact', '<span class="econz-attendee-tag econz-badge-contact">✓ In CRM</span>')).join(''));
+        contactList.map(p => row(p, 'econz-avatar-contact', '<span class="econz-attendee-tag econz-badge-contact">✓ In CRM</span>')).join(''));
     }
 
     if (externalList.length > 0) {
-      html += section('econz-category-external', 'dot-external', 'Not in your CRM', externalList.length,
+      html += section('econz-category-external', 'econz-dot-external', 'Not in your CRM', externalList.length,
         'Add a person to save this whole conversation on their Contact page.',
-        externalList.map(p => row(p, 'avatar-external',
+        externalList.map(p => row(p, 'econz-avatar-external',
           `<button type="button" class="econz-btn-add-contact" data-email="${escapeHtml(p.email)}" data-name="${escapeHtml(p.name || '')}">+ Add to CRM</button>`)).join(''));
     }
 
     if (teamList.length > 0) {
-      html += section('econz-category-team', 'dot-team', 'Econz team', teamList.length, '',
-        teamList.map(p => row(p, 'avatar-team', '<span class="econz-attendee-tag econz-badge-team">Team</span>')).join(''));
+      html += section('econz-category-team', 'econz-dot-team', 'Econz team', teamList.length, '',
+        teamList.map(p => row(p, 'econz-avatar-team', '<span class="econz-attendee-tag econz-badge-team">Team</span>')).join(''));
     }
 
     container.innerHTML = html;

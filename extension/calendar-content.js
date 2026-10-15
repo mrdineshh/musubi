@@ -1239,10 +1239,10 @@
         <div class="econz-category-card econz-category-external">
           <div class="econz-category-header">
             <div class="econz-category-title">
-              <span class="econz-cat-dot dot-external"></span>
+              <span class="econz-cat-dot econz-dot-external"></span>
               <span>External Attendees (Not in CRM)</span>
             </div>
-            <span class="econz-cat-count count-external">${externalList.length}</span>
+            <span class="econz-cat-count econz-count-external">${externalList.length}</span>
           </div>
           <p class="econz-category-subtitle">These participants are not in your CRM. Add them as contacts in 1 click.</p>
           <div class="econz-attendee-list">
@@ -1252,7 +1252,7 @@
         const initial = (a.displayName || a.email || 'E').charAt(0).toUpperCase();
         html += `
           <div class="econz-attendee-card econz-attendee-card-external">
-            <div class="econz-card-avatar avatar-external">${initial}</div>
+            <div class="econz-card-avatar econz-avatar-external">${initial}</div>
             <div class="econz-attendee-info">
               <div class="econz-attendee-name">${escapeHtml(a.displayName || a.email)}</div>
               <div class="econz-attendee-email">${escapeHtml(a.email)}</div>
@@ -1282,10 +1282,10 @@
         <div class="econz-category-card econz-category-contact">
           <div class="econz-category-header">
             <div class="econz-category-title">
-              <span class="econz-cat-dot dot-contact"></span>
+              <span class="econz-cat-dot econz-dot-contact"></span>
               <span>CRM Contacts</span>
             </div>
-            <span class="econz-cat-count count-contact">${contactList.length}</span>
+            <span class="econz-cat-count econz-count-contact">${contactList.length}</span>
           </div>
           <div class="econz-attendee-list">
       `;
@@ -1296,7 +1296,7 @@
         const cId = c.contactId || c.id;
         html += `
           <div class="econz-attendee-card">
-            <div class="econz-card-avatar avatar-contact">${initial}</div>
+            <div class="econz-card-avatar econz-avatar-contact">${initial}</div>
             <div class="econz-attendee-info">
               <div class="econz-attendee-name">
                 ${cId ? `
@@ -1323,10 +1323,10 @@
         <div class="econz-category-card econz-category-team">
           <div class="econz-category-header">
             <div class="econz-category-title">
-              <span class="econz-cat-dot dot-team"></span>
+              <span class="econz-cat-dot econz-dot-team"></span>
               <span>CRM Team Members</span>
             </div>
-            <span class="econz-cat-count count-team">${teamList.length}</span>
+            <span class="econz-cat-count econz-count-team">${teamList.length}</span>
           </div>
           <div class="econz-attendee-list">
       `;
@@ -1335,7 +1335,7 @@
         const initial = (u.displayName || u.email || 'U').charAt(0).toUpperCase();
         html += `
           <div class="econz-attendee-card">
-            <div class="econz-card-avatar avatar-team">${initial}</div>
+            <div class="econz-card-avatar econz-avatar-team">${initial}</div>
             <div class="econz-attendee-info">
               <div class="econz-attendee-name">${escapeHtml(u.displayName || u.email)}</div>
               <div class="econz-attendee-email">${escapeHtml(u.email)}</div>
