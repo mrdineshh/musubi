@@ -9,6 +9,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { pickReplyAddress } from '../../utils/email.utils';
 import { ToastService } from '../../../core/services/toast.service';
 import { parseUtcDate } from '../../utils/date.utils';
+import { AddAssociationDialogComponent } from '../associations/add-association-dialog.component';
 import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-renderer.component';
 
 export interface ReplyContext {
@@ -30,7 +31,7 @@ export interface ReplyContext {
 @Component({
   selector: 'crm-email-thread',
   standalone: true,
-  imports: [CommonModule, RouterModule, EmailHtmlRendererComponent],
+  imports: [CommonModule, RouterModule, EmailHtmlRendererComponent, AddAssociationDialogComponent],
   template: `
     <div class="timeline-entry">
       <!-- Connected Timeline Node (Purple Circle on vertical spine) -->
@@ -229,19 +230,35 @@ export interface ReplyContext {
         </div>
 
         <!-- Associated Records Footer Chips -->
-        <div class="associated-chips-footer" *ngIf="latestMsg()?.associations && (latestMsg()?.associations)!.length > 0">
+        <div class="associated-chips-footer"
+             *ngIf="canReply || (latestMsg()?.associations && (latestMsg()?.associations)!.length > 0)">
           <span class="assoc-footer-label">Associated with:</span>
           <div class="assoc-badges-wrap">
-            <a 
-              *ngFor="let assoc of latestMsg()?.associations" 
-              [routerLink]="getAssocLink(assoc)"
-              class="assoc-tag-badge"
-              [ngClass]="'assoc-tag--' + assoc.toObjectType.toLowerCase()"
-              (click)="$event.stopPropagation()">
-              {{ assoc.targetDisplayName || assoc.toObjectType }}
-            </a>
+            <span *ngFor="let assoc of latestMsg()?.associations" class="assoc-chip-wrap">
+              <a
+                [routerLink]="getAssocLink(assoc)"
+                class="assoc-tag-badge"
+                [ngClass]="'assoc-tag--' + assoc.toObjectType.toLowerCase()"
+                (click)="$event.stopPropagation()">
+                {{ assoc.targetDisplayName || assoc.toObjectType }}
+              </a>
+              <button *ngIf="canReply" type="button" class="assoc-remove" title="Unlink from this record"
+                      (click)="unlink(assoc, $event)">×</button>
+            </span>
+            <button *ngIf="canReply && gmailThreadId()" type="button" class="assoc-add-btn"
+                    (click)="openLinkDialog($event)">+ Link record</button>
           </div>
         </div>
+
+        <crm-add-association-dialog
+          *ngIf="showLinkDialog()"
+          fromObjectType="ACTIVITY"
+          [fromRecordId]="latestMsg()?.id || ''"
+          [emailThreadId]="gmailThreadId()"
+          [fromDisplayName]="subject()"
+          (saved)="onLinked()"
+          (cancel)="showLinkDialog.set(false)">
+        </crm-add-association-dialog>
 
       </div>
     </div>
@@ -715,6 +732,17 @@ export interface ReplyContext {
     .assoc-tag-badge:hover {
       opacity: 0.85;
     }
+    .assoc-chip-wrap { display: inline-flex; align-items: center; gap: 1px; }
+    .assoc-remove {
+      border: none; background: transparent; color: var(--text-muted, #788d81);
+      font-size: 11px; line-height: 1; cursor: pointer; padding: 0 2px;
+    }
+    .assoc-remove:hover { color: #b91c1c; }
+    .assoc-add-btn {
+      border: 1px dashed var(--border, #c9d6cd); background: transparent; color: var(--text-muted, #5f7568);
+      font-size: 8.5px; font-weight: 600; border-radius: 6px; padding: 0.5px 6px; cursor: pointer;
+    }
+    .assoc-add-btn:hover { background: #edf6f0; color: #1b6338; }
     .assoc-tag--company { background: #edf5fa; color: #1d658f; border: 1px solid #c8e1f0; }
     .assoc-tag--contact { background: #fef3eb; color: #b45309; border: 1px solid #fed7aa; }
     .assoc-tag--deal { background: #edf6f0; color: #1b6338; border: 1px solid #cce7d5; }
@@ -739,6 +767,7 @@ export class EmailThreadComponent {
   expandedMsgIds = signal<Set<string>>(new Set());
   allHistoryExpanded = signal(false);
   syncing = signal(false);
+  showLinkDialog = signal(false);
 
   toggleMenu(event: MouseEvent) {
     event.stopPropagation();
@@ -805,6 +834,30 @@ export class EmailThreadComponent {
     const first = this.threadActivities.find(a => !!a.gmailThreadId);
     return first?.gmailThreadId || '';
   });
+
+  openLinkDialog(event: MouseEvent) {
+    event.stopPropagation();
+    this.showLinkDialog.set(true);
+  }
+
+  onLinked() {
+    this.showLinkDialog.set(false);
+    this.threadSynced.emit();
+  }
+
+  unlink(assoc: { toObjectType: string; toRecordId: string }, event: MouseEvent) {
+    event.stopPropagation();
+    event.preventDefault();
+    const id = this.gmailThreadId();
+    if (!id) return;
+    this.communicationApi.removeThreadAssociation(id, assoc.toObjectType, assoc.toRecordId).subscribe({
+      next: () => {
+        this.toast.success('Unlinked.');
+        this.threadSynced.emit();
+      },
+      error: (err) => this.toast.error(err.error?.error?.message || err.error?.message || 'Could not unlink.')
+    });
+  }
 
   openInGmail(event: MouseEvent) {
     event.stopPropagation();

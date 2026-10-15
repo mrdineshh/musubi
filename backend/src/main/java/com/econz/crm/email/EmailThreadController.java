@@ -122,17 +122,17 @@ public class EmailThreadController {
     /**
      * Add a polymorphic association to an email thread (e.g. link Company or Deal).
      */
-    @PostMapping("/{threadId}/associations")
+    @PostMapping("/{idOrGmailThreadId}/associations")
     @Transactional
     public ResponseEntity<ApiResponse<ThreadAssociationSummary>> addAssociation(
-            @PathVariable UUID threadId,
+            @PathVariable String idOrGmailThreadId,
             @Valid @RequestBody AddAssociationRequest req,
             @CurrentUser User currentUser) {
 
         rbacService.requirePermission(currentUser, "activity.edit");
 
-        EmailThread thread = emailThreadRepository.findById(threadId)
-                .orElseThrow(() -> new ResourceNotFoundException("Email thread not found: " + threadId));
+        EmailThread thread = emailThreadService.findByAnyId(currentUser, idOrGmailThreadId)
+                .orElseThrow(() -> new ResourceNotFoundException("Email thread not found: " + idOrGmailThreadId));
         threadAccess.require(currentUser, thread);
 
         String objType = req.getObjectType().toUpperCase().trim();
@@ -175,18 +175,18 @@ public class EmailThreadController {
     /**
      * Delete a polymorphic association from an email thread.
      */
-    @DeleteMapping("/{threadId}/associations/{objectType}/{recordId}")
+    @DeleteMapping("/{idOrGmailThreadId}/associations/{objectType}/{recordId}")
     @Transactional
     public ResponseEntity<ApiResponse<Void>> removeAssociation(
-            @PathVariable UUID threadId,
+            @PathVariable String idOrGmailThreadId,
             @PathVariable String objectType,
             @PathVariable UUID recordId,
             @CurrentUser User currentUser) {
 
         rbacService.requirePermission(currentUser, "activity.edit");
 
-        EmailThread thread = emailThreadRepository.findById(threadId)
-                .orElseThrow(() -> new ResourceNotFoundException("Email thread not found: " + threadId));
+        EmailThread thread = emailThreadService.findByAnyId(currentUser, idOrGmailThreadId)
+                .orElseThrow(() -> new ResourceNotFoundException("Email thread not found: " + idOrGmailThreadId));
         threadAccess.require(currentUser, thread);
 
         emailThreadAssociationRepository

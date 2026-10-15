@@ -6,6 +6,7 @@ import { CompanyApiService, Company } from '../../../core/services/api/company-a
 import { ContactApiService, Contact } from '../../../core/services/api/contact-api.service';
 import { DealApiService, Deal } from '../../../core/services/api/deal-api.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { CommunicationApiService } from '../../../core/services/api/communication-api.service';
 
 interface RecordCandidate {
   id: string;
@@ -30,8 +31,8 @@ interface RecordCandidate {
               </svg>
             </div>
             <div>
-              <h3 class="assoc-modal-title">Add Association</h3>
-              <p class="assoc-modal-subtitle">Associate {{ fromDisplayName || fromObjectType }} with another record</p>
+              <h3 class="assoc-modal-title">{{ emailThreadId ? 'Link email conversation' : 'Add Association' }}</h3>
+              <p class="assoc-modal-subtitle">{{ emailThreadId ? 'Show this conversation on another record' : 'Associate ' + (fromDisplayName || fromObjectType) + ' with another record' }}</p>
             </div>
           </div>
           <button type="button" class="btn-close-assoc" (click)="cancel.emit()">×</button>
@@ -335,6 +336,8 @@ export class AddAssociationDialogComponent implements OnInit {
   @Input({ required: true }) fromObjectType!: ObjectType;
   @Input({ required: true }) fromRecordId!: string;
   @Input() fromDisplayName?: string;
+  /** When set, the record is linked to this EMAIL conversation (CRM id or Gmail thread id) instead of to an activity. */
+  @Input() emailThreadId?: string;
 
   @Output() saved = new EventEmitter<AssociationResponse>();
   @Output() cancel = new EventEmitter<void>();
@@ -344,6 +347,7 @@ export class AddAssociationDialogComponent implements OnInit {
   private contactApi = inject(ContactApiService);
   private dealApi = inject(DealApiService);
   private toast = inject(ToastService);
+  private commApi = inject(CommunicationApiService);
 
   selectedTargetType = signal<ObjectType>('COMPANY');
   selectedRecordId = signal<string | null>(null);
@@ -453,6 +457,22 @@ export class AddAssociationDialogComponent implements OnInit {
     if (!toId) return;
 
     this.submitting.set(true);
+
+    if (this.emailThreadId) {
+      this.commApi.addThreadAssociation(this.emailThreadId, this.selectedTargetType(), toId).subscribe({
+        next: (res) => {
+          this.submitting.set(false);
+          this.toast.success('Email conversation linked.');
+          this.saved.emit(res.data as unknown as AssociationResponse);
+        },
+        error: (err) => {
+          this.submitting.set(false);
+          this.toast.error(err.error?.error?.message || err.error?.message || 'Failed to link the conversation.');
+        }
+      });
+      return;
+    }
+
     const req: CreateAssociationRequest = {
       fromObjectType: this.fromObjectType,
       fromRecordId: this.fromRecordId,

@@ -282,6 +282,7 @@ type TimelineItem =
             [threadActivities]="item.activities"
             [canReply]="effectiveCanCreate"
             (messageClick)="openDetailModal($event)"
+            (threadSynced)="loadActivities()"
             (reply)="openReplyComposer($event)">
           </crm-email-thread>
 
