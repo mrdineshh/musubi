@@ -176,6 +176,21 @@ public class DatabaseMigrationRunner implements ApplicationRunner {
             } else {
                 log.info("[DatabaseMigrationRunner] V32 schema is already up to date.");
             }
+
+            // 12. Check if V33 calendar sync trigger types are allowed by the check constraint
+            Integer v33Count = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM pg_constraint WHERE conname = 'calendar_sync_jobs_trigger_type_check' "
+                            + "AND pg_get_constraintdef(oid) LIKE '%SCHEDULED%'",
+                    Integer.class
+            );
+
+            if (v33Count == null || v33Count == 0) {
+                log.info("[DatabaseMigrationRunner] Applying V33__calendar_sync_trigger_types.sql...");
+                applyScript("V33__calendar_sync_trigger_types.sql");
+                log.info("[DatabaseMigrationRunner] V33 migration applied successfully.");
+            } else {
+                log.info("[DatabaseMigrationRunner] V33 schema is already up to date.");
+            }
         } catch (Exception e) {
             log.error("[DatabaseMigrationRunner] Error verifying or applying migration: {}", e.getMessage(), e);
         }
