@@ -23,6 +23,8 @@ public interface MeetingRepository extends JpaRepository<Meeting, UUID> {
 
     Optional<Meeting> findByGoogleEventId(String googleEventId);
 
+    Optional<Meeting> findByEventKey(String eventKey);
+
     boolean existsByGoogleCalendarIdAndGoogleEventId(String googleCalendarId, String googleEventId);
 
     @Query("""
@@ -32,6 +34,15 @@ public interface MeetingRepository extends JpaRepository<Meeting, UUID> {
         ORDER BY m.startTime DESC
         """)
     List<Meeting> findActiveByOrganizerEmail(@Param("email") String email);
+
+    /** Meetings that still have an attendee who is neither a Contact nor a CRM user. */
+    @Query("""
+        SELECT DISTINCT m FROM Meeting m
+        JOIN MeetingAttendee a ON a.meeting.id = m.id
+        WHERE a.contact IS NULL AND a.crmUser IS NULL
+          AND m.deletedAt IS NULL
+        """)
+    List<Meeting> findMeetingsWithUnknownAttendees();
 
     List<Meeting> findByTitleIgnoreCase(String title);
 

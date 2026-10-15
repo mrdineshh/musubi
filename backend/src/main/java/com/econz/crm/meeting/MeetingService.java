@@ -30,6 +30,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.time.Instant;
 import java.util.*;
@@ -71,6 +73,9 @@ public class MeetingService {
     private final AuditLogService auditLogService;
     private final RbacService rbacService;
     private final RecordAccessService recordAccessService;
+    private final MeetingEventRefRepository eventRefRepository;
+    private final TransactionTemplate tx;
+    private final JdbcTemplate jdbcTemplate;
 
     // ─── Create Meeting from CRM ──────────────────────────────────────────────
 
@@ -89,7 +94,6 @@ public class MeetingService {
      *        e. Create manual associations (Company, Deal, Contact from request).
      *        f. Append MEETING_CREATED Outbox event.
      */
-    @Transactional(noRollbackFor = Exception.class)
     public MeetingResponse create(MeetingCreateRequest req, User currentUser) {
         rbacService.requirePermission(currentUser, "activity.create");
 
@@ -97,6 +101,7 @@ public class MeetingService {
         String googleEventId = null;
         String googleCalendarId = null;
         String googleMeetUrl = null;
+        String googleIcalUid = null;
 
         String accessToken = resolveAccessToken(req.getGoogleAccessToken(), currentUser);
 
@@ -126,6 +131,7 @@ public class MeetingService {
                 googleEventId = calResult.eventId();
                 googleCalendarId = calResult.calendarId();
                 googleMeetUrl = calResult.meetUrl();
+                googleIcalUid = calResult.icalUid();
                 log.info("[MeetingService] Google Calendar event created: eventId={}, meetUrl={}", googleEventId, googleMeetUrl);
             } catch (Exception e) {
                 log.warn("[MeetingService] Failed to push to Google Calendar (meeting will still be saved in CRM): {}", e.getMessage());
@@ -139,6 +145,31 @@ public class MeetingService {
             log.info("[MeetingService] No Google OAuth token available for user {}. Creating meeting without Google Calendar event.", currentUser.getEmail());
         }
 
+        final String fGoogleEventId = googleEventId;
+        final String fGoogleCalendarId = googleCalendarId;
+        final String fGoogleMeetUrl = googleMeetUrl;
+        final String fGoogleIcalUid = googleIcalUid;
+
+        // Everything below is one short database transaction; Google was already called above, outside it.
+        return tx.execute(txStatus -> {
+            // The calendar's own echo of this event may already have been ingested: the real event is one meeting.
+            String eventKey = EventKeys.of(fGoogleIcalUid, fGoogleCalendarId, fGoogleEventId, null, null);
+            if (eventKey != null) {
+                lockEvent(eventKey);
+                Meeting echo = meetingRepository.findByEventKey(eventKey).orElse(null);
+                if (echo != null) {
+                    if (req.getInternalNote() != null) echo.getActivity().setBody(req.getInternalNote());
+                    if (req.getAssociations() != null) {
+                        for (AssociationRef ref : req.getAssociations()) {
+                            if (ref.getObjectType() != null && ref.getRecordId() != null) {
+                                saveAssociation(echo.getActivity().getId(), ref.getObjectType(), ref.getRecordId());
+                            }
+                        }
+                    }
+                    registerEventRef(echo, currentUser, fGoogleCalendarId, fGoogleEventId);
+                    return buildResponse(echo, currentUser);
+                }
+            }
         // Step 2: Determine location type
         MeetingLocationType locationType = req.isAddGoogleMeet()
                 ? MeetingLocationType.GOOGLE_MEET
@@ -159,8 +190,10 @@ public class MeetingService {
         // Step 4: Create Meeting record
         Meeting meeting = Meeting.builder()
                 .activity(savedActivity)
-                .googleEventId(googleEventId)
-                .googleCalendarId(googleCalendarId)
+                .googleEventId(fGoogleEventId)
+                .googleCalendarId(fGoogleCalendarId)
+                .icalUid(fGoogleIcalUid)
+                .eventKey(EventKeys.of(fGoogleIcalUid, fGoogleCalendarId, fGoogleEventId, null, null))
                 .organizerEmail(currentUser.getEmail())
                 .title(req.getTitle())
                 .description(req.getDescription())   // Calendar-facing description only
@@ -169,12 +202,16 @@ public class MeetingService {
                 .timeZone(req.getTimeZone() != null ? req.getTimeZone() : "UTC")
                 .location(req.isAddGoogleMeet() ? null : req.getLocation())
                 .locationType(locationType)
-                .googleMeetUrl(googleMeetUrl)
+                .googleMeetUrl(fGoogleMeetUrl)
                 .status(MeetingStatus.CONFIRMED)
                 .outcome(MeetingOutcome.SCHEDULED)
                 .source(MeetingSource.CRM)
                 .build();
         Meeting savedMeeting = meetingRepository.save(meeting);
+        if (fGoogleEventId != null && fGoogleCalendarId != null) {
+            eventRefRepository.save(MeetingEventRef.builder().meeting(savedMeeting).userId(currentUser.getId())
+                    .googleCalendarId(fGoogleCalendarId).googleEventId(fGoogleEventId).build());
+        }
 
         // Step 5: Resolve and save attendees + ensure creator is organizer
         saveOrganizerAttendee(savedMeeting, currentUser, savedActivity);
@@ -198,7 +235,9 @@ public class MeetingService {
             outboxService.appendEvent(
                     CrmEventType.MEETING_CREATED, "MEETING", savedMeeting.getId(),
                     currentUser.getId(),
-                    Map.of("title", req.getTitle(), "source", "CRM", "googleEventId", googleEventId != null ? googleEventId : ""));
+                    Map.of("title", req.getTitle(), "source", "CRM", "googleEventId", fGoogleEventId != null ? fGoogleEventId : "",
+                            // already pushed to Google above: the outbound worker must not push it a second time
+                            "calendarPushed", fGoogleEventId != null));
         } catch (Exception e) {
             log.warn("[MeetingService] Failed to append outbox event for meeting {}: {}", savedMeeting.getId(), e.getMessage());
         }
@@ -207,13 +246,14 @@ public class MeetingService {
         try {
             auditLogService.log(currentUser, "MEETING_CREATED", "MEETING", savedMeeting.getId(),
                     "Meeting created: " + req.getTitle(), null,
-                    Map.of("title", req.getTitle(), "googleEventId", googleEventId != null ? googleEventId : ""), null);
+                    Map.of("title", req.getTitle(), "googleEventId", fGoogleEventId != null ? fGoogleEventId : ""), null);
         } catch (Exception e) {
             log.warn("[MeetingService] Failed to write audit log for meeting {}: {}", savedMeeting.getId(), e.getMessage());
         }
 
         log.info("[MeetingService] Meeting created: id={}, title={}", savedMeeting.getId(), req.getTitle());
         return buildResponse(savedMeeting, currentUser);
+        });
     }
 
     // ─── Get Meeting ──────────────────────────────────────────────────────────
@@ -235,21 +275,74 @@ public class MeetingService {
      */
     @Transactional(readOnly = true)
     public List<MeetingResponse> getMeetingsForContact(UUID contactId, User currentUser) {
+        Contact contact = contactRepository.findById(contactId)
+                .orElseThrow(() -> ResourceNotFoundException.of("Contact", "id", contactId));
+        if (currentUser != null && !recordAccessService.canViewContact(currentUser, contact)
+                && !recordAccessService.canActivityOnContact(currentUser, contact)) {
+            throw new ForbiddenException("You do not have access to this contact.");
+        }
         return meetingRepository.findByContactId(contactId)
                 .stream()
+                .filter(m -> currentUser == null || recordAccessService.canAccessActivity(currentUser, m.getActivity()))
                 .map(m -> buildResponse(m, currentUser))
                 .collect(Collectors.toList());
     }
 
     // ─── Update Meeting (CRM + Google Calendar) ───────────────────────────────
 
+    /** What the Google push needs, captured inside the database transaction. */
+    private record UpdateSnapshot(String googleEventId, String calendarId, String title, String description,
+                                  Instant start, Instant end, String timeZone, String location,
+                                  List<String> attendeeEmails) {}
+
     /**
      * Updates a Meeting from the CRM UI and propagates changes to Google Calendar.
-     * Only the organizer/host who created the meeting may update.
-     * If no googleAccessToken is provided, uses the stored OAuth token for the user.
+     * Only the organizer/host may update. Three steps so that no database connection is held while Google is called:
+     * (1) save the changes, (2) push to Google, (3) record the outcome.
      */
-    @Transactional
     public MeetingResponse update(UUID meetingId, MeetingUpdateRequest req, User currentUser) {
+        UpdateSnapshot snap = tx.execute(txStatus -> applyUpdate(meetingId, req, currentUser));
+
+        String providedToken = req.getGoogleAccessToken();
+        if (providedToken != null && !providedToken.isBlank()) {
+            persistOAuthToken(currentUser, providedToken);
+        }
+        String token = resolveAccessToken(providedToken, currentUser);
+
+        String calendarSync;
+        GoogleCalendarService.CalendarEventResult created = null;
+        if (token == null) {
+            calendarSync = snap.googleEventId() != null ? "NO_TOKEN" : "NOT_LINKED";
+        } else if (snap.googleEventId() != null) {
+            try {
+                googleCalendarService.updateEvent(token, snap.calendarId(), snap.googleEventId(),
+                        snap.title(), snap.description(), snap.start(), snap.end(),
+                        snap.timeZone(), snap.location(), snap.attendeeEmails());
+                calendarSync = "SYNCED";
+                log.info("[MeetingService] Pushed update to Google Calendar: eventId={}", snap.googleEventId());
+            } catch (Exception e) {
+                calendarSync = isAuthError(e) ? "AUTH_EXPIRED" : "FAILED";
+                log.warn("[MeetingService] Could not push update to Google Calendar ({}): {}", calendarSync, e.getMessage());
+            }
+        } else {
+            // CRM-only meeting and we now have a token: create the Calendar event so it becomes linked
+            try {
+                created = googleCalendarService.insertEvent(
+                        token, snap.title(), snap.description(), snap.start(), snap.end(), snap.timeZone(),
+                        snap.location(), false, snap.attendeeEmails());
+                calendarSync = "SYNCED";
+            } catch (Exception e) {
+                calendarSync = isAuthError(e) ? "AUTH_EXPIRED" : "FAILED";
+                log.warn("[MeetingService] Could not create Calendar event for CRM meeting ({}): {}", calendarSync, e.getMessage());
+            }
+        }
+
+        final GoogleCalendarService.CalendarEventResult newEvent = created;
+        final String outcome = calendarSync;
+        return tx.execute(txStatus -> finishUpdate(meetingId, newEvent, outcome, currentUser));
+    }
+
+    private UpdateSnapshot applyUpdate(UUID meetingId, MeetingUpdateRequest req, User currentUser) {
         Meeting meeting = meetingRepository.findById(meetingId)
                 .orElseThrow(() -> ResourceNotFoundException.of("Meeting", "id", meetingId));
         if (!recordAccessService.canAccessActivity(currentUser, meeting.getActivity())) {
@@ -317,57 +410,39 @@ public class MeetingService {
             }
         }
 
-        Meeting saved = meetingRepository.save(meeting);
+        meetingRepository.save(meeting);
 
-        // Push to Google Calendar and record the real outcome
-        String calendarSync = "NOT_LINKED";
-        String providedToken = req.getGoogleAccessToken();
-        if (providedToken != null && !providedToken.isBlank()) {
-            persistOAuthToken(currentUser, providedToken);
-        }
-        String token = resolveAccessToken(providedToken, currentUser);
         String calId = meeting.getGoogleCalendarId() != null ? meeting.getGoogleCalendarId() : "primary";
         List<String> attendeeEmails = attendeeRepository.findByMeetingId(meeting.getId())
                 .stream().map(MeetingAttendee::getEmail).collect(Collectors.toList());
+        return new UpdateSnapshot(meeting.getGoogleEventId(), calId, meeting.getTitle(), meeting.getDescription(),
+                meeting.getStartTime(), meeting.getEndTime(), meeting.getTimeZone(), meeting.getLocation(), attendeeEmails);
+    }
 
-        if (token == null) {
-            calendarSync = meeting.getGoogleEventId() != null ? "NO_TOKEN" : "NOT_LINKED";
-        } else if (meeting.getGoogleEventId() != null) {
-            try {
-                googleCalendarService.updateEvent(token, calId, meeting.getGoogleEventId(),
-                        meeting.getTitle(), meeting.getDescription(),
-                        meeting.getStartTime(), meeting.getEndTime(),
-                        meeting.getTimeZone(), meeting.getLocation(), attendeeEmails);
-                calendarSync = "SYNCED";
-                log.info("[MeetingService] Pushed update to Google Calendar: eventId={}", meeting.getGoogleEventId());
-            } catch (Exception e) {
-                calendarSync = isAuthError(e) ? "AUTH_EXPIRED" : "FAILED";
-                log.warn("[MeetingService] Could not push update to Google Calendar ({}): {}", calendarSync, e.getMessage());
+    private MeetingResponse finishUpdate(UUID meetingId, GoogleCalendarService.CalendarEventResult newEvent,
+                                         String calendarSync, User currentUser) {
+        Meeting meeting = meetingRepository.findById(meetingId)
+                .orElseThrow(() -> ResourceNotFoundException.of("Meeting", "id", meetingId));
+        if (newEvent != null) {
+            meeting.setGoogleEventId(newEvent.eventId());
+            meeting.setGoogleCalendarId(newEvent.calendarId());
+            if (newEvent.meetUrl() != null) meeting.setGoogleMeetUrl(newEvent.meetUrl());
+            String key = EventKeys.of(newEvent.icalUid(), newEvent.calendarId(), newEvent.eventId(), null, null);
+            if (key != null && meeting.getEventKey() == null && meetingRepository.findByEventKey(key).isEmpty()) {
+                meeting.setIcalUid(newEvent.icalUid());
+                meeting.setEventKey(key);
             }
-        } else {
-            // CRM-only meeting and we now have a token: create the Calendar event so it becomes linked
-            try {
-                GoogleCalendarService.CalendarEventResult r = googleCalendarService.insertEvent(
-                        token, meeting.getTitle(), meeting.getDescription(),
-                        meeting.getStartTime(), meeting.getEndTime(), meeting.getTimeZone(),
-                        meeting.getLocation(), false, attendeeEmails);
-                meeting.setGoogleEventId(r.eventId());
-                meeting.setGoogleCalendarId(r.calendarId());
-                if (r.meetUrl() != null) meeting.setGoogleMeetUrl(r.meetUrl());
-                saved = meetingRepository.save(meeting);
-                calendarSync = "SYNCED";
-            } catch (Exception e) {
-                calendarSync = isAuthError(e) ? "AUTH_EXPIRED" : "FAILED";
-                log.warn("[MeetingService] Could not create Calendar event for CRM meeting ({}): {}", calendarSync, e.getMessage());
-            }
+            meetingRepository.save(meeting);
+            registerEventRef(meeting, currentUser, newEvent.calendarId(), newEvent.eventId());
         }
 
         outboxService.appendEvent(CrmEventType.MEETING_UPDATED, "MEETING", meetingId,
-                currentUser.getId(), Map.of("title", meeting.getTitle() != null ? meeting.getTitle() : "", "source", "CRM"));
+                currentUser.getId(), Map.of("title", meeting.getTitle() != null ? meeting.getTitle() : "", "source", "CRM",
+                        "calendarPushed", "SYNCED".equals(calendarSync)));
         auditLogService.log(currentUser, "MEETING_UPDATED", "MEETING", meetingId,
                 "Meeting updated from CRM", null, Map.of("meetingId", meetingId.toString()), null);
 
-        MeetingResponse response = buildResponse(saved, currentUser);
+        MeetingResponse response = buildResponse(meeting, currentUser);
         response.setCalendarSyncStatus(calendarSync);
         return response;
     }
@@ -375,28 +450,30 @@ public class MeetingService {
     // ─── Cancel Meeting (CRM + Google Calendar) ───────────────────────────────
 
     /**
-     * Cancels a Meeting from the CRM UI.
-     * Sets status = CANCELLED and outcome = CANCELLED in CRM.
-     * Pushes cancellation to Google Calendar if the event is linked.
+     * Cancels a Meeting from the CRM UI: sets status/outcome to CANCELLED, then pushes the cancellation to Google
+     * Calendar if the event is linked. The Google call happens outside any database transaction.
      */
-    @Transactional
     public String cancel(UUID meetingId, String googleAccessToken, User currentUser) {
-        Meeting meeting = meetingRepository.findById(meetingId)
-                .orElseThrow(() -> ResourceNotFoundException.of("Meeting", "id", meetingId));
-        if (!recordAccessService.canAccessActivity(currentUser, meeting.getActivity())) {
-            throw new ForbiddenException("You do not have permission to cancel this meeting.");
-        }
-        if (!isMeetingHost(meeting, currentUser)) {
-            throw new ForbiddenException("Only the meeting organizer (" + meeting.getOrganizerEmail() + ") can cancel this meeting.");
-        }
+        record CancelSnapshot(String eventId, String calendarId) {}
 
-        meeting.setStatus(MeetingStatus.CANCELLED);
-        meeting.setOutcome(MeetingOutcome.CANCELLED);
-        meetingRepository.save(meeting);
+        CancelSnapshot snap = tx.execute(txStatus -> {
+            Meeting meeting = meetingRepository.findById(meetingId)
+                    .orElseThrow(() -> ResourceNotFoundException.of("Meeting", "id", meetingId));
+            if (!recordAccessService.canAccessActivity(currentUser, meeting.getActivity())) {
+                throw new ForbiddenException("You do not have permission to cancel this meeting.");
+            }
+            if (!isMeetingHost(meeting, currentUser)) {
+                throw new ForbiddenException("Only the meeting organizer (" + meeting.getOrganizerEmail() + ") can cancel this meeting.");
+            }
+            meeting.setStatus(MeetingStatus.CANCELLED);
+            meeting.setOutcome(MeetingOutcome.CANCELLED);
+            meetingRepository.save(meeting);
+            return new CancelSnapshot(meeting.getGoogleEventId(),
+                    meeting.getGoogleCalendarId() != null ? meeting.getGoogleCalendarId() : "primary");
+        });
 
-        // Push cancellation to Google Calendar and report the real outcome
         String calendarSync = "NOT_LINKED";
-        if (meeting.getGoogleEventId() != null) {
+        if (snap.eventId() != null) {
             if (googleAccessToken != null && !googleAccessToken.isBlank()) {
                 persistOAuthToken(currentUser, googleAccessToken);
             }
@@ -405,10 +482,9 @@ public class MeetingService {
                 calendarSync = "NO_TOKEN";
             } else {
                 try {
-                    String calId = meeting.getGoogleCalendarId() != null ? meeting.getGoogleCalendarId() : "primary";
-                    googleCalendarService.cancelEvent(token, calId, meeting.getGoogleEventId());
+                    googleCalendarService.cancelEvent(token, snap.calendarId(), snap.eventId());
                     calendarSync = "SYNCED";
-                    log.info("[MeetingService] Pushed cancellation to Google Calendar: eventId={}", meeting.getGoogleEventId());
+                    log.info("[MeetingService] Pushed cancellation to Google Calendar: eventId={}", snap.eventId());
                 } catch (Exception e) {
                     calendarSync = isAuthError(e) ? "AUTH_EXPIRED" : "FAILED";
                     log.warn("[MeetingService] Could not push cancellation to Google Calendar ({}): {}", calendarSync, e.getMessage());
@@ -416,10 +492,13 @@ public class MeetingService {
             }
         }
 
-        outboxService.appendEvent(CrmEventType.MEETING_CANCELLED, "MEETING", meetingId,
-                currentUser.getId(), Map.of("source", "CRM"));
-        auditLogService.log(currentUser, "MEETING_CANCELLED", "MEETING", meetingId,
-                "Meeting cancelled from CRM", null, Map.of("meetingId", meetingId.toString()), null);
+        final String outcome = calendarSync;
+        tx.executeWithoutResult(txStatus -> {
+            outboxService.appendEvent(CrmEventType.MEETING_CANCELLED, "MEETING", meetingId,
+                    currentUser.getId(), Map.of("source", "CRM", "calendarPushed", "SYNCED".equals(outcome)));
+            auditLogService.log(currentUser, "MEETING_CANCELLED", "MEETING", meetingId,
+                    "Meeting cancelled from CRM", null, Map.of("meetingId", meetingId.toString()), null);
+        });
         log.info("[MeetingService] Meeting {} cancelled from CRM (calendarSync={})", meetingId, calendarSync);
         return calendarSync;
     }
@@ -572,6 +651,12 @@ public class MeetingService {
      *
      * @return true if any attendee was changed
      */
+    /** Relinks by id, loading the meeting inside its own transaction (used by the start-up pass). */
+    @Transactional
+    public boolean relinkUnknownAttendees(UUID meetingId) {
+        return meetingRepository.findById(meetingId).map(this::relinkUnknownAttendees).orElse(false);
+    }
+
     @Transactional
     public boolean relinkUnknownAttendees(Meeting meeting) {
         if (meeting == null || meeting.getActivity() == null) return false;
@@ -598,54 +683,116 @@ public class MeetingService {
         return changed;
     }
 
-    // ─── Calendar Sync: Upsert Meeting from Google Calendar event ────────────
+    // ─── Calendar Sync: one CRM meeting per real event ───────────────────────
+
+    /** Serialises work on one real event across all users and instances (transaction-scoped advisory lock). */
+    private void lockEvent(String key) {
+        jdbcTemplate.query("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", rs -> null, key);
+    }
 
     /**
-     * Called by CalendarSyncService when a new or updated event arrives from Google Calendar.
-     * Implements idempotent upsert using (googleCalendarId, googleEventId) as the key.
-     *
-     * Attendee matching rules enforced here:
-     *   - CRM Users → link crm_user_id, no Contact created, NOT shown in extension.
-     *   - CRM Contacts → link contact_id + create Association, shown as "known" in extension.
-     *   - Unknown External → external attendee record only, shown in extension for optional add.
+     * The CRM meeting for this event, found through (1) the id in this user's own calendar, (2) the event identity
+     * shared by every attendee (iCalUID / occurrence), (3) the legacy calendar+event id.
      */
+    private Optional<Meeting> findExisting(CalendarSyncService.SyncedEvent e, User owner) {
+        Optional<Meeting> byRef = owner != null && owner.getId() != null
+                ? eventRefRepository.findByUserIdAndGoogleEventId(owner.getId(), e.eventId()).map(MeetingEventRef::getMeeting)
+                : Optional.empty();
+        if (byRef.isPresent()) return byRef;
+        String key = e.eventKey();
+        if (key != null) {
+            Optional<Meeting> byKey = meetingRepository.findByEventKey(key);
+            if (byKey.isPresent()) return byKey;
+        }
+        return meetingRepository.findByGoogleCalendarIdAndGoogleEventId(e.calendarId(), e.eventId())
+                .or(() -> meetingRepository.findByGoogleEventId(e.eventId()));
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isTracked(CalendarSyncService.SyncedEvent e, User owner) {
+        return findExisting(e, owner).isPresent();
+    }
+
+    private void registerEventRef(Meeting meeting, User user, String calendarId, String eventId) {
+        if (meeting == null || user == null || user.getId() == null || eventId == null || eventId.isBlank()) return;
+        if (eventRefRepository.existsByUserIdAndGoogleEventId(user.getId(), eventId)) return;
+        eventRefRepository.save(MeetingEventRef.builder()
+                .meeting(meeting).userId(user.getId())
+                .googleCalendarId(calendarId != null ? calendarId : "primary").googleEventId(eventId).build());
+    }
+
+    /** True when at least one attendee is a known CRM Contact. */
+    private boolean hasContactAttendee(List<CalendarSyncService.SyncedAttendee> attendees) {
+        if (attendees == null) return false;
+        for (CalendarSyncService.SyncedAttendee a : attendees) {
+            AttendeeResolution r = contactMatcher.resolve(a.email(), a.displayName());
+            if (!r.isInvalid() && r.isCrmContact()) return true;
+        }
+        return false;
+    }
+
     /**
-     * Called by CalendarSyncService when a Calendar event is cancelled/deleted.
-     * Marks the matching CRM Meeting as CANCELLED without deleting the Activity.
+     * Called when a Calendar event is cancelled / removed from a user's calendar.
+     *
+     * A removal from ONE user's calendar does not cancel the real event: the meeting is cancelled only if that user is
+     * the host, or no other CRM user is left on it (an external organiser cancelling shows up in every copy).
      */
     @Transactional
     public void cancelFromCalendarSync(String googleEventId, String calendarId, User owner) {
-        meetingRepository.findByGoogleCalendarIdAndGoogleEventId(calendarId, googleEventId)
-                .or(() -> meetingRepository.findByGoogleEventId(googleEventId))
-                .ifPresent(meeting -> {
-                    if (meeting.getStatus() != MeetingStatus.CANCELLED || meeting.getOutcome() != MeetingOutcome.CANCELLED) {
-                        meeting.setStatus(MeetingStatus.CANCELLED);
-                        meeting.setOutcome(MeetingOutcome.CANCELLED);
-                        meetingRepository.save(meeting);
-                        Activity activity = meeting.getActivity();
-                        if (activity != null) {
-                            activity.setUpdatedBy(owner);
-                            activityRepository.save(activity);
-                        }
-                        outboxService.appendEvent(CrmEventType.MEETING_CANCELLED, "MEETING",
-                                meeting.getId(), owner.getId(),
-                                Map.of("googleEventId", googleEventId, "source", "GOOGLE_CALENDAR"));
-                        log.info("[MeetingService] Meeting {} cancelled from Calendar sync", meeting.getId());
-                    }
-                });
+        Optional<Meeting> found = (owner != null && owner.getId() != null
+                ? eventRefRepository.findByUserIdAndGoogleEventId(owner.getId(), googleEventId).map(MeetingEventRef::getMeeting)
+                : Optional.<Meeting>empty())
+                .or(() -> meetingRepository.findByGoogleCalendarIdAndGoogleEventId(calendarId, googleEventId))
+                .or(() -> meetingRepository.findByGoogleEventId(googleEventId));
+        found.ifPresent(meeting -> {
+            boolean ownerIsHost = isMeetingHost(meeting, owner);
+            boolean otherCrmUserRemains = attendeeRepository.findCrmUserAttendees(meeting.getId()).stream()
+                    .anyMatch(a -> a.getCrmUser() != null && !a.getCrmUser().getId().equals(owner.getId()));
+            if (!ownerIsHost && otherCrmUserRemains) {
+                log.info("[MeetingService] {} dropped meeting {} from their calendar; it still exists for others - kept",
+                        owner.getEmail(), meeting.getId());
+                return;
+            }
+            if (meeting.getStatus() != MeetingStatus.CANCELLED || meeting.getOutcome() != MeetingOutcome.CANCELLED) {
+                meeting.setStatus(MeetingStatus.CANCELLED);
+                meeting.setOutcome(MeetingOutcome.CANCELLED);
+                meetingRepository.save(meeting);
+                Activity activity = meeting.getActivity();
+                if (activity != null) {
+                    activity.setUpdatedBy(owner);
+                    activityRepository.save(activity);
+                }
+                outboxService.appendEvent(CrmEventType.MEETING_CANCELLED, "MEETING",
+                        meeting.getId(), owner.getId(),
+                        Map.of("googleEventId", googleEventId, "source", "GOOGLE_CALENDAR"));
+                log.info("[MeetingService] Meeting {} cancelled from Calendar sync", meeting.getId());
+            }
+        });
     }
 
+    /**
+     * Idempotent upsert of the CRM meeting for a Calendar event, keyed by the real event's identity so that two users'
+     * copies of one event (even with different event ids) are ONE meeting.
+     *
+     *  - A meeting is only created if a known CRM Contact is among the attendees; otherwise nothing is logged and
+     *    null is returned.
+     *  - Another user's sync of an event that is already a meeting just updates it and records that user's own event id.
+     *  - Attendees are removed only when the organiser's own copy says so (other copies may list fewer guests).
+     */
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public Meeting upsertFromCalendarSync(CalendarSyncService.SyncedEvent event, User owner) {
+        String key = event.eventKey();
+        lockEvent(key != null ? key : event.calendarId() + "|" + event.eventId());
+
         boolean isNew = false;
-        Meeting meeting = meetingRepository
-                .findByGoogleCalendarIdAndGoogleEventId(event.calendarId(), event.eventId())
-                .or(() -> meetingRepository.findByGoogleEventId(event.eventId()))
-                .orElse(null);
+        Meeting meeting = findExisting(event, owner).orElse(null);
 
         if (meeting == null) {
+            if (!hasContactAttendee(event.attendees())) {
+                log.debug("[MeetingService] Event '{}' has no known Contact among its attendees - not logged", event.title());
+                return null;
+            }
             isNew = true;
-            // Create new Activity
             Activity activity = Activity.builder()
                     .activityType(ActivityType.MEETING)
                     .subject(event.title())
@@ -660,6 +807,8 @@ public class MeetingService {
                     .googleEventId(event.eventId())
                     .googleCalendarId(event.calendarId())
                     .icalUid(event.icalUid())
+                    .eventKey(key)
+                    .recurringEventId(event.recurringEventId())
                     .organizerEmail(event.organizerEmail() != null ? event.organizerEmail() : owner.getEmail())
                     .title(event.title())
                     .description(event.description())
@@ -674,7 +823,7 @@ public class MeetingService {
                     .source(MeetingSource.GOOGLE_CALENDAR)
                     .build();
         } else {
-            // Update existing Meeting — preserve CRM-only fields (outcome, internal note)
+            // Update existing Meeting - preserve CRM-only fields (outcome, internal note)
             meeting.setTitle(event.title());
             meeting.setDescription(event.description());
             meeting.setStartTime(event.startTime());
@@ -687,6 +836,13 @@ public class MeetingService {
             meeting.setStatus(parseMeetingStatus(event.status()));
             if (event.timeZone() != null) meeting.setTimeZone(event.timeZone());
             if (event.organizerEmail() != null) meeting.setOrganizerEmail(event.organizerEmail());
+            if (meeting.getEventKey() == null && key != null && meetingRepository.findByEventKey(key).isEmpty()) {
+                meeting.setEventKey(key);
+            }
+            if (meeting.getIcalUid() == null && event.icalUid() != null) meeting.setIcalUid(event.icalUid());
+            if (meeting.getRecurringEventId() == null && event.recurringEventId() != null) {
+                meeting.setRecurringEventId(event.recurringEventId());
+            }
 
             // Keep CRM outcome aligned with Calendar cancellation / restoration
             if (meeting.getStatus() == MeetingStatus.CANCELLED) {
@@ -695,7 +851,6 @@ public class MeetingService {
                 meeting.setOutcome(MeetingOutcome.SCHEDULED);
             }
 
-            // Keep the CRM timeline Activity in sync with the Calendar event
             Activity linked = meeting.getActivity();
             if (linked != null) {
                 linked.setSubject(event.title());
@@ -706,9 +861,11 @@ public class MeetingService {
         }
 
         Meeting savedMeeting = meetingRepository.save(meeting);
+        registerEventRef(savedMeeting, owner, event.calendarId(), event.eventId());
 
-        // Reconcile attendees
-        reconcileAttendees(savedMeeting, event.attendees(), savedMeeting.getActivity());
+        boolean ownerIsOrganizer = owner != null && owner.getEmail() != null && event.organizerEmail() != null
+                && owner.getEmail().trim().equalsIgnoreCase(event.organizerEmail().trim());
+        reconcileAttendees(savedMeeting, event.attendees(), savedMeeting.getActivity(), isNew || ownerIsOrganizer);
         relinkUnknownAttendees(savedMeeting);
 
         CrmEventType eventType = isNew ? CrmEventType.MEETING_CREATED : CrmEventType.MEETING_UPDATED;
@@ -791,6 +948,10 @@ public class MeetingService {
      *     only if no other remaining attendee links to that Contact.
      */
     private void reconcileAttendees(Meeting meeting, List<CalendarSyncService.SyncedAttendee> syncedAttendees, Activity activity) {
+        reconcileAttendees(meeting, syncedAttendees, activity, true);
+    }
+
+    private void reconcileAttendees(Meeting meeting, List<CalendarSyncService.SyncedAttendee> syncedAttendees, Activity activity, boolean allowRemoval) {
         if (syncedAttendees == null) syncedAttendees = List.of();
 
         Set<String> incomingEmails = syncedAttendees.stream()
@@ -801,7 +962,7 @@ public class MeetingService {
         // Remove attendees that are no longer in the Google event
         List<MeetingAttendee> existing = attendeeRepository.findByMeetingId(meeting.getId());
         for (MeetingAttendee ea : existing) {
-            if (!incomingEmails.contains(ea.getEmail())) {
+            if (allowRemoval && !incomingEmails.contains(ea.getEmail())) {
                 // Remove attendee-derived Contact association only if no other remaining attendee links to this Contact
                 if (ea.isCrmContact() && ea.getContact() != null) {
                     UUID contactId = ea.getContact().getId();

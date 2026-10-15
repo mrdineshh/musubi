@@ -45,9 +45,11 @@ public class CalendarSyncService {
     private final CalendarSyncJobRepository syncJobRepository;
     private final GoogleTokenService tokenService;
 
-    /** Map of per-user locks to avoid running duplicate syncs concurrently. */
-    private final java.util.concurrent.ConcurrentHashMap<java.util.UUID, java.util.concurrent.locks.ReentrantLock> userSyncLocks =
-            new java.util.concurrent.ConcurrentHashMap<>();
+    /**
+     * A user's syncs never overlap, on any backend instance: the lock is a lease row in the database
+     * (google_calendar_integration_state.sync_lock_until). A lease whose owner crashed simply expires.
+     */
+    private static final java.time.Duration SYNC_LEASE = java.time.Duration.ofMinutes(10);
 
     /** Result of a sync attempt. error == null means success. */
     public record SyncOutcome(boolean ok, String error, int processed) {
@@ -139,16 +141,18 @@ public class CalendarSyncService {
             return SyncOutcome.failure("Google Calendar is not connected for this user.");
         }
 
-        java.util.concurrent.locks.ReentrantLock lock = userSyncLocks.computeIfAbsent(user.getId(), k -> new java.util.concurrent.locks.ReentrantLock());
-        if (!lock.tryLock()) {
+        Instant leaseNow = Instant.now();
+        if (integrationStateRepository.tryAcquireSyncLease(user.getId(), leaseNow, leaseNow.plus(SYNC_LEASE)) == 0) {
             log.info("[CalendarSyncService] Sync already in progress for user {}", user.getId());
             return SyncOutcome.failure("Calendar synchronization is already in progress for this user.");
         }
 
         try {
-            return executeSync(user, state, triggerType != null ? triggerType : CalendarSyncTriggerType.MANUAL);
+            // Reload: later saves of the state must carry the lease value, not the stale one read before taking it.
+            GoogleCalendarIntegrationState leased = integrationStateRepository.findByUserId(user.getId()).orElse(state);
+            return executeSync(user, leased, triggerType != null ? triggerType : CalendarSyncTriggerType.MANUAL);
         } finally {
-            lock.unlock();
+            integrationStateRepository.releaseSyncLease(user.getId());
         }
     }
 
@@ -247,6 +251,7 @@ public class CalendarSyncService {
             int cancelled = 0;
             int failed = 0;
 
+            int skipped = 0;
             for (Event event : events) {
                 try {
                     if ("cancelled".equalsIgnoreCase(event.getStatus())) {
@@ -254,39 +259,30 @@ public class CalendarSyncService {
                         cancelled++;
                         processed++;
                     } else if (event.getStart() != null) {
-                        // Requirement 2: Enforce participant filter (must be organizer or attendee)
+                        // Only events the user takes part in. If the user was removed from an event it still exists
+                        // for everybody else, so the meeting is left alone (it is NOT cancelled).
                         if (!isUserParticipant(event, authenticatedCalendarEmail, user.getEmail())) {
-                            log.debug("[CalendarSyncService] Skipping event id='{}' summary='{}' — user '{}' is not organizer or attendee",
+                            log.debug("[CalendarSyncService] Skipping event id='{}' summary='{}' - user '{}' is not organizer or attendee",
                                     event.getId(), event.getSummary(), authenticatedCalendarEmail);
-                            // If event was previously tracked in CRM for this user, mark cancelled
-                            boolean trackedInCrm = meetingRepository.findByGoogleCalendarIdAndGoogleEventId(calendarId, event.getId()).isPresent()
-                                    || meetingRepository.findByGoogleEventId(event.getId()).isPresent();
-                            if (trackedInCrm) {
-                                handleCancelledEvent(event, calendarId, user);
-                                cancelled++;
-                                processed++;
-                            }
                             continue;
                         }
 
-                        // Requirement 1: Enforce tracking start date boundary
-                        // Events that occurred completely before trackingStartedAt must not be imported
+                        // Tracking starts when the user connected: nothing that ended before is imported
                         if (isEventCompletelyBefore(event, trackingStartedAt)) {
-                            log.debug("[CalendarSyncService] Skipping historical event id='{}' summary='{}' — occurred completely before trackingStartedAt ({})",
+                            log.debug("[CalendarSyncService] Skipping historical event id='{}' summary='{}' - ended before trackingStartedAt ({})",
                                     event.getId(), event.getSummary(), trackingStartedAt);
                             continue;
                         }
 
-                        boolean exists = meetingRepository.findByGoogleCalendarIdAndGoogleEventId(calendarId, event.getId()).isPresent()
-                                || meetingRepository.findByGoogleEventId(event.getId()).isPresent();
                         SyncedEvent syncedEvent = mapToSyncedEvent(event, calendarId);
-                        meetingService.upsertFromCalendarSync(syncedEvent, user);
-                        if (exists) {
-                            updated++;
+                        boolean exists = meetingService.isTracked(syncedEvent, user);
+                        Meeting saved = meetingService.upsertFromCalendarSync(syncedEvent, user);
+                        if (saved == null) {
+                            skipped++;          // no Contact among the attendees: not logged on any record
                         } else {
-                            created++;
+                            if (exists) updated++; else created++;
+                            processed++;
                         }
-                        processed++;
                     }
                 } catch (Exception ex) {
                     failed++;
@@ -317,8 +313,8 @@ public class CalendarSyncService {
             state.setIntegrationStatus(CalendarIntegrationStatus.CONNECTED);
             integrationStateRepository.save(state);
 
-            log.info("[CalendarSyncService] Sync complete: userId={}, jobId={}, processed={}, created={}, updated={}, cancelled={}, failed={}, hasNextSyncToken={}",
-                    user.getId(), job.getId(), processed, created, updated, cancelled, failed, state.getNextSyncToken() != null);
+            log.info("[CalendarSyncService] Sync complete: userId={}, jobId={}, processed={}, created={}, updated={}, cancelled={}, skippedNoContact={}, failed={}, hasNextSyncToken={}",
+                    user.getId(), job.getId(), processed, created, updated, cancelled, skipped, failed, state.getNextSyncToken() != null);
             return SyncOutcome.success(processed);
 
         } catch (Exception e) {
@@ -347,6 +343,73 @@ public class CalendarSyncService {
                     ? "Google session expired. Re-authorize Google to sync."
                     : "Calendar sync failed: " + e.getMessage());
         }
+    }
+
+    /**
+     * Pulls ONE event from the user's own calendar through the same pipeline as the background sync. Used when a
+     * Contact is added from an open event: the event becomes a CRM meeting because of that new Contact.
+     * The extension never uploads event data itself.
+     */
+    public SyncOutcome syncSingleEvent(User user, String eventIdFromBrowser) {
+        if (user == null || eventIdFromBrowser == null || eventIdFromBrowser.isBlank()) {
+            return SyncOutcome.failure("An event id is required.");
+        }
+        GoogleCalendarIntegrationState state = integrationStateRepository.findByUserId(user.getId()).orElse(null);
+        if (state == null || state.getIntegrationStatus() == CalendarIntegrationStatus.DISCONNECTED) {
+            return SyncOutcome.failure("Google Calendar is not connected for this user.");
+        }
+        String calendarId = state.getCalendarId() != null ? state.getCalendarId() : "primary";
+        String authenticatedCalendarEmail = state.getCalendarEmail() != null ? state.getCalendarEmail() : user.getEmail();
+
+        String token;
+        try {
+            token = tokenService.getAccessToken(user);
+        } catch (GoogleReauthRequiredException e) {
+            return SyncOutcome.failure("Google connection needs to be renewed. Re-authorize Google to sync.");
+        } catch (GoogleTokenUnavailableException e) {
+            return SyncOutcome.failure("Google is temporarily unavailable. Try again shortly.");
+        }
+
+        try {
+            Event event = null;
+            for (String candidate : candidateEventIds(eventIdFromBrowser)) {
+                event = calendarService.getEvent(token, calendarId, candidate);
+                if (event != null) break;
+            }
+            if (event == null) return SyncOutcome.failure("The event was not found in your calendar yet. Save it, then try again.");
+            if ("cancelled".equalsIgnoreCase(event.getStatus())) {
+                handleCancelledEvent(event, calendarId, user);
+                return SyncOutcome.success(1);
+            }
+            if (event.getStart() == null || !isUserParticipant(event, authenticatedCalendarEmail, user.getEmail())) {
+                return SyncOutcome.failure("You are not a participant of this event.");
+            }
+            Meeting saved = meetingService.upsertFromCalendarSync(mapToSyncedEvent(event, calendarId), user);
+            return saved == null ? SyncOutcome.success(0) : SyncOutcome.success(1);
+        } catch (Exception e) {
+            log.warn("[CalendarSyncService] Single event sync failed for user {}: {}", user.getId(), e.getMessage());
+            return isAuthError(e)
+                    ? SyncOutcome.failure("Google session expired. Re-authorize Google to sync.")
+                    : SyncOutcome.failure("Could not read the event from Google Calendar.");
+        }
+    }
+
+    /** The id Google Calendar's page shows is either the event id or base64("<eventId> <calendar email>"). */
+    static List<String> candidateEventIds(String raw) {
+        List<String> out = new ArrayList<>();
+        String id = raw.trim();
+        out.add(id);
+        try {
+            String decoded = new String(java.util.Base64.getDecoder().decode(id.replaceAll("[-]", "+").replaceAll("[_]", "/")),
+                    java.nio.charset.StandardCharsets.UTF_8).trim();
+            if (!decoded.isEmpty() && decoded.chars().allMatch(c -> c >= 32 && c < 127)) {
+                String first = decoded.split("\\s+")[0];
+                if (!first.isEmpty() && !out.contains(first)) out.add(first);
+            }
+        } catch (IllegalArgumentException ignored) {
+            // not base64
+        }
+        return out;
     }
 
     private boolean isAuthError(Throwable t) {
@@ -414,7 +477,9 @@ public class CalendarSyncService {
                 location,
                 meetUrl,
                 event.getStatus(),
-                attendees
+                attendees,
+                event.getRecurringEventId(),
+                parseEventTime(event.getOriginalStartTime())
         );
     }
 
@@ -570,8 +635,25 @@ public class CalendarSyncService {
             String location,
             String meetUrl,
             String status,
-            List<SyncedAttendee> attendees
-    ) {}
+            List<SyncedAttendee> attendees,
+            /** For an occurrence of a recurring event: the series' event id (else null). */
+            String recurringEventId,
+            /** For an occurrence of a recurring event: its original start (else null). */
+            Instant originalStartTime
+    ) {
+        /** Event that is not an occurrence of a recurring series. */
+        public SyncedEvent(String eventId, String calendarId, String icalUid, String organizerEmail, String title,
+                           String description, Instant startTime, Instant endTime, String timeZone, String location,
+                           String meetUrl, String status, List<SyncedAttendee> attendees) {
+            this(eventId, calendarId, icalUid, organizerEmail, title, description, startTime, endTime, timeZone,
+                    location, meetUrl, status, attendees, null, null);
+        }
+
+        /** Identity of the real event, the same for every attendee's copy of it. */
+        public String eventKey() {
+            return EventKeys.of(icalUid, calendarId, eventId, recurringEventId, originalStartTime != null ? originalStartTime : startTime);
+        }
+    }
 
     /**
      * Represents a single attendee from a Google Calendar event.

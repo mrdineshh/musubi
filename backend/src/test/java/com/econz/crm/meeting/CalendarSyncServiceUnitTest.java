@@ -57,6 +57,9 @@ public class CalendarSyncServiceUnitTest {
 
     @BeforeEach
     void setUp() {
+        // The per-user sync lease is a database row; in unit tests it is always granted.
+        lenient().when(integrationStateRepository.tryAcquireSyncLease(any(), any(), any())).thenReturn(1);
+        lenient().when(meetingService.upsertFromCalendarSync(any(), any())).thenAnswer(inv -> Meeting.builder().id(UUID.randomUUID()).build());
         testUser = User.builder()
                 .id(UUID.randomUUID())
                 .name("Test User")
@@ -166,10 +169,8 @@ public class CalendarSyncServiceUnitTest {
         when(calendarService.listFullSync(eq("access_token_abc"), eq("primary"), any(Instant.class)))
                 .thenReturn(new GoogleCalendarService.SyncResult(false, List.of(eventNew, eventExisting), "token_sync_123"));
 
-        when(meetingRepository.findByGoogleCalendarIdAndGoogleEventId("primary", "g_evt_new"))
-                .thenReturn(Optional.empty());
-        when(meetingRepository.findByGoogleCalendarIdAndGoogleEventId("primary", "g_evt_existing"))
-                .thenReturn(Optional.of(Meeting.builder().id(UUID.randomUUID()).build()));
+        when(meetingService.isTracked(argThat(e -> e != null && "g_evt_new".equals(e.eventId())), eq(testUser))).thenReturn(false);
+        when(meetingService.isTracked(argThat(e -> e != null && "g_evt_existing".equals(e.eventId())), eq(testUser))).thenReturn(true);
 
         CalendarSyncService.SyncOutcome outcome = calendarSyncService.initialSync(testUser);
 
@@ -226,8 +227,7 @@ public class CalendarSyncServiceUnitTest {
         when(calendarService.listIncrementalEvents("access_token_abc", "primary", "existing_token_abc"))
                 .thenReturn(new GoogleCalendarService.SyncResult(false, List.of(eventUpdated), "new_token_xyz"));
 
-        when(meetingRepository.findByGoogleCalendarIdAndGoogleEventId("primary", "g_evt_updated"))
-                .thenReturn(Optional.of(Meeting.builder().id(UUID.randomUUID()).build()));
+        when(meetingService.isTracked(argThat(e -> e != null && "g_evt_updated".equals(e.eventId())), eq(testUser))).thenReturn(true);
 
         CalendarSyncService.SyncOutcome outcome = calendarSyncService.incrementalSync(testUser);
 
@@ -283,8 +283,7 @@ public class CalendarSyncServiceUnitTest {
         when(calendarService.listFullSync(eq("access_token_abc"), eq("primary"), eq(originalTrackingStart)))
                 .thenReturn(new GoogleCalendarService.SyncResult(false, List.of(eventRecovered), "fresh_recovery_token"));
 
-        when(meetingRepository.findByGoogleCalendarIdAndGoogleEventId("primary", "g_evt_rec"))
-                .thenReturn(Optional.empty());
+        when(meetingService.isTracked(argThat(e -> e != null && "g_evt_rec".equals(e.eventId())), eq(testUser))).thenReturn(false);
 
         CalendarSyncService.SyncOutcome outcome = calendarSyncService.syncForUser(testUser, CalendarSyncTriggerType.MANUAL);
 
@@ -417,15 +416,14 @@ public class CalendarSyncServiceUnitTest {
         when(calendarService.listFullSync(eq("access_token_abc"), eq("primary"), eq(trackingStart)))
                 .thenReturn(new GoogleCalendarService.SyncResult(false, List.of(historicalEvent, validEvent), "token_sync_test"));
 
-        when(meetingRepository.findByGoogleCalendarIdAndGoogleEventId("primary", "g_valid_1"))
-                .thenReturn(Optional.empty());
+        when(meetingService.isTracked(argThat(e -> e != null && "g_valid_1".equals(e.eventId())), eq(testUser))).thenReturn(false);
 
         CalendarSyncService.SyncOutcome outcome = calendarSyncService.initialSync(testUser);
 
         assertTrue(outcome.ok());
         assertEquals(1, outcome.processed());
         verify(meetingService, times(1)).upsertFromCalendarSync(any(), eq(testUser));
-        verify(meetingRepository, never()).findByGoogleCalendarIdAndGoogleEventId("primary", "g_hist_1");
+        verify(meetingService, never()).isTracked(argThat(e -> e != null && "g_hist_1".equals(e.eventId())), any());
     }
 
     @Test
@@ -493,8 +491,7 @@ public class CalendarSyncServiceUnitTest {
 
         when(calendarService.listFullSync(eq("access_token_abc"), eq("primary"), any(Instant.class)))
                 .thenReturn(new GoogleCalendarService.SyncResult(false, List.of(attendeeEvent), "sync_token"));
-        when(meetingRepository.findByGoogleCalendarIdAndGoogleEventId("primary", "g_team_meeting"))
-                .thenReturn(Optional.empty());
+        when(meetingService.isTracked(argThat(e -> e != null && "g_team_meeting".equals(e.eventId())), eq(testUser))).thenReturn(false);
 
         CalendarSyncService.SyncOutcome outcome = calendarSyncService.initialSync(testUser);
 

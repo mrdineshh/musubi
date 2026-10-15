@@ -172,7 +172,7 @@ public class GoogleCalendarService {
         log.info("[GoogleCalendarService] Created Calendar event: id={}", created.getId());
 
         String meetUrl = extractMeetUrl(created);
-        return new CalendarEventResult(created.getId(), calendarId, meetUrl);
+        return new CalendarEventResult(created.getId(), calendarId, meetUrl, created.getICalUID());
     }
 
     /**
@@ -298,6 +298,10 @@ public class GoogleCalendarService {
                 Calendar.Events.List request = service.events()
                         .list(calendarId)
                         .setTimeMin(new com.google.api.client.util.DateTime(timeMin.toEpochMilli()))
+                        // Recurring events are expanded into occurrences; without an upper bound an endless series
+                        // would expand for years. Occurrences further out arrive when the series is next changed.
+                        .setTimeMax(new com.google.api.client.util.DateTime(
+                                Instant.now().plus(java.time.Duration.ofDays(365)).toEpochMilli()))
                         .setShowDeleted(true)
                         .setSingleEvents(true)
                         .setMaxResults(250)
@@ -316,6 +320,18 @@ public class GoogleCalendarService {
             return new SyncResult(false, all, nextSyncToken);
         } catch (IOException e) {
             throw new RuntimeException("Calendar full sync failed", e);
+        }
+    }
+
+    /** Fetches one event from the user's own calendar; null if it does not exist there. */
+    public Event getEvent(String accessToken, String calendarId, String eventId) {
+        try {
+            return buildClient(accessToken).events().get(calendarId, eventId).execute();
+        } catch (com.google.api.client.googleapis.json.GoogleJsonResponseException e) {
+            if (e.getStatusCode() == 404) return null;
+            throw new RuntimeException("Calendar event lookup failed", e);
+        } catch (IOException e) {
+            throw new RuntimeException("Calendar event lookup failed", e);
         }
     }
 
@@ -418,7 +434,11 @@ public class GoogleCalendarService {
 
     // ─── Result records ───────────────────────────────────────────────────────
 
-    public record CalendarEventResult(String eventId, String calendarId, String meetUrl) {}
+    public record CalendarEventResult(String eventId, String calendarId, String meetUrl, String icalUid) {
+        public CalendarEventResult(String eventId, String calendarId, String meetUrl) {
+            this(eventId, calendarId, meetUrl, null);
+        }
+    }
 
     public record WatchResult(String channelId, String resourceId, String token, Instant expiry) {}
 

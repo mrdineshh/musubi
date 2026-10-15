@@ -260,22 +260,6 @@
       '[data-eventid], [data-eventchip], .N4iAWc, .jPtX2e, .ynRLse, .KF4T6b, .g35053, .j66bLc, .EiZ8Dd, [jsname="ah72vd"], [aria-label*="Create" i], [aria-label*="Event" i], div[role="button"]'
     );
 
-    // Check if clicked element is Google Calendar's Save button
-    const isSaveBtn = target.closest(
-      '#xSaveBu, [jsname="x8hl1d"], div[role="button"][jsname="bC5kWb"], [aria-label*="Save" i], button[data-action="save"]'
-    ) || (target.tagName === 'BUTTON' && (target.textContent || '').trim().toLowerCase() === 'save');
-
-    if (isSaveBtn && currentContextEvent) {
-      const payload = buildUpsertEventPayload(currentContextEvent);
-      if (payload && (payload.title || (payload.attendees && payload.attendees.length > 0))) {
-        sendBg({ type: 'UPSERT_CALENDAR_EVENT', payload }).then(res => {
-          if (res && res.success && res.data) {
-            lastActiveCRMData = res.data;
-          }
-        }).catch(() => {});
-      }
-    }
-
     if (isCreateOrEvent) {
       toggleSidebar(true);
       setTimeout(detectOpenedCalendarEvent, 120);
@@ -960,50 +944,21 @@
     }
   }
 
-  function buildUpsertEventPayload(eventContext) {
-    if (!eventContext) return null;
-    const attendees = [];
+  /** Which event is open - enough for the server to read it from the user's own calendar. */
+  function buildSyncEventPayload(eventContext) {
+    if (!eventContext || !eventContext.eventId || eventContext.isCreateMode) return null;
+    const emails = [];
     const seen = new Set();
-
-    if (eventContext.attendees && Array.isArray(eventContext.attendees)) {
-      eventContext.attendees.forEach(a => {
-        if (!a.email) return;
-        const norm = a.email.trim().toLowerCase();
-        if (seen.has(norm)) return;
-        seen.add(norm);
-        attendees.push({
-          email: a.email.trim(),
-          displayName: a.name || a.displayName || undefined,
-          isOrganizer: !!a.isOrganizer
-        });
-      });
-    }
-
-    if (eventContext.organizerEmail) {
-      const orgNorm = eventContext.organizerEmail.trim().toLowerCase();
-      if (!seen.has(orgNorm)) {
-        seen.add(orgNorm);
-        attendees.push({
-          email: eventContext.organizerEmail.trim(),
-          displayName: eventContext.organizerName || undefined,
-          isOrganizer: true
-        });
-      }
-    }
-
+    (eventContext.attendees || []).forEach(a => {
+      const e = a && a.email ? a.email.trim() : '';
+      if (e && !seen.has(e.toLowerCase())) { seen.add(e.toLowerCase()); emails.push(e); }
+    });
     return {
-      eventId: eventContext.eventId || undefined,
+      eventId: eventContext.eventId,
       calendarId: 'primary',
-      title: eventContext.summary || 'Meeting',
-      description: eventContext.description || '',
-      startTime: eventContext.startTimeIso || undefined,
-      endTime: eventContext.endTimeIso || undefined,
-      location: eventContext.location || '',
-      meetUrl: eventContext.meetUrl || undefined,
-      status: 'confirmed',
-      organizerEmail: eventContext.organizerEmail || currentUser?.email || undefined,
-      organizerName: eventContext.organizerName || undefined,
-      attendees: attendees
+      title: eventContext.summary || undefined,
+      organizerEmail: eventContext.organizerEmail || undefined,
+      attendeeEmails: emails
     };
   }
 
@@ -1729,42 +1684,44 @@
 
       modal.remove();
 
-      // If meeting was not tracked yet, immediately upsert the meeting now so it is created in CRM
-      // and associated with this newly created contact + all existing CRM contacts!
+      // The event is not a CRM meeting yet. It becomes one because this Contact is now among its attendees:
+      // the SERVER pulls the event from the user's own Google Calendar (the extension uploads nothing).
       if (!meetingId) {
         const bodyEl = document.getElementById('econz-cal-body');
-        if (bodyEl) {
-          bodyEl.innerHTML = `
-            <div class="econz-cal-loading">
-              <p style="font-size:13px;color:var(--crm-cal-text-muted);margin:0;">Contact saved. Logging meeting to CRM...</p>
-            </div>`;
-        }
-
-        const upsertPayload = buildUpsertEventPayload(currentContextEvent);
-        if (upsertPayload) {
-          if (!upsertPayload.attendees.some(a => a.email && a.email.toLowerCase() === mail.toLowerCase())) {
-            upsertPayload.attendees.push({
-              email: mail,
-              displayName: `${fName} ${lName}`.trim(),
-              isOrganizer: false
-            });
+        const syncPayload = buildSyncEventPayload(currentContextEvent);
+        if (!syncPayload) {
+          showToast('Contact saved. The meeting is logged automatically once the event is saved in Google Calendar.');
+        } else {
+          if (bodyEl) {
+            bodyEl.innerHTML = `
+              <div class="econz-cal-loading">
+                <p style="font-size:13px;color:var(--crm-cal-text-muted);margin:0;">Contact saved. Adding the meeting to CRM...</p>
+              </div>`;
           }
-
-          const upsertRes = await sendBg({
-            type: 'UPSERT_CALENDAR_EVENT',
-            payload: upsertPayload
-          });
-
-          if (upsertRes.success && upsertRes.data) {
-            lastActiveCRMData = upsertRes.data;
-            renderEventDetails(currentContextEvent, upsertRes.data);
+          const syncRes = await sendBg({ type: 'SYNC_CALENDAR_EVENT', payload: syncPayload });
+          if (syncRes && syncRes.success && syncRes.data) {
+            lastActiveCRMData = syncRes.data;
+            renderEventDetails(currentContextEvent, syncRes.data);
             return;
           }
+          showToast((syncRes && syncRes.error) || 'Contact saved. The meeting will appear in CRM shortly.');
         }
       }
 
       if (currentContextEvent) await fetchCRMEventContext(currentContextEvent);
     });
+  }
+
+  /** Small self-removing notice at the bottom of the sidebar. */
+  function showToast(message) {
+    try {
+      const el = document.createElement('div');
+      el.textContent = message;
+      el.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:420px;z-index:2147483647;' +
+        'background:#153c27;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.25);';
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 6000);
+    } catch (e) { /* cosmetic only */ }
   }
 
   function escapeHtml(str) {

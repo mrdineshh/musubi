@@ -39,6 +39,7 @@ public class CalendarIntegrationController {
     private final CalendarAutoSetupService calendarAutoSetupService;
     private final GoogleTokenService tokenService;
     private final MeetingRepository meetingRepository;
+    private final MeetingEventRefRepository meetingEventRefRepository;
     private final MeetingAttendeeRepository meetingAttendeeRepository;
     private final MeetingService meetingService;
     private final MeetingContactMatcher contactMatcher;
@@ -166,133 +167,40 @@ public class CalendarIntegrationController {
         return body;
     }
 
-    // ─── Direct Event Upsert / Log (Chrome Extension & Direct Sync) ───────────
+    // ─── Single event sync (Chrome Extension: after "Add Contact" on an open event) ───
 
     /**
-     * Directly logs or syncs a Google Calendar event into Econz CRM.
-     * Used by the Chrome Extension to immediately record created/opened meetings,
-     * match/associate CRM contacts and companies, and link attendees without
-     * depending on background Google OAuth tokens.
+     * The extension never uploads event data. When a Contact is added from an open event, it asks the server to pull
+     * THAT event from the user's own Google Calendar through the normal sync pipeline; the event becomes a CRM
+     * meeting because it now has a known Contact among its attendees. Returns the refreshed event context.
      */
-    @PostMapping({"/upsert-event", "/log-event"})
-    public ResponseEntity<ApiResponse<CalendarEventContextResponse>> upsertEvent(
-            @RequestBody UpsertCalendarEventRequest req,
-            @RequestHeader(value = "Google-Access-Token", required = false) String googleToken,
+    @PostMapping("/sync-event")
+    public ResponseEntity<ApiResponse<CalendarEventContextResponse>> syncEvent(
+            @RequestBody SyncEventRequest req,
             @CurrentUser User user) {
-
-        if (googleToken != null && !googleToken.isBlank()) {
-            calendarSyncService.storeToken(user, googleToken);
+        if (req == null || req.getEventId() == null || req.getEventId().isBlank()) {
+            throw new IllegalArgumentException("eventId is required");
         }
-
-        // Determine event ID — use client ID or generate draft ID
-        String eventId = (req != null && req.getEventId() != null && !req.getEventId().isBlank())
-                ? req.getEventId().trim()
-                : "gcal_draft_" + java.util.UUID.randomUUID();
-
-        String calendarId = (req != null && req.getCalendarId() != null && !req.getCalendarId().isBlank())
-                ? req.getCalendarId().trim() : "primary";
-
-        String organizerEmail = (req != null && req.getOrganizerEmail() != null && !req.getOrganizerEmail().isBlank())
-                ? req.getOrganizerEmail().trim() : user.getEmail();
-
-        String title = (req != null && req.getTitle() != null && !req.getTitle().isBlank())
-                ? req.getTitle().trim() : "Meeting";
-
-        Instant startTime = parseInstant(req != null ? req.getStartTime() : null);
-        Instant endTime = parseInstant(req != null ? req.getEndTime() : null);
-        if (startTime == null) {
-            startTime = Instant.now();
+        CalendarSyncService.SyncOutcome outcome = calendarSyncService.syncSingleEvent(user, req.getEventId());
+        if (!outcome.ok()) {
+            throw new IllegalArgumentException(outcome.error());
         }
-        if (endTime == null || endTime.isBefore(startTime)) {
-            endTime = startTime.plus(1, java.time.temporal.ChronoUnit.HOURS);
-        }
-
-        // Build synced attendees
-        List<CalendarSyncService.SyncedAttendee> syncedAttendees = new ArrayList<>();
-        Set<String> seenEmails = new HashSet<>();
-
-        if (organizerEmail != null && !organizerEmail.isBlank()) {
-            String norm = MeetingContactMatcher.normalizeEmail(organizerEmail);
-            if (norm != null) {
-                syncedAttendees.add(new CalendarSyncService.SyncedAttendee(
-                        norm,
-                        req != null ? req.getOrganizerName() : null,
-                        "accepted",
-                        true
-                ));
-                seenEmails.add(norm);
-            }
-        }
-
-        if (req != null && req.getAttendees() != null) {
-            for (UpsertAttendeeDto att : req.getAttendees()) {
-                if (att.getEmail() == null || att.getEmail().isBlank()) continue;
-                String norm = MeetingContactMatcher.normalizeEmail(att.getEmail());
-                if (norm == null || !seenEmails.add(norm)) continue;
-
-                boolean isOrg = norm.equalsIgnoreCase(MeetingContactMatcher.normalizeEmail(organizerEmail));
-                syncedAttendees.add(new CalendarSyncService.SyncedAttendee(
-                        norm,
-                        att.getDisplayName(),
-                        att.getResponseStatus() != null ? att.getResponseStatus() : "needsAction",
-                        isOrg
-                ));
-            }
-        }
-
-        // Build SyncedEvent record
-        CalendarSyncService.SyncedEvent syncedEvent = new CalendarSyncService.SyncedEvent(
-                eventId,
-                calendarId,
-                req != null ? req.getIcalUid() : null,
-                organizerEmail,
-                title,
-                req != null ? req.getDescription() : null,
-                startTime,
-                endTime,
-                req != null && req.getTimeZone() != null ? req.getTimeZone() : "UTC",
-                req != null ? req.getLocation() : null,
-                req != null ? req.getMeetUrl() : null,
-                req != null && req.getStatus() != null ? req.getStatus() : "confirmed",
-                syncedAttendees
-        );
-
-        Meeting savedMeeting = meetingService.upsertFromCalendarSync(syncedEvent, user);
-        log.info("[CalendarIntegrationController] Event manually logged/upserted: meetingId={}, eventId={}, title={}",
-                savedMeeting.getId(), eventId, title);
-
-        // Return the full updated context response
-        return getEventContext(
-                eventId,
-                title,
-                calendarId,
-                organizerEmail,
-                syncedAttendees.stream().map(CalendarSyncService.SyncedAttendee::email).toList(),
-                user
-        );
+        return getEventContext(req.getEventId(), req.getTitle(),
+                req.getCalendarId() != null ? req.getCalendarId() : "primary",
+                req.getOrganizerEmail(), req.getAttendeeEmails(), user);
     }
 
-    private Instant parseInstant(String val) {
-        if (val == null || val.isBlank()) return null;
-        try {
-            return Instant.parse(val.trim());
-        } catch (Exception e1) {
-            try {
-                long epoch = Long.parseLong(val.trim());
-                return Instant.ofEpochMilli(epoch);
-            } catch (Exception e2) {
-                try {
-                    return java.time.OffsetDateTime.parse(val.trim()).toInstant();
-                } catch (Exception e3) {
-                    try {
-                        return java.time.LocalDateTime.parse(val.trim())
-                                .atZone(java.time.ZoneId.systemDefault()).toInstant();
-                    } catch (Exception e4) {
-                        return null;
-                    }
-                }
-            }
+    /** The meeting behind the event id as seen in THIS user's calendar (ids differ between users' calendars). */
+    private Meeting findMeetingForUserEvent(User user, String eventId, String calendarId) {
+        if (eventId == null || eventId.isBlank()) return null;
+        for (String candidate : CalendarSyncService.candidateEventIds(eventId)) {
+            Meeting m = meetingEventRefRepository.findByUserIdAndGoogleEventId(user.getId(), candidate).map(MeetingEventRef::getMeeting)
+                    .or(() -> meetingRepository.findByGoogleCalendarIdAndGoogleEventId(calendarId, candidate))
+                    .or(() -> meetingRepository.findByGoogleEventId(candidate))
+                    .orElse(null);
+            if (m != null) return m;
         }
+        return null;
     }
 
     // ─── Context Lookup for Chrome Extension ──────────────────────────────────
@@ -313,12 +221,7 @@ public class CalendarIntegrationController {
             @RequestParam(required = false) List<String> attendeeEmails,
             @CurrentUser User user) {
 
-        Meeting meeting = null;
-        if (eventId != null && !eventId.isBlank()) {
-            meeting = meetingRepository.findByGoogleCalendarIdAndGoogleEventId(calendarId, eventId)
-                    .or(() -> meetingRepository.findByGoogleEventId(eventId))
-                    .orElse(null);
-        }
+        Meeting meeting = findMeetingForUserEvent(user, eventId, calendarId);
 
         String userEmail = MeetingContactMatcher.normalizeEmail(user.getEmail());
         String effOrganizerEmail = (meeting != null && meeting.getOrganizerEmail() != null)
@@ -714,35 +617,12 @@ public class CalendarIntegrationController {
 
     @Getter
     @Setter
-    @Builder
-    @AllArgsConstructor
     @NoArgsConstructor
-    public static class UpsertCalendarEventRequest {
+    public static class SyncEventRequest {
         private String eventId;
         private String calendarId;
-        private String icalUid;
         private String title;
-        private String description;
-        private String startTime;
-        private String endTime;
-        private String timeZone;
-        private String location;
-        private String meetUrl;
-        private String status;
         private String organizerEmail;
-        private String organizerName;
-        private List<UpsertAttendeeDto> attendees;
-    }
-
-    @Getter
-    @Setter
-    @Builder
-    @AllArgsConstructor
-    @NoArgsConstructor
-    public static class UpsertAttendeeDto {
-        private String email;
-        private String displayName;
-        private String responseStatus;
-        private Boolean organizer;
+        private List<String> attendeeEmails;
     }
 }

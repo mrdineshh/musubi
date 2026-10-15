@@ -273,22 +273,16 @@ public class CalendarSyncStateAndObservabilityTest {
         assertEquals(15, list.get(0).getEventsProcessed());
     }
 
+    @Mock
+    private MeetingEventRefRepository meetingEventRefRepository;
+
     @Test
-    @DisplayName("upsertEvent - manually upserts event from extension and returns context")
-    void testUpsertEvent() {
-        var req = CalendarIntegrationController.UpsertCalendarEventRequest.builder()
-                .eventId("gcal_test_event_1")
-                .title("Strategy Discussion")
-                .organizerEmail("tester@econz.net")
-                .startTime("2026-10-07T10:00:00Z")
-                .endTime("2026-10-07T11:00:00Z")
-                .attendees(java.util.List.of(
-                        CalendarIntegrationController.UpsertAttendeeDto.builder()
-                                .email("contact@client.com")
-                                .displayName("Client Contact")
-                                .build()
-                ))
-                .build();
+    @DisplayName("syncEvent - the server pulls the event from the user's own calendar; the extension uploads nothing")
+    void testSyncEvent() {
+        var req = new CalendarIntegrationController.SyncEventRequest();
+        req.setEventId("gcal_test_event_1");
+        req.setTitle("Strategy Discussion");
+        req.setOrganizerEmail("tester@econz.net");
 
         Meeting mockMeeting = Meeting.builder()
                 .id(UUID.randomUUID())
@@ -297,21 +291,29 @@ public class CalendarSyncStateAndObservabilityTest {
                 .title("Strategy Discussion")
                 .organizerEmail("tester@econz.net")
                 .build();
-
-        when(meetingService.upsertFromCalendarSync(any(), eq(testUser))).thenReturn(mockMeeting);
-        when(meetingRepository.findByGoogleCalendarIdAndGoogleEventId("primary", "gcal_test_event_1"))
-                .thenReturn(Optional.of(mockMeeting));
+        when(calendarSyncService.syncSingleEvent(testUser, "gcal_test_event_1"))
+                .thenReturn(CalendarSyncService.SyncOutcome.success(1));
+        when(meetingEventRefRepository.findByUserIdAndGoogleEventId(testUser.getId(), "gcal_test_event_1"))
+                .thenReturn(Optional.of(MeetingEventRef.builder().meeting(mockMeeting).userId(testUser.getId())
+                        .googleCalendarId("primary").googleEventId("gcal_test_event_1").build()));
         when(meetingService.getById(mockMeeting.getId(), testUser)).thenReturn(null);
-        when(contactMatcher.resolve(any(), any())).thenReturn(
-                new MeetingContactMatcher.AttendeeResolution(MeetingContactMatcher.ResolutionType.EXTERNAL_UNKNOWN, "contact@client.com", "Client Contact", null, null)
-        );
 
-        var response = controller.upsertEvent(req, null, testUser);
+        var response = controller.syncEvent(req, testUser);
 
         assertNotNull(response.getBody());
-        var context = response.getBody().getData();
-        assertNotNull(context);
-        assertTrue(context.isTrackedInCrm());
-        verify(meetingService).upsertFromCalendarSync(any(), eq(testUser));
+        assertTrue(response.getBody().getData().isTrackedInCrm());
+        verify(calendarSyncService).syncSingleEvent(testUser, "gcal_test_event_1");
+        verify(meetingService, never()).upsertFromCalendarSync(any(), any());
+    }
+
+    @Test
+    @DisplayName("syncEvent - a failed pull is reported, not silently ignored")
+    void testSyncEventFailure() {
+        var req = new CalendarIntegrationController.SyncEventRequest();
+        req.setEventId("missing");
+        when(calendarSyncService.syncSingleEvent(testUser, "missing"))
+                .thenReturn(CalendarSyncService.SyncOutcome.failure("The event was not found in your calendar yet."));
+
+        assertThrows(IllegalArgumentException.class, () -> controller.syncEvent(req, testUser));
     }
 }

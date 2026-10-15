@@ -61,6 +61,13 @@ public class CalendarCommandWorker {
             return;
         }
 
+        // Double-push guard: the CRM action already pushed this change to Google (and the user was told so)
+        if (payload != null && Boolean.TRUE.equals(payload.get("calendarPushed"))) {
+            log.debug("[CalendarCommandWorker] Change already pushed to Google directly - skipping: aggregateId={}",
+                    envelope.getAggregateId());
+            return;
+        }
+
         UUID meetingId = envelope.getAggregateId();
         String eventType = envelope.getEventType();
         log.info("[CalendarCommandWorker] Processing outbound calendar command: eventType={}, meetingId={}",

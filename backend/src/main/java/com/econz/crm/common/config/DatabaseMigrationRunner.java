@@ -162,6 +162,20 @@ public class DatabaseMigrationRunner implements ApplicationRunner {
             } else {
                 log.info("[DatabaseMigrationRunner] V31 schema is already up to date.");
             }
+
+            // 11. Check if V32 calendar event identity (one meeting per real event) exists
+            Integer v32Count = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM information_schema.tables WHERE table_name = 'meeting_event_refs'",
+                    Integer.class
+            );
+
+            if (v32Count == null || v32Count == 0) {
+                log.info("[DatabaseMigrationRunner] Applying V32__calendar_event_identity.sql...");
+                applyScript("V32__calendar_event_identity.sql");
+                log.info("[DatabaseMigrationRunner] V32 migration applied successfully.");
+            } else {
+                log.info("[DatabaseMigrationRunner] V32 schema is already up to date.");
+            }
         } catch (Exception e) {
             log.error("[DatabaseMigrationRunner] Error verifying or applying migration: {}", e.getMessage(), e);
         }

@@ -62,6 +62,14 @@ public class Meeting {
     @Column(name = "ical_uid", length = 255)
     private String icalUid;
 
+    /** Identity of the real event across all attendees' calendars (see {@link EventKeys}). */
+    @Column(name = "event_key", length = 700)
+    private String eventKey;
+
+    /** For an occurrence of a recurring event: the series' event id. */
+    @Column(name = "recurring_event_id", length = 255)
+    private String recurringEventId;
+
     /** Email of the Google Calendar event organizer. */
     @Column(name = "organizer_email", nullable = false, length = 255)
     private String organizerEmail;

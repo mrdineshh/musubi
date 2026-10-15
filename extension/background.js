@@ -317,11 +317,19 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         }
 
         /**
-         * Directly upsert / log a Google Calendar event into Econz CRM.
-         * POST /api/v1/integrations/google/calendar/upsert-event
+         * Ask the server to pull ONE event from the user's own Google Calendar (after a Contact was added from
+         * the open event). The extension never uploads event data: the server's own sync is the only way events
+         * enter the CRM.
+         * POST /api/v1/integrations/google/calendar/sync-event
          */
-        case 'UPSERT_CALENDAR_EVENT': {
-          const res = await apiFetch('/api/v1/integrations/google/calendar/upsert-event', 'POST', payload);
+        case 'SYNC_CALENDAR_EVENT': {
+          const res = await apiFetch('/api/v1/integrations/google/calendar/sync-event', 'POST', {
+            eventId: payload.eventId,
+            calendarId: payload.calendarId || 'primary',
+            title: payload.title,
+            organizerEmail: payload.organizerEmail,
+            attendeeEmails: payload.attendeeEmails || []
+          });
           sendResponse(res);
           break;
         }

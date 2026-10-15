@@ -81,6 +81,10 @@ public class GoogleCalendarIntegrationState {
     @Column(name = "last_full_sync_at")
     private Instant lastFullSyncAt;
 
+    /** Lease that serialises syncs of this user across all backend instances (see CalendarSyncService). */
+    @Column(name = "sync_lock_until")
+    private Instant syncLockUntil;
+
     @Column(name = "last_error_message", columnDefinition = "TEXT")
     private String lastErrorMessage;
 

@@ -78,6 +78,13 @@ public class MeetingServiceUnitTest {
     @Mock
     private RecordAccessService recordAccessService;
 
+    @Mock
+    private MeetingEventRefRepository eventRefRepository;
+    @Mock
+    private org.springframework.transaction.support.TransactionTemplate tx;
+    @Mock
+    private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+
     @InjectMocks
     private MeetingService meetingService;
 
@@ -88,6 +95,15 @@ public class MeetingServiceUnitTest {
 
     @BeforeEach
     void setUp() {
+        // The transaction template simply runs the callback; the advisory lock is irrelevant to unit tests.
+        lenient().when(tx.execute(any())).thenAnswer(inv ->
+                ((org.springframework.transaction.support.TransactionCallback<?>) inv.getArgument(0)).doInTransaction(null));
+        lenient().doAnswer(inv -> {
+            ((java.util.function.Consumer<org.springframework.transaction.TransactionStatus>) inv.getArgument(0)).accept(null);
+            return null;
+        }).when(tx).executeWithoutResult(any());
+        lenient().when(eventRefRepository.findByUserIdAndGoogleEventId(any(), any())).thenReturn(Optional.empty());
+        lenient().when(meetingRepository.findByEventKey(any())).thenReturn(Optional.empty());
         testUser = User.builder()
                 .id(UUID.randomUUID())
                 .name("Sarah Sales")
@@ -638,8 +654,11 @@ public class MeetingServiceUnitTest {
         CalendarSyncService.SyncedEvent eventB = new CalendarSyncService.SyncedEvent(
                 "evt_BBB", "primary", "ical_BBB", "sarah@econz.net", "Sprint Review",
                 "Different Description", Instant.now(), Instant.now().plus(1, ChronoUnit.HOURS),
-                "UTC", null, null, "confirmed", List.of()
+                "UTC", null, null, "confirmed",
+                List.of(new CalendarSyncService.SyncedAttendee("john@customer.com", "John Doe", "accepted", false))
         );
+        when(contactMatcher.resolve("john@customer.com", "John Doe"))
+                .thenReturn(AttendeeResolution.forCrmContact(testContact, "john@customer.com", "John Doe"));
 
         Meeting savedMeetingB = meetingService.upsertFromCalendarSync(eventB, testUser);
 
@@ -649,5 +668,92 @@ public class MeetingServiceUnitTest {
         // Verify meetingRepository was NEVER searched by title fallback
         verify(meetingRepository, never()).findByTitleIgnoreCaseAndOrganizerEmailIgnoreCase(any(), any());
         verify(meetingRepository, never()).findByTitleIgnoreCase(any());
+    }
+
+    // ─── Stage 4: one meeting per real event ──────────────────────────────────
+
+    private CalendarSyncService.SyncedEvent syncedEvent(String eventId, String ical, String... attendeeEmails) {
+        List<CalendarSyncService.SyncedAttendee> atts = new java.util.ArrayList<>();
+        for (String e : attendeeEmails) atts.add(new CalendarSyncService.SyncedAttendee(e, null, "accepted", false));
+        return new CalendarSyncService.SyncedEvent(eventId, "primary", ical, "sarah@econz.net", "Kickoff",
+                "d", Instant.now(), Instant.now().plus(1, ChronoUnit.HOURS), "UTC", null, null, "confirmed", atts);
+    }
+
+    @Test
+    @DisplayName("an event with no known Contact among its attendees is not logged anywhere")
+    void upsertSkipsEventWithoutContact() {
+        when(meetingRepository.findByGoogleCalendarIdAndGoogleEventId(any(), any())).thenReturn(Optional.empty());
+        when(meetingRepository.findByGoogleEventId(any())).thenReturn(Optional.empty());
+        when(contactMatcher.resolve("stranger@nowhere.com", null))
+                .thenReturn(AttendeeResolution.forExternal("stranger@nowhere.com", null));
+
+        Meeting result = meetingService.upsertFromCalendarSync(syncedEvent("e1", "ical-1", "stranger@nowhere.com"), testUser);
+
+        assertNull(result);
+        verify(activityRepository, never()).saveAndFlush(any(Activity.class));
+        verify(meetingRepository, never()).save(any(Meeting.class));
+    }
+
+    @Test
+    @DisplayName("a second user's copy of the same event (different event id) updates the one meeting, it does not create another")
+    void secondUsersCopyIsTheSameMeeting() {
+        Activity act = Activity.builder().id(UUID.randomUUID()).subject("Kickoff").build();
+        Meeting existing = Meeting.builder().id(UUID.randomUUID()).activity(act).googleEventId("evt-user-a")
+                .googleCalendarId("primary").eventKey("ical-9").title("Kickoff").organizerEmail("sarah@econz.net").build();
+        when(meetingRepository.findByEventKey("ical-9")).thenReturn(Optional.of(existing));
+        when(meetingRepository.save(any(Meeting.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(contactMatcher.resolve(any(), any())).thenReturn(AttendeeResolution.forExternal("john@customer.com", null));
+
+        Meeting result = meetingService.upsertFromCalendarSync(syncedEvent("evt-user-b", "ical-9", "john@customer.com"), colleagueUser);
+
+        assertSame(existing, result);
+        verify(activityRepository, never()).saveAndFlush(any(Activity.class));
+        // the colleague's own event id is remembered so their cancellations / opened event resolve to this meeting
+        verify(eventRefRepository).save(argThat(r -> "evt-user-b".equals(r.getGoogleEventId()) && colleagueUser.getId().equals(r.getUserId())));
+    }
+
+    @Test
+    @DisplayName("a user dropping the event from their own calendar does not cancel it for the others")
+    void dropFromOneCalendarKeepsMeeting() {
+        Activity act = Activity.builder().id(UUID.randomUUID()).createdBy(testUser).build();
+        Meeting m = Meeting.builder().id(UUID.randomUUID()).activity(act).organizerEmail("sarah@econz.net")
+                .status(MeetingStatus.CONFIRMED).outcome(MeetingOutcome.SCHEDULED).build();
+        when(eventRefRepository.findByUserIdAndGoogleEventId(colleagueUser.getId(), "evt-b"))
+                .thenReturn(Optional.of(MeetingEventRef.builder().meeting(m).userId(colleagueUser.getId()).googleEventId("evt-b").googleCalendarId("primary").build()));
+        // another CRM user (testUser) is still on the meeting
+        when(attendeeRepository.findCrmUserAttendees(m.getId()))
+                .thenReturn(List.of(MeetingAttendee.builder().crmUser(testUser).build()));
+
+        meetingService.cancelFromCalendarSync("evt-b", "primary", colleagueUser);
+
+        assertEquals(MeetingStatus.CONFIRMED, m.getStatus());
+        verify(meetingRepository, never()).save(any(Meeting.class));
+    }
+
+    @Test
+    @DisplayName("the host cancelling in their calendar cancels the meeting")
+    void hostCancelCancelsMeeting() {
+        Activity act = Activity.builder().id(UUID.randomUUID()).createdBy(testUser).build();
+        Meeting m = Meeting.builder().id(UUID.randomUUID()).activity(act).organizerEmail(testUser.getEmail())
+                .status(MeetingStatus.CONFIRMED).outcome(MeetingOutcome.SCHEDULED).build();
+        when(eventRefRepository.findByUserIdAndGoogleEventId(testUser.getId(), "evt-a"))
+                .thenReturn(Optional.of(MeetingEventRef.builder().meeting(m).userId(testUser.getId()).googleEventId("evt-a").googleCalendarId("primary").build()));
+        when(attendeeRepository.findCrmUserAttendees(m.getId()))
+                .thenReturn(List.of(MeetingAttendee.builder().crmUser(testUser).build(), MeetingAttendee.builder().crmUser(colleagueUser).build()));
+
+        meetingService.cancelFromCalendarSync("evt-a", "primary", testUser);
+
+        assertEquals(MeetingStatus.CANCELLED, m.getStatus());
+        assertEquals(MeetingOutcome.CANCELLED, m.getOutcome());
+    }
+
+    @Test
+    @DisplayName("event identity: iCalUID for a normal event, iCalUID + original start for an occurrence of a series")
+    void eventKeys() {
+        Instant start = Instant.parse("2026-11-02T10:00:00Z");
+        assertEquals("abc@google.com", EventKeys.of("abc@google.com", "primary", "e1", null, null));
+        assertEquals("abc@google.com|" + start.toEpochMilli(), EventKeys.of("abc@google.com", "primary", "e1_20261102T100000Z", "e1", start));
+        assertEquals("primary|e1", EventKeys.of(null, "primary", "e1", null, null));
+        assertNull(EventKeys.of(null, "primary", null, null, null));
     }
 }

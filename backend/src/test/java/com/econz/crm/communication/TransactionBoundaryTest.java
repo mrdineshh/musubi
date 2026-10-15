@@ -51,6 +51,15 @@ class TransactionBoundaryTest {
     }
 
     @Test
+    @DisplayName("Meeting create / update / cancel push to Google Calendar and must not hold a database transaction")
+    void meetingServiceMethods() {
+        for (String m : List.of("create", "update", "cancel")) {
+            assertFalse(isTransactional(com.econz.crm.meeting.MeetingService.class, m),
+                    "MeetingService." + m + " talks to Google and must not be @Transactional (connection-pool deadlock)");
+        }
+    }
+
+    @Test
     @DisplayName("short database-only steps keep their own transactions")
     void dbStepsStayTransactional() {
         assertTrue(isTransactional(EmailSyncService.class, "syncMessageDeletion"));
