@@ -1,7 +1,8 @@
 package com.econz.crm.meeting;
 
 import com.econz.crm.email.UserOAuthToken;
-import com.econz.crm.email.UserOAuthTokenRepository;
+import com.econz.crm.googleauth.GoogleReauthRequiredException;
+import com.econz.crm.googleauth.GoogleTokenService;
 import com.econz.crm.user.User;
 import com.google.api.client.googleapis.json.GoogleJsonError;
 import com.google.api.client.googleapis.json.GoogleJsonResponseException;
@@ -47,7 +48,7 @@ public class CalendarSyncServiceUnitTest {
     private CalendarSyncJobRepository syncJobRepository;
 
     @Mock
-    private UserOAuthTokenRepository oauthTokenRepository;
+    private GoogleTokenService tokenService;
 
     @InjectMocks
     private CalendarSyncService calendarSyncService;
@@ -67,14 +68,12 @@ public class CalendarSyncServiceUnitTest {
     @Test
     @DisplayName("storeToken - stores OAuth token and sets integration status to CONNECTED")
     void testStoreToken() {
-        when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.empty());
         when(integrationStateRepository.findByUserId(testUser.getId())).thenReturn(Optional.empty());
 
         calendarSyncService.storeToken(testUser, "valid_access_token");
 
-        ArgumentCaptor<UserOAuthToken> tokenCaptor = ArgumentCaptor.forClass(UserOAuthToken.class);
-        verify(oauthTokenRepository).save(tokenCaptor.capture());
-        assertEquals("valid_access_token", tokenCaptor.getValue().getAccessToken());
+        // Token handling is delegated to GoogleTokenService (a no-op for users with a server-side connection).
+        verify(tokenService).rememberClientToken(testUser, "valid_access_token");
 
         ArgumentCaptor<GoogleCalendarIntegrationState> stateCaptor = ArgumentCaptor.forClass(GoogleCalendarIntegrationState.class);
         verify(integrationStateRepository).save(stateCaptor.capture());
@@ -108,12 +107,14 @@ public class CalendarSyncServiceUnitTest {
                 .integrationStatus(CalendarIntegrationStatus.CONNECTED)
                 .build();
         when(integrationStateRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(state));
-        when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.empty());
+        when(tokenService.getAccessToken(testUser)).thenThrow(new GoogleReauthRequiredException("not connected"));
         when(syncJobRepository.save(any(CalendarSyncJob.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         CalendarSyncService.SyncOutcome outcome = calendarSyncService.syncForUser(testUser);
 
         assertFalse(outcome.ok());
+        // "Re-authorize" marks the outcome as permanent so the Pub/Sub worker does not retry it forever.
+        assertTrue(outcome.error().contains("Re-authorize"));
         assertEquals(CalendarIntegrationStatus.REAUTH_REQUIRED, state.getIntegrationStatus());
         assertNotNull(state.getLastSyncStartedAt());
         assertNotNull(state.getLastSyncErrorAt());
@@ -142,8 +143,7 @@ public class CalendarSyncServiceUnitTest {
         when(integrationStateRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(state));
         when(syncJobRepository.save(any(CalendarSyncJob.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        UserOAuthToken token = UserOAuthToken.builder().user(testUser).accessToken("access_token_abc").build();
-        when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(token));
+        when(tokenService.getAccessToken(testUser)).thenReturn("access_token_abc");
 
         Event.Organizer organizer = new Event.Organizer().setEmail("test@econz.net");
 
@@ -212,8 +212,7 @@ public class CalendarSyncServiceUnitTest {
         when(integrationStateRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(state));
         when(syncJobRepository.save(any(CalendarSyncJob.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        UserOAuthToken token = UserOAuthToken.builder().user(testUser).accessToken("access_token_abc").build();
-        when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(token));
+        when(tokenService.getAccessToken(testUser)).thenReturn("access_token_abc");
 
         Event.Organizer organizer = new Event.Organizer().setEmail("test@econz.net");
         Event eventUpdated = new Event()
@@ -266,8 +265,7 @@ public class CalendarSyncServiceUnitTest {
         when(integrationStateRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(state));
         when(syncJobRepository.save(any(CalendarSyncJob.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        UserOAuthToken token = UserOAuthToken.builder().user(testUser).accessToken("access_token_abc").build();
-        when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(token));
+        when(tokenService.getAccessToken(testUser)).thenReturn("access_token_abc");
 
         // Incremental sync returns 410 needs full sync
         when(calendarService.listIncrementalEvents("access_token_abc", "primary", "expired_token_123"))
@@ -319,8 +317,7 @@ public class CalendarSyncServiceUnitTest {
         when(integrationStateRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(state));
         when(syncJobRepository.save(any(CalendarSyncJob.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        UserOAuthToken token = UserOAuthToken.builder().user(testUser).accessToken("access_token_abc").build();
-        when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(token));
+        when(tokenService.getAccessToken(testUser)).thenReturn("access_token_abc");
 
         Event cancelledEvent = new Event()
                 .setId("g_evt_cancelled")
@@ -358,8 +355,7 @@ public class CalendarSyncServiceUnitTest {
         when(integrationStateRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(state));
         when(syncJobRepository.save(any(CalendarSyncJob.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        UserOAuthToken token = UserOAuthToken.builder().user(testUser).accessToken("access_token_expired").build();
-        when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(token));
+        when(tokenService.getAccessToken(testUser)).thenReturn("access_token_expired");
 
         GoogleJsonResponseException authEx = new GoogleJsonResponseException(
                 new HttpResponseException.Builder(401, "Unauthorized", new HttpHeaders()),
@@ -396,8 +392,7 @@ public class CalendarSyncServiceUnitTest {
         when(integrationStateRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(state));
         when(syncJobRepository.save(any(CalendarSyncJob.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        UserOAuthToken token = UserOAuthToken.builder().user(testUser).accessToken("access_token_abc").build();
-        when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(token));
+        when(tokenService.getAccessToken(testUser)).thenReturn("access_token_abc");
 
         Event.Organizer organizer = new Event.Organizer().setEmail("test@econz.net");
 
@@ -446,8 +441,7 @@ public class CalendarSyncServiceUnitTest {
         when(integrationStateRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(state));
         when(syncJobRepository.save(any(CalendarSyncJob.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        UserOAuthToken token = UserOAuthToken.builder().user(testUser).accessToken("access_token_abc").build();
-        when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(token));
+        when(tokenService.getAccessToken(testUser)).thenReturn("access_token_abc");
 
         // Event where Dinesh is organizer and Saleh is attendee, Pardhesh is NOT participant
         com.google.api.services.calendar.model.EventAttendee salehAttendee =
@@ -484,8 +478,7 @@ public class CalendarSyncServiceUnitTest {
         when(integrationStateRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(state));
         when(syncJobRepository.save(any(CalendarSyncJob.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        UserOAuthToken token = UserOAuthToken.builder().user(testUser).accessToken("access_token_abc").build();
-        when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(token));
+        when(tokenService.getAccessToken(testUser)).thenReturn("access_token_abc");
 
         com.google.api.services.calendar.model.EventAttendee pardheshAttendee =
                 new com.google.api.services.calendar.model.EventAttendee().setEmail("  PARDHESH@econz.net ");
@@ -522,7 +515,6 @@ public class CalendarSyncServiceUnitTest {
                 .trackingStartedAt(originalStartedAt)
                 .build();
 
-        when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(UserOAuthToken.builder().user(testUser).build()));
         when(integrationStateRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(existingState));
 
         calendarSyncService.storeToken(testUser, "new_access_token");

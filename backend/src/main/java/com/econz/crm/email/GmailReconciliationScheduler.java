@@ -56,6 +56,9 @@ public class GmailReconciliationScheduler {
                     continue;
                 }
 
+                // Close any gap left by missed push notifications before reconciling individual threads.
+                gmailService.catchUpHistory(watchState.getUser());
+
                 Gmail gmail = gmailService.buildGmailClient(accessToken);
 
                 // Get all tracked threads for this user and reconcile each

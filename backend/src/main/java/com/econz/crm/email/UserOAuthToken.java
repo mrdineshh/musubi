@@ -9,10 +9,11 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
- * Stores the most recent Google OAuth tokens per CRM user.
+ * Stores the Google OAuth tokens per CRM user.
  *
- * Used by the watch renewal and reconciliation schedulers when no
- * live frontend request is present.
+ * access_token and refresh_token are stored ENCRYPTED (see GoogleTokenService / TokenCrypto);
+ * never read them directly — always go through GoogleTokenService so tokens are decrypted,
+ * refreshed when expired, and failures are recorded consistently.
  *
  * SECURITY INVARIANTS:
  *  - access_token and refresh_token must NEVER appear in logs.
@@ -62,6 +63,24 @@ public class UserOAuthToken {
     /** Space-separated list of granted OAuth scopes. */
     @Column(columnDefinition = "TEXT")
     private String scopes;
+
+    /** Google account the user connected (must equal the CRM user's email). */
+    @Column(name = "google_email", length = 255)
+    private String googleEmail;
+
+    /** True when Google rejected the refresh token (revoked / password change); user must reconnect. */
+    @Column(name = "reauth_required", nullable = false)
+    @Builder.Default
+    private boolean reauthRequired = false;
+
+    @Column(name = "reauth_reason", columnDefinition = "TEXT")
+    private String reauthReason;
+
+    @Column(name = "last_refreshed_at")
+    private LocalDateTime lastRefreshedAt;
+
+    @Column(name = "granted_at")
+    private LocalDateTime grantedAt;
 
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)

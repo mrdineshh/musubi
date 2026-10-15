@@ -68,9 +68,13 @@ public class CalendarWebhookController {
                 return ResponseEntity.ok().build();
             }
 
-            // 4. Verify token
-            if (token != null && !token.equals(watchState.getToken())) {
-                log.warn("[CalendarWebhookController] Token mismatch for channelId={}. Possible spoofing attempt.", channelId);
+            // 4. Verify token - mandatory. Google echoes the token we registered on the channel in every
+            //    notification, so a request without it (or with a different one) is not from Google.
+            if (token == null || watchState.getToken() == null
+                    || !java.security.MessageDigest.isEqual(
+                            token.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                            watchState.getToken().getBytes(java.nio.charset.StandardCharsets.UTF_8))) {
+                log.warn("[CalendarWebhookController] Missing or mismatching token for channelId={}. Possible spoofing attempt.", channelId);
                 return ResponseEntity.ok().build();
             }
 

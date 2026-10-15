@@ -3,8 +3,7 @@ package com.econz.crm.meeting;
 import com.econz.crm.auth.CurrentUser;
 import com.econz.crm.common.exception.UnauthorizedException;
 import com.econz.crm.common.response.ApiResponse;
-import com.econz.crm.email.UserOAuthToken;
-import com.econz.crm.email.UserOAuthTokenRepository;
+import com.econz.crm.googleauth.GoogleTokenService;
 import com.econz.crm.user.User;
 import lombok.*;
 import lombok.extern.slf4j.Slf4j;
@@ -38,7 +37,7 @@ public class CalendarIntegrationController {
     private final CalendarSyncJobRepository syncJobRepository;
     private final CalendarSyncService calendarSyncService;
     private final CalendarAutoSetupService calendarAutoSetupService;
-    private final UserOAuthTokenRepository userOAuthTokenRepository;
+    private final GoogleTokenService tokenService;
     private final MeetingRepository meetingRepository;
     private final MeetingAttendeeRepository meetingAttendeeRepository;
     private final MeetingService meetingService;
@@ -47,27 +46,21 @@ public class CalendarIntegrationController {
     // ─── Connect ──────────────────────────────────────────────────────────────
 
     /**
-     * Connect the current user's Google Calendar to Econz CRM.
-     * If googleAccessToken is not provided in the request body, resolves the stored
-     * token from user_oauth_tokens (saved during Google sign-in or Gmail auto-sync).
+     * Connect the current user's Google Calendar to Econz CRM using the server-side Google connection
+     * (see GoogleConnectionController). A browser token in the body is only a legacy fallback.
      */
     @PostMapping("/connect")
     public ResponseEntity<ApiResponse<CalendarStatusResponse>> connect(
             @RequestBody(required = false) ConnectRequest req,
             @CurrentUser User user) {
 
-        String accessToken = (req != null && req.getGoogleAccessToken() != null && !req.getGoogleAccessToken().isBlank())
-                ? req.getGoogleAccessToken()
-                : userOAuthTokenRepository.findByUserId(user.getId())
-                        .map(UserOAuthToken::getAccessToken)
-                        .orElse(null);
-
-        if (accessToken == null || accessToken.isBlank()) {
-            throw new UnauthorizedException("No Google OAuth access token found for user. Please sign in with Google.");
-        }
+        // Throws GoogleReauthRequiredException (HTTP 409 GOOGLE_REAUTH_REQUIRED) when the user has not connected Google.
+        String clientToken = (req != null && req.getGoogleAccessToken() != null && !req.getGoogleAccessToken().isBlank())
+                ? req.getGoogleAccessToken() : null;
+        String accessToken = tokenService.resolveForRequest(user, clientToken);
 
         calendarSyncService.storeToken(user, accessToken);
-        calendarAutoSetupService.autoSetupCalendar(user, accessToken);
+        calendarAutoSetupService.autoSetupCalendar(user);
 
         GoogleCalendarIntegrationState state = integrationStateRepository.findByUserId(user.getId())
                 .orElseGet(() -> {

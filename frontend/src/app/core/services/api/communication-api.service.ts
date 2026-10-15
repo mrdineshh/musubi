@@ -12,8 +12,8 @@ export interface EmailAttachmentRequest {
 }
 
 export interface SendEmailRequest {
-  /** Google OAuth2 access token with gmail.send + gmail.readonly scope */
-  googleAccessToken: string;
+  /** Legacy only. The server uses the user's server-side Google connection; leave unset. */
+  googleAccessToken?: string;
   to: string;
   cc?: string;
   bcc?: string;
@@ -95,8 +95,8 @@ export class CommunicationApiService {
    * Called automatically after the first email send.
    * POST /api/v1/gmail/watch
    */
-  setupGmailWatch(googleAccessToken: string): Observable<any> {
-    return this.api.post<any>('/gmail/watch', { googleAccessToken });
+  setupGmailWatch(googleAccessToken?: string): Observable<any> {
+    return this.api.post<any>('/gmail/watch', googleAccessToken ? { googleAccessToken } : {});
   }
 
   /**

@@ -1,7 +1,8 @@
 package com.econz.crm.meeting;
 
-import com.econz.crm.email.UserOAuthToken;
-import com.econz.crm.email.UserOAuthTokenRepository;
+import com.econz.crm.googleauth.GoogleApiErrors;
+import com.econz.crm.googleauth.GoogleReauthRequiredException;
+import com.econz.crm.googleauth.GoogleTokenService;
 import com.econz.crm.event.CrmEventEnvelope;
 import com.econz.crm.user.User;
 import com.econz.crm.user.UserRepository;
@@ -37,7 +38,7 @@ public class CalendarCommandWorker {
     private final MeetingAttendeeRepository attendeeRepository;
     private final GoogleCalendarService googleCalendarService;
     private final GoogleCalendarIntegrationStateRepository integrationStateRepository;
-    private final UserOAuthTokenRepository oauthTokenRepository;
+    private final GoogleTokenService tokenService;
     private final UserRepository userRepository;
 
     /**
@@ -78,12 +79,17 @@ public class CalendarCommandWorker {
             return;
         }
 
-        String accessToken = resolveAccessToken(owner);
-        if (accessToken == null || accessToken.isBlank()) {
-            log.info("[CalendarCommandWorker] No Google OAuth token on file for user {} — skipping Calendar push for meeting {}",
+        String accessToken;
+        try {
+            accessToken = tokenService.getAccessToken(owner);
+        } catch (GoogleReauthRequiredException e) {
+            // Permanent until the user reconnects: surface it on the integration state instead of silently dropping the push.
+            log.warn("[CalendarCommandWorker] Google connection for user {} needs renewing - Calendar push for meeting {} not sent",
                     owner.getEmail(), meetingId);
+            markReauthRequired(owner, e.getMessage());
             return;
         }
+        // GoogleTokenUnavailableException (temporary) propagates, so the event is retried.
 
         try {
             switch (eventType) {
@@ -214,13 +220,6 @@ public class CalendarCommandWorker {
         return null;
     }
 
-    private String resolveAccessToken(User user) {
-        if (user == null || user.getId() == null) return null;
-        return oauthTokenRepository.findByUserId(user.getId())
-                .map(UserOAuthToken::getAccessToken)
-                .orElse(null);
-    }
-
     private void markReauthRequired(User user, String errorMessage) {
         try {
             integrationStateRepository.findByUserId(user.getId()).ifPresent(state -> {
@@ -235,13 +234,6 @@ public class CalendarCommandWorker {
     }
 
     private boolean isAuthError(Throwable t) {
-        while (t != null) {
-            if (t instanceof com.google.api.client.googleapis.json.GoogleJsonResponseException g
-                    && (g.getStatusCode() == 401 || g.getStatusCode() == 403)) {
-                return true;
-            }
-            t = t.getCause();
-        }
-        return false;
+        return GoogleApiErrors.isAuthError(t);
     }
 }

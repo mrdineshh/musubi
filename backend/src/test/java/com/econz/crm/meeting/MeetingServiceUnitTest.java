@@ -17,7 +17,8 @@ import com.econz.crm.contact.ContactService;
 import com.econz.crm.contact.dto.ContactCreateRequest;
 import com.econz.crm.contact.dto.ContactResponse;
 import com.econz.crm.email.UserOAuthToken;
-import com.econz.crm.email.UserOAuthTokenRepository;
+import com.econz.crm.googleauth.GoogleReauthRequiredException;
+import com.econz.crm.googleauth.GoogleTokenService;
 import com.econz.crm.event.CrmEventType;
 import com.econz.crm.meeting.MeetingContactMatcher.AttendeeResolution;
 import com.econz.crm.meeting.dto.MeetingCreateRequest;
@@ -65,7 +66,7 @@ public class MeetingServiceUnitTest {
     @Mock
     private CompanyRepository companyRepository;
     @Mock
-    private UserOAuthTokenRepository oauthTokenRepository;
+    private GoogleTokenService tokenService;
     @Mock
     private GoogleCalendarService googleCalendarService;
     @Mock
@@ -257,8 +258,7 @@ public class MeetingServiceUnitTest {
 
         when(meetingRepository.findById(meetingId)).thenReturn(Optional.of(meeting));
         when(recordAccessService.canAccessActivity(testUser, activity)).thenReturn(true);
-        when(oauthTokenRepository.findByUserId(testUser.getId()))
-                .thenReturn(Optional.of(UserOAuthToken.builder().accessToken("token123").build()));
+        when(tokenService.resolveForRequest(testUser, null)).thenReturn("token123");
 
         String status = meetingService.cancel(meetingId, null, testUser);
 

@@ -27,14 +27,13 @@ public class GmailWatchController {
     @PostMapping
     public ResponseEntity<Map<String, Object>> setupWatch(
             @CurrentUser User currentUser,
-            @RequestBody Map<String, String> body) {
-        String accessToken = body.get("googleAccessToken");
-        if (accessToken == null || accessToken.isBlank()) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("error", "googleAccessToken is required"));
-        }
+            @RequestBody(required = false) Map<String, String> body) {
+        // The server-side Google connection is used when present; a browser token only matters for users
+        // who have not connected Google yet (legacy fallback, no background sync).
+        String clientToken = body != null ? body.get("googleAccessToken") : null;
+        gmailService.upsertOAuthToken(currentUser, clientToken);
         try {
-            gmailService.setupWatch(currentUser, accessToken);
+            gmailService.setupWatch(currentUser);
             GmailWatchState state = gmailWatchStateRepository
                     .findByUserId(currentUser.getId())
                     .orElseThrow();
@@ -44,7 +43,7 @@ public class GmailWatchController {
                     "historyId", state.getHistoryId(),
                     "watchExpiry", state.getWatchExpiry().toString()
             ));
-        } catch (IOException | GeneralSecurityException e) {
+        } catch (IOException e) {
             log.error("[GmailWatchController] Setup failed for userId={}: {}", currentUser.getId(), e.getMessage());
             return ResponseEntity.internalServerError()
                     .body(Map.of("error", "Failed to set up Gmail Watch: " + e.getMessage()));
@@ -70,17 +69,11 @@ public class GmailWatchController {
     /** Stop Gmail Watch for the authenticated user. */
     @DeleteMapping
     public ResponseEntity<Map<String, String>> stopWatch(
-            @CurrentUser User currentUser,
-            @RequestBody Map<String, String> body) {
-        String accessToken = body.get("googleAccessToken");
-        if (accessToken == null || accessToken.isBlank()) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("error", "googleAccessToken is required"));
-        }
+            @CurrentUser User currentUser) {
         try {
-            gmailService.stopWatch(currentUser, accessToken);
+            gmailService.stopWatch(currentUser);
             return ResponseEntity.ok(Map.of("message", "Gmail Watch stopped"));
-        } catch (IOException | GeneralSecurityException e) {
+        } catch (IOException e) {
             log.error("[GmailWatchController] Stop failed for userId={}: {}", currentUser.getId(), e.getMessage());
             return ResponseEntity.internalServerError()
                     .body(Map.of("error", "Failed to stop Gmail Watch: " + e.getMessage()));

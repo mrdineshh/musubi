@@ -13,10 +13,8 @@ import java.util.Map;
  * Receives Gmail Watch push notifications from the Pub/Sub push subscription
  * (gmail-watch-push-notifications-sub).
  *
- * Security: the push subscription is configured with OIDC authentication
- * using the crm-gmail-pubsub-invoker service account. Cloud Run validates
- * the OIDC token automatically before the request reaches this controller.
- * No additional token validation is required here.
+ * Security: the push subscription sends an OIDC token (service account + audience). Cloud Run is public,
+ * so this controller verifies the token itself via {@link PubSubPushVerifier}; unauthenticated callers get 401.
  *
  * Acknowledgment model:
  *  - Returns 200 ONLY after GmailService.processHistoryUpdate() completes successfully.
@@ -47,9 +45,17 @@ public class GmailWebhookController {
 
     private final GmailService gmailService;
     private final ObjectMapper objectMapper;
+    private final PubSubPushVerifier pushVerifier;
 
     @PostMapping("/webhook")
-    public ResponseEntity<Void> handlePushNotification(@RequestBody Map<String, Object> payload) {
+    public ResponseEntity<Void> handlePushNotification(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @RequestBody Map<String, Object> payload) {
+        // Cloud Run is publicly reachable, so verify the Pub/Sub OIDC token here instead of trusting the caller.
+        if (!pushVerifier.isAuthentic(authorization)) {
+            log.warn("[GmailWebhook] Rejected push request with missing/invalid Pub/Sub token");
+            return ResponseEntity.status(401).build();
+        }
         String pubsubMessageId = "unknown";
         try {
             // Extract the Pub/Sub message

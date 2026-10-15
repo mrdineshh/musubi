@@ -101,6 +101,19 @@ public class CalendarWebhookControllerTest {
     }
 
     @Test
+    @DisplayName("handleWebhook - a request WITHOUT the channel token is rejected (token is mandatory)")
+    void testHandleWebhookMissingToken() {
+        when(watchStateRepository.findByChannelId("channel-uuid-123")).thenReturn(Optional.of(watchState));
+
+        ResponseEntity<Void> resp = controller.handleWebhook(
+                "channel-uuid-123", null, "exists", "resource-123", "5");
+
+        assertEquals(200, resp.getStatusCode().value());
+        verify(watchStateRepository, never()).save(any());
+        verifyNoInteractions(notificationPublisher);
+    }
+
+    @Test
     @DisplayName("handleWebhook - validates token, updates received timestamp, and publishes to Pub/Sub")
     void testHandleWebhookValidPush() {
         when(watchStateRepository.findByChannelId("channel-uuid-123")).thenReturn(Optional.of(watchState));

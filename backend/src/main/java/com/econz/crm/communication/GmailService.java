@@ -67,11 +67,10 @@ public class GmailService {
     private final EmailThreadAssociationRepository emailThreadAssociationRepository;
     private final EmailMessageRepository emailMessageRepository;
     private final GmailWatchStateRepository gmailWatchStateRepository;
-    private final UserOAuthTokenRepository userOAuthTokenRepository;
     private final EmailSyncService emailSyncService;
     private final ContactRepository contactRepository;
     private final EmailThreadService emailThreadService;
-    private final com.econz.crm.meeting.CalendarAutoSetupService calendarAutoSetupService;
+    private final com.econz.crm.googleauth.GoogleTokenService tokenService;
     private final com.econz.crm.common.service.HtmlSanitizerService htmlSanitizerService;
 
     @Value("${app.gmail.watch.topic:projects/testing-pardhesh/topics/gmail-watch-notifications}")
@@ -99,7 +98,8 @@ public class GmailService {
      */
     @Transactional
     public SendEmailResponse sendEmail(SendEmailRequest req, User currentUser) {
-        Gmail gmail = buildGmailClient(req.getGoogleAccessToken());
+        // Server-side Google connection is authoritative; a browser token is only honoured for users who have not connected yet.
+        Gmail gmail = buildGmailClient(tokenService.resolveForRequest(currentUser, req.getGoogleAccessToken()));
 
         boolean isReply = req.getReplyToGmailThreadId() != null
                 && !req.getReplyToGmailThreadId().isBlank();
@@ -409,13 +409,10 @@ public class GmailService {
         emailThread.setLastMessageAt(LocalDateTime.now(ZoneOffset.UTC));
         emailThreadRepository.save(emailThread);
 
-        // ── 8. Persist / update OAuth token for scheduler use ────────────────
-        upsertOAuthToken(currentUser, req.getGoogleAccessToken());
-
-        // ── 9. Set up Gmail Watch (idempotent) ────────────────────────────────
-        if (watchEnabled) {
+        // ── 8/9. Make sure the Gmail Watch is running (idempotent) ────────────
+        if (watchEnabled && tokenService.hasServerConnection(currentUser)) {
             try {
-                setupWatchIfNeeded(currentUser, req.getGoogleAccessToken(), gmail);
+                setupWatchInternal(currentUser, gmail);
             } catch (Exception ex) {
                 // Watch setup failure must NOT fail the send
                 log.warn("[GmailService] Gmail Watch setup failed (non-fatal): {}", ex.getMessage());
@@ -445,32 +442,20 @@ public class GmailService {
     // Gmail Watch management
     // ─────────────────────────────────────────────────────────────────────────
 
-    /**
-     * Sets up (or renews) Gmail Watch for the given user.
-     * Stores the returned historyId and expiry in gmail_watch_state.
-     * Gmail does NOT send an initial notification — the returned historyId
-     * is the synchronisation baseline.
-     */
-    @Transactional
-    public void setupWatch(User user, String accessToken) throws IOException, GeneralSecurityException {
-        upsertOAuthToken(user, accessToken);
-        Gmail gmail = buildGmailClient(accessToken);
-        setupWatchInternal(user, gmail);
+    /** True when Gmail push notifications are enabled for this deployment. */
+    public boolean isWatchEnabled() {
+        return watchEnabled;
     }
 
     /**
-     * Always (re-)registers the Gmail Watch so that the latest label set (INBOX + SENT) takes effect.
-     * Previously this skipped re-registration when the watch was still active — that caused sent-mail
-     * events to be missed whenever the label list changed without a watch renewal.
-     * Now we always call gmail.users().watch() on every connect/send-email event.
-     * The Gmail API is idempotent: re-registering an active watch simply extends it.
+     * Sets up (or renews) Gmail Watch for the given user using the server-side connection.
+     * Stores the returned expiry in gmail_watch_state. The history cursor of an existing watch is
+     * preserved so mail that arrived while the connection was down is still picked up
+     * (see {@link #catchUpHistory}).
      */
     @Transactional
-    public void setupWatchIfNeeded(User user, String accessToken, Gmail gmail)
-            throws IOException, GeneralSecurityException {
-        upsertOAuthToken(user, accessToken);
-        // Always renew — re-registering ensures the SENT label is included.
-        // gmail.users().watch() is idempotent and safe to call repeatedly.
+    public void setupWatch(User user) throws IOException {
+        Gmail gmail = buildGmailClient(tokenService.getAccessToken(user));
         setupWatchInternal(user, gmail);
     }
 
@@ -496,7 +481,11 @@ public class GmailService {
                 .orElseGet(() -> GmailWatchState.builder().user(user).build());
 
         state.setGmailEmail(gmailEmail);
-        state.setHistoryId(historyId);
+        // Keep the existing cursor: it marks the last mail we fully processed. Overwriting it with the
+        // watch's "now" baseline would silently skip everything received while the connection was down.
+        if (state.getHistoryId() == null || state.getHistoryId().isBlank()) {
+            state.setHistoryId(historyId);
+        }
         state.setWatchExpiry(expiry);
         state.setWatchActive(true);
         gmailWatchStateRepository.save(state);
@@ -507,8 +496,8 @@ public class GmailService {
 
     /** Stops the Gmail Watch for a user and marks it inactive. */
     @Transactional
-    public void stopWatch(User user, String accessToken) throws IOException, GeneralSecurityException {
-        Gmail gmail = buildGmailClient(accessToken);
+    public void stopWatch(User user) throws IOException {
+        Gmail gmail = buildGmailClient(tokenService.getAccessToken(user));
         gmail.users().stop("me").execute();
         gmailWatchStateRepository.findByUserId(user.getId()).ifPresent(state -> {
             state.setWatchActive(false);
@@ -526,16 +515,19 @@ public class GmailService {
      *
      * Algorithm:
      *  1. Look up GmailWatchState by gmailEmail
-     *  2. Retrieve + refresh access token
+     *  2. Get a valid access token from the server-side Google connection (refreshed automatically)
      *  3. Call history.list(startHistoryId = stored_history_id) with nextPageToken loop
-     *  4. For each messageAdded entry:
-     *       a. Get the message's gmailThreadId
-     *       b. Check email_threads — FOUND: process; NOT FOUND: skip silently
-     *  5. Update stored historyId ONLY after all pages processed successfully
+     *  4. Store the new historyId ONLY after every page was processed successfully
      *
-     * On 404 HISTORY_NOT_FOUND: delegates to performFullResync().
-     * On any exception: propagates up → webhook returns 500 → Pub/Sub retries.
-     * historyId is NOT updated on failure, so next retry re-fetches from safe point.
+     * The stored cursor is the last point we fully processed. It is never advanced when anything goes
+     * wrong, so nothing is skipped: the next push, the reconnect catch-up or the daily reconciliation
+     * resumes from the same point.
+     *
+     * Failure handling:
+     *  - Google connection needs renewing  → recorded as REAUTH_REQUIRED, cursor kept, message acknowledged
+     *    (retrying cannot help until the user reconnects; {@link #catchUpHistory} runs on reconnect).
+     *  - Google temporarily unavailable / API error → exception → webhook returns 500 → Pub/Sub retries.
+     *  - 404 (history too old) → thread-scoped full resync.
      */
     @Transactional
     public void processHistoryUpdate(String gmailEmail, String notificationHistoryId) {
@@ -545,37 +537,42 @@ public class GmailService {
             log.warn("[GmailService] Received push for unknown gmailEmail={} — ignoring", gmailEmail);
             return;
         }
+        processHistoryForState(state);
+    }
 
-        String accessToken = resolveAccessToken(state.getUser());
-        if (accessToken == null) {
-            // No token at all — mark disconnected and ack to stop Pub/Sub retrying
-            log.warn("[GmailService] No OAuth token for userId={} gmailEmail={} — marking integration DISCONNECTED",
-                    state.getUser().getId(), gmailEmail);
-            emailSyncService.recordSyncFailure(state.getUser(),
-                    "Gmail access token missing. Please reconnect your Google account in Econz CRM.", true);
-            return; // Return 200 → Pub/Sub ack; retrying won't help without a new token
-        }
+    /**
+     * Processes everything that happened in the user's mailbox since the stored cursor.
+     * Called after a (re)connect so mail received while the connection was down is not lost.
+     */
+    @Transactional
+    public void catchUpHistory(User user) {
+        gmailWatchStateRepository.findByUserId(user.getId()).ifPresent(this::processHistoryForState);
+    }
 
-        // Check stored token expiry before making any API call
-        UserOAuthToken storedToken = userOAuthTokenRepository.findByUserId(state.getUser().getId()).orElse(null);
-        if (storedToken != null && storedToken.getTokenExpiry() != null
-                && storedToken.getTokenExpiry().isBefore(java.time.LocalDateTime.now(ZoneOffset.UTC))) {
-            log.warn("[GmailService] Stored token is expired for userId={} gmailEmail={} — marking SCOPE_INCOMPLETE",
-                    state.getUser().getId(), gmailEmail);
-            emailSyncService.recordSyncFailure(state.getUser(),
-                    "Gmail access token expired. Please reconnect your Google account in Econz CRM to resume automatic email sync.", true);
-            return; // Ack Pub/Sub; processing will resume automatically once user reconnects and token is refreshed
+    private void processHistoryForState(GmailWatchState state) {
+        User user = state.getUser();
+        String gmailEmail = state.getGmailEmail();
+
+        String accessToken;
+        try {
+            accessToken = tokenService.getAccessToken(user);
+        } catch (com.econz.crm.googleauth.GoogleReauthRequiredException e) {
+            log.warn("[GmailService] Google connection needs renewing for userId={} gmailEmail={} — history cursor kept at {}",
+                    user.getId(), gmailEmail, state.getHistoryId());
+            emailSyncService.recordReauthRequired(user, e.getMessage());
+            return; // ack: retrying cannot help; catch-up runs when the user reconnects
         }
+        // GoogleTokenUnavailableException (temporary) intentionally propagates → 500 → Pub/Sub retry.
 
         Gmail gmail = buildGmailClient(accessToken);
         String lastProcessedHistoryId = state.getHistoryId();
 
         try {
-            String finalHistoryId = fetchAndProcessHistory(gmail, lastProcessedHistoryId, state.getUser());
+            String finalHistoryId = fetchAndProcessHistory(gmail, lastProcessedHistoryId, user);
             // Only update cursor after full successful processing of all pages
             state.setHistoryId(finalHistoryId);
             gmailWatchStateRepository.save(state);
-            emailSyncService.recordSyncSuccess(state.getUser(), gmailEmail);
+            emailSyncService.recordSyncSuccess(user, gmailEmail);
             log.info("[GmailService] History processed for gmailEmail={} newHistoryId={}",
                     gmailEmail, finalHistoryId);
 
@@ -584,19 +581,12 @@ public class GmailService {
                 log.warn("[GmailService] historyId expired for gmailEmail={} — performing full resync", gmailEmail);
                 performFullResync(state, gmail);
             } else if (e.getStatusCode() == 401) {
-                // Access token rejected by Gmail API (expired or revoked).
-                // Save the notification historyId as our new cursor so we don't re-process
-                // stale events once the user reconnects with a fresh token.
-                log.warn("[GmailService] Gmail API 401 for gmailEmail={} userId={} — token expired/revoked. Marking SCOPE_INCOMPLETE.",
-                        gmailEmail, state.getUser().getId());
-                if (notificationHistoryId != null && !notificationHistoryId.isBlank()) {
-                    state.setHistoryId(notificationHistoryId); // advance cursor to avoid processing same events repeatedly
-                    gmailWatchStateRepository.save(state);
-                }
-                emailSyncService.recordSyncFailure(state.getUser(),
-                        "Gmail access token expired or revoked. Please reconnect your Google account in Econz CRM to resume automatic email sync.", true);
-                // Return normally (not throw) so webhook returns 200 and Pub/Sub acks the message.
-                // Retrying with the same expired token would loop forever.
+                // A freshly refreshed token was rejected: the grant was revoked or the scopes are gone.
+                // The cursor is NOT advanced, so nothing is lost once the user reconnects.
+                log.warn("[GmailService] Gmail API 401 for gmailEmail={} userId={} despite fresh token — marking REAUTH_REQUIRED",
+                        gmailEmail, user.getId());
+                tokenService.markIntegrationsReauthRequired(user,
+                        "Google rejected the saved connection. Reconnect Google to resume email sync.");
             } else {
                 throw new RuntimeException("Gmail History API error: " + e.getMessage(), e);
             }
@@ -1083,31 +1073,20 @@ public class GmailService {
     // OAuth token helpers
     // ─────────────────────────────────────────────────────────────────────────
 
-    /** Persists or updates the OAuth access token for a user (for scheduler use). */
-    @Transactional
+    /**
+     * Remembers a browser-supplied access token for users who have not completed the server-side
+     * Google connection. Has no effect for connected users.
+     */
     public void upsertOAuthToken(User user, String accessToken) {
-        UserOAuthToken token = userOAuthTokenRepository
-                .findByUserId(user.getId())
-                .orElseGet(() -> UserOAuthToken.builder().user(user).build());
-        token.setAccessToken(accessToken);
-        token.setTokenExpiry(LocalDateTime.now(ZoneOffset.UTC).plusMinutes(55)); // Google tokens last ~60 min
-        userOAuthTokenRepository.save(token);
-
-        try {
-            calendarAutoSetupService.autoSetupCalendar(user, accessToken);
-        } catch (Exception e) {
-            log.warn("[GmailService] Calendar auto-setup after token upsert failed (non-fatal): {}", e.getMessage());
-        }
+        tokenService.rememberClientToken(user, accessToken);
     }
 
     /**
-     * Resolves a valid access token for a user.
-     * Returns null if no token is available (scheduler should skip this user).
+     * Resolves a valid access token for a user (refreshing it when needed).
+     * Returns null if the user has no usable Google connection (callers must then skip the user).
      */
     public String resolveAccessToken(User user) {
-        return userOAuthTokenRepository.findByUserId(user.getId())
-                .map(UserOAuthToken::getAccessToken)
-                .orElse(null);
+        return tokenService.findAccessToken(user).orElse(null);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -1870,12 +1849,12 @@ public class GmailService {
     }
 
     public byte[] downloadAttachment(String gmailMessageId, String attachmentId, String accessToken, User user) throws IOException {
-        String token = accessToken;
+        String token = tokenService.hasServerConnection(user)
+                ? tokenService.getAccessToken(user)
+                : ((accessToken != null && !accessToken.isBlank()) ? accessToken : resolveAccessToken(user));
         if (token == null || token.isBlank()) {
-            token = resolveAccessToken(user);
-        }
-        if (token == null || token.isBlank()) {
-            throw new IllegalArgumentException("Google access token required to download attachment");
+            throw new com.econz.crm.googleauth.GoogleReauthRequiredException(
+                    "Google is not connected. Open your profile and click Connect Google.");
         }
         Gmail gmail = buildGmailClient(token);
 

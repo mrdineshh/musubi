@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, signal, computed, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { UserApiService, UserProfileDto, UpdateUserProfileRequest } from '../../core/services/api/user-api.service';
 import { MeetingApiService, CalendarStatusResponse, CalendarSyncOutcome, SyncJobSummary } from '../../core/services/api/meeting-api.service';
@@ -9,6 +9,7 @@ import { UserSignatureApiService, UserSignatureDto, UserSignatureCreateRequest, 
 import { CommunicationApiService } from '../../core/services/api/communication-api.service';
 import { RichTextEditorComponent } from '../../shared/components/rich-text-editor/rich-text-editor.component';
 import { AuthService } from '../../core/auth/auth.service';
+import { GoogleConnectionService } from '../../core/services/google-connection.service';
 import { RbacService } from '../../core/auth/rbac.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
@@ -513,6 +514,49 @@ interface VisibilityDimension {
                 <p class="section-subtitle">
                   Connect your Google account to enable calendar, meetings, Gmail communication, and synchronization.
                 </p>
+              </div>
+            </div>
+
+            <!-- Google connection (powers Gmail + Calendar; syncs in the background) -->
+            <div class="int-card" id="google-connection-card"
+              [class.int-card--connected]="google.status()?.connected"
+              [class.int-card--warning]="google.status()?.reauthRequired"
+              style="margin-bottom: 14px;">
+              <div class="int-card-body" style="padding: 14px 16px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+                  <div>
+                    <h4 class="int-title" style="margin:0 0 4px 0;">Google account</h4>
+                    <p class="int-desc" style="margin:0;" *ngIf="google.status()?.connected">
+                      Connected as <strong>{{ google.status()?.googleEmail }}</strong> — Gmail and Calendar sync in the background,
+                      even when CRM is closed.
+                    </p>
+                    <p class="int-desc" style="margin:0;" *ngIf="google.status()?.reauthRequired">
+                      Your Google connection expired or was revoked. Reconnect to resume Gmail and Calendar sync.
+                    </p>
+                    <p class="int-desc" style="margin:0;" *ngIf="google.loaded() && !google.status()?.connected && !google.status()?.reauthRequired">
+                      Not connected. Connect once to log emails with your contacts and sync meetings automatically.
+                    </p>
+                    <p class="int-desc" style="margin:6px 0 0 0; color: var(--danger,#b91c1c);" *ngIf="google.status() && !google.status()?.oauthConfigured">
+                      Google sign-in is not configured on the server. Ask an administrator to set it up.
+                    </p>
+                    <p class="int-desc" style="margin:6px 0 0 0;" *ngIf="google.status()?.connected">
+                      Gmail: <strong>{{ google.status()?.gmailStatus }}</strong>
+                      <span *ngIf="google.status()?.gmailWatchActive"> · push active</span>
+                      &nbsp;|&nbsp; Calendar: <strong>{{ google.status()?.calendarStatus }}</strong>
+                    </p>
+                  </div>
+                  <div style="display:flex; gap:8px;">
+                    <button id="google-connect-btn" class="btn btn-primary btn-sm"
+                      *ngIf="!google.status()?.connected && google.status()?.oauthConfigured"
+                      (click)="google.connect()" [disabled]="google.connecting()">
+                      {{ google.connecting() ? 'Opening Google…' : (google.status()?.reauthRequired ? 'Reconnect Google' : 'Connect Google') }}
+                    </button>
+                    <button id="google-disconnect-btn" class="btn btn-secondary btn-sm btn-danger-text"
+                      *ngIf="google.status()?.connected" (click)="google.disconnect()">
+                      Disconnect
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -2233,6 +2277,9 @@ export class ProfilePageComponent implements OnInit {
   private userSignatureApi = inject(UserSignatureApiService);
   private communicationApi = inject(CommunicationApiService);
   private authService = inject(AuthService);
+  readonly google = inject(GoogleConnectionService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
   private toast = inject(ToastService);
   private confirmDialog = inject(ConfirmDialogService);
   private sanitizer = inject(DomSanitizer);
@@ -2343,6 +2390,15 @@ export class ProfilePageComponent implements OnInit {
     this.loadProfile();
     this.loadCalendarStatus();
     this.loadSignatures();
+    this.google.load();
+
+    // Returning from Google's consent screen: show the result and open the Integrations tab.
+    const q = this.route.snapshot.queryParamMap;
+    if (this.google.handleCallbackResult({ google: q.get('google'), reason: q.get('reason') })) {
+      this.activeTab.set('integrations');
+      this.router.navigate([], { queryParams: { google: null, reason: null }, queryParamsHandling: 'merge', replaceUrl: true });
+      setTimeout(() => this.loadCalendarStatus(), 3000); // calendar setup runs in the background after connecting
+    }
   }
 
   getInitials(nameOrEmail?: string): string {
@@ -2554,25 +2610,9 @@ export class ProfilePageComponent implements OnInit {
     }
   }
 
-  async connectCalendar(): Promise<void> {
-    this.calendarLoading.set(true);
-    try {
-      const token = await this.authService.getGmailAccessToken();
-      this.meetingApi.connectCalendar(token).subscribe({
-        next: (res) => {
-          this.calendarLoading.set(false);
-          this.calendarStatus.set(res.data);
-          this.toast.success('Google Calendar connected successfully');
-        },
-        error: (err) => {
-          this.calendarLoading.set(false);
-          this.toast.error(err, 'Failed to connect Google Calendar');
-        }
-      });
-    } catch (e: any) {
-      this.calendarLoading.set(false);
-      this.toast.error(e?.message || 'Google authentication required');
-    }
+  /** One Google connection powers both Gmail and Calendar: send the user through the server-side consent flow. */
+  connectCalendar(): void {
+    this.google.connect();
   }
 
   async disconnectCalendar(): Promise<void> {
@@ -2602,30 +2642,9 @@ export class ProfilePageComponent implements OnInit {
     });
   }
 
-  /**
-   * Force-renews the Gmail Watch subscription to include both INBOX and SENT labels.
-   * This is required after any backend change to the watched label list because the
-   * old watch (registered before the fix) only monitors INBOX.
-   * Calling this forces Gmail to re-register the watch with the correct labels immediately.
-   */
-  async reconnectGmailWatch(): Promise<void> {
-    this.gmailWatchLoading.set(true);
-    try {
-      const token = await this.authService.getGmailAccessToken();
-      this.communicationApi.setupGmailWatch(token).subscribe({
-        next: () => {
-          this.gmailWatchLoading.set(false);
-          this.toast.success('Gmail sync reconnected — Inbox and Sent emails will now be tracked automatically.');
-        },
-        error: (err: any) => {
-          this.gmailWatchLoading.set(false);
-          this.toast.error(err?.error?.message || err?.message || 'Failed to reconnect Gmail sync');
-        }
-      });
-    } catch (e: any) {
-      this.gmailWatchLoading.set(false);
-      this.toast.error(e?.message || 'Google authentication required');
-    }
+  /** Reconnecting Google renews the Gmail watch and restarts the Calendar sync from where it stopped. */
+  reconnectGmailWatch(): void {
+    this.google.connect();
   }
 
   openEditModal(): void {

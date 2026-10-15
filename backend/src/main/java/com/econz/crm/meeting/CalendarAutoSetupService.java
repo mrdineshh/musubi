@@ -35,8 +35,8 @@ public class CalendarAutoSetupService {
      * Safe to call on every token save (idempotent).
      */
     @Transactional
-    public void autoSetupCalendar(User user, String accessToken) {
-        if (user == null || accessToken == null || accessToken.isBlank()) {
+    public void autoSetupCalendar(User user) {
+        if (user == null || user.getId() == null) {
             return;
         }
 

@@ -3,7 +3,8 @@ package com.econz.crm.meeting;
 import com.econz.crm.activity.Activity;
 import com.econz.crm.activity.ActivityType;
 import com.econz.crm.email.UserOAuthToken;
-import com.econz.crm.email.UserOAuthTokenRepository;
+import com.econz.crm.googleauth.GoogleReauthRequiredException;
+import com.econz.crm.googleauth.GoogleTokenService;
 import com.econz.crm.event.CrmEventEnvelope;
 import com.econz.crm.user.User;
 import com.econz.crm.user.UserRepository;
@@ -46,7 +47,7 @@ public class CalendarCommandWorkerTest {
     private GoogleCalendarIntegrationStateRepository integrationStateRepository;
 
     @Mock
-    private UserOAuthTokenRepository oauthTokenRepository;
+    private GoogleTokenService tokenService;
 
     @Mock
     private UserRepository userRepository;
@@ -164,7 +165,7 @@ public class CalendarCommandWorkerTest {
 
         when(meetingRepository.findById(testMeeting.getId())).thenReturn(Optional.of(testMeeting));
         when(userRepository.findById(testUser.getId())).thenReturn(Optional.of(testUser));
-        when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.empty());
+        when(tokenService.getAccessToken(testUser)).thenThrow(new GoogleReauthRequiredException("not connected"));
 
         worker.processMeetingCommand(envelope);
 
@@ -184,7 +185,7 @@ public class CalendarCommandWorkerTest {
 
         when(meetingRepository.findById(testMeeting.getId())).thenReturn(Optional.of(testMeeting));
         when(userRepository.findById(testUser.getId())).thenReturn(Optional.of(testUser));
-        when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(testToken));
+        when(tokenService.getAccessToken(testUser)).thenReturn(testToken.getAccessToken());
         when(attendeeRepository.findByMeetingId(testMeeting.getId())).thenReturn(List.of(
                 MeetingAttendee.builder().email("client@acme.test").build()
         ));
@@ -216,7 +217,7 @@ public class CalendarCommandWorkerTest {
 
         when(meetingRepository.findById(testMeeting.getId())).thenReturn(Optional.of(testMeeting));
         when(userRepository.findById(testUser.getId())).thenReturn(Optional.of(testUser));
-        when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(testToken));
+        when(tokenService.getAccessToken(testUser)).thenReturn(testToken.getAccessToken());
         when(attendeeRepository.findByMeetingId(testMeeting.getId())).thenReturn(List.of());
 
         worker.processMeetingCommand(envelope);
@@ -244,7 +245,7 @@ public class CalendarCommandWorkerTest {
 
         when(meetingRepository.findById(testMeeting.getId())).thenReturn(Optional.of(testMeeting));
         when(userRepository.findById(testUser.getId())).thenReturn(Optional.of(testUser));
-        when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(testToken));
+        when(tokenService.getAccessToken(testUser)).thenReturn(testToken.getAccessToken());
         when(attendeeRepository.findByMeetingId(testMeeting.getId())).thenReturn(List.of());
 
         worker.processMeetingCommand(envelope);
@@ -271,7 +272,7 @@ public class CalendarCommandWorkerTest {
 
         when(meetingRepository.findById(testMeeting.getId())).thenReturn(Optional.of(testMeeting));
         when(userRepository.findById(testUser.getId())).thenReturn(Optional.of(testUser));
-        when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(testToken));
+        when(tokenService.getAccessToken(testUser)).thenReturn(testToken.getAccessToken());
 
         worker.processMeetingCommand(envelope);
 
@@ -293,7 +294,7 @@ public class CalendarCommandWorkerTest {
 
         when(meetingRepository.findById(testMeeting.getId())).thenReturn(Optional.of(testMeeting));
         when(userRepository.findById(testUser.getId())).thenReturn(Optional.of(testUser));
-        when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(testToken));
+        when(tokenService.getAccessToken(testUser)).thenReturn(testToken.getAccessToken());
 
         worker.processMeetingCommand(envelope);
 
@@ -316,7 +317,7 @@ public class CalendarCommandWorkerTest {
 
         when(meetingRepository.findById(testMeeting.getId())).thenReturn(Optional.of(testMeeting));
         when(userRepository.findById(testUser.getId())).thenReturn(Optional.of(testUser));
-        when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(testToken));
+        when(tokenService.getAccessToken(testUser)).thenReturn(testToken.getAccessToken());
         when(integrationStateRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(integrationState));
 
         HttpResponseException.Builder httpBuilder = new HttpResponseException.Builder(401, "Unauthorized", new HttpHeaders());
@@ -345,7 +346,7 @@ public class CalendarCommandWorkerTest {
 
         when(meetingRepository.findById(testMeeting.getId())).thenReturn(Optional.of(testMeeting));
         when(userRepository.findById(testUser.getId())).thenReturn(Optional.of(testUser));
-        when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(testToken));
+        when(tokenService.getAccessToken(testUser)).thenReturn(testToken.getAccessToken());
 
         doThrow(new IOException("Network timeout")).when(googleCalendarService).cancelEvent(any(), any(), any());
 

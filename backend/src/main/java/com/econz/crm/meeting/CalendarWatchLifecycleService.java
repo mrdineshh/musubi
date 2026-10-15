@@ -1,7 +1,6 @@
 package com.econz.crm.meeting;
 
-import com.econz.crm.email.UserOAuthToken;
-import com.econz.crm.email.UserOAuthTokenRepository;
+import com.econz.crm.googleauth.GoogleTokenService;
 import com.econz.crm.user.User;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -34,7 +33,7 @@ public class CalendarWatchLifecycleService {
     private final GoogleCalendarWatchStateRepository watchStateRepository;
     private final GoogleCalendarIntegrationStateRepository integrationStateRepository;
     private final GoogleCalendarService calendarService;
-    private final UserOAuthTokenRepository oauthTokenRepository;
+    private final GoogleTokenService tokenService;
 
     // ─── Start / Register ─────────────────────────────────────────────────────
 
@@ -206,9 +205,7 @@ public class CalendarWatchLifecycleService {
 
     private String resolveAccessToken(User user) {
         if (user == null || user.getId() == null) return null;
-        return oauthTokenRepository.findByUserId(user.getId())
-                .map(UserOAuthToken::getAccessToken)
-                .orElse(null);
+        return tokenService.findAccessToken(user).orElse(null);
     }
 
     private void markIntegrationReauthRequired(User user) {

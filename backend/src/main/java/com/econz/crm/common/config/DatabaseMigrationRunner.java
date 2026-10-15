@@ -120,6 +120,20 @@ public class DatabaseMigrationRunner implements ApplicationRunner {
             } else {
                 log.info("[DatabaseMigrationRunner] V28 schema is already up to date.");
             }
+
+            // 8. Check if V29 server-managed Google OAuth columns exist
+            Integer v29Count = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM information_schema.columns WHERE table_name = 'user_oauth_tokens' AND column_name = 'reauth_required'",
+                    Integer.class
+            );
+
+            if (v29Count == null || v29Count == 0) {
+                log.info("[DatabaseMigrationRunner] Applying V29__google_oauth_server_tokens.sql...");
+                applyScript("V29__google_oauth_server_tokens.sql");
+                log.info("[DatabaseMigrationRunner] V29 migration applied successfully.");
+            } else {
+                log.info("[DatabaseMigrationRunner] V29 schema is already up to date.");
+            }
         } catch (Exception e) {
             log.error("[DatabaseMigrationRunner] Error verifying or applying migration: {}", e.getMessage(), e);
         }

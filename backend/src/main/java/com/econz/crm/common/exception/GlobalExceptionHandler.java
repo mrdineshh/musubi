@@ -38,6 +38,20 @@ public class GlobalExceptionHandler {
                 .body(ErrorResponse.of("RELATIONSHIP_CONFLICT", ex.getMessage()));
     }
 
+    // ─── Google connection (409/503 — deliberately NOT 401, which the web app treats as a CRM sign-out) ───
+    @ExceptionHandler(com.econz.crm.googleauth.GoogleReauthRequiredException.class)
+    public ResponseEntity<ErrorResponse> handleGoogleReauth(com.econz.crm.googleauth.GoogleReauthRequiredException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ErrorResponse.of("GOOGLE_REAUTH_REQUIRED", ex.getMessage()));
+    }
+
+    @ExceptionHandler(com.econz.crm.googleauth.GoogleTokenUnavailableException.class)
+    public ResponseEntity<ErrorResponse> handleGoogleUnavailable(com.econz.crm.googleauth.GoogleTokenUnavailableException ex) {
+        log.warn("Google token endpoint unavailable: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(ErrorResponse.of("GOOGLE_UNAVAILABLE", "Google is temporarily unavailable. Please try again shortly."));
+    }
+
     // ─── 401 ──────────────────────────────────────────────────────────────────
     @ExceptionHandler(UnauthorizedException.class)
     public ResponseEntity<ErrorResponse> handleUnauthorized(UnauthorizedException ex) {

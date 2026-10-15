@@ -57,6 +57,13 @@ public class FirebaseAuthFilter extends OncePerRequestFilter {
             return;
         }
 
+        // Google redirects the browser here after consent - no CRM bearer token is present.
+        // Authenticity comes from the signed, short-lived OAuth "state" parameter (see GoogleOAuthService).
+        if ("/api/v1/integrations/google/oauth/callback".equals(path)) {
+            chain.doFilter(request, response);
+            return;
+        }
+
         String authHeader = request.getHeader("Authorization");
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             sendError(request, response, HttpServletResponse.SC_UNAUTHORIZED, "UNAUTHORIZED",

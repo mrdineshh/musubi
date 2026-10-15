@@ -4,7 +4,6 @@ import com.econz.crm.activity.Activity;
 import com.econz.crm.activity.ActivityRepository;
 import com.econz.crm.association.AssociationRepository;
 import com.econz.crm.association.ObjectType;
-import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.common.exception.ResourceNotFoundException;
 import com.econz.crm.event.CrmEventType;
 import com.econz.crm.outbox.OutboxService;
@@ -42,7 +41,7 @@ public class EmailSyncService {
     private final ActivityRepository activityRepository;
     private final AssociationRepository associationRepository;
     private final GmailIntegrationStateRepository gmailIntegrationStateRepository;
-    private final UserOAuthTokenRepository userOAuthTokenRepository;
+    private final com.econz.crm.googleauth.GoogleTokenService tokenService;
     private final OutboxService outboxService;
     private final RbacService rbacService;
     private final org.springframework.beans.factory.ObjectProvider<com.econz.crm.communication.GmailService> gmailServiceProvider;
@@ -190,11 +189,7 @@ public class EmailSyncService {
                     .build();
         }
 
-        String accessToken = resolveAccessToken(actor);
-        if (accessToken == null) {
-            recordSyncFailure(actor, "No active Gmail OAuth access token found for user", false);
-            throw new ForbiddenException("No Gmail access token found. Please authenticate your Google account.");
-        }
+        String accessToken = requireAccessToken(actor);
 
         Gmail gmail = buildGmailClient(accessToken);
 
@@ -226,11 +221,7 @@ public class EmailSyncService {
         EmailMessage msg = emailMessageRepository.findById(messageId)
                 .orElseThrow(() -> new ResourceNotFoundException("Email message not found: " + messageId));
 
-        String accessToken = resolveAccessToken(actor);
-        if (accessToken == null) {
-            recordSyncFailure(actor, "No active Gmail OAuth access token found for user", false);
-            throw new ForbiddenException("No Gmail access token found. Please re-authenticate your Google account.");
-        }
+        String accessToken = requireAccessToken(actor);
 
         Gmail gmail = buildGmailClient(accessToken);
 
@@ -394,11 +385,15 @@ public class EmailSyncService {
                         .gmailAddress(user.getEmail())
                         .build());
 
-        state.setIntegrationStatus(isAuthError ? GmailIntegrationStatus.SCOPE_INCOMPLETE : GmailIntegrationStatus.ERROR);
+        GmailIntegrationStatus newStatus = isAuthError ? GmailIntegrationStatus.REAUTH_REQUIRED : GmailIntegrationStatus.ERROR;
+        boolean changed = state.getIntegrationStatus() != newStatus
+                || !java.util.Objects.equals(state.getLastErrorMessage(), errorMessage);
+        state.setIntegrationStatus(newStatus);
         state.setLastErrorMessage(errorMessage);
         gmailIntegrationStateRepository.save(state);
 
-        // Emit EMAIL_SYNC_FAILED outbox event (Spec §15.1)
+        // Emit EMAIL_SYNC_FAILED outbox event (Spec §15.1) — once per distinct failure, not once per retry/push
+        if (!changed) return;
         outboxService.appendEvent(
                 CrmEventType.EMAIL_SYNC_FAILED, "GMAIL_INTEGRATION", user.getId(), user.getId(),
                 Map.of(
@@ -410,6 +405,12 @@ public class EmailSyncService {
         );
     }
 
+    /** The user's Google connection must be renewed; mailbox cursors are untouched so nothing is skipped. */
+    @Transactional
+    public void recordReauthRequired(User user, String message) {
+        recordSyncFailure(user, message != null ? message : "Google connection needs to be renewed.", true);
+    }
+
     public GmailIntegrationState getIntegrationStatus(User user) {
         return gmailIntegrationStateRepository.findByUserId(user.getId())
                 .orElseGet(() -> GmailIntegrationState.builder()
@@ -419,11 +420,19 @@ public class EmailSyncService {
                         .build());
     }
 
+    /** Valid access token or {@link com.econz.crm.googleauth.GoogleReauthRequiredException} (recorded on the integration state). */
+    private String requireAccessToken(User actor) {
+        try {
+            return tokenService.getAccessToken(actor);
+        } catch (com.econz.crm.googleauth.GoogleReauthRequiredException e) {
+            recordReauthRequired(actor, e.getMessage());
+            throw e;
+        }
+    }
+
     public String resolveAccessToken(User user) {
         if (user == null) return null;
-        return userOAuthTokenRepository.findByUserId(user.getId())
-                .map(UserOAuthToken::getAccessToken)
-                .orElse(null);
+        return tokenService.findAccessToken(user).orElse(null);
     }
 
     @SuppressWarnings("deprecation")

@@ -22,8 +22,9 @@ import com.econz.crm.meeting.dto.*;
 import com.econz.crm.outbox.OutboxService;
 import com.econz.crm.rbac.RbacService;
 import com.econz.crm.user.User;
-import com.econz.crm.email.UserOAuthToken;
-import com.econz.crm.email.UserOAuthTokenRepository;
+import com.econz.crm.googleauth.GoogleApiErrors;
+import com.econz.crm.googleauth.GoogleReauthRequiredException;
+import com.econz.crm.googleauth.GoogleTokenService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -64,7 +65,7 @@ public class MeetingService {
     private final MeetingContactMatcher contactMatcher;
     private final ContactRepository contactRepository;
     private final ContactService contactService;
-    private final UserOAuthTokenRepository oauthTokenRepository;
+    private final GoogleTokenService tokenService;
     private final GoogleCalendarService googleCalendarService;
     private final OutboxService outboxService;
     private final AuditLogService auditLogService;
@@ -97,9 +98,7 @@ public class MeetingService {
         String googleCalendarId = null;
         String googleMeetUrl = null;
 
-        String accessToken = (req.getGoogleAccessToken() != null && !req.getGoogleAccessToken().isBlank())
-                ? req.getGoogleAccessToken()
-                : resolveAccessToken(currentUser);
+        String accessToken = resolveAccessToken(req.getGoogleAccessToken(), currentUser);
 
         if (accessToken != null && !accessToken.isBlank()) {
             try {
@@ -426,22 +425,20 @@ public class MeetingService {
     }
 
     private boolean isAuthError(Throwable t) {
-        while (t != null) {
-            if (t instanceof com.google.api.client.googleapis.json.GoogleJsonResponseException g
-                    && (g.getStatusCode() == 401 || g.getStatusCode() == 403)) {
-                return true;
-            }
-            t = t.getCause();
-        }
-        return false;
+        return GoogleApiErrors.isAuthError(t);
     }
 
-    /** Resolves OAuth token: use provided token first, then fall back to stored token. */
+    /**
+     * Token for a Calendar call made on behalf of the user. The server-side Google connection always wins
+     * (refreshed automatically); a browser-supplied token is only used for users who have not connected yet.
+     * Returns null when the user has no usable Google connection - the meeting is then saved in the CRM only.
+     */
     private String resolveAccessToken(String providedToken, User user) {
-        if (providedToken != null && !providedToken.isBlank()) return providedToken;
-        return oauthTokenRepository.findByUserId(user.getId())
-                .map(UserOAuthToken::getAccessToken)
-                .orElse(null);
+        try {
+            return tokenService.resolveForRequest(user, providedToken);
+        } catch (GoogleReauthRequiredException e) {
+            return null;
+        }
     }
 
     // ─── Update Meeting outcome (CRM-only, no Calendar propagation) ──────────
@@ -1062,22 +1059,11 @@ public class MeetingService {
         return java.time.LocalDateTime.ofInstant(instant, java.time.ZoneOffset.UTC);
     }
 
-    private String resolveAccessToken(User user) {
-        if (user == null) return null;
-        return oauthTokenRepository.findByUserId(user.getId())
-                .map(UserOAuthToken::getAccessToken)
-                .orElse(null);
-    }
-
     private void persistOAuthToken(User user, String accessToken) {
         try {
-            var existing = oauthTokenRepository.findByUserId(user.getId());
-            var token = existing.orElse(UserOAuthToken.builder().user(user).build());
-            token.setAccessToken(accessToken);
-            token.setTokenExpiry(Instant.now().plusSeconds(3500).atZone(java.time.ZoneOffset.UTC).toLocalDateTime());
-            oauthTokenRepository.save(token);
+            tokenService.rememberClientToken(user, accessToken);
         } catch (Exception e) {
-            log.warn("[MeetingService] Failed to persist OAuth token for user {}: {}", user.getId(), e.getMessage());
+            log.warn("[MeetingService] Failed to remember Google token for user {}: {}", user.getId(), e.getMessage());
         }
     }
 }

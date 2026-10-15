@@ -114,6 +114,13 @@ app:
       # How often reconciliation runs (ms). Default: 24 hours.
       interval-ms: ${GMAIL_RECONCILIATION_INTERVAL_MS:86400000}
 
+    push:
+      # Pub/Sub push requests carry an OIDC token; the webhook rejects requests without a valid one.
+      # Set GMAIL_PUSH_AUTH_ENABLED=false for local development only.
+      auth-enabled: ${GMAIL_PUSH_AUTH_ENABLED:true}
+      audience: ${GMAIL_PUSH_AUDIENCE:}
+      service-account: ${GMAIL_PUSH_SERVICE_ACCOUNT:}
+
   calendar:
     # Google Calendar Push Notification webhook URL (must be HTTPS, publicly accessible).
     # In Cloud Run: set CALENDAR_WEBHOOK_URL to backend service URL + /api/v1/integrations/google/calendar/webhook
@@ -130,3 +137,18 @@ app:
       enabled: ${CALENDAR_RECONCILIATION_ENABLED:false}
       # How often the reconciliation scheduler runs (ms). Default: 24 hours.
       interval-ms: ${CALENDAR_RECONCILIATION_INTERVAL_MS:86400000}
+
+# ── Stage 1: Server-side Google connection (Gmail + Calendar stay connected without a browser session) ──
+  google:
+    oauth:
+      # OAuth web client (Google Auth Platform -> Clients). Secrets come from environment / Secret Manager.
+      client-id: ${GOOGLE_OAUTH_CLIENT_ID:}
+      client-secret: ${GOOGLE_OAUTH_CLIENT_SECRET:}
+      # Must be registered as an Authorized redirect URI on the OAuth client.
+      redirect-uri: ${GOOGLE_OAUTH_REDIRECT_URI:http://localhost:8080/api/v1/integrations/google/oauth/callback}
+      # Where the browser lands after Google consent (Angular app).
+      frontend-url: ${FRONTEND_URL:http://localhost:4200}
+      # HMAC key for the OAuth state parameter (falls back to the client secret when blank).
+      state-secret: ${GOOGLE_OAUTH_STATE_SECRET:}
+      # Base64, 32 bytes (AES-256). Blank = tokens stored unencrypted (local development only).
+      token-encryption-key: ${GOOGLE_TOKEN_ENC_KEY:}

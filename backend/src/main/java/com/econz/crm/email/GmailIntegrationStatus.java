@@ -30,5 +30,11 @@ public enum GmailIntegrationStatus {
      * The last sync or health-check failed with a non-transient error.
      * last_error_message contains details. Re-authentication may be required.
      */
-    ERROR
+    ERROR,
+
+    /**
+     * Google no longer accepts the saved connection (revoked, expired or never granted).
+     * The user must reconnect Google; the Gmail history cursor is preserved so no mail is skipped.
+     */
+    REAUTH_REQUIRED
 }

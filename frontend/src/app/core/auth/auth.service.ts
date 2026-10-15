@@ -126,23 +126,16 @@ export class AuthService {
   }
 
   /**
-   * Signs in with Google requesting unified scopes for Gmail and Google Calendar.
+   * Signs in to the CRM with Google (identity only).
+   *
+   * Gmail and Calendar access is NOT requested here any more: it is granted once through the server-side
+   * "Connect Google" flow (GoogleConnectionService), which lets the backend keep syncing in the background.
    */
   async signInWithGoogle(): Promise<string | null> {
     const provider = new GoogleAuthProvider();
-    provider.addScope('https://www.googleapis.com/auth/gmail.send');
-    provider.addScope('https://www.googleapis.com/auth/gmail.readonly');
-    provider.addScope('https://www.googleapis.com/auth/calendar.events');
-    provider.addScope('https://www.googleapis.com/auth/calendar.readonly');
-
     const result = await signInWithPopup(this.auth, provider);
     const credential = GoogleAuthProvider.credentialFromResult(result);
-    if (credential?.accessToken) {
-      this.setCachedGoogleToken(credential.accessToken);
-      this.broadcastAuthStateToExtension(this._user() || null);
-      return credential.accessToken;
-    }
-    return null;
+    return credential?.accessToken ?? null;
   }
 
   async signOut(): Promise<void> {
@@ -169,6 +162,9 @@ export class AuthService {
   }
 
   /**
+   * @deprecated Gmail/Calendar tokens are managed by the backend (see GoogleConnectionService). Kept only for
+   * legacy callers; do not use for new code.
+   *
    * Returns a Google OAuth access token with Gmail and Google Calendar scopes.
    * Cached for ~55 minutes.
    * Deduplicates concurrent in-flight popup requests so only ONE popup opens.

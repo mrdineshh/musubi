@@ -14,6 +14,7 @@ import { UserSignatureApiService, UserSignatureDto } from '../../../core/service
 import { ReplyContext } from '../email-thread/email-thread.component';
 import { RichTextEditorComponent } from '../rich-text-editor/rich-text-editor.component';
 import { AuthService } from '../../../core/auth/auth.service';
+import { GoogleConnectionService } from '../../../core/services/google-connection.service';
 import { RbacService } from '../../../core/auth/rbac.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
@@ -3682,6 +3683,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
   private communicationApi = inject(CommunicationApiService);
   private userSignatureApi = inject(UserSignatureApiService);
   private authService = inject(AuthService);
+  private googleConnection = inject(GoogleConnectionService);
   private companyApi = inject(CompanyApiService);
   private contactApi = inject(ContactApiService);
   private dealApi = inject(DealApiService);
@@ -5602,13 +5604,9 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
       }
     } catch { /* ignore parse errors */ }
 
-    let googleAccessToken: string | undefined;
-    try {
-      googleAccessToken = await this.authService.getGoogleAccessToken();
-    } catch {
-      const cached = this.authService.getCachedGoogleToken();
-      if (cached) googleAccessToken = cached;
-    }
+    // The backend uses the user's server-side Google connection. A cached browser token is only a legacy fallback
+    // for users who have not connected Google yet; no popup is ever opened from here.
+    const googleAccessToken: string | undefined = this.authService.getCachedGoogleToken() ?? undefined;
 
     const attendeesReq = this.meetingAttendees()
       .filter(a => !!a.email && a.email.trim().includes('@'))
@@ -5701,18 +5699,10 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
       endIso = new Date(`${this.meetingEndDate}T${this.meetingEndTimeOnly}:00`).toISOString();
     }
 
-    let googleAccessToken: string | undefined;
-    try {
-      googleAccessToken = await this.authService.getGoogleAccessToken();
-    } catch (tokenErr) {
-      const cachedToken = (this.authService as any).cachedGoogleToken as string | null;
-      if (cachedToken) {
-        googleAccessToken = cachedToken;
-      }
-      console.warn('[Meeting] Could not obtain Google access token; meeting will be saved in CRM only.', tokenErr);
-    }
+    // No popup: the backend creates the Calendar event with the user's server-side Google connection.
+    const googleAccessToken: string | undefined = this.authService.getCachedGoogleToken() ?? undefined;
 
-    const calendarWillSync = !!googleAccessToken;
+    const calendarWillSync = this.googleConnection.connected() || !!googleAccessToken;
 
     const associationRefs: AssociationRef[] = this.selectedAssociations().map(item => ({
       objectType: item.objectType,
@@ -5801,15 +5791,9 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
     this.syncBodyMentions();
     this.submitting.set(true);
 
-    let googleAccessToken: string;
-    try {
-      googleAccessToken = await this.authService.getGmailAccessToken();
-    } catch (err: unknown) {
-      this.submitting.set(false);
-      const msg = err instanceof Error ? err.message : 'Gmail authorisation failed.';
-      this.toast.error(msg);
-      return;
-    }
+    // No popup: the email is sent through the user's server-side Google connection. If Google is not connected the
+    // backend answers GOOGLE_REAUTH_REQUIRED and the error handler below tells the user what to do.
+    const googleAccessToken: string | undefined = this.authService.getCachedGoogleToken() ?? undefined;
 
     const associationRefs = this.selectedAssociations().map(item => ({
       objectType: item.objectType,
@@ -5871,6 +5855,11 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
       },
       error: (err) => {
         this.submitting.set(false);
+        if (err.error?.error?.code === 'GOOGLE_REAUTH_REQUIRED') {
+          this.googleConnection.load();
+          this.toast.error('Google is not connected. Open your profile → Integrations and click Connect Google, then send again.');
+          return;
+        }
         this.toast.error(err.error?.error?.message || err.error?.message || 'Failed to send email');
       }
     });

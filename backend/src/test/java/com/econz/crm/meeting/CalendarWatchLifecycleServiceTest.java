@@ -1,7 +1,8 @@
 package com.econz.crm.meeting;
 
 import com.econz.crm.email.UserOAuthToken;
-import com.econz.crm.email.UserOAuthTokenRepository;
+import com.econz.crm.googleauth.GoogleReauthRequiredException;
+import com.econz.crm.googleauth.GoogleTokenService;
 import com.econz.crm.user.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -35,7 +36,7 @@ public class CalendarWatchLifecycleServiceTest {
     private GoogleCalendarService calendarService;
 
     @Mock
-    private UserOAuthTokenRepository oauthTokenRepository;
+    private GoogleTokenService tokenService;
 
     @InjectMocks
     private CalendarWatchLifecycleService watchLifecycleService;
@@ -153,7 +154,7 @@ public class CalendarWatchLifecycleServiceTest {
     @DisplayName("startWatch: returns ACTIVE immediately when watch is already healthy")
     void testStartWatch_AlreadyHealthy_SkipsRegistration() {
         when(watchStateRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(activeWatch));
-        when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(testToken));
+        when(tokenService.findAccessToken(testUser)).thenReturn(Optional.of(testToken.getAccessToken()));
 
         WatchStatus result = watchLifecycleService.startWatch(testUser, "primary");
 
@@ -165,7 +166,7 @@ public class CalendarWatchLifecycleServiceTest {
     @DisplayName("startWatch: registers new watch and saves ACTIVE state when none exists")
     void testStartWatch_NoExistingWatch_RegistersNew() throws Exception {
         when(watchStateRepository.findByUserId(testUser.getId())).thenReturn(Optional.empty());
-        when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(testToken));
+        when(tokenService.findAccessToken(testUser)).thenReturn(Optional.of(testToken.getAccessToken()));
         when(calendarService.watchCalendar("mock-access-token", "primary"))
                 .thenReturn(new GoogleCalendarService.WatchResult(
                         "new-channel-001", "new-resource-001", "new-token-001",
@@ -186,7 +187,7 @@ public class CalendarWatchLifecycleServiceTest {
     void testStartWatch_ExpiringWatch_StopsOldAndRegistersNew() throws Exception {
         activeWatch.setWatchExpiry(Instant.now().plus(20, ChronoUnit.HOURS)); // expiring soon
         when(watchStateRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(activeWatch));
-        when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(testToken));
+        when(tokenService.findAccessToken(testUser)).thenReturn(Optional.of(testToken.getAccessToken()));
         when(calendarService.watchCalendar("mock-access-token", "primary"))
                 .thenReturn(new GoogleCalendarService.WatchResult(
                         "renewed-channel", "renewed-resource", "renewed-token",
@@ -204,7 +205,7 @@ public class CalendarWatchLifecycleServiceTest {
     @Test
     @DisplayName("startWatch: returns FAILED and marks REAUTH_REQUIRED when no OAuth token")
     void testStartWatch_NoOAuthToken_MarksReauthRequired() {
-        when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.empty());
+        when(tokenService.findAccessToken(testUser)).thenReturn(Optional.empty());
         when(integrationStateRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(integrationState));
 
         WatchStatus result = watchLifecycleService.startWatch(testUser, "primary");
@@ -220,7 +221,7 @@ public class CalendarWatchLifecycleServiceTest {
     @DisplayName("startWatch: returns FAILED and saves FAILED state when Google API call throws")
     void testStartWatch_GoogleApiThrows_ReturnsFailed() throws Exception {
         when(watchStateRepository.findByUserId(testUser.getId())).thenReturn(Optional.empty());
-        when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(testToken));
+        when(tokenService.findAccessToken(testUser)).thenReturn(Optional.of(testToken.getAccessToken()));
         when(calendarService.watchCalendar(any(), any()))
                 .thenThrow(new IOException("Google API connection refused"));
 
@@ -241,7 +242,7 @@ public class CalendarWatchLifecycleServiceTest {
     @DisplayName("stopWatch: sets watchActive=false and status=STOPPED when watch exists")
     void testStopWatch_ExistingWatch_MarkedStopped() {
         when(watchStateRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(activeWatch));
-        when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(testToken));
+        when(tokenService.findAccessToken(testUser)).thenReturn(Optional.of(testToken.getAccessToken()));
 
         watchLifecycleService.stopWatch(testUser);
 
@@ -280,7 +281,7 @@ public class CalendarWatchLifecycleServiceTest {
                 .watchStatus(WatchStatus.EXPIRING)
                 .build();
 
-        when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(testToken));
+        when(tokenService.findAccessToken(testUser)).thenReturn(Optional.of(testToken.getAccessToken()));
         when(calendarService.watchCalendar("mock-access-token", "primary"))
                 .thenReturn(new GoogleCalendarService.WatchResult(
                         "renewed-ch", "renewed-res", "renewed-tok",
@@ -299,7 +300,7 @@ public class CalendarWatchLifecycleServiceTest {
     @Test
     @DisplayName("renewWatch: returns FAILED and marks REAUTH_REQUIRED when no token")
     void testRenewWatch_NoToken_ReturnsFailed() {
-        when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.empty());
+        when(tokenService.findAccessToken(testUser)).thenReturn(Optional.empty());
         when(integrationStateRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(integrationState));
 
         WatchStatus result = watchLifecycleService.renewWatch(activeWatch);
@@ -315,7 +316,7 @@ public class CalendarWatchLifecycleServiceTest {
     @Test
     @DisplayName("renewWatch: returns FAILED when Google API throws, preserves state update")
     void testRenewWatch_GoogleApiThrows_ReturnsFailed() throws Exception {
-        when(oauthTokenRepository.findByUserId(testUser.getId())).thenReturn(Optional.of(testToken));
+        when(tokenService.findAccessToken(testUser)).thenReturn(Optional.of(testToken.getAccessToken()));
         when(calendarService.watchCalendar(any(), any())).thenThrow(new IOException("503 Service Unavailable"));
 
         WatchStatus result = watchLifecycleService.renewWatch(activeWatch);

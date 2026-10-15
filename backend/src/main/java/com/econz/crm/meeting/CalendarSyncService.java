@@ -1,7 +1,9 @@
 package com.econz.crm.meeting;
 
-import com.econz.crm.email.UserOAuthToken;
-import com.econz.crm.email.UserOAuthTokenRepository;
+import com.econz.crm.googleauth.GoogleApiErrors;
+import com.econz.crm.googleauth.GoogleReauthRequiredException;
+import com.econz.crm.googleauth.GoogleTokenService;
+import com.econz.crm.googleauth.GoogleTokenUnavailableException;
 import com.econz.crm.user.User;
 import com.google.api.services.calendar.model.Event;
 import com.google.api.services.calendar.model.EventAttendee;
@@ -41,7 +43,7 @@ public class CalendarSyncService {
     private final MeetingRepository meetingRepository;
     private final GoogleCalendarIntegrationStateRepository integrationStateRepository;
     private final CalendarSyncJobRepository syncJobRepository;
-    private final UserOAuthTokenRepository oauthTokenRepository;
+    private final GoogleTokenService tokenService;
 
     /** Map of per-user locks to avoid running duplicate syncs concurrently. */
     private final java.util.concurrent.ConcurrentHashMap<java.util.UUID, java.util.concurrent.locks.ReentrantLock> userSyncLocks =
@@ -54,18 +56,14 @@ public class CalendarSyncService {
     }
 
     /**
-     * Persists a fresh Google access token supplied by the frontend/extension and
-     * re-activates the integration if it was waiting for re-authentication.
+     * Records a browser-supplied Google access token (legacy fallback for users who have not completed the
+     * server-side Google connection - it has no effect for connected users) and makes sure the
+     * Calendar integration state exists / is re-activated.
      */
     @Transactional
     public void storeToken(User user, String accessToken) {
         if (user == null || accessToken == null || accessToken.isBlank()) return;
-        UserOAuthToken token = oauthTokenRepository.findByUserId(user.getId())
-                .orElse(UserOAuthToken.builder().user(user).build());
-        token.setAccessToken(accessToken);
-        token.setTokenExpiry(Instant.now().plusSeconds(3300)
-                .atZone(java.time.ZoneOffset.UTC).toLocalDateTime());
-        oauthTokenRepository.save(token);
+        tokenService.rememberClientToken(user, accessToken);
 
         GoogleCalendarIntegrationState existingState = integrationStateRepository.findByUserId(user.getId()).orElse(null);
         if (existingState == null) {
@@ -181,22 +179,37 @@ public class CalendarSyncService {
         log.info("[CalendarSyncService] Sync started: userId={}, jobId={}, triggerType={}, calendarId={}, trackingStartedAt={}",
                 user.getId(), job.getId(), job.getTriggerType(), calendarId, trackingStartedAt);
 
-        String accessToken = getAccessToken(user);
-        if (accessToken == null || accessToken.isBlank()) {
-            log.warn("[CalendarSyncService] No OAuth token for user {} — marking REAUTH_REQUIRED", user.getId());
+        String accessToken;
+        try {
+            accessToken = tokenService.getAccessToken(user);
+        } catch (GoogleReauthRequiredException e) {
+            log.warn("[CalendarSyncService] Google connection needs renewing for user {} - marking REAUTH_REQUIRED", user.getId());
             Instant now = Instant.now();
             state.setIntegrationStatus(CalendarIntegrationStatus.REAUTH_REQUIRED);
-            state.setLastErrorMessage("No Google token on file. Sign in with Google again.");
+            state.setLastErrorMessage(e.getMessage());
             state.setLastSyncErrorAt(now);
             state.setLastSyncCompletedAt(now);
             integrationStateRepository.save(state);
 
             job.setStatus(CalendarSyncJobStatus.FAILED);
             job.setCompletedAt(now);
-            job.setErrorMessage("No Google session found. Re-authorize Google to sync.");
+            job.setErrorMessage("Google connection needs to be renewed. Re-authorize Google to sync.");
             syncJobRepository.save(job);
 
-            return SyncOutcome.failure("Google session missing. Re-authorize Google to sync.");
+            // "Re-authorize" marks this outcome as permanent for callers (no retry until the user reconnects).
+            return SyncOutcome.failure("Google connection needs to be renewed. Re-authorize Google to sync.");
+        } catch (GoogleTokenUnavailableException e) {
+            // Temporary (Google unreachable): do NOT flag the user; the caller may retry.
+            Instant now = Instant.now();
+            job.setStatus(CalendarSyncJobStatus.FAILED);
+            job.setCompletedAt(now);
+            job.setErrorMessage("Google temporarily unavailable: " + e.getMessage());
+            job.setRetryCount(job.getRetryCount() + 1);
+            syncJobRepository.save(job);
+            state.setLastSyncErrorAt(now);
+            state.setLastSyncCompletedAt(now);
+            integrationStateRepository.save(state);
+            return SyncOutcome.failure("Calendar sync failed: Google temporarily unavailable");
         }
 
         try {
@@ -337,14 +350,7 @@ public class CalendarSyncService {
     }
 
     private boolean isAuthError(Throwable t) {
-        while (t != null) {
-            if (t instanceof com.google.api.client.googleapis.json.GoogleJsonResponseException g) {
-                int code = g.getStatusCode();
-                if (code == 401 || code == 403) return true;
-            }
-            t = t.getCause();
-        }
-        return false;
+        return GoogleApiErrors.isAuthError(t);
     }
 
     // ─── Process cancelled Calendar event ───────────────────────────────────
@@ -544,12 +550,6 @@ public class CalendarSyncService {
                 .filter(e -> "video".equals(e.getEntryPointType()))
                 .map(com.google.api.services.calendar.model.EntryPoint::getUri)
                 .findFirst().orElse(null);
-    }
-
-    private String getAccessToken(User user) {
-        return oauthTokenRepository.findByUserId(user.getId())
-                .map(UserOAuthToken::getAccessToken)
-                .orElse(null);
     }
 
     // ─── Data records passed to MeetingService ────────────────────────────────
