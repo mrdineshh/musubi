@@ -800,3 +800,18 @@
   opacity: 1;
   transform: translateY(0);
 }
+
+/* Sender / You markers next to a person's name */
+.econz-who-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  background: #eef2f6;
+  color: #475569;
+  vertical-align: middle;
+}
+.econz-who-tag.econz-who-you { background: #d6eee0; color: #153c27; }

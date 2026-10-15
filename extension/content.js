@@ -62,6 +62,15 @@
     return typeof chrome !== 'undefined' && chrome.runtime && !!chrome.runtime.id;
   }
 
+  let _meEmail = null;
+  async function loadMe() {
+    if (_meEmail) return;
+    try {
+      const r = await sendBg({ type: 'GET_CURRENT_USER', payload: {} });
+      if (r && r.success && r.data && r.data.email) _meEmail = r.data.email;
+    } catch (e) {}
+  }
+
   function sendBg(message) {
     return new Promise((resolve) => {
       if (!isExtensionValid()) {
@@ -802,7 +811,7 @@
       if (!responseReceived) {
         renderErrorState(body, 'Request timed out. Please check if the CRM backend server is reachable.');
       }
-    }, 8000);
+    }, 20000);
 
     try {
       chrome.runtime.sendMessage(
@@ -817,9 +826,10 @@
             participantEmails: ctx.participantEmails || []
           }
         },
-        (response) => {
+        async (response) => {
           responseReceived = true;
           clearTimeout(timeoutHandle);
+          await loadMe();
 
           if (typeof chrome === 'undefined' || !chrome.runtime || chrome.runtime.lastError) {
             renderErrorState(body, 'Extension was reloaded. Please refresh the Gmail tab (F5).');
@@ -917,120 +927,76 @@
 
     const threadCrmUrl = crmThreadId ? getCrmWebUrl('/dashboard/emails/' + crmThreadId) : (contactId ? getCrmWebUrl('/contacts/' + contactId) : getCrmWebUrl('/dashboard'));
 
-    // ── Build 3 Distinct Participant Categories ──────────────────────────────
-    const externalList = [];
-    const contactList = [];
-    const teamList = [];
-    const seenEmails = new Set();
-
-    // 1. Process server resolved participants
-    if (crmContactParticipants && crmContactParticipants.length > 0) {
-      crmContactParticipants.forEach(p => {
-        if (p.email && seenEmails.add(p.email.toLowerCase())) {
-          contactList.push(p);
-        }
-      });
-    }
-
-    if (crmUserParticipants && crmUserParticipants.length > 0) {
-      crmUserParticipants.forEach(p => {
-        if (p.email && seenEmails.add(p.email.toLowerCase())) {
-          teamList.push(p);
-        }
-      });
-    }
-
-    if (externalParticipants && externalParticipants.length > 0) {
-      externalParticipants.forEach(p => {
-        if (p.email && seenEmails.add(p.email.toLowerCase())) {
-          externalList.push(p);
-        }
-      });
-    }
-
-    // 2. If top-level resolved contact exists and is not yet in contactList:
-    if (contactId && contactEmail) {
-      const contactEmailNorm = contactEmail.toLowerCase();
-      if (!seenEmails.has(contactEmailNorm)) {
-        seenEmails.add(contactEmailNorm);
-        contactList.push({
-          email: contactEmail,
-          displayName: contactName || contactEmail,
-          contactId: contactId,
-          companyName: data.companyName,
-          resolutionType: 'CRM_CONTACT',
-          sender: senderEmailNorm === contactEmailNorm
-        });
+    // ── One person list: every address appears exactly once, classified by what the CRM says it is ──
+    const me = (_meEmail || '').toLowerCase();
+    const people = new Map();   // email(lowercase) -> person
+    const domNames = new Map(); // names Gmail shows for each address
+    (ctx.participants || []).forEach(d => {
+      if (d && d.email && d.name && d.name.trim() && d.name.trim().toLowerCase() !== d.email.toLowerCase()) {
+        domNames.set(d.email.toLowerCase(), d.name.trim());
       }
+    });
+    if (ctx.senderEmail && ctx.senderName && ctx.senderName.trim() && ctx.senderName.trim().toLowerCase() !== ctx.senderEmail.toLowerCase()) {
+      domNames.set(ctx.senderEmail.toLowerCase(), ctx.senderName.trim());
     }
 
-    // 3. Ensure primary sender is categorized properly:
     const senderEmailNorm = (ctx.senderEmail || '').toLowerCase();
-    if (!seenEmails.has(senderEmailNorm)) {
-      seenEmails.add(senderEmailNorm);
-      if (isSent || internalSender || routingStatus === 'INTERNAL_USER') {
-        teamList.push({
-          email: ctx.senderEmail,
-          displayName: internalSenderName || ctx.senderName || ctx.senderEmail,
-          resolutionType: 'CRM_USER',
-          sender: true
-        });
-      } else if (contactName && senderEmailNorm === (contactEmail || '').toLowerCase()) {
-        contactList.push({
-          email: contactEmail || ctx.senderEmail,
-          displayName: contactName || ctx.senderName || ctx.senderEmail,
-          contactId: contactId,
-          companyName: data.companyName,
-          resolutionType: 'CRM_CONTACT',
-          sender: true
-        });
-      } else {
-        externalList.push({
-          email: ctx.senderEmail,
-          displayName: ctx.senderName || '',
-          resolutionType: 'EXTERNAL_UNKNOWN',
-          sender: true
-        });
-      }
+    const add = (email, kind, extra) => {
+      if (!email) return;
+      const key = email.toLowerCase();
+      if (key === 'undefined' || key === 'null') return;
+      const existing = people.get(key);
+      // CRM knowledge (contact / team) always wins over "not in CRM"
+      if (existing && existing.kind !== 'external') return;
+      const serverName = extra && extra.displayName && extra.displayName.toLowerCase() !== (email.split('@')[0] || '').toLowerCase()
+        ? extra.displayName : null;
+      people.set(key, Object.assign({
+        email: email,
+        name: serverName || domNames.get(key) || '',
+        kind: kind,
+        sender: key === senderEmailNorm,
+        you: key === me
+      }, extra || {}, { displayName: undefined }));
+    };
+
+    (crmContactParticipants || []).forEach(p => add(p.email, 'contact', p));
+    (crmUserParticipants || []).forEach(p => add(p.email, 'team', p));
+    (externalParticipants || []).forEach(p => add(p.email, 'external', p));
+    if (contactId && contactEmail) add(contactEmail, 'contact', { displayName: contactName, contactId: contactId, companyName: data.companyName });
+    if (senderEmailNorm) {
+      add(ctx.senderEmail, (isSent || internalSender || routingStatus === 'INTERNAL_USER') ? 'team' : 'external', {});
     }
+    (ctx.participants || []).forEach(d => add(d && d.email, 'external', {}));
 
-    // 3. Process any remaining DOM participants not returned by backend
-    if (ctx.participants && ctx.participants.length > 0) {
-      ctx.participants.forEach(domP => {
-        if (!domP.email) return;
-        const norm = domP.email.toLowerCase();
-        if (seenEmails.has(norm)) return;
-        seenEmails.add(norm);
+    const all = Array.from(people.values());
+    // Sender first, then you, then the rest in the order Gmail lists them
+    all.sort((x, y) => (y.sender - x.sender) || (y.you - x.you));
+    const contactList = all.filter(p => p.kind === 'contact');
+    const teamList = all.filter(p => p.kind === 'team');
+    const externalList = all.filter(p => p.kind === 'external');
 
-        externalList.push({
-          email: domP.email,
-          displayName: domP.name || '',
-          resolutionType: 'EXTERNAL_UNKNOWN',
-          sender: domP.isSender
-        });
-      });
-    }
+    const nameOf = (p) => p.name || p.email;
+    const tagsOf = (p) => `${p.sender ? '<span class="econz-who-tag">Sender</span>' : ''}${p.you ? '<span class="econz-who-tag econz-who-you">You</span>' : ''}`;
+    const kindLabel = (p) => p.kind === 'contact' ? 'Contact in CRM' : (p.kind === 'team' ? 'Your team' : 'Not in CRM');
 
-    // ── Build HTML ───────────────────────────────────────────────────────────
+    // ── Overview card ────────────────────────────────────────────────────────
+    const fromPerson = people.get(senderEmailNorm);
+    const fromText = fromPerson ? nameOf(fromPerson) : (ctx.senderName || ctx.senderEmail);
+    const fromKind = fromPerson ? ' · ' + kindLabel(fromPerson) : '';
+
     let html = `
-      <!-- Email Overview Card -->
       <div class="econz-cal-card">
         <div class="econz-cal-card-title">
           <span>Email Conversation</span>
-          <span class="econz-cal-status-badge ${statusClass}">
-            ${statusLabel}
-          </span>
+          <span class="econz-cal-status-badge ${statusClass}">${statusLabel}</span>
         </div>
         <div class="crm-email-title">${escapeHtml(ctx.subject || '(No Subject)')}</div>
         <div class="crm-email-meta">
-          <span>${isSent ? 'To:' : 'From:'} <strong>${escapeHtml(isSent ? (ctx.toAddresses || ctx.senderEmail) : ctx.senderEmail)}</strong></span>
+          <span>From: <strong>${escapeHtml(fromText)}</strong><span style="color:var(--crm-text-muted);">${escapeHtml(fromKind)}</span></span>
         </div>
-
         <div style="margin-top: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
           ${isTracked ? `
-            <a href="${escapeHtml(threadCrmUrl)}" target="_blank" class="econz-btn-open-crm">
-              🔗 Open Thread in CRM
-            </a>` : ''}
+            <a href="${escapeHtml(threadCrmUrl)}" target="_blank" class="econz-btn-open-crm">🔗 Open Thread in CRM</a>` : ''}
           ${contactId ? `
             <a href="${escapeHtml(getCrmWebUrl('/contacts/' + contactId))}" target="_blank" class="econz-btn-open-crm" style="background:#f0fdf4; border-color:#bbf7d0; color:#15803d;">
               👤 View Contact (${escapeHtml(contactName || 'Lead')})
@@ -1039,141 +1005,54 @@
       </div>
     `;
 
-    // Sender Info Banner
-    const senderIsTeam = internalSender || routingStatus === 'INTERNAL_USER';
-    const senderIsContact = !senderIsTeam && (routingStatus === 'AUTO_LOG' || routingStatus === 'OWNER_MISMATCH' || routingStatus === 'CONTACT_NO_OWNER' || !!contactName);
-    const senderDisplayName = internalSenderName || contactName || ctx.senderName || ctx.senderEmail;
-    const senderBadgeText = senderIsTeam ? 'CRM Team (Sender)' : (senderIsContact ? 'CRM Contact (Sender)' : 'External Sender');
-    const senderBadgeClass = senderIsTeam ? 'econz-badge-team' : (senderIsContact ? 'econz-badge-contact' : 'econz-badge-external');
-
-    html += `
-      <div class="econz-organizer-box">
-        <div class="econz-organizer-avatar" style="${senderIsTeam ? 'background:#d6eee0;color:#0a1f13;' : (senderIsContact ? 'background:#edf6f0;color:#1e593a;' : 'background:#fdf7eb;color:#925d07;')}">
-          ${escapeHtml((senderDisplayName || 'S').charAt(0).toUpperCase())}
-        </div>
-        <div class="econz-organizer-info">
-          <div class="econz-organizer-name">${escapeHtml(senderDisplayName)}</div>
-          <div class="econz-organizer-email">${escapeHtml(ctx.senderEmail)}</div>
-        </div>
-        <span class="econz-attendee-tag ${senderBadgeClass}">${senderBadgeText}</span>
-      </div>
-    `;
-
-    // ─── CATEGORY 1: External Participants (Not in CRM) ─────────────────────
-    if (externalList.length > 0) {
-      html += `
-        <div class="econz-category-card econz-category-external">
-          <div class="econz-category-header">
-            <div class="econz-category-title">
-              <span class="econz-cat-dot dot-external"></span>
-              <span>External Participants (Not in CRM)</span>
-            </div>
-            <span class="econz-cat-count count-external">${externalList.length}</span>
+    const row = (p, avatarClass, right) => {
+      const initial = (p.name || p.email || '?').charAt(0).toUpperCase();
+      const cId = p.contactId || p.id;
+      const sub = [p.jobTitle, p.companyName].filter(Boolean).join(' · ');
+      const title = p.name
+        ? (p.kind === 'contact' && cId
+            ? `<a href="${escapeHtml(getCrmWebUrl('/contacts/' + cId))}" target="_blank" style="color:inherit;text-decoration:none;font-weight:600;" title="Open contact in CRM">${escapeHtml(p.name)} <span style="font-size:11px;color:#1e593a;">↗</span></a>`
+            : escapeHtml(p.name))
+        : (p.kind === 'contact' && cId
+            ? `<a href="${escapeHtml(getCrmWebUrl('/contacts/' + cId))}" target="_blank" style="color:inherit;text-decoration:none;font-weight:600;">${escapeHtml(p.email)} <span style="font-size:11px;color:#1e593a;">↗</span></a>`
+            : escapeHtml(p.email));
+      return `
+        <div class="econz-attendee-card ${p.kind === 'external' ? 'econz-attendee-card-external' : ''}">
+          <div class="econz-card-avatar ${avatarClass}">${escapeHtml(initial)}</div>
+          <div class="econz-attendee-info">
+            <div class="econz-attendee-name">${title} ${tagsOf(p)}</div>
+            ${p.name || sub ? `<div class="econz-attendee-email">${escapeHtml(p.name ? p.email : '')}${sub ? `${p.name ? ' · ' : ''}<span style="color:#1e593a;">${escapeHtml(sub)}</span>` : ''}</div>` : ''}
           </div>
-          <p class="econz-category-subtitle">These participants are not in your CRM. Add them as contacts in 1 click.</p>
-          <div class="econz-attendee-list">
-      `;
+          ${right}
+        </div>`;
+    };
 
-      externalList.forEach(p => {
-        const initial = (p.displayName || p.email || 'E').charAt(0).toUpperCase();
-        html += `
-          <div class="econz-attendee-card econz-attendee-card-external">
-            <div class="econz-card-avatar avatar-external">${initial}</div>
-            <div class="econz-attendee-info">
-              <div class="econz-attendee-name">${escapeHtml(p.displayName || p.email)}${p.sender ? ' <span style="font-size:10px; color:#ea580c; font-weight:700;">(Sender)</span>' : ''}</div>
-              <div class="econz-attendee-email">${escapeHtml(p.email)}</div>
-            </div>
-            <button
-              type="button"
-              class="econz-btn-add-contact"
-              data-email="${escapeHtml(p.email)}"
-              data-name="${escapeHtml(p.displayName || '')}">
-              + Add to CRM
-            </button>
-          </div>
-        `;
-      });
-
-      html += `
-          </div>
+    const section = (cls, dot, title, count, subtitle, rows) => `
+      <div class="econz-category-card ${cls}">
+        <div class="econz-category-header">
+          <div class="econz-category-title"><span class="econz-cat-dot ${dot}"></span><span>${title}</span></div>
+          <span class="econz-cat-count ${dot.replace('dot-', 'count-')}">${count}</span>
         </div>
-      `;
-    }
+        ${subtitle ? `<p class="econz-category-subtitle">${subtitle}</p>` : ''}
+        <div class="econz-attendee-list">${rows}</div>
+      </div>`;
 
-    // ─── CATEGORY 2: CRM Contacts (Already in CRM) ───────────────────────────
     if (contactList.length > 0) {
-      html += `
-        <div class="econz-category-card econz-category-contact">
-          <div class="econz-category-header">
-            <div class="econz-category-title">
-              <span class="econz-cat-dot dot-contact"></span>
-              <span>CRM Contacts</span>
-            </div>
-            <span class="econz-cat-count count-contact">${contactList.length}</span>
-          </div>
-          <div class="econz-attendee-list">
-      `;
-
-      contactList.forEach(c => {
-        const initial = (c.displayName || c.email || 'C').charAt(0).toUpperCase();
-        const subInfo = [c.jobTitle, c.companyName].filter(Boolean).join(' · ');
-        const cId = c.contactId || c.id;
-        html += `
-          <div class="econz-attendee-card">
-            <div class="econz-card-avatar avatar-contact">${initial}</div>
-            <div class="econz-attendee-info">
-              <div class="econz-attendee-name">
-                ${cId ? `
-                  <a href="${escapeHtml(getCrmWebUrl('/contacts/' + cId))}" target="_blank" style="color:inherit;text-decoration:none;font-weight:600;" title="View contact in CRM">
-                    ${escapeHtml(c.displayName || c.email)} <span style="font-size:11px;color:#1e593a;">↗</span>
-                  </a>` : `<span>${escapeHtml(c.displayName || c.email)}</span>`}
-                ${c.sender ? ' <span style="font-size:10px; color:#1e593a; font-weight:700;">(Sender)</span>' : ''}
-              </div>
-              <div class="econz-attendee-email">${escapeHtml(c.email)}${subInfo ? ` · <span style="color:#1e593a;">${escapeHtml(subInfo)}</span>` : ''}</div>
-            </div>
-            <span class="econz-attendee-tag econz-badge-contact">✓ In CRM</span>
-          </div>
-        `;
-      });
-
-      html += `
-          </div>
-        </div>
-      `;
+      html += section('econz-category-contact', 'dot-contact', 'Contacts in CRM', contactList.length,
+        isTracked ? 'This conversation is logged on their CRM page.' : '',
+        contactList.map(p => row(p, 'avatar-contact', '<span class="econz-attendee-tag econz-badge-contact">✓ In CRM</span>')).join(''));
     }
 
-    // ─── CATEGORY 3: CRM Team Members (Internal) ─────────────────────────────
+    if (externalList.length > 0) {
+      html += section('econz-category-external', 'dot-external', 'Not in your CRM', externalList.length,
+        'Add a person to save this whole conversation on their Contact page.',
+        externalList.map(p => row(p, 'avatar-external',
+          `<button type="button" class="econz-btn-add-contact" data-email="${escapeHtml(p.email)}" data-name="${escapeHtml(p.name || '')}">+ Add to CRM</button>`)).join(''));
+    }
+
     if (teamList.length > 0) {
-      html += `
-        <div class="econz-category-card econz-category-team">
-          <div class="econz-category-header">
-            <div class="econz-category-title">
-              <span class="econz-cat-dot dot-team"></span>
-              <span>CRM Team Members</span>
-            </div>
-            <span class="econz-cat-count count-team">${teamList.length}</span>
-          </div>
-          <div class="econz-attendee-list">
-      `;
-
-      teamList.forEach(u => {
-        const initial = (u.displayName || u.email || 'U').charAt(0).toUpperCase();
-        html += `
-          <div class="econz-attendee-card">
-            <div class="econz-card-avatar avatar-team">${initial}</div>
-            <div class="econz-attendee-info">
-              <div class="econz-attendee-name">${escapeHtml(u.displayName || u.email)}${u.sender ? ' <span style="font-size:10px; color:#153c27; font-weight:700;">(Sender)</span>' : ''}</div>
-              <div class="econz-attendee-email">${escapeHtml(u.email)}</div>
-            </div>
-            <span class="econz-attendee-tag econz-badge-team">CRM Team</span>
-          </div>
-        `;
-      });
-
-      html += `
-          </div>
-        </div>
-      `;
+      html += section('econz-category-team', 'dot-team', 'Econz team', teamList.length, '',
+        teamList.map(p => row(p, 'avatar-team', '<span class="econz-attendee-tag econz-badge-team">Team</span>')).join(''));
     }
 
     container.innerHTML = html;
