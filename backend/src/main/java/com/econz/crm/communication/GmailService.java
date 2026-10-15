@@ -1710,6 +1710,15 @@ public class GmailService {
         }
         Gmail gmail = buildGmailClient(token);
 
+        // Gmail message ids differ per mailbox: use this user's own copy of the message when the CRM has recorded one.
+        final String requestedMessageId = gmailMessageId;
+        gmailMessageId = emailMessageRepository.findByGmailMessageId(requestedMessageId)
+                .flatMap(m -> messageMailboxRepository.findByMessageId(m.getId()).stream()
+                        .filter(r -> r.getUser().getId().equals(user.getId()))
+                        .map(EmailMessageMailbox::getGmailMessageId)
+                        .findFirst())
+                .orElse(requestedMessageId);
+
         // 1. Try direct Gmail Attachments API
         if (attachmentId != null && !attachmentId.startsWith("part:") && !attachmentId.startsWith("att-")) {
             try {

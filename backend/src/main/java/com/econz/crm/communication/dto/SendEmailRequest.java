@@ -21,7 +21,10 @@ public class SendEmailRequest {
      * error envelopes. If this object is accidentally serialized (e.g. by an
      * exception handler), the token will not be exposed.
      */
-    @NotBlank(message = "googleAccessToken is required to send via Gmail")
+    /**
+     * Optional. Emails are sent through the user's server-side Google connection (Connect Google); a browser token is
+     * only a legacy fallback for users who have not connected yet, so it must never be required.
+     */
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String googleAccessToken;
 
