@@ -77,7 +77,14 @@ logging:
 
 # ── Phase 6: Pub/Sub Foundation ───────────────────────────────────────────────
 app:
+  scheduling:
+    # true: periodic jobs run on an in-process timer (local development / always-on CPU).
+    # false: Cloud Scheduler triggers them over HTTP (POST /api/v1/internal/jobs/{name}) - production.
+    in-process: ${SCHEDULING_IN_PROCESS:true}
   pubsub:
+    # true: this instance pulls messages itself (local development / always-on CPU).
+    # false: messages arrive as Pub/Sub PUSH requests (POST /api/v1/internal/pubsub/*) - production.
+    pull-enabled: ${PUBSUB_PULL_ENABLED:true}
     # Set PUBSUB_ENABLED=true in Cloud Run environment variables to activate.
     # When false (default locally), the OutboxPublisher scheduler is a no-op
     # and CrmEventWorker bean is not created.
