@@ -38,6 +38,8 @@ public class EmailSyncService {
 
     private final EmailThreadRepository emailThreadRepository;
     private final EmailMessageRepository emailMessageRepository;
+    private final EmailMessageMailboxRepository messageMailboxRepository;
+    private final EmailThreadMailboxRepository threadMailboxRepository;
     private final ActivityRepository activityRepository;
     private final AssociationRepository associationRepository;
     private final GmailIntegrationStateRepository gmailIntegrationStateRepository;
@@ -63,7 +65,29 @@ public class EmailSyncService {
      */
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public boolean syncMessageDeletion(String gmailMessageId, User actor) {
-        Optional<EmailMessage> msgOpt = emailMessageRepository.findByGmailMessageId(gmailMessageId);
+        // Gmail IDs are per mailbox: a deletion only removes THIS user's copy. The CRM message disappears only when
+        // no other user's mailbox still holds it.
+        Optional<EmailMessageMailbox> ownRef = actor != null
+                ? messageMailboxRepository.findByUserIdAndGmailMessageId(actor.getId(), gmailMessageId)
+                : Optional.empty();
+        Optional<EmailMessage> msgOpt;
+        if (ownRef.isPresent()) {
+            EmailMessage refMsg = ownRef.get().getMessage();
+            messageMailboxRepository.delete(ownRef.get());
+            messageMailboxRepository.flush();
+            if (messageMailboxRepository.countByMessageId(refMsg.getId()) > 0) {
+                log.info("[EmailSyncService] Message {} removed from one mailbox but other mailboxes still hold it - kept", refMsg.getId());
+                return true;
+            }
+            msgOpt = Optional.of(refMsg);
+        } else {
+            msgOpt = emailMessageRepository.findByGmailMessageId(gmailMessageId);
+            // A message that other mailboxes reference but not this one is not this user's to delete.
+            if (msgOpt.isPresent() && actor != null && messageMailboxRepository.countByMessageId(msgOpt.get().getId()) > 0) {
+                log.debug("[EmailSyncService] gmailMessageId={} is not in the mailbox of the acting user - ignored", gmailMessageId);
+                return false;
+            }
+        }
         if (msgOpt.isEmpty()) {
             log.debug("[EmailSyncService] syncMessageDeletion: gmailMessageId={} not tracked in CRM", gmailMessageId);
             return false;
@@ -166,7 +190,10 @@ public class EmailSyncService {
     public SyncResult syncThreadByIdOrGmailId(String idOrGmailThreadId, User actor) {
         rbacService.requirePermission(actor, "activity.view");
 
-        Optional<EmailThread> threadOpt = emailThreadRepository.findByGmailThreadId(idOrGmailThreadId);
+        // The user's own Gmail thread id first (ids differ per mailbox), then the canonical id, then a CRM UUID.
+        Optional<EmailThread> threadOpt = threadMailboxRepository
+                .findByUserIdAndGmailThreadId(actor.getId(), idOrGmailThreadId).map(EmailThreadMailbox::getThread);
+        if (threadOpt.isEmpty()) threadOpt = emailThreadRepository.findByGmailThreadId(idOrGmailThreadId);
         if (threadOpt.isEmpty()) {
             try {
                 UUID id = UUID.fromString(idOrGmailThreadId);
@@ -181,11 +208,13 @@ public class EmailSyncService {
     }
 
     private SyncResult syncThreadInternal(EmailThread thread, User actor) {
-        if (thread.getGmailThreadId() == null || thread.getGmailThreadId().isBlank()) {
+        // A conversation can only be verified against a mailbox that holds it. If it is not in the acting user's own
+        // Gmail, nothing is changed (another user's copy is theirs to sync) - it is never treated as "deleted".
+        if (threadMailboxRepository.findByThreadIdAndUserId(thread.getId(), actor.getId()).isEmpty()) {
             return SyncResult.builder()
                     .threadId(thread.getId())
                     .status("SKIPPED")
-                    .message("Thread does not have a Gmail thread ID")
+                    .message("This conversation is not in your Gmail mailbox. It is synchronised from the mailboxes of the users who received it.")
                     .build();
         }
 
@@ -221,12 +250,27 @@ public class EmailSyncService {
         EmailMessage msg = emailMessageRepository.findById(messageId)
                 .orElseThrow(() -> new ResourceNotFoundException("Email message not found: " + messageId));
 
+        Optional<EmailMessageMailbox> mailboxRef = messageMailboxRepository.findByUserIdAndGmailMessageId(
+                actor.getId(), msg.getGmailMessageId());
+        if (mailboxRef.isEmpty()) {
+            mailboxRef = messageMailboxRepository.findByMessageId(msg.getId()).stream()
+                    .filter(r -> r.getUser().getId().equals(actor.getId())).findFirst();
+        }
+        if (mailboxRef.isEmpty()) {
+            return SyncResult.builder()
+                    .messageId(msg.getId())
+                    .status("SKIPPED")
+                    .message("This message is not in your Gmail mailbox, so it cannot be checked from your account.")
+                    .build();
+        }
+        final String ownGmailMessageId = mailboxRef.get().getGmailMessageId();
+
         String accessToken = requireAccessToken(actor);
 
         Gmail gmail = buildGmailClient(accessToken);
 
         try {
-            Message gmailMsg = gmail.users().messages().get("me", msg.getGmailMessageId())
+            Message gmailMsg = gmail.users().messages().get("me", ownGmailMessageId)
                     .setFormat("METADATA")
                     .execute();
 
@@ -245,7 +289,7 @@ public class EmailSyncService {
             }
         } catch (GoogleJsonResponseException e) {
             if (e.getStatusCode() == 404) {
-                syncMessageDeletion(msg.getGmailMessageId(), actor);
+                syncMessageDeletion(ownGmailMessageId, actor);
                 recordSyncSuccess(actor, null);
                 return SyncResult.builder()
                         .messageId(msg.getId())
@@ -264,57 +308,63 @@ public class EmailSyncService {
     }
 
     /**
-     * Reconciles a single tracked CRM thread against Gmail API thread state.
-     * Detects missing messages to import and deleted messages to remove.
+     * Reconciles one CRM thread against the Gmail mailbox of {@code user}: messages this user deleted in Gmail are
+     * removed from this mailbox's references (the CRM message itself is removed only when no other mailbox holds it).
+     *
+     * Only the user's own mailbox is consulted. A conversation that is not in this user's mailbox is skipped; a 404
+     * for the user's Gmail thread removes only the user's references, never the other users' copies.
      */
     @Transactional
     public SyncResult reconcileThreadWithGmail(EmailThread thread, Gmail gmail, User user) {
+        List<EmailThreadMailbox> threadRefs = threadMailboxRepository.findByThreadIdAndUserId(thread.getId(), user.getId());
+        if (threadRefs.isEmpty()) {
+            return SyncResult.builder()
+                    .threadId(thread.getId())
+                    .status("SKIPPED")
+                    .message("Thread is not in this user's mailbox")
+                    .build();
+        }
+
+        int deletedCount = 0;
         try {
-            Thread gmailThread = gmail.users().threads().get("me", thread.getGmailThreadId())
-                    .setFormat("METADATA")
-                    .execute();
+            for (EmailThreadMailbox ref : threadRefs) {
+                Set<String> gmailMessageIds = new HashSet<>();
+                boolean gmailThreadGone = false;
+                try {
+                    Thread gmailThread = gmail.users().threads().get("me", ref.getGmailThreadId())
+                            .setFormat("MINIMAL")
+                            .execute();
+                    if (gmailThread == null || gmailThread.getMessages() == null || gmailThread.getMessages().isEmpty()) {
+                        gmailThreadGone = true;
+                    } else {
+                        for (Message m : gmailThread.getMessages()) {
+                            gmailMessageIds.add(m.getId());
+                        }
+                    }
+                } catch (GoogleJsonResponseException e) {
+                    if (e.getStatusCode() != 404) throw e;
+                    gmailThreadGone = true;
+                }
 
-            if (gmailThread == null || gmailThread.getMessages() == null || gmailThread.getMessages().isEmpty()) {
-                // Thread is empty or deleted in Gmail
-                markAllThreadMessagesDeleted(thread, user);
-                recordSyncSuccess(user, null);
-                return SyncResult.builder()
-                        .threadId(thread.getId())
-                        .status("DELETED")
-                        .message("Thread was deleted in Gmail")
-                        .build();
-            }
-
-            Set<String> gmailMessageIds = new HashSet<>();
-            for (Message m : gmailThread.getMessages()) {
-                gmailMessageIds.add(m.getId());
-            }
-
-            // Check existing CRM messages for this thread
-            List<EmailMessage> crmMessages = emailMessageRepository.findByThreadId(thread.getId());
-            int deletedCount = 0;
-
-            for (EmailMessage crmMsg : crmMessages) {
-                if (crmMsg.getMessageState() == MessageState.ACTIVE
-                        && !gmailMessageIds.contains(crmMsg.getGmailMessageId())) {
-                    // Message was deleted in Gmail!
-                    syncMessageDeletion(crmMsg.getGmailMessageId(), user);
-                    deletedCount++;
+                // This mailbox's messages that belong to this Gmail thread but are no longer in it were deleted by the user.
+                for (EmailMessageMailbox mref : messageMailboxRepository.findByUserAndThread(user.getId(), thread.getId())) {
+                    if (!ref.getGmailThreadId().equals(mref.getGmailThreadId())) continue;
+                    if (!gmailMessageIds.contains(mref.getGmailMessageId())) {
+                        if (syncMessageDeletion(mref.getGmailMessageId(), user)) deletedCount++;
+                    }
+                }
+                if (gmailThreadGone) {
+                    threadMailboxRepository.delete(ref);
                 }
             }
 
-            // Update thread state
+            // Thread state follows the messages that are still on the timeline.
             List<EmailMessage> activeAfter = emailMessageRepository.findActiveByThreadId(thread.getId());
             thread.setMessageCount(activeAfter.size());
-            if (activeAfter.isEmpty()) {
-                thread.setStatus(EmailThreadStatus.DELETED);
-            } else {
-                thread.setStatus(EmailThreadStatus.ACTIVE);
-            }
+            thread.setStatus(activeAfter.isEmpty() ? EmailThreadStatus.DELETED : EmailThreadStatus.ACTIVE);
             emailThreadRepository.save(thread);
 
             recordSyncSuccess(user, null);
-
             return SyncResult.builder()
                     .threadId(thread.getId())
                     .status(thread.getStatus().name())
@@ -324,34 +374,12 @@ public class EmailSyncService {
                     .build();
 
         } catch (GoogleJsonResponseException e) {
-            if (e.getStatusCode() == 404) {
-                // Thread not found in Gmail -> mark deleted
-                markAllThreadMessagesDeleted(thread, user);
-                recordSyncSuccess(user, null);
-                return SyncResult.builder()
-                        .threadId(thread.getId())
-                        .status("DELETED")
-                        .message("Thread not found in Gmail (404)")
-                        .build();
-            }
             recordSyncFailure(user, "Gmail API error: " + e.getMessage(), e.getStatusCode() == 401);
             throw new RuntimeException("Failed to reconcile thread: " + e.getMessage(), e);
         } catch (IOException e) {
             recordSyncFailure(user, "IO error: " + e.getMessage(), false);
             throw new RuntimeException("IO error reconciling thread: " + e.getMessage(), e);
         }
-    }
-
-    private void markAllThreadMessagesDeleted(EmailThread thread, User actor) {
-        List<EmailMessage> msgs = emailMessageRepository.findByThreadId(thread.getId());
-        for (EmailMessage m : msgs) {
-            if (m.getMessageState() != MessageState.DELETED) {
-                syncMessageDeletion(m.getGmailMessageId(), actor);
-            }
-        }
-        thread.setStatus(EmailThreadStatus.DELETED);
-        thread.setMessageCount(0);
-        emailThreadRepository.save(thread);
     }
 
     // ─────────────────────────────────────────────────────────────────────────

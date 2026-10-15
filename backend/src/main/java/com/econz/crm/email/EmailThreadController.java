@@ -39,6 +39,7 @@ public class EmailThreadController {
     private final EmailSyncService emailSyncService;
     private final com.econz.crm.communication.GmailService gmailService;
     private final RbacService rbacService;
+    private final com.econz.crm.email.extension.EmailThreadService emailThreadService;
 
     /**
      * Fetch a complete thread and all its messages ordered chronologically.
@@ -52,13 +53,7 @@ public class EmailThreadController {
 
         rbacService.requirePermission(currentUser, "activity.view");
 
-        Optional<EmailThread> threadOpt = emailThreadRepository.findByGmailThreadId(idOrGmailThreadId);
-        if (threadOpt.isEmpty()) {
-            try {
-                UUID id = UUID.fromString(idOrGmailThreadId);
-                threadOpt = emailThreadRepository.findById(id);
-            } catch (IllegalArgumentException ignored) {}
-        }
+        Optional<EmailThread> threadOpt = emailThreadService.findByAnyId(currentUser, idOrGmailThreadId);
 
         if (threadOpt.isEmpty()) {
             throw new ResourceNotFoundException("Email thread not found: " + idOrGmailThreadId);

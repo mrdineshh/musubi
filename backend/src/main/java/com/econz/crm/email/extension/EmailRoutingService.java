@@ -44,6 +44,7 @@ public class EmailRoutingService {
     private final ContactRepository contactRepository;
     private final EmailMessageRepository emailMessageRepository;
     private final EmailThreadRepository emailThreadRepository;
+    private final EmailThreadService emailThreadService;
 
     /**
      * Resolve the routing decision for a Gmail message/sender combination.
@@ -72,13 +73,13 @@ public class EmailRoutingService {
         // Step 3 – check message-level dedup
         boolean messageTracked = false;
         if (gmailMessageId != null && !gmailMessageId.isBlank()) {
-            messageTracked = emailMessageRepository.existsByGmailMessageId(gmailMessageId);
+            messageTracked = emailThreadService.isMessageKnown(currentUser, gmailMessageId);
         }
 
         // Step 4 – check thread-level tracking
         Optional<EmailThread> existingThread = Optional.empty();
         if (gmailThreadId != null && !gmailThreadId.isBlank()) {
-            existingThread = emailThreadRepository.findByGmailThreadId(gmailThreadId);
+            existingThread = emailThreadService.findForMailbox(currentUser, gmailThreadId);
         }
 
         // If thread entity is present and has primary contact, use that if contact wasn't found by sender email

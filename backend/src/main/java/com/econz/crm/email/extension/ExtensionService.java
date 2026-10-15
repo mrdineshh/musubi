@@ -226,7 +226,7 @@ public class ExtensionService {
                     && !result.isMessageAlreadyTracked()
                     && req.getGmailMessageId() != null
                     && !req.getGmailMessageId().isBlank()
-                    && !emailMessageRepository.existsByGmailMessageId(req.getGmailMessageId())) {
+                    && !emailThreadService.isMessageKnown(actor, req.getGmailMessageId())) {
                 try {
                     rbacService.requirePermission(actor, "activity.create");
                     String subject = req.getSubject() != null && !req.getSubject().isBlank() ? req.getSubject() : "(No Subject)";
@@ -288,14 +288,14 @@ public class ExtensionService {
         rbacService.requirePermission(actor, "activity.create");
 
         // Idempotency: check if thread already exists (race-condition guard)
-        if (emailThreadService.isThreadTracked(req.getGmailThreadId())) {
-            EmailThread existing = emailThreadService.findByGmailThreadId(req.getGmailThreadId()).orElse(null);
+        if (emailThreadService.isThreadTracked(actor, req.getGmailThreadId())) {
+            EmailThread existing = emailThreadService.findForMailbox(actor, req.getGmailThreadId()).orElse(null);
             // Also try to append the message stub here to avoid missing it
             int newMessages = 0;
             if (existing != null
                     && req.getGmailMessageId() != null
                     && !req.getGmailMessageId().isBlank()
-                    && !emailMessageRepository.existsByGmailMessageId(req.getGmailMessageId())) {
+                    && !emailThreadService.isMessageKnown(actor, req.getGmailMessageId())) {
                 try {
                     String subject = req.getSubject() != null && !req.getSubject().isBlank() ? req.getSubject() : "(No Subject)";
                     String fromAddr = isSentByActor ? actor.getEmail() : senderEmail;
@@ -345,7 +345,7 @@ public class ExtensionService {
         // Stub the trigger message if provided (with full content from extension)
         int messagesImported = 0;
         if (req.getGmailMessageId() != null && !req.getGmailMessageId().isBlank()) {
-            if (!emailMessageRepository.existsByGmailMessageId(req.getGmailMessageId())) {
+            if (!emailThreadService.isMessageKnown(actor, req.getGmailMessageId())) {
                 String fromAddr = isSentByActor ? actor.getEmail() : senderEmail;
                 String toAddr = isSentByActor
                         ? (req.getToAddresses() != null && !req.getToAddresses().isBlank() ? req.getToAddresses() : contact.getEmail())
@@ -710,9 +710,9 @@ public class ExtensionService {
         rbacService.requirePermission(actor, "activity.create");
 
         // Idempotency: if already tracked, return existing thread
-        if (emailThreadService.isThreadTracked(req.getGmailThreadId())) {
+        if (emailThreadService.isThreadTracked(actor, req.getGmailThreadId())) {
             EmailThread existing = emailThreadService
-                    .findByGmailThreadId(req.getGmailThreadId())
+                    .findForMailbox(actor, req.getGmailThreadId())
                     .orElseThrow();
 
             log.info("[ExtensionService] Store in CRM — ALREADY_STORED: gmailThreadId={} actor={}",
@@ -743,8 +743,8 @@ public class ExtensionService {
         // Queue message stub with full content if provided
         int messagesImported = 0;
         if (req.getTriggerGmailMessageId() != null && !req.getTriggerGmailMessageId().isBlank()) {
-            boolean alreadyTracked = emailMessageRepository
-                    .existsByGmailMessageId(req.getTriggerGmailMessageId());
+            boolean alreadyTracked = emailThreadService
+                    .isMessageKnown(actor, req.getTriggerGmailMessageId());
             if (!alreadyTracked) {
                 String msgDirection = req.isSentByActor() ? "SENT" : "RECEIVED";
                 String fromAddr = req.isSentByActor() ? actor.getEmail() : contact.getEmail();
@@ -878,7 +878,7 @@ public class ExtensionService {
     public ExtensionStatusResponse status(String gmailThreadId, User actor) {
         rbacService.requirePermission(actor, "activity.view");
 
-        return emailThreadRepository.findByGmailThreadId(gmailThreadId)
+        return emailThreadService.findForMailbox(actor, gmailThreadId)
                 .map(thread -> {
                     Contact c = thread.getPrimaryContact();
                     return ExtensionStatusResponse.builder()

@@ -134,6 +134,20 @@ public class DatabaseMigrationRunner implements ApplicationRunner {
             } else {
                 log.info("[DatabaseMigrationRunner] V29 schema is already up to date.");
             }
+
+            // 9. Check if V30 email mailbox reference tables exist
+            Integer v30Count = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM information_schema.tables WHERE table_name = 'email_message_mailboxes'",
+                    Integer.class
+            );
+
+            if (v30Count == null || v30Count == 0) {
+                log.info("[DatabaseMigrationRunner] Applying V30__email_mailbox_references.sql...");
+                applyScript("V30__email_mailbox_references.sql");
+                log.info("[DatabaseMigrationRunner] V30 migration applied successfully.");
+            } else {
+                log.info("[DatabaseMigrationRunner] V30 schema is already up to date.");
+            }
         } catch (Exception e) {
             log.error("[DatabaseMigrationRunner] Error verifying or applying migration: {}", e.getMessage(), e);
         }

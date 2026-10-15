@@ -47,6 +47,8 @@ public class EmailThreadService {
     private final EmailThreadRepository emailThreadRepository;
     private final EmailThreadAssociationRepository emailThreadAssociationRepository;
     private final EmailMessageRepository emailMessageRepository;
+    private final EmailThreadMailboxRepository threadMailboxRepository;
+    private final EmailMessageMailboxRepository messageMailboxRepository;
     private final ActivityService activityService;
     private final ActivityRepository activityRepository;
     private final OutboxService outboxService;
@@ -87,6 +89,11 @@ public class EmailThreadService {
                 .build();
 
         thread = emailThreadRepository.save(thread);
+        if (gmailThreadId != null && !gmailThreadId.isBlank() && initiatedBy != null
+                && threadMailboxRepository.findByUserIdAndGmailThreadId(initiatedBy.getId(), gmailThreadId).isEmpty()) {
+            threadMailboxRepository.save(EmailThreadMailbox.builder()
+                    .thread(thread).user(initiatedBy).gmailThreadId(gmailThreadId).build());
+        }
 
         // Initial association: Contact (authoritative in email_thread_associations)
         emailThreadAssociationRepository.save(
@@ -134,6 +141,46 @@ public class EmailThreadService {
      */
     public Optional<EmailThread> findByGmailThreadId(String gmailThreadId) {
         return emailThreadRepository.findByGmailThreadId(gmailThreadId);
+    }
+
+    /**
+     * The CRM thread for a Gmail thread id as seen in {@code user}'s own mailbox.
+     * Gmail thread ids differ per mailbox, so the user's own reference is checked first, then the canonical id.
+     */
+    public Optional<EmailThread> findForMailbox(User user, String gmailThreadId) {
+        if (gmailThreadId == null || gmailThreadId.isBlank()) return Optional.empty();
+        if (user != null) {
+            Optional<EmailThread> own = threadMailboxRepository
+                    .findByUserIdAndGmailThreadId(user.getId(), gmailThreadId).map(EmailThreadMailbox::getThread);
+            if (own.isPresent()) return own;
+        }
+        return emailThreadRepository.findByGmailThreadId(gmailThreadId);
+    }
+
+    public boolean isThreadTracked(User user, String gmailThreadId) {
+        return findForMailbox(user, gmailThreadId).isPresent();
+    }
+
+    /** True if this Gmail message id (in {@code user}'s mailbox, or the canonical id) is already logged. */
+    public boolean isMessageKnown(User user, String gmailMessageId) {
+        if (gmailMessageId == null || gmailMessageId.isBlank()) return false;
+        if (user != null && messageMailboxRepository.findByUserIdAndGmailMessageId(user.getId(), gmailMessageId).isPresent()) {
+            return true;
+        }
+        return emailMessageRepository.existsByGmailMessageId(gmailMessageId);
+    }
+
+    /** Resolves a CRM thread UUID or any Gmail thread id (the user's own first). */
+    public Optional<EmailThread> findByAnyId(User user, String idOrGmailThreadId) {
+        Optional<EmailThread> byGmail = findForMailbox(user, idOrGmailThreadId);
+        if (byGmail.isPresent()) return byGmail;
+        try {
+            Optional<EmailThread> byUuid = emailThreadRepository.findById(UUID.fromString(idOrGmailThreadId));
+            if (byUuid.isPresent()) return byUuid;
+        } catch (IllegalArgumentException ignored) {
+            // not a UUID
+        }
+        return threadMailboxRepository.findFirstByGmailThreadId(idOrGmailThreadId).map(EmailThreadMailbox::getThread);
     }
 
     /**
@@ -316,6 +363,12 @@ public class EmailThreadService {
                 .build();
 
         message = emailMessageRepository.save(message);
+        if (actor != null && gmailMsgId != null && !gmailMsgId.isBlank()
+                && messageMailboxRepository.findByUserIdAndGmailMessageId(actor.getId(), gmailMsgId).isEmpty()) {
+            messageMailboxRepository.save(EmailMessageMailbox.builder()
+                    .message(message).user(actor).gmailMessageId(gmailMsgId)
+                    .gmailThreadId(gmailThrdId != null ? gmailThrdId : thread.getGmailThreadId()).build());
+        }
 
         // Bump thread counters
         recordMessageAdded(thread);

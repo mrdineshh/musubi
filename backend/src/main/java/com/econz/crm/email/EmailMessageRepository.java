@@ -104,4 +104,12 @@ public interface EmailMessageRepository extends JpaRepository<EmailMessage, UUID
      * in-place rather than creating a duplicate record.
      */
     Optional<EmailMessage> findFirstByThread_IdAndGmailMessageId(UUID threadId, String gmailMessageId);
+
+    // ── Cross-mailbox identity: the RFC 5322 Message-ID is the same in every recipient's mailbox ───────────
+
+    /** The CRM message for a real email, identified by its (normalised) RFC Message-ID. */
+    Optional<EmailMessage> findFirstByRfcMessageId(String rfcMessageId);
+
+    /** CRM messages whose RFC Message-ID is one of the given ids (used to find the thread of a reply). */
+    List<EmailMessage> findByRfcMessageIdIn(java.util.Collection<String> rfcMessageIds);
 }

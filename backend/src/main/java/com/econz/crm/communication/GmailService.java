@@ -71,6 +71,9 @@ public class GmailService {
     private final ContactRepository contactRepository;
     private final EmailThreadService emailThreadService;
     private final com.econz.crm.googleauth.GoogleTokenService tokenService;
+    private final EmailIngestionService ingestionService;
+    private final EmailThreadMailboxRepository threadMailboxRepository;
+    private final EmailMessageMailboxRepository messageMailboxRepository;
     private final com.econz.crm.common.service.HtmlSanitizerService htmlSanitizerService;
 
     @Value("${app.gmail.watch.topic:projects/testing-pardhesh/topics/gmail-watch-notifications}")
@@ -123,15 +126,23 @@ public class GmailService {
         EmailThread emailThread;
         List<AssociationRef> activityAssociations;
         String canonicalThreadId;
+        // Gmail's id for this conversation inside the SENDER's mailbox (differs from the CRM thread's canonical id
+        // when the conversation was first seen in another user's mailbox).
+        String mailboxThreadId = null;
 
         if (isReply) {
-            // Reply: thread must exist in CRM
-            emailThread = emailThreadRepository.findByGmailThreadId(req.getReplyToGmailThreadId())
+            // Reply: thread must exist in CRM (looked up by the sender's own Gmail thread id, then the canonical id)
+            emailThread = threadMailboxRepository
+                    .findByUserIdAndGmailThreadId(currentUser.getId(), req.getReplyToGmailThreadId())
+                    .map(EmailThreadMailbox::getThread)
+                    .or(() -> emailThreadRepository.findByGmailThreadId(req.getReplyToGmailThreadId()))
                     .orElseThrow(() -> new IllegalArgumentException(
                             "Cannot send reply: email thread not found for gmailThreadId="
                                     + req.getReplyToGmailThreadId()));
 
             canonicalThreadId = emailThread.getGmailThreadId();
+            mailboxThreadId = threadMailboxRepository.findByThreadIdAndUserId(emailThread.getId(), currentUser.getId())
+                    .stream().findFirst().map(EmailThreadMailbox::getGmailThreadId).orElse(null);
 
             // ── 1. Team Collaboration: populate CC before sending MIME ────────
             Set<String> ccSet = new LinkedHashSet<>();
@@ -239,20 +250,18 @@ public class GmailService {
                         parentRfcMessageId, parentReferences);
             }
 
-            // Fallback: If RFC headers are missing or threadId is not a 16-hex ID, query Gmail API directly
-            if (parentRfcMessageId == null || parentRfcMessageId.isBlank() || !isHexId(canonicalThreadId)) {
-                log.info("[GmailService] Resolving missing RFC headers/threadId via Gmail API: canonicalThreadId={} replyMsgId={}",
-                        canonicalThreadId, req.getReplyToGmailMessageId());
+            // Fallback: if the RFC headers of the parent are not in the CRM, ask Gmail (the sender's own mailbox).
+            // The canonical ids stored in the CRM are never rewritten from another mailbox's data.
+            if (parentRfcMessageId == null || parentRfcMessageId.isBlank()) {
+                log.info("[GmailService] Resolving missing RFC headers via Gmail API: threadId={} replyMsgId={}",
+                        mailboxThreadId != null ? mailboxThreadId : canonicalThreadId, req.getReplyToGmailMessageId());
                 ResolvedGmailThread resolved = resolveGmailThreadAndRfc(
-                        gmail, canonicalThreadId,
+                        gmail, mailboxThreadId != null ? mailboxThreadId : canonicalThreadId,
                         parentMsg != null ? parentMsg.getGmailMessageId() : req.getReplyToGmailMessageId(),
                         req.getTo(), emailThread.getSubject());
                 if (resolved != null) {
-                    if (resolved.canonicalThreadId() != null && !resolved.canonicalThreadId().isBlank()) {
-                        canonicalThreadId = resolved.canonicalThreadId();
-                        emailThread.setGmailThreadId(canonicalThreadId);
-                        emailThreadRepository.save(emailThread);
-                        req.setReplyToGmailThreadId(canonicalThreadId);
+                    if (mailboxThreadId == null && resolved.canonicalThreadId() != null && !resolved.canonicalThreadId().isBlank()) {
+                        mailboxThreadId = resolved.canonicalThreadId();
                     }
                     if (resolved.lastRfcMessageId() != null && !resolved.lastRfcMessageId().isBlank()) {
                         parentRfcMessageId = resolved.lastRfcMessageId();
@@ -260,15 +269,13 @@ public class GmailService {
                     if (resolved.referencesHeader() != null) {
                         parentReferences = resolved.referencesHeader();
                     }
-                    if (parentMsg != null && parentRfcMessageId != null) {
-                        parentMsg.setRfcMessageId(parentRfcMessageId);
-                        if (resolved.lastGmailMessageId() != null) {
-                            parentMsg.setGmailMessageId(resolved.lastGmailMessageId());
-                        }
+                    if (parentMsg != null && parentRfcMessageId != null
+                            && (parentMsg.getRfcMessageId() == null || parentMsg.getRfcMessageId().isBlank())) {
+                        parentMsg.setRfcMessageId(ParsedEmail.normalizeRfc(parentRfcMessageId));
                         emailMessageRepository.save(parentMsg);
                     }
-                    log.info("[GmailService] Resolved from Gmail API: threadId={} rfcMessageId={}",
-                            canonicalThreadId, parentRfcMessageId);
+                    log.info("[GmailService] Resolved from Gmail API: mailboxThreadId={} rfcMessageId={}",
+                            mailboxThreadId, parentRfcMessageId);
                 }
             }
         } else {
@@ -287,12 +294,34 @@ public class GmailService {
         }
 
         // ── 3. Build and send the MIME message with full TO & CC headers ─────
+        req.setReplyToGmailThreadId(isReply ? mailboxThreadId : null);
         Message sentMessage = sendViaGmailApi(gmail, req, isReply, parentRfcMessageId, parentReferences);
         String gmailMessageId = sentMessage.getId();
         String sentGmailThreadId = sentMessage.getThreadId();
 
         // ── 4. Fetch sent message metadata (Message-ID header, snippet) ──────
         MessageMetadata meta = fetchMessageMetadata(gmail, gmailMessageId);
+
+        // The Gmail push notification for this very message can arrive while we are still saving it. Take the same
+        // per-conversation lock the ingestion uses, then check whether it already logged the message.
+        List<String> sentRefs = ParsedEmail.splitReferences(parentReferences);
+        String parentNorm = ParsedEmail.normalizeRfc(parentRfcMessageId);
+        if (parentNorm != null && !sentRefs.contains(parentNorm)) sentRefs.add(parentNorm);
+        String rfcNorm = ParsedEmail.normalizeRfc(meta.rfcMessageId());
+        ingestionService.lockConversation(!sentRefs.isEmpty() ? sentRefs.get(0)
+                : (rfcNorm != null ? rfcNorm : "gmail:" + gmailMessageId));
+        Optional<EmailMessage> alreadyLogged = emailMessageRepository.findByGmailMessageId(gmailMessageId)
+                .or(() -> rfcNorm != null ? emailMessageRepository.findFirstByRfcMessageId(rfcNorm) : Optional.empty());
+        if (alreadyLogged.isPresent() && alreadyLogged.get().getActivity() != null) {
+            EmailMessage logged = alreadyLogged.get();
+            ingestionService.linkMailbox(logged, currentUser, gmailMessageId, sentGmailThreadId);
+            ingestionService.registerThreadMailbox(logged.getThread(), currentUser, sentGmailThreadId);
+            log.info("[GmailService] Sent message {} was already logged by the mailbox sync - reusing it", gmailMessageId);
+            return SendEmailResponse.builder()
+                    .gmailMessageId(gmailMessageId)
+                    .activity(activityService.getById(logged.getActivity().getId(), currentUser))
+                    .build();
+        }
 
         if (!isReply) {
             canonicalThreadId = (sentGmailThreadId != null && !sentGmailThreadId.isBlank())
@@ -385,7 +414,7 @@ public class GmailService {
                 .activity(activityEntity)
                 .gmailMessageId(gmailMessageId)
                 .gmailThreadId(canonicalThreadId)
-                .rfcMessageId(meta.rfcMessageId())
+                .rfcMessageId(rfcNorm)
                 .inReplyTo(inReplyTo)
                 .referencesHeader(referencesHeader)
                 .direction("SENT")
@@ -402,6 +431,8 @@ public class GmailService {
                 .messageState(MessageState.ACTIVE)
                 .build();
         emailMessageRepository.saveAndFlush(emailMessage);
+        ingestionService.linkMailbox(emailMessage, currentUser, gmailMessageId, sentGmailThreadId);
+        ingestionService.registerThreadMailbox(emailThread, currentUser, sentGmailThreadId);
 
 
         // ── 7. Update thread counters ─────────────────────────────────────────
@@ -595,17 +626,33 @@ public class GmailService {
         }
     }
 
+    /** Labels that never belong in the CRM: auto-saved drafts and spam. */
+    private static final Set<String> SKIPPED_LABELS = Set.of("DRAFT", "SPAM");
+
+    private static final List<String> HEADER_NAMES = List.of(
+            "From", "To", "Cc", "Bcc", "Subject", "Message-ID", "Message-Id", "In-Reply-To", "References", "Date");
+
+    private static boolean hasSkippedLabel(List<String> labelIds) {
+        if (labelIds == null) return false;
+        for (String l : labelIds) {
+            if (SKIPPED_LABELS.contains(l)) return true;
+        }
+        return false;
+    }
+
     /**
-     * Fetches all history pages from startHistoryId using nextPageToken pagination.
-     * For each messageAdded entry whose gmailThreadId exists in email_threads,
-     * delegates to processInboundMessage().
+     * Fetches all history pages from startHistoryId using nextPageToken pagination and hands every added message
+     * to {@link #processMailboxMessage}; every deleted message to the deletion sync.
      *
-     * Returns the historyId from the final page (to be saved as the new cursor).
+     * Returns the historyId to store as the new cursor. If ANY message could not be processed this throws instead,
+     * so the cursor is not advanced and the whole range is retried (ingestion is idempotent, so retries are safe).
      */
     private String fetchAndProcessHistory(Gmail gmail, String startHistoryId, User user)
             throws IOException {
         String pageToken = null;
         String latestHistoryId = startHistoryId;
+        int failures = 0;
+        Set<String> seen = new HashSet<>();
 
         do {
             Gmail.Users.History.List request = gmail.users().history().list("me")
@@ -620,134 +667,28 @@ public class GmailService {
 
             if (response.getHistory() != null) {
                 for (History history : response.getHistory()) {
-                    // 1. Process message additions
                     if (history.getMessagesAdded() != null) {
                         for (HistoryMessageAdded added : history.getMessagesAdded()) {
-                            String gmailMsgId = added.getMessage().getId();
-                            String gmailThreadId = added.getMessage().getThreadId();
-
-                            // Check if thread is already tracked in CRM
-                            Optional<EmailThread> threadOpt =
-                                    emailThreadRepository.findByGmailThreadId(gmailThreadId);
-                            if (threadOpt.isEmpty()) {
-                                try {
-                                    Message msgMeta = gmail.users().messages().get("me", gmailMsgId)
-                                            .setFormat("METADATA")
-                                            .setMetadataHeaders(List.of("From", "To", "Cc", "Subject", "Message-ID", "Message-Id"))
-                                            .execute();
-
-                                    // Skip DRAFT messages — Gmail auto-saves drafts while composing,
-                                    // each auto-save fires a messageAdded history event. We only want
-                                    // to process messages that are actually SENT or in the INBOX.
-                                    List<String> msgLabels = msgMeta.getLabelIds();
-                                    if (msgLabels != null && msgLabels.contains("DRAFT")) {
-                                        log.debug("[GmailService] Skipping DRAFT gmailMessageId={} (auto-save, not yet sent)", gmailMsgId);
-                                        continue;
-                                    }
-
-                                    Map<String, String> headers = parseHeaders(
-                                            msgMeta.getPayload() != null ? msgMeta.getPayload().getHeaders() : null);
-                                    String from = headers.getOrDefault("From", "");
-                                    String to = headers.getOrDefault("To", "");
-                                    String cc = headers.getOrDefault("Cc", "");
-                                    // Use thread subject as fallback when Subject header is absent OR blank
-                                    String subject = headers.getOrDefault("Subject", "");
-                                    if (subject.isBlank()) subject = "(No Subject)";
-
-                                    // Resolve contact from ALL addresses in From, To, and Cc.
-                                    // For sent emails, From = CRM user (not a contact); To/Cc contain the client.
-                                    // For received emails, From = client (contact); To = CRM user.
-                                    // We collect all candidate addresses and find the first CRM contact match.
-                                    List<String> candidateAddresses = new ArrayList<>();
-                                    // Add From first (highest priority for received emails)
-                                    String pureFrom = extractPureEmail(from);
-                                    if (pureFrom != null && !pureFrom.isBlank()) candidateAddresses.add(pureFrom);
-                                    // Then all To addresses
-                                    if (to != null && !to.isBlank()) {
-                                        Matcher toMatcher = EMAIL_PATTERN.matcher(to);
-                                        while (toMatcher.find()) candidateAddresses.add(toMatcher.group().toLowerCase().trim());
-                                    }
-                                    // Then all Cc addresses
-                                    if (cc != null && !cc.isBlank()) {
-                                        Matcher ccMatcher = EMAIL_PATTERN.matcher(cc);
-                                        while (ccMatcher.find()) candidateAddresses.add(ccMatcher.group().toLowerCase().trim());
-                                    }
-
-                                    // User's own email — skip it during contact lookup (it's a team member, not a contact)
-                                    String userEmail = user != null && user.getEmail() != null
-                                            ? user.getEmail().toLowerCase().trim() : "";
-
-                                    Optional<Contact> contactOpt = Optional.empty();
-                                    for (String addr : candidateAddresses) {
-                                        if (addr.equalsIgnoreCase(userEmail)) continue; // skip self
-                                        contactOpt = contactRepository.findByEmailIgnoreCase(addr);
-                                        if (contactOpt.isPresent()) {
-                                            log.debug("[GmailService] Matched CRM contact via address={} for gmailThreadId={}",
-                                                    addr, gmailThreadId);
-                                            break;
-                                        }
-                                    }
-
-                                    if (contactOpt.isPresent()) {
-                                        Contact contact = contactOpt.get();
-                                        log.info("[GmailService] Auto-mapping inbound email from/to known contact: email={} contactId={} threadId={}",
-                                                contact.getEmail(), contact.getId(), gmailThreadId);
-                                        EmailThread newThread = emailThreadService.createThread(
-                                                gmailThreadId,
-                                                subject,
-                                                contact,
-                                                user
-                                        );
-                                        if (contact.getCompany() != null) {
-                                            emailThreadAssociationRepository.save(
-                                                    EmailThreadAssociation.builder()
-                                                            .thread(newThread)
-                                                            .objectType(ObjectType.COMPANY.name())
-                                                            .recordId(contact.getCompany().getId())
-                                                            .build()
-                                            );
-                                        }
-                                        threadOpt = Optional.of(newThread);
-                                    } else {
-                                        log.debug("[GmailService] Ignoring untracked gmailThreadId={} (no matching CRM contact)",
-                                                gmailThreadId);
-                                        continue;
-                                    }
-                                } catch (Exception ex) {
-                                    log.warn("[GmailService] Error checking participant contact for untracked gmailThreadId={}: {}",
-                                            gmailThreadId, ex.getMessage());
-                                    continue;
-                                }
-                            }
-
-                            // Each message is processed independently so a failure for one
-                            // message does not abort processing of subsequent messages in the batch.
-                            try {
-                                processInboundMessage(gmailMsgId, threadOpt.get(), gmail, user);
-                            } catch (Exception ex) {
-                                log.error("[GmailService] Failed to process inbound gmailMessageId={} threadId={} — skipping to next: {}",
-                                        gmailMsgId, gmailThreadId, ex.getMessage(), ex);
-                            }
+                            com.google.api.services.gmail.model.Message m = added.getMessage();
+                            if (m == null || m.getId() == null || !seen.add(m.getId())) continue;
+                            if (hasSkippedLabel(m.getLabelIds())) continue;
+                            if (!processMailboxMessage(gmail, user, m.getId())) failures++;
                         }
                     }
-
-                    // 2. Process message deletions — each runs in REQUIRES_NEW so a deletion failure
-                    // cannot poison the outer batch transaction (which would roll back added emails).
                     if (history.getMessagesDeleted() != null) {
                         for (HistoryMessageDeleted deleted : history.getMessagesDeleted()) {
                             String gmailMsgId = deleted.getMessage().getId();
                             try {
                                 emailSyncService.syncMessageDeletion(gmailMsgId, user);
                             } catch (Exception ex) {
-                                log.warn("[GmailService] syncMessageDeletion failed for gmailMessageId={} — skipping: {}",
-                                        gmailMsgId, ex.getMessage());
+                                failures++;
+                                log.error("[GmailService] Deletion sync failed for gmailMessageId={}: {}", gmailMsgId, ex.getMessage());
                             }
                         }
                     }
                 }
             }
 
-            // Track the latest historyId from each page
             if (response.getHistoryId() != null) {
                 latestHistoryId = response.getHistoryId().toString();
             }
@@ -755,244 +696,176 @@ public class GmailService {
 
         } while (pageToken != null);
 
+        if (failures > 0) {
+            throw new IllegalStateException(failures + " mailbox change(s) could not be processed for userId="
+                    + user.getId() + "; the history cursor was not advanced so they will be retried");
+        }
         return latestHistoryId;
     }
 
     /**
-     * Processes a single inbound Gmail message that belongs to a tracked CRM thread.
+     * Fetches one message from the user's mailbox and logs it in the CRM if it is relevant (a known Contact is
+     * involved, or it belongs to a tracked conversation). Headers are fetched first so unrelated mail is never
+     * downloaded in full.
      *
-     * Idempotent: skips silently if the gmailMessageId already exists in email_messages.
+     * @return false if the message could not be processed and must be retried; true otherwise
      */
-    private void processInboundMessage(String gmailMessageId, EmailThread emailThread,
-                                        Gmail gmail, User user) {
-        // Dedup: skip if already stored with full content (bodyHtml and attachmentMetadata present)
-        EmailMessage existingMsg = emailMessageRepository.findByGmailMessageId(gmailMessageId).orElse(null);
-        if (existingMsg != null) {
-            // Check if this is a rich/complete record or just a stub from the extension
-            boolean isCompleteRecord = existingMsg.getBodyHtml() != null && !existingMsg.getBodyHtml().isBlank()
-                    && existingMsg.getWebSource() != WebSource.GMAIL_EXTENSION;
-            if (isCompleteRecord) {
-                // Even for complete records: patch subject if it was saved blank (e.g. legacy bug)
-                if (existingMsg.getActivity() != null) {
-                    Activity act = existingMsg.getActivity();
-                    if (act.getSubject() == null || act.getSubject().isBlank()) {
-                        // Re-fetch just the headers to get the subject
-                        try {
-                            com.google.api.services.gmail.model.Message metaMsg = gmail.users().messages()
-                                    .get("me", gmailMessageId)
-                                    .setFormat("METADATA")
-                                    .setMetadataHeaders(List.of("Subject"))
-                                    .execute();
-                            Map<String, String> metaHdrs = parseHeaders(
-                                    metaMsg.getPayload() != null ? metaMsg.getPayload().getHeaders() : null);
-                            String fixedSubject = metaHdrs.getOrDefault("Subject", "");
-                            if (!fixedSubject.isBlank()) {
-                                act.setSubject(fixedSubject);
-                                activityRepository.save(act);
-                                // Also fix the thread subject if blank
-                                if (existingMsg.getThread() != null
-                                        && (existingMsg.getThread().getSubject() == null
-                                                || existingMsg.getThread().getSubject().isBlank()
-                                                || existingMsg.getThread().getSubject().equals("(No Subject)"))) {
-                                    existingMsg.getThread().setSubject(fixedSubject);
-                                    emailThreadRepository.save(existingMsg.getThread());
-                                }
-                                log.info("[GmailService] Patched blank subject for gmailMessageId={} subject='{}'",
-                                        gmailMessageId, fixedSubject);
-                            }
-                        } catch (Exception ex) {
-                            log.debug("[GmailService] Could not patch subject for gmailMessageId={}: {}",
-                                    gmailMessageId, ex.getMessage());
-                        }
-                    }
-                }
-                log.debug("[GmailService] Duplicate inbound gmailMessageId={} — skipping", gmailMessageId);
-                return;
-            }
-            // Otherwise: this is an extension stub — fall through and enrich it with full Gmail API data
-            log.info("[GmailService] Enriching extension stub gmailMessageId={} with full Gmail API data", gmailMessageId);
-        }
-
+    boolean processMailboxMessage(Gmail gmail, User user, String gmailMessageId) {
         try {
-            // Fetch full message
-            com.google.api.services.gmail.model.Message msg = gmail.users().messages()
+            com.google.api.services.gmail.model.Message meta = gmail.users().messages()
+                    .get("me", gmailMessageId)
+                    .setFormat("METADATA")
+                    .setMetadataHeaders(HEADER_NAMES)
+                    .execute();
+            if (hasSkippedLabel(meta.getLabelIds())) return true;
+
+            if (!ingestionService.isRelevant(user, parseMessage(meta, false))) {
+                log.debug("[GmailService] Message {} is not related to any CRM Contact or thread - ignored", gmailMessageId);
+                return true;
+            }
+
+            com.google.api.services.gmail.model.Message full = gmail.users().messages()
                     .get("me", gmailMessageId)
                     .setFormat("FULL")
                     .execute();
-
-            // Parse headers
-            Map<String, String> headers = parseHeaders(msg.getPayload().getHeaders());
-            String fromAddress = headers.getOrDefault("From", "");
-            String toAddresses = headers.getOrDefault("To", "");
-            String ccAddresses = headers.getOrDefault("Cc", "");
-            // Use thread subject as fallback when Subject header is absent OR blank
-            String subject = headers.getOrDefault("Subject", "");
-            if (subject.isBlank()) {
-                subject = emailThread.getSubject() != null && !emailThread.getSubject().isBlank()
-                        ? emailThread.getSubject() : "(No Subject)";
+            ingestionService.ingest(user, parseMessage(full, true), List.of());
+            return true;
+        } catch (GoogleJsonResponseException e) {
+            if (e.getStatusCode() == 404) {
+                log.debug("[GmailService] Message {} no longer exists in Gmail - nothing to log", gmailMessageId);
+                return true;
             }
-            String rfcMessageId = headers.getOrDefault("Message-ID", "");
-            String inReplyTo = headers.getOrDefault("In-Reply-To", "");
-            String referencesHeader = headers.getOrDefault("References", "");
-
-            // Parse sent time from internalDate (epoch ms)
-            LocalDateTime sentAt = msg.getInternalDate() != null
-                    ? LocalDateTime.ofInstant(Instant.ofEpochMilli(msg.getInternalDate()), ZoneOffset.UTC)
-                    : LocalDateTime.now(ZoneOffset.UTC);
-
-            // Load thread associations (inherited — never re-derived)
-            List<AssociationRef> associationRefs = buildAssociationRefsFromThread(emailThread);
-
-            // Extract full MIME content — HTML preserved and sanitized, plain text as fallback.
-            String bodyHtml = extractAndSanitizeHtml(msg);
-            String bodyText = extractRawBodyText(msg);
-            // Snippet: short plain-text preview (stripped), used for timeline previews.
-            String cleanBody = extractCleanBody(msg);
-
-            // Build rawHeaders JSON for protocol fidelity
-            String rawHeadersJson = buildRawHeadersJson(headers);
-
-            // Build attachment metadata JSON
-            String attachmentMetaJson = buildAttachmentMetadataJson(msg.getPayload());
-
-            // Determine direction: SENT if from matches user email, else RECEIVED
-            String pureFrom = extractPureEmail(fromAddress);
-            String userEmail = user != null && user.getEmail() != null ? user.getEmail().toLowerCase().trim() : "";
-            boolean isSentByUser = pureFrom != null && !userEmail.isEmpty() && pureFrom.equalsIgnoreCase(userEmail);
-            String direction = isSentByUser ? "SENT" : "RECEIVED";
-
-            // ── UPDATE stub in-place, or CREATE new full record ────────────────
-            if (existingMsg != null) {
-                // Enrich the existing stub — update all fields without creating a duplicate Activity
-                existingMsg.setBodyHtml(bodyHtml);
-                existingMsg.setBodyText(bodyText);
-                existingMsg.setSnippet(cleanBody);
-                existingMsg.setAttachmentMetadata(attachmentMetaJson);
-                existingMsg.setRawHeaders(rawHeadersJson);
-                existingMsg.setFromAddress(fromAddress.isBlank() ? existingMsg.getFromAddress() : fromAddress);
-                existingMsg.setToAddresses(toAddresses.isBlank() ? existingMsg.getToAddresses() : toAddresses);
-                existingMsg.setCcAddresses(ccAddresses);
-                existingMsg.setDirection(direction);
-                existingMsg.setRfcMessageId(rfcMessageId);
-                existingMsg.setInReplyTo(inReplyTo);
-                existingMsg.setReferencesHeader(referencesHeader);
-                existingMsg.setSentAt(sentAt);
-                existingMsg.setWebSource(WebSource.GMAIL_SYNC);
-                emailMessageRepository.saveAndFlush(existingMsg);
-
-                // Also update the linked Activity if present (only fields that exist on Activity)
-                if (existingMsg.getActivity() != null) {
-                    Activity act = existingMsg.getActivity();
-                    // Always update subject — this is the most critical field missing from extension stubs
-                    if (subject != null && !subject.isBlank() && !subject.equals("(No Subject)")) {
-                        act.setSubject(subject);
-                    }
-                    if (cleanBody != null && !cleanBody.isBlank()) act.setBody(cleanBody);
-                    if (!fromAddress.isBlank()) act.setEmailFrom(fromAddress);
-                    if (!toAddresses.isBlank()) act.setEmailTo(toAddresses);
-                    act.setEmailCc(ccAddresses);
-                    activityRepository.save(act);
-                }
-
-                log.info("[GmailService] Enriched stub gmailMessageId={} with bodyHtml/attachments", gmailMessageId);
-                return; // Don't double-count thread message count
-            }
-
-            // New message: create Activity + full EmailMessage record
-            ActivityCreateRequest createReq = ActivityCreateRequest.builder()
-                    .activityType(ActivityType.EMAIL)
-                    .subject(subject)
-                    .body(cleanBody != null && !cleanBody.isBlank() ? cleanBody : "(No text content)")
-                    .bodyHtml(bodyHtml)
-                    .attachmentMetadata(attachmentMetaJson)
-                    .activityDate(sentAt)
-                    .emailFrom(fromAddress)
-                    .emailTo(toAddresses)
-                    .emailCc(ccAddresses)
-                    .gmailMessageId(gmailMessageId)
-                    .gmailThreadId(emailThread.getGmailThreadId())
-                    .emailDirection(direction)
-                    .associations(associationRefs)
-                    .build();
-
-            ActivityResponse activity = activityService.create(createReq, null);
-            Activity activityEntity = activityRepository.findById(activity.getId())
-                    .orElseThrow(() -> new IllegalStateException("Activity not found: " + activity.getId()));
-
-            // Persist email_message with full content (authoritative record)
-            emailMessageRepository.saveAndFlush(EmailMessage.builder()
-                    .thread(emailThread)
-                    .activity(activityEntity)
-                    .gmailMessageId(gmailMessageId)
-                    .gmailThreadId(emailThread.getGmailThreadId())
-                    .rfcMessageId(rfcMessageId)
-                    .inReplyTo(inReplyTo)
-                    .referencesHeader(referencesHeader)
-                    .direction(direction)
-                    .fromAddress(fromAddress)
-                    .toAddresses(toAddresses)
-                    .ccAddresses(ccAddresses)
-                    .snippet(cleanBody)
-                    .bodyHtml(bodyHtml)
-                    .bodyText(bodyText)
-                    .rawHeaders(rawHeadersJson)
-                    .attachmentMetadata(attachmentMetaJson)
-                    .sentAt(sentAt)
-                    .webSource(WebSource.GMAIL_SYNC)
-                    .build());
-
-            // Update thread counters
-            emailThread.setMessageCount(emailThread.getMessageCount() + 1);
-            emailThread.setLastMessageAt(sentAt);
-            emailThreadRepository.save(emailThread);
-
-            // Emit internal CRM event
-            outboxService.appendEvent(
-                    CrmEventType.EMAIL_RECEIVED, "ACTIVITY", activity.getId(), null,
-                    Map.of("gmailMessageId", gmailMessageId,
-                            "gmailThreadId", emailThread.getGmailThreadId(),
-                            "fromAddress", fromAddress,
-                            "subject", subject != null ? subject : ""));
-
-            log.info("[GmailService] Inbound email processed gmailMessageId={} threadId={} activityId={}",
-                    gmailMessageId, emailThread.getGmailThreadId(), activity.getId());
-
-        } catch (IOException e) {
-            throw new RuntimeException(
-                    "Failed to fetch/process inbound message gmailMessageId=" + gmailMessageId, e);
+            log.error("[GmailService] Gmail API error for gmailMessageId={} userId={}: {}", gmailMessageId, user.getId(), e.getMessage());
+            return false;
+        } catch (Exception e) {
+            log.error("[GmailService] Failed to process gmailMessageId={} userId={}: {}", gmailMessageId, user.getId(), e.getMessage(), e);
+            return false;
         }
     }
 
     /**
-     * Thread-scoped full resync — triggered when the stored historyId has expired (404).
+     * Converts a Gmail API message into the CRM's neutral {@link ParsedEmail}.
      *
-     * Does NOT scan the whole inbox. Only reconciles threads already tracked in CRM:
-     *  1. Get current historyId from Gmail Profile API → save as new cursor
-     *  2. For each email_thread belonging to this user:
-     *       call gmail.users().threads().get() to get the current message list
-     *       for each message ID not in email_messages → process as inbound message
+     * @param full true when the message was fetched with format=FULL (bodies, attachments); false for headers only
+     */
+    ParsedEmail parseMessage(com.google.api.services.gmail.model.Message msg, boolean full) {
+        Map<String, String> h = parseHeaders(msg.getPayload() != null ? msg.getPayload().getHeaders() : null);
+        LocalDateTime sentAt = msg.getInternalDate() != null
+                ? LocalDateTime.ofInstant(Instant.ofEpochMilli(msg.getInternalDate()), ZoneOffset.UTC)
+                : null;
+
+        String bodyHtml = null;
+        String bodyText = null;
+        String snippet = msg.getSnippet();
+        String rawHeaders = null;
+        String attachments = null;
+        if (full && msg.getPayload() != null) {
+            bodyHtml = extractAndSanitizeHtml(msg);
+            bodyText = extractRawBodyText(msg);
+            String clean = extractCleanBody(msg);
+            if (clean != null && !clean.isBlank()) snippet = clean;
+            rawHeaders = buildRawHeadersJson(h);
+            attachments = buildAttachmentMetadataJson(msg.getPayload());
+        }
+
+        return new ParsedEmail(
+                msg.getId(),
+                msg.getThreadId(),
+                ParsedEmail.normalizeRfc(h.get("Message-ID")),
+                ParsedEmail.normalizeRfc(h.get("In-Reply-To")),
+                ParsedEmail.splitReferences(h.get("References")),
+                h.getOrDefault("From", ""),
+                h.getOrDefault("To", ""),
+                h.getOrDefault("Cc", ""),
+                h.getOrDefault("Bcc", ""),
+                h.getOrDefault("Subject", ""),
+                sentAt,
+                snippet,
+                bodyText,
+                bodyHtml,
+                rawHeaders,
+                attachments,
+                msg.getLabelIds() != null ? msg.getLabelIds() : List.of());
+    }
+
+    /** Outcome of importing a whole Gmail conversation into the CRM. */
+    public record ThreadImportSummary(UUID crmThreadId, int created, int alreadyInCrm, int ignored) {}
+
+    /**
+     * Imports an entire Gmail conversation (every message, including ones that arrived before the Contact existed)
+     * from the user's mailbox. Used when a Contact is created from an opened email: the conversation is logged on the
+     * new Contact's page in full.
+     *
+     * @param forcedContacts Contacts the whole conversation must be linked to
+     */
+    public ThreadImportSummary importThread(User user, String gmailThreadId, List<Contact> forcedContacts) throws IOException {
+        Gmail gmail = buildGmailClient(tokenService.getAccessToken(user));
+        com.google.api.services.gmail.model.Thread thread = gmail.users().threads()
+                .get("me", gmailThreadId).setFormat("FULL").execute();
+
+        UUID crmThreadId = null;
+        int created = 0, existing = 0, ignored = 0;
+        if (thread != null && thread.getMessages() != null) {
+            for (com.google.api.services.gmail.model.Message m : thread.getMessages()) {
+                if (hasSkippedLabel(m.getLabelIds())) continue;
+                EmailIngestionService.Result r = ingestionService.ingest(user, parseMessage(m, true), forcedContacts);
+                if (r.threadId() != null) crmThreadId = r.threadId();
+                switch (r.outcome()) {
+                    case CREATED, REACTIVATED -> created++;
+                    case IGNORED_NO_CONTACT -> ignored++;
+                    default -> existing++;
+                }
+            }
+        }
+        log.info("[GmailService] Imported Gmail thread {} for userId={}: created={} existing={} ignored={}",
+                gmailThreadId, user.getId(), created, existing, ignored);
+        return new ThreadImportSummary(crmThreadId, created, existing, ignored);
+    }
+
+    /**
+     * Recovery after the stored historyId expired (404) - the service was down for longer than Gmail keeps history.
+     *
+     *  1. The cursor is reset to "now".
+     *  2. Every conversation this mailbox already tracks is reconciled.
+     *  3. Recent mail (last 14 days, bounded) is scanned so new conversations with known Contacts are not missed.
      */
     @Transactional
     public void performFullResync(GmailWatchState state, Gmail gmail) {
         try {
-            // Step 1: get current historyId and save as new cursor
             Profile profile = gmail.users().getProfile("me").execute();
             String newHistoryId = profile.getHistoryId().toString();
             state.setHistoryId(newHistoryId);
             gmailWatchStateRepository.save(state);
-            log.info("[GmailService] Full resync started for userId={} newHistoryId={}",
-                    state.getUser().getId(), newHistoryId);
+            User user = state.getUser();
+            log.info("[GmailService] Full resync started for userId={} newHistoryId={}", user.getId(), newHistoryId);
 
-            // Step 2: reconcile each tracked thread
-            List<EmailThread> trackedThreads =
-                    emailThreadRepository.findByInitiatedById(state.getUser().getId());
-
-            for (EmailThread emailThread : trackedThreads) {
-                reconcileThread(emailThread, gmail, state.getUser());
+            Set<UUID> threadIds = new LinkedHashSet<>();
+            for (EmailThreadMailbox ref : threadMailboxRepository.findByUserId(user.getId())) {
+                threadIds.add(ref.getThread().getId());
+            }
+            for (UUID threadId : threadIds) {
+                emailThreadRepository.findById(threadId).ifPresent(t -> reconcileThread(t, gmail, user));
             }
 
-            log.info("[GmailService] Full resync complete for userId={} threads={}",
-                    state.getUser().getId(), trackedThreads.size());
+            int scanned = 0;
+            String pageToken = null;
+            do {
+                ListMessagesResponse page = gmail.users().messages().list("me")
+                        .setQ("newer_than:14d -in:drafts -in:spam -in:trash")
+                        .setMaxResults(100L)
+                        .setPageToken(pageToken)
+                        .execute();
+                if (page.getMessages() != null) {
+                    for (com.google.api.services.gmail.model.Message m : page.getMessages()) {
+                        processMailboxMessage(gmail, user, m.getId());
+                        scanned++;
+                    }
+                }
+                pageToken = page.getNextPageToken();
+            } while (pageToken != null && scanned < 300);
+
+            log.info("[GmailService] Full resync complete for userId={} threads={} recentScanned={}",
+                    user.getId(), threadIds.size(), scanned);
 
         } catch (IOException e) {
             throw new RuntimeException("Full resync failed for userId=" + state.getUser().getId(), e);
@@ -1000,72 +873,51 @@ public class GmailService {
     }
 
     /**
-     * Reconciles a single tracked CRM thread against the current Gmail thread messages.
-     * Used by both performFullResync() and GmailReconciliationScheduler.
+     * Reconciles one tracked CRM conversation against the user's own mailbox:
+     *  - messages in the user's Gmail thread that are not logged yet are logged,
+     *  - messages the user deleted in Gmail are removed from this mailbox's references (and from the CRM only if no
+     *    other mailbox still has them).
+     *
+     * Only the mailbox of {@code user} is ever consulted. A conversation that is not in this user's mailbox is left
+     * untouched (another user's mailbox is the authority for their own copy).
      */
     @Transactional
     public void reconcileThread(EmailThread emailThread, Gmail gmail, User user) {
-        if (emailThread.getGmailThreadId() == null) {
-            log.warn("[GmailService] Cannot reconcile thread with null gmailThreadId: crmThreadId={}",
-                    emailThread.getId());
+        List<EmailThreadMailbox> refs = threadMailboxRepository.findByThreadIdAndUserId(emailThread.getId(), user.getId());
+        if (refs.isEmpty()) {
+            log.debug("[GmailService] Thread {} is not in the mailbox of userId={} - not reconciled", emailThread.getId(), user.getId());
             return;
         }
-        try {
-            // V3.1 correction #3+#4: fetch the thread with METADATA to get the message list,
-            // then fetch each missing message FULL via processInboundMessage which already uses
-            // FULL format — this ensures complete HTML/text bodies are retrieved.
-            com.google.api.services.gmail.model.Thread gmailThread = gmail.users().threads()
-                    .get("me", emailThread.getGmailThreadId())
-                    .setFormat("METADATA")
-                    .execute();
 
-            if (gmailThread == null || gmailThread.getMessages() == null || gmailThread.getMessages().isEmpty()) {
-                log.info("[GmailService] Reconcile: thread empty or not found in Gmail gmailThreadId={}",
-                        emailThread.getGmailThreadId());
-                // Fall back to sync-service reconciliation for deletion detection
-                emailSyncService.reconcileThreadWithGmail(emailThread, gmail, user);
+        for (EmailThreadMailbox ref : refs) {
+            try {
+                com.google.api.services.gmail.model.Thread gmailThread = gmail.users().threads()
+                        .get("me", ref.getGmailThreadId())
+                        .setFormat("METADATA")
+                        .setMetadataHeaders(HEADER_NAMES)
+                        .execute();
+                if (gmailThread != null && gmailThread.getMessages() != null) {
+                    for (com.google.api.services.gmail.model.Message msg : gmailThread.getMessages()) {
+                        if (hasSkippedLabel(msg.getLabelIds())) continue;
+                        if (messageMailboxRepository.findByUserIdAndGmailMessageId(user.getId(), msg.getId()).isEmpty()) {
+                            log.info("[GmailService] Reconciliation: found unlogged gmailMessageId={} in thread={}", msg.getId(), ref.getGmailThreadId());
+                            processMailboxMessage(gmail, user, msg.getId());
+                        }
+                    }
+                }
+            } catch (GoogleJsonResponseException e) {
+                if (e.getStatusCode() != 404) {
+                    log.error("[GmailService] Failed to reconcile gmailThreadId={}: {}", ref.getGmailThreadId(), e.getMessage());
+                    return;
+                }
+                // 404: the user's Gmail thread is gone - the deletion pass below removes this mailbox's references.
+            } catch (IOException e) {
+                log.error("[GmailService] Failed to reconcile gmailThreadId={}: {}", ref.getGmailThreadId(), e.getMessage());
                 return;
             }
-
-            // Process inbound additions — processInboundMessage fetches FULL content
-            for (com.google.api.services.gmail.model.Message msg : gmailThread.getMessages()) {
-                String gmailMsgId = msg.getId();
-                if (!emailMessageRepository.existsByGmailMessageId(gmailMsgId)) {
-                    log.info("[GmailService] Reconciliation: found missing gmailMessageId={} in thread={}",
-                            gmailMsgId, emailThread.getGmailThreadId());
-                    processInboundMessage(gmailMsgId, emailThread, gmail, user);
-                }
-            }
-
-            // Refresh attachment metadata for existing messages that may have stale data
-            // (e.g. signature inline images stored as attachments before the DRAFT/inline fix).
-            // This makes the "Sync Thread" button self-heal old records.
-            for (com.google.api.services.gmail.model.Message msg : gmailThread.getMessages()) {
-                String gmailMsgId = msg.getId();
-                EmailMessage existing = emailMessageRepository.findByGmailMessageId(gmailMsgId).orElse(null);
-                if (existing == null || existing.getAttachmentMetadata() == null) continue;
-                try {
-                    com.google.api.services.gmail.model.Message fullMsg = gmail.users().messages()
-                            .get("me", gmailMsgId).setFormat("FULL").execute();
-                    String freshMeta = buildAttachmentMetadataJson(fullMsg.getPayload());
-                    if (!java.util.Objects.equals(freshMeta, existing.getAttachmentMetadata())) {
-                        existing.setAttachmentMetadata(freshMeta);
-                        emailMessageRepository.save(existing);
-                        log.info("[GmailService] Refreshed attachment metadata for gmailMessageId={}", gmailMsgId);
-                    }
-                } catch (Exception ex) {
-                    log.warn("[GmailService] Failed to refresh attachment metadata for gmailMessageId={}: {}",
-                            gmailMsgId, ex.getMessage());
-                }
-            }
-
-            // Detect and sync deletions
-            emailSyncService.reconcileThreadWithGmail(emailThread, gmail, user);
-
-        } catch (IOException e) {
-            log.error("[GmailService] Failed to reconcile thread gmailThreadId={}: {}",
-                    emailThread.getGmailThreadId(), e.getMessage());
         }
+
+        emailSyncService.reconcileThreadWithGmail(emailThread, gmail, user);
     }
 
 

@@ -32,6 +32,7 @@ public class GmailReconciliationScheduler {
 
     private final GmailWatchStateRepository gmailWatchStateRepository;
     private final EmailThreadRepository emailThreadRepository;
+    private final EmailThreadMailboxRepository threadMailboxRepository;
     private final GmailService gmailService;
 
     /** Runs once every 24 hours, offset 30 min from renewal scheduler. */
@@ -61,9 +62,9 @@ public class GmailReconciliationScheduler {
 
                 Gmail gmail = gmailService.buildGmailClient(accessToken);
 
-                // Get all tracked threads for this user and reconcile each
-                List<EmailThread> threads =
-                        emailThreadRepository.findByInitiatedById(watchState.getUser().getId());
+                // Every conversation this user's own mailbox holds (not only the ones they started)
+                List<EmailThread> threads = threadMailboxRepository.findByUserId(watchState.getUser().getId())
+                        .stream().map(EmailThreadMailbox::getThread).distinct().toList();
 
                 for (EmailThread thread : threads) {
                     gmailService.reconcileThread(thread, gmail, watchState.getUser());
