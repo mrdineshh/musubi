@@ -33,7 +33,6 @@
             payload: {
               authToken: token,
               apiBaseUrl: apiBaseUrl,
-              googleAccessToken: event.data.googleAccessToken || null,
               currentUser: user
             }
           }, (response) => {
@@ -49,7 +48,6 @@
             type: 'SET_CONFIG',
             payload: {
               authToken: '',
-              googleAccessToken: null,
               currentUser: null
             }
           }, () => {

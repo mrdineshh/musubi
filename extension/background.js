@@ -27,11 +27,10 @@ chrome.runtime.onInstalled.addListener(() => {
 // Helper to get stored auth token and API URL
 async function getConfig() {
   return new Promise((resolve) => {
-    chrome.storage.local.get(['authToken', 'googleAccessToken', 'apiBaseUrl', 'currentUser'], (res) => {
+    chrome.storage.local.get(['authToken', 'apiBaseUrl', 'currentUser'], (res) => {
       let apiBase = res.apiBaseUrl || DEFAULT_API_BASE;
       resolve({
         token: res.authToken || null,
-        googleAccessToken: res.googleAccessToken || null,
         apiBase: apiBase,
         webBase: getWebBaseUrl(apiBase),
         user: res.currentUser || null
@@ -42,7 +41,7 @@ async function getConfig() {
 
 // Universal API request helper
 async function apiFetch(endpoint, method = 'GET', body = null) {
-  const { token, googleAccessToken, apiBase } = await getConfig();
+  const { token, apiBase } = await getConfig();
 
   // Guard: if no auth token is present, short-circuit gracefully without failing network requests
   if (!token) {
@@ -58,10 +57,6 @@ async function apiFetch(endpoint, method = 'GET', body = null) {
     'Accept': 'application/json',
     'Authorization': `Bearer ${token}`
   };
-
-  if (googleAccessToken) {
-    headers['Google-Access-Token'] = googleAccessToken;
-  }
 
   const options = {
     method,
@@ -183,31 +178,6 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         case 'CREATE_CONTACT': {
           // POST /api/v1/email/extension/create-contact
           const res = await apiFetch('/api/v1/email/extension/create-contact', 'POST', payload);
-          sendResponse(res);
-          break;
-        }
-
-        case 'SETUP_GMAIL_WATCH': {
-          // POST /api/v1/gmail/watch — activates Gmail push notifications for automatic email tracking
-          const res = await apiFetch('/api/v1/gmail/watch', 'POST', {
-            googleAccessToken: payload.googleAccessToken
-          });
-          sendResponse(res);
-          break;
-        }
-
-        case 'GET_GMAIL_WATCH_STATUS': {
-          // GET /api/v1/gmail/watch — check if watch is active for current user
-          const res = await apiFetch('/api/v1/gmail/watch', 'GET');
-          sendResponse(res);
-          break;
-        }
-
-        case 'REFRESH_MESSAGE_STUBS': {
-          // POST /api/v1/email/extension/refresh-stubs — fetch full content for extension-created message stubs
-          const res = await apiFetch('/api/v1/email/extension/refresh-stubs', 'POST', {
-            googleAccessToken: payload.googleAccessToken
-          });
           sendResponse(res);
           break;
         }

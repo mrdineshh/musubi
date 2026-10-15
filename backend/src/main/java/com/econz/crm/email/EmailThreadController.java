@@ -40,6 +40,7 @@ public class EmailThreadController {
     private final com.econz.crm.communication.GmailService gmailService;
     private final RbacService rbacService;
     private final com.econz.crm.email.extension.EmailThreadService emailThreadService;
+    private final EmailThreadAccess threadAccess;
 
     /**
      * Fetch a complete thread and all its messages ordered chronologically.
@@ -60,6 +61,7 @@ public class EmailThreadController {
         }
 
         EmailThread thread = threadOpt.get();
+        threadAccess.require(currentUser, thread);
 
         List<EmailMessageSummary> messages = emailMessageRepository
                 .findByThreadIdOrderBySentAtAsc(thread.getId())
@@ -130,6 +132,7 @@ public class EmailThreadController {
 
         EmailThread thread = emailThreadRepository.findById(threadId)
                 .orElseThrow(() -> new ResourceNotFoundException("Email thread not found: " + threadId));
+        threadAccess.require(currentUser, thread);
 
         String objType = req.getObjectType().toUpperCase().trim();
         boolean exists = emailThreadAssociationRepository
@@ -179,6 +182,7 @@ public class EmailThreadController {
 
         EmailThread thread = emailThreadRepository.findById(threadId)
                 .orElseThrow(() -> new ResourceNotFoundException("Email thread not found: " + threadId));
+        threadAccess.require(currentUser, thread);
 
         emailThreadAssociationRepository
                 .deleteByThreadAndObjectTypeAndRecordId(thread, objectType.toUpperCase().trim(), recordId);
@@ -239,6 +243,7 @@ public class EmailThreadController {
         rbacService.requirePermission(currentUser, "activity.create");
         EmailThread thread = emailThreadRepository.findById(threadId)
                 .orElseThrow(() -> new ResourceNotFoundException("Email thread not found: " + threadId));
+        threadAccess.require(currentUser, thread);
 
         req.setReplyToGmailThreadId(thread.getGmailThreadId());
         com.econz.crm.communication.dto.SendEmailResponse resp = gmailService.sendEmail(req, currentUser);
@@ -258,6 +263,7 @@ public class EmailThreadController {
         rbacService.requirePermission(currentUser, "activity.create");
         EmailThread thread = emailThreadRepository.findById(threadId)
                 .orElseThrow(() -> new ResourceNotFoundException("Email thread not found: " + threadId));
+        threadAccess.require(currentUser, thread);
 
         req.setReplyToGmailThreadId(thread.getGmailThreadId());
         com.econz.crm.communication.dto.SendEmailResponse resp = gmailService.sendEmail(req, currentUser);
@@ -275,8 +281,8 @@ public class EmailThreadController {
             @CurrentUser User currentUser) {
 
         rbacService.requirePermission(currentUser, "activity.create");
-        emailThreadRepository.findById(threadId)
-                .orElseThrow(() -> new ResourceNotFoundException("Email thread not found: " + threadId));
+        threadAccess.require(currentUser, emailThreadRepository.findById(threadId)
+                .orElseThrow(() -> new ResourceNotFoundException("Email thread not found: " + threadId)));
 
         com.econz.crm.communication.dto.SendEmailResponse resp = gmailService.sendEmail(req, currentUser);
         return ResponseEntity.status(201).body(ApiResponse.of(resp));

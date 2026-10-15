@@ -122,81 +122,7 @@
     }
 
     // Auto-enable Gmail Watch push notifications (for background email tracking)
-    // Run after a short delay so Gmail has finished loading its auth state
-    setTimeout(() => ensureGmailWatchActive(), 5000);
-
     console.log('[Econz CRM] Gmail extension content script initialized.');
-  }
-
-  /**
-   * Attempts to get a Google OAuth access token from Gmail's own page context.
-   * Gmail loads its token via gapi and stores it in window state or cookies.
-   * We try chrome.identity first (cleanest), then fall back to gapi.auth2 via injection.
-   */
-  async function tryExtractGoogleAccessToken() {
-    // 1. Check cached token in extension storage
-    try {
-      const stored = await chrome.storage.local.get(['googleAccessToken', 'googleToken']);
-      const t = stored.googleAccessToken || stored.googleToken;
-      if (t && typeof t === 'string' && t.length > 20) return t;
-    } catch (e) {}
-
-    // 2. Try chrome.identity (requires 'identity' permission — only works if declared in manifest)
-    try {
-      if (chrome.identity && chrome.identity.getAuthToken) {
-        return await new Promise((resolve) => {
-          chrome.identity.getAuthToken({ interactive: false }, (token) => {
-            resolve(token || null);
-          });
-        });
-      }
-    } catch (e) {}
-
-    return null;
-  }
-
-  /**
-   * Checks Gmail Watch status and enables it if not active.
-   * Gmail Watch enables server-side push notifications so emails are
-   * automatically tracked in CRM when sent/received, without the user
-   * having to manually open each email in Gmail.
-   */
-  async function ensureGmailWatchActive() {
-    if (!isExtensionValid()) return;
-
-    try {
-      // Check current watch status
-      const statusRes = await sendBg({ type: 'GET_GMAIL_WATCH_STATUS', payload: {} });
-      if (!statusRes || !statusRes.success) return; // Not authenticated / CRM not connected
-
-      const watchData = statusRes.data;
-      if (watchData && watchData.watchActive === true) {
-        // Watch is already active — nothing to do
-        console.log('[Econz CRM] Gmail Watch already active until:', watchData.watchExpiry);
-        return;
-      }
-
-      // Watch not active — try to set it up
-      console.log('[Econz CRM] Gmail Watch not active, attempting to enable...');
-      const googleToken = await tryExtractGoogleAccessToken();
-      if (!googleToken) {
-        console.log('[Econz CRM] Gmail Watch: no Google token available, skipping setup.');
-        return;
-      }
-
-      const setupRes = await sendBg({
-        type: 'SETUP_GMAIL_WATCH',
-        payload: { googleAccessToken: googleToken }
-      });
-      if (setupRes && setupRes.success) {
-        console.log('[Econz CRM] Gmail Watch enabled — automatic email tracking is now active.');
-      } else {
-        console.warn('[Econz CRM] Gmail Watch setup failed:', setupRes?.error);
-      }
-    } catch (e) {
-      // Non-fatal — extension continues to work manually
-      console.debug('[Econz CRM] ensureGmailWatchActive error (non-fatal):', e.message);
-    }
   }
 
   // Floating Button on the right edge
@@ -983,6 +909,11 @@
     let statusLabel = isTracked
       ? (isSent ? '✓ Sent — Tracked in CRM' : '✓ Tracked in CRM')
       : (isSent ? '📤 Sent Email' : 'Gmail Thread');
+    if (syncStatus === 'RECONNECT_REQUIRED') {
+      statusLabel = '⚠ Connect Google in CRM > Profile to log this conversation';
+    } else if (syncStatus === 'SYNC_FAILED') {
+      statusLabel = '⚠ Could not log this conversation yet - it will retry';
+    }
 
     const threadCrmUrl = crmThreadId ? getCrmWebUrl('/dashboard/emails/' + crmThreadId) : (contactId ? getCrmWebUrl('/contacts/' + contactId) : getCrmWebUrl('/dashboard'));
 
@@ -1516,13 +1447,7 @@
           companyName: selectedCompanyId ? undefined : (comp || undefined),
           companyDomain: selectedCompanyId ? undefined : (dom || undefined),
           jobTitle: job || undefined,
-          gmailThreadId: ctx?.threadId,
-          triggerGmailMessageId: ctx?.messageId,
-          subject: ctx?.subject,
-          toAddresses: ctx?.toAddresses,
-          bodySnippet: ctx?.bodySnippet,
-          bodyText: ctx?.bodyText,
-          bodyHtml: ctx?.bodyHtml
+          gmailThreadId: ctx?.threadId
         }
       });
 
@@ -1533,7 +1458,14 @@
       }
 
       modal.remove();
-      showToast('✓ Contact created & thread synced to CRM!');
+      const importStatus = res.data && res.data.storeStatus;
+      if (importStatus === 'RECONNECT_REQUIRED') {
+        showToast('Contact created. Connect Google in CRM > Profile so this conversation can be imported.');
+      } else if (importStatus === 'IMPORT_FAILED') {
+        showToast('Contact created, but the conversation could not be imported yet. Reopen the email to retry.');
+      } else {
+        showToast('✓ Contact created & whole conversation added to CRM!');
+      }
 
       const bodyEl = document.getElementById('crm-sidebar-body');
       if (bodyEl) {

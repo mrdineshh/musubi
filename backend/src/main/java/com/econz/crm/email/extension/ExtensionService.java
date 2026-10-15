@@ -1,5 +1,6 @@
 package com.econz.crm.email.extension;
 
+import com.econz.crm.access.RecordAccessService;
 import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.common.exception.ResourceNotFoundException;
 import com.econz.crm.communication.GmailService;
@@ -10,6 +11,7 @@ import com.econz.crm.contact.ContactRepository;
 import com.econz.crm.email.*;
 import com.econz.crm.email.extension.dto.*;
 import com.econz.crm.event.CrmEventType;
+import com.econz.crm.googleauth.GoogleReauthRequiredException;
 import com.econz.crm.outbox.OutboxService;
 import com.econz.crm.rbac.RbacService;
 import com.econz.crm.user.User;
@@ -18,28 +20,23 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 /**
- * Orchestrates all Chrome extension API actions.
+ * Chrome extension API actions.
  *
- * V3 spec §9.2 — ExtensionService responsibility:
- * "Validate extension requests, user session, Gmail identity and action payloads."
+ * The extension only supplies CONTEXT (which email is open). It never carries mail content or Google tokens:
+ * whenever a conversation has to be logged, the server reads the whole Gmail thread from the user's own mailbox with
+ * the user's server-side Google connection and logs it through {@link EmailIngestionService} (idempotent, one CRM
+ * message per real email, all matching Contacts associated).
  *
- * Every public method:
- * <ol>
- *   <li>Enforces the required RBAC permission via {@link RbacService}.</li>
- *   <li>Delegates routing resolution to {@link EmailRoutingService}.</li>
- *   <li>Delegates thread/message persistence to {@link EmailThreadService}.</li>
- *   <li>Emits outbox events for reliable downstream processing.</li>
- * </ol>
- *
- * Security: the extension-supplied identifiers (senderEmail, contactId, etc.)
- * are validated against CRM state — the extension is never trusted as the
- * authority for access decisions.
+ * Methods here that talk to Google are deliberately NOT @Transactional (a transaction would hold a database
+ * connection while waiting for Google); database steps use short transactions of their own.
  */
 @Service
 @RequiredArgsConstructor
@@ -50,36 +47,25 @@ public class ExtensionService {
     private final EmailThreadService emailThreadService;
     private final ContactRepository contactRepository;
     private final CompanyRepository companyRepository;
-    private final EmailThreadRepository emailThreadRepository;
-    private final EmailMessageRepository emailMessageRepository;
     private final RbacService rbacService;
     private final OutboxService outboxService;
     private final UserRepository userRepository;
+    private final GmailService gmailService;
+    private final RecordAccessService recordAccessService;
+    private final EmailThreadAccess threadAccess;
+    private final TransactionTemplate tx;
 
-    // ── Auto-Sync (V3.1 correction #1) ───────────────────────────────────────
+    // ── Auto-Sync ─────────────────────────────────────────────────────────────
 
     /**
      * POST /api/v1/email/extension/auto-sync
      *
-     * V3.1 correction #1 — automatic synchronization when a Gmail message is opened.
-     * Resolves the sender Contact and immediately imports/updates the CRM thread
-     * without requiring a manual "Store in CRM" button.
-     *
-     * Works for:
-     *   AUTO_LOG      — current user owns the Contact.
-     *   OWNER_MISMATCH — Contact owned by another user; thread still synced (correction #6).
-     *   CONTACT_NO_OWNER — Contact with no owner; thread synced, awaiting assignment.
-     *   ALREADY_TRACKED — Thread already in CRM; returns existing thread info.
-     *
-     * Does NOT auto-sync:
-     *   CONTACT_NOT_FOUND — No CRM Contact for sender; extension shows Add Contact flow.
-     *
-     * Requires: activity.view (read-side) for resolve; activity.create for thread creation.
+     * Called when a Gmail conversation is opened. If it involves a known Contact and is not yet fully logged (the push
+     * notification normally got there first), the whole conversation is imported from the user's mailbox.
+     * If nobody in it is a Contact, nothing is logged and the extension offers "Add Contact".
      */
-    @Transactional
     public ExtensionAutoSyncResponse autoSync(ExtensionAutoSyncRequest req, User actor) {
         rbacService.requirePermission(actor, "activity.view");
-
         String senderEmail = GmailService.extractPureEmail(req.getSenderEmail());
         if (senderEmail == null && req.getSenderEmail() != null) {
             senderEmail = req.getSenderEmail().trim().toLowerCase();
@@ -212,65 +198,10 @@ public class ExtensionService {
                     .participants(partRes.allParticipants)
                     .build();
         }
-
-        // 3. Thread already tracked — append new message stub if this is a new reply message
-        if (result.isMessageAlreadyTracked() || result.getExistingThread() != null) {
-            EmailThread existing = result.getExistingThread();
-            Contact contact = result.getContact() != null ? result.getContact()
-                    : (existing != null ? existing.getPrimaryContact() : null);
-
-            // BUG FIX: Even when the THREAD is already tracked, the current MESSAGE may be
-            // a new reply that hasn't been persisted yet. Add it now.
-            int newMessages = 0;
-            if (existing != null
-                    && !result.isMessageAlreadyTracked()
-                    && req.getGmailMessageId() != null
-                    && !req.getGmailMessageId().isBlank()
-                    && !emailThreadService.isMessageKnown(actor, req.getGmailMessageId())) {
-                try {
-                    rbacService.requirePermission(actor, "activity.create");
-                    String subject = req.getSubject() != null && !req.getSubject().isBlank() ? req.getSubject() : "(No Subject)";
-                    String fromAddr = isSentByActor ? actor.getEmail() : senderEmail;
-                    String toAddr = isSentByActor
-                            ? (req.getToAddresses() != null && !req.getToAddresses().isBlank() ? req.getToAddresses() : contactLookupEmail)
-                            : (req.getToAddresses() != null && !req.getToAddresses().isBlank() ? req.getToAddresses() : actor.getEmail());
-                    // Safety: merge fallback stub before creating a new record
-                    boolean merged = tryMergeFallbackStub(existing, req.getGmailMessageId(),
-                            req.getGmailThreadId(), fromAddr, toAddr, subject,
-                            req.getBodySnippet(), req.getBodyText(), req.getBodyHtml(), req.getSentAt());
-                    if (!merged) {
-                        emailThreadService.createMessageStub(
-                                existing,
-                                req.getGmailMessageId(),
-                                req.getGmailThreadId(),
-                                messageDirection,
-                                fromAddr,
-                                toAddr,
-                                subject,
-                                req.getBodySnippet(),
-                                req.getBodyText(),
-                                req.getBodyHtml(),
-                                req.getSentAt(),
-                                WebSource.GMAIL_EXTENSION,
-                                actor
-                        );
-                    }
-                    newMessages = 1;
-                    log.info("[ExtensionService] Auto-sync: appended new {} message to existing thread={}",
-                            messageDirection, existing.getId());
-                } catch (Exception e) {
-                    log.warn("[ExtensionService] Auto-sync: could not append reply message: {}", e.getMessage());
-                }
-            }
-
-            return buildAutoSyncResponse(result.getStatus().name(), "ALREADY_SYNCED",
-                    contact, existing, req.getGmailThreadId(), newMessages, newMessages > 0, partRes);
-        }
-
-        // 4. Contact exists — sync the thread (auto, no button needed)
+        // 3. Somebody in the conversation is a Contact -> make sure the whole conversation is logged.
         Contact contact = result.getContact();
+        if (contact == null && result.getExistingThread() != null) contact = result.getExistingThread().getPrimaryContact();
         if (contact == null) {
-            // Edge case: routing returned non-NOT_FOUND but no contact — treat as not found
             return ExtensionAutoSyncResponse.builder()
                     .routingStatus(result.getStatus().name())
                     .syncStatus("NOT_SYNCED")
@@ -284,119 +215,37 @@ public class ExtensionService {
                     .build();
         }
 
-        // Check activity.create permission for thread creation
-        rbacService.requirePermission(actor, "activity.create");
-
-        // Idempotency: check if thread already exists (race-condition guard)
-        if (emailThreadService.isThreadTracked(actor, req.getGmailThreadId())) {
-            EmailThread existing = emailThreadService.findForMailbox(actor, req.getGmailThreadId()).orElse(null);
-            // Also try to append the message stub here to avoid missing it
-            int newMessages = 0;
-            if (existing != null
-                    && req.getGmailMessageId() != null
-                    && !req.getGmailMessageId().isBlank()
-                    && !emailThreadService.isMessageKnown(actor, req.getGmailMessageId())) {
-                try {
-                    String subject = req.getSubject() != null && !req.getSubject().isBlank() ? req.getSubject() : "(No Subject)";
-                    String fromAddr = isSentByActor ? actor.getEmail() : senderEmail;
-                    String toAddr = isSentByActor
-                            ? (req.getToAddresses() != null && !req.getToAddresses().isBlank() ? req.getToAddresses() : contactLookupEmail)
-                            : (req.getToAddresses() != null && !req.getToAddresses().isBlank() ? req.getToAddresses() : actor.getEmail());
-                    // Safety: merge fallback stub before creating a new record
-                    boolean merged = tryMergeFallbackStub(existing, req.getGmailMessageId(),
-                            req.getGmailThreadId(), fromAddr, toAddr, subject,
-                            req.getBodySnippet(), req.getBodyText(), req.getBodyHtml(), req.getSentAt());
-                    if (!merged) {
-                        emailThreadService.createMessageStub(
-                                existing,
-                                req.getGmailMessageId(),
-                                req.getGmailThreadId(),
-                                messageDirection,
-                                fromAddr,
-                                toAddr,
-                                subject,
-                                req.getBodySnippet(),
-                                req.getBodyText(),
-                                req.getBodyHtml(),
-                                req.getSentAt(),
-                                WebSource.GMAIL_EXTENSION,
-                                actor
-                        );
-                    }
-                    newMessages = 1;
-                } catch (Exception e) {
-                    log.warn("[ExtensionService] Race-condition path: could not append message: {}", e.getMessage());
-                }
-            }
-            return buildAutoSyncResponse(result.getStatus().name(), "ALREADY_SYNCED",
-                    contact, existing, req.getGmailThreadId(), newMessages, true, partRes);
+        String threadId = GmailService.normalizeGmailId(req.getGmailThreadId());
+        String messageId = GmailService.normalizeGmailId(req.getGmailMessageId());
+        boolean messageIdUsable = messageId != null && !messageId.isBlank() && !messageId.equals(threadId);
+        boolean complete = emailThreadService.isThreadTracked(actor, threadId)
+                && (!messageIdUsable || emailThreadService.isMessageKnown(actor, messageId));
+        if (complete) {
+            EmailThread existing = emailThreadService.findForMailbox(actor, threadId).orElse(null);
+            return buildAutoSyncResponse(result.getStatus().name(), "ALREADY_SYNCED", contact,
+                    existing != null ? existing.getId() : null, req.getGmailThreadId(), 0, true, partRes);
         }
 
-        // Create the CRM thread (Contact as initial association)
-        String subject = req.getSubject() != null && !req.getSubject().isBlank()
-                ? req.getSubject() : null;
-        EmailThread thread = emailThreadService.createThread(
-                req.getGmailThreadId(),
-                subject,
-                contact,
-                actor
-        );
-
-        // Stub the trigger message if provided (with full content from extension)
-        int messagesImported = 0;
-        if (req.getGmailMessageId() != null && !req.getGmailMessageId().isBlank()) {
-            if (!emailThreadService.isMessageKnown(actor, req.getGmailMessageId())) {
-                String fromAddr = isSentByActor ? actor.getEmail() : senderEmail;
-                String toAddr = isSentByActor
-                        ? (req.getToAddresses() != null && !req.getToAddresses().isBlank() ? req.getToAddresses() : contact.getEmail())
-                        : (req.getToAddresses() != null && !req.getToAddresses().isBlank() ? req.getToAddresses() : actor.getEmail());
-                // Safety: merge a fallback stub (where gmailMessageId was set to gmailThreadId
-                // because the DOM was not ready when the first auto-sync fired) instead of
-                // creating a duplicate record.
-                boolean merged = tryMergeFallbackStub(thread, req.getGmailMessageId(),
-                        req.getGmailThreadId(), fromAddr, toAddr,
-                        (subject != null && !subject.isBlank()) ? subject : "(No Subject)",
-                        req.getBodySnippet(), req.getBodyText(), req.getBodyHtml(), req.getSentAt());
-                if (!merged) {
-                    emailThreadService.createMessageStub(
-                            thread,
-                            req.getGmailMessageId(),
-                            req.getGmailThreadId(),
-                            messageDirection,
-                            fromAddr,
-                            toAddr,
-                            (subject != null && !subject.isBlank()) ? subject : "(No Subject)",
-                            req.getBodySnippet(),
-                            req.getBodyText(),
-                            req.getBodyHtml(),
-                            req.getSentAt(),
-                            WebSource.GMAIL_EXTENSION,
-                            actor
-                    );
-                }
-                messagesImported = 1;
-            }
+        GmailService.ThreadImportSummary summary;
+        try {
+            summary = gmailService.importThread(actor, threadId, List.of());
+        } catch (GoogleReauthRequiredException e) {
+            return buildAutoSyncResponse(result.getStatus().name(), "RECONNECT_REQUIRED", contact, null,
+                    req.getGmailThreadId(), 0, false, partRes);
+        } catch (Exception e) {
+            log.warn("[ExtensionService] Auto-sync import failed for gmailThreadId={} userId={}: {}", threadId, actor.getId(), e.getMessage());
+            return buildAutoSyncResponse(result.getStatus().name(), "SYNC_FAILED", contact, null,
+                    req.getGmailThreadId(), 0, false, partRes);
         }
 
-        // Emit EMAIL_STORED outbox event
-        Map<String, Object> payload = new HashMap<>();
-        payload.put("crmThreadId", thread.getId());
-        payload.put("contactId", contact.getId());
-        payload.put("gmailThreadId", req.getGmailThreadId());
-        payload.put("actorUserId", actor.getId());
-        payload.put("autoSync", true);
-        outboxService.appendEvent(CrmEventType.EMAIL_STORED, "EMAIL_THREAD",
-                thread.getId(), actor.getId(), payload);
-
-        log.info("[ExtensionService] Auto-sync: SYNCED contactId={} crmThreadId={} actor={} direction={}",
-                contact.getId(), thread.getId(), actor.getEmail(), messageDirection);
-
-        return buildAutoSyncResponse(result.getStatus().name(), "SYNCED",
-                contact, thread, req.getGmailThreadId(), messagesImported, true, partRes);
+        log.info("[ExtensionService] Auto-sync: contactId={} crmThreadId={} created={} existing={} actor={}",
+                contact.getId(), summary.crmThreadId(), summary.created(), summary.alreadyInCrm(), actor.getEmail());
+        return buildAutoSyncResponse(result.getStatus().name(), summary.created() > 0 ? "SYNCED" : "ALREADY_SYNCED",
+                contact, summary.crmThreadId(), req.getGmailThreadId(), summary.created(), true, partRes);
     }
 
     private ExtensionAutoSyncResponse buildAutoSyncResponse(String routingStatus, String syncStatus,
-            Contact contact, EmailThread thread, String gmailThreadId, int messagesImported, boolean autoSynced,
+            Contact contact, UUID crmThreadId, String gmailThreadId, int messagesImported, boolean autoSynced,
             ParticipantResolutionResult partRes) {
         ExtensionAutoSyncResponse.ExtensionAutoSyncResponseBuilder b = ExtensionAutoSyncResponse.builder()
                 .routingStatus(routingStatus)
@@ -414,8 +263,8 @@ public class ExtensionService {
                         .ownerEmail(contact.getOwner().getEmail());
             }
         }
-        if (thread != null) {
-            b.crmThreadId(thread.getId());
+        if (crmThreadId != null) {
+            b.crmThreadId(crmThreadId);
         }
         if (partRes != null) {
             b.sender(partRes.sender)
@@ -425,80 +274,6 @@ public class ExtensionService {
              .participants(partRes.allParticipants);
         }
         return b.build();
-    }
-
-    /**
-     * Safety-net for the "fallback stub" race condition.
-     *
-     * When the Chrome extension fires auto-sync before Gmail has finished
-     * rendering the email DOM, {@code data-legacy-message-id} is not yet
-     * present and the extension falls back to using {@code gmailThreadId} as
-     * the {@code gmailMessageId}.  A stub is stored under that wrong key.
-     * When the extension fires again (with the DOM fully loaded) it carries the
-     * real {@code gmailMessageId} which is not yet in the DB, so the normal
-     * dedup check passes and a *second* record is created — producing the
-     * "empty mail + real mail" duplicate the user sees.
-     *
-     * This method detects that situation: if the thread already contains a stub
-     * whose {@code gmailMessageId == gmailThreadId} (the fallback value) AND
-     * whose body is empty/placeholder, it updates that stub in-place with the
-     * correct message ID and content instead of creating a new record.
-     *
-     * @return {@code true} if a fallback stub was found and updated (caller
-     *         must NOT call createMessageStub); {@code false} otherwise.
-     */
-    private boolean tryMergeFallbackStub(
-            EmailThread thread,
-            String realGmailMessageId,
-            String gmailThreadId,
-            String fromAddr,
-            String toAddr,
-            String subject,
-            String bodySnippet,
-            String bodyText,
-            String bodyHtml,
-            java.time.LocalDateTime sentAt) {
-
-        // Only attempt merge when the real messageId differs from the threadId
-        if (realGmailMessageId == null || realGmailMessageId.equals(gmailThreadId)) {
-            return false;
-        }
-
-        // Look for an existing stub that was stored with the fallback key
-        EmailMessage stub = emailMessageRepository
-                .findFirstByThread_IdAndGmailMessageId(thread.getId(), gmailThreadId)
-                .orElse(null);
-
-        if (stub == null) return false;
-
-        // Only merge if the stub is genuinely empty / placeholder
-        boolean stubIsEmpty = (stub.getBodyText() == null || stub.getBodyText().isBlank()
-                || "(No text content)".equals(stub.getBodyText()));
-        if (!stubIsEmpty) return false;
-
-        log.info("[ExtensionService] Merging fallback stub: threadId={} oldMsgId={} newMsgId={}",
-                thread.getId(), gmailThreadId, realGmailMessageId);
-
-        stub.setGmailMessageId(realGmailMessageId);
-        if (bodyText  != null && !bodyText.isBlank())  stub.setBodyText(bodyText);
-        if (bodyHtml  != null && !bodyHtml.isBlank())  stub.setBodyHtml(bodyHtml);
-        if (bodySnippet != null && !bodySnippet.isBlank()) stub.setSnippet(bodySnippet);
-        if (fromAddr  != null && !fromAddr.isBlank())  stub.setFromAddress(fromAddr);
-        if (toAddr    != null && !toAddr.isBlank())    stub.setToAddresses(toAddr);
-        if (sentAt    != null)                         stub.setSentAt(sentAt);
-
-        // Also update the linked Activity so the CRM timeline shows the real content.
-        // Activity has only a plain-text body field (no bodyHtml).
-        if (stub.getActivity() != null) {
-            var activity = stub.getActivity();
-            if (bodyText != null && !bodyText.isBlank()) {
-                activity.setBody(bodyText.length() > 1000 ? bodyText.substring(0, 1000) : bodyText);
-            }
-            activity.setGmailMessageId(realGmailMessageId);
-        }
-
-        emailMessageRepository.save(stub);
-        return true;
     }
 
     // ── Resolve ───────────────────────────────────────────────────────────────
@@ -692,109 +467,62 @@ public class ExtensionService {
         return res;
     }
 
+
     // ── Store in CRM ──────────────────────────────────────────────────────────
 
     /**
      * POST /api/v1/email/extension/store
      *
-     * Imports a Gmail thread into CRM and links it to the resolved Contact.
-     * Idempotent: if the thread is already tracked, returns ALREADY_STORED.
-     *
-     * Requires: activity.create permission + record activity access on the Contact.
-     *
-     * The full message body/headers are fetched asynchronously by GmailSyncService;
-     * messages are initially stored in SYNC_PENDING state.
+     * Imports the WHOLE Gmail conversation from the user's mailbox and links it to the given Contact.
+     * Idempotent: messages that are already logged are linked, never duplicated.
      */
-    @Transactional
     public ExtensionStoreResponse store(ExtensionStoreRequest req, User actor) {
         rbacService.requirePermission(actor, "activity.create");
 
-        // Idempotency: if already tracked, return existing thread
-        if (emailThreadService.isThreadTracked(actor, req.getGmailThreadId())) {
-            EmailThread existing = emailThreadService
-                    .findForMailbox(actor, req.getGmailThreadId())
-                    .orElseThrow();
+        Contact contact = contactRepository.findById(req.getContactId())
+                .orElseThrow(() -> new ResourceNotFoundException("Contact not found: " + req.getContactId()));
+        if (!recordAccessService.canActivityOnContact(actor, contact)) {
+            throw new ForbiddenException("You do not have access to this Contact.");
+        }
+        return importConversation(actor, contact, req.getGmailThreadId());
+    }
 
-            log.info("[ExtensionService] Store in CRM — ALREADY_STORED: gmailThreadId={} actor={}",
-                    req.getGmailThreadId(), actor.getEmail());
-
-            return ExtensionStoreResponse.builder()
-                    .storeStatus("ALREADY_STORED")
-                    .crmThreadId(existing.getId())
-                    .gmailThreadId(req.getGmailThreadId())
-                    .messagesImported(0)
-                    .contactId(req.getContactId())
-                    .build();
+    private ExtensionStoreResponse importConversation(User actor, Contact contact, String gmailThreadId) {
+        String threadId = GmailService.normalizeGmailId(gmailThreadId);
+        GmailService.ThreadImportSummary summary;
+        try {
+            summary = gmailService.importThread(actor, threadId, List.of(contact));
+        } catch (GoogleReauthRequiredException e) {
+            return ExtensionStoreResponse.builder().storeStatus("RECONNECT_REQUIRED")
+                    .gmailThreadId(gmailThreadId).contactId(contact.getId()).build();
+        } catch (Exception e) {
+            log.warn("[ExtensionService] Conversation import failed gmailThreadId={} contactId={} userId={}: {}",
+                    threadId, contact.getId(), actor.getId(), e.getMessage());
+            return ExtensionStoreResponse.builder().storeStatus("IMPORT_FAILED")
+                    .gmailThreadId(gmailThreadId).contactId(contact.getId()).build();
         }
 
-        // Validate Contact access
-        Contact contact = contactRepository.findById(req.getContactId())
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Contact not found: " + req.getContactId()));
-
-        // Create the CRM thread (Contact as initial association)
-        EmailThread thread = emailThreadService.createThread(
-                req.getGmailThreadId(),
-                null,        // subject populated when messages are fetched
-                contact,
-                actor
-        );
-
-        // Queue message stub with full content if provided
-        int messagesImported = 0;
-        if (req.getTriggerGmailMessageId() != null && !req.getTriggerGmailMessageId().isBlank()) {
-            boolean alreadyTracked = emailThreadService
-                    .isMessageKnown(actor, req.getTriggerGmailMessageId());
-            if (!alreadyTracked) {
-                String msgDirection = req.isSentByActor() ? "SENT" : "RECEIVED";
-                String fromAddr = req.isSentByActor() ? actor.getEmail() : contact.getEmail();
-                String toAddr = req.isSentByActor()
-                        ? (req.getToAddresses() != null && !req.getToAddresses().isBlank() ? req.getToAddresses() : contact.getEmail())
-                        : (req.getToAddresses() != null && !req.getToAddresses().isBlank() ? req.getToAddresses() : contact.getEmail());
-                String msgSubject = req.getSubject() != null && !req.getSubject().isBlank() ? req.getSubject() : "(No Subject)";
-                emailThreadService.createMessageStub(
-                        thread,
-                        req.getTriggerGmailMessageId(),
-                        req.getGmailThreadId(),
-                        msgDirection,
-                        fromAddr,
-                        toAddr,
-                        msgSubject,
-                        req.getBodySnippet(),
-                        req.getBodyText(),
-                        req.getBodyHtml(),
-                        req.getSentAt(),
-                        WebSource.GMAIL_EXTENSION,
-                        actor
-                );
-                messagesImported = 1;
+        boolean stored = summary.created() > 0;
+        if (stored) {
+            Map<String, Object> payload = new HashMap<>();
+            payload.put("crmThreadId", summary.crmThreadId());
+            payload.put("contactId", contact.getId());
+            payload.put("gmailThreadId", threadId);
+            payload.put("actorUserId", actor.getId());
+            payload.put("messagesImported", summary.created());
+            if (summary.crmThreadId() != null) {
+                outboxService.appendEvent(CrmEventType.EMAIL_STORED, "EMAIL_THREAD",
+                        summary.crmThreadId(), actor.getId(), payload);
             }
         }
-
-        // Emit EMAIL_STORED event
-        Map<String, Object> payload = new HashMap<>();
-        payload.put("crmThreadId", thread.getId());
-        payload.put("contactId", contact.getId());
-        payload.put("gmailThreadId", req.getGmailThreadId());
-        payload.put("actorUserId", actor.getId());
-        payload.put("messagesImported", messagesImported);
-
-        outboxService.appendEvent(
-                CrmEventType.EMAIL_STORED,
-                "EMAIL_THREAD",
-                thread.getId(),
-                actor.getId(),
-                payload
-        );
-
-        log.info("[ExtensionService] Store in CRM — STORED: crmThreadId={} contactId={} actor={}",
-                thread.getId(), contact.getId(), actor.getEmail());
+        log.info("[ExtensionService] Conversation import: contactId={} crmThreadId={} created={} existing={} actor={}",
+                contact.getId(), summary.crmThreadId(), summary.created(), summary.alreadyInCrm(), actor.getEmail());
 
         return ExtensionStoreResponse.builder()
-                .storeStatus("STORED")
-                .crmThreadId(thread.getId())
-                .gmailThreadId(req.getGmailThreadId())
-                .messagesImported(messagesImported)
+                .storeStatus(stored ? "STORED" : "ALREADY_STORED")
+                .crmThreadId(summary.crmThreadId())
+                .gmailThreadId(gmailThreadId)
+                .messagesImported(summary.created())
                 .contactId(contact.getId())
                 .build();
     }
@@ -879,6 +607,7 @@ public class ExtensionService {
         rbacService.requirePermission(actor, "activity.view");
 
         return emailThreadService.findForMailbox(actor, gmailThreadId)
+                .filter(thread -> threadAccess.canAccess(actor, thread))
                 .map(thread -> {
                     Contact c = thread.getPrimaryContact();
                     return ExtensionStatusResponse.builder()
@@ -897,20 +626,49 @@ public class ExtensionService {
                         .build());
     }
 
+
     // ── Create Contact & Link Thread ──────────────────────────────────────────
 
     /**
      * POST /api/v1/email/extension/create-contact
      *
-     * Creates a new Contact in CRM from the Chrome extension, assigns the current user
-     * as primary owner, resolves/creates the Company, and optionally stores the Gmail thread.
+     * Creates a new Contact from an opened email (current user becomes owner, Company resolved or created), then
+     * imports the WHOLE Gmail conversation onto that Contact. The Contact is created even if the import cannot run
+     * (for example Google needs to be reconnected); the response says so and the import can be repeated.
      *
      * Requires: contact.create permission.
      */
-    @Transactional
     public ExtensionCreateContactResponse createContact(ExtensionCreateContactRequest req, User actor) {
         rbacService.requirePermission(actor, "contact.create");
 
+        CreatedRecords created = tx.execute(status -> createContactRecords(req, actor));
+        Contact contact = created.contact();
+        Company company = created.company();
+
+        UUID crmThreadId = null;
+        String storeStatus = null;
+        if (req.getGmailThreadId() != null && !req.getGmailThreadId().isBlank()) {
+            ExtensionStoreResponse storeRes = importConversation(actor, contact, req.getGmailThreadId());
+            crmThreadId = storeRes.getCrmThreadId();
+            storeStatus = storeRes.getStoreStatus();
+        }
+
+        return ExtensionCreateContactResponse.builder()
+                .contactId(contact.getId())
+                .contactName((contact.getFirstName() + (contact.getLastName() != null && !contact.getLastName().isBlank() ? " " + contact.getLastName() : "")).trim())
+                .contactEmail(contact.getEmail())
+                .companyId(company != null ? company.getId() : null)
+                .companyName(company != null ? company.getCompanyName() : null)
+                .ownerUserId(actor.getId())
+                .ownerName(actor.getDisplayName())
+                .crmThreadId(crmThreadId)
+                .storeStatus(storeStatus)
+                .build();
+    }
+
+    private record CreatedRecords(Contact contact, Company company) {}
+
+    private CreatedRecords createContactRecords(ExtensionCreateContactRequest req, User actor) {
         // 1. Resolve Company — priority: explicit companyId > domain match > companyName text > auto-generate
         String email = req.getEmail().trim().toLowerCase();
         String domain = email.contains("@") ? email.substring(email.indexOf("@") + 1) : null;
@@ -983,37 +741,7 @@ public class ExtensionService {
             );
             log.info("[ExtensionService] Created contact: {} {} (id={})", contact.getFirstName(), contact.getLastName(), contact.getId());
         }
-
-        // 3. If gmailThreadId is provided, store/link the thread
-        UUID crmThreadId = null;
-        String storeStatus = null;
-        if (req.getGmailThreadId() != null && !req.getGmailThreadId().isBlank()) {
-            ExtensionStoreResponse storeRes = store(ExtensionStoreRequest.builder()
-                    .contactId(contact.getId())
-                    .gmailThreadId(req.getGmailThreadId())
-                    .triggerGmailMessageId(req.getTriggerGmailMessageId())
-                    .subject(req.getSubject())
-                    .bodySnippet(req.getBodySnippet())
-                    .bodyText(req.getBodyText())
-                    .bodyHtml(req.getBodyHtml())
-                    .toAddresses(req.getToAddresses())
-                    .sentAt(req.getSentAt())
-                    .build(), actor);
-            crmThreadId = storeRes.getCrmThreadId();
-            storeStatus = storeRes.getStoreStatus();
-        }
-
-        return ExtensionCreateContactResponse.builder()
-                .contactId(contact.getId())
-                .contactName((contact.getFirstName() + (contact.getLastName() != null && !contact.getLastName().isBlank() ? " " + contact.getLastName() : "")).trim())
-                .contactEmail(contact.getEmail())
-                .companyId(company != null ? company.getId() : null)
-                .companyName(company != null ? company.getCompanyName() : null)
-                .ownerUserId(actor.getId())
-                .ownerName(actor.getDisplayName())
-                .crmThreadId(crmThreadId)
-                .storeStatus(storeStatus)
-                .build();
+        return new CreatedRecords(contact, company);
     }
 
     private boolean isGenericEmailDomain(String domain) {

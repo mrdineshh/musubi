@@ -5,7 +5,6 @@
   "description": "Connect your Gmail and Google Calendar to Econz CRM. Automatically log emails, store threads, manage contacts, and sync meetings without leaving Google.",
 
   "permissions": [
-    "identity",
     "storage",
     "scripting",
     "activeTab"
