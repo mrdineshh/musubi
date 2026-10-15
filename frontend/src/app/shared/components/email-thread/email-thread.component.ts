@@ -6,6 +6,7 @@ import { ActivityResponse } from '../../../core/services/api/activity-api.servic
 import { ObjectType } from '../../../core/services/api/association-api.service';
 import { CommunicationApiService } from '../../../core/services/api/communication-api.service';
 import { AuthService } from '../../../core/auth/auth.service';
+import { pickReplyAddress } from '../../utils/email.utils';
 import { ToastService } from '../../../core/services/toast.service';
 import { parseUtcDate } from '../../utils/date.utils';
 import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-renderer.component';
@@ -813,47 +814,36 @@ export class EmailThreadComponent {
     }
   }
 
-  async syncThread(event: MouseEvent) {
+  syncThread(event: MouseEvent) {
     event.stopPropagation();
     const threadId = this.gmailThreadId();
     if (!threadId || this.syncing()) return;
 
     this.syncing.set(true);
 
-    const cachedToken = this.authService.getCachedGoogleToken() || undefined;
-
-    const doSync = (token?: string) => {
-      this.communicationApi.syncThread(threadId, token).subscribe({
-        next: (res) => {
-          this.syncing.set(false);
-          this.showMenu.set(false);
-          this.toast.success(res.data?.message || 'Thread synchronized with Gmail');
-          this.threadSynced.emit();
-        },
-        error: async (err) => {
-          const errMsg = (err.error?.message || err.error?.error?.message || '').toLowerCase();
-          const isAuthError = err.status === 401 || err.status === 403 || errMsg.includes('token') || errMsg.includes('auth');
-
-          if (isAuthError && !token) {
-            try {
-              const freshToken = await this.authService.getGmailAccessToken();
-              if (freshToken) {
-                doSync(freshToken);
-                return;
-              }
-            } catch {
-              // User cancelled popup
-            }
-          }
-
-          this.syncing.set(false);
-          this.showMenu.set(false);
-          this.toast.error(err.error?.message || err.error?.error?.message || 'Failed to sync thread');
+    // The backend uses the user's server-side Google connection; no browser token or popup is involved.
+    this.communicationApi.syncThread(threadId).subscribe({
+      next: (res) => {
+        this.syncing.set(false);
+        this.showMenu.set(false);
+        const data: any = res.data;
+        if (data?.status === 'SKIPPED') {
+          this.toast.info?.(data.message || 'This conversation is not in your Gmail mailbox.');
+        } else {
+          this.toast.success(data?.message || 'Thread synchronized with Gmail');
         }
-      });
-    };
-
-    doSync(cachedToken);
+        this.threadSynced.emit();
+      },
+      error: (err) => {
+        this.syncing.set(false);
+        this.showMenu.set(false);
+        if (err.error?.error?.code === 'GOOGLE_REAUTH_REQUIRED') {
+          this.toast.error('Google is not connected. Open your profile → Integrations and click Connect Google.');
+          return;
+        }
+        this.toast.error(err.error?.message || err.error?.error?.message || 'Failed to sync thread');
+      }
+    });
   }
 
   onCardClick(event: MouseEvent) {
@@ -887,8 +877,8 @@ export class EmailThreadComponent {
     let emailCc = '';
     let subject = this.subject();
 
-    const rawSender = targetMsg.emailDirection === 'RECEIVED' ? (targetMsg.emailFrom || '') : (targetMsg.emailTo || '');
-    const cleanSender = this.extractPureEmail(rawSender) || rawSender.trim();
+    // Reply to the other party, decided by address (not by the Sent/Received label).
+    const cleanSender = pickReplyAddress(targetMsg.emailFrom, targetMsg.emailTo, this.authService.user()?.email);
 
     if (mode === 'REPLY') {
       emailTo = cleanSender;

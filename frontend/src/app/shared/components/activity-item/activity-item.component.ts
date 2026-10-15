@@ -7,6 +7,7 @@ import { MeetingApiService, MeetingResponse } from '../../../core/services/api/m
 import { ToastService } from '../../../core/services/toast.service';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
 import { AuthService } from '../../../core/auth/auth.service';
+import { pickReplyAddress } from '../../utils/email.utils';
 import { RbacService } from '../../../core/auth/rbac.service';
 import { parseUtcDate } from '../../utils/date.utils';
 import { Observable, of } from 'rxjs';
@@ -1151,10 +1152,8 @@ export class ActivityItemComponent implements OnInit {
   onReply(mode: 'REPLY' | 'REPLY_ALL' | 'FORWARD') {
     if (!this.activity.gmailThreadId) return;
 
-    const rawSender = this.activity.emailDirection === 'RECEIVED'
-      ? (this.activity.emailFrom || '')
-      : (this.activity.emailTo || '');
-    const cleanSender = this.extractPureEmail(rawSender) || rawSender.trim();
+    // Reply to the other party, decided by address (not by the Sent/Received label).
+    const cleanSender = pickReplyAddress(this.activity.emailFrom, this.activity.emailTo, this.authService.user()?.email);
 
     let emailTo = '';
     let emailCc = '';

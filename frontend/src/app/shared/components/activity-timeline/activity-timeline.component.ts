@@ -13,6 +13,8 @@ import { ConfirmationDialogComponent } from '../confirmation-dialog/confirmation
 import { LoadingStateComponent } from '../states/states.component';
 import { ToastService } from '../../../core/services/toast.service';
 import { RbacService } from '../../../core/auth/rbac.service';
+import { AuthService } from '../../../core/auth/auth.service';
+import { pickReplyAddress } from '../../utils/email.utils';
 import { NotificationService } from '../../../core/services/notification.service';
 
 /** A single item in the rendered timeline: either a standalone activity or an email thread group. */
@@ -607,6 +609,7 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
   private api = inject(ActivityApiService);
   private toast = inject(ToastService);
   private rbac = inject(RbacService);
+  private authService = inject(AuthService);
   private notifService = inject(NotificationService);
 
   activeMainTab = signal<'ACTIVITIES' | 'ASSOCIATIONS'>('ACTIVITIES');
@@ -840,10 +843,8 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
     this.closeDetailModal();
     if (!activity.gmailThreadId) return;
 
-    const rawTo = activity.emailDirection === 'RECEIVED'
-      ? (activity.emailFrom || '')
-      : (activity.emailTo || '');
-    const emailTo = this.extractPureEmail(rawTo) || rawTo.trim();
+    // Reply to the other party, decided by address (not by the Sent/Received label).
+    const emailTo = pickReplyAddress(activity.emailFrom, activity.emailTo, this.authService.user()?.email);
 
     let s = (activity.subject || '').trim();
     if (s.includes('Imported via Store in CRM') || s.toLowerCase() === 'email' || s.includes('(No text content)')) {

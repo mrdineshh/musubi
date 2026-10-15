@@ -360,9 +360,26 @@ class EmailIngestionServiceTest {
     }
 
     @Test
-    @DisplayName("direction: SENT when sent by anyone at Econz (a CRM user), RECEIVED otherwise")
+    @DisplayName("direction is relative to the Contact: from a known Contact = RECEIVED, from a CRM user = SENT, outsider = RECEIVED")
     void direction() {
-        assertEquals("SENT", service.direction(bob, email("m", "t", RFC, null, List.of(), "Alice <alice@econz.net>", "client@client.example")));
-        assertEquals("RECEIVED", service.direction(alice, email("m", "t", RFC, null, List.of(), "client@client.example", "alice@econz.net")));
+        // a colleague writes to a client
+        assertEquals("SENT", service.direction(bob,
+                email("m", "t", RFC, null, List.of(), "Alice <alice@econz.net>", "client@client.example"), List.of(client)));
+        // a client writes to us
+        assertEquals("RECEIVED", service.direction(alice,
+                email("m", "t", RFC, null, List.of(), "client@client.example", "alice@econz.net"), List.of(client)));
+        // an outside party that is not a Contact writes to us
+        assertEquals("RECEIVED", service.direction(alice,
+                email("m", "t", RFC, null, List.of(), "stranger@else.example", "alice@econz.net"), List.of()));
+    }
+
+    @Test
+    @DisplayName("an address that is both a CRM user and a Contact: mail FROM it is RECEIVED, mail TO it from the owner is SENT")
+    void directionWhenContactIsAlsoAUser() {
+        Contact colleagueContact = Contact.builder().id(UUID.randomUUID()).email("bob@econz.net").build();
+        assertEquals("RECEIVED", service.direction(alice,
+                email("m", "t", RFC, null, List.of(), "Bob <bob@econz.net>", "alice@econz.net"), List.of(colleagueContact)));
+        assertEquals("SENT", service.direction(alice,
+                email("m", "t", RFC, null, List.of(), "alice@econz.net", "bob@econz.net"), List.of(colleagueContact)));
     }
 }

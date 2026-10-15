@@ -162,7 +162,7 @@ public class EmailIngestionService {
         registerThreadMailbox(thread, owner, p.gmailThreadId());
         ensureThreadContacts(thread, contacts);
 
-        Activity activity = createActivity(thread, owner, p);
+        Activity activity = createActivity(thread, owner, p, contacts);
         EmailMessage message = messageRepository.saveAndFlush(EmailMessage.builder()
                 .thread(thread)
                 .activity(activity)
@@ -171,7 +171,7 @@ public class EmailIngestionService {
                 .rfcMessageId(p.rfcMessageId())
                 .inReplyTo(ParsedEmail.normalizeRfc(p.inReplyTo()))
                 .referencesHeader(p.references() == null || p.references().isEmpty() ? null : String.join(" ", p.references()))
-                .direction(direction(owner, p))
+                .direction(direction(owner, p, contacts))
                 .fromAddress(p.from())
                 .toAddresses(p.to())
                 .ccAddresses(p.cc())
@@ -338,7 +338,7 @@ public class EmailIngestionService {
 
     // ─── Activity / message helpers ───────────────────────────────────────────────────────────────────────
 
-    private Activity createActivity(EmailThread thread, User owner, ParsedEmail p) {
+    private Activity createActivity(EmailThread thread, User owner, ParsedEmail p, List<Contact> contacts) {
         List<AssociationRef> refs = threadAssociationRepository.findByThread(thread).stream()
                 .map(a -> ref(ObjectType.valueOf(a.getObjectType()), a.getRecordId()))
                 .toList();
@@ -355,18 +355,26 @@ public class EmailIngestionService {
                 .emailCc(p.cc())
                 .gmailMessageId(p.gmailMessageId())
                 .gmailThreadId(thread.getGmailThreadId())
-                .emailDirection(direction(owner, p))
+                .emailDirection(direction(owner, p, contacts))
                 .associations(refs)
                 .build(), null);
         return activityRepository.findById(created.getId())
                 .orElseThrow(() -> new IllegalStateException("Activity not found: " + created.getId()));
     }
 
-    /** SENT when the email was sent by someone at Econz (any CRM user), RECEIVED otherwise. */
-    String direction(User owner, ParsedEmail p) {
+    /**
+     * Direction of an email as the CRM sees it (relative to the Contact):
+     *  - RECEIVED when the sender is a known Contact - even if that address also belongs to a colleague,
+     *  - SENT when the sender is the mailbox owner or any other CRM user,
+     *  - RECEIVED otherwise (an outside party writing to us).
+     */
+    String direction(User owner, ParsedEmail p, List<Contact> contacts) {
         List<String> senders = ParsedEmail.emailsIn(p.from());
         if (senders.isEmpty()) return "RECEIVED";
         String sender = senders.get(0);
+        if (contacts != null && contacts.stream().anyMatch(c -> c.getEmail() != null && c.getEmail().equalsIgnoreCase(sender))) {
+            return "RECEIVED";
+        }
         if (owner.getEmail() != null && sender.equalsIgnoreCase(owner.getEmail().trim())) return "SENT";
         return userRepository.findByEmailIgnoreCase(sender).isPresent() ? "SENT" : "RECEIVED";
     }
@@ -414,7 +422,7 @@ public class EmailIngestionService {
         EmailThread thread = m.getThread();
         m.setMessageState(MessageState.ACTIVE);
         m.setDeletedAt(null);
-        m.setActivity(createActivity(thread, owner, p));
+        m.setActivity(createActivity(thread, owner, p, matchContacts(owner, p)));
         messageRepository.save(m);
         thread.setStatus(EmailThreadStatus.ACTIVE);
         bumpThreadCounters(thread, m.getSentAt());
