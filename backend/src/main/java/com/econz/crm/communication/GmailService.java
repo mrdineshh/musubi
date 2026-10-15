@@ -176,7 +176,7 @@ public class GmailService {
                     ccSet.add(initiatorEmail);
                 }
             }
-            // Collect other internal senders from this thread
+            // Collect other CRM users who wrote in this thread
             List<EmailMessage> threadMessages = emailMessageRepository
                     .findByGmailThreadIdOrderBySentAtAsc(canonicalThreadId);
             for (EmailMessage m : threadMessages) {
@@ -185,7 +185,7 @@ public class GmailService {
                     if (from != null
                             && (currentUser.getEmail() == null || !from.equalsIgnoreCase(currentUser.getEmail()))
                             && !cleanToList.contains(from.toLowerCase())
-                            && from.contains("@econz.net")) {
+                            && userRepository.findByEmailIgnoreCase(from).isPresent()) {  // another CRM user, whatever their domain
                         ccSet.add(from);
                     }
                 }
@@ -1756,8 +1756,13 @@ public class GmailService {
                         .findFirst())
                 .orElse(requestedMessageId);
 
-        // 1. Try direct Gmail Attachments API
-        if (attachmentId != null && !attachmentId.startsWith("part:") && !attachmentId.startsWith("att-")) {
+        // Attachment ids are per mailbox as well. When this is the user's copy of a message first logged from another
+        // mailbox, the stored id means nothing here, so the same attachment is located in the user's own copy by its
+        // name / size / content-id (taken from the metadata saved with the message).
+        boolean ownCopyDiffers = !requestedMessageId.equals(gmailMessageId);
+
+        // 1. Direct Gmail Attachments API (valid only for the mailbox the id was recorded from)
+        if (!ownCopyDiffers && attachmentId != null && !attachmentId.startsWith("part:") && !attachmentId.startsWith("att-")) {
             try {
                 com.google.api.services.gmail.model.MessagePartBody body = gmail.users().messages().attachments()
                         .get("me", gmailMessageId, attachmentId)
@@ -1770,14 +1775,29 @@ public class GmailService {
             }
         }
 
-        // 2. Fallback: fetch FULL message and extract attachment data from MIME parts
+        // 2. Fetch the user's copy in full and find the attachment in its MIME parts
         try {
             com.google.api.services.gmail.model.Message msg = gmail.users().messages()
                     .get("me", gmailMessageId)
                     .setFormat("FULL")
                     .execute();
 
-            byte[] found = findAttachmentBytesInPart(msg.getPayload(), attachmentId);
+            byte[] found = null;
+            if (ownCopyDiffers) {
+                Map<String, String> wanted = attachmentDescriptor(requestedMessageId, attachmentId);
+                MessagePart part = wanted == null ? null : findPartByDescriptor(msg.getPayload(), wanted);
+                if (part != null && part.getBody() != null) {
+                    if (part.getBody().getAttachmentId() != null && !part.getBody().getAttachmentId().isBlank()) {
+                        com.google.api.services.gmail.model.MessagePartBody body = gmail.users().messages().attachments()
+                                .get("me", gmailMessageId, part.getBody().getAttachmentId()).execute();
+                        if (body != null && body.getData() != null) found = Base64.getUrlDecoder().decode(body.getData());
+                    } else if (part.getBody().getData() != null) {
+                        found = Base64.getUrlDecoder().decode(part.getBody().getData());
+                    }
+                }
+            } else {
+                found = findAttachmentBytesInPart(msg.getPayload(), attachmentId);
+            }
             if (found != null) {
                 return found;
             }
@@ -1786,6 +1806,62 @@ public class GmailService {
         }
 
         throw new RuntimeException("Attachment data not found for id=" + attachmentId + " in message=" + gmailMessageId);
+    }
+
+    /** name / size / contentId / mimeType of an attachment as saved with the CRM message, or null if unknown. */
+    private Map<String, String> attachmentDescriptor(String canonicalGmailMessageId, String attachmentId) {
+        try {
+            String json = emailMessageRepository.findByGmailMessageId(canonicalGmailMessageId)
+                    .map(EmailMessage::getAttachmentMetadata).orElse(null);
+            if (json == null || json.isBlank()) return null;
+            com.fasterxml.jackson.databind.JsonNode arr = new com.fasterxml.jackson.databind.ObjectMapper().readTree(json);
+            for (com.fasterxml.jackson.databind.JsonNode n : arr) {
+                if (attachmentId.equals(n.path("id").asText())) {
+                    Map<String, String> m = new HashMap<>();
+                    m.put("name", n.path("name").asText(""));
+                    m.put("size", n.path("size").asText(""));
+                    m.put("mimeType", n.path("mimeType").asText(""));
+                    m.put("contentId", n.path("contentId").asText(""));
+                    return m;
+                }
+            }
+        } catch (Exception e) {
+            log.debug("[GmailService] Could not read attachment metadata: {}", e.getMessage());
+        }
+        return null;
+    }
+
+    /** Finds the MIME part that is the same attachment: content-id first, then file name + size, then file name. */
+    static MessagePart findPartByDescriptor(MessagePart root, Map<String, String> wanted) {
+        List<MessagePart> parts = new ArrayList<>();
+        flattenParts(root, parts);
+        String cid = wanted.getOrDefault("contentId", "");
+        String name = wanted.getOrDefault("name", "");
+        String size = wanted.getOrDefault("size", "");
+        if (!cid.isBlank()) {
+            String c = cid.replaceAll("[<>]", "");
+            for (MessagePart p : parts) {
+                if (p.getHeaders() == null) continue;
+                for (var h : p.getHeaders()) {
+                    if (("Content-ID".equalsIgnoreCase(h.getName()) || "X-Attachment-Id".equalsIgnoreCase(h.getName()))
+                            && h.getValue() != null && h.getValue().replaceAll("[<>]", "").equals(c)) return p;
+                }
+            }
+        }
+        MessagePart byName = null;
+        for (MessagePart p : parts) {
+            if (p.getFilename() == null || p.getFilename().isBlank() || !p.getFilename().equals(name)) continue;
+            if (!size.isBlank() && p.getBody() != null && p.getBody().getSize() != null
+                    && size.equals(String.valueOf(p.getBody().getSize()))) return p;
+            if (byName == null) byName = p;
+        }
+        return byName;
+    }
+
+    private static void flattenParts(MessagePart part, List<MessagePart> out) {
+        if (part == null) return;
+        out.add(part);
+        if (part.getParts() != null) part.getParts().forEach(sp -> flattenParts(sp, out));
     }
 
     private static byte[] findAttachmentBytesInPart(MessagePart part, String attachmentId) {

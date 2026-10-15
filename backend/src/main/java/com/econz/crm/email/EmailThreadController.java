@@ -41,6 +41,7 @@ public class EmailThreadController {
     private final RbacService rbacService;
     private final com.econz.crm.email.extension.EmailThreadService emailThreadService;
     private final EmailThreadAccess threadAccess;
+    private final com.econz.crm.association.AssociationRepository associationRepository;
 
     /**
      * Fetch a complete thread and all its messages ordered chronologically.
@@ -135,8 +136,12 @@ public class EmailThreadController {
         threadAccess.require(currentUser, thread);
 
         String objType = req.getObjectType().toUpperCase().trim();
+        threadAccess.requireRecord(currentUser, objType, req.getRecordId());
         boolean exists = emailThreadAssociationRepository
                 .existsByThreadAndObjectTypeAndRecordId(thread, objType, req.getRecordId());
+
+        // the conversation's messages already on the timeline must show on the newly linked record too
+        propagateToActivities(thread, objType, req.getRecordId());
 
         if (exists) {
             EmailThreadAssociation assoc = emailThreadAssociationRepository
@@ -186,6 +191,7 @@ public class EmailThreadController {
 
         emailThreadAssociationRepository
                 .deleteByThreadAndObjectTypeAndRecordId(thread, objectType.toUpperCase().trim(), recordId);
+        removeFromActivities(thread, objectType.toUpperCase().trim(), recordId);
 
         return ResponseEntity.ok(ApiResponse.of(null));
     }
@@ -286,6 +292,30 @@ public class EmailThreadController {
 
         com.econz.crm.communication.dto.SendEmailResponse resp = gmailService.sendEmail(req, currentUser);
         return ResponseEntity.status(201).body(ApiResponse.of(resp));
+    }
+
+    private void propagateToActivities(EmailThread thread, String objType, UUID recordId) {
+        com.econz.crm.association.ObjectType type = com.econz.crm.association.ObjectType.valueOf(objType);
+        for (EmailMessage m : emailMessageRepository.findByThreadIdOrderBySentAtAsc(thread.getId())) {
+            if (m.getActivity() == null) continue;
+            UUID activityId = m.getActivity().getId();
+            if (associationRepository.existsByFromObjectTypeAndFromRecordIdAndToObjectTypeAndToRecordId(
+                    com.econz.crm.association.ObjectType.ACTIVITY, activityId, type, recordId)) continue;
+            associationRepository.save(com.econz.crm.association.Association.builder()
+                    .fromObjectType(com.econz.crm.association.ObjectType.ACTIVITY).fromRecordId(activityId)
+                    .toObjectType(type).toRecordId(recordId)
+                    .associationType("ACTIVITY_TO_" + objType)
+                    .build());
+        }
+    }
+
+    private void removeFromActivities(EmailThread thread, String objType, UUID recordId) {
+        com.econz.crm.association.ObjectType type = com.econz.crm.association.ObjectType.valueOf(objType);
+        for (EmailMessage m : emailMessageRepository.findByThreadIdOrderBySentAtAsc(thread.getId())) {
+            if (m.getActivity() == null) continue;
+            associationRepository.deleteByFromObjectTypeAndFromRecordIdAndToObjectTypeAndToRecordId(
+                    com.econz.crm.association.ObjectType.ACTIVITY, m.getActivity().getId(), type, recordId);
+        }
     }
 
     // ── DTOs ─────────────────────────────────────────────────────────────────

@@ -53,6 +53,23 @@ public class EmailThreadAccess {
         return false;
     }
 
+    /** The user may only link a conversation to a record they can themselves access. */
+    @Transactional(readOnly = true)
+    public void requireRecord(User user, String objectType, java.util.UUID recordId) {
+        if (rbacService.isAdmin(user)) return;
+        boolean ok;
+        switch (ObjectType.valueOf(objectType)) {
+            case CONTACT -> ok = contactRepository.findById(recordId)
+                    .map(c -> recordAccessService.canViewContact(user, c) || recordAccessService.canActivityOnContact(user, c)).orElse(false);
+            case COMPANY -> ok = companyRepository.findById(recordId)
+                    .map(c -> recordAccessService.canViewCompany(user, c) || recordAccessService.canActivityOnCompany(user, c)).orElse(false);
+            case DEAL -> ok = dealRepository.findById(recordId)
+                    .map(d -> recordAccessService.canViewDeal(user, d) || recordAccessService.canActivityOnDeal(user, d)).orElse(false);
+            default -> ok = false;
+        }
+        if (!ok) throw new ForbiddenException("You do not have access to that record.");
+    }
+
     public void require(User user, EmailThread thread) {
         if (!canAccess(user, thread)) {
             throw new ForbiddenException("You do not have access to this email conversation.");
