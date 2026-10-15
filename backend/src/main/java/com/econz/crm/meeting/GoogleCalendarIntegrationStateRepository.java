@@ -37,5 +37,9 @@ public interface GoogleCalendarIntegrationStateRepository extends JpaRepository<
      * Returns all integration states with a given status.
      * Used by the reconciliation scheduler to iterate all connected users.
      */
-    List<GoogleCalendarIntegrationState> findAllByIntegrationStatus(CalendarIntegrationStatus integrationStatus);
+    // The user is fetched with the state: the schedulers that iterate these run outside a transaction.
+    @org.springframework.data.jpa.repository.Query(
+            "SELECT s FROM GoogleCalendarIntegrationState s JOIN FETCH s.user WHERE s.integrationStatus = :integrationStatus")
+    List<GoogleCalendarIntegrationState> findAllByIntegrationStatus(
+            @org.springframework.data.repository.query.Param("integrationStatus") CalendarIntegrationStatus integrationStatus);
 }
