@@ -33,6 +33,7 @@ public class GmailWatchRenewalScheduler {
     private final GmailWatchStateRepository gmailWatchStateRepository;
     private final GmailService gmailService;
     private final EmailSyncService emailSyncService;
+    private final com.econz.crm.user.UserRepository userRepository;
 
     /** Runs every 24 hours. Renews watches expiring within 48 hours. */
     @Scheduled(fixedDelayString = "${app.gmail.watch.renewal-interval-ms:86400000}",
@@ -48,13 +49,16 @@ public class GmailWatchRenewalScheduler {
         log.info("[GmailWatchRenewal] Found {} watches expiring within 48h", expiringWatches.size());
 
         for (GmailWatchState watchState : expiringWatches) {
+            // A full User entity: this job runs without a transaction/session, so lazy proxies cannot be used.
+            com.econz.crm.user.User user = userRepository.findById(watchState.getUser().getId()).orElse(null);
+            if (user == null) continue;
             try {
-                gmailService.setupWatch(watchState.getUser());
-                log.info("[GmailWatchRenewal] Renewed watch for userId={}", watchState.getUser().getId());
+                gmailService.setupWatch(user);
+                log.info("[GmailWatchRenewal] Renewed watch for userId={}", user.getId());
             } catch (GoogleReauthRequiredException ex) {
                 log.warn("[GmailWatchRenewal] Google connection needs renewing for userId={}: {}",
-                        watchState.getUser().getId(), ex.getMessage());
-                emailSyncService.recordReauthRequired(watchState.getUser(), ex.getMessage());
+                        user.getId(), ex.getMessage());
+                emailSyncService.recordReauthRequired(user, ex.getMessage());
             } catch (Exception ex) {
                 log.error("[GmailWatchRenewal] Failed to renew watch for userId={}: {}",
                         watchState.getUser().getId(), ex.getMessage(), ex);

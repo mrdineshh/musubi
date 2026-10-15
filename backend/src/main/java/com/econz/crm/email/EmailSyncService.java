@@ -173,7 +173,6 @@ public class EmailSyncService {
      * POST /api/v1/email/threads/{threadId}/sync
      * Force synchronizes a CRM thread against Gmail.
      */
-    @Transactional
     public SyncResult syncThread(UUID threadId, User actor) {
         rbacService.requirePermission(actor, "activity.view");
 
@@ -186,7 +185,6 @@ public class EmailSyncService {
     /**
      * Force synchronizes a thread using either a CRM UUID or a Gmail Thread ID.
      */
-    @Transactional
     public SyncResult syncThreadByIdOrGmailId(String idOrGmailThreadId, User actor) {
         rbacService.requirePermission(actor, "activity.view");
 
@@ -243,7 +241,6 @@ public class EmailSyncService {
      * POST /api/v1/email/messages/{messageId}/sync
      * Force synchronizes an individual email message against Gmail.
      */
-    @Transactional
     public SyncResult syncMessage(UUID messageId, User actor) {
         rbacService.requirePermission(actor, "activity.view");
 
@@ -314,7 +311,6 @@ public class EmailSyncService {
      * Only the user's own mailbox is consulted. A conversation that is not in this user's mailbox is skipped; a 404
      * for the user's Gmail thread removes only the user's references, never the other users' copies.
      */
-    @Transactional
     public SyncResult reconcileThreadWithGmail(EmailThread thread, Gmail gmail, User user) {
         List<EmailThreadMailbox> threadRefs = threadMailboxRepository.findByThreadIdAndUserId(thread.getId(), user.getId());
         if (threadRefs.isEmpty()) {

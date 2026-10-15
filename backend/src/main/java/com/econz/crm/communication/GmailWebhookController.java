@@ -47,6 +47,24 @@ public class GmailWebhookController {
     private final ObjectMapper objectMapper;
     private final PubSubPushVerifier pushVerifier;
 
+    /**
+     * Limits how many Gmail pushes are processed at the same time on this instance, so a burst of notifications can
+     * never use up the database connection pool and starve the rest of the CRM. Surplus pushes get a 503 and are
+     * retried by Pub/Sub.
+     */
+    @org.springframework.beans.factory.annotation.Value("${app.gmail.push.max-concurrency:4}")
+    private int maxConcurrency;
+    private volatile java.util.concurrent.Semaphore permits;
+
+    private java.util.concurrent.Semaphore permits() {
+        if (permits == null) {
+            synchronized (this) {
+                if (permits == null) permits = new java.util.concurrent.Semaphore(Math.max(1, maxConcurrency));
+            }
+        }
+        return permits;
+    }
+
     @PostMapping("/webhook")
     public ResponseEntity<Void> handlePushNotification(
             @RequestHeader(value = "Authorization", required = false) String authorization,
@@ -91,7 +109,16 @@ public class GmailWebhookController {
                     pubsubMessageId, emailAddress, historyId);
 
             // Process synchronously — 200 returned ONLY after successful DB writes
-            gmailService.processHistoryUpdate(emailAddress, historyId);
+            boolean acquired = permits().tryAcquire(30, java.util.concurrent.TimeUnit.SECONDS);
+            if (!acquired) {
+                log.warn("[GmailWebhook] Too many Gmail pushes in progress - asking Pub/Sub to retry messageId={}", pubsubMessageId);
+                return ResponseEntity.status(503).build();
+            }
+            try {
+                gmailService.processHistoryUpdate(emailAddress, historyId);
+            } finally {
+                permits().release();
+            }
 
             return ResponseEntity.ok().build();
 

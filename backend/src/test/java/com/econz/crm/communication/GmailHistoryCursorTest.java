@@ -34,6 +34,7 @@ class GmailHistoryCursorTest {
     @Mock private GmailWatchStateRepository gmailWatchStateRepository;
     @Mock private EmailSyncService emailSyncService;
     @Mock private GoogleTokenService tokenService;
+    @Mock private com.econz.crm.user.UserRepository userRepository;
 
     @InjectMocks private GmailService gmailService;
 
@@ -50,6 +51,9 @@ class GmailHistoryCursorTest {
                 .watchExpiry(LocalDateTime.now().plusDays(3))
                 .watchActive(true)
                 .build();
+        state.setId(java.util.UUID.randomUUID());
+        org.mockito.Mockito.lenient().when(gmailWatchStateRepository.findById(state.getId())).thenReturn(Optional.of(state));
+        org.mockito.Mockito.lenient().when(userRepository.findById(user.getId())).thenReturn(Optional.of(user));
     }
 
     @Test

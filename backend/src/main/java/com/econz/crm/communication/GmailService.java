@@ -72,6 +72,12 @@ public class GmailService {
     private final EmailThreadService emailThreadService;
     private final com.econz.crm.googleauth.GoogleTokenService tokenService;
     private final EmailIngestionService ingestionService;
+    private final com.econz.crm.user.UserRepository userRepository;
+    private final org.springframework.transaction.PlatformTransactionManager txManager;
+
+    /** One history run per mailbox at a time (a burst of pushes for one user would only repeat the same work). */
+    private final java.util.concurrent.ConcurrentHashMap<UUID, java.util.concurrent.locks.ReentrantLock> historyLocks =
+            new java.util.concurrent.ConcurrentHashMap<>();
     private final EmailThreadMailboxRepository threadMailboxRepository;
     private final EmailMessageMailboxRepository messageMailboxRepository;
     private final com.econz.crm.common.service.HtmlSanitizerService htmlSanitizerService;
@@ -99,8 +105,15 @@ public class GmailService {
      * Also persists the access token for future scheduler use and sets up
      * the Gmail Watch (idempotent) so inbound replies are captured.
      */
-    @Transactional
     public SendEmailResponse sendEmail(SendEmailRequest req, User currentUser) {
+        // Resolve (and, if expired, refresh) the Google token BEFORE a database transaction is opened: a refresh needs
+        // its own connection, and a request must never hold one connection while waiting for another.
+        tokenService.resolveForRequest(currentUser, req.getGoogleAccessToken());
+        return new org.springframework.transaction.support.TransactionTemplate(txManager)
+                .execute(status -> doSendEmail(req, currentUser));
+    }
+
+    private SendEmailResponse doSendEmail(SendEmailRequest req, User currentUser) {
         // Server-side Google connection is authoritative; a browser token is only honoured for users who have not connected yet.
         Gmail gmail = buildGmailClient(tokenService.resolveForRequest(currentUser, req.getGoogleAccessToken()));
 
@@ -484,7 +497,6 @@ public class GmailService {
      * preserved so mail that arrived while the connection was down is still picked up
      * (see {@link #catchUpHistory}).
      */
-    @Transactional
     public void setupWatch(User user) throws IOException {
         Gmail gmail = buildGmailClient(tokenService.getAccessToken(user));
         setupWatchInternal(user, gmail);
@@ -526,7 +538,6 @@ public class GmailService {
     }
 
     /** Stops the Gmail Watch for a user and marks it inactive. */
-    @Transactional
     public void stopWatch(User user) throws IOException {
         Gmail gmail = buildGmailClient(tokenService.getAccessToken(user));
         gmail.users().stop("me").execute();
@@ -560,7 +571,6 @@ public class GmailService {
      *  - Google temporarily unavailable / API error → exception → webhook returns 500 → Pub/Sub retries.
      *  - 404 (history too old) → thread-scoped full resync.
      */
-    @Transactional
     public void processHistoryUpdate(String gmailEmail, String notificationHistoryId) {
         GmailWatchState state = gmailWatchStateRepository.findByGmailEmail(gmailEmail)
                 .orElse(null);
@@ -575,13 +585,35 @@ public class GmailService {
      * Processes everything that happened in the user's mailbox since the stored cursor.
      * Called after a (re)connect so mail received while the connection was down is not lost.
      */
-    @Transactional
     public void catchUpHistory(User user) {
         gmailWatchStateRepository.findByUserId(user.getId()).ifPresent(this::processHistoryForState);
     }
 
-    private void processHistoryForState(GmailWatchState state) {
-        User user = state.getUser();
+    private void processHistoryForState(GmailWatchState initialState) {
+        UUID userId = initialState.getUser().getId();
+        java.util.concurrent.locks.ReentrantLock lock = historyLocks.computeIfAbsent(userId, k -> new java.util.concurrent.locks.ReentrantLock());
+        boolean locked;
+        try {
+            locked = lock.tryLock(60, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            java.lang.Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while waiting to process the mailbox history", e);
+        }
+        if (!locked) {
+            throw new IllegalStateException("History for userId=" + userId + " is still being processed; this push will be retried");
+        }
+        try {
+            // Re-read after acquiring the lock: the run we waited for may already have advanced the cursor.
+            GmailWatchState state = gmailWatchStateRepository.findById(initialState.getId()).orElse(initialState);
+            // A full, detached User (no lazy proxy): this method runs without a transaction or session.
+            User user = userRepository.findById(userId).orElseThrow(() -> new IllegalStateException("User not found: " + userId));
+            processHistory(state, user);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    private void processHistory(GmailWatchState state, User user) {
         String gmailEmail = state.getGmailEmail();
 
         String accessToken;
@@ -829,14 +861,14 @@ public class GmailService {
      *  2. Every conversation this mailbox already tracks is reconciled.
      *  3. Recent mail (last 14 days, bounded) is scanned so new conversations with known Contacts are not missed.
      */
-    @Transactional
     public void performFullResync(GmailWatchState state, Gmail gmail) {
         try {
             Profile profile = gmail.users().getProfile("me").execute();
             String newHistoryId = profile.getHistoryId().toString();
             state.setHistoryId(newHistoryId);
             gmailWatchStateRepository.save(state);
-            User user = state.getUser();
+            User user = userRepository.findById(state.getUser().getId())
+                    .orElseThrow(() -> new IllegalStateException("User not found: " + state.getUser().getId()));
             log.info("[GmailService] Full resync started for userId={} newHistoryId={}", user.getId(), newHistoryId);
 
             Set<UUID> threadIds = new LinkedHashSet<>();
@@ -881,7 +913,6 @@ public class GmailService {
      * Only the mailbox of {@code user} is ever consulted. A conversation that is not in this user's mailbox is left
      * untouched (another user's mailbox is the authority for their own copy).
      */
-    @Transactional
     public void reconcileThread(EmailThread emailThread, Gmail gmail, User user) {
         List<EmailThreadMailbox> refs = threadMailboxRepository.findByThreadIdAndUserId(emailThread.getId(), user.getId());
         if (refs.isEmpty()) {

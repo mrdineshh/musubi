@@ -34,6 +34,7 @@ public class GmailReconciliationScheduler {
     private final EmailThreadRepository emailThreadRepository;
     private final EmailThreadMailboxRepository threadMailboxRepository;
     private final GmailService gmailService;
+    private final com.econz.crm.user.UserRepository userRepository;
 
     /** Runs once every 24 hours, offset 30 min from renewal scheduler. */
     @Scheduled(fixedDelayString = "${app.gmail.reconciliation.interval-ms:86400000}",
@@ -49,7 +50,10 @@ public class GmailReconciliationScheduler {
 
         for (GmailWatchState watchState : activeWatches) {
             try {
-                String accessToken = gmailService.resolveAccessToken(watchState.getUser());
+                // A full User entity: this job runs without a transaction/session, so lazy proxies cannot be used.
+                com.econz.crm.user.User user = userRepository.findById(watchState.getUser().getId()).orElse(null);
+                if (user == null) continue;
+                String accessToken = gmailService.resolveAccessToken(user);
                 if (accessToken == null) {
                     log.warn("[GmailReconciliation] No access token for userId={} — skipping",
                             watchState.getUser().getId());
@@ -58,16 +62,16 @@ public class GmailReconciliationScheduler {
                 }
 
                 // Close any gap left by missed push notifications before reconciling individual threads.
-                gmailService.catchUpHistory(watchState.getUser());
+                gmailService.catchUpHistory(user);
 
                 Gmail gmail = gmailService.buildGmailClient(accessToken);
 
                 // Every conversation this user's own mailbox holds (not only the ones they started)
-                List<EmailThread> threads = threadMailboxRepository.findByUserId(watchState.getUser().getId())
+                List<EmailThread> threads = threadMailboxRepository.findByUserId(user.getId())
                         .stream().map(EmailThreadMailbox::getThread).distinct().toList();
 
                 for (EmailThread thread : threads) {
-                    gmailService.reconcileThread(thread, gmail, watchState.getUser());
+                    gmailService.reconcileThread(thread, gmail, user);
                     threadsReconciled++;
                 }
 
