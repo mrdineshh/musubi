@@ -55,7 +55,6 @@ public class CalendarReconciliationScheduler {
      * Default: every 24 hours (86 400 000 ms). Configurable via
      * {@code app.calendar.reconciliation.interval-ms}.
      */
-    @Scheduled(fixedDelayString = "${app.calendar.reconciliation.interval-ms:86400000}")
     public void reconcileAllConnectedUsers() {
         List<GoogleCalendarIntegrationState> connectedStates =
                 integrationStateRepository.findAllByIntegrationStatus(CalendarIntegrationStatus.CONNECTED);

@@ -48,6 +48,9 @@ public class CrmEventWorker {
     private final ObjectMapper objectMapper;
     private final com.econz.crm.meeting.CalendarCommandWorker calendarCommandWorker;
 
+    @Value("${app.pubsub.pull-enabled:true}")
+    private boolean pullEnabled;
+
     @Value("${app.pubsub.subscription.activity-processing:activity-processing-sub}")
     private String subscriptionName;
 
@@ -57,6 +60,10 @@ public class CrmEventWorker {
      */
     @EventListener(ContextRefreshedEvent.class)
     public void startSubscriber() {
+        if (!pullEnabled) {
+            log.info("[CrmEventWorker] Pull subscriber disabled (app.pubsub.pull-enabled=false) - messages arrive by push");
+            return;
+        }
         log.info("[CrmEventWorker] Subscribing to Pub/Sub subscription: {}", subscriptionName);
         pubSubTemplate.subscribe(subscriptionName, this::handleMessage);
     }

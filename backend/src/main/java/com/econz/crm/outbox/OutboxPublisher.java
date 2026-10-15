@@ -52,7 +52,6 @@ public class OutboxPublisher {
      * Poll and publish pending outbox events every 5 seconds.
      * fixedDelay (not fixedRate) ensures no concurrent invocations within one instance.
      */
-    @Scheduled(fixedDelayString = "${app.pubsub.publisher.poll-delay-ms:5000}")
     @Transactional
     public void publishPendingEvents() {
         if (!pubsubEnabled) {

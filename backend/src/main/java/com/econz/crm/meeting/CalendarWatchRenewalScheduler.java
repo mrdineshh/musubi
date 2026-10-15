@@ -42,7 +42,6 @@ public class CalendarWatchRenewalScheduler {
      * Scans for watch channels expiring within the renewal window and renews each one.
      * Runs every 6 hours (21 600 000 ms) by default.
      */
-    @Scheduled(fixedDelayString = "${app.calendar.watch.renewal-interval-ms:21600000}")
     public void renewExpiringChannels() {
         Instant threshold = Instant.now().plus(renewalThresholdHours, ChronoUnit.HOURS);
         List<GoogleCalendarWatchState> expiring = watchStateRepository.findChannelsExpiringSoon(threshold);

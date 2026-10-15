@@ -25,7 +25,6 @@ public class CalendarStaleJobReaper {
 
     private final CalendarSyncJobRepository syncJobRepository;
 
-    @Scheduled(fixedDelay = 600_000, initialDelay = 60_000)
     public void reapStaleJobs() {
         Instant cutoff = Instant.now().minus(STALE_AFTER);
         List<CalendarSyncJob> stale = syncJobRepository.findByStatus(CalendarSyncJobStatus.RUNNING).stream()

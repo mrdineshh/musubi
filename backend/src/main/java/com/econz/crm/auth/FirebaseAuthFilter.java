@@ -51,6 +51,12 @@ public class FirebaseAuthFilter extends OncePerRequestFilter {
             return;
         }
 
+        // Pub/Sub push deliveries and Cloud Scheduler triggers: authenticated by a Google OIDC token in the controller
+        if (path != null && path.startsWith("/api/v1/internal/")) {
+            chain.doFilter(request, response);
+            return;
+        }
+
         // Google Calendar push notification endpoint — validated by channel_id + token in controller
         if ("/api/v1/integrations/google/calendar/webhook".equals(path)) {
             chain.doFilter(request, response);

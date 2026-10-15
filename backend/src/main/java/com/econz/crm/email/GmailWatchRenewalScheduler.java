@@ -36,8 +36,6 @@ public class GmailWatchRenewalScheduler {
     private final com.econz.crm.user.UserRepository userRepository;
 
     /** Runs every 24 hours. Renews watches expiring within 48 hours. */
-    @Scheduled(fixedDelayString = "${app.gmail.watch.renewal-interval-ms:86400000}",
-               initialDelayString = "300000") // 5 min initial delay
     public void renewExpiringWatches() {
         LocalDateTime renewalThreshold = LocalDateTime.now(ZoneOffset.UTC).plusHours(48);
 

@@ -49,6 +49,9 @@ public class CalendarEventWorker {
     @Value("${app.pubsub.enabled:false}")
     private boolean pubsubEnabled;
 
+    @Value("${app.pubsub.pull-enabled:true}")
+    private boolean pullEnabled;
+
     @Value("${app.pubsub.subscription.calendar-processing:calendar-processing-sub}")
     private String subscriptionName;
 
@@ -57,7 +60,9 @@ public class CalendarEventWorker {
      */
     @EventListener(ContextRefreshedEvent.class)
     public void startSubscriber() {
-        if (pubsubEnabled) {
+        if (pubsubEnabled && !pullEnabled) {
+            log.info("[CalendarEventWorker] Pull subscriber disabled (app.pubsub.pull-enabled=false) - messages arrive by push");
+        } else if (pubsubEnabled) {
             PubSubTemplate template = pubSubTemplateProvider.getIfAvailable();
             if (template != null) {
                 log.info("[CalendarEventWorker] Subscribing to Pub/Sub subscription: {}", subscriptionName);

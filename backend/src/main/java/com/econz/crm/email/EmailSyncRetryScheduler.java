@@ -34,7 +34,6 @@ public class EmailSyncRetryScheduler {
     private final GoogleTokenService tokenService;
     private final UserRepository userRepository;
 
-    @Scheduled(fixedDelay = 120_000, initialDelay = 90_000)
     public void retryDueItems() {
         List<EmailSyncRetry> due = retryService.due();
         if (due.isEmpty()) return;

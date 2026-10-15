@@ -1,0 +1,85 @@
+package com.econz.crm.jobs;
+
+import com.econz.crm.email.EmailSyncRetryScheduler;
+import com.econz.crm.email.GmailReconciliationScheduler;
+import com.econz.crm.email.GmailWatchRenewalScheduler;
+import com.econz.crm.meeting.CalendarReconciliationScheduler;
+import com.econz.crm.meeting.CalendarStaleJobReaper;
+import com.econz.crm.meeting.CalendarWatchRenewalScheduler;
+import com.econz.crm.outbox.OutboxPublisher;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.stereotype.Component;
+
+import java.util.Set;
+
+/**
+ * Every periodic background job, runnable by name.
+ *
+ * In production the jobs are triggered by Cloud Scheduler calling {@code POST /api/v1/internal/jobs/{name}} (see
+ * {@link InternalJobsController}), so the backend does not need an always-running CPU. Locally (and whenever
+ * {@code app.scheduling.in-process=true}) {@link InProcessScheduler} calls the same entries on a timer.
+ *
+ * Jobs are idempotent and safe to run on several instances at once (per-user leases / advisory locks).
+ */
+@Component
+@RequiredArgsConstructor
+@Slf4j
+public class JobRegistry {
+
+    public static final Set<String> NAMES = Set.of(
+            "outbox-publish", "email-sync-retry", "calendar-stale-reaper",
+            "gmail-watch-renewal", "gmail-reconciliation",
+            "calendar-watch-renewal", "calendar-reconciliation");
+
+    public enum Result { RAN, DISABLED, UNKNOWN }
+
+    private final OutboxPublisher outboxPublisher;
+    private final CalendarStaleJobReaper staleJobReaper;
+    private final CalendarWatchRenewalScheduler calendarWatchRenewal;
+    // These exist only when their feature flag is on
+    private final ObjectProvider<EmailSyncRetryScheduler> emailSyncRetry;
+    private final ObjectProvider<GmailWatchRenewalScheduler> gmailWatchRenewal;
+    private final ObjectProvider<GmailReconciliationScheduler> gmailReconciliation;
+    private final ObjectProvider<CalendarReconciliationScheduler> calendarReconciliation;
+
+    public Result run(String name) {
+        if (name == null || !NAMES.contains(name)) return Result.UNKNOWN;
+        long start = System.currentTimeMillis();
+        Result result = switch (name) {
+            case "outbox-publish" -> { outboxPublisher.publishPendingEvents(); yield Result.RAN; }
+            case "calendar-stale-reaper" -> { staleJobReaper.reapStaleJobs(); yield Result.RAN; }
+            case "calendar-watch-renewal" -> { calendarWatchRenewal.renewExpiringChannels(); yield Result.RAN; }
+            case "email-sync-retry" -> {
+                EmailSyncRetryScheduler s = emailSyncRetry.getIfAvailable();
+                if (s == null) yield Result.DISABLED;
+                s.retryDueItems();
+                yield Result.RAN;
+            }
+            case "gmail-watch-renewal" -> {
+                GmailWatchRenewalScheduler s = gmailWatchRenewal.getIfAvailable();
+                if (s == null) yield Result.DISABLED;
+                s.renewExpiringWatches();
+                yield Result.RAN;
+            }
+            case "gmail-reconciliation" -> {
+                GmailReconciliationScheduler s = gmailReconciliation.getIfAvailable();
+                if (s == null) yield Result.DISABLED;
+                s.reconcileAllTrackedThreads();
+                yield Result.RAN;
+            }
+            case "calendar-reconciliation" -> {
+                CalendarReconciliationScheduler s = calendarReconciliation.getIfAvailable();
+                if (s == null) yield Result.DISABLED;
+                s.reconcileAllConnectedUsers();
+                yield Result.RAN;
+            }
+            default -> Result.UNKNOWN;
+        };
+        if (result == Result.RAN) {
+            log.info("[JobRegistry] Job '{}' finished in {} ms", name, System.currentTimeMillis() - start);
+        }
+        return result;
+    }
+}

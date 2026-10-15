@@ -37,8 +37,6 @@ public class GmailReconciliationScheduler {
     private final com.econz.crm.user.UserRepository userRepository;
 
     /** Runs once every 24 hours, offset 30 min from renewal scheduler. */
-    @Scheduled(fixedDelayString = "${app.gmail.reconciliation.interval-ms:86400000}",
-               initialDelayString = "1800000")
     public void reconcileAllTrackedThreads() {
         log.info("[GmailReconciliation] Starting daily reconciliation run");
 

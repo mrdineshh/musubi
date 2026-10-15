@@ -17,8 +17,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.UUID;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /**
  * Starts and stops everything that depends on a user's Google connection:
@@ -41,26 +39,16 @@ public class GoogleConnectionService {
     private final GoogleTokenService tokenService;
     private final UserRepository userRepository;
 
-    private final ExecutorService executor = Executors.newFixedThreadPool(2, r -> {
-        Thread t = new Thread(r, "google-connect-setup");
-        t.setDaemon(true);
-        return t;
-    });
-
-    @PreDestroy
-    void shutdown() {
-        executor.shutdown();
-    }
-
-    /** Runs {@link #onConnected} in the background. */
+    /**
+     * Runs {@link #onConnected} before the OAuth callback responds. It used to run on a background thread, but the
+     * backend runs on a request-billed (CPU-throttled) instance where a thread with no request in flight gets no CPU.
+     */
     public void onConnectedAsync(UUID userId) {
-        executor.submit(() -> {
-            try {
-                onConnected(userId);
-            } catch (Exception e) {
-                log.error("[GoogleConnectionService] Post-connect setup failed for userId={}: {}", userId, e.getMessage(), e);
-            }
-        });
+        try {
+            onConnected(userId);
+        } catch (Exception e) {
+            log.error("[GoogleConnectionService] Post-connect setup failed for userId={}: {}", userId, e.getMessage(), e);
+        }
     }
 
     /**

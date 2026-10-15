@@ -70,16 +70,15 @@ public class CalendarNotificationPublisher {
         } catch (Exception ex) {
             log.error("[CalendarNotificationPublisher] Failed to publish calendar notificationId={} to Pub/Sub: {}. Falling back to direct asynchronous worker dispatch.",
                     event.getNotificationId(), ex.getMessage());
+            // Process it right here, inside the request: a background thread would get no CPU on a throttled instance.
             CalendarEventWorker worker = workerProvider.getIfAvailable();
             if (worker != null) {
-                java.util.concurrent.CompletableFuture.runAsync(() -> {
-                    try {
-                        worker.processNotification(event);
-                    } catch (Exception workerEx) {
-                        log.error("[CalendarNotificationPublisher] Fallback worker dispatch failed for notificationId={}: {}",
-                                event.getNotificationId(), workerEx.getMessage(), workerEx);
-                    }
-                });
+                try {
+                    worker.processNotification(event);
+                } catch (Exception workerEx) {
+                    log.error("[CalendarNotificationPublisher] Fallback processing failed for notificationId={}: {}",
+                            event.getNotificationId(), workerEx.getMessage(), workerEx);
+                }
             } else {
                 log.warn("[CalendarNotificationPublisher] CalendarEventWorker not available for fallback execution.");
             }
