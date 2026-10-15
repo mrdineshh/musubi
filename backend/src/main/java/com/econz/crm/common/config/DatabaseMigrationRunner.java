@@ -148,6 +148,20 @@ public class DatabaseMigrationRunner implements ApplicationRunner {
             } else {
                 log.info("[DatabaseMigrationRunner] V30 schema is already up to date.");
             }
+
+            // 10. Check if V31 email sync retry queue exists
+            Integer v31Count = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM information_schema.tables WHERE table_name = 'email_sync_retries'",
+                    Integer.class
+            );
+
+            if (v31Count == null || v31Count == 0) {
+                log.info("[DatabaseMigrationRunner] Applying V31__email_sync_retries.sql...");
+                applyScript("V31__email_sync_retries.sql");
+                log.info("[DatabaseMigrationRunner] V31 migration applied successfully.");
+            } else {
+                log.info("[DatabaseMigrationRunner] V31 schema is already up to date.");
+            }
         } catch (Exception e) {
             log.error("[DatabaseMigrationRunner] Error verifying or applying migration: {}", e.getMessage(), e);
         }

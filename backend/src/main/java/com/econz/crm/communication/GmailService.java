@@ -72,6 +72,7 @@ public class GmailService {
     private final EmailThreadService emailThreadService;
     private final com.econz.crm.googleauth.GoogleTokenService tokenService;
     private final EmailIngestionService ingestionService;
+    private final EmailSyncRetryService retryService;
     private final com.econz.crm.user.UserRepository userRepository;
     private final org.springframework.transaction.PlatformTransactionManager txManager;
 
@@ -676,8 +677,8 @@ public class GmailService {
      * Fetches all history pages from startHistoryId using nextPageToken pagination and hands every added message
      * to {@link #processMailboxMessage}; every deleted message to the deletion sync.
      *
-     * Returns the historyId to store as the new cursor. If ANY message could not be processed this throws instead,
-     * so the cursor is not advanced and the whole range is retried (ingestion is idempotent, so retries are safe).
+     * Returns the historyId to store as the new cursor. Changes that fail are parked in the retry queue, never
+     * dropped and never allowed to block the cursor.
      */
     private String fetchAndProcessHistory(Gmail gmail, String startHistoryId, User user)
             throws IOException {
@@ -704,7 +705,10 @@ public class GmailService {
                             com.google.api.services.gmail.model.Message m = added.getMessage();
                             if (m == null || m.getId() == null || !seen.add(m.getId())) continue;
                             if (hasSkippedLabel(m.getLabelIds())) continue;
-                            if (!processMailboxMessage(gmail, user, m.getId())) failures++;
+                            if (!processMailboxMessage(gmail, user, m.getId())) {
+                                failures++;
+                                retryService.enqueue(user.getId(), EmailSyncRetry.ADDED, m.getId(), "processing failed (see logs)");
+                            }
                         }
                     }
                     if (history.getMessagesDeleted() != null) {
@@ -715,6 +719,7 @@ public class GmailService {
                             } catch (Exception ex) {
                                 failures++;
                                 log.error("[GmailService] Deletion sync failed for gmailMessageId={}: {}", gmailMsgId, ex.getMessage());
+                                retryService.enqueue(user.getId(), EmailSyncRetry.DELETED, gmailMsgId, ex.getMessage());
                             }
                         }
                     }
@@ -729,8 +734,9 @@ public class GmailService {
         } while (pageToken != null);
 
         if (failures > 0) {
-            throw new IllegalStateException(failures + " mailbox change(s) could not be processed for userId="
-                    + user.getId() + "; the history cursor was not advanced so they will be retried");
+            // The cursor still advances: failed changes are parked in the durable retry queue (EmailSyncRetryScheduler)
+            // so one bad message can never freeze a user's whole sync, and nothing is dropped.
+            log.warn("[GmailService] {} mailbox change(s) for userId={} were parked for retry", failures, user.getId());
         }
         return latestHistoryId;
     }
@@ -742,7 +748,7 @@ public class GmailService {
      *
      * @return false if the message could not be processed and must be retried; true otherwise
      */
-    boolean processMailboxMessage(Gmail gmail, User user, String gmailMessageId) {
+    public boolean processMailboxMessage(Gmail gmail, User user, String gmailMessageId) {
         try {
             com.google.api.services.gmail.model.Message meta = gmail.users().messages()
                     .get("me", gmailMessageId)

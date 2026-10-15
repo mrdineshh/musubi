@@ -110,26 +110,22 @@ public class EmailSyncService {
         Activity activity = msg.getActivity();
         if (activity != null) {
             UUID actId = activity.getId();
-            try {
-                // Detach message from activity first so FK constraint is clean
-                msg.setActivity(null);
-                emailMessageRepository.saveAndFlush(msg);
+            // Detach the message from its activity first (the FK would otherwise cascade-delete the message row).
+            // Any failure propagates: swallowing it left the database transaction aborted and failed silently.
+            msg.setActivity(null);
+            emailMessageRepository.saveAndFlush(msg);
 
-                // Delete activity and associations
-                associationRepository.deleteByFromObjectTypeAndFromRecordId(ObjectType.ACTIVITY, actId);
-                associationRepository.deleteByToObjectTypeAndToRecordId(ObjectType.ACTIVITY, actId);
-                activityRepository.deleteById(actId);
+            // Delete activity and associations
+            associationRepository.deleteByFromObjectTypeAndFromRecordId(ObjectType.ACTIVITY, actId);
+            associationRepository.deleteByToObjectTypeAndToRecordId(ObjectType.ACTIVITY, actId);
+            activityRepository.deleteById(actId);
 
-                outboxService.appendEvent(
-                        CrmEventType.ACTIVITY_DELETED, "ACTIVITY", actId, actor != null ? actor.getId() : null,
-                        Map.of("deletedId", actId.toString(),
-                                "activityType", "EMAIL",
-                                "reason", "GMAIL_MESSAGE_DELETED")
-                );
-            } catch (Exception e) {
-                log.warn("[EmailSyncService] Could not clean activityId={} for deleted message: {}",
-                        actId, e.getMessage());
-            }
+            outboxService.appendEvent(
+                    CrmEventType.ACTIVITY_DELETED, "ACTIVITY", actId, actor != null ? actor.getId() : null,
+                    Map.of("deletedId", actId.toString(),
+                            "activityType", "EMAIL",
+                            "reason", "GMAIL_MESSAGE_DELETED")
+            );
         }
 
         emailMessageRepository.saveAndFlush(msg);

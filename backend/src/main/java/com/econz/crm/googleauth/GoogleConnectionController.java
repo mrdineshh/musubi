@@ -50,6 +50,7 @@ public class GoogleConnectionController {
     private final GmailWatchStateRepository gmailWatchRepository;
     private final GoogleCalendarIntegrationStateRepository calendarStateRepository;
     private final GoogleCalendarWatchStateRepository calendarWatchRepository;
+    private final com.econz.crm.email.EmailSyncRetryService retryService;
 
     @GetMapping("/status")
     public ResponseEntity<ApiResponse<ConnectionStatusResponse>> status(@CurrentUser User user) {
@@ -72,6 +73,8 @@ public class GoogleConnectionController {
                 .gmailWatchExpiry(gmailWatch != null ? gmailWatch.getWatchExpiry() : null)
                 .gmailLastSuccessfulSync(gmail != null ? gmail.getLastSuccessfulSync() : null)
                 .gmailLastError(gmail != null ? gmail.getLastErrorMessage() : null)
+                .gmailPendingRetries(retryService.pendingCount(user.getId()))
+                .gmailGaveUp(retryService.gaveUpCount(user.getId()))
                 .calendarStatus(cal != null ? cal.getIntegrationStatus().name() : "NOT_CONNECTED")
                 .calendarWatchStatus(calWatch != null ? calWatch.determineEffectiveStatus(Instant.now()).name() : "NOT_CONFIGURED")
                 .calendarWatchExpiry(calWatch != null ? calWatch.getWatchExpiry() : null)
@@ -129,6 +132,9 @@ public class GoogleConnectionController {
         private LocalDateTime gmailWatchExpiry;
         private LocalDateTime gmailLastSuccessfulSync;
         private String gmailLastError;
+        /** Mailbox changes waiting to be retried / given up after repeated failures. */
+        private long gmailPendingRetries;
+        private long gmailGaveUp;
 
         private String calendarStatus;
         private String calendarWatchStatus;
