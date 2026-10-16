@@ -9,8 +9,8 @@ import { CommonModule } from '@angular/common';
   template: `
     <div class="pagination-container" *ngIf="totalPages > 0">
       <div class="pagination-info">
-        <div style="margin-bottom: 4px;">Page {{ page + 1 }} of {{ totalPages }}</div>
-        <div>Showing {{ startItem }}–{{ endItem }} of {{ totalElements }}</div>
+        <span class="pagination-range">Showing <strong>{{ startItem }}–{{ endItem }}</strong> of <strong>{{ totalElements }}</strong></span>
+        <span class="pagination-page">Page {{ page + 1 }} of {{ totalPages }}</span>
       </div>
       
       <div class="pagination-controls">
@@ -31,28 +31,42 @@ import { CommonModule } from '@angular/common';
   styles: [`
     .pagination-container {
       display: flex;
-      flex-direction: column;
+      flex-direction: row;
       align-items: center;
-      gap: 4px;
-      padding: 5px 0;
-      border-top: 1px solid var(--border);
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 7px 2px 2px;
       margin-top: 6px;
     }
     .pagination-info {
-      text-align: center;
+      display: flex;
+      align-items: center;
+      gap: 10px;
       color: var(--text-secondary);
       font-size: 9.5px;
     }
+    .pagination-info strong { color: var(--text-primary); font-weight: 650; }
+    .pagination-page {
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--green-50);
+      color: var(--green-700);
+      font-weight: 600;
+    }
     .pagination-controls {
       display: flex;
-      gap: 4px;
+      gap: 3px;
+      align-items: center;
     }
     .btn {
       min-width: 22px;
       height: 21px;
-      padding: 0 5px;
+      padding: 0 6px;
       font-size: 9px;
+      border-radius: 999px;
     }
+    .btn.btn-primary { box-shadow: 0 3px 8px -3px rgba(21, 60, 39, 0.5); }
   `]
 })
 export class PaginationComponent {

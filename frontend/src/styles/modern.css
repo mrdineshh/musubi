@@ -224,23 +224,24 @@ tr:hover > td .status-badge, .card:hover .status-badge { transform: scale(1.04);
   animation: econz-progress 1s ease-in-out infinite;
 }
 
-/* ── Loading skeleton (crm-loading-state) ────────────────────────────────── */
-.loading-skeleton { display: flex; flex-direction: column; gap: 10px; padding: 14px 12px; animation: econz-fade-in var(--dur-slow) var(--ease-out) backwards; }
-.loading-skeleton-head { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 10px; font-weight: 500; padding-bottom: 4px; }
-.loading-skeleton-ring {
-  width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0;
-  border: 2px solid rgba(30, 89, 58, 0.18); border-top-color: var(--green-700);
-  animation: spin 0.8s linear infinite;
+/* ── Page loader (crm-loading-state): centered, brand green ───────────────── */
+.crm-loader {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  width: 100%; min-height: min(52vh, 420px); padding: 32px 16px;
+  animation: econz-fade-in var(--dur-slow) var(--ease-out) backwards;
 }
-.loading-skeleton-row {
-  display: flex; align-items: center; gap: 10px; padding: 8px 10px;
-  background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: var(--radius-md);
-  animation: econz-rise var(--dur-slow) var(--ease-out) backwards;
+.crm-loader-orbit { position: relative; width: 44px; height: 44px; display: grid; place-items: center; }
+.crm-loader-ring {
+  position: absolute; inset: 0; border-radius: 50%;
+  border: 3px solid rgba(30, 89, 58, 0.14); border-top-color: var(--green-700); border-right-color: var(--green-500);
+  animation: spin 0.9s cubic-bezier(0.55, 0.2, 0.45, 0.8) infinite;
+  filter: drop-shadow(0 2px 6px rgba(30, 89, 58, 0.25));
 }
-.loading-skeleton-avatar { width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0; }
-.loading-skeleton-lines { flex: 1; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.loading-skeleton-lines .skeleton-line { margin: 0; height: 8px; }
-.loading-skeleton-pill { width: 48px; height: 14px; border-radius: 999px; flex-shrink: 0; }
+.crm-loader-ring--inner { inset: 9px; border-width: 2.5px; border-top-color: var(--green-400); border-right-color: transparent; animation-duration: 1.3s; animation-direction: reverse; }
+.crm-loader-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gradient-primary); animation: crm-loader-pulse 1.3s ease-in-out infinite; }
+@keyframes crm-loader-pulse { 0%, 100% { transform: scale(0.7); opacity: 0.7; } 50% { transform: scale(1.25); opacity: 1; } }
+.crm-loader-text { font-size: 10.5px; font-weight: 600; letter-spacing: 0.02em; color: var(--green-700); margin: 0; animation: crm-loader-text 1.6s ease-in-out infinite; }
+@keyframes crm-loader-text { 0%, 100% { opacity: 0.65; } 50% { opacity: 1; } }
 
 /* ── Login page ──────────────────────────────────────────────────────────── */
 .login-wrapper { position: relative; overflow: hidden; isolation: isolate; }
@@ -301,6 +302,35 @@ tr:hover > td .status-badge, .card:hover .status-badge { transform: scale(1.04);
   border: 2px solid rgba(30, 89, 58, 0.2); border-top-color: var(--green-700);
   animation: spin 0.7s linear infinite;
 }
+
+/* ── List pages: header, toolbar, search, filters, empty state ───────────── */
+.page-header { animation: econz-rise var(--dur-slow) var(--ease-out) backwards; }
+.page-title { position: relative; display: inline-block; }
+.page-title::after {
+  content: ''; position: absolute; left: 0; bottom: -3px; height: 2px; width: 100%;
+  background: var(--gradient-primary); border-radius: 2px; transform-origin: left; transform: scaleX(0.28);
+  transition: transform 0.5s var(--ease-out);
+  animation: econz-underline 0.9s var(--ease-out) 0.15s backwards;
+}
+.page-header:hover .page-title::after { transform: scaleX(1); }
+@keyframes econz-underline { from { transform: scaleX(0); } to { transform: scaleX(0.28); } }
+.page-actions > .btn, .page-actions > div { animation: econz-rise var(--dur-slow) var(--ease-out) backwards; }
+.page-actions > :nth-child(2) { animation-delay: 0.06s; }
+.page-actions > :nth-child(3) { animation-delay: 0.12s; }
+
+.toolbar-container { animation: econz-rise var(--dur-slow) var(--ease-out) 0.05s backwards; }
+.search-bar { transition: width 0.35s var(--ease-out); }
+.search-bar:focus-within { width: 260px; }
+.search-icon { transition: color var(--dur-fast), transform var(--dur-base) var(--ease-spring); }
+.search-bar:focus-within .search-icon { color: var(--green-700); transform: translateY(-50%) scale(1.15); }
+.search-clear { transition: color var(--dur-fast), transform var(--dur-base) var(--ease-spring); }
+.search-clear:hover { transform: translateY(-50%) rotate(90deg); }
+.filter-panel { animation: econz-slide-down var(--dur-base) var(--ease-out) backwards; transform-origin: top; box-shadow: var(--shadow-card); }
+.filter-select { transition: border-color var(--dur-fast), box-shadow var(--dur-fast), transform var(--dur-base) var(--ease-out); }
+.filter-select:hover:not(:disabled) { transform: translateY(-1px); }
+
+.state-container > .state-icon, .state-icon { display: inline-flex; animation: econz-float 4s ease-in-out infinite; }
+.state-container .state-icon svg { filter: drop-shadow(0 4px 8px rgba(30, 89, 58, 0.18)); }
 
 /* ── Scrollbars (app content, tables) ────────────────────────────────────── */
 .app-content, .table-wrapper { scrollbar-width: thin; scrollbar-color: rgba(30, 89, 58, 0.3) transparent; }

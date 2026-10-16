@@ -770,18 +770,20 @@ export interface FormGroup {
       padding: 3px 7px; font-size: 9.5px; font-weight: 500;
       color: var(--text-secondary, #485c50); background: transparent;
       border: none; border-bottom: 2px solid transparent; margin-bottom: -2px;
-      cursor: pointer; transition: all .15s ease;
+      cursor: pointer; transition: color .2s ease, background .25s ease, border-color .25s ease, transform .25s cubic-bezier(.16,1,.3,1);
       white-space: nowrap; border-radius: var(--radius-sm, 3px) var(--radius-sm, 3px) 0 0;
     }
     .view-tab:hover {
       color: var(--primary, #1e593a);
       background: var(--green-50, #edf6f0);
+      transform: translateY(-1px);
     }
+    .view-tab:active { transform: scale(.97); }
     .view-tab--active {
       color: var(--green-900, #112e1e);
       font-weight: 600;
       border-bottom-color: var(--primary, #1e593a);
-      background: var(--green-50, #edf6f0);
+      background: linear-gradient(180deg, rgba(237, 246, 240, 0.4) 0%, var(--green-50, #edf6f0) 100%);
     }
     .view-tab--add, .view-tab--manage {
       color: var(--text-muted, #788d81);
