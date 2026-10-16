@@ -5,11 +5,12 @@ import { filter } from 'rxjs/operators';
 import {
   AiMessage,
   AiMessageDto,
+  AiChatResponseDto,
   AiContext,
   AiConversation,
   AiSuggestedPrompt
 } from '../models/ai-assistant.model';
-import { AssistantApiService } from '../../../core/services/api/assistant-api.service';
+import { AssistantApiService, AssistantStreamError } from '../../../core/services/api/assistant-api.service';
 
 const DEFAULT_PROMPTS: AiSuggestedPrompt[] = [
   { label: 'Summarise my open pipeline by stage', query: 'Summarise my open pipeline by stage with deal count and total value, and show it as a chart.' },
@@ -65,6 +66,8 @@ export class AiAssistantService {
   // Panel state
   readonly isOpen = signal<boolean>(false);
   readonly isThinking = signal<boolean>(false);
+  /** Live progress line shown while an answer is being prepared, e.g. "Querying deals…". */
+  readonly statusText = signal<string>('');
   readonly showHistory = signal<boolean>(false);
 
   // Active chat
@@ -170,6 +173,7 @@ export class AiAssistantService {
     this.messages.set([]);
     this.activeConversationId.set(null);
     this.isThinking.set(false);
+    this.statusText.set('');
     this.showHistory.set(false);
   }
 
@@ -230,22 +234,42 @@ export class AiAssistantService {
     this.isThinking.set(true);
 
     const ctx = this.context();
-    this.api.chat(trimmed, this.activeConversationId(), {
-      currentUrl: ctx.currentUrl,
-      moduleName: ctx.moduleName,
-      recordId: ctx.recordId
-    }).subscribe({
-      next: res => {
-        this.upsertConversation(res.conversationId, res.conversationTitle);
-        if (myEpoch !== this.epoch) return; // the user moved to another chat meanwhile
-        this.activeConversationId.set(res.conversationId);
-        this.messages.update(list => [...list, this.toMessage(res.message)]);
-        this.isThinking.set(false);
+    const pageContext = { currentUrl: ctx.currentUrl, moduleName: ctx.moduleName, recordId: ctx.recordId };
+    const conversationId = this.activeConversationId();
+    this.statusText.set('Understanding your question…');
+
+    const finish = (res: AiChatResponseDto) => {
+      this.upsertConversation(res.conversationId, res.conversationTitle);
+      if (myEpoch !== this.epoch) return; // the user moved to another chat meanwhile
+      this.activeConversationId.set(res.conversationId);
+      this.messages.update(list => [...list, this.toMessage(res.message)]);
+      this.isThinking.set(false);
+      this.statusText.set('');
+    };
+    const fail = (err: HttpErrorResponse | AssistantStreamError) => {
+      if (myEpoch !== this.epoch) return;
+      this.messages.update(list => [...list, this.errorMessage(this.describeError(err))]);
+      this.isThinking.set(false);
+      this.statusText.set('');
+    };
+
+    let sawEvent = false;
+    this.api.chatStream(trimmed, conversationId, pageContext).subscribe({
+      next: evt => {
+        sawEvent = true;
+        if (evt.type === 'status') {
+          if (myEpoch === this.epoch) this.statusText.set(evt.text);
+        } else {
+          finish(evt.response);
+        }
       },
-      error: (err: HttpErrorResponse) => {
-        if (myEpoch !== this.epoch) return;
-        this.messages.update(list => [...list, this.errorMessage(this.describeError(err))]);
-        this.isThinking.set(false);
+      error: (err: AssistantStreamError) => {
+        // The stream could not even start (blocked by a proxy, offline blip): retry once the classic way.
+        if (err.status === 0 && !sawEvent) {
+          this.api.chat(trimmed, conversationId, pageContext).subscribe({ next: finish, error: fail });
+          return;
+        }
+        fail(err);
       }
     });
   }
@@ -281,10 +305,11 @@ export class AiAssistantService {
     return { id: 'err-' + Date.now(), sender: 'assistant', text, timestamp: new Date(), isError: true };
   }
 
-  private describeError(err: HttpErrorResponse): string {
+  private describeError(err: HttpErrorResponse | AssistantStreamError): string {
     if (err.status === 0) return 'I could not reach the server. Check your connection and try again.';
     const backendMessage = err.error?.error?.message;
     if (err.status === 401) return 'Your session has expired. Please sign in again.';
+    if (err.status === 429) return backendMessage || "You're sending messages too quickly. Please wait a moment and try again.";
     if (err.status === 502 || err.status === 503) {
       return backendMessage || 'The AI service is unavailable right now. Please try again in a moment.';
     }

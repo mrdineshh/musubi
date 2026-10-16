@@ -260,7 +260,7 @@ function escapeForHtml(s: string): string {
                 <span class="dot"></span>
                 <span class="dot"></span>
               </div>
-              <span class="thinking-text">Analysing your CRM data…</span>
+              <span class="thinking-text">{{ aiService.statusText() || 'Analysing your CRM data…' }}</span>
             </div>
           </div>
         </div>

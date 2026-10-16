@@ -141,8 +141,13 @@ app:
     max-tool-steps: ${ASSISTANT_MAX_TOOL_STEPS:8}
     # Most recent messages of a conversation replayed to the model as context.
     history-messages: ${ASSISTANT_HISTORY_MESSAGES:20}
+    # Per-user usage limits (0 disables a limit). The token cap is a rolling 24 hours, summed from saved answers.
+    limits:
+      requests-per-minute: ${ASSISTANT_LIMIT_REQUESTS_PER_MINUTE:10}
+      max-concurrent: ${ASSISTANT_LIMIT_MAX_CONCURRENT:2}
+      daily-token-limit: ${ASSISTANT_LIMIT_DAILY_TOKENS:1000000}
     gemini:
-      project-id: ${ASSISTANT_GEMINI_PROJECT_ID:${GCP_PROJECT_ID:testing-pardhesh}}
+      project-id:${ASSISTANT_GEMINI_PROJECT_ID:${GCP_PROJECT_ID:testing-pardhesh}}
       location: ${ASSISTANT_GEMINI_LOCATION:global}
       model: ${ASSISTANT_GEMINI_MODEL:gemini-3.7-flash}
       # Gemini 3-family models are tuned for their default temperature of 1.0; lowering it can degrade tool use.

@@ -14,4 +14,13 @@ public interface AiMessageRepository extends JpaRepository<AiMessage, UUID> {
     /** Newest first; callers reverse it to get chronological order. */
     @Query("SELECT m FROM AiMessage m WHERE m.conversation.id = :conversationId ORDER BY m.createdAt DESC")
     List<AiMessage> findRecent(UUID conversationId, Pageable pageable);
+
+    /** Model tokens (prompt + answer) used by a user's saved answers since the given time. */
+    @Query("""
+            SELECT COALESCE(SUM(COALESCE(m.promptTokens, 0) + COALESCE(m.completionTokens, 0)), 0)
+            FROM AiMessage m
+            WHERE m.conversation.user.id = :userId AND m.createdAt >= :since
+            """)
+    Long sumTokensSince(@org.springframework.data.repository.query.Param("userId") UUID userId,
+                        @org.springframework.data.repository.query.Param("since") java.time.LocalDateTime since);
 }

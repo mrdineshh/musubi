@@ -23,6 +23,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -68,7 +69,16 @@ public class AssistantOrchestrator {
     }
 
     public Outcome run(User user, List<HistoryTurn> history, String userMessage, PageContext page) {
+        return run(user, history, userMessage, page, status -> { });
+    }
+
+    /**
+     * @param progress receives short human-readable status lines ("Querying deals…") as the turn advances, so the
+     *                 UI can show what is happening during a long answer
+     */
+    public Outcome run(User user, List<HistoryTurn> history, String userMessage, PageContext page, Consumer<String> progress) {
         ToolContext ctx = new ToolContext(user, page);
+        progress.accept("Understanding your question…");
         String systemPrompt = buildSystemPrompt(user, page);
         ArrayNode declarations = declarationsFor(user);
 
@@ -107,11 +117,13 @@ public class AssistantOrchestrator {
             responseTurn.put("role", "user");
             ArrayNode parts = responseTurn.putArray("parts");
             for (GeminiClient.FunctionCall call : result.calls()) {
+                progress.accept(progressLabel(call));
                 ObjectNode fr = parts.addObject().putObject("functionResponse");
                 fr.put("name", call.name());
                 fr.set("response", executeTool(call, ctx));
             }
             contents.add(responseTurn);
+            progress.accept("Analysing the results…");
         }
 
         // Step budget used up: ask for a final answer with no more tool calls.
@@ -121,6 +133,38 @@ public class AssistantOrchestrator {
         promptTokens += result.promptTokens();
         completionTokens += result.completionTokens();
         return finish(result.text(), ctx, promptTokens, completionTokens);
+    }
+
+    // ─── Progress wording ────────────────────────────────────────────────────
+
+    private String progressLabel(GeminiClient.FunctionCall call) {
+        JsonNode args = call.args();
+        return switch (call.name()) {
+            case "query_records" -> "Querying " + friendlyEntity(args == null ? "" : args.path("entity").asText("")) + "…";
+            case "activities_by_record" -> "Counting activity per " + (args == null ? "record" : args.path("recordType").asText("record").toLowerCase()) + "…";
+            case "run_report" -> "Running the " + (args == null ? "" : args.path("reportKey").asText("").replace('-', ' ')) + " report…";
+            case "get_dashboard" -> "Reading dashboard figures…";
+            case "list_reports" -> "Looking up available reports…";
+            case "describe_schema" -> "Checking which fields are available…";
+            case "get_app_guide" -> "Checking the product guide…";
+            case "navigate" -> "Preparing a link…";
+            case "render_chart" -> "Drawing the chart…";
+            case "show_records" -> "Preparing record cards…";
+            case "show_metrics" -> "Summarising the key numbers…";
+            default -> "Working on it…";
+        };
+    }
+
+    private static String friendlyEntity(String entity) {
+        return switch (entity.toUpperCase()) {
+            case "DEAL" -> "deals";
+            case "COMPANY" -> "companies";
+            case "CONTACT" -> "contacts";
+            case "ACTIVITY" -> "activities";
+            case "MEETING" -> "meetings";
+            case "EMAIL_THREAD" -> "email conversations";
+            default -> "your CRM data";
+        };
     }
 
     // ─── Tool execution ──────────────────────────────────────────────────────

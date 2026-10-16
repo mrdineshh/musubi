@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * Conversation persistence around the orchestrator. A conversation only ever belongs to, and is only ever
@@ -32,6 +33,7 @@ public class AssistantService {
     private final AiMessageRepository messages;
     private final AssistantOrchestrator orchestrator;
     private final AssistantProperties props;
+    private final AssistantRateLimiter limiter;
     private final TransactionTemplate tx;
 
     /**
@@ -39,6 +41,25 @@ public class AssistantService {
      * user can simply resend.
      */
     public ChatResponse chat(User user, ChatRequest req) {
+        return chat(user, req, status -> { });
+    }
+
+    /** @param progress receives live status lines while the answer is being prepared */
+    public ChatResponse chat(User user, ChatRequest req, Consumer<String> progress) {
+        limiter.acquire(user); // throws RateLimitException before any model cost is incurred
+        try {
+            return chatUnthrottled(user, req, progress);
+        } finally {
+            limiter.release(user);
+        }
+    }
+
+    /**
+     * The chat turn without the usage-limit check, for callers that already hold a permit from
+     * {@link AssistantRateLimiter#acquire} (the streaming endpoint takes it before the response starts so a
+     * refusal can be a proper HTTP 429).
+     */
+    public ChatResponse chatUnthrottled(User user, ChatRequest req, Consumer<String> progress) {
         String text = req.message().trim();
 
         List<HistoryTurn> history = new ArrayList<>();
@@ -53,7 +74,7 @@ public class AssistantService {
             });
         }
 
-        Outcome outcome = orchestrator.run(user, history, text, req.context());
+        Outcome outcome = orchestrator.run(user, history, text, req.context(), progress);
 
         return tx.execute(s -> {
             AiConversation conv = req.conversationId() != null
