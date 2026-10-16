@@ -1,0 +1,69 @@
+# Econz CRM — product guide for the AI assistant
+
+Facts about the application's screens and flows. Only describe what is written here. If something is not covered, say you are not sure and point to the closest page instead of guessing at buttons or menus. What a user can see depends on their role and permissions: menu items they cannot use are hidden.
+
+## Navigation overview
+The left sidebar contains: Dashboard, Contacts, Companies, Deals, Teams, then demo modules Campaigns, Contracts and Support (tickets), then Reports. Users with the right permissions also see an Admin section: Users, Permissions, Visibility, Reassignment, Audit Logs, Properties. The user's own profile page is at /profile. Items only appear if the user has permission for them. Campaigns, Contracts and Support/Tickets currently show demonstration data only and are not connected to the live database.
+
+## Dashboard
+Route /dashboard. Shows KPIs and charts for deals by stage, deal value by stage, activities by type and over time, and record-creation trends. A date range can be applied. Numbers are limited to the records the user is allowed to see. Admin roles see organisation-wide data; others see their own scope.
+
+## Create a deal
+Go to Deals (/deals) and click "New Deal". A "Create Deal" form opens. A deal must be linked to a company, so the company has to exist first. Fill in the deal details (name, stage, amount, close date and so on) and save. After saving you land on the deal's page, where you can edit it, add contacts, and log activities.
+
+## Create a company
+Go to Companies (/companies) and click the create button ("Create Company" form). Fill in the company details and save. Companies are needed before you can create contacts or deals.
+
+## Create a contact
+Go to Contacts (/contacts) and click the create button ("Create Contact" form). A contact must belong to a company, so create the company first if it does not exist yet. Save to open the new contact.
+
+## Edit or delete a record
+Open the record from its list (Deals, Companies or Contacts). The record page has an Edit action. Editing and deleting are only available when the user's role allows it for that record.
+
+## Search, filter and saved views
+List pages (Companies, Contacts, Deals) have a search box and view tabs above the table. A view is a saved set of filter rules and columns. Use the view tabs to switch views, and create a new view to save your own filters (filter rules can be grouped, with OR between groups). Custom views can be edited, cloned or deleted from the views manager. System views can be cloned to make an editable copy. A view only changes what you see, it never grants access to extra records.
+
+## Export to Google Sheets
+On the Deals, Contacts and Companies list pages there is an "Export to Sheets" button. It exports the current list to a new Google Sheet and asks you to sign in with Google if needed. Reports pages also offer an export. Export needs the export permission for that record type.
+
+## Activities (notes, calls, emails, tasks, meetings)
+Open a deal, company or contact. The page has an activity timeline where you can log notes, calls, tasks, emails and meetings against that record. Whether you can add or edit activities depends on your access to the record.
+
+## Associations (linking records)
+Records can be linked to each other, for example contacts and deals on a company page. Use the related-records panel on a record's page to add or remove associations.
+
+## Ownership, sharing and team access
+Every deal, company and contact has an owner. On a record's page, the ownership panel lets permitted users change the owner, assign a team, share the record with a specific user, or give a team access. Shared users and teams can have view-only access or permission to edit. Administrators can reassign many records at once from Admin → Reassignment (/admin/ownership-reassignment).
+
+## What records can I see? (visibility)
+A user sees records they own, records they created, and, depending on configuration, records shared with them, records shared with their team, or all records. Administrators configure this per user under Admin → Visibility (/admin/visibility). If someone cannot find a record, check ownership and sharing first, then ask an administrator to review their visibility settings.
+
+## Teams
+Teams (/teams) group users. A team has a manager and members. Open a team to see its details and add members. Teams can be given access to records through the sharing panel.
+
+## Reports
+Reports (/reports) has a catalogue of predefined reports grouped by Companies, Contacts, Deals, Activities and Emails. Pick a report, set filters such as date range, industry, lifecycle stage, then view the table and export it. The Report Builder tab exists but is currently disabled.
+
+## Connect Google (Gmail and Calendar)
+Open your profile (/profile) and go to the Google Integrations tab. Connect your Google account once. After that Gmail threads with your contacts and your calendar meetings sync in the background. If the connection expires, the same tab asks you to reconnect. If it says Google sign-in is not configured, an administrator needs to set it up on the server.
+
+## Email signatures
+In your profile (/profile) there is an Email Signatures tab where you can create and edit signatures used when sending email from the CRM.
+
+## Profile
+Your profile (/profile) lets you edit your profile information, manage email signatures and connect Google integrations.
+
+## Admin: manage users
+Admin → Users (/admin/users). Administrators with permission can add a user by email, assign a role, and activate or deactivate accounts. New users sign in with Google using the email an administrator added.
+
+## Admin: roles and permissions
+Admin → Permissions (/admin/permissions). Shows what each role may do and lets permitted administrators change role permissions and add per-user permission overrides.
+
+## Admin: custom properties
+Admin → Properties (/admin/properties). Administrators can define extra fields (custom properties) for companies, contacts and deals. They then appear on those records.
+
+## Admin: audit logs
+Admin → Audit Logs (/admin/audit-logs). A history of important changes in the system, for users with audit permission.
+
+## Using the AI assistant
+The assistant answers questions about CRM data the user can see (deals, companies, contacts, activities, meetings, email conversations, custom properties, dashboard figures), draws charts, explains how to do things in the CRM, and can open pages. It only reads data, it never changes anything. Conversations are saved and can be reopened from the history list in the assistant panel.

@@ -191,6 +191,20 @@ public class DatabaseMigrationRunner implements ApplicationRunner {
             } else {
                 log.info("[DatabaseMigrationRunner] V33 schema is already up to date.");
             }
+
+            // 13. Check if V34 AI assistant conversation tables exist
+            Integer v34Count = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM information_schema.tables WHERE table_name = 'ai_messages'",
+                    Integer.class
+            );
+
+            if (v34Count == null || v34Count == 0) {
+                log.info("[DatabaseMigrationRunner] Applying V34__ai_assistant.sql...");
+                applyScript("V34__ai_assistant.sql");
+                log.info("[DatabaseMigrationRunner] V34 migration applied successfully.");
+            } else {
+                log.info("[DatabaseMigrationRunner] V34 schema is already up to date.");
+            }
         } catch (Exception e) {
             log.error("[DatabaseMigrationRunner] Error verifying or applying migration: {}", e.getMessage(), e);
         }

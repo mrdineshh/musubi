@@ -102,7 +102,7 @@ public class VisibilityScopeHelper {
      * Created-by field: {@code company.createdBy}
      */
     public Predicate companyVisibilityPredicate(
-            CriteriaBuilder cb, CriteriaQuery<?> cq, Root<Company> root, VisibilityFlags vf) {
+            CriteriaBuilder cb, AbstractQuery<?> cq, Root<Company> root, VisibilityFlags vf) {
         if (vf.canSeeAll()) return cb.conjunction();
         return buildVisibilityOr(cb, cq, root, vf, "owner", "createdBy", "COMPANY");
     }
@@ -113,7 +113,7 @@ public class VisibilityScopeHelper {
      * Created-by field: {@code contact.createdBy}
      */
     public Predicate contactVisibilityPredicate(
-            CriteriaBuilder cb, CriteriaQuery<?> cq, Root<Contact> root, VisibilityFlags vf) {
+            CriteriaBuilder cb, AbstractQuery<?> cq, Root<Contact> root, VisibilityFlags vf) {
         if (vf.canSeeAll()) return cb.conjunction();
         return buildVisibilityOr(cb, cq, root, vf, "owner", "createdBy", "CONTACT");
     }
@@ -124,7 +124,7 @@ public class VisibilityScopeHelper {
      * Created-by field: {@code deal.createdBy}
      */
     public Predicate dealVisibilityPredicate(
-            CriteriaBuilder cb, CriteriaQuery<?> cq, Root<Deal> root, VisibilityFlags vf) {
+            CriteriaBuilder cb, AbstractQuery<?> cq, Root<Deal> root, VisibilityFlags vf) {
         if (vf.canSeeAll()) return cb.conjunction();
         return buildVisibilityOr(cb, cq, root, vf, "dealOwner", "createdBy", "DEAL");
     }
@@ -170,7 +170,7 @@ public class VisibilityScopeHelper {
      * @param objectType     Record type string used in sharing tables ("COMPANY", "CONTACT", "DEAL")
      */
     private <T> Predicate buildVisibilityOr(
-            CriteriaBuilder cb, CriteriaQuery<?> cq,
+            CriteriaBuilder cb, AbstractQuery<?> cq,
             Root<T> root, VisibilityFlags vf,
             String ownerField, String createdByField, String objectType) {
 
@@ -221,7 +221,7 @@ public class VisibilityScopeHelper {
      * </pre>
      */
     private <T> Subquery<Long> buildUserShareSubquery(
-            CriteriaBuilder cb, CriteriaQuery<?> cq,
+            CriteriaBuilder cb, AbstractQuery<?> cq,
             Root<T> entityRoot, String objectType, UUID actorId) {
 
         Subquery<Long> sub = cq.subquery(Long.class);
@@ -254,7 +254,7 @@ public class VisibilityScopeHelper {
      * the repository-layer visibility queries.
      */
     private <T> Subquery<Long> buildTeamAccessSubquery(
-            CriteriaBuilder cb, CriteriaQuery<?> cq,
+            CriteriaBuilder cb, AbstractQuery<?> cq,
             Root<T> entityRoot, String objectType, UUID actorId) {
 
         Subquery<Long> sub = cq.subquery(Long.class);
