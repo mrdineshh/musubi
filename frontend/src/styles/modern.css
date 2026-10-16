@@ -514,6 +514,45 @@ tr:hover > td .member-cell { transform: translateX(2px); }
 .team-badge-large { animation: econz-avatar-in 0.7s var(--ease-spring) 0.15s backwards; }
 .empty-state-wrap, .empty-table-cell { animation: econz-fade-in var(--dur-slow) var(--ease-out) backwards; }
 
+/* ── Profile ─────────────────────────────────────────────────────────────── */
+.hero-card { animation: econz-rise var(--dur-slow) var(--ease-out) backwards; box-shadow: var(--shadow-card); background-image: var(--gradient-surface); position: relative; overflow: hidden; }
+.hero-card::before {
+  content: ''; position: absolute; inset: 0 0 auto 0; height: 3px;
+  background: linear-gradient(90deg, #153c27, #4da574, #1e593a); background-size: 200% 100%;
+  animation: login-bar 6s linear infinite;
+}
+.user-avatar-wrap { animation: econz-avatar-in 0.8s var(--ease-spring) 0.15s backwards; }
+.user-avatar-wrap, .user-avatar-circle, .user-avatar-img { transition: transform var(--dur-base) var(--ease-spring), box-shadow var(--dur-base); }
+.hero-card:hover .user-avatar-wrap { transform: scale(1.05); }
+.hero-stats .stat-box { animation: econz-rise 0.55s var(--ease-out) 0.2s backwards; transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base); }
+.hero-stats .stat-box:nth-child(2) { animation-delay: 0.26s; }
+.hero-stats .stat-box:nth-child(3) { animation-delay: 0.32s; }
+.hero-stats .stat-box:nth-child(n+4) { animation-delay: 0.38s; }
+.hero-stats .stat-box:hover { transform: translateY(-2px); box-shadow: var(--shadow-card-hover); }
+.stat-value { font-variant-numeric: tabular-nums; }
+
+.profile-tabs .tab-btn { transition: transform var(--dur-base) var(--ease-out), background-color var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast); }
+.profile-tabs .tab-btn:hover { transform: translateY(-1px); }
+.profile-tabs .tab-btn:active { transform: scale(0.97); }
+.tab-pane { animation: econz-rise 0.45s var(--ease-out) backwards; }
+.section-card { animation: econz-rise var(--dur-slow) var(--ease-out) backwards; box-shadow: var(--shadow-card); }
+.section-card:nth-of-type(2) { animation-delay: 0.06s; }
+.section-card:nth-of-type(n+3) { animation-delay: 0.12s; }
+
+.teams-grid > .team-card, .scopes-grid > .scope-card, .integrations-list > .int-card, .details-grid > .detail-item { animation: econz-rise 0.5s var(--ease-out) backwards; }
+.teams-grid > :nth-child(2), .scopes-grid > :nth-child(2), .integrations-list > :nth-child(2) { animation-delay: 0.06s; }
+.teams-grid > :nth-child(3), .scopes-grid > :nth-child(3) { animation-delay: 0.12s; }
+.teams-grid > :nth-child(n+4), .scopes-grid > :nth-child(n+4) { animation-delay: 0.18s; }
+.team-card, .scope-card, .int-card { transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base), border-color var(--dur-fast); }
+.team-card:hover, .scope-card:hover, .int-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-card-hover); border-color: var(--border-dark); }
+.team-avatar-box, .scope-icon-box, .int-icon-box { transition: transform var(--dur-base) var(--ease-spring); }
+.team-card:hover .team-avatar-box, .scope-card:hover .scope-icon-box, .int-card:hover .int-icon-box { transform: scale(1.1) rotate(-5deg); }
+.team-status-dot, .status-pill .status-dot, .watch-pill { animation: econz-dot-pulse 2.4s ease-in-out infinite; }
+@keyframes econz-dot-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+.reauth-banner, .admin-notice, .error-detail-banner { animation: econz-slide-down var(--dur-base) var(--ease-out) backwards; }
+.sync-stat-item { transition: background-color var(--dur-fast), transform var(--dur-base) var(--ease-out); }
+.sync-stat-item:hover { background-color: var(--green-25); transform: translateY(-1px); }
+
 /* ── Scrollbars (app content, tables) ────────────────────────────────────── */
 .app-content, .table-wrapper { scrollbar-width: thin; scrollbar-color: rgba(30, 89, 58, 0.3) transparent; }
 .app-content::-webkit-scrollbar, .table-wrapper::-webkit-scrollbar { width: 8px; height: 8px; }
