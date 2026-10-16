@@ -591,6 +591,93 @@ tr:hover > td .member-cell { transform: translateX(2px); }
 .ai-history-item:hover { transform: translateX(2px); }
 .thinking-bubble { animation: econz-rise 0.4s var(--ease-out) backwards; }
 
+/* ── Activity timeline, email threads, composer, ownership ──────────────── */
+.activity-tabs-header { animation: econz-fade-in var(--dur-slow) ease backwards; }
+.activity-tab-btn { transition: transform var(--dur-base) var(--ease-out), background-color var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast); }
+.activity-tab-btn:hover { transform: translateY(-1px); }
+.activity-tab-btn:active { transform: scale(0.97); }
+.tab-badge-count { transition: transform var(--dur-base) var(--ease-spring); }
+.activity-tab-btn:hover .tab-badge-count { transform: scale(1.15); }
+[class*="btn-activity-create"] { transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base), background-color var(--dur-fast); }
+[class*="btn-activity-create"]:hover { transform: translateY(-2px); box-shadow: var(--shadow-card-hover); }
+[class*="btn-activity-create"]:active { transform: scale(0.96); }
+[class*="btn-activity-create"] .create-icon { transition: transform var(--dur-base) var(--ease-spring); }
+[class*="btn-activity-create"]:hover .create-icon { transform: scale(1.2) rotate(-8deg); }
+
+.timeline-entry { animation: econz-rise 0.5s var(--ease-out) backwards; }
+.connected-timeline-list > .timeline-entry:nth-child(2) { animation-delay: 0.05s; }
+.connected-timeline-list > .timeline-entry:nth-child(3) { animation-delay: 0.10s; }
+.connected-timeline-list > .timeline-entry:nth-child(4) { animation-delay: 0.15s; }
+.connected-timeline-list > .timeline-entry:nth-child(5) { animation-delay: 0.20s; }
+.connected-timeline-list > .timeline-entry:nth-child(n+6) { animation-delay: 0.25s; }
+.timeline-node { animation: econz-avatar-in 0.6s var(--ease-spring) 0.1s backwards; transition: transform var(--dur-base) var(--ease-spring), box-shadow var(--dur-base); }
+.timeline-entry:hover .timeline-node { transform: scale(1.15); box-shadow: 0 0 0 4px rgba(30, 89, 58, 0.12); }
+.activity-card-body, .email-card-body { transition: box-shadow var(--dur-base), border-color var(--dur-fast), transform var(--dur-base) var(--ease-out); }
+.activity-card-body:hover, .email-card-body:hover { box-shadow: var(--shadow-card-hover); }
+.card-type-icon, .email-icon-badge { transition: transform var(--dur-base) var(--ease-spring); }
+.activity-card-body:hover .card-type-icon, .email-card-body:hover .email-icon-badge { transform: scale(1.1) rotate(-5deg); }
+.meta-chip, .att-chip, .assoc-tag-badge, .thread-count-pill, .direction-badge, .gmail-badge { transition: transform var(--dur-base) var(--ease-spring), box-shadow var(--dur-fast); }
+.meta-chip:hover, .att-chip:hover, .assoc-tag-badge:hover { transform: translateY(-1px); }
+.btn-join-meet, .btn-meeting-sync, .btn-meeting-cancel, .btn-email-action, .btn-email-view-details, .btn-read-more, .btn-menu-trigger, .assoc-add-btn {
+  transition: transform var(--dur-base) var(--ease-out), background-color var(--dur-fast), color var(--dur-fast), box-shadow var(--dur-fast);
+}
+.btn-join-meet:hover, .btn-email-action:hover, .btn-email-view-details:hover { transform: translateY(-1px); }
+.btn-join-meet:active, .btn-meeting-sync:active, .btn-email-action:active { transform: scale(0.96); }
+.timeline-empty-state { animation: econz-fade-in var(--dur-slow) var(--ease-out) backwards; }
+.timeline-empty-state .empty-icon { animation: econz-float 4s ease-in-out infinite; }
+.timeline-end-indicator { animation: econz-fade-in 0.8s ease 0.3s backwards; }
+
+/* Menus / popovers: fade only (some position themselves with a transform) */
+.activity-dropdown-menu, .email-dropdown-menu, .send-schedule-popover, .footer-url-dropdown, .contact-dropdown-select { animation: econz-fade-in 0.18s ease backwards; }
+.menu-action-item, .schedule-popover-item { transition: background-color var(--dur-fast), color var(--dur-fast); }
+
+/* Email thread */
+.thread-message-card { animation: econz-rise 0.45s var(--ease-out) backwards; transition: box-shadow var(--dur-base), border-color var(--dur-fast); }
+.thread-message-card:hover { box-shadow: var(--shadow-card); }
+.thread-messages-list > :nth-child(2) { animation-delay: 0.05s; }
+.thread-messages-list > :nth-child(3) { animation-delay: 0.10s; }
+.thread-messages-list > :nth-child(n+4) { animation-delay: 0.15s; }
+.earlier-msg-collapsed-bar { transition: background-color var(--dur-fast), transform var(--dur-base) var(--ease-out); }
+.earlier-msg-collapsed-bar:hover { transform: translateX(2px); }
+.full-message-content { animation: econz-fade-in 0.35s ease backwards; }
+
+/* Docked email composer */
+.gmail-docked-container { animation: econz-dock-in 0.45s var(--ease-out) backwards; box-shadow: var(--shadow-pop); }
+@keyframes econz-dock-in { from { opacity: 0; transform: translateY(28px) scale(0.98); } to { opacity: 1; transform: none; } }
+.win-btn { transition: transform var(--dur-base) var(--ease-spring), background-color var(--dur-fast); }
+.win-btn:hover { transform: scale(1.15); }
+.win-btn-close:hover { transform: rotate(90deg) scale(1.15); }
+.email-recipient-chip { animation: econz-pop 0.35s var(--ease-spring) backwards; transition: box-shadow var(--dur-fast), transform var(--dur-base) var(--ease-out); }
+.email-recipient-chip:hover { transform: translateY(-1px); box-shadow: var(--shadow-card); }
+.att-composer-chip { animation: econz-rise 0.4s var(--ease-out) backwards; }
+.btn-gmail-send { transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base), background-color var(--dur-fast); }
+.btn-gmail-send:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 8px 16px -8px rgba(21, 60, 39, 0.55); }
+.btn-gmail-send:active:not(:disabled) { transform: scale(0.97); }
+.footer-icon-btn { transition: transform var(--dur-base) var(--ease-spring), background-color var(--dur-fast), color var(--dur-fast); }
+.footer-icon-btn:hover { transform: scale(1.15); }
+.footer-att-badge { animation: econz-pop 0.35s var(--ease-spring) backwards; }
+
+/* Ownership panel + related records */
+.ownership-panel .panel-section { animation: econz-rise var(--dur-slow) var(--ease-out) backwards; }
+.ownership-panel .panel-section:nth-child(2) { animation-delay: 0.06s; }
+.ownership-panel .panel-section:nth-child(n+3) { animation-delay: 0.12s; }
+.record-card, .share-row, .history-item { transition: background-color var(--dur-fast), box-shadow var(--dur-base), transform var(--dur-base) var(--ease-out); }
+.record-card:hover, .share-row:hover { box-shadow: var(--shadow-card); transform: translateY(-1px); }
+.avatar-circle, .history-dot { transition: transform var(--dur-base) var(--ease-spring); }
+.record-card:hover .avatar-circle { transform: scale(1.08); }
+.related-section-card { animation: econz-rise var(--dur-slow) var(--ease-out) backwards; }
+.related-items-list > .record-mini-card { animation: econz-rise 0.4s var(--ease-out) backwards; }
+.related-items-list > :nth-child(2) { animation-delay: 0.05s; }
+.related-items-list > :nth-child(n+3) { animation-delay: 0.1s; }
+.record-mini-avatar { transition: transform var(--dur-base) var(--ease-spring); }
+.record-mini-card:hover .record-mini-avatar { transform: scale(1.1) rotate(-4deg); }
+
+/* Association dialog */
+.type-pill { transition: transform var(--dur-base) var(--ease-out), background-color var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast); }
+.type-pill:hover { transform: translateY(-1px); }
+.candidate-row { transition: background-color var(--dur-fast), transform var(--dur-base) var(--ease-out); animation: econz-fade-in 0.3s ease backwards; }
+.candidate-row:hover { transform: translateX(2px); }
+
 /* ── Scrollbars (app content, tables) ────────────────────────────────────── */
 .app-content, .table-wrapper { scrollbar-width: thin; scrollbar-color: rgba(30, 89, 58, 0.3) transparent; }
 .app-content::-webkit-scrollbar, .table-wrapper::-webkit-scrollbar { width: 8px; height: 8px; }
