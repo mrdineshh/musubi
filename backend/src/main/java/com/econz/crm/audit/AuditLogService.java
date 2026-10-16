@@ -12,7 +12,9 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -122,7 +124,7 @@ public class AuditLogService {
                 a.getMetadata(),
                 a.getIpAddress(),
                 a.getUserAgent(),
-                a.getCreatedAt()
+                a.getCreatedAt() != null ? a.getCreatedAt().toInstant(ZoneOffset.UTC) : null
         );
     }
 }

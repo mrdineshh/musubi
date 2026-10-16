@@ -1,6 +1,6 @@
 package com.econz.crm.audit.dto;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 public record AuditLogDto(
@@ -17,5 +17,6 @@ public record AuditLogDto(
         String metadata,
         String ipAddress,
         String userAgent,
-        LocalDateTime createdAt
+        /** Always an absolute UTC instant (serialised with a trailing Z) so clients can show it in any zone, e.g. IST. */
+        Instant createdAt
 ) {}
