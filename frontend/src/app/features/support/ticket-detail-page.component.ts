@@ -440,86 +440,6 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
     ></crm-confirmation-dialog>
   `,
   styles: [`
-    .workspace-page-container {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding: 10px 14px;
-      background: var(--bg-body, #f8fafc);
-      min-height: calc(100vh - 48px);
-    }
-    .workspace-top-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 6px 12px;
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e8f0);
-      border-radius: var(--radius-sm, 4px);
-    }
-    .workspace-breadcrumbs {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 11px;
-      color: var(--text-muted, #64748b);
-    }
-    .breadcrumb-back-link {
-      display: flex;
-      align-items: center;
-      gap: 3px;
-      color: var(--text-primary, #0f172a);
-      font-weight: 600;
-      text-decoration: none;
-    }
-    .breadcrumb-back-link:hover {
-      color: var(--green-700, #15803d);
-    }
-    .breadcrumb-separator {
-      color: var(--text-muted, #94a3b8);
-    }
-    .breadcrumb-current {
-      color: var(--text-primary, #0f172a);
-      font-weight: 500;
-    }
-    .workspace-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .workspace-grid {
-      display: grid;
-      grid-template-columns: 280px 1fr 270px;
-      gap: 10px;
-      align-items: start;
-    }
-    @media (max-width: 1024px) {
-      .workspace-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-    .workspace-col {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .record-profile-card {
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e8f0);
-      border-radius: var(--radius-sm, 4px);
-      padding: 10px 12px;
-    }
-    .profile-card-top {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      margin-bottom: 8px;
-    }
-    .profile-avatar-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
     .record-avatar.avatar-ticket {
       width: 32px;
       height: 32px;
@@ -537,10 +457,6 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
       font-weight: 700;
       color: #2563eb;
     }
-    .profile-title-block {
-      display: flex;
-      flex-direction: column;
-    }
     .profile-name {
       font-size: 13px;
       font-weight: 700;
@@ -555,61 +471,7 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
       align-items: center;
       gap: 4px;
     }
-    .profile-badges-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-    }
-    .info-card {
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e8f0);
-      border-radius: var(--radius-sm, 4px);
-      padding: 8px 10px;
-    }
-    .info-card-header {
-      padding-bottom: 4px;
-      border-bottom: 1px solid var(--border-light, #f1f5f9);
-      margin-bottom: 6px;
-    }
-    .info-card-title {
-      font-size: 10px;
-      font-weight: 700;
-      color: var(--text-primary, #0f172a);
-      margin: 0;
-    }
-    .property-rows-list {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-    .property-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 10px;
-      gap: 6px;
-    }
-    .prop-label-wrap {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      color: var(--text-muted, #64748b);
-    }
-    .prop-icon {
-      color: var(--text-muted, #94a3b8);
-      flex-shrink: 0;
-    }
-    .prop-value {
-      color: var(--text-primary, #0f172a);
-      text-align: right;
-    }
     .font-medium { font-weight: 600; }
-    .description-text {
-      text-align: left;
-      font-size: 9.5px;
-      line-height: 1.3;
-      color: var(--text-secondary, #334155);
-    }
     .conversation-container-card {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e8f0);
@@ -625,17 +487,6 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
       justify-content: space-between;
       padding-bottom: 6px;
       border-bottom: 1px solid var(--border-light, #f1f5f9);
-    }
-    .card-title-group {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .center-card-title {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--text-primary, #0f172a);
-      margin: 0;
     }
     .messages-stream {
       display: flex;
@@ -801,92 +652,6 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
       padding: 1px 22px 1px 6px;
       background-position: right 6px center;
     }
-    .related-panel-container {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .related-panel-header {
-      padding-bottom: 1px;
-    }
-    .related-panel-title {
-      font-size: 10px;
-      font-weight: 700;
-      color: var(--text-primary, #0f172a);
-      margin: 0;
-    }
-    .related-section-card {
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e8f0);
-      border-radius: var(--radius-sm, 4px);
-      padding: 6px 8px;
-    }
-    .related-card-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 4px;
-      padding-bottom: 3px;
-      border-bottom: 1px solid var(--border-light, #f1f5f9);
-    }
-    .related-card-title-group {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .section-icon {
-      color: var(--green-700, #15803d);
-      flex-shrink: 0;
-    }
-    .related-card-heading {
-      font-size: 9.5px;
-      font-weight: 650;
-      color: var(--text-primary, #0f172a);
-    }
-    .related-items-list {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-    .record-mini-card {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      padding: 3px 6px;
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border-light, #f1f5f9);
-      border-radius: var(--radius-sm, 4px);
-    }
-    .record-mini-avatar {
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      font-size: 7.5px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-    .avatar-contact { background: #eff6ff; color: #2563eb; }
-    .avatar-company { background: #f0fdf4; color: #16a34a; }
-    .avatar-deal { background: #fdf4ff; color: #9333ea; }
-    .record-mini-info {
-      flex: 1;
-      min-width: 0;
-    }
-    .record-mini-name {
-      font-size: 9.5px;
-      font-weight: 600;
-      color: var(--text-primary, #0f172a);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .record-mini-sub {
-      font-size: 8px;
-      color: var(--text-muted, #64748b);
-    }
     .quick-actions-list {
       display: flex;
       flex-direction: column;
@@ -896,12 +661,6 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
       width: 100%;
       justify-content: center;
       text-align: center;
-    }
-    .empty-related-text {
-      font-size: 8.5px;
-      color: var(--text-muted, #94a3b8);
-      font-style: italic;
-      padding: 4px 0;
     }
     .priority-badge {
       display: inline-flex;
@@ -915,15 +674,6 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
     .p-high { background: #fff7ed; color: #ea580c; border: 1px solid #ffedd5; }
     .p-medium { background: #eff6ff; color: #2563eb; border: 1px solid #dbeafe; }
     .p-low { background: #f8fafc; color: #64748b; border: 1px solid #e2e8f0; }
-
-    .status-badge {
-      display: inline-flex;
-      align-items: center;
-      font-size: 9px;
-      font-weight: 600;
-      padding: 1px 6px;
-      border-radius: 999px;
-    }
     .badge-open { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
     .badge-new { background: #faf5ff; color: #7e22ce; border: 1px solid #e9d5ff; }
     .badge-pending { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
@@ -931,108 +681,11 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
     .badge-resolved { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
     .badge-closed { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
     .badge-green { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
-
-    .crm-compact-input, .crm-compact-select {
-      height: 28px;
-      font-size: 11px;
-      padding: 2px 8px;
-      border: 1px solid var(--border, #cbd5e1);
-      border-radius: var(--radius-sm, 4px);
-      color: var(--text-primary, #0f172a);
-      background: #ffffff;
-      outline: none;
-      width: 100%;
-    }
-    .crm-compact-input:focus, .crm-compact-select:focus {
-      border-color: #1e593a;
-    }
-    .crm-form-label {
-      font-size: 10px;
-      font-weight: 600;
-      color: var(--text-primary, #0f172a);
-      margin-bottom: 3px;
-      display: block;
-    }
-    .modal-backdrop {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100vw;
-      height: 100vh;
-      background: rgba(15, 23, 42, 0.45);
-      backdrop-filter: blur(2px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 1000;
-    }
-    .crm-modal-container {
-      background: #ffffff;
-      border-radius: 8px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.15);
-      border: 1px solid #e2e8f0;
-      width: 90%;
-    }
-    .crm-modal-header {
-      padding: 10px 14px;
-      border-bottom: 1px solid #e2e8f0;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .crm-header-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .crm-type-badge-icon {
-      width: 28px;
-      height: 28px;
-      border-radius: 6px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .crm-modal-main-title {
-      font-size: 12px;
-      font-weight: 700;
-      color: #0f172a;
-    }
-    .crm-modal-main-subtitle {
-      font-size: 9.5px;
-      color: #64748b;
-    }
-    .crm-modal-close-btn {
-      background: none;
-      border: none;
-      font-size: 16px;
-      cursor: pointer;
-      color: #64748b;
-    }
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 10.5px;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 4px;
-      border: 1px solid transparent;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-    .btn-sm { height: 26px; }
-    .btn-xs { height: 20px; font-size: 9px; padding: 2px 6px; }
-    .btn-primary { background: #1e593a; color: #ffffff; }
     .btn-primary:hover:not(:disabled) { background: #153c27; }
-    .btn-secondary { background: #ffffff; border-color: #cbd5e1; color: #0f172a; }
     .btn-secondary:hover:not(:disabled) { background: #f8fafc; }
-    .btn-ghost { background: transparent; color: #475569; }
-    .btn-ghost:hover { background: #f1f5f9; }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-delete-record { color: #dc2626; }
-    .btn-delete-record:hover { background: #fef2f2; }
-  `]
+  `],
+  styleUrls: ['../../shared/styles/workitem-detail-workspace.css']
 })
 export class TicketDetailPageComponent implements OnInit {
   private route = inject(ActivatedRoute);

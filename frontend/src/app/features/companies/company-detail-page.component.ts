@@ -304,13 +304,6 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
     </crm-confirmation-dialog>
   `,
   styles: [`
-    :host {
-      display: flex;
-      flex-direction: column;
-      flex: 1;
-      min-height: 0;
-      height: 100%;
-    }
 
     .workspace-page-container {
       display: flex;
@@ -334,12 +327,6 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
       flex-wrap: wrap;
       gap: 6px;
     }
-    .workspace-breadcrumbs {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 10px;
-    }
     .breadcrumb-back-link {
       display: inline-flex;
       align-items: center;
@@ -355,14 +342,6 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
       color: var(--primary);
       background: var(--green-50);
     }
-    .breadcrumb-separator {
-      color: var(--text-muted);
-      font-size: 9.5px;
-    }
-    .breadcrumb-current {
-      font-weight: 700;
-      color: var(--text-primary);
-    }
     .workspace-actions {
       display: flex;
       align-items: center;
@@ -374,70 +353,6 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
     .btn-delete-record:hover {
       background: #fee2e2;
       color: #991b1b;
-    }
-
-    /* ─── 3-Column Workspace Grid (Compact Enterprise Scale) ────────────── */
-    .workspace-grid {
-      display: grid;
-      grid-template-columns: minmax(190px, 215px) minmax(300px, 1fr) minmax(165px, 195px);
-      gap: 8px;
-      align-items: stretch;
-      flex: 1;
-      min-height: 0;
-      height: 100%;
-      overflow: hidden;
-    }
-
-    @media (max-width: 1200px) {
-      .workspace-grid {
-        grid-template-columns: minmax(180px, 205px) minmax(280px, 1fr) minmax(155px, 185px);
-        gap: 6px;
-      }
-    }
-
-    .workspace-col {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      min-height: 0;
-      height: 100%;
-      overflow-y: auto;
-      overflow-x: hidden;
-      padding-right: 2px;
-    }
-
-    .workspace-col::-webkit-scrollbar {
-      width: 3px;
-    }
-    .workspace-col::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    .workspace-col::-webkit-scrollbar-thumb {
-      background: #cbd6ce;
-      border-radius: 3px;
-    }
-    .workspace-col::-webkit-scrollbar-thumb:hover {
-      background: #9ab0a2;
-    }
-
-    /* ─── Left Column Cards ─────────────────────────────────────────────── */
-    .record-profile-card {
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 6px 9px;
-      box-shadow: var(--shadow-sm);
-    }
-    .profile-card-top {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 6px;
-    }
-    .profile-avatar-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
     }
     .record-avatar {
       width: 28px;
@@ -458,26 +373,6 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
       color: #143523;
       border-radius: 6px;
     }
-    .profile-title-block {
-      flex: 1;
-      min-width: 0;
-    }
-    .profile-name {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-primary);
-      margin: 0;
-      line-height: 1.25;
-      word-break: break-word;
-    }
-    .profile-tagline {
-      font-size: 9.5px;
-      color: var(--text-muted);
-      margin-top: 1px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
     .profile-menu-wrap {
       flex-shrink: 0;
     }
@@ -487,123 +382,8 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
       gap: 3px;
       margin-top: 4px;
     }
-
-    .info-card {
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 6px 9px;
-      box-shadow: var(--shadow-sm);
-    }
-    .info-card-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 5px;
-      padding-bottom: 3px;
-      border-bottom: 1px solid var(--border-light);
-    }
-    .info-card-title {
-      font-size: 10px;
-      font-weight: 700;
-      color: var(--text-primary);
-      margin: 0;
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .property-rows-list {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .property-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 4px;
-      font-size: 9.5px;
-      padding: 1px 0;
-    }
-    .prop-label-wrap {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      color: var(--text-secondary);
-      flex-shrink: 0;
-    }
-    .prop-icon {
-      color: var(--green-600);
-      flex-shrink: 0;
-      width: 11px;
-      height: 11px;
-    }
-    .prop-label {
-      color: var(--text-secondary);
-      font-weight: 500;
-      font-size: 9.5px;
-    }
-    .prop-value {
-      color: var(--text-primary);
-      text-align: right;
-      word-break: break-word;
-      min-width: 0;
-      font-size: 9.5px;
-    }
-    .font-medium {
-      font-weight: 600;
-    }
-    .link-primary {
-      color: var(--primary);
-      text-decoration: none;
-      font-weight: 550;
-    }
-    .link-primary:hover {
-      text-decoration: underline;
-    }
-    .link-with-icon {
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      color: var(--primary);
-      text-decoration: none;
-    }
-    .link-with-icon:hover {
-      text-decoration: underline;
-    }
-
-    /* ─── Responsive Stacking ───────────────────────────────────────────── */
-    @media (max-width: 1120px) {
-      :host {
-        height: auto;
-      }
-      .workspace-page-container {
-        height: auto;
-        overflow: visible;
-      }
-      .workspace-grid {
-        grid-template-columns: minmax(280px, 320px) minmax(0px, 1fr);
-        height: auto;
-        overflow: visible;
-        gap: 16px;
-      }
-      .workspace-col {
-        height: auto;
-        overflow-y: visible;
-        padding-right: 0;
-      }
-      .workspace-col--right {
-        grid-column: 1 / -1;
-      }
-    }
-
-    @media (max-width: 768px) {
-      .workspace-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-  `]
+  `],
+  styleUrls: ['../../shared/styles/record-detail-workspace.css']
 })
 export class CompanyDetailPageComponent implements OnInit {
   private route = inject(ActivatedRoute);
