@@ -224,6 +224,84 @@ tr:hover > td .status-badge, .card:hover .status-badge { transform: scale(1.04);
   animation: econz-progress 1s ease-in-out infinite;
 }
 
+/* ── Loading skeleton (crm-loading-state) ────────────────────────────────── */
+.loading-skeleton { display: flex; flex-direction: column; gap: 10px; padding: 14px 12px; animation: econz-fade-in var(--dur-slow) var(--ease-out) backwards; }
+.loading-skeleton-head { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 10px; font-weight: 500; padding-bottom: 4px; }
+.loading-skeleton-ring {
+  width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0;
+  border: 2px solid rgba(30, 89, 58, 0.18); border-top-color: var(--green-700);
+  animation: spin 0.8s linear infinite;
+}
+.loading-skeleton-row {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+  background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: var(--radius-md);
+  animation: econz-rise var(--dur-slow) var(--ease-out) backwards;
+}
+.loading-skeleton-avatar { width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0; }
+.loading-skeleton-lines { flex: 1; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.loading-skeleton-lines .skeleton-line { margin: 0; height: 8px; }
+.loading-skeleton-pill { width: 48px; height: 14px; border-radius: 999px; flex-shrink: 0; }
+
+/* ── Login page ──────────────────────────────────────────────────────────── */
+.login-wrapper { position: relative; overflow: hidden; isolation: isolate; }
+.login-wrapper::before {
+  content: ''; position: absolute; inset: 0; z-index: -2;
+  background:
+    radial-gradient(60% 50% at 20% 15%, rgba(77, 165, 116, 0.18) 0%, transparent 70%),
+    radial-gradient(55% 45% at 85% 85%, rgba(30, 89, 58, 0.16) 0%, transparent 70%),
+    var(--bg-base);
+}
+.login-orb {
+  position: absolute; z-index: -1; border-radius: 50%; filter: blur(40px); opacity: 0.55; pointer-events: none;
+  animation: login-drift 16s ease-in-out infinite alternate;
+}
+.login-orb--1 { width: 320px; height: 320px; left: -80px; top: -70px; background: radial-gradient(circle, #a9dcbf, transparent 70%); }
+.login-orb--2 { width: 380px; height: 380px; right: -110px; bottom: -120px; background: radial-gradient(circle, #77c299, transparent 70%); animation-duration: 20s; animation-delay: -6s; }
+.login-orb--3 { width: 220px; height: 220px; left: 55%; top: 8%; background: radial-gradient(circle, #d6eee0, transparent 70%); animation-duration: 24s; animation-delay: -12s; }
+@keyframes login-drift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to   { transform: translate3d(40px, 30px, 0) scale(1.12); }
+}
+.login-card {
+  border-radius: 12px;
+  border-color: rgba(30, 89, 58, 0.14);
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: 0 24px 48px -16px rgba(15, 42, 27, 0.28), 0 6px 14px -6px rgba(15, 42, 27, 0.12);
+  animation: econz-pop 0.7s var(--ease-out) backwards;
+  overflow: hidden;
+  position: relative;
+}
+.login-card::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px;
+  background: linear-gradient(90deg, #153c27, #4da574, #1e593a);
+  background-size: 200% 100%; animation: login-bar 5s linear infinite;
+}
+@keyframes login-bar { to { background-position: -200% 0; } }
+.login-logo { animation: econz-rise 0.7s var(--ease-out) 0.1s backwards; }
+.login-logo img { animation: econz-float 4.5s ease-in-out infinite; }
+@keyframes econz-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+.login-title    { animation: econz-rise 0.7s var(--ease-out) 0.18s backwards; }
+.login-subtitle { animation: econz-rise 0.7s var(--ease-out) 0.24s backwards; }
+.login-actions  { animation: econz-rise 0.7s var(--ease-out) 0.32s backwards; }
+.login-footnote { margin-top: 10px; font-size: 9px; color: var(--text-muted); animation: econz-fade-in 1s ease 0.6s backwards; }
+
+.btn-google { position: relative; overflow: hidden; transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base), border-color var(--dur-fast), background-color var(--dur-fast); }
+.btn-google::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(77, 165, 116, 0.18) 50%, transparent 70%);
+  transform: translateX(-120%);
+}
+.btn-google:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 8px 18px -8px rgba(21, 60, 39, 0.4); }
+.btn-google:hover:not(:disabled)::after { transform: translateX(120%); transition: transform 0.7s var(--ease-out); }
+.btn-google:active:not(:disabled) { transform: scale(0.97); }
+.btn-google-busy { display: inline-flex; align-items: center; gap: 6px; }
+.btn-google-spinner {
+  width: 10px; height: 10px; border-radius: 50%;
+  border: 2px solid rgba(30, 89, 58, 0.2); border-top-color: var(--green-700);
+  animation: spin 0.7s linear infinite;
+}
+
 /* ── Scrollbars (app content, tables) ────────────────────────────────────── */
 .app-content, .table-wrapper { scrollbar-width: thin; scrollbar-color: rgba(30, 89, 58, 0.3) transparent; }
 .app-content::-webkit-scrollbar, .table-wrapper::-webkit-scrollbar { width: 8px; height: 8px; }

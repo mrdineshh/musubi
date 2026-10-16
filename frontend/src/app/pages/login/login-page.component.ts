@@ -13,6 +13,9 @@ import { CommunicationApiService } from '../../core/services/api/communication-a
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="login-wrapper">
+      <div class="login-orb login-orb--1" aria-hidden="true"></div>
+      <div class="login-orb login-orb--2" aria-hidden="true"></div>
+      <div class="login-orb login-orb--3" aria-hidden="true"></div>
       <div class="login-card">
         <div class="login-header">
           <div class="login-logo">
@@ -51,9 +54,10 @@ import { CommunicationApiService } from '../../core/services/api/communication-a
               <path fill="none" d="M0 0h48v48H0z"/>
             </svg>
             <span *ngIf="!loading()">Continue with Google</span>
-            <span *ngIf="loading()">Signing in...</span>
+            <span *ngIf="loading()" class="btn-google-busy"><span class="btn-google-spinner" aria-hidden="true"></span>Signing in...</span>
           </button>
         </div>
+        <p class="login-footnote">Use your Econz Google account</p>
       </div>
     </div>
   `,

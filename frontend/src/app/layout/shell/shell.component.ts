@@ -1,6 +1,6 @@
 import { Component, ChangeDetectionStrategy, signal, HostListener, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterOutlet } from '@angular/router';
+import { Router, RouterOutlet, NavigationStart, NavigationEnd, NavigationCancel, NavigationError } from '@angular/router';
 import { SidebarComponent } from '../sidebar/sidebar.component';
 import { HeaderComponent } from '../header/header.component';
 import { ToastComponent } from '../../shared/components/toast/toast.component';
@@ -24,6 +24,7 @@ import { ToastService } from '../../core/services/toast.service';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <div class="route-progress" *ngIf="navigating()" role="progressbar" aria-label="Loading page"></div>
     <div class="app-shell" [class.sidebar-collapsed]="isSidebarCollapsed()">
       <!-- Global Full-Width Header Bar -->
       <crm-header (menuClick)="toggleSidebar()" [showMenuBtn]="true"></crm-header>
@@ -125,6 +126,24 @@ export class ShellComponent implements OnInit {
   private rbac = inject(RbacService);
   readonly google = inject(GoogleConnectionService);
   private toast = inject(ToastService);
+  private router = inject(Router);
+
+  // True while a route (and its lazy chunk) is loading - drives the thin top progress bar.
+  // Only shown if navigation takes longer than 120ms so fast navigations don't flicker.
+  navigating = signal(false);
+  private navTimer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor() {
+    this.router.events.subscribe(e => {
+      if (e instanceof NavigationStart) {
+        if (this.navTimer) clearTimeout(this.navTimer);
+        this.navTimer = setTimeout(() => this.navigating.set(true), 120);
+      } else if (e instanceof NavigationEnd || e instanceof NavigationCancel || e instanceof NavigationError) {
+        if (this.navTimer) { clearTimeout(this.navTimer); this.navTimer = null; }
+        this.navigating.set(false);
+      }
+    });
+  }
 
   // Sidebar state — ALWAYS start collapsed
   isSidebarCollapsed = signal(true);

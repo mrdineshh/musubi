@@ -7,14 +7,27 @@ import { CommonModule } from '@angular/common';
   imports: [CommonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="state-container" role="status" [attr.aria-label]="message">
-      <div class="spinner"></div>
-      <p class="state-text">{{ message }}</p>
+    <div class="loading-skeleton" role="status" [attr.aria-label]="message">
+      <div class="loading-skeleton-head">
+        <span class="loading-skeleton-ring" aria-hidden="true"></span>
+        <span class="loading-skeleton-msg">{{ message }}</span>
+      </div>
+      <div class="loading-skeleton-row" *ngFor="let r of rowList; let i = index" [style.animation-delay.ms]="i * 60">
+        <span class="skeleton loading-skeleton-avatar"></span>
+        <span class="loading-skeleton-lines">
+          <span class="skeleton skeleton-line" [style.width.%]="38 + (i * 13) % 30"></span>
+          <span class="skeleton skeleton-line" [style.width.%]="62 + (i * 17) % 28"></span>
+        </span>
+        <span class="skeleton loading-skeleton-pill"></span>
+      </div>
     </div>
   `,
 })
 export class LoadingStateComponent {
   @Input() message = 'Loading...';
+  /** Number of placeholder rows. */
+  @Input() rows = 5;
+  get rowList(): number[] { return Array.from({ length: Math.max(1, this.rows) }, (_, i) => i); }
 }
 
 @Component({
