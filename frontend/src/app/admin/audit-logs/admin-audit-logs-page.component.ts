@@ -5,6 +5,7 @@ import { AuditLogsApiService, AuditLogDto, AuditLogSearchParams } from '../../co
 import { UserApiService, UserDto } from '../../core/services/api/user-api.service';
 import { ToastService } from '../../core/services/toast.service';
 import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
+import { formatIstDateTime, formatUtcDateTime, istDayToUtcParam } from '../../shared/utils/date.utils';
 
 @Component({
   selector: 'crm-admin-audit-logs-page',
@@ -88,6 +89,44 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
               </optgroup>
               <optgroup label="Ownership">
                 <option value="OWNERSHIP_CHANGED">OWNERSHIP_CHANGED</option>
+                <option value="OWNERSHIP_BULK_REASSIGNED">BULK REASSIGNED</option>
+                <option value="OWNERSHIP_TRANSFERRED">OWNERSHIP TRANSFERRED</option>
+              </optgroup>
+              <optgroup label="Meetings">
+                <option value="MEETING_CREATED">MEETING_CREATED</option>
+                <option value="MEETING_UPDATED">MEETING_UPDATED</option>
+                <option value="MEETING_CANCELLED">MEETING_CANCELLED</option>
+                <option value="MEETING_OUTCOME_UPDATED">OUTCOME UPDATED</option>
+                <option value="CONTACT_CREATED_FROM_CALENDAR">CONTACT FROM CALENDAR</option>
+              </optgroup>
+              <optgroup label="Records &amp; Links">
+                <option value="ASSOCIATION_CREATED">ASSOCIATION_CREATED</option>
+                <option value="ASSOCIATION_DELETED">ASSOCIATION_DELETED</option>
+                <option value="EMAIL_THREAD_IMPORTED">EMAIL IMPORTED</option>
+                <option value="EMAIL_THREAD_LINKED">EMAIL LINKED</option>
+                <option value="EMAIL_THREAD_UNLINKED">EMAIL UNLINKED</option>
+                <option value="COMPANY_CUSTOM_PROPERTIES_UPDATED">COMPANY CUSTOM PROPS</option>
+                <option value="CONTACT_CUSTOM_PROPERTIES_UPDATED">CONTACT CUSTOM PROPS</option>
+                <option value="DEAL_CUSTOM_PROPERTIES_UPDATED">DEAL CUSTOM PROPS</option>
+              </optgroup>
+              <optgroup label="Properties &amp; Views">
+                <option value="PROPERTY_CREATED">PROPERTY_CREATED</option>
+                <option value="PROPERTY_UPDATED">PROPERTY_UPDATED</option>
+                <option value="PROPERTY_DELETED">PROPERTY_DELETED</option>
+                <option value="VIEW_CREATED">VIEW_CREATED</option>
+                <option value="VIEW_UPDATED">VIEW_UPDATED</option>
+                <option value="VIEW_DELETED">VIEW_DELETED</option>
+                <option value="VIEW_CLONED">VIEW_CLONED</option>
+                <option value="VIEW_SHARING_CHANGED">VIEW SHARING CHANGED</option>
+                <option value="VIEW_DEFAULT_SET">VIEW DEFAULT SET</option>
+              </optgroup>
+              <optgroup label="Account &amp; Google">
+                <option value="PROFILE_UPDATED">PROFILE_UPDATED</option>
+                <option value="TEAM_PRIMARY_SET">PRIMARY TEAM SET</option>
+                <option value="TEAM_PRIMARY_CLEARED">PRIMARY TEAM CLEARED</option>
+                <option value="GOOGLE_CONNECTED">GOOGLE_CONNECTED</option>
+                <option value="GOOGLE_DISCONNECTED">GOOGLE_DISCONNECTED</option>
+                <option value="CALENDAR_DISCONNECTED">CALENDAR_DISCONNECTED</option>
               </optgroup>
             </select>
           </div>
@@ -104,6 +143,11 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
               <option value="TEAM">TEAM</option>
               <option value="USER">USER</option>
               <option value="ROLE">ROLE</option>
+              <option value="MEETING">MEETING</option>
+              <option value="ASSOCIATION">ASSOCIATION</option>
+              <option value="EMAIL_THREAD">EMAIL_THREAD</option>
+              <option value="CUSTOM_PROPERTY">CUSTOM_PROPERTY</option>
+              <option value="VIEW">VIEW</option>
             </select>
           </div>
 
@@ -114,6 +158,16 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
               <option value="">All Users</option>
               <option *ngFor="let u of users()" [value]="u.id">{{ u.name }}</option>
             </select>
+          </div>
+
+          <!-- Date range (IST days) -->
+          <div class="form-group">
+            <label class="form-label">From (IST)</label>
+            <input class="input" type="date" [(ngModel)]="filterFrom" [max]="filterTo || ''" (change)="applyFilters()">
+          </div>
+          <div class="form-group">
+            <label class="form-label">To (IST)</label>
+            <input class="input" type="date" [(ngModel)]="filterTo" [min]="filterFrom || ''" (change)="applyFilters()">
           </div>
 
           <!-- Buttons -->
@@ -145,7 +199,7 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
         <table *ngIf="logs().length > 0" class="crm-table" style="width: 100%; border-collapse: collapse;">
           <thead>
             <tr style="background: #fafcfa;">
-              <th style="width: 130px; padding: 4px 8px; font-size: 8.5px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border);">Timestamp</th>
+              <th style="width: 130px; padding: 4px 8px; font-size: 8.5px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border);">Timestamp (IST)</th>
               <th style="padding: 4px 8px; font-size: 8.5px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border);">Actor</th>
               <th style="padding: 4px 8px; font-size: 8.5px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border);">Action</th>
               <th style="padding: 4px 8px; font-size: 8.5px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border);">Target Object</th>
@@ -157,7 +211,7 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
             <ng-container *ngFor="let log of logs()">
               <tr class="clickable" (click)="toggleExpand(log.id)" style="border-bottom: 1px solid #f0f4f1; transition: background 0.12s ease;">
                 <td style="padding: 4.5px 8px; font-size: 9.5px; color: var(--text-secondary); white-space: nowrap;">
-                  {{ log.createdAt | crmDate:'datetime' }}
+                  <span [attr.title]="utcTitle(log.createdAt)">{{ ist(log.createdAt) }}</span>
                 </td>
                 <td style="padding: 4.5px 8px;">
                   <div style="display: flex; align-items: center; gap: 5px;">
@@ -256,6 +310,8 @@ export class AdminAuditLogsPageComponent implements OnInit {
   filterAction = '';
   filterObjectType = '';
   filterActorId = '';
+  filterFrom = '';
+  filterTo = '';
 
   // Pagination
   currentPage = signal(0);
@@ -280,7 +336,9 @@ export class AdminAuditLogsPageComponent implements OnInit {
       search: this.searchQuery || undefined,
       action: this.filterAction || undefined,
       objectType: this.filterObjectType || undefined,
-      actorId: this.filterActorId || undefined
+      actorId: this.filterActorId || undefined,
+      from: this.filterFrom ? istDayToUtcParam(this.filterFrom, 'start') : undefined,
+      to: this.filterTo ? istDayToUtcParam(this.filterTo, 'end') : undefined
     };
 
     this.auditApi.getAuditLogs(params).subscribe({
@@ -308,6 +366,8 @@ export class AdminAuditLogsPageComponent implements OnInit {
     this.filterAction = '';
     this.filterObjectType = '';
     this.filterActorId = '';
+    this.filterFrom = '';
+    this.filterTo = '';
     this.currentPage.set(0);
     this.loadLogs();
   }
@@ -325,6 +385,16 @@ export class AdminAuditLogsPageComponent implements OnInit {
     }
   }
 
+  /** Absolute time in IST (the CRM team's timezone), independent of the browser's timezone. */
+  ist(value?: string | null): string {
+    return formatIstDateTime(value);
+  }
+
+  /** Tooltip with the same instant in UTC. */
+  utcTitle(value?: string | null): string {
+    return formatUtcDateTime(value);
+  }
+
   formatJson(data: string): string {
     try {
       const parsed = JSON.parse(data);
@@ -337,13 +407,15 @@ export class AdminAuditLogsPageComponent implements OnInit {
   getActionBadgeColor(action: string): string {
     if (!action) return 'rgba(148,163,184,0.12)';
     const a = action.toUpperCase();
-    if (a.endsWith('_CREATED') || a.endsWith('_ADDED') || a.endsWith('_GRANTED') || a === 'TEAM_ACTIVATED') {
+    if (a.endsWith('_CREATED') || a.endsWith('_ADDED') || a.endsWith('_GRANTED') || a.endsWith('_IMPORTED') || a.endsWith('_LINKED')
+        || a.endsWith('_CONNECTED') || a.endsWith('_SET') || a === 'TEAM_ACTIVATED') {
       return 'rgba(16,185,129,0.15)';
     }
-    if (a.endsWith('_UPDATED') || a.endsWith('_CHANGED') || a === 'TEAM_DEACTIVATED' || a === 'OWNERSHIP_CHANGED') {
+    if (a.endsWith('_UPDATED') || a.endsWith('_CHANGED') || a.endsWith('_REASSIGNED') || a.endsWith('_TRANSFERRED') || a === 'TEAM_DEACTIVATED' || a === 'OWNERSHIP_CHANGED') {
       return 'rgba(30,89,58,0.15)';
     }
-    if (a.endsWith('_DELETED') || a.endsWith('_REMOVED') || a.endsWith('_REVOKED')) {
+    if (a.endsWith('_DELETED') || a.endsWith('_REMOVED') || a.endsWith('_REVOKED') || a.endsWith('_UNLINKED') || a.endsWith('_DISCONNECTED')
+        || a.endsWith('_CLEARED') || a.endsWith('_CANCELLED')) {
       return 'rgba(239,68,68,0.15)';
     }
     if (a.includes('PERMISSION') || a.includes('VISIBILITY') || a.includes('ROLE')) {
