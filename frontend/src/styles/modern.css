@@ -48,6 +48,7 @@
 @keyframes econz-toast-in  { from { opacity: 0; transform: translateX(24px) scale(0.96); } to { opacity: 1; transform: none; } }
 @keyframes econz-shimmer   { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @keyframes econz-ping      { 0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.6); } 70%, 100% { box-shadow: 0 0 0 7px rgba(56, 189, 248, 0); } }
+@keyframes econz-ping-green { 0% { box-shadow: 0 0 0 0 rgba(46, 139, 87, 0.5); } 70%, 100% { box-shadow: 0 0 0 8px rgba(46, 139, 87, 0); } }
 @keyframes econz-progress  { 0% { transform: translateX(-100%); } 100% { transform: translateX(350%); } }
 
 /* ── Page transition: every routed page eases in ─────────────────────────── */
@@ -409,6 +410,69 @@ tr:hover > td .status-badge, .card:hover .status-badge { transform: scale(1.04);
 .reports-sidebar { animation: econz-fade-in var(--dur-slow) ease backwards; }
 .sidebar-search-input { transition: border-color var(--dur-fast), box-shadow var(--dur-fast); }
 .table-loading-state, .table-error-state, .table-empty-state { animation: econz-fade-in var(--dur-slow) var(--ease-out) backwards; }
+
+/* ── Admin pages (users, permissions, visibility, reassignment, audit logs, properties) ─ */
+.page-header-row, .toolbar-card, .table-card, .config-main-card, .users-sidebar-card, .user-selector-card, .user-summary-card,
+.section-card, .catalog-card, .form-container-card, .props-card, .admin-notice-banner, .empty-selection-card {
+  animation: econz-rise var(--dur-slow) var(--ease-out) backwards;
+}
+.toolbar-card { animation-delay: 0.05s; }
+.table-card, .config-main-card, .props-card { animation-delay: 0.1s; }
+
+.stat-pill-card { transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base), border-color var(--dur-fast); animation: econz-rise 0.55s var(--ease-out) backwards; box-shadow: var(--shadow-card); }
+.stat-pill-card:nth-child(2) { animation-delay: 0.05s; }
+.stat-pill-card:nth-child(3) { animation-delay: 0.10s; }
+.stat-pill-card:nth-child(n+4) { animation-delay: 0.15s; }
+.stat-pill-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-card-hover); border-color: var(--border-dark); }
+
+/* Rows: fade in in sequence, soft highlight + accent edge on hover */
+.user-row, .prop-row, .permission-row, .user-list-item, .role-perm-item, .enum-item { animation: econz-fade-in 0.35s var(--ease-out) backwards; transition: background-color var(--dur-fast), box-shadow var(--dur-fast), transform var(--dur-base) var(--ease-out); }
+.user-row:nth-child(2), .prop-row:nth-child(2), .permission-row:nth-child(2), .user-list-item:nth-child(2) { animation-delay: 0.03s; }
+.user-row:nth-child(3), .prop-row:nth-child(3), .permission-row:nth-child(3), .user-list-item:nth-child(3) { animation-delay: 0.06s; }
+.user-row:nth-child(4), .prop-row:nth-child(4), .permission-row:nth-child(4), .user-list-item:nth-child(4) { animation-delay: 0.09s; }
+.user-row:nth-child(5), .prop-row:nth-child(5), .permission-row:nth-child(5), .user-list-item:nth-child(5) { animation-delay: 0.12s; }
+.user-row:nth-child(n+6), .prop-row:nth-child(n+6), .permission-row:nth-child(n+6), .user-list-item:nth-child(n+6) { animation-delay: 0.15s; }
+.user-row:hover, .prop-row:hover, .permission-row:hover { background-color: var(--green-25); box-shadow: inset 3px 0 0 var(--green-500); }
+.user-list-item:hover { transform: translateX(2px); }
+
+.user-avatar, .user-avatar-circle, .user-avatar-lg, .user-avatar-badge { transition: transform var(--dur-base) var(--ease-spring), box-shadow var(--dur-base); }
+.user-row:hover .user-avatar-circle, .user-list-item:hover .user-avatar { transform: scale(1.1); box-shadow: 0 0 0 3px rgba(30, 89, 58, 0.14); }
+
+/* Tabs and their content */
+.tab-pill, .entity-tab { transition: transform var(--dur-base) var(--ease-out), background-color var(--dur-fast), color var(--dur-fast), box-shadow var(--dur-fast), border-color var(--dur-fast); }
+.tab-pill:hover, .entity-tab:hover { transform: translateY(-1px); }
+.tab-pill:active, .entity-tab:active { transform: scale(0.97); }
+.tab-content { animation: econz-rise 0.45s var(--ease-out) backwards; }
+.tab-count, .tab-dot { transition: transform var(--dur-base) var(--ease-spring); }
+.entity-tab:hover .tab-count { transform: scale(1.12); }
+
+/* Cards that act like options */
+.option-card, .category-block { transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base), border-color var(--dur-fast), background-color var(--dur-fast); }
+.option-card:hover { transform: translateY(-1px); box-shadow: var(--shadow-card-hover); }
+.catalog-card .category-block { animation: econz-rise 0.5s var(--ease-out) backwards; }
+.catalog-card .category-block:nth-child(2) { animation-delay: 0.06s; }
+.catalog-card .category-block:nth-child(3) { animation-delay: 0.12s; }
+.catalog-card .category-block:nth-child(n+4) { animation-delay: 0.18s; }
+
+/* Badges / pills */
+.status-pill, .perm-status-pill, .type-badge, .badge-role, .role-badge, .metric-pill, .team-badge, .locked-badge, .admin-locked-pill, .super-admin-pill, .badge-grant, .badge-deny {
+  transition: transform var(--dur-base) var(--ease-spring), box-shadow var(--dur-fast);
+}
+tr:hover > td .perm-status-pill, tr:hover > td .type-badge, .user-row:hover .badge-role, .user-row:hover .team-badge { transform: scale(1.05); }
+
+/* Reassignment result */
+.result-card { animation: econz-pop 0.5s var(--ease-out) backwards; }
+.result-success, .result-errors-box { animation: econz-rise 0.5s var(--ease-out) 0.1s backwards; }
+.status-pill.status-success { animation: econz-ping-green 1.8s ease-out 0.4s 2; }
+
+/* Property panel backdrop */
+.panel-overlay { backdrop-filter: blur(2px); }
+.slide-panel { box-shadow: var(--shadow-pop); }
+.panel-close { transition: transform var(--dur-base) var(--ease-spring), background-color var(--dur-fast); }
+.panel-close:hover { transform: rotate(90deg) scale(1.1); }
+
+.status-checkbox, .toggle-switch { transition: transform var(--dur-base) var(--ease-spring); }
+.status-toggle-wrap:active .status-checkbox, .toggle-switch:active { transform: scale(0.92); }
 
 /* ── Scrollbars (app content, tables) ────────────────────────────────────── */
 .app-content, .table-wrapper { scrollbar-width: thin; scrollbar-color: rgba(30, 89, 58, 0.3) transparent; }
