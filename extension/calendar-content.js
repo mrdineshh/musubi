@@ -35,23 +35,8 @@
     return `${base}${cleanPath}`;
   }
 
-  // Google Calendar closes popups on outside pointer/mouse events registered on document (capture).
-  // Listening on window in capture phase runs BEFORE any document listener, so interactions inside
-  // the CRM UI never reach Calendar. Click is deliberately excluded here (our own handlers need it)
-  // and is isolated in the bubble phase instead.
-  function installEventIsolation() {
-    const isolated = ['mousedown', 'pointerdown', 'mouseup', 'pointerup', 'touchstart', 'touchend', 'wheel', 'scroll', 'keydown', 'keyup', 'keypress'];
-    for (const evt of isolated) {
-      window.addEventListener(evt, (e) => {
-        const t = e.composedPath && e.composedPath()[0] || e.target;
-        if (isInsideEconzUi(t)) e.stopPropagation();
-      }, { capture: true, passive: true });
-    }
-    document.addEventListener('click', (e) => {
-      const t = e.composedPath && e.composedPath()[0] || e.target;
-      if (isInsideEconzUi(t)) e.stopPropagation();
-    }, false);
-  }
+  // Calendar's own window/document listeners (outside-click close, wheel redirect) are kept away from our UI by
+  // shield.js, which is injected at document_start so it registers before Calendar's scripts.
 
   function isExtensionValid() {
     return typeof chrome !== 'undefined' && chrome.runtime && !!chrome.runtime.id;
@@ -63,7 +48,6 @@
       if (!isExtensionValid()) return;
       await refreshStoredConfig();
 
-      installEventIsolation();
       injectFloatingLauncher();
       injectSidebarDrawer();
       startCalendarEventObserver();
@@ -137,6 +121,7 @@
     });
 
     document.body.appendChild(launcher);
+    if (window.EconzUi) window.EconzUi.initLauncher(launcher, 'calendar');
   }
 
 
@@ -179,6 +164,7 @@
     // so child handlers inside the sidebar keep working normally.
 
     document.body.appendChild(sidebar);
+    if (window.EconzUi) window.EconzUi.initPanel(sidebar, 'calendar');
 
     document.getElementById('econz-cal-close-btn')?.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -223,21 +209,42 @@
     const refreshBtn = document.getElementById('econz-cal-refresh-btn');
     if (refreshBtn) { refreshBtn.classList.add('spinning'); refreshBtn.disabled = true; }
 
+    const startedAt = Date.now();
     try {
       await refreshStoredConfig();
-      await sendBg({ type: 'SYNC_CALENDAR' });
 
+      // Ask the server to pull the latest changes from Google, but never let a slow or failed sync block the
+      // refresh of what is on screen.
+      const sync = await Promise.race([
+        sendBg({ type: 'SYNC_CALENDAR' }),
+        new Promise(r => setTimeout(() => r({ success: false, error: 'timeout' }), 8000))
+      ]);
+      if (sync && sync.success === false && sync.error && sync.error !== 'timeout') {
+        showToast(sync.status === 401 ? 'CRM session expired. Open the CRM tab to sign in again.' : `Calendar sync: ${sync.error}`);
+      }
+
+      // Always re-query the CRM for the event on screen. (Detection alone only re-queries when the event changed,
+      // which made Refresh look like it did nothing.)
       const bubble = findActiveCalendarDialog();
-      if (bubble) {
-        detectOpenedCalendarEvent();
+      const requestsBefore = currentContextRequestId;
+      if (bubble) detectOpenedCalendarEvent(true);
+      if (currentContextRequestId !== requestsBefore) {
+        // detection already started a fresh query; let it settle so the spinner reflects the real work
+        await new Promise(r => setTimeout(r, 400));
       } else if (currentContextEvent) {
         await fetchCRMEventContext(currentContextEvent);
-      } else {
+      } else if (!bubble) {
         clearEventContext();
       }
     } finally {
+      const wait = Math.max(0, 600 - (Date.now() - startedAt));
+      await new Promise(r => setTimeout(r, wait));
       isRefreshing = false;
-      if (refreshBtn) { refreshBtn.classList.remove('spinning'); refreshBtn.disabled = false; }
+      if (refreshBtn) {
+        refreshBtn.classList.remove('spinning');
+        refreshBtn.disabled = false;
+        if (window.EconzUi) window.EconzUi.flashDone(refreshBtn);
+      }
     }
   }
 
@@ -568,7 +575,7 @@
     return '';
   }
 
-  function detectOpenedCalendarEvent() {
+  function detectOpenedCalendarEvent(force = false) {
     const eventBubble = findActiveCalendarDialog();
     if (!eventBubble) {
       // When the event popup in Google Calendar is closed, preserve the details
@@ -791,7 +798,7 @@
       || currentContextEvent.attendees.length !== attendeeList.length
       || currentContextEvent.organizerEmail !== organizerEmail;
 
-    if (isDifferent) {
+    if (isDifferent || force === true) {
       lastActiveCRMData = null; // Clear previous event CRM state immediately
       currentContextEvent = {
         summary,
@@ -975,17 +982,9 @@
       return;
     }
 
-    bodyContainer.innerHTML = `
-      <div class="econz-cal-loading">
-        <div class="econz-cal-icon-btn spinning" style="margin: 0 auto 12px; background: transparent; color: var(--crm-cal-primary); width:32px; height:32px;">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
-          </svg>
-        </div>
-        <p style="font-size: 13.5px; font-weight: 600; color: var(--crm-cal-text); margin-bottom: 4px;">Analyzing CRM Contacts...</p>
-        <p style="font-size: 12px; color: var(--crm-cal-text-muted); margin:0;">"${escapeHtml(eventContext.summary)}"</p>
-      </div>
-    `;
+    bodyContainer.innerHTML = window.EconzUi
+      ? window.EconzUi.skeleton('Analyzing CRM Contacts...', escapeHtml(eventContext.summary || ''))
+      : `<div class="econz-cal-loading"><p style="font-size:13.5px;font-weight:600;">Analyzing CRM Contacts...</p></div>`;
 
     if (!isExtensionValid()) return;
 

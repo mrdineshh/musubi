@@ -43,20 +43,7 @@
     return `${base}${cleanPath}`;
   }
 
-  // Prevent Gmail event handlers on document/window from closing or disrupting CRM modal/sidebar
-  function installEventIsolation() {
-    const isolated = ['mousedown', 'pointerdown', 'mouseup', 'pointerup', 'touchstart', 'touchend', 'wheel', 'scroll', 'keydown', 'keyup', 'keypress'];
-    for (const evt of isolated) {
-      window.addEventListener(evt, (e) => {
-        const t = e.composedPath && e.composedPath()[0] || e.target;
-        if (isInsideEconzUi(t)) e.stopPropagation();
-      }, { capture: true, passive: true });
-    }
-    document.addEventListener('click', (e) => {
-      const t = e.composedPath && e.composedPath()[0] || e.target;
-      if (isInsideEconzUi(t)) e.stopPropagation();
-    }, false);
-  }
+  // Gmail's own window/document listeners are kept away from our UI by shield.js (injected at document_start).
 
   function isExtensionValid() {
     return typeof chrome !== 'undefined' && chrome.runtime && !!chrome.runtime.id;
@@ -112,7 +99,6 @@
     if (document.getElementById('econz-crm-floating-btn')) return;
 
     await refreshStoredConfig();
-    installEventIsolation();
     createFloatingButton();
     createSidebar();
     createToast();
@@ -147,6 +133,7 @@
     btn.title = 'Open Econz CRM Sidebar';
     btn.addEventListener('click', toggleSidebar);
     document.body.appendChild(btn);
+    if (window.EconzUi) window.EconzUi.initLauncher(btn, 'mail');
   }
 
 
@@ -180,6 +167,7 @@
     `;
 
     document.body.appendChild(sidebar);
+    if (window.EconzUi) window.EconzUi.initPanel(sidebar, 'mail');
 
     document.getElementById('crm-close-btn')?.addEventListener('click', () => setSidebarOpen(false));
     document.getElementById('crm-refresh-btn')?.addEventListener('click', () => handleRefresh());
@@ -191,12 +179,20 @@
     const refreshBtn = document.getElementById('crm-refresh-btn');
     if (refreshBtn) { refreshBtn.classList.add('spinning'); refreshBtn.disabled = true; }
 
+    const startedAt = Date.now();
     try {
       await refreshStoredConfig();
       await refreshCurrentEmailContext();
     } finally {
+      // Keep the spinner visible long enough to be noticed, then confirm.
+      const wait = Math.max(0, 600 - (Date.now() - startedAt));
+      await new Promise(r => setTimeout(r, wait));
       isRefreshing = false;
-      if (refreshBtn) { refreshBtn.classList.remove('spinning'); refreshBtn.disabled = false; }
+      if (refreshBtn) {
+        refreshBtn.classList.remove('spinning');
+        refreshBtn.disabled = false;
+        if (window.EconzUi) window.EconzUi.flashDone(refreshBtn);
+      }
     }
   }
 
@@ -247,13 +243,10 @@
 
   // Render loading state
   function renderLoadingState(text = 'Resolving CRM context...') {
-    return `
-      <div class="crm-state-container">
-        <div class="crm-spinner"></div>
-        <p class="crm-state-title">${text}</p>
-        <p class="crm-state-sub">Checking Contacts, participants, and conversation state...</p>
-      </div>
-    `;
+    const sub = 'Checking Contacts, participants, and conversation state...';
+    return window.EconzUi
+      ? window.EconzUi.skeleton(escapeHtml(text), sub)
+      : `<div class="crm-state-container"><div class="crm-spinner"></div><p class="crm-state-title">${escapeHtml(text)}</p><p class="crm-state-sub">${sub}</p></div>`;
   }
 
   // Extract pure email address using regex.
@@ -782,12 +775,25 @@
   // For CRM contacts, email logging is handled automatically by the backend pipeline.
   // The extension only writes to CRM when the user explicitly clicks "Store in CRM"
   // or "Add Contact" (for contacts NOT yet in the CRM).
+  let _ctxSeq = 0;
+
   async function refreshCurrentEmailContext() {
     if (!isExtensionValid()) return;
     const body = document.getElementById('crm-sidebar-body');
     if (!body) return;
 
-    const ctx = await extractContextFromGmail();
+    // Newest call wins: a slow earlier request (route change, auto refresh) must never overwrite a newer result.
+    const seq = ++_ctxSeq;
+
+    let ctx = await extractContextFromGmail();
+    // Gmail renders lazily; one retry avoids "No Email Selected" flashes when the thread is still painting.
+    if ((!ctx || !ctx.senderEmail || !ctx.threadId) && isSpecificThreadOpen()) {
+      await new Promise(r => setTimeout(r, 600));
+      if (seq !== _ctxSeq) return;
+      ctx = await extractContextFromGmail();
+    }
+    if (seq !== _ctxSeq) return;
+
     if (!ctx || !ctx.senderEmail || !ctx.threadId) {
       currentThreadId = null;
       currentSenderEmail = null;
@@ -806,50 +812,37 @@
 
     body.innerHTML = renderLoadingState(`Resolving ${ctx.senderEmail}...`);
 
-    let responseReceived = false;
-    const timeoutHandle = setTimeout(() => {
-      if (!responseReceived) {
-        renderErrorState(body, 'Request timed out. Please check if the CRM backend server is reachable.');
-      }
-    }, 20000);
-
-    try {
-      chrome.runtime.sendMessage(
-        {
-          // Use RESOLVE_CONTEXT (read-only) — shows CRM info without creating records.
-          // AUTO_SYNC is only used for the manual "Store in CRM" flow for unknown contacts.
-          type: 'RESOLVE_CONTEXT',
-          payload: {
-            senderEmail: ctx.senderEmail,
-            gmailMessageId: ctx.messageId,
-            gmailThreadId: ctx.threadId,
-            participantEmails: ctx.participantEmails || []
-          }
-        },
-        async (response) => {
-          responseReceived = true;
-          clearTimeout(timeoutHandle);
-          await loadMe();
-
-          if (typeof chrome === 'undefined' || !chrome.runtime || chrome.runtime.lastError) {
-            renderErrorState(body, 'Extension was reloaded. Please refresh the Gmail tab (F5).');
-            return;
-          }
-
-          if (!response || !response.success) {
-            const err = response ? response.error : 'Failed to reach CRM backend';
-            renderErrorState(body, err);
-            return;
-          }
-
-          lastResolvedContext = response.data;
-          renderResolvedView(body, response.data, ctx);
+    // RESOLVE_CONTEXT is read-only: it shows CRM state and never creates or logs records.
+    const timeout = new Promise((resolve) => setTimeout(
+      () => resolve({ success: false, error: 'Request timed out. Please check if the CRM backend server is reachable.' }), 20000));
+    const response = await Promise.race([
+      sendBg({
+        type: 'RESOLVE_CONTEXT',
+        payload: {
+          senderEmail: ctx.senderEmail,
+          gmailMessageId: ctx.messageId,
+          gmailThreadId: ctx.threadId,
+          participantEmails: ctx.participantEmails || []
         }
-      );
-    } catch (e) {
-      clearTimeout(timeoutHandle);
+      }),
+      timeout
+    ]);
+    if (seq !== _ctxSeq) return;
+
+    await loadMe();
+    if (seq !== _ctxSeq) return;
+
+    if (!isExtensionValid()) {
       renderErrorState(body, 'Extension was reloaded. Please refresh the Gmail tab (F5).');
+      return;
     }
+    if (!response || !response.success) {
+      renderErrorState(body, response ? response.error : 'Failed to reach CRM backend');
+      return;
+    }
+
+    lastResolvedContext = response.data;
+    renderResolvedView(body, response.data, ctx);
   }
 
   function renderErrorState(container, err) {
