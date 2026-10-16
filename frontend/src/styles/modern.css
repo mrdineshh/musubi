@@ -352,6 +352,64 @@ tr:hover > td .status-badge, .card:hover .status-badge { transform: scale(1.04);
 .info-card:hover .info-card-title { color: var(--green-700); }
 .info-card-title { transition: color var(--dur-fast); }
 
+/* ── Dashboard ───────────────────────────────────────────────────────────── */
+.dashboard-header { animation: econz-rise var(--dur-slow) var(--ease-out) backwards; }
+.kpi-grid > .kpi-card { animation: econz-rise 0.6s var(--ease-out) backwards; }
+.kpi-grid > .kpi-card:nth-child(2) { animation-delay: 0.05s; }
+.kpi-grid > .kpi-card:nth-child(3) { animation-delay: 0.10s; }
+.kpi-grid > .kpi-card:nth-child(4) { animation-delay: 0.15s; }
+.kpi-grid > .kpi-card:nth-child(5) { animation-delay: 0.20s; }
+.kpi-grid > .kpi-card:nth-child(6) { animation-delay: 0.25s; }
+.kpi-grid > .kpi-card:nth-child(7) { animation-delay: 0.30s; }
+.kpi-grid > .kpi-card:nth-child(n+8) { animation-delay: 0.35s; }
+.kpi-card { box-shadow: var(--shadow-card); background-image: var(--gradient-surface); position: relative; overflow: hidden; }
+.kpi-card::after {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  background: var(--gradient-primary); transform: scaleY(0); transform-origin: bottom;
+  transition: transform 0.4s var(--ease-out);
+}
+.kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-card-hover); }
+.kpi-card:hover::after { transform: scaleY(1); }
+.kpi-icon-badge { transition: transform var(--dur-base) var(--ease-spring); animation: econz-avatar-in 0.7s var(--ease-spring) 0.2s backwards; }
+.kpi-card:hover .kpi-icon-badge { transform: scale(1.12) rotate(-6deg); }
+.kpi-value { font-variant-numeric: tabular-nums; }
+
+.charts-3col > *, .charts-2col > * { animation: econz-rise 0.6s var(--ease-out) backwards; }
+.charts-3col > :nth-child(2), .charts-2col > :nth-child(2) { animation-delay: 0.08s; }
+.charts-3col > :nth-child(3) { animation-delay: 0.16s; }
+.chart-card { box-shadow: var(--shadow-card); transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base); }
+.chart-card:hover { box-shadow: var(--shadow-card-hover); }
+
+/* Bars grow from zero (width/height are bound inline, so animate transform instead) */
+.stage-progress-fill, .breakdown-bar { transform-origin: left center; animation: econz-grow-x 0.9s var(--ease-out) 0.15s backwards; }
+.bar-slice { transform-origin: center bottom; animation: econz-grow-y 0.8s var(--ease-out) 0.15s backwards; }
+@keyframes econz-grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes econz-grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.stage-item, .legend-row { transition: transform var(--dur-base) var(--ease-out), background-color var(--dur-fast); border-radius: 4px; }
+.stage-item:hover, .legend-row:hover { transform: translateX(2px); background-color: var(--green-25); }
+
+/* Donut + sparkline reveal */
+.donut-svg { animation: econz-donut-in 1.1s var(--ease-out) backwards; transform-origin: center; }
+@keyframes econz-donut-in { from { opacity: 0; transform: rotate(-120deg) scale(0.75); } to { opacity: 1; transform: none; } }
+.donut-segment { transition: stroke-width var(--dur-base) var(--ease-out), opacity var(--dur-fast); }
+.donut-svg:hover .donut-segment { opacity: 0.55; }
+.donut-svg .donut-segment:hover { stroke-width: 19px; opacity: 1; }
+.sparkline-svg { animation: econz-reveal 1.1s var(--ease-out) 0.1s backwards; }
+@keyframes econz-reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.chart-point { animation: econz-fade-in 0.4s ease 0.9s backwards; transition: r var(--dur-fast), filter var(--dur-fast); }
+.chart-point:hover { filter: drop-shadow(0 0 4px rgba(30, 89, 58, 0.55)); }
+.view-report-link { transition: transform var(--dur-base) var(--ease-out), color var(--dur-fast); display: inline-block; }
+.view-report-link:hover { transform: translateX(3px); }
+.scope-notice-banner { animation: econz-slide-down var(--dur-base) var(--ease-out) backwards; }
+
+/* ── Reports ─────────────────────────────────────────────────────────────── */
+.report-header-card, .filter-card, .results-card, .builder-disabled-card { animation: econz-rise var(--dur-slow) var(--ease-out) backwards; box-shadow: var(--shadow-card); }
+.filter-card { animation-delay: 0.06s; }
+.results-card { animation-delay: 0.12s; }
+.reports-sidebar { animation: econz-fade-in var(--dur-slow) ease backwards; }
+.sidebar-search-input { transition: border-color var(--dur-fast), box-shadow var(--dur-fast); }
+.table-loading-state, .table-error-state, .table-empty-state { animation: econz-fade-in var(--dur-slow) var(--ease-out) backwards; }
+
 /* ── Scrollbars (app content, tables) ────────────────────────────────────── */
 .app-content, .table-wrapper { scrollbar-width: thin; scrollbar-color: rgba(30, 89, 58, 0.3) transparent; }
 .app-content::-webkit-scrollbar, .table-wrapper::-webkit-scrollbar { width: 8px; height: 8px; }

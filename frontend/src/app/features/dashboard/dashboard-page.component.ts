@@ -18,12 +18,13 @@ import { ToastService } from '../../core/services/toast.service';
 import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
 import { CrmNumberPipe } from '../../shared/pipes/crm-number.pipe';
 import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
+import { CountUpDirective } from '../../shared/directives/count-up.directive';
 import { formatCrmDate } from '../../shared/utils/date.utils';
 
 @Component({
   selector: 'crm-dashboard-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, CrmCurrencyPipe, CrmNumberPipe],
+  imports: [CommonModule, FormsModule, RouterLink, CrmCurrencyPipe, CrmNumberPipe, CountUpDirective],
   template: `
     <div class="dashboard-container">
       
@@ -146,7 +147,7 @@ import { formatCrmDate } from '../../shared/utils/date.utils';
               </div>
             </div>
             <div class="kpi-value-wrap">
-              <h2 class="kpi-value">{{ (d.kpis.totalCompanies || 0) | crmNumber }}</h2>
+              <h2 crmCountUp class="kpi-value">{{ (d.kpis.totalCompanies || 0) | crmNumber }}</h2>
               <span class="kpi-subtext">Active accessible companies</span>
             </div>
           </div>
@@ -165,7 +166,7 @@ import { formatCrmDate } from '../../shared/utils/date.utils';
               </div>
             </div>
             <div class="kpi-value-wrap">
-              <h2 class="kpi-value">{{ (d.kpis.totalContacts || 0) | crmNumber }}</h2>
+              <h2 crmCountUp class="kpi-value">{{ (d.kpis.totalContacts || 0) | crmNumber }}</h2>
               <span class="kpi-subtext">Accessible CRM contacts</span>
             </div>
           </div>
@@ -182,7 +183,7 @@ import { formatCrmDate } from '../../shared/utils/date.utils';
               </div>
             </div>
             <div class="kpi-value-wrap">
-              <h2 class="kpi-value">{{ (d.kpis.totalDeals || 0) | crmNumber }}</h2>
+              <h2 crmCountUp class="kpi-value">{{ (d.kpis.totalDeals || 0) | crmNumber }}</h2>
               <span class="kpi-subtext">Pipeline opportunities</span>
             </div>
           </div>
@@ -199,7 +200,7 @@ import { formatCrmDate } from '../../shared/utils/date.utils';
               </div>
             </div>
             <div class="kpi-value-wrap">
-              <h2 class="kpi-value font-currency" [title]="d.kpis.totalTopLineFormatted">{{ d.kpis.totalTopLine | crmCurrency:'INR':'standard':false }}</h2>
+              <h2 crmCountUp class="kpi-value font-currency" [title]="d.kpis.totalTopLineFormatted">{{ d.kpis.totalTopLine | crmCurrency:'INR':'standard':false }}</h2>
               <span class="kpi-subtext">Pipeline gross revenue</span>
             </div>
           </div>
@@ -216,7 +217,7 @@ import { formatCrmDate } from '../../shared/utils/date.utils';
               </div>
             </div>
             <div class="kpi-value-wrap">
-              <h2 class="kpi-value font-currency" [title]="d.kpis.totalBottomLineFormatted">{{ d.kpis.totalBottomLine | crmCurrency:'INR':'standard':false }}</h2>
+              <h2 crmCountUp class="kpi-value font-currency" [title]="d.kpis.totalBottomLineFormatted">{{ d.kpis.totalBottomLine | crmCurrency:'INR':'standard':false }}</h2>
               <span class="kpi-subtext">Pipeline net profit</span>
             </div>
           </div>
@@ -233,7 +234,7 @@ import { formatCrmDate } from '../../shared/utils/date.utils';
               </div>
             </div>
             <div class="kpi-value-wrap">
-              <h2 class="kpi-value">{{ (d.kpis.totalOpenDeals || 0) | crmNumber }}</h2>
+              <h2 crmCountUp class="kpi-value">{{ (d.kpis.totalOpenDeals || 0) | crmNumber }}</h2>
               <span class="kpi-subtext">Active open pipeline deals</span>
             </div>
           </div>
@@ -249,7 +250,7 @@ import { formatCrmDate } from '../../shared/utils/date.utils';
               </div>
             </div>
             <div class="kpi-value-wrap">
-              <h2 class="kpi-value">{{ d.kpis.dealWinRateFormatted || '0.0%' }}</h2>
+              <h2 crmCountUp class="kpi-value">{{ d.kpis.dealWinRateFormatted || '0.0%' }}</h2>
               <span class="kpi-subtext">Closed Won vs Closed Lost</span>
             </div>
           </div>
@@ -266,7 +267,7 @@ import { formatCrmDate } from '../../shared/utils/date.utils';
               </div>
             </div>
             <div class="kpi-value-wrap">
-              <h2 class="kpi-value font-currency" [title]="d.kpis.averageDealValueFormatted">{{ d.kpis.averageDealValue | crmCurrency:'INR':'standard':false }}</h2>
+              <h2 crmCountUp class="kpi-value font-currency" [title]="d.kpis.averageDealValueFormatted">{{ d.kpis.averageDealValue | crmCurrency:'INR':'standard':false }}</h2>
               <span class="kpi-subtext">Avg amount per accessible deal</span>
             </div>
           </div>
@@ -383,7 +384,7 @@ import { formatCrmDate } from '../../shared/utils/date.utils';
                     class="donut-segment" />
                 </svg>
                 <div class="donut-center-content">
-                  <span class="center-stat-val">{{ getTotalActivitiesCount() | crmNumber }}</span>
+                  <span crmCountUp class="center-stat-val">{{ getTotalActivitiesCount() | crmNumber }}</span>
                   <span class="center-stat-label">Activities</span>
                 </div>
               </div>
@@ -1144,19 +1145,19 @@ import { formatCrmDate } from '../../shared/utils/date.utils';
           <div *ngIf="currentTeamAnalytics() as team" class="team-creation-summary-grid">
             <div class="kpi-card mini-team-kpi">
               <span class="kpi-label">Companies Created</span>
-              <h3 class="kpi-value text-blue">{{ team.companiesCreated | crmNumber }}</h3>
+              <h3 crmCountUp class="kpi-value text-blue">{{ team.companiesCreated | crmNumber }}</h3>
               <span class="kpi-subtext">Assigned to {{ team.teamName }}</span>
             </div>
 
             <div class="kpi-card mini-team-kpi">
               <span class="kpi-label">Contacts Created</span>
-              <h3 class="kpi-value text-emerald">{{ team.contactsCreated | crmNumber }}</h3>
+              <h3 crmCountUp class="kpi-value text-emerald">{{ team.contactsCreated | crmNumber }}</h3>
               <span class="kpi-subtext">Assigned to {{ team.teamName }}</span>
             </div>
 
             <div class="kpi-card mini-team-kpi">
               <span class="kpi-label">Deals Created</span>
-              <h3 class="kpi-value text-amber">{{ team.dealsCreated | crmNumber }}</h3>
+              <h3 crmCountUp class="kpi-value text-amber">{{ team.dealsCreated | crmNumber }}</h3>
               <span class="kpi-subtext">Assigned to {{ team.teamName }}</span>
             </div>
           </div>
