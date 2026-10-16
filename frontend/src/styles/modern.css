@@ -553,6 +553,44 @@ tr:hover > td .member-cell { transform: translateX(2px); }
 .sync-stat-item { transition: background-color var(--dur-fast), transform var(--dur-base) var(--ease-out); }
 .sync-stat-item:hover { background-color: var(--green-25); transform: translateY(-1px); }
 
+/* ── AI Copilot drawer ───────────────────────────────────────────────────── */
+.ai-drawer-backdrop { backdrop-filter: blur(2px); animation: econz-fade-in var(--dur-base) ease backwards; }
+.ai-drawer-panel.open { box-shadow: -18px 0 48px -12px rgba(15, 42, 27, 0.3); }
+.ai-panel-header { background-image: radial-gradient(90% 200% at 100% 0%, rgba(77, 165, 116, 0.25), transparent 60%); }
+.ai-avatar-badge, .ai-hero-icon { animation: econz-avatar-in 0.7s var(--ease-spring) 0.1s backwards; }
+.ai-welcome-hero { animation: econz-rise 0.6s var(--ease-out) backwards; }
+.ai-hero-icon { animation: econz-avatar-in 0.7s var(--ease-spring) 0.1s backwards, econz-float 4.5s ease-in-out 0.8s infinite; }
+.ai-prompts-grid > .ai-prompt-pill-btn { animation: econz-rise 0.5s var(--ease-out) backwards; transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base), border-color var(--dur-fast), background-color var(--dur-fast); }
+.ai-prompts-grid > :nth-child(2) { animation-delay: 0.05s; }
+.ai-prompts-grid > :nth-child(3) { animation-delay: 0.10s; }
+.ai-prompts-grid > :nth-child(4) { animation-delay: 0.15s; }
+.ai-prompts-grid > :nth-child(n+5) { animation-delay: 0.20s; }
+.ai-prompt-pill-btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-card-hover); }
+.ai-prompt-pill-btn:active { transform: scale(0.97); }
+.prompt-sparkle { transition: transform var(--dur-base) var(--ease-spring); }
+.ai-prompt-pill-btn:hover .prompt-sparkle { transform: rotate(20deg) scale(1.25); }
+
+.ai-message-item { animation: econz-rise 0.5s var(--ease-out) backwards; }
+.ai-msg-bubble { transition: box-shadow var(--dur-base); }
+.ai-message-item:hover .ai-msg-bubble { box-shadow: var(--shadow-card); }
+.ai-metric-box { animation: econz-pop 0.5s var(--ease-out) backwards; transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base); }
+.ai-metric-box:hover { transform: translateY(-2px); box-shadow: var(--shadow-card-hover); }
+.ai-record-cards-list > .ai-result-card { animation: econz-rise 0.45s var(--ease-out) backwards; transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base), border-color var(--dur-fast); }
+.ai-record-cards-list > :nth-child(2) { animation-delay: 0.06s; }
+.ai-record-cards-list > :nth-child(3) { animation-delay: 0.12s; }
+.ai-record-cards-list > :nth-child(n+4) { animation-delay: 0.18s; }
+.ai-result-card:hover { transform: translateX(3px); box-shadow: var(--shadow-card-hover); }
+.ai-card-arrow { transition: transform var(--dur-base) var(--ease-out); }
+.ai-result-card:hover .ai-card-arrow { transform: translateX(4px); }
+.ai-charts-list > * { animation: econz-rise 0.55s var(--ease-out) backwards; }
+.ai-action-btn, .ai-source-chip, .ai-header-btn { transition: transform var(--dur-base) var(--ease-out), background-color var(--dur-fast), color var(--dur-fast), box-shadow var(--dur-fast); }
+.ai-action-btn:hover, .ai-source-chip:hover { transform: translateY(-1px); }
+.ai-action-btn:active, .ai-header-btn:active { transform: scale(0.94); }
+.ai-header-btn:hover { transform: scale(1.1); }
+.ai-history-item { animation: econz-fade-in 0.3s ease backwards; transition: background-color var(--dur-fast), transform var(--dur-base) var(--ease-out); }
+.ai-history-item:hover { transform: translateX(2px); }
+.thinking-bubble { animation: econz-rise 0.4s var(--ease-out) backwards; }
+
 /* ── Scrollbars (app content, tables) ────────────────────────────────────── */
 .app-content, .table-wrapper { scrollbar-width: thin; scrollbar-color: rgba(30, 89, 58, 0.3) transparent; }
 .app-content::-webkit-scrollbar, .table-wrapper::-webkit-scrollbar { width: 8px; height: 8px; }
