@@ -332,6 +332,26 @@ tr:hover > td .status-badge, .card:hover .status-badge { transform: scale(1.04);
 .state-container > .state-icon, .state-icon { display: inline-flex; animation: econz-float 4s ease-in-out infinite; }
 .state-container .state-icon svg { filter: drop-shadow(0 4px 8px rgba(30, 89, 58, 0.18)); }
 
+/* ── Detail pages (company / contact / deal / campaign / contract / ticket) ─ */
+.workspace-top-bar { animation: econz-rise var(--dur-slow) var(--ease-out) backwards; }
+.workspace-col { animation: econz-rise 0.55s var(--ease-out) backwards; }
+.workspace-col:nth-child(2) { animation-delay: 0.07s; }
+.workspace-col:nth-child(3) { animation-delay: 0.14s; }
+.workspace-col .info-card, .workspace-col .card { animation: none; }
+.record-profile-card { box-shadow: var(--shadow-card); background-image: var(--gradient-surface); transition: box-shadow var(--dur-base), transform var(--dur-base) var(--ease-out); }
+.record-profile-card:hover { box-shadow: var(--shadow-card-hover); }
+.record-avatar { animation: econz-avatar-in 0.7s var(--ease-spring) 0.15s backwards; transition: transform var(--dur-base) var(--ease-spring), box-shadow var(--dur-base); }
+.record-profile-card:hover .record-avatar { transform: scale(1.06) rotate(-2deg); box-shadow: 0 6px 14px -6px rgba(21, 60, 39, 0.45); }
+@keyframes econz-avatar-in { from { opacity: 0; transform: scale(0.5) rotate(-12deg); } to { opacity: 1; transform: none; } }
+.property-row { transition: background-color var(--dur-fast), padding-left var(--dur-base) var(--ease-out); border-radius: 4px; }
+.property-row:hover { background-color: var(--green-25); }
+.breadcrumb-back-link svg { transition: transform var(--dur-base) var(--ease-out); }
+.breadcrumb-back-link:hover svg { transform: translateX(-3px); }
+.workspace-actions .btn { animation: econz-fade-in var(--dur-slow) ease 0.1s backwards; }
+.info-card-header { transition: border-color var(--dur-fast); }
+.info-card:hover .info-card-title { color: var(--green-700); }
+.info-card-title { transition: color var(--dur-fast); }
+
 /* ── Scrollbars (app content, tables) ────────────────────────────────────── */
 .app-content, .table-wrapper { scrollbar-width: thin; scrollbar-color: rgba(30, 89, 58, 0.3) transparent; }
 .app-content::-webkit-scrollbar, .table-wrapper::-webkit-scrollbar { width: 8px; height: 8px; }
