@@ -403,43 +403,6 @@ import { TeamFormModalComponent } from './team-form-modal.component';
       margin: 0 0 10px;
     }
 
-    .table-card {
-      overflow: hidden;
-    }
-
-    .table-responsive {
-      overflow-x: auto;
-    }
-
-    .data-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 10.5px;
-    }
-
-    .data-table th {
-      padding: 6px 10px;
-      text-align: left;
-      font-size: 9px;
-      font-weight: 650;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--text-muted, #64748b);
-      background: #f9fbf9;
-      border-bottom: 1px solid var(--border-light, #edf2ed);
-    }
-
-    .data-table td {
-      padding: 6px 10px;
-      border-bottom: 1px solid var(--border-light, #edf2ed);
-      color: var(--text-primary, #0f172a);
-      vertical-align: middle;
-    }
-
-    .data-table tr:hover td {
-      background: #f7faf7;
-    }
-
     .data-table tr.is-inactive td {
       opacity: 0.75;
     }
@@ -476,21 +439,6 @@ import { TeamFormModalComponent } from './team-form-modal.component';
       gap: 6px;
     }
 
-    .avatar-sm {
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #143523;
-      background: #e2ede4 !important;
-      border: 1px solid #c7dcd0;
-      font-size: 8.5px;
-      font-weight: 700;
-      flex-shrink: 0;
-    }
-
     .manager-meta {
       display: flex;
       flex-direction: column;
@@ -518,35 +466,6 @@ import { TeamFormModalComponent } from './team-form-modal.component';
       font-weight: 600;
     }
 
-    .status-badge {
-      display: inline-flex;
-      padding: 1.5px 7px;
-      border-radius: var(--radius-pill, 9999px);
-      font-size: 9px;
-      font-weight: 600;
-    }
-
-    .status-active {
-      background: #e2ede4;
-      color: #143523;
-      border: 1px solid #c7dcd0;
-    }
-
-    .status-inactive {
-      background: #f3f4f6;
-      color: #6b7280;
-      border: 1px solid #e5e7eb;
-    }
-
-    .date-cell {
-      font-size: 10px;
-      color: var(--text-muted, #64748b);
-    }
-
-    .text-right {
-      text-align: right;
-    }
-
     .action-buttons {
       display: inline-flex;
       align-items: center;
@@ -570,36 +489,13 @@ import { TeamFormModalComponent } from './team-form-modal.component';
       padding: 0;
     }
 
-    .btn-icon:hover {
-      background: var(--green-50, #edf6f0);
-      color: var(--primary, #1e593a);
-      border-color: #9cb2a3;
-    }
-
-    .btn-delete:hover {
-      background: #fee2e2;
-      color: #dc2626;
-      border-color: #fca5a5;
-    }
-
-    .btn-warning-action:hover {
-      background: #fef3c7;
-      color: #b45309;
-      border-color: #fde68a;
-    }
-
-    .btn-success-action:hover {
-      background: #d6eee0;
-      color: #112e1e;
-      border-color: #a3d9bc;
-    }
-
     .btn-edit:hover {
       background: #e0ece3;
       color: #1e593a;
       border-color: #a3d9bc;
     }
-  `]
+  `],
+  styleUrls: ['../../shared/styles/teams-shared.css']
 })
 export class TeamsPageComponent implements OnInit {
   private teamApi = inject(TeamApiService);

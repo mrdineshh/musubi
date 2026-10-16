@@ -474,6 +474,46 @@ tr:hover > td .perm-status-pill, tr:hover > td .type-badge, .user-row:hover .bad
 .status-checkbox, .toggle-switch { transition: transform var(--dur-base) var(--ease-spring); }
 .status-toggle-wrap:active .status-checkbox, .toggle-switch:active { transform: scale(0.92); }
 
+/* ── Teams & Support ─────────────────────────────────────────────────────── */
+.kpi-cards-grid > .kpi-card { animation: econz-rise 0.55s var(--ease-out) backwards; box-shadow: var(--shadow-card); transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base); }
+.kpi-cards-grid > .kpi-card:nth-child(2) { animation-delay: 0.05s; }
+.kpi-cards-grid > .kpi-card:nth-child(3) { animation-delay: 0.10s; }
+.kpi-cards-grid > .kpi-card:nth-child(4) { animation-delay: 0.15s; }
+.kpi-cards-grid > .kpi-card:nth-child(n+5) { animation-delay: 0.20s; }
+.kpi-cards-grid > .kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-card-hover); }
+.kpi-card-value { font-variant-numeric: tabular-nums; }
+.kpi-icon-pill { transition: transform var(--dur-base) var(--ease-spring); }
+.kpi-card:hover .kpi-icon-pill { transform: scale(1.12) rotate(-6deg); }
+
+.filter-toolbar-card, .filter-card, .overview-card, .table-card, .crm-table-container, .conversation-container-card, .related-section-card, .empty-card {
+  animation: econz-rise var(--dur-slow) var(--ease-out) backwards;
+}
+.filter-toolbar-card, .filter-card { animation-delay: 0.05s; }
+.crm-table-container, .table-card { animation-delay: 0.1s; }
+.clickable-row { transition: background-color var(--dur-fast), box-shadow var(--dur-fast); animation: econz-fade-in 0.35s var(--ease-out) backwards; }
+.clickable-row:hover { box-shadow: inset 3px 0 0 var(--green-500); }
+.row-actions-group .btn-row-action { transition: transform var(--dur-base) var(--ease-spring), background-color var(--dur-fast), color var(--dur-fast); }
+.btn-row-action:hover { transform: scale(1.12); }
+.btn-row-action:active { transform: scale(0.9); }
+.priority-badge, .category-pill, .team-badge-large { transition: transform var(--dur-base) var(--ease-spring); }
+tr:hover > td .priority-badge, tr:hover > td .category-pill { transform: scale(1.05); }
+.p-urgent { animation: econz-urgent 2.4s ease-in-out infinite; }
+@keyframes econz-urgent { 0%, 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); } 50% { box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.14); } }
+
+/* Conversation + related records */
+.message-bubble-card { animation: econz-rise 0.45s var(--ease-out) backwards; transition: box-shadow var(--dur-base), transform var(--dur-base) var(--ease-out); }
+.message-bubble-card:hover { box-shadow: var(--shadow-card-hover); }
+.system-event-row { animation: econz-fade-in 0.5s ease backwards; }
+.record-mini-card { transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base), border-color var(--dur-fast); }
+.record-mini-card:hover { transform: translateX(3px); box-shadow: var(--shadow-card-hover); }
+.composer-tab-btn, .tab-btn, .subtab-btn { transition: transform var(--dur-base) var(--ease-out), background-color var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast); }
+.composer-tab-btn:hover, .tab-btn:hover, .subtab-btn:hover { transform: translateY(-1px); }
+.composer-tab-btn:active, .tab-btn:active, .subtab-btn:active { transform: scale(0.97); }
+.member-cell { transition: transform var(--dur-base) var(--ease-out); }
+tr:hover > td .member-cell { transform: translateX(2px); }
+.team-badge-large { animation: econz-avatar-in 0.7s var(--ease-spring) 0.15s backwards; }
+.empty-state-wrap, .empty-table-cell { animation: econz-fade-in var(--dur-slow) var(--ease-out) backwards; }
+
 /* ── Scrollbars (app content, tables) ────────────────────────────────────── */
 .app-content, .table-wrapper { scrollbar-width: thin; scrollbar-color: rgba(30, 89, 58, 0.3) transparent; }
 .app-content::-webkit-scrollbar, .table-wrapper::-webkit-scrollbar { width: 8px; height: 8px; }
