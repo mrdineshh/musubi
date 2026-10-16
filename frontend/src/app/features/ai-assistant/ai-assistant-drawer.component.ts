@@ -1,14 +1,20 @@
-import { Component, inject, signal, ElementRef, ViewChild, AfterViewChecked, HostListener } from '@angular/core';
+import { Component, inject, signal, computed, ElementRef, ViewChild, AfterViewChecked, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { AiAssistantService } from './services/ai-assistant.service';
-import { AiRecordCard } from './models/ai-assistant.model';
+import { AiAction, AiRecordCard } from './models/ai-assistant.model';
+import { AiChartComponent } from './ai-chart.component';
+import { renderMarkdown } from './utils/markdown.util';
+
+function escapeForHtml(s: string): string {
+  return (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
 
 @Component({
   selector: 'crm-ai-assistant-drawer',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, AiChartComponent],
   template: `
     <!-- ─── FLOATING RIGHT-SIDE ACCESS BUTTON ──────────────────────────────── -->
     <button
@@ -74,10 +80,19 @@ import { AiRecordCard } from './models/ai-assistant.model';
           <button
             type="button"
             class="ai-header-btn"
-            (click)="aiService.clearConversation()"
-            title="Clear Conversation"
-            *ngIf="aiService.messages().length > 0">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+            [class.btn-on]="aiService.showHistory()"
+            (click)="aiService.toggleHistory()"
+            title="Chat history"
+            aria-label="Chat history">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>
+          </button>
+          <button
+            type="button"
+            class="ai-header-btn"
+            (click)="aiService.newConversation()"
+            title="New chat"
+            aria-label="New chat">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
           </button>
           <button
             type="button"
@@ -92,16 +107,56 @@ import { AiRecordCard } from './models/ai-assistant.model';
 
       <!-- Messages Stream Area -->
       <div class="ai-panel-body" #scrollContainer>
-        
+
+        <!-- Conversation history list -->
+        <div *ngIf="aiService.showHistory()" class="ai-history">
+          <div class="ai-history-head">
+            <span class="ai-suggestions-label">Chat history</span>
+            <button type="button" class="ai-link-btn" (click)="aiService.newConversation()">+ New chat</button>
+          </div>
+          <div *ngIf="aiService.loadingConversations() && aiService.conversations().length === 0" class="ai-history-empty">Loading…</div>
+          <div *ngIf="!aiService.loadingConversations() && aiService.conversations().length === 0" class="ai-history-empty">
+            No saved chats yet. Ask something to get started.
+          </div>
+          <div *ngIf="aiService.conversations().length > 0 && filteredConversations().length === 0" class="ai-history-empty">
+            No chats match "{{ historyQuery() }}".
+          </div>
+          <div
+            *ngFor="let c of filteredConversations()"
+            class="ai-history-item"
+            [class.current]="c.id === aiService.activeConversationId()">
+            <ng-container *ngIf="renamingId() !== c.id; else renameForm">
+              <button type="button" class="ai-history-open" (click)="aiService.openConversation(c.id)">
+                <span class="ai-history-title">{{ c.title }}</span>
+                <span class="ai-history-time">{{ c.updatedAt | date:'MMM d, h:mm a' }}</span>
+              </button>
+              <button type="button" class="ai-history-act" title="Rename" (click)="startRename(c.id, c.title)">✎</button>
+              <button type="button" class="ai-history-act danger" title="Delete" (click)="confirmDelete(c.id, c.title)">🗑</button>
+            </ng-container>
+            <ng-template #renameForm>
+              <input
+                class="ai-rename-input"
+                [(ngModel)]="renameDraft"
+                (keydown.enter)="commitRename(c.id)"
+                (keydown.escape)="renamingId.set(null)"
+                maxlength="200" />
+              <button type="button" class="ai-history-act" title="Save" (click)="commitRename(c.id)">✓</button>
+              <button type="button" class="ai-history-act" title="Cancel" (click)="renamingId.set(null)">✕</button>
+            </ng-template>
+          </div>
+        </div>
+
+        <div *ngIf="!aiService.showHistory() && aiService.loadingMessages()" class="ai-history-empty">Loading conversation…</div>
+
         <!-- Welcome / Suggested Prompts State (When no messages) -->
-        <div *ngIf="aiService.messages().length === 0" class="ai-welcome-state">
+        <div *ngIf="!aiService.showHistory() && !aiService.loadingMessages() && aiService.messages().length === 0" class="ai-welcome-state">
           <div class="ai-welcome-hero">
             <div class="ai-hero-icon">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: #15803d;"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
             </div>
             <h4 class="ai-welcome-title">Hi! How can I help you?</h4>
             <p class="ai-welcome-desc">
-              Ask questions about your CRM deals, campaigns, contracts, support tickets, and activities.
+              Ask about your deals, companies, contacts and activities. I can analyse data, draw charts, and show you around the CRM.
             </p>
           </div>
 
@@ -121,19 +176,20 @@ import { AiRecordCard } from './models/ai-assistant.model';
         </div>
 
         <!-- Chat Conversation Messages -->
-        <div *ngIf="aiService.messages().length > 0" class="ai-messages-list">
+        <div *ngIf="!aiService.showHistory() && aiService.messages().length > 0" class="ai-messages-list">
           <div
             *ngFor="let msg of aiService.messages()"
             class="ai-message-item"
             [class.user-message]="msg.sender === 'user'"
-            [class.assistant-message]="msg.sender === 'assistant'">
+            [class.assistant-message]="msg.sender === 'assistant'"
+            [class.error-message]="msg.isError">
             
             <div class="ai-msg-avatar" *ngIf="msg.sender === 'assistant'">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
             </div>
 
             <div class="ai-msg-bubble">
-              <div class="ai-msg-text" [innerHTML]="formatMessage(msg.text)"></div>
+              <div class="ai-msg-text" [class.plain]="msg.sender === 'user'" [innerHTML]="formatMessage(msg)"></div>
 
               <!-- Summary Metrics Cards (if returned) -->
               <div *ngIf="msg.metrics && msg.metrics.length > 0" class="ai-msg-metrics-row">
@@ -171,12 +227,30 @@ import { AiRecordCard } from './models/ai-assistant.model';
                 </div>
               </div>
 
+              <!-- Charts -->
+              <div *ngIf="msg.charts && msg.charts.length > 0" class="ai-charts-list">
+                <crm-ai-chart *ngFor="let ch of msg.charts" [chart]="ch"></crm-ai-chart>
+              </div>
+
+              <!-- Action buttons (navigate) -->
+              <div *ngIf="msg.actions && msg.actions.length > 0" class="ai-actions-row">
+                <button type="button" class="ai-action-btn" *ngFor="let a of msg.actions" (click)="runAction(a)">
+                  {{ a.label }} <span aria-hidden="true">→</span>
+                </button>
+              </div>
+
+              <!-- Data sources -->
+              <div *ngIf="msg.sources && msg.sources.length > 0" class="ai-sources-row">
+                <span class="ai-sources-label">Based on</span>
+                <span class="ai-source-chip" *ngFor="let s of msg.sources">{{ s.label }}</span>
+              </div>
+
               <div class="ai-msg-time">{{ msg.timestamp | date:'shortTime' }}</div>
             </div>
           </div>
 
           <!-- Thinking / Typing Indicator -->
-          <div *ngIf="aiService.isThinking()" class="ai-message-item assistant-message thinking-item">
+          <div *ngIf="!aiService.showHistory() && aiService.isThinking()" class="ai-message-item assistant-message thinking-item">
             <div class="ai-msg-avatar">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
             </div>
@@ -186,15 +260,31 @@ import { AiRecordCard } from './models/ai-assistant.model';
                 <span class="dot"></span>
                 <span class="dot"></span>
               </div>
-              <span class="thinking-text">AI Copilot is analyzing CRM data...</span>
+              <span class="thinking-text">Analysing your CRM data…</span>
             </div>
           </div>
         </div>
 
       </div>
 
+      <!-- Bottom search bar (history view) -->
+      <div class="ai-panel-composer" *ngIf="aiService.showHistory()">
+        <div class="composer-container">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input
+            type="text"
+            class="ai-composer-input ai-search-input"
+            placeholder="Search chats..."
+            [ngModel]="historyQuery()"
+            (ngModelChange)="historyQuery.set($event)"
+            id="ai-assistant-history-search"
+            aria-label="Search chats" />
+          <button type="button" class="ai-header-btn" *ngIf="historyQuery()" (click)="historyQuery.set('')" title="Clear search">✕</button>
+        </div>
+      </div>
+
       <!-- Bottom Fixed Composer -->
-      <div class="ai-panel-composer">
+      <div class="ai-panel-composer" *ngIf="!aiService.showHistory()">
         <div class="composer-container">
           <textarea
             [(ngModel)]="userInput"
@@ -309,7 +399,7 @@ import { AiRecordCard } from './models/ai-assistant.model';
       position: fixed;
       top: 0;
       right: 0;
-      width: min(390px, 92vw);
+      width: min(460px, 94vw);
       height: 100vh;
       background: #ffffff;
       border-left: 1px solid #cbd5e1;
@@ -782,6 +872,76 @@ import { AiRecordCard } from './models/ai-assistant.model';
       color: #94a3b8;
       text-align: right;
     }
+
+    /* ─── HEADER TOGGLE STATE ─────────────────────────────────────────────── */
+    .ai-header-btn.btn-on { background: #f0fdf4; color: #15803d; border-color: #bbf7d0; }
+
+    /* ─── HISTORY LIST ────────────────────────────────────────────────────── */
+    .ai-history { display: flex; flex-direction: column; gap: 4px; }
+    .ai-history-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; }
+    .ai-link-btn { background: none; border: none; color: #15803d; font-size: 10.5px; font-weight: 600; cursor: pointer; padding: 0; }
+    .ai-link-btn:hover { text-decoration: underline; }
+    .ai-history-empty { font-size: 10.5px; color: #64748b; padding: 14px 4px; text-align: center; }
+    .ai-history-item {
+      display: flex; align-items: center; gap: 2px;
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 2px;
+    }
+    .ai-history-item.current { border-color: #bbf7d0; background: #f0fdf4; }
+    .ai-history-open {
+      flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; text-align: left;
+      background: none; border: none; cursor: pointer; padding: 6px 8px; border-radius: 4px;
+    }
+    .ai-history-open:hover { background: #f8fafc; }
+    .ai-history-title { font-size: 11px; font-weight: 600; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ai-history-time { font-size: 9px; color: #94a3b8; }
+    .ai-history-act {
+      width: 24px; height: 24px; flex-shrink: 0; background: none; border: none; border-radius: 4px;
+      color: #64748b; font-size: 11px; cursor: pointer;
+    }
+    .ai-history-act:hover { background: #f1f5f9; color: #0f172a; }
+    .ai-history-act.danger:hover { background: #fef2f2; color: #dc2626; }
+    .ai-rename-input {
+      flex: 1; min-width: 0; font-size: 11px; font-family: inherit; padding: 5px 8px;
+      border: 1px solid #cbd5e1; border-radius: 4px; outline: none;
+    }
+    .ai-rename-input:focus { border-color: #1e593a; }
+
+    /* ─── ERROR BUBBLE ────────────────────────────────────────────────────── */
+    .error-message .ai-msg-bubble { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+    .error-message .ai-msg-avatar { background: #fee2e2; border-color: #fecaca; color: #dc2626; }
+
+    /* ─── CHARTS, ACTIONS, SOURCES ────────────────────────────────────────── */
+    .ai-charts-list { display: flex; flex-direction: column; gap: 6px; }
+    .ai-actions-row { display: flex; flex-wrap: wrap; gap: 5px; }
+    .ai-action-btn {
+      font-size: 10.5px; font-weight: 600; font-family: inherit; color: #15803d; background: #f0fdf4;
+      border: 1px solid #bbf7d0; border-radius: 5px; padding: 4px 9px; cursor: pointer; transition: all 0.15s;
+    }
+    .ai-action-btn:hover { background: #1e593a; color: #fff; border-color: #1e593a; }
+    .ai-sources-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+    .ai-sources-label { font-size: 8.5px; color: #94a3b8; text-transform: uppercase; font-weight: 600; letter-spacing: 0.03em; }
+    .ai-source-chip { font-size: 8.5px; color: #475569; background: #f1f5f9; border-radius: 3px; padding: 1px 5px; }
+
+    /* ─── MARKDOWN CONTENT (rendered through innerHTML, hence ::ng-deep) ──── */
+    .ai-msg-text { white-space: normal; }
+    .ai-msg-text.plain { white-space: pre-wrap; }
+    :host ::ng-deep .ai-msg-text p { margin: 0 0 6px; }
+    :host ::ng-deep .ai-msg-text p:last-child { margin-bottom: 0; }
+    :host ::ng-deep .ai-msg-text ul, :host ::ng-deep .ai-msg-text ol { margin: 0 0 6px; padding-left: 16px; }
+    :host ::ng-deep .ai-msg-text li { margin: 1px 0; }
+    :host ::ng-deep .ai-msg-text .md-h { font-weight: 700; margin: 4px 0 3px; }
+    :host ::ng-deep .ai-msg-text .md-h1, :host ::ng-deep .ai-msg-text .md-h2 { font-size: 12.5px; }
+    :host ::ng-deep .ai-msg-text .md-h3, :host ::ng-deep .ai-msg-text .md-h4 { font-size: 11.5px; }
+    :host ::ng-deep .ai-msg-text code { background: #f1f5f9; border-radius: 3px; padding: 0 3px; font-size: 10px; }
+    :host ::ng-deep .ai-msg-text pre { background: #0f172a; color: #e2e8f0; border-radius: 5px; padding: 6px 8px; overflow-x: auto; margin: 0 0 6px; }
+    :host ::ng-deep .ai-msg-text pre code { background: none; color: inherit; padding: 0; }
+    :host ::ng-deep .ai-msg-text .md-table-wrap { overflow-x: auto; margin: 2px 0 6px; }
+    :host ::ng-deep .ai-msg-text table { border-collapse: collapse; width: 100%; font-size: 10px; }
+    :host ::ng-deep .ai-msg-text th { background: #f1f5f9; text-align: left; font-weight: 700; color: #334155; }
+    :host ::ng-deep .ai-msg-text th, :host ::ng-deep .ai-msg-text td { border: 1px solid #e2e8f0; padding: 3px 6px; white-space: nowrap; }
+    :host ::ng-deep .ai-msg-text hr { border: none; border-top: 1px solid #e2e8f0; margin: 6px 0; }
+    .ai-message-item { max-width: 96%; }
+    .ai-message-item.assistant-message .ai-msg-bubble { min-width: 0; }
   `]
 })
 export class AiAssistantDrawerComponent implements AfterViewChecked {
@@ -940,11 +1100,41 @@ export class AiAssistantDrawerComponent implements AfterViewChecked {
     }
   }
 
-  formatMessage(raw: string): string {
-    if (!raw) return '';
-    // Basic markdown conversion for bold and bullets
-    return raw
-      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-      .replace(/\n/g, '<br/>');
+  /** Assistant replies are markdown; the user's own text is shown as typed (escaped by Angular). */
+  formatMessage(msg: { sender: string; text: string }): string {
+    return msg.sender === 'assistant' ? renderMarkdown(msg.text) : escapeForHtml(msg.text);
+  }
+
+  runAction(action: AiAction): void {
+    if (action.type === 'NAVIGATE' && action.route) {
+      this.router.navigateByUrl(action.route);
+    }
+  }
+
+  // ─── Chat history: rename / delete ─────────────────────────────────────────
+  historyQuery = signal<string>('');
+  filteredConversations = computed(() => {
+    const q = this.historyQuery().trim().toLowerCase();
+    const all = this.aiService.conversations();
+    return q ? all.filter(c => c.title.toLowerCase().includes(q)) : all;
+  });
+
+  renamingId = signal<string | null>(null);
+  renameDraft = '';
+
+  startRename(id: string, title: string): void {
+    this.renameDraft = title;
+    this.renamingId.set(id);
+  }
+
+  commitRename(id: string): void {
+    this.aiService.renameConversation(id, this.renameDraft);
+    this.renamingId.set(null);
+  }
+
+  confirmDelete(id: string, title: string): void {
+    if (window.confirm(`Delete the chat "${title}"? This cannot be undone.`)) {
+      this.aiService.deleteConversation(id);
+    }
   }
 }
