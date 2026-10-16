@@ -147,7 +147,7 @@ app:
       max-concurrent: ${ASSISTANT_LIMIT_MAX_CONCURRENT:2}
       daily-token-limit: ${ASSISTANT_LIMIT_DAILY_TOKENS:1000000}
     gemini:
-      project-id:${ASSISTANT_GEMINI_PROJECT_ID:${GCP_PROJECT_ID:testing-pardhesh}}
+      project-id: ${ASSISTANT_GEMINI_PROJECT_ID:${GCP_PROJECT_ID:testing-pardhesh}}
       location: ${ASSISTANT_GEMINI_LOCATION:global}
       model: ${ASSISTANT_GEMINI_MODEL:gemini-3.7-flash}
       # Gemini 3-family models are tuned for their default temperature of 1.0; lowering it can degrade tool use.
