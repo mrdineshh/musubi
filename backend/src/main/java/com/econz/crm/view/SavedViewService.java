@@ -276,6 +276,8 @@ public class SavedViewService {
                 .build());
         pref.setDefault(true);
         preferenceRepository.save(pref);
+        auditLogService.log(actor, "VIEW_DEFAULT_SET", "VIEW", viewId,
+                "Default " + objectType + " view set: " + view.getName(), null, null, null);
     }
 
     // ─── Manage Sharing ───────────────────────────────────────────────────────

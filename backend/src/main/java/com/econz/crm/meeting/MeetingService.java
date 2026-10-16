@@ -533,8 +533,12 @@ public class MeetingService {
             throw new ForbiddenException("Only the meeting organizer (" + meeting.getOrganizerEmail() + ") can update this meeting.");
         }
         MeetingOutcome outcome = MeetingOutcome.valueOf(req.getOutcome());
+        MeetingOutcome previousOutcome = meeting.getOutcome();
         meeting.setOutcome(outcome);
         meetingRepository.save(meeting);
+        auditLogService.log(currentUser, "MEETING_OUTCOME_UPDATED", "MEETING", meetingId,
+                "Meeting outcome set to " + outcome.name() + (meeting.getTitle() != null ? ": " + meeting.getTitle() : ""),
+                java.util.Map.of("outcome", String.valueOf(previousOutcome)), java.util.Map.of("outcome", outcome.name()), null);
 
         outboxService.appendEvent(CrmEventType.MEETING_OUTCOME_UPDATED, "MEETING", meetingId,
                 currentUser.getId(), Map.of("outcome", outcome.name()));

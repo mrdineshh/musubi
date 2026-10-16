@@ -38,6 +38,7 @@ public class GoogleConnectionService {
     private final GoogleCalendarIntegrationStateRepository calendarStateRepository;
     private final GoogleTokenService tokenService;
     private final UserRepository userRepository;
+    private final com.econz.crm.audit.AuditLogService auditLogService;
 
     /**
      * Runs {@link #onConnected} before the OAuth callback responds. It used to run on a background thread, but the
@@ -59,6 +60,9 @@ public class GoogleConnectionService {
     public void onConnected(UUID userId) {
         User user = userRepository.findById(userId).orElse(null);
         if (user == null) return;
+
+        auditLogService.log(user, "GOOGLE_CONNECTED", "USER", user.getId(),
+                "Google (Gmail + Calendar) connected for " + user.getEmail(), null, null, null);
 
         // Gmail
         markGmailConnected(user);
@@ -95,6 +99,8 @@ public class GoogleConnectionService {
         }
 
         tokenService.disconnect(user);
+        auditLogService.log(user, "GOOGLE_DISCONNECTED", "USER", user.getId(),
+                "Google (Gmail + Calendar) disconnected for " + user.getEmail(), null, null, null);
 
         gmailStateRepository.findByUserId(user.getId()).ifPresent(st -> {
             st.setIntegrationStatus(GmailIntegrationStatus.DISCONNECTED);

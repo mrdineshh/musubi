@@ -351,8 +351,13 @@ public class TeamService {
             membership.setPrimary(true);
             teamMemberRepository.save(membership);
             log.info("Primary team set: userId={} teamId={} by={}", targetUserId, req.teamId(), actor.getEmail());
+            auditLogService.log(actor, "TEAM_PRIMARY_SET", "USER", targetUserId,
+                    "Primary team set to " + team.getName() + " for " + targetUser.getEmail(),
+                    null, java.util.Map.of("teamId", team.getId().toString(), "teamName", team.getName()), null);
         } else {
             log.info("Primary team cleared: userId={} by={}", targetUserId, actor.getEmail());
+            auditLogService.log(actor, "TEAM_PRIMARY_CLEARED", "USER", targetUserId,
+                    "Primary team cleared for " + targetUser.getEmail(), null, null, null);
         }
     }
 

@@ -33,6 +33,7 @@ import java.util.Set;
 public class CalendarIntegrationController {
 
     private final GoogleCalendarIntegrationStateRepository integrationStateRepository;
+    private final com.econz.crm.audit.AuditLogService auditLogService;
     private final GoogleCalendarWatchStateRepository watchStateRepository;
     private final CalendarSyncJobRepository syncJobRepository;
     private final CalendarSyncService calendarSyncService;
@@ -97,6 +98,8 @@ public class CalendarIntegrationController {
         });
 
         log.info("[CalendarIntegrationController] Calendar disconnected for user={}", user.getId());
+        auditLogService.log(user, "CALENDAR_DISCONNECTED", "USER", user.getId(),
+                "Google Calendar disconnected for " + user.getEmail(), null, null, null);
         return ResponseEntity.ok(ApiResponse.of(Map.of("status", "DISCONNECTED")));
     }
 

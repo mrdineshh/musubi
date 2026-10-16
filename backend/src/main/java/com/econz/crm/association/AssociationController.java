@@ -51,7 +51,7 @@ public class AssociationController {
             @Valid @RequestBody CreateAssociationRequest req,
             @CurrentUser User user) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.of(associationService.create(req)));
+                .body(ApiResponse.of(associationService.create(req, user)));
     }
 
     /**
@@ -62,7 +62,7 @@ public class AssociationController {
     public ResponseEntity<ApiResponse<Void>> deleteAssociation(
             @PathVariable UUID id,
             @CurrentUser User user) {
-        associationService.delete(id);
+        associationService.delete(id, user);
         return ResponseEntity.ok(ApiResponse.of(null));
     }
 }

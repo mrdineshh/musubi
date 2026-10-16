@@ -27,6 +27,17 @@ public class CustomPropertyValueController {
 
     private final CustomPropertyValueService valueService;
     private final RbacService rbacService;
+    private final com.econz.crm.audit.AuditLogService auditLogService;
+
+    /** Saves values and records who changed which properties on which record. */
+    private List<CustomPropertyValueResponse> saveAudited(EntityType type, UUID id, SetPropertyValuesRequest req, User user) {
+        List<CustomPropertyValueResponse> result = valueService.setValues(type, id, req);
+        java.util.Set<String> keys = req.values() != null ? req.values().keySet() : java.util.Set.of();
+        auditLogService.log(user, type.name() + "_CUSTOM_PROPERTIES_UPDATED", type.name(), id,
+                type.name().charAt(0) + type.name().substring(1).toLowerCase() + " custom properties updated: " + String.join(", ", keys),
+                null, req.values(), null);
+        return result;
+    }
 
     // ─── Companies ────────────────────────────────────────────────────────────
 
@@ -43,7 +54,7 @@ public class CustomPropertyValueController {
             @RequestBody SetPropertyValuesRequest req,
             @CurrentUser User user) {
         rbacService.requirePermission(user, "company.edit");
-        return ResponseEntity.ok(ApiResponse.of(valueService.setValues(EntityType.COMPANY, id, req)));
+        return ResponseEntity.ok(ApiResponse.of(saveAudited(EntityType.COMPANY, id, req, user)));
     }
 
     // ─── Contacts ─────────────────────────────────────────────────────────────
@@ -61,7 +72,7 @@ public class CustomPropertyValueController {
             @RequestBody SetPropertyValuesRequest req,
             @CurrentUser User user) {
         rbacService.requirePermission(user, "contact.edit");
-        return ResponseEntity.ok(ApiResponse.of(valueService.setValues(EntityType.CONTACT, id, req)));
+        return ResponseEntity.ok(ApiResponse.of(saveAudited(EntityType.CONTACT, id, req, user)));
     }
 
     // ─── Deals ────────────────────────────────────────────────────────────────
@@ -79,6 +90,6 @@ public class CustomPropertyValueController {
             @RequestBody SetPropertyValuesRequest req,
             @CurrentUser User user) {
         rbacService.requirePermission(user, "deal.edit");
-        return ResponseEntity.ok(ApiResponse.of(valueService.setValues(EntityType.DEAL, id, req)));
+        return ResponseEntity.ok(ApiResponse.of(saveAudited(EntityType.DEAL, id, req, user)));
     }
 }

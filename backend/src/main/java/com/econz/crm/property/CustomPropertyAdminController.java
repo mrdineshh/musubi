@@ -51,7 +51,7 @@ public class CustomPropertyAdminController {
             @RequestBody @Valid UpdatePropertyRequest req,
             @CurrentUser User currentUser) {
         rbacService.requirePermission(currentUser, "property.manage");
-        return ResponseEntity.ok(ApiResponse.of(propertyService.update(id, req)));
+        return ResponseEntity.ok(ApiResponse.of(propertyService.update(id, req, currentUser)));
     }
 
     /** DELETE /api/v1/admin/properties/{id} — delete property definition and associated values */
@@ -60,7 +60,7 @@ public class CustomPropertyAdminController {
             @PathVariable UUID id,
             @CurrentUser User currentUser) {
         rbacService.requirePermission(currentUser, "property.manage");
-        propertyService.delete(id);
+        propertyService.delete(id, currentUser);
         return ResponseEntity.ok(ApiResponse.of(null));
     }
 }

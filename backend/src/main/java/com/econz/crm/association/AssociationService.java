@@ -34,9 +34,15 @@ public class AssociationService {
     private final OutboxService outboxService;
     private final com.econz.crm.access.RecordAccessService recordAccessService;
     private final com.econz.crm.rbac.RbacService rbacService;
+    private final com.econz.crm.audit.AuditLogService auditLogService;
 
     @Transactional
     public AssociationResponse create(CreateAssociationRequest req) {
+        return create(req, null);
+    }
+
+    @Transactional
+    public AssociationResponse create(CreateAssociationRequest req, com.econz.crm.user.User actor) {
         // Prevent self-association
         if (req.getFromObjectType() == req.getToObjectType() && req.getFromRecordId().equals(req.getToRecordId())) {
             throw new IllegalArgumentException("Cannot associate an entity with itself");
@@ -79,6 +85,14 @@ public class AssociationService {
                         "toObjectType", saved.getToObjectType().name(),
                         "toRecordId", saved.getToRecordId().toString(),
                         "associationType", saved.getAssociationType()));
+        auditLogService.log(actor, "ASSOCIATION_CREATED", "ASSOCIATION", saved.getId(),
+                "Linked " + saved.getFromObjectType() + " \"" + safeName(saved.getFromObjectType(), saved.getFromRecordId())
+                        + "\" to " + saved.getToObjectType() + " \"" + safeName(saved.getToObjectType(), saved.getToRecordId()) + "\"",
+                null,
+                Map.of("fromObjectType", saved.getFromObjectType().name(), "fromRecordId", saved.getFromRecordId().toString(),
+                        "toObjectType", saved.getToObjectType().name(), "toRecordId", saved.getToRecordId().toString(),
+                        "associationType", saved.getAssociationType()),
+                null);
         return response;
     }
 
@@ -107,6 +121,11 @@ public class AssociationService {
 
     @Transactional
     public void delete(UUID id) {
+        delete(id, null);
+    }
+
+    @Transactional
+    public void delete(UUID id, com.econz.crm.user.User actor) {
         Association association = associationRepository.findById(id)
                 .orElseThrow(() -> ResourceNotFoundException.of("Association", "id", id));
         associationRepository.delete(association);
@@ -117,6 +136,22 @@ public class AssociationService {
                         "fromRecordId", association.getFromRecordId().toString(),
                         "toObjectType", association.getToObjectType().name(),
                         "toRecordId", association.getToRecordId().toString()));
+        auditLogService.log(actor, "ASSOCIATION_DELETED", "ASSOCIATION", id,
+                "Unlinked " + association.getFromObjectType() + " \"" + safeName(association.getFromObjectType(), association.getFromRecordId())
+                        + "\" from " + association.getToObjectType() + " \"" + safeName(association.getToObjectType(), association.getToRecordId()) + "\"",
+                Map.of("fromObjectType", association.getFromObjectType().name(), "fromRecordId", association.getFromRecordId().toString(),
+                        "toObjectType", association.getToObjectType().name(), "toRecordId", association.getToRecordId().toString()),
+                null, null);
+    }
+
+    /** Display name for audit descriptions; never throws (the record may already be gone). */
+    private String safeName(ObjectType type, UUID id) {
+        try {
+            String n = resolveDisplayName(type, id);
+            return n != null && !n.isBlank() ? n : id.toString();
+        } catch (Exception e) {
+            return id.toString();
+        }
     }
 
     public List<String> listStandardTypes() {

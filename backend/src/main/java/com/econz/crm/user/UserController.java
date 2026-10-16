@@ -31,6 +31,7 @@ public class UserController {
     private final TeamService teamService;
     private final TeamMemberRepository teamMemberRepository;
     private final UserVisibilityService userVisibilityService;
+    private final com.econz.crm.audit.AuditLogService auditLogService;
 
     /**
      * GET /api/v1/users/me — returns the authenticated user's profile, role and permissions.
@@ -87,6 +88,8 @@ public class UserController {
             currentUser.setLocation(req.location().trim().isEmpty() ? null : req.location().trim());
         }
         User saved = userRepository.save(currentUser);
+        auditLogService.log(saved, "PROFILE_UPDATED", "USER", saved.getId(),
+                "Profile updated by " + saved.getEmail(), null, null, null);
         return ApiResponse.of(buildUserProfile(saved));
     }
 

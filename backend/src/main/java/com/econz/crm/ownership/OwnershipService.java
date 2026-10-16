@@ -242,6 +242,15 @@ public class OwnershipService {
             }
         }
 
+        if (!req.dryRun() && updated > 0) {
+            auditLogService.log(actor, "OWNERSHIP_BULK_REASSIGNED", type, null,
+                    "Bulk reassigned " + updated + " " + type.toLowerCase() + "(s) to "
+                            + (newOwner != null ? newOwner.getDisplayName() : "unassigned") + " (" + reason + ")",
+                    null,
+                    java.util.Map.of("objectType", type, "matched", matched, "updated", updated,
+                            "newOwner", newOwner != null ? newOwner.getEmail() : "unassigned", "reason", reason),
+                    null);
+        }
         return new BulkReassignResponse(matched, updated, req.dryRun(), summaries, errors);
     }
 
@@ -329,6 +338,13 @@ public class OwnershipService {
         log.info("Ownership transfer complete: source={} target={} totalTransferred={}",
                 sourceUser.getEmail(), targetUser != null ? targetUser.getEmail() : "unassigned", updated);
 
+        auditLogService.log(actor, "OWNERSHIP_TRANSFERRED", "USER", sourceUserId,
+                "Transferred " + updated + " record(s) from " + sourceUser.getEmail() + " to "
+                        + (targetUser != null ? targetUser.getEmail() : "unassigned"),
+                null,
+                java.util.Map.of("sourceUser", sourceUser.getEmail(), "targetUser", targetUser != null ? targetUser.getEmail() : "unassigned",
+                        "recordsTransferred", updated),
+                null);
         return new BulkReassignResponse(matched, updated, false, summaries, List.of());
     }
 

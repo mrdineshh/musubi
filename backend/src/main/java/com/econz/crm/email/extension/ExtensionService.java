@@ -54,6 +54,7 @@ public class ExtensionService {
     private final RecordAccessService recordAccessService;
     private final EmailThreadAccess threadAccess;
     private final TransactionTemplate tx;
+    private final com.econz.crm.audit.AuditLogService auditLogService;
 
     // ── Auto-Sync ─────────────────────────────────────────────────────────────
 
@@ -517,6 +518,12 @@ public class ExtensionService {
         }
         log.info("[ExtensionService] Conversation import: contactId={} crmThreadId={} created={} existing={} actor={}",
                 contact.getId(), summary.crmThreadId(), summary.created(), summary.alreadyInCrm(), actor.getEmail());
+        if (stored) {
+            auditLogService.log(actor, "EMAIL_THREAD_IMPORTED", "EMAIL_THREAD", summary.crmThreadId(),
+                    "Gmail conversation imported for " + contact.getFirstName() + " " + contact.getLastName() + ": " + summary.created() + " message(s)",
+                    null, Map.of("contactId", contact.getId().toString(), "gmailThreadId", threadId,
+                            "messagesImported", summary.created()), null);
+        }
 
         return ExtensionStoreResponse.builder()
                 .storeStatus(stored ? "STORED" : "ALREADY_STORED")
@@ -704,6 +711,9 @@ public class ExtensionService {
                         .build();
                 company = companyRepository.save(c);
                 log.info("[ExtensionService] Created company: {} with domain {} (id={})", company.getCompanyName(), company.getDomain(), company.getId());
+                auditLogService.log(actor, "COMPANY_CREATED", "COMPANY", company.getId(),
+                        "Company created from Gmail extension: " + company.getCompanyName(),
+                        null, Map.of("companyName", company.getCompanyName(), "source", "GMAIL_EXTENSION"), null);
             } else if (company.getDomain() == null && explicitDomain != null && !explicitDomain.isBlank()) {
                 company.setDomain(explicitDomain);
                 companyRepository.save(company);
@@ -740,6 +750,10 @@ public class ExtensionService {
                     payload
             );
             log.info("[ExtensionService] Created contact: {} {} (id={})", contact.getFirstName(), contact.getLastName(), contact.getId());
+            auditLogService.log(actor, "CONTACT_CREATED", "CONTACT", contact.getId(),
+                    "Contact created from Gmail extension: " + contact.getFirstName() + " " + contact.getLastName() + " (" + contact.getEmail() + ")",
+                    null, Map.of("email", contact.getEmail(), "firstName", contact.getFirstName(),
+                            "lastName", contact.getLastName() != null ? contact.getLastName() : "", "source", "GMAIL_EXTENSION"), null);
         }
         return new CreatedRecords(contact, company);
     }

@@ -42,6 +42,7 @@ public class EmailThreadController {
     private final com.econz.crm.email.extension.EmailThreadService emailThreadService;
     private final EmailThreadAccess threadAccess;
     private final com.econz.crm.association.AssociationRepository associationRepository;
+    private final com.econz.crm.audit.AuditLogService auditLogService;
 
     /**
      * Fetch a complete thread and all its messages ordered chronologically.
@@ -164,6 +165,9 @@ public class EmailThreadController {
                 .build();
 
         newAssoc = emailThreadAssociationRepository.save(newAssoc);
+        auditLogService.log(currentUser, "EMAIL_THREAD_LINKED", "EMAIL_THREAD", thread.getId(),
+                "Email conversation \"" + thread.getSubject() + "\" linked to " + objType,
+                null, java.util.Map.of("objectType", objType, "recordId", req.getRecordId().toString()), null);
 
         return ResponseEntity.status(201).body(ApiResponse.of(ThreadAssociationSummary.builder()
                 .id(newAssoc.getId())
@@ -192,6 +196,9 @@ public class EmailThreadController {
         emailThreadAssociationRepository
                 .deleteByThreadAndObjectTypeAndRecordId(thread, objectType.toUpperCase().trim(), recordId);
         removeFromActivities(thread, objectType.toUpperCase().trim(), recordId);
+        auditLogService.log(currentUser, "EMAIL_THREAD_UNLINKED", "EMAIL_THREAD", thread.getId(),
+                "Email conversation \"" + thread.getSubject() + "\" unlinked from " + objectType.toUpperCase().trim(),
+                java.util.Map.of("objectType", objectType.toUpperCase().trim(), "recordId", recordId.toString()), null, null);
 
         return ResponseEntity.ok(ApiResponse.of(null));
     }

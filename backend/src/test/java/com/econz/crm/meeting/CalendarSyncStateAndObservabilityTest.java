@@ -51,6 +51,9 @@ public class CalendarSyncStateAndObservabilityTest {
     @Mock
     private MeetingContactMatcher contactMatcher;
 
+    @Mock
+    private com.econz.crm.audit.AuditLogService auditLogService;
+
     @InjectMocks
     private CalendarIntegrationController controller;
 

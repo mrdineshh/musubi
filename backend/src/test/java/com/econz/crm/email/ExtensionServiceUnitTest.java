@@ -53,6 +53,7 @@ class ExtensionServiceUnitTest {
     @Mock private RecordAccessService recordAccessService;
     @Mock private EmailThreadAccess threadAccess;
     @Mock private TransactionTemplate tx;
+    @Mock private com.econz.crm.audit.AuditLogService auditLogService;
 
     @InjectMocks private ExtensionService extensionService;
 
