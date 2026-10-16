@@ -1,0 +1,243 @@
+/* ==========================================================================
+   Econz CRM - Modern layer (motion, depth, polish)
+   Loaded AFTER styles.css. It never changes sizes/spacing; it only adds
+   transitions, animation, shadows and gradients on top of the existing system,
+   so pages keep their current proportions.
+
+   Rules of thumb used here:
+   - Entrance animations use `backwards` fill so no `transform` is left on the
+     element afterwards (a leftover transform would turn the element into the
+     containing block of position:fixed modals inside it).
+   - Everything respects prefers-reduced-motion (see bottom).
+   ========================================================================== */
+
+:root {
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+
+  --dur-fast: 0.15s;
+  --dur-base: 0.25s;
+  --dur-slow: 0.45s;
+
+  --gradient-brand: linear-gradient(135deg, #0f2a1b 0%, #153c27 55%, #1e593a 100%);
+  --gradient-primary: linear-gradient(135deg, #1e593a 0%, #256f48 100%);
+  --gradient-primary-hover: linear-gradient(135deg, #153c27 0%, #1e593a 100%);
+  --gradient-surface: linear-gradient(180deg, #ffffff 0%, #fbfdfb 100%);
+  --ring-focus: 0 0 0 3px rgba(51, 135, 90, 0.22);
+
+  --shadow-card: 0 1px 2px rgba(15, 42, 27, 0.04), 0 4px 12px -6px rgba(15, 42, 27, 0.10);
+  --shadow-card-hover: 0 2px 4px rgba(15, 42, 27, 0.05), 0 10px 22px -10px rgba(15, 42, 27, 0.22);
+  --shadow-pop: 0 18px 40px -12px rgba(15, 42, 27, 0.35), 0 6px 14px -6px rgba(15, 42, 27, 0.18);
+
+  /* Make the shared transition token a little more fluid for every component that already uses it */
+  --transition: 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+::selection { background: rgba(51, 135, 90, 0.28); color: inherit; }
+
+/* ── Keyframes (one shared set, instead of one copy per component) ───────── */
+@keyframes econz-page-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes econz-fade-in   { from { opacity: 0; } to { opacity: 1; } }
+@keyframes econz-rise      { from { opacity: 0; transform: translateY(12px) scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes econz-pop       { from { opacity: 0; transform: translateY(14px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes econz-slide-down{ from { opacity: 0; transform: translateY(-6px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes econz-toast-in  { from { opacity: 0; transform: translateX(24px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes econz-shimmer   { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@keyframes econz-ping      { 0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.6); } 70%, 100% { box-shadow: 0 0 0 7px rgba(56, 189, 248, 0); } }
+@keyframes econz-progress  { 0% { transform: translateX(-100%); } 100% { transform: translateX(350%); } }
+
+/* ── Page transition: every routed page eases in ─────────────────────────── */
+.app-content > router-outlet + * {
+  animation: econz-page-in var(--dur-slow) var(--ease-out) backwards;
+}
+
+/* ── Header ──────────────────────────────────────────────────────────────── */
+.crm-header {
+  background:
+    radial-gradient(60% 220% at 100% 0%, rgba(77, 165, 116, 0.22) 0%, transparent 60%),
+    var(--gradient-brand);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 2px 10px rgba(15, 42, 27, 0.28);
+}
+.header-brand-logo { transition: opacity var(--dur-fast), transform var(--dur-base) var(--ease-out); }
+.header-brand-logo:hover { transform: translateX(1px); }
+.header-brand-crm-text {
+  background: linear-gradient(90deg, #ffffff, #a9dcbf);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.header-action-icon-btn {
+  transition: background var(--dur-fast), color var(--dur-fast), transform var(--dur-base) var(--ease-spring);
+}
+.header-action-icon-btn:hover  { transform: scale(1.12); }
+.header-action-icon-btn:active { transform: scale(0.9); }
+.header-notification-badge { animation: econz-ping 2.2s ease-out infinite; }
+.user-pill-btn { transition: background var(--dur-fast), transform var(--dur-base) var(--ease-out); }
+.user-pill-btn:active { transform: scale(0.96); }
+.header-user-avatar { transition: transform var(--dur-base) var(--ease-spring), box-shadow var(--dur-base); }
+.user-pill-btn:hover .header-user-avatar { transform: scale(1.1); box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25); }
+.user-dropdown {
+  animation: econz-slide-down var(--dur-base) var(--ease-out) backwards;
+  box-shadow: var(--shadow-pop);
+  border-radius: 8px;
+}
+.dropdown-item { transition: background var(--dur-fast), color var(--dur-fast), padding-left var(--dur-base) var(--ease-out); }
+.dropdown-item:hover { padding-left: 9px; }
+
+/* ── Sidebar ─────────────────────────────────────────────────────────────── */
+.sidebar {
+  background:
+    linear-gradient(180deg, rgba(237, 246, 240, 0.55) 0%, rgba(247, 246, 240, 0) 38%),
+    var(--bg-base);
+  transition: width 0.34s var(--ease-out), box-shadow 0.34s var(--ease-out), transform 0.34s var(--ease-out);
+}
+.sidebar::-webkit-scrollbar { width: 0; }
+.nav-item { position: relative; transition: background var(--dur-fast), color var(--dur-fast), transform var(--dur-base) var(--ease-out), padding-left var(--dur-base) var(--ease-out); }
+.nav-item::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: 50%;
+  width: 3px;
+  height: 0;
+  border-radius: 0 3px 3px 0;
+  background: var(--gradient-primary);
+  transform: translateY(-50%);
+  transition: height var(--dur-base) var(--ease-spring);
+}
+.nav-item.active::before { height: 60%; }
+.nav-item:hover { transform: translateX(2px); }
+.sidebar.collapsed .nav-item:hover { transform: none; }
+.nav-item.active {
+  background: linear-gradient(90deg, var(--green-100) 0%, rgba(214, 238, 224, 0.55) 100%);
+  box-shadow: 0 1px 2px rgba(15, 42, 27, 0.06);
+}
+.nav-icon { transition: transform var(--dur-base) var(--ease-spring), color var(--dur-fast); }
+.nav-item:hover .nav-icon { transform: scale(1.15); }
+.nav-item.active .nav-icon { color: var(--green-700); }
+.nav-section-title { transition: opacity var(--dur-base); animation: econz-fade-in var(--dur-slow) var(--ease-out) backwards; }
+
+/* Mobile drawer + backdrop */
+.sidebar-backdrop { transition: opacity var(--dur-base) var(--ease-in-out), visibility var(--dur-base); }
+
+/* ── Buttons ─────────────────────────────────────────────────────────────── */
+.btn {
+  transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base), background-color var(--dur-fast),
+              border-color var(--dur-fast), color var(--dur-fast), opacity var(--dur-fast);
+}
+.btn:active:not(:disabled) { transform: scale(0.96); }
+.btn-primary { background-image: var(--gradient-primary); }
+.btn-primary:hover:not(:disabled) {
+  background-image: var(--gradient-primary-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px -6px rgba(21, 60, 39, 0.55);
+}
+.btn-secondary:hover:not(:disabled) { transform: translateY(-1px); }
+.btn-icon { transition: transform var(--dur-base) var(--ease-spring), background-color var(--dur-fast), color var(--dur-fast); }
+.btn-icon:hover  { transform: scale(1.1); }
+.btn-icon:active { transform: scale(0.92); }
+
+/* ── Form controls ───────────────────────────────────────────────────────── */
+.input:focus, .filter-select:focus, .search-input:focus, .crm-form-input:focus, .crm-form-select:focus,
+.crm-input:focus, .crm-select:focus, .form-input:focus, .form-control:focus, .field-input:focus,
+.crm-compact-input:focus, .crm-compact-select:focus, .form-select:focus {
+  box-shadow: var(--ring-focus);
+}
+a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--green-500); outline-offset: 2px; border-radius: 4px; }
+
+/* ── Cards & containers ──────────────────────────────────────────────────── */
+.card, .info-card {
+  box-shadow: var(--shadow-card);
+  transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base), border-color var(--dur-fast);
+  animation: econz-rise var(--dur-slow) var(--ease-out) backwards;
+}
+.card:hover, .info-card:hover { box-shadow: var(--shadow-card-hover); border-color: var(--border-dark); }
+.crm-toolbar { box-shadow: var(--shadow-card); background-image: var(--gradient-surface); }
+
+/* Optional helper: add class="econz-stagger" to any grid/list for sequenced entrance */
+.econz-stagger > * { animation: econz-rise var(--dur-slow) var(--ease-out) backwards; }
+.econz-stagger > *:nth-child(2) { animation-delay: 0.05s; }
+.econz-stagger > *:nth-child(3) { animation-delay: 0.10s; }
+.econz-stagger > *:nth-child(4) { animation-delay: 0.15s; }
+.econz-stagger > *:nth-child(5) { animation-delay: 0.20s; }
+.econz-stagger > *:nth-child(n+6) { animation-delay: 0.25s; }
+
+/* ── Tables ──────────────────────────────────────────────────────────────── */
+.table-wrapper { box-shadow: var(--shadow-card); }
+.crm-table tbody tr { animation: econz-fade-in 0.3s var(--ease-out) backwards; transition: background-color var(--dur-fast), box-shadow var(--dur-fast); }
+.crm-table tbody tr:nth-child(2)  { animation-delay: 0.02s; }
+.crm-table tbody tr:nth-child(3)  { animation-delay: 0.04s; }
+.crm-table tbody tr:nth-child(4)  { animation-delay: 0.06s; }
+.crm-table tbody tr:nth-child(5)  { animation-delay: 0.08s; }
+.crm-table tbody tr:nth-child(6)  { animation-delay: 0.10s; }
+.crm-table tbody tr:nth-child(7)  { animation-delay: 0.12s; }
+.crm-table tbody tr:nth-child(8)  { animation-delay: 0.14s; }
+.crm-table tbody tr:nth-child(n+9){ animation-delay: 0.16s; }
+.crm-table tbody tr.clickable:hover { box-shadow: inset 3px 0 0 var(--green-500); }
+
+/* ── Badges ──────────────────────────────────────────────────────────────── */
+.status-badge { transition: transform var(--dur-base) var(--ease-spring), box-shadow var(--dur-fast); }
+tr:hover > td .status-badge, .card:hover .status-badge { transform: scale(1.04); }
+
+/* ── Modals / dialogs ────────────────────────────────────────────────────── */
+.modal-backdrop, .crm-modal-backdrop {
+  backdrop-filter: blur(3px);
+  animation: econz-fade-in var(--dur-base) ease backwards;
+}
+.modal-box, .crm-modal-container, .confirm-box {
+  box-shadow: var(--shadow-pop);
+  animation: econz-pop 0.38s var(--ease-out) backwards;
+}
+.crm-modal-close-btn { transition: transform var(--dur-base) var(--ease-spring), background-color var(--dur-fast), color var(--dur-fast); }
+.crm-modal-close-btn:hover { transform: rotate(90deg) scale(1.1); }
+
+/* ── Toasts ──────────────────────────────────────────────────────────────── */
+.toast { animation: econz-toast-in 0.4s var(--ease-out) backwards; box-shadow: var(--shadow-pop); border-radius: 8px; }
+
+/* ── Loading: skeleton helper + nicer spinner ────────────────────────────── */
+.skeleton {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #e9efe9 25%, #f6f9f6 45%, #e9efe9 65%);
+  background-size: 250% 100%;
+  animation: econz-shimmer 1.4s ease-in-out infinite;
+  color: transparent !important;
+  user-select: none;
+  pointer-events: none;
+}
+.skeleton-line { height: 10px; margin: 6px 0; }
+.skeleton-title { height: 16px; width: 40%; }
+.skeleton-block { height: 64px; }
+.state-container { animation: econz-fade-in var(--dur-slow) var(--ease-out) backwards; }
+
+/* Thin top progress bar helper (used by the shell during route loading) */
+.route-progress {
+  position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 2000; overflow: hidden; pointer-events: none;
+}
+.route-progress::after {
+  content: ''; display: block; width: 30%; height: 100%;
+  background: linear-gradient(90deg, transparent, #4da574, #a9dcbf);
+  animation: econz-progress 1s ease-in-out infinite;
+}
+
+/* ── Scrollbars (app content, tables) ────────────────────────────────────── */
+.app-content, .table-wrapper { scrollbar-width: thin; scrollbar-color: rgba(30, 89, 58, 0.3) transparent; }
+.app-content::-webkit-scrollbar, .table-wrapper::-webkit-scrollbar { width: 8px; height: 8px; }
+.app-content::-webkit-scrollbar-thumb, .table-wrapper::-webkit-scrollbar-thumb {
+  background: rgba(30, 89, 58, 0.28); border-radius: 8px; border: 2px solid transparent; background-clip: content-box;
+}
+.app-content::-webkit-scrollbar-thumb:hover, .table-wrapper::-webkit-scrollbar-thumb:hover { background-color: rgba(30, 89, 58, 0.5); background-clip: content-box; }
+
+/* ── Respect reduced motion ──────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
