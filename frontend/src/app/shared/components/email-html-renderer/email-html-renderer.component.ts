@@ -418,9 +418,8 @@ export class EmailHtmlRendererComponent implements OnInit, OnChanges, AfterViewI
 
     this.activeFetches.add(att.id);
 
-    try {
-      const token = this.authService.getCachedGoogleToken();
-      const url = `/communications/email/attachments/${this.gmailMessageId}/${att.id}${token ? `?accessToken=${encodeURIComponent(token)}` : ''}`;
+    try {
+      const url = `/communications/email/attachments/${this.gmailMessageId}/${att.id}`;
 
       this.api.getBlob(url).subscribe({
         next: (blob) => {
@@ -473,9 +472,8 @@ export class EmailHtmlRendererComponent implements OnInit, OnChanges, AfterViewI
       if (cached) {
         img.src = cached;
       } else {
-        // Fetch on demand
-        let token = this.authService.getCachedGoogleToken();
-        const url = `/communications/email/attachments/${this.gmailMessageId}/${matchedAtt.id}${token ? `?accessToken=${encodeURIComponent(token)}` : ''}`;
+        // Fetch on demand
+        const url = `/communications/email/attachments/${this.gmailMessageId}/${matchedAtt.id}`;
         this.api.getBlob(url).subscribe({
           next: (blob) => {
             const objectUrl = URL.createObjectURL(blob);
@@ -535,17 +533,8 @@ export class EmailHtmlRendererComponent implements OnInit, OnChanges, AfterViewI
     if (!this.gmailMessageId || !att.id || this.downloadingId()) return;
 
     this.downloadingId.set(att.id);
-
-    let token = this.authService.getCachedGoogleToken();
-    if (!token) {
-      try {
-        token = await this.authService.getGmailAccessToken();
-      } catch {
-        // Continue without popup; backend will use stored token
-      }
-    }
-
-    const url = `/communications/email/attachments/${this.gmailMessageId}/${att.id}${token ? `?accessToken=${encodeURIComponent(token)}` : ''}`;
+
+    const url = `/communications/email/attachments/${this.gmailMessageId}/${att.id}`;
 
     // Trigger download via ApiClient blob fetch
     this.api.getBlob(url).subscribe({

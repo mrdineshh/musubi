@@ -50,11 +50,10 @@ public class CommunicationController {
     public ResponseEntity<byte[]> downloadAttachment(
             @PathVariable String gmailMessageId,
             @PathVariable String attachmentId,
-            @RequestParam(required = false) String accessToken,
             @CurrentUser User currentUser) throws Exception {
 
         rbacService.requirePermission(currentUser, "activity.view");
-        byte[] data = gmailService.downloadAttachment(gmailMessageId, attachmentId, accessToken, currentUser);
+        byte[] data = gmailService.downloadAttachment(gmailMessageId, attachmentId, null, currentUser);
         return ResponseEntity.ok()
                 .header("Content-Disposition", "inline; filename=\"attachment\"")
                 .body(data);

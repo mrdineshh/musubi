@@ -30,3 +30,5 @@ Thumbs.db
 # ========== Logs ==========
 *.log
 logs/
+
+backend/last_exception.txt

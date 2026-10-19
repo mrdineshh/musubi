@@ -51,6 +51,7 @@ public class AssociationService {
         // Validate both entities exist
         validateEntityExists(req.getFromObjectType(), req.getFromRecordId());
         validateEntityExists(req.getToObjectType(), req.getToRecordId());
+        requireCanViewBoth(actor, req.getFromObjectType(), req.getFromRecordId(), req.getToObjectType(), req.getToRecordId());
 
         // Check for duplicate association
         boolean exists = associationRepository.existsByFromObjectTypeAndFromRecordIdAndToObjectTypeAndToRecordIdAndAssociationType(
@@ -128,6 +129,8 @@ public class AssociationService {
     public void delete(UUID id, com.econz.crm.user.User actor) {
         Association association = associationRepository.findById(id)
                 .orElseThrow(() -> ResourceNotFoundException.of("Association", "id", id));
+        requireCanViewBoth(actor, association.getFromObjectType(), association.getFromRecordId(),
+                association.getToObjectType(), association.getToRecordId());
         associationRepository.delete(association);
         outboxService.appendEvent(
                 CrmEventType.ASSOCIATION_DELETED, "ASSOCIATION", id, null,
@@ -142,6 +145,14 @@ public class AssociationService {
                 Map.of("fromObjectType", association.getFromObjectType().name(), "fromRecordId", association.getFromRecordId().toString(),
                         "toObjectType", association.getToObjectType().name(), "toRecordId", association.getToRecordId().toString()),
                 null, null);
+    }
+
+    /** A user may only link or unlink records they can see themselves (a null actor is an internal call). */
+    private void requireCanViewBoth(com.econz.crm.user.User actor, ObjectType fromType, UUID fromId, ObjectType toType, UUID toId) {
+        if (actor == null) return;
+        if (!canViewTarget(fromType, fromId, actor) || !canViewTarget(toType, toId, actor)) {
+            throw new com.econz.crm.common.exception.ForbiddenException("You do not have access to one of these records.");
+        }
     }
 
     /** Display name for audit descriptions; never throws (the record may already be gone). */

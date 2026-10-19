@@ -101,13 +101,17 @@ public class GlobalExceptionHandler {
                 .body(ErrorResponse.of("BAD_REQUEST", "Request body is missing or malformed."));
     }
 
+    // ─── 404 Unknown URL (otherwise swallowed by the catch-all below as a 500) ──
+    @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
+    public ResponseEntity<ErrorResponse> handleNoResource(org.springframework.web.servlet.resource.NoResourceFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ErrorResponse.of("NOT_FOUND", "Resource not found."));
+    }
+
     // ─── 500 Catch-all ────────────────────────────────────────────────────────
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGeneric(Exception ex) {
         log.error("Unhandled exception", ex);
-        try {
-            java.nio.file.Files.writeString(java.nio.file.Paths.get("last_exception.txt"), ex.toString() + "\n" + java.util.Arrays.toString(ex.getStackTrace()));
-        } catch (Exception ignored) {}
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(ErrorResponse.of("INTERNAL_ERROR", "An unexpected error occurred. Please try again."));
     }

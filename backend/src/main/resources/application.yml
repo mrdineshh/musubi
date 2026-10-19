@@ -73,7 +73,7 @@ cors:
 
 logging:
   level:
-    com.econz.crm: DEBUG
+    com.econz.crm: ${LOG_LEVEL:INFO}
     org.springframework.web: INFO
     com.google.cloud.spring.pubsub: INFO
 
