@@ -47,8 +47,10 @@ public class AssistantController {
      * Usage limits are checked before the stream opens, so a refusal is a normal HTTP 429.
      */
     @PostMapping("/chat/stream")
-    public ResponseEntity<?> chatStream(@CurrentUser User user, @Valid @RequestBody ChatRequest request) {
-        if (!props.enabled()) return disabled();
+    public SseEmitter chatStream(@CurrentUser User user, @Valid @RequestBody ChatRequest request) {
+        // The return type must be SseEmitter (not ResponseEntity<?>): Spring MVC only streams when it can see that type.
+        // A disabled assistant is reported through the exception handler below as a normal JSON 503.
+        if (!props.enabled()) throw new AssistantDisabledException();
 
         limiter.acquire(user);
         SseEmitter emitter = new SseEmitter(STREAM_TIMEOUT_MS);
@@ -74,7 +76,7 @@ public class AssistantController {
             limiter.release(user); // the task never started
             throw e;
         }
-        return ResponseEntity.ok().contentType(MediaType.TEXT_EVENT_STREAM).body(emitter);
+        return emitter;
     }
 
     @GetMapping("/conversations")
@@ -116,6 +118,18 @@ public class AssistantController {
                 .header("Retry-After", String.valueOf(ex.getRetryAfterSeconds()))
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(ErrorResponse.of("RATE_LIMITED", ex.getMessage()));
+    }
+
+    /** Thrown before a stream opens when the assistant is switched off. */
+    static final class AssistantDisabledException extends RuntimeException {
+        AssistantDisabledException() {
+            super("The AI assistant is turned off on this server.", null, false, false);
+        }
+    }
+
+    @ExceptionHandler(AssistantDisabledException.class)
+    public ResponseEntity<ErrorResponse> handleDisabled(AssistantDisabledException ex) {
+        return disabled();
     }
 
     private static ResponseEntity<ErrorResponse> disabled() {

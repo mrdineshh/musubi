@@ -34,8 +34,8 @@ public class WebMvcConfig implements WebMvcConfigurer {
     public CorsFilter corsFilter() {
         CorsConfiguration configuration = new CorsConfiguration();
 
-        // Exact origins only (the web app). The Chrome extension's service worker is not subject to CORS.
-        configuration.setAllowedOrigins(allowedOrigins.asList());
+        // Exact website origins + the Econz Chrome extension. Spring refuses every request whose Origin is not listed.
+        configuration.setAllowedOriginPatterns(allowedOrigins.asPatterns());
 
         configuration.setAllowedMethods(List.of("GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"));
 
