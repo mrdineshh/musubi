@@ -535,7 +535,7 @@
 }
 
 /* Quick Add Contact Modal Overlay */
-#econz-cal-modal-overlay {
+#econz-quick-add-modal {
   position: fixed;
   top: 0;
   left: 0;
@@ -549,7 +549,7 @@
   z-index: 999999;
 }
 
-.econz-cal-modal {
+.econz-modal-card {
   background: #ffffff;
   border-radius: 12px;
   width: 90%;

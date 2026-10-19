@@ -923,10 +923,18 @@
     }
 
     const senderEmailNorm = (ctx.senderEmail || '').toLowerCase();
+    // Colleagues on the same company domain are team members, never "Not in CRM" (same rule the Calendar sidebar uses)
+    const GENERIC_MAIL = ['gmail.com', 'googlemail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'icloud.com', 'aol.com', 'protonmail.com', 'zoho.com'];
+    const myDomain = me.split('@')[1] || '';
+    const isColleague = (email) => {
+      const d = (email.split('@')[1] || '').toLowerCase();
+      return !!d && (d === 'econz.net' || (!!myDomain && d === myDomain && !GENERIC_MAIL.includes(d)));
+    };
     const add = (email, kind, extra) => {
       if (!email) return;
       const key = email.toLowerCase();
       if (key === 'undefined' || key === 'null') return;
+      if (kind === 'external' && isColleague(key)) kind = 'team';
       const existing = people.get(key);
       // CRM knowledge (contact / team) always wins over "not in CRM"
       if (existing && existing.kind !== 'external') return;
