@@ -15,7 +15,6 @@
   let isSidebarOpen = false;
   let lastResolvedContext = null;
   let currentEmailContext = null;
-  let backendUrl = 'https://econz-crm-backend-399149856825.asia-south1.run.app';
   let isRefreshing = false;
 
   // ── Route-change debounce & concurrency guard ─────────────────────────────
@@ -35,10 +34,7 @@
   }
 
   function getCrmWebUrl(path = '') {
-    let base = 'http://localhost:4200';
-    if (backendUrl && !backendUrl.includes('localhost') && !backendUrl.includes('127.0.0.1')) {
-      base = 'https://econz-crm-frontend-399149856825.asia-south1.run.app';
-    }
+    const base = self.ECONZ_CONFIG.WEB_BASE;
     const cleanPath = path.startsWith('/') ? path : '/' + path;
     return `${base}${cleanPath}`;
   }
@@ -81,14 +77,7 @@
   async function refreshStoredConfig() {
     if (!isExtensionValid()) return;
     try {
-      const stored = await chrome.storage.local.get(['authToken', 'jwtToken', 'apiBaseUrl', 'backendUrl', 'customBackendUrl', 'currentUser']);
-      if (stored.apiBaseUrl) {
-        backendUrl = stored.apiBaseUrl;
-      } else if (stored.customBackendUrl) {
-        backendUrl = stored.customBackendUrl;
-      } else if (stored.backendUrl) {
-        backendUrl = stored.backendUrl;
-      }
+      const stored = await chrome.storage.local.get(['authToken', 'jwtToken', 'currentUser']);
     } catch (e) {
       // Ignore if extension reloaded
     }
@@ -107,7 +96,7 @@
     // Listen for automatic auth sync events from storage
     if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged) {
       chrome.storage.onChanged.addListener((changes, area) => {
-        if (area === 'local' && (changes.authToken || changes.currentUser || changes.apiBaseUrl)) {
+        if (area === 'local' && (changes.authToken || changes.currentUser)) {
           refreshStoredConfig();
           if (isSidebarOpen) {
             refreshCurrentEmailContext();

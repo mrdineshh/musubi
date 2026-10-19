@@ -2,19 +2,11 @@
  * Econz CRM Extension Popup Script (v3.1)
  */
 
-const CLOUD_RUN_API = 'https://econz-crm-backend-399149856825.asia-south1.run.app';
-const LOCAL_API = 'http://localhost:8080';
-
 document.addEventListener('DOMContentLoaded', () => {
-  const apiUrlInput = document.getElementById('api-url');
-  const authTokenInput = document.getElementById('auth-token');
-  const btnSave = document.getElementById('btn-save-settings');
   const btnTest = document.getElementById('btn-test-conn');
   const btnLoginCrm = document.getElementById('btn-login-crm');
   const btnOpenDashboard = document.getElementById('btn-open-dashboard');
   const btnLogout = document.getElementById('btn-logout');
-  const btnEnvCloud = document.getElementById('btn-env-cloud');
-  const btnEnvLocal = document.getElementById('btn-env-local');
 
   const statusDot = document.getElementById('status-dot');
   const statusText = document.getElementById('status-text');
@@ -30,9 +22,6 @@ document.addEventListener('DOMContentLoaded', () => {
     chrome.runtime.sendMessage({ type: 'GET_CONFIG' }, (res) => {
       if (!res || !res.success) return;
       const config = res.data;
-
-      apiUrlInput.value = config.apiBase || CLOUD_RUN_API;
-      authTokenInput.value = config.token || '';
 
       renderAuthState(config.token, config.user);
       testConnection();
@@ -82,31 +71,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Environment quick presets
-  btnEnvCloud?.addEventListener('click', () => {
-    apiUrlInput.value = CLOUD_RUN_API;
-  });
-
-  btnEnvLocal?.addEventListener('click', () => {
-    apiUrlInput.value = LOCAL_API;
-  });
-
-  // Save Settings
-  btnSave.addEventListener('click', () => {
-    const apiBaseUrl = apiUrlInput.value.trim() || CLOUD_RUN_API;
-    const authToken = authTokenInput.value.trim();
-
-    chrome.storage.local.set({ apiBaseUrl, authToken }, () => {
-      showToast('Settings saved!');
-      loadAndRender();
-      if (authToken) {
-        chrome.runtime.sendMessage({ type: 'GET_CURRENT_USER' }, () => {
-          loadAndRender();
-        });
-      }
-    });
-  });
-
   // Test Connection
   btnTest.addEventListener('click', () => {
     testConnection();
@@ -137,7 +101,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // React in real-time if auth changes in background/storage
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && (changes.authToken || changes.currentUser || changes.apiBaseUrl)) {
+    if (area === 'local' && (changes.authToken || changes.currentUser)) {
       loadAndRender();
     }
   });

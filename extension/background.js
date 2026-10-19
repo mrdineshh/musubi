@@ -3,36 +3,25 @@
  * Handles CRM API communications, auth token storage, and message routing.
  */
 
-const DEFAULT_API_BASE = 'https://econz-crm-backend-399149856825.asia-south1.run.app';
-const DEFAULT_WEB_BASE = 'https://econz-crm-frontend-399149856825.asia-south1.run.app';
+import './config.js';
 
-// Helper to determine the frontend web app URL based on configured API base
-function getWebBaseUrl(apiBase) {
-  if (!apiBase || apiBase.includes('localhost') || apiBase.includes('127.0.0.1')) {
-    return 'http://localhost:4200';
-  }
-  return DEFAULT_WEB_BASE;
-}
+const { API_BASE, WEB_BASE } = self.ECONZ_CONFIG;
 
 // Initialize extension state
 chrome.runtime.onInstalled.addListener(() => {
   console.log('[Econz CRM] Extension installed/updated.');
-  chrome.storage.local.get(['apiBaseUrl'], (result) => {
-    if (!result.apiBaseUrl) {
-      chrome.storage.local.set({ apiBaseUrl: DEFAULT_API_BASE });
-    }
-  });
+  // Older versions let the user store a custom server address / manual token; the server is now fixed.
+  chrome.storage.local.remove(['apiBaseUrl', 'backendUrl', 'customBackendUrl', 'jwtToken']);
 });
 
 // Helper to get stored auth token and API URL
 async function getConfig() {
   return new Promise((resolve) => {
-    chrome.storage.local.get(['authToken', 'apiBaseUrl', 'currentUser'], (res) => {
-      let apiBase = res.apiBaseUrl || DEFAULT_API_BASE;
+    chrome.storage.local.get(['authToken', 'currentUser'], (res) => {
       resolve({
         token: res.authToken || null,
-        apiBase: apiBase,
-        webBase: getWebBaseUrl(apiBase),
+        apiBase: API_BASE,
+        webBase: WEB_BASE,
         user: res.currentUser || null
       });
     });
@@ -78,7 +67,7 @@ async function apiFetch(endpoint, method = 'GET', body = null) {
           chrome.tabs.query({}, (tabs) => {
             if (tabs) {
               tabs.forEach(tab => {
-                if (tab.url && (tab.url.includes('localhost') || tab.url.includes('run.app') || tab.url.includes('econz'))) {
+                if (tab.url && (tab.url.includes('run.app') || tab.url.includes('econz'))) {
                   chrome.tabs.sendMessage(tab.id, { type: 'ECONZ_CRM_REQUEST_AUTH_SYNC' }).catch(() => {});
                 }
               });
@@ -114,7 +103,12 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         }
 
         case 'SET_CONFIG': {
-          await chrome.storage.local.set(payload);
+          // Only the signed-in session may be written this way (never the server address).
+          const allowed = {};
+          for (const k of ['authToken', 'currentUser']) {
+            if (payload && Object.prototype.hasOwnProperty.call(payload, k)) allowed[k] = payload[k];
+          }
+          await chrome.storage.local.set(allowed);
           sendResponse({ success: true });
           break;
         }
@@ -124,7 +118,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
             chrome.tabs.query({}, (tabs) => {
               if (tabs) {
                 tabs.forEach(tab => {
-                  if (tab.url && (tab.url.includes('localhost') || tab.url.includes('run.app') || tab.url.includes('econz'))) {
+                  if (tab.url && (tab.url.includes('run.app') || tab.url.includes('econz'))) {
                     chrome.tabs.sendMessage(tab.id, { type: 'ECONZ_CRM_REQUEST_AUTH_SYNC' }).catch(() => {});
                   }
                 });
@@ -240,7 +234,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
         case 'OPEN_LOGIN': {
           const config = await getConfig();
-          const targetUrl = config.webBase || DEFAULT_WEB_BASE;
+          const targetUrl = config.webBase || WEB_BASE;
           chrome.tabs.create({ url: targetUrl });
           sendResponse({ success: true, url: targetUrl });
           break;

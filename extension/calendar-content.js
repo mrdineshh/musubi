@@ -9,7 +9,6 @@
   let currentContextRequestId = 0;
   let authToken = null;
   let currentUser = null;
-  let backendUrl = 'https://econz-crm-backend-399149856825.asia-south1.run.app';
   let activeInputListenerEl = null;
   let pendingClearTimer = null;
   let observerTimer = null;
@@ -27,10 +26,7 @@
   }
 
   function getCrmWebUrl(path = '') {
-    let base = 'http://localhost:4200';
-    if (backendUrl && !backendUrl.includes('localhost') && !backendUrl.includes('127.0.0.1')) {
-      base = 'https://econz-crm-frontend-399149856825.asia-south1.run.app';
-    }
+    const base = self.ECONZ_CONFIG.WEB_BASE;
     const cleanPath = path.startsWith('/') ? path : '/' + path;
     return `${base}${cleanPath}`;
   }
@@ -77,16 +73,9 @@
   async function refreshStoredConfig() {
     if (!isExtensionValid()) return;
     try {
-      const stored = await chrome.storage.local.get(['authToken', 'jwtToken', 'apiBaseUrl', 'backendUrl', 'customBackendUrl', 'currentUser']);
+      const stored = await chrome.storage.local.get(['authToken', 'jwtToken', 'currentUser']);
       authToken = stored.authToken || stored.jwtToken || null;
       currentUser = stored.currentUser || null;
-      if (stored.apiBaseUrl) {
-        backendUrl = stored.apiBaseUrl;
-      } else if (stored.customBackendUrl) {
-        backendUrl = stored.customBackendUrl;
-      } else if (stored.backendUrl) {
-        backendUrl = stored.backendUrl;
-      }
       if (authToken && (!currentUser || !currentUser.email)) {
         chrome.runtime.sendMessage({ type: 'GET_CURRENT_USER' }, (res) => {
           if (res && res.success && res.data) {

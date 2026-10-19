@@ -1,7 +1,7 @@
 /**
  * Econz CRM - Web Application Session Bridge (Content Script)
  *
- * Injected into the Econz CRM web application (localhost and Cloud Run domains).
+ * Injected into the Econz CRM web application (Cloud Run domains).
  * Listens for auth state changes from Angular AuthService and synchronizes
  * the Firebase ID token & user profile directly to the Chrome Extension.
  */
@@ -23,8 +23,6 @@
       if (!isExtensionValid()) return;
 
       const { token, user } = event.data;
-      const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-      const apiBaseUrl = isLocal ? 'http://localhost:8080' : 'https://econz-crm-backend-399149856825.asia-south1.run.app';
 
       try {
         if (token) {
@@ -32,7 +30,6 @@
             type: 'SET_CONFIG',
             payload: {
               authToken: token,
-              apiBaseUrl: apiBaseUrl,
               currentUser: user
             }
           }, (response) => {
@@ -40,7 +37,7 @@
               // Extension reloaded or disconnected
               return;
             }
-            console.log('[Econz CRM Bridge] Synchronized active session to Chrome Extension:', user?.email, 'API:', apiBaseUrl);
+            console.log('[Econz CRM Bridge] Synchronized active session to Chrome Extension:', user?.email);
           });
         } else {
           // User logged out
