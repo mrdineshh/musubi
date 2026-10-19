@@ -4,13 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { AuditLogsApiService, AuditLogDto, AuditLogSearchParams } from '../../core/services/api/audit-logs-api.service';
 import { UserApiService, UserDto } from '../../core/services/api/user-api.service';
 import { ToastService } from '../../core/services/toast.service';
-import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
 import { formatIstDateTime, formatUtcDateTime, istDayToUtcParam } from '../../shared/utils/date.utils';
 
 @Component({
   selector: 'crm-admin-audit-logs-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, CrmDatePipe],
+  imports: [CommonModule, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page-container">

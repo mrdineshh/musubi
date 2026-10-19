@@ -24,6 +24,7 @@ public class FirebaseAuthFilter extends OncePerRequestFilter {
 
     private final FirebaseAuthService firebaseAuthService;
     private final ObjectMapper objectMapper;
+    private final com.econz.crm.common.config.AllowedOrigins allowedOrigins;
 
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request,
@@ -100,7 +101,8 @@ public class FirebaseAuthFilter extends OncePerRequestFilter {
     private void sendError(HttpServletRequest request, HttpServletResponse response, int status, String code, String message)
             throws IOException {
         String origin = request.getHeader("Origin");
-        if (origin != null && !origin.isBlank()) {
+        // Only echo the Origin back when it is on the allow-list; never reflect arbitrary origins with credentials.
+        if (origin != null && allowedOrigins.isAllowed(origin)) {
             response.setHeader("Access-Control-Allow-Origin", origin);
             response.setHeader("Access-Control-Allow-Credentials", "true");
             response.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, Accept, Origin, X-Requested-With");

@@ -16,14 +16,14 @@ import java.util.List;
 public class WebMvcConfig implements WebMvcConfigurer {
 
     /**
-     * Comma-separated list of allowed CORS origins.
-     * Local dev: http://localhost:4200
-     * Production: set CORS_ALLOWED_ORIGINS env var to the Cloud Run frontend URL.
-     * Multiple origins supported, e.g.:
-     *   CORS_ALLOWED_ORIGINS=https://econz-crm-frontend-xxxx-as.a.run.app,http://localhost:4200
+     * Exact origins allowed to call the API from a browser (CORS_ALLOWED_ORIGINS, comma-separated).
+     * See {@link AllowedOrigins}. Wildcards are intentionally not supported.
      */
-    @Value("${cors.allowed-origins:http://localhost:4200}")
-    private String allowedOrigins;
+    private final AllowedOrigins allowedOrigins;
+
+    public WebMvcConfig(AllowedOrigins allowedOrigins) {
+        this.allowedOrigins = allowedOrigins;
+    }
 
     @Override
     public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers) {
@@ -34,15 +34,8 @@ public class WebMvcConfig implements WebMvcConfigurer {
     public CorsFilter corsFilter() {
         CorsConfiguration configuration = new CorsConfiguration();
 
-        // Support localhost, production Cloud Run URLs, Chrome extension origin, and Gmail web client
-        configuration.setAllowedOriginPatterns(List.of(
-                "http://localhost:*",
-                "http://127.0.0.1:*",
-                "https://mail.google.com",
-                "chrome-extension://*",
-                "https://*.run.app",
-                "https://*.a.run.app"
-        ));
+        // Exact origins only (the web app). The Chrome extension's service worker is not subject to CORS.
+        configuration.setAllowedOrigins(allowedOrigins.asList());
 
         configuration.setAllowedMethods(List.of("GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"));
 
