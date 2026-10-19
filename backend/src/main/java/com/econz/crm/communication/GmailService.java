@@ -1513,7 +1513,10 @@ public class GmailService {
         String mimeType = part.getMimeType() != null ? part.getMimeType().toLowerCase(java.util.Locale.ROOT) : "";
 
         // Skip container MIME types — recurse into their children only
-        if (mimeType.startsWith("multipart/") || mimeType.equals("text/plain") || mimeType.equals("text/html")) {
+        boolean isTextBody = (mimeType.equals("text/plain") || mimeType.equals("text/html"))
+                && (part.getFilename() == null || part.getFilename().isBlank());
+        // A text/html or text/plain part WITH a filename is an attached file (e.g. campaigns.htm, notes.txt), not the message body
+        if (mimeType.startsWith("multipart/") || isTextBody) {
             if (part.getParts() != null) {
                 for (MessagePart sub : part.getParts()) collectAttachments(sub, result);
             }
@@ -1894,7 +1897,8 @@ public class GmailService {
 
     private static String extractFromPart(MessagePart part, String targetMimeType) {
         if (part == null) return null;
-        if (targetMimeType.equalsIgnoreCase(part.getMimeType()) && part.getBody() != null && part.getBody().getData() != null) {
+        if (targetMimeType.equalsIgnoreCase(part.getMimeType()) && (part.getFilename() == null || part.getFilename().isBlank())
+                && part.getBody() != null && part.getBody().getData() != null) {
             try {
                 byte[] decoded = Base64.getUrlDecoder().decode(part.getBody().getData());
                 return new String(decoded, java.nio.charset.StandardCharsets.UTF_8);
