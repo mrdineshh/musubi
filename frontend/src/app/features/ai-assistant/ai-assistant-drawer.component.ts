@@ -5,6 +5,7 @@ import { Router, RouterModule } from '@angular/router';
 import { AiAssistantService } from './services/ai-assistant.service';
 import { AiAction, AiRecordCard } from './models/ai-assistant.model';
 import { AiChartComponent } from './ai-chart.component';
+import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
 import { renderMarkdown } from './utils/markdown.util';
 
 function escapeForHtml(s: string): string {
@@ -947,6 +948,7 @@ function escapeForHtml(s: string): string {
 export class AiAssistantDrawerComponent implements AfterViewChecked {
   aiService = inject(AiAssistantService);
   private router = inject(Router);
+  private confirmDialog = inject(ConfirmDialogService);
 
   @ViewChild('scrollContainer') private scrollContainer?: ElementRef;
   @ViewChild('composerTextarea') private composerTextarea?: ElementRef;
@@ -1132,8 +1134,14 @@ export class AiAssistantDrawerComponent implements AfterViewChecked {
     this.renamingId.set(null);
   }
 
-  confirmDelete(id: string, title: string): void {
-    if (window.confirm(`Delete the chat "${title}"? This cannot be undone.`)) {
+  async confirmDelete(id: string, title: string): Promise<void> {
+    const ok = await this.confirmDialog.confirm({
+      title: 'Delete chat',
+      message: `Delete the chat "${title}"? This cannot be undone.`,
+      confirmText: 'Delete',
+      confirmTheme: 'danger'
+    });
+    if (ok) {
       this.aiService.deleteConversation(id);
     }
   }

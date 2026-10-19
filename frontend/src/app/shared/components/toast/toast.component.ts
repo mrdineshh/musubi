@@ -46,7 +46,7 @@ import { ToastService, Toast } from '../../../core/services/toast.service';
 
         <!-- Message Body -->
         <div class="toast-content">
-          <h4 *ngIf="toast.title" class="toast-title">{{ toast.title }}</h4>
+          <h4 class="toast-title">{{ toast.title || defaultTitle(toast.type) }}</h4>
           <p class="toast-message">{{ toast.message }}</p>
         </div>
 
@@ -56,100 +56,69 @@ import { ToastService, Toast } from '../../../core/services/toast.service';
           class="toast-close-btn"
           (click)="toastService.dismiss(toast.id)"
           aria-label="Dismiss notification">
-          ✕
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
         </button>
+
+        <div *ngIf="toast.durationMs > 0" class="toast-progress" [style.animation-duration.ms]="toast.durationMs"></div>
       </div>
     </div>
   `,
   styles: [`
     .toast-container {
       position: fixed;
-      top: 56px;
-      right: 18px;
+      top: 60px;
+      right: 20px;
       z-index: 12000;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 10px;
       max-width: 380px;
-      width: calc(100vw - 36px);
+      width: calc(100vw - 40px);
       pointer-events: none;
     }
 
     .toast-item {
+      --accent: #64748b;
+      --accent-soft: #f1f5f9;
       pointer-events: auto;
+      position: relative;
+      overflow: hidden;
       display: flex;
       align-items: flex-start;
-      gap: 10px;
-      padding: 10px 12px;
+      gap: 12px;
+      padding: 12px 14px;
       background: #ffffff;
       border: 1px solid var(--border, #e2e8e2);
-      border-radius: var(--radius-md, 6px);
-      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.12), 0 4px 6px -2px rgba(15, 23, 42, 0.05);
-      border-left: 4px solid #94a3b8;
-      animation: slideIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-      transition: all 0.15s ease;
+      border-radius: 12px;
+      box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.06);
+      animation: slideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     @keyframes slideIn {
-      from {
-        opacity: 0;
-        transform: translateY(-8px) scale(0.97);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-      }
+      from { opacity: 0; transform: translateX(24px); }
+      to { opacity: 1; transform: translateX(0); }
     }
 
-    .toast-success {
-      border-left-color: #15803d;
+    @keyframes shrink {
+      from { transform: scaleX(1); }
+      to { transform: scaleX(0); }
     }
 
-    .toast-error {
-      border-left-color: #dc2626;
-    }
-
-    .toast-warning {
-      border-left-color: #d97706;
-    }
-
-    .toast-info {
-      border-left-color: #2563eb;
-    }
+    .toast-success { --accent: #15803d; --accent-soft: #e8f6ed; }
+    .toast-error   { --accent: #dc2626; --accent-soft: #fdecec; }
+    .toast-warning { --accent: #d97706; --accent-soft: #fdf3e0; }
+    .toast-info    { --accent: #2563eb; --accent-soft: #e8f0fe; }
 
     .toast-icon-wrap {
-      width: 24px;
-      height: 24px;
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      margin-top: 1px;
-    }
-
-    .icon-success {
-      background: #f0fdf4;
-      color: #15803d;
-      border: 1px solid #dcfce7;
-    }
-
-    .icon-error {
-      background: #fef2f2;
-      color: #dc2626;
-      border: 1px solid #fee2e2;
-    }
-
-    .icon-warning {
-      background: #fffbeb;
-      color: #d97706;
-      border: 1px solid #fef3c7;
-    }
-
-    .icon-info {
-      background: #eff6ff;
-      color: #2563eb;
-      border: 1px solid #dbeafe;
+      background: var(--accent-soft);
+      color: var(--accent);
     }
 
     .toast-content {
@@ -157,11 +126,12 @@ import { ToastService, Toast } from '../../../core/services/toast.service';
       min-width: 0;
       display: flex;
       flex-direction: column;
-      gap: 1px;
+      gap: 2px;
+      padding-top: 1px;
     }
 
     .toast-title {
-      font-size: 11px;
+      font-size: 13px;
       font-weight: 700;
       color: var(--text-primary, #0f172a);
       margin: 0;
@@ -169,23 +139,22 @@ import { ToastService, Toast } from '../../../core/services/toast.service';
     }
 
     .toast-message {
-      font-size: 10.5px;
-      font-weight: 500;
-      color: var(--text-secondary, #334155);
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--text-secondary, #475569);
       margin: 0;
-      line-height: 1.4;
+      line-height: 1.45;
       word-break: break-word;
     }
 
     .toast-close-btn {
+      display: inline-flex;
       background: transparent;
       border: none;
       color: var(--text-muted, #94a3b8);
-      font-size: 11px;
       cursor: pointer;
-      padding: 2px 4px;
-      line-height: 1;
-      border-radius: 3px;
+      padding: 4px;
+      border-radius: 6px;
       transition: all 0.12s ease;
       flex-shrink: 0;
     }
@@ -194,9 +163,25 @@ import { ToastService, Toast } from '../../../core/services/toast.service';
       background: #f1f5f9;
       color: var(--text-primary, #0f172a);
     }
+
+    .toast-progress {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 3px;
+      width: 100%;
+      background: var(--accent);
+      opacity: 0.55;
+      transform-origin: left;
+      animation: shrink linear forwards;
+    }
   `]
 })
 export class ToastComponent {
   toastService = inject(ToastService);
   trackId(_: number, t: Toast): number { return t.id; }
+
+  defaultTitle(type: Toast['type']): string {
+    return { success: 'Success', error: 'Error', warning: 'Warning', info: 'Info' }[type];
+  }
 }

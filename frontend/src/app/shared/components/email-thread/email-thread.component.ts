@@ -703,49 +703,66 @@ export interface ReplyContext {
     .associated-chips-footer {
       display: flex;
       align-items: center;
-      gap: 3px;
-      margin-top: 4px;
-      padding-top: 4px;
-      border-top: 1px dashed var(--border, #e2e8e2);
+      gap: 8px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border, #e2e8e2);
       flex-wrap: wrap;
     }
     .assoc-footer-label {
-      font-size: 8.5px;
+      font-size: 10.5px;
       color: var(--text-muted, #788d81);
-      font-weight: 500;
+      font-weight: 600;
+      letter-spacing: 0.02em;
     }
     .assoc-badges-wrap {
       display: flex;
       flex-wrap: wrap;
-      gap: 2.5px;
+      align-items: center;
+      gap: 6px;
+    }
+    /* Chip = [label link][x] sharing one pill border */
+    .assoc-chip-wrap {
+      display: inline-flex;
+      align-items: stretch;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid transparent;
     }
     .assoc-tag-badge {
       display: inline-flex;
       align-items: center;
-      padding: 0.5px 4px;
-      border-radius: 6px;
-      font-size: 8px;
+      padding: 3px 10px;
+      font-size: 10.5px;
+      line-height: 1.4;
       font-weight: 600;
       text-decoration: none;
-      transition: opacity 0.15s ease;
+      white-space: nowrap;
+      max-width: 200px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: filter 0.15s ease;
     }
-    .assoc-tag-badge:hover {
-      opacity: 0.85;
-    }
-    .assoc-chip-wrap { display: inline-flex; align-items: center; gap: 1px; }
+    .assoc-tag-badge:hover { filter: brightness(0.96); text-decoration: underline; }
     .assoc-remove {
-      border: none; background: transparent; color: var(--text-muted, #788d81);
-      font-size: 11px; line-height: 1; cursor: pointer; padding: 0 2px;
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 20px; border: none; background: transparent; color: inherit;
+      opacity: 0.55; font-size: 13px; line-height: 1; cursor: pointer; padding: 0;
+      transition: opacity 0.15s ease, background 0.15s ease;
     }
-    .assoc-remove:hover { color: #b91c1c; }
+    .assoc-remove:hover { opacity: 1; background: rgba(185, 28, 28, 0.12); color: #b91c1c; }
     .assoc-add-btn {
       border: 1px dashed var(--border, #c9d6cd); background: transparent; color: var(--text-muted, #5f7568);
-      font-size: 8.5px; font-weight: 600; border-radius: 6px; padding: 0.5px 6px; cursor: pointer;
+      font-size: 10.5px; font-weight: 600; border-radius: 999px; padding: 3px 10px; cursor: pointer;
+      transition: all 0.15s ease;
     }
-    .assoc-add-btn:hover { background: #edf6f0; color: #1b6338; }
-    .assoc-tag--company { background: #edf5fa; color: #1d658f; border: 1px solid #c8e1f0; }
-    .assoc-tag--contact { background: #fef3eb; color: #b45309; border: 1px solid #fed7aa; }
-    .assoc-tag--deal { background: #edf6f0; color: #1b6338; border: 1px solid #cce7d5; }
+    .assoc-add-btn:hover { background: #edf6f0; color: #1b6338; border-color: #1b6338; }
+    .assoc-chip-wrap:has(.assoc-tag--company) { background: #edf5fa; color: #1d658f; border-color: #c8e1f0; }
+    .assoc-chip-wrap:has(.assoc-tag--contact) { background: #fef3eb; color: #b45309; border-color: #fed7aa; }
+    .assoc-chip-wrap:has(.assoc-tag--deal) { background: #edf6f0; color: #1b6338; border-color: #cce7d5; }
+    .assoc-tag--company { color: #1d658f; }
+    .assoc-tag--contact { color: #b45309; }
+    .assoc-tag--deal { color: #1b6338; }
   `]
 })
 export class EmailThreadComponent {
