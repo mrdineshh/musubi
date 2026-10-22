@@ -804,3 +804,135 @@ tr:hover > td .member-cell { transform: translateX(2px); }
     scroll-behavior: auto !important;
   }
 }
+
+/* ==========================================================================
+   Themed dropdowns (all <select> elements, CRM-wide)
+   Uses customizable-select (appearance: base-select) so the open list matches
+   the CRM theme. Browsers without support keep the native list.
+   ========================================================================== */
+@supports (appearance: base-select) {
+  select:not([multiple]):not([size]),
+  select:not([multiple]):not([size])::picker(select) {
+    appearance: base-select;
+  }
+
+  select:not([multiple]):not([size]) {
+    background-image: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  select:not([multiple]):not([size])::picker-icon {
+    content: "";
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+    background: no-repeat center / 12px 12px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23334155' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    transition: transform 0.18s ease;
+  }
+
+  select:not([multiple]):not([size]):open::picker-icon {
+    transform: rotate(180deg);
+  }
+
+  select:not([multiple]):not([size]):disabled::picker-icon {
+    opacity: 0.45;
+  }
+
+  /* Open list panel */
+  select:not([multiple]):not([size])::picker(select) {
+    box-sizing: border-box;
+    min-width: anchor-size(width);
+    max-height: min(320px, 60vh);
+    margin: 4px 0;
+    padding: 4px;
+    background: var(--bg-surface, #ffffff);
+    border: 1px solid var(--green-100, #d6eee0);
+    border-radius: 8px;
+    box-shadow: var(--shadow-lg, 0 14px 28px -6px rgba(18, 38, 26, 0.10));
+    font-family: inherit;
+    font-size: 11px;
+    color: var(--text-primary, #0f172a);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--green-200, #a9dcbf) transparent;
+    opacity: 0;
+    transform: translateY(-4px);
+    transition: opacity 0.14s ease, transform 0.14s ease, overlay 0.14s allow-discrete, display 0.14s allow-discrete;
+  }
+
+  select:not([multiple]):not([size]):open::picker(select) {
+    opacity: 1;
+    transform: none;
+  }
+
+  @starting-style {
+    select:not([multiple]):not([size]):open::picker(select) {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+
+  /* Options */
+  select:not([multiple]):not([size]) option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 9px;
+    margin: 1px 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--text-primary, #0f172a);
+    font-size: 11px;
+    font-weight: 500;
+    font-style: normal;
+    cursor: pointer;
+    transition: background-color 0.1s ease, color 0.1s ease;
+  }
+
+  select:not([multiple]):not([size]) option:hover,
+  select:not([multiple]):not([size]) option:focus-visible {
+    background: var(--green-50, #edf6f0);
+    color: var(--green-800, #19482f);
+    outline: none;
+  }
+
+  select:not([multiple]):not([size]) option:checked {
+    background: var(--green-100, #d6eee0);
+    color: var(--green-800, #19482f);
+    font-weight: 600;
+  }
+
+  select:not([multiple]):not([size]) option:disabled {
+    color: var(--text-disabled, #94a3b8);
+    cursor: not-allowed;
+    background: transparent;
+  }
+
+  select:not([multiple]):not([size]) option::checkmark {
+    order: 2;
+    margin-left: auto;
+    color: var(--green-600, #256f48);
+    font-size: 11px;
+  }
+
+  select:not([multiple]):not([size]) optgroup {
+    padding: 6px 9px 2px;
+    background: transparent;
+    color: var(--text-muted, #64748b);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  select:not([multiple]):not([size]) optgroup option {
+    padding-left: 14px;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+}
+
+/* Dark text-colour fallback for browsers that keep the native list */
+select option:checked { background-color: var(--green-100, #d6eee0); }

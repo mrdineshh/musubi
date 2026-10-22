@@ -21,6 +21,43 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
 import { CountUpDirective } from '../../shared/directives/count-up.directive';
 import { formatCrmDate } from '../../shared/utils/date.utils';
 
+// Brand-harmonised chart palette: greens first, with muted gold / teal / slate accents.
+const BRAND_PALETTE = ['#1e593a', '#3d7f8c', '#b5873a', '#33875a', '#5b7c99', '#8aa86b', '#a0623a', '#77c299', '#6b7f73', '#7a5c8e'];
+const STAGE_COLORS: Record<string, string> = {
+  'Lead': '#8fb9a0',
+  'Appointment Scheduled': '#6aa886',
+  'Qualified': '#4d9970',
+  'Qualified to Buy': '#33875a',
+  'Presentation Scheduled': '#2a7650',
+  'Decision Maker Bought-In': '#1e593a',
+  'Proposal': '#c8a24a',
+  'Negotiation': '#b5873a',
+  'Contract Sent': '#8f6a2a',
+  'Closed Won': '#153c27',
+  'Closed Lost': '#94a3b8'
+};
+const ACTIVITY_COLORS: Record<string, string> = {
+  'Note': '#5b7c99',
+  'Call': '#33875a',
+  'Email': '#1e593a',
+  'Task': '#c8a24a'
+};
+
+/** Recolours every {color} series in the payload so charts follow the CRM theme. */
+function applyBrandPalette(node: unknown): void {
+  if (Array.isArray(node)) {
+    node.forEach((item, i) => {
+      if (item && typeof item === 'object' && 'color' in item) {
+        const o = item as Record<string, any>;
+        o['color'] = STAGE_COLORS[o['stage']] ?? ACTIVITY_COLORS[o['label']] ?? BRAND_PALETTE[i % BRAND_PALETTE.length];
+      }
+      applyBrandPalette(item);
+    });
+  } else if (node && typeof node === 'object') {
+    Object.values(node as object).forEach(applyBrandPalette);
+  }
+}
+
 @Component({
   selector: 'crm-dashboard-page',
   standalone: true,
@@ -372,7 +409,7 @@ import { formatCrmDate } from '../../shared/utils/date.utils';
             <div class="donut-card-body" *ngIf="getTotalActivitiesCount() > 0; else noActTpl">
               <div class="donut-visual-wrap">
                 <svg viewBox="0 0 140 140" class="donut-svg">
-                  <circle cx="70" cy="70" r="48" fill="none" stroke="#f1f5f9" stroke-width="16" />
+                  <circle cx="70" cy="70" r="48" fill="none" stroke="#e6ede8" stroke-width="16" />
                   <circle
                     *ngFor="let seg of getDonutSegments(d.activitiesByType)"
                     cx="70" cy="70" r="48"
@@ -432,22 +469,22 @@ import { formatCrmDate } from '../../shared/utils/date.utils';
                   <svg viewBox="0 0 340 120" class="sparkline-svg" preserveAspectRatio="none">
                     <defs>
                       <linearGradient id="compMeGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.22" />
-                        <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.0" />
+                        <stop offset="0%" stop-color="#1e593a" stop-opacity="0.22" />
+                        <stop offset="100%" stop-color="#1e593a" stop-opacity="0.0" />
                       </linearGradient>
                     </defs>
-                    <line x1="0" y1="30" x2="340" y2="30" stroke="#f1f5f9" stroke-dasharray="3,3" />
-                    <line x1="0" y1="60" x2="340" y2="60" stroke="#f1f5f9" stroke-dasharray="3,3" />
-                    <line x1="0" y1="90" x2="340" y2="90" stroke="#f1f5f9" stroke-dasharray="3,3" />
+                    <line x1="0" y1="30" x2="340" y2="30" stroke="#e6ede8" stroke-dasharray="3,3" />
+                    <line x1="0" y1="60" x2="340" y2="60" stroke="#e6ede8" stroke-dasharray="3,3" />
+                    <line x1="0" y1="90" x2="340" y2="90" stroke="#e6ede8" stroke-dasharray="3,3" />
                     <path [attr.d]="getSmoothAreaPath(d.companiesCreatedByMeOverTime, 340, 110)" fill="url(#compMeGrad)" />
-                    <path [attr.d]="getSmoothLinePath(d.companiesCreatedByMeOverTime, 340, 110)" fill="none" stroke="#2563eb" stroke-width="2.5" />
+                    <path [attr.d]="getSmoothLinePath(d.companiesCreatedByMeOverTime, 340, 110)" fill="none" stroke="#1e593a" stroke-width="2.5" />
                     <circle
                       *ngFor="let pt of getActivePoints(d.companiesCreatedByMeOverTime, 340, 110)"
                       [attr.cx]="pt.x"
                       [attr.cy]="pt.y"
                       r="4"
                       fill="#ffffff"
-                      stroke="#2563eb"
+                      stroke="#1e593a"
                       stroke-width="2.5"
                       class="chart-point">
                       <title>{{ pt.label }}: {{ pt.val }} companies</title>
@@ -479,22 +516,22 @@ import { formatCrmDate } from '../../shared/utils/date.utils';
                   <svg viewBox="0 0 340 120" class="sparkline-svg" preserveAspectRatio="none">
                     <defs>
                       <linearGradient id="contMeGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="#10b981" stop-opacity="0.22" />
-                        <stop offset="100%" stop-color="#10b981" stop-opacity="0.0" />
+                        <stop offset="0%" stop-color="#3d7f8c" stop-opacity="0.22" />
+                        <stop offset="100%" stop-color="#3d7f8c" stop-opacity="0.0" />
                       </linearGradient>
                     </defs>
-                    <line x1="0" y1="30" x2="340" y2="30" stroke="#f1f5f9" stroke-dasharray="3,3" />
-                    <line x1="0" y1="60" x2="340" y2="60" stroke="#f1f5f9" stroke-dasharray="3,3" />
-                    <line x1="0" y1="90" x2="340" y2="90" stroke="#f1f5f9" stroke-dasharray="3,3" />
+                    <line x1="0" y1="30" x2="340" y2="30" stroke="#e6ede8" stroke-dasharray="3,3" />
+                    <line x1="0" y1="60" x2="340" y2="60" stroke="#e6ede8" stroke-dasharray="3,3" />
+                    <line x1="0" y1="90" x2="340" y2="90" stroke="#e6ede8" stroke-dasharray="3,3" />
                     <path [attr.d]="getSmoothAreaPath(d.contactsCreatedByMeOverTime, 340, 110)" fill="url(#contMeGrad)" />
-                    <path [attr.d]="getSmoothLinePath(d.contactsCreatedByMeOverTime, 340, 110)" fill="none" stroke="#059669" stroke-width="2.5" />
+                    <path [attr.d]="getSmoothLinePath(d.contactsCreatedByMeOverTime, 340, 110)" fill="none" stroke="#3d7f8c" stroke-width="2.5" />
                     <circle
                       *ngFor="let pt of getActivePoints(d.contactsCreatedByMeOverTime, 340, 110)"
                       [attr.cx]="pt.x"
                       [attr.cy]="pt.y"
                       r="4"
                       fill="#ffffff"
-                      stroke="#059669"
+                      stroke="#3d7f8c"
                       stroke-width="2.5"
                       class="chart-point">
                       <title>{{ pt.label }}: {{ pt.val }} contacts</title>
@@ -526,22 +563,22 @@ import { formatCrmDate } from '../../shared/utils/date.utils';
                   <svg viewBox="0 0 340 120" class="sparkline-svg" preserveAspectRatio="none">
                     <defs>
                       <linearGradient id="dealMeGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.22" />
-                        <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.0" />
+                        <stop offset="0%" stop-color="#b5873a" stop-opacity="0.22" />
+                        <stop offset="100%" stop-color="#b5873a" stop-opacity="0.0" />
                       </linearGradient>
                     </defs>
-                    <line x1="0" y1="30" x2="340" y2="30" stroke="#f1f5f9" stroke-dasharray="3,3" />
-                    <line x1="0" y1="60" x2="340" y2="60" stroke="#f1f5f9" stroke-dasharray="3,3" />
-                    <line x1="0" y1="90" x2="340" y2="90" stroke="#f1f5f9" stroke-dasharray="3,3" />
+                    <line x1="0" y1="30" x2="340" y2="30" stroke="#e6ede8" stroke-dasharray="3,3" />
+                    <line x1="0" y1="60" x2="340" y2="60" stroke="#e6ede8" stroke-dasharray="3,3" />
+                    <line x1="0" y1="90" x2="340" y2="90" stroke="#e6ede8" stroke-dasharray="3,3" />
                     <path [attr.d]="getSmoothAreaPath(d.dealsCreatedByMeOverTime, 340, 110)" fill="url(#dealMeGrad)" />
-                    <path [attr.d]="getSmoothLinePath(d.dealsCreatedByMeOverTime, 340, 110)" fill="none" stroke="#d97706" stroke-width="2.5" />
+                    <path [attr.d]="getSmoothLinePath(d.dealsCreatedByMeOverTime, 340, 110)" fill="none" stroke="#b5873a" stroke-width="2.5" />
                     <circle
                       *ngFor="let pt of getActivePoints(d.dealsCreatedByMeOverTime, 340, 110)"
                       [attr.cx]="pt.x"
                       [attr.cy]="pt.y"
                       r="4"
                       fill="#ffffff"
-                      stroke="#d97706"
+                      stroke="#b5873a"
                       stroke-width="2.5"
                       class="chart-point">
                       <title>{{ pt.label }}: {{ pt.val }} deals</title>
@@ -585,22 +622,22 @@ import { formatCrmDate } from '../../shared/utils/date.utils';
                 <svg viewBox="0 0 1080 140" class="sparkline-svg" preserveAspectRatio="none">
                   <defs>
                     <linearGradient id="actWideGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.22" />
-                      <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0.0" />
+                      <stop offset="0%" stop-color="#33875a" stop-opacity="0.22" />
+                      <stop offset="100%" stop-color="#33875a" stop-opacity="0.0" />
                     </linearGradient>
                   </defs>
-                  <line x1="0" y1="35" x2="1080" y2="35" stroke="#f1f5f9" stroke-dasharray="3,3" />
-                  <line x1="0" y1="70" x2="1080" y2="70" stroke="#f1f5f9" stroke-dasharray="3,3" />
-                  <line x1="0" y1="105" x2="1080" y2="105" stroke="#f1f5f9" stroke-dasharray="3,3" />
+                  <line x1="0" y1="35" x2="1080" y2="35" stroke="#e6ede8" stroke-dasharray="3,3" />
+                  <line x1="0" y1="70" x2="1080" y2="70" stroke="#e6ede8" stroke-dasharray="3,3" />
+                  <line x1="0" y1="105" x2="1080" y2="105" stroke="#e6ede8" stroke-dasharray="3,3" />
                   <path [attr.d]="getSmoothAreaPath(d.activitiesOverTime, 1080, 130)" fill="url(#actWideGrad)" />
-                  <path [attr.d]="getSmoothLinePath(d.activitiesOverTime, 1080, 130)" fill="none" stroke="#7c3aed" stroke-width="2.5" />
+                  <path [attr.d]="getSmoothLinePath(d.activitiesOverTime, 1080, 130)" fill="none" stroke="#33875a" stroke-width="2.5" />
                   <circle
                     *ngFor="let pt of getActivePoints(d.activitiesOverTime, 1080, 130)"
                     [attr.cx]="pt.x"
                     [attr.cy]="pt.y"
                     r="4"
                     fill="#ffffff"
-                    stroke="#7c3aed"
+                    stroke="#33875a"
                     stroke-width="2.5"
                     class="chart-point">
                     <title>{{ pt.label }}: {{ pt.val }} activities</title>
@@ -767,7 +804,7 @@ import { formatCrmDate } from '../../shared/utils/date.utils';
             </div>
 
             <!-- Team Pipeline -->
-            <div class="chart-card" style="margin-top: 20px;">
+            <div class="chart-card team-pipeline-card">
               <div class="chart-card-header">
                 <div class="card-title-group">
                   <h3 class="card-title">Team Pipeline</h3>
@@ -835,22 +872,22 @@ import { formatCrmDate } from '../../shared/utils/date.utils';
                   <svg viewBox="0 0 340 120" class="sparkline-svg" preserveAspectRatio="none">
                     <defs>
                       <linearGradient id="compGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.22" />
-                        <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.0" />
+                        <stop offset="0%" stop-color="#1e593a" stop-opacity="0.22" />
+                        <stop offset="100%" stop-color="#1e593a" stop-opacity="0.0" />
                       </linearGradient>
                     </defs>
-                    <line x1="0" y1="30" x2="340" y2="30" stroke="#f1f5f9" stroke-dasharray="3,3" />
-                    <line x1="0" y1="60" x2="340" y2="60" stroke="#f1f5f9" stroke-dasharray="3,3" />
-                    <line x1="0" y1="90" x2="340" y2="90" stroke="#f1f5f9" stroke-dasharray="3,3" />
+                    <line x1="0" y1="30" x2="340" y2="30" stroke="#e6ede8" stroke-dasharray="3,3" />
+                    <line x1="0" y1="60" x2="340" y2="60" stroke="#e6ede8" stroke-dasharray="3,3" />
+                    <line x1="0" y1="90" x2="340" y2="90" stroke="#e6ede8" stroke-dasharray="3,3" />
                     <path [attr.d]="getSmoothAreaPath(d.companiesCreatedOverTime, 340, 110)" fill="url(#compGrad)" />
-                    <path [attr.d]="getSmoothLinePath(d.companiesCreatedOverTime, 340, 110)" fill="none" stroke="#2563eb" stroke-width="2.5" />
+                    <path [attr.d]="getSmoothLinePath(d.companiesCreatedOverTime, 340, 110)" fill="none" stroke="#1e593a" stroke-width="2.5" />
                     <circle
                       *ngFor="let pt of getActivePoints(d.companiesCreatedOverTime, 340, 110)"
                       [attr.cx]="pt.x"
                       [attr.cy]="pt.y"
                       r="4"
                       fill="#ffffff"
-                      stroke="#2563eb"
+                      stroke="#1e593a"
                       stroke-width="2.5"
                       class="chart-point">
                       <title>{{ pt.label }}: {{ pt.val }} companies</title>
@@ -889,22 +926,22 @@ import { formatCrmDate } from '../../shared/utils/date.utils';
                   <svg viewBox="0 0 340 120" class="sparkline-svg" preserveAspectRatio="none">
                     <defs>
                       <linearGradient id="contGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="#10b981" stop-opacity="0.22" />
-                        <stop offset="100%" stop-color="#10b981" stop-opacity="0.0" />
+                        <stop offset="0%" stop-color="#3d7f8c" stop-opacity="0.22" />
+                        <stop offset="100%" stop-color="#3d7f8c" stop-opacity="0.0" />
                       </linearGradient>
                     </defs>
-                    <line x1="0" y1="30" x2="340" y2="30" stroke="#f1f5f9" stroke-dasharray="3,3" />
-                    <line x1="0" y1="60" x2="340" y2="60" stroke="#f1f5f9" stroke-dasharray="3,3" />
-                    <line x1="0" y1="90" x2="340" y2="90" stroke="#f1f5f9" stroke-dasharray="3,3" />
+                    <line x1="0" y1="30" x2="340" y2="30" stroke="#e6ede8" stroke-dasharray="3,3" />
+                    <line x1="0" y1="60" x2="340" y2="60" stroke="#e6ede8" stroke-dasharray="3,3" />
+                    <line x1="0" y1="90" x2="340" y2="90" stroke="#e6ede8" stroke-dasharray="3,3" />
                     <path [attr.d]="getSmoothAreaPath(d.contactsCreatedOverTime, 340, 110)" fill="url(#contGrad)" />
-                    <path [attr.d]="getSmoothLinePath(d.contactsCreatedOverTime, 340, 110)" fill="none" stroke="#059669" stroke-width="2.5" />
+                    <path [attr.d]="getSmoothLinePath(d.contactsCreatedOverTime, 340, 110)" fill="none" stroke="#3d7f8c" stroke-width="2.5" />
                     <circle
                       *ngFor="let pt of getActivePoints(d.contactsCreatedOverTime, 340, 110)"
                       [attr.cx]="pt.x"
                       [attr.cy]="pt.y"
                       r="4"
                       fill="#ffffff"
-                      stroke="#059669"
+                      stroke="#3d7f8c"
                       stroke-width="2.5"
                       class="chart-point">
                       <title>{{ pt.label }}: {{ pt.val }} contacts</title>
@@ -943,22 +980,22 @@ import { formatCrmDate } from '../../shared/utils/date.utils';
                   <svg viewBox="0 0 340 120" class="sparkline-svg" preserveAspectRatio="none">
                     <defs>
                       <linearGradient id="dealGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.22" />
-                        <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.0" />
+                        <stop offset="0%" stop-color="#b5873a" stop-opacity="0.22" />
+                        <stop offset="100%" stop-color="#b5873a" stop-opacity="0.0" />
                       </linearGradient>
                     </defs>
-                    <line x1="0" y1="30" x2="340" y2="30" stroke="#f1f5f9" stroke-dasharray="3,3" />
-                    <line x1="0" y1="60" x2="340" y2="60" stroke="#f1f5f9" stroke-dasharray="3,3" />
-                    <line x1="0" y1="90" x2="340" y2="90" stroke="#f1f5f9" stroke-dasharray="3,3" />
+                    <line x1="0" y1="30" x2="340" y2="30" stroke="#e6ede8" stroke-dasharray="3,3" />
+                    <line x1="0" y1="60" x2="340" y2="60" stroke="#e6ede8" stroke-dasharray="3,3" />
+                    <line x1="0" y1="90" x2="340" y2="90" stroke="#e6ede8" stroke-dasharray="3,3" />
                     <path [attr.d]="getSmoothAreaPath(d.dealsCreatedOverTime, 340, 110)" fill="url(#dealGrad)" />
-                    <path [attr.d]="getSmoothLinePath(d.dealsCreatedOverTime, 340, 110)" fill="none" stroke="#d97706" stroke-width="2.5" />
+                    <path [attr.d]="getSmoothLinePath(d.dealsCreatedOverTime, 340, 110)" fill="none" stroke="#b5873a" stroke-width="2.5" />
                     <circle
                       *ngFor="let pt of getActivePoints(d.dealsCreatedOverTime, 340, 110)"
                       [attr.cx]="pt.x"
                       [attr.cy]="pt.y"
                       r="4"
                       fill="#ffffff"
-                      stroke="#d97706"
+                      stroke="#b5873a"
                       stroke-width="2.5"
                       class="chart-point">
                       <title>{{ pt.label }}: {{ pt.val }} deals</title>
@@ -1669,8 +1706,12 @@ import { formatCrmDate } from '../../shared/utils/date.utils';
     }
 
     .fixed-height-card {
-      min-height: 155px;
+      height: 214px;
+      min-height: 214px;
     }
+
+    .charts-3col, .charts-2col { align-items: stretch; }
+    .team-pipeline-card { margin-top: 6px; }
 
     .chart-card-header {
       display: flex;
@@ -1719,10 +1760,13 @@ import { formatCrmDate } from '../../shared/utils/date.utils';
     .stage-list {
       display: flex;
       flex-direction: column;
-      gap: 5px;
-      max-height: 170px;
+      gap: 7px;
+      flex: 1 1 0;
+      min-height: 0;
       overflow-y: auto;
-      padding-right: 3px;
+      padding-right: 4px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--green-200, #a9dcbf) transparent;
     }
 
     .stage-item {
@@ -1772,9 +1816,9 @@ import { formatCrmDate } from '../../shared/utils/date.utils';
     }
 
     .stage-progress-track {
-      height: 4px;
-      background: #f0f4f1;
-      border-radius: 2px;
+      height: 5px;
+      background: var(--green-50, #edf6f0);
+      border-radius: 3px;
       overflow: hidden;
     }
 
@@ -1825,14 +1869,17 @@ import { formatCrmDate } from '../../shared/utils/date.utils';
     .donut-card-body {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 2px 0;
+      justify-content: center;
+      flex: 1 1 0;
+      min-height: 0;
+      gap: 18px;
+      padding: 2px 4px;
     }
 
     .donut-visual-wrap {
       position: relative;
-      width: 72px;
-      height: 72px;
+      width: 104px;
+      height: 104px;
       flex-shrink: 0;
     }
 
@@ -1878,8 +1925,12 @@ import { formatCrmDate } from '../../shared/utils/date.utils';
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 9.5px;
+      gap: 10px;
+      font-size: 10px;
+      padding: 3px 0;
+      border-bottom: 1px dashed var(--green-100, #d6eee0);
     }
+    .legend-row:last-child { border-bottom: 0; }
 
     .legend-item-left {
       display: flex;
@@ -1888,8 +1939,8 @@ import { formatCrmDate } from '../../shared/utils/date.utils';
     }
 
     .legend-pill-dot {
-      width: 5px;
-      height: 5px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
     }
 
@@ -2261,6 +2312,7 @@ export class DashboardPageComponent implements OnInit {
     this.api.getDashboard(from, to).subscribe({
       next: (res) => {
         if (res.data) {
+          applyBrandPalette(res.data);
           this.data.set(res.data);
           this.selectedTeamIdx.set(0);
         }
