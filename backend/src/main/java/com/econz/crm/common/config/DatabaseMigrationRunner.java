@@ -205,6 +205,20 @@ public class DatabaseMigrationRunner implements ApplicationRunner {
             } else {
                 log.info("[DatabaseMigrationRunner] V34 schema is already up to date.");
             }
+
+            // 14. Check if V35 saved reports table (Report Builder) exists
+            Integer v35Count = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM information_schema.tables WHERE table_name = 'saved_reports'",
+                    Integer.class
+            );
+
+            if (v35Count == null || v35Count == 0) {
+                log.info("[DatabaseMigrationRunner] Applying V35__saved_reports.sql...");
+                applyScript("V35__saved_reports.sql");
+                log.info("[DatabaseMigrationRunner] V35 migration applied successfully.");
+            } else {
+                log.info("[DatabaseMigrationRunner] V35 schema is already up to date.");
+            }
         } catch (Exception e) {
             log.error("[DatabaseMigrationRunner] Error verifying or applying migration: {}", e.getMessage(), e);
         }

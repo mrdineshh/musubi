@@ -36,11 +36,11 @@ const STAGE_COLORS: Record<string, string> = {
   'Closed Lost': '#94a3b8'
 };
 const ACTIVITY_COLORS: Record<string, string> = {
-  'Note': '#5b7c99',
-  'Call': '#33875a',
-  'Email': '#1e593a',
-  'Task': '#c8a24a',
-  'Meeting': '#3d7f8c'
+  'Email': '#1e593a',   // deep green
+  'Call': '#d08a2e',    // amber
+  'Meeting': '#3b82a0', // blue
+  'Task': '#8e5ea2',    // plum
+  'Note': '#9aa5a0'     // grey
 };
 
 /** Recolours every {color} series in the payload so charts follow the CRM theme. */

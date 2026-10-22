@@ -29,7 +29,7 @@ function escapeForHtml(s: string): string {
       (pointerup)="onPointerUp($event)"
       (pointercancel)="onPointerUp($event)"
       (click)="onTriggerClick()"
-      title="Open AI Assistant (Econz Copilot) · Drag up/down to reposition"
+      title="Open Econz Assist · Drag up/down to reposition"
       aria-label="Open AI Assistant"
       id="ai-assistant-global-trigger-btn">
       <div class="ai-trigger-icon-wrap">
@@ -37,7 +37,7 @@ function escapeForHtml(s: string): string {
           <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
         </svg>
       </div>
-      <span class="ai-trigger-text">AI Copilot</span>
+      <span class="ai-trigger-text">Econz Assist</span>
     </button>
 
     <!-- ─── BACKDROP (Mobile / Tablet) ────────────────────────────────────── -->
@@ -66,13 +66,13 @@ function escapeForHtml(s: string): string {
           <div class="ai-header-titles">
             <div class="ai-title-row">
               <h3 class="ai-main-title">AI Assistant</h3>
-              <span class="ai-beta-pill">Copilot</span>
+              <span class="ai-beta-pill">AI</span>
             </div>
             <p class="ai-subtitle">
               <span *ngIf="aiService.context().moduleName" class="ai-context-indicator">
                 Context: {{ aiService.context().moduleName | titlecase }}
               </span>
-              <span *ngIf="!aiService.context().moduleName">Econz CRM Copilot</span>
+              <span *ngIf="!aiService.context().moduleName">Econz Assist</span>
             </p>
           </div>
         </div>
@@ -955,7 +955,7 @@ export class AiAssistantDrawerComponent implements AfterViewChecked {
 
   userInput = '';
 
-  // ─── DRAGGABLE AI COPILOT TRIGGER STATE ────────────────────────────────────
+  // ─── DRAGGABLE ECONZ ASSIST TRIGGER STATE ────────────────────────────────────
   topPx = signal<number>(this.getInitialTopPosition());
   isDragging = signal<boolean>(false);
 
