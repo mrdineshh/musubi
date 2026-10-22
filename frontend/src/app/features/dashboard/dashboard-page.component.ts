@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { BRAND_PALETTE } from '../../shared/utils/chart-palette';
 import {
   DashboardApiService,
   DashboardResponse,
@@ -21,8 +22,6 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
 import { CountUpDirective } from '../../shared/directives/count-up.directive';
 import { formatCrmDate } from '../../shared/utils/date.utils';
 
-// Brand-harmonised chart palette: greens first, with muted gold / teal / slate accents.
-const BRAND_PALETTE = ['#1e593a', '#3d7f8c', '#b5873a', '#33875a', '#5b7c99', '#8aa86b', '#a0623a', '#77c299', '#6b7f73', '#7a5c8e'];
 const STAGE_COLORS: Record<string, string> = {
   'Lead': '#8fb9a0',
   'Appointment Scheduled': '#6aa886',

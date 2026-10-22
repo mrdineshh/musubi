@@ -45,31 +45,6 @@ export interface ReportFilterParams {
   [key: string]: string | number | undefined;
 }
 
-export interface CustomReportRequest {
-  objectType: string;
-  title?: string;
-  fields?: string[];
-  dateFrom?: string;
-  dateTo?: string;
-  stage?: string;
-  industry?: string;
-  lifecycleStage?: string;
-  leadStatus?: string;
-  companyType?: string;
-  activityType?: string;
-  status?: string;
-  direction?: string;
-  ownerId?: string;
-  companyId?: string;
-  groupBy?: string;
-  calculation?: string;
-  calculationField?: string;
-  sortField?: string;
-  sortDirection?: string;
-  page?: number;
-  size?: number;
-}
-
 export interface DrilldownRequest {
   /** Key of the report the user was viewing, e.g. "contacts-by-lead-status" */
   reportKey: string;
@@ -120,20 +95,6 @@ export class ReportApiService {
       {},
       { 'Google-Access-Token': googleToken },
       params as unknown as QueryParams
-    );
-  }
-
-  // ── Custom Report Builder Endpoints ───────────────────────────────────────
-
-  executeCustomReport(payload: CustomReportRequest): Observable<ApiResponse<ReportResponse>> {
-    return this.api.post<ApiResponse<ReportResponse>>('/reports/custom', payload);
-  }
-
-  exportCustomToSheets(googleToken: string, payload: CustomReportRequest): Observable<ApiResponse<string>> {
-    return this.api.postWithHeaders<ApiResponse<string>>(
-      '/reports/custom/export/google-sheets',
-      payload,
-      { 'Google-Access-Token': googleToken }
     );
   }
 

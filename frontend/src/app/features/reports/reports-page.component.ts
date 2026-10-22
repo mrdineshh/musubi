@@ -8,9 +8,9 @@ import {
   ReportResponse,
   ReportRow,
   ReportFilterParams,
-  CustomReportRequest,
   DrilldownRequest
 } from '../../core/services/api/report-api.service';
+import { ReportBuilderComponent } from './builder/report-builder.component';
 import { UserApiService, UserDto } from '../../core/services/api/user-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { RbacService } from '../../core/auth/rbac.service';
@@ -183,7 +183,7 @@ export const REPORT_CATALOG: ReportDefinition[] = [
 @Component({
   selector: 'crm-reports-page',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ReportBuilderComponent],
   template: `
     <div class="reports-container">
       <!-- ─── TOP HEADER ────────────────────────────────────────────────── -->
@@ -206,7 +206,6 @@ export const REPORT_CATALOG: ReportDefinition[] = [
               [class.active]="activeTab() === 'builder'"
               (click)="setActiveTab('builder')">
               Report Builder
-              <span class="tab-disabled-badge">Disabled</span>
             </button>
           </div>
 
@@ -539,30 +538,9 @@ export const REPORT_CATALOG: ReportDefinition[] = [
           </ng-container>
         </main>
 
-        <!-- ─── FULL-WIDTH TAB: CONTROLLED REPORT BUILDER (DISABLED) ──────── -->
+        <!-- ─── FULL-WIDTH TAB: REPORT BUILDER ─────────────────────────────── -->
         <main class="reports-content builder-content" *ngIf="activeTab() === 'builder'">
-          <div class="builder-disabled-card">
-            <div class="disabled-icon-box">
-              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"></circle>
-                <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
-              </svg>
-            </div>
-            <span class="disabled-status-badge">Temporarily Disabled</span>
-            <h2 class="disabled-title">Report Builder is Disabled</h2>
-            <p class="disabled-desc">
-              The custom report builder is currently disabled for maintenance and upcoming enhancements.
-              Please use the <strong>Predefined Reports</strong> catalog to view, filter, and export all CRM datasets.
-            </p>
-            <div class="disabled-actions">
-              <button class="btn btn-primary" (click)="setActiveTab('catalog')">
-                <svg class="btn-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <polyline points="15 18 9 12 15 6"></polyline>
-                </svg>
-                <span>Back to Predefined Reports</span>
-              </button>
-            </div>
-          </div>
+          <crm-report-builder></crm-report-builder>
         </main>
       </div>
 
@@ -804,22 +782,6 @@ export const REPORT_CATALOG: ReportDefinition[] = [
       font-weight: 600;
     }
 
-    .tab-disabled-badge {
-      font-size: 8px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      padding: 1px 4px;
-      border-radius: 3px;
-      background: #e2e8e2;
-      color: #64748b;
-    }
-
-    .tab-btn.active .tab-disabled-badge {
-      background: var(--color-brand-mint, #e2ede4);
-      color: var(--color-brand-primary, #1e593a);
-    }
-
     .export-btn-top {
       display: inline-flex;
       align-items: center;
@@ -1033,113 +995,6 @@ export const REPORT_CATALOG: ReportDefinition[] = [
 
     .builder-content {
       width: 100%;
-    }
-
-    /* ─── Builder Disabled State ───────────────────────────────────────── */
-    .builder-disabled-card {
-      background: #ffffff;
-      border: 1px solid var(--border, #e2e8e2);
-      border-radius: var(--radius-md, 8px);
-      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-      padding: 20px 16px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      margin: 12px auto;
-      max-width: 420px;
-      width: 100%;
-    }
-
-    .disabled-icon-box {
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      background: #f4f7f4;
-      border: 1px solid var(--border, #e2e8e2);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--color-brand-primary, #1e593a);
-      margin-bottom: 8px;
-    }
-
-    .disabled-status-badge {
-      display: inline-block;
-      font-size: 8.5px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: #92400e;
-      background: #fef3c7;
-      border: 1px solid #fde68a;
-      padding: 1.5px 6px;
-      border-radius: 10px;
-      margin-bottom: 6px;
-    }
-
-    .disabled-title {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text-primary, #112e1e);
-      margin-bottom: 6px;
-    }
-
-    .disabled-desc {
-      font-size: 10px;
-      line-height: 1.45;
-      color: var(--text-secondary, #5f7566);
-      max-width: 360px;
-      margin-bottom: 12px;
-    }
-
-    .disabled-desc strong {
-      color: var(--text-primary, #112e1e);
-    }
-
-    .disabled-actions {
-      display: flex;
-      gap: 6px;
-    }
-
-    .report-header-card {
-      background: #ffffff;
-      border: 1px solid var(--border, #e2e8e2);
-      border-radius: var(--radius-md, 8px);
-      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
-      padding: 8px 12px;
-    }
-
-    .report-header-content {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .report-category-badge {
-      display: inline-block;
-      font-size: 8.5px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      color: var(--color-brand-primary, #1e593a);
-      background: var(--color-brand-mint, #e2ede4);
-      padding: 1px 6px;
-      border-radius: 3px;
-      margin-bottom: 2px;
-    }
-
-    .report-main-title {
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--text-primary, #112e1e);
-      margin-bottom: 2px;
-    }
-
-    .report-main-desc {
-      font-size: 9.5px;
-      color: var(--text-secondary, #5f7566);
     }
 
     /* ─── Filter Bar ───────────────────────────────────────────────────── */
@@ -1430,28 +1285,6 @@ export const REPORT_CATALOG: ReportDefinition[] = [
       color: var(--text-secondary, #5f7566);
     }
 
-    /* ─── Builder Card (Full-Width Responsive) ─────────────────────────── */
-    .builder-card {
-      background: #ffffff;
-      border: 1px solid var(--border, #e2e8e2);
-      border-radius: var(--radius-md, 8px);
-      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
-      padding: 10px 14px;
-      width: 100%;
-    }
-
-    .builder-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 10px;
-    }
-
-    .builder-field {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-
     /* ─── Modal Popup Styles ───────────────────────────────────────────── */
     .modal-backdrop {
       position: fixed;
@@ -1736,20 +1569,6 @@ export class ReportsPageComponent implements OnInit {
     recordType: ''
   };
 
-  // Custom report builder state
-  builder: CustomReportRequest = {
-    objectType: 'DEALS',
-    groupBy: '',
-    calculation: 'COUNT',
-    calculationField: '',
-    stage: '',
-    ownerId: '',
-    dateFrom: '',
-    dateTo: '',
-    page: 0,
-    size: 25
-  };
-
   private route = inject(ActivatedRoute);
 
   ngOnInit(): void {
@@ -1898,98 +1717,17 @@ export class ReportsPageComponent implements OnInit {
     });
   }
 
-  // ─── Custom Report Builder ──────────────────────────────────────────────────
-
-  onBuilderObjectChange(): void {
-    this.builder.groupBy = '';
-    this.builder.calculation = 'COUNT';
-    this.builder.stage = '';
-    this.builder.ownerId = '';
-  }
-
-  getBuilderGroupByOptions(): { label: string; value: string }[] {
-    switch (this.builder.objectType) {
-      case 'DEALS':
-        return [
-          { label: 'Deal Stage', value: 'Stage' },
-          { label: 'Deal Owner', value: 'Owner' },
-          { label: 'Created By', value: 'Created By' },
-          { label: 'Company', value: 'Company' }
-        ];
-      case 'COMPANIES':
-        return [
-          { label: 'Owner', value: 'Owner' },
-          { label: 'Created By', value: 'Created By' },
-          { label: 'Industry', value: 'Industry' },
-          { label: 'Lifecycle Stage', value: 'Lifecycle Stage' },
-          { label: 'Company Type', value: 'Company Type' }
-        ];
-      case 'CONTACTS':
-        return [
-          { label: 'Owner', value: 'Owner' },
-          { label: 'Created By', value: 'Created By' },
-          { label: 'Lifecycle Stage', value: 'Lifecycle Stage' },
-          { label: 'Lead Status', value: 'Lead Status' },
-          { label: 'Company', value: 'Company' }
-        ];
-      case 'ACTIVITIES':
-        return [
-          { label: 'Activity Type', value: 'Type' },
-          { label: 'Status', value: 'Status' }
-        ];
-      default:
-        return [];
-    }
-  }
-
-  generateCustomReport(): void {
-    this.loading.set(true);
-    this.error.set(null);
-
-    const payload: CustomReportRequest = {
-      ...this.builder,
-      page: this.pageIndex(),
-      size: this.pageSize(),
-      dateFrom: this.builder.dateFrom || undefined,
-      dateTo: this.builder.dateTo || undefined,
-      stage: this.builder.stage || undefined,
-      ownerId: this.builder.ownerId || undefined
-    };
-
-    this.reportApi.executeCustomReport(payload).subscribe({
-      next: res => {
-        this.loading.set(false);
-        if (res.data) {
-          this.reportData.set(res.data);
-        }
-      },
-      error: (err: HttpErrorResponse) => {
-        this.loading.set(false);
-        this.reportData.set(null);
-        this.error.set('Unable to generate custom report. Please try again.');
-      }
-    });
-  }
-
   // ─── Pagination Helpers ─────────────────────────────────────────────────────
 
   onPageSizeChange(newSize: number): void {
     this.pageSize.set(Number(newSize));
     this.pageIndex.set(0);
-    if (this.activeTab() === 'catalog') {
-      this.loadReport();
-    } else {
-      this.generateCustomReport();
-    }
+    this.loadReport();
   }
 
   setPage(idx: number): void {
     this.pageIndex.set(idx);
-    if (this.activeTab() === 'catalog') {
-      this.loadReport();
-    } else {
-      this.generateCustomReport();
-    }
+    this.loadReport();
   }
 
   getPageStartIndex(): number {
@@ -2042,18 +1780,6 @@ export class ReportsPageComponent implements OnInit {
       if (this.filters.direction) filterItems.push(`Direction: ${this.filters.direction}`);
       if (this.filters.ownerId) {
         const u = this.users().find(x => x.id === this.filters.ownerId);
-        if (u) filterItems.push(`Owner: ${u.name || u.email}`);
-      }
-    } else {
-      repName = `Custom ${this.builder.objectType || 'CRM'} Report`;
-      defaultTitle = `${repName} - ${dateStr}`;
-      if (this.builder.groupBy) filterItems.push(`Group By: ${this.builder.groupBy}`);
-      if (this.builder.dateFrom || this.builder.dateTo) {
-        filterItems.push(`Date: ${this.builder.dateFrom || 'Any'} to ${this.builder.dateTo || 'Now'}`);
-      }
-      if (this.builder.stage) filterItems.push(`Stage: ${this.builder.stage}`);
-      if (this.builder.ownerId) {
-        const u = this.users().find(x => x.id === this.builder.ownerId);
         if (u) filterItems.push(`Owner: ${u.name || u.email}`);
       }
     }
@@ -2114,31 +1840,6 @@ export class ReportsPageComponent implements OnInit {
             if (res.data) {
               window.open(res.data, '_blank');
               this.toast.show('Report exported to Google Sheets successfully!', 'success');
-            }
-          },
-          error: (err: HttpErrorResponse) => {
-            this.exporting.set(false);
-            const msg = err.status === 403 ? 'Export permission denied.' : 'Export failed. Please try again.';
-            this.toast.show(msg, 'error');
-          }
-        });
-      } else {
-        const payload: CustomReportRequest = {
-          ...this.builder,
-          title: customTitle,
-          dateFrom: this.builder.dateFrom || undefined,
-          dateTo: this.builder.dateTo || undefined,
-          stage: this.builder.stage || undefined,
-          ownerId: this.builder.ownerId || undefined
-        };
-
-        this.reportApi.exportCustomToSheets(token, payload).subscribe({
-          next: res => {
-            this.exporting.set(false);
-            this.showExportModal.set(false);
-            if (res.data) {
-              window.open(res.data, '_blank');
-              this.toast.show('Custom report exported to Google Sheets successfully!', 'success');
             }
           },
           error: (err: HttpErrorResponse) => {

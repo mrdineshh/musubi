@@ -14,7 +14,7 @@ import java.util.*;
 /**
  * Phase 8 — Report Service.
  *
- * Coordinates execution of predefined reports, the custom Report Builder,
+ * Coordinates execution of predefined reports
  * and builds full-dataset export payloads for Google Sheets.
  */
 @Service
@@ -25,7 +25,7 @@ public class ReportService {
     private final ReportQueryService queryService;
 
     // ─────────────────────────────────────────────────────────────────────────
-    // Predefined & Custom Report Execution
+    // Predefined Report Execution
     // ─────────────────────────────────────────────────────────────────────────
 
     @Transactional(readOnly = true)
@@ -33,10 +33,6 @@ public class ReportService {
         return queryService.executePredefinedReport(req, currentUser);
     }
 
-    @Transactional(readOnly = true)
-    public ReportResponse getCustomReport(CustomReportRequestDto req, User currentUser) {
-        return queryService.executeCustomReport(req, currentUser);
-    }
 
     @Transactional(readOnly = true)
     public ReportResponse getDrilldownReport(DrilldownRequestDto req, User currentUser) {
@@ -122,44 +118,6 @@ public class ReportService {
         return new ReportExportData(title, headers, data);
     }
 
-    @Transactional(readOnly = true)
-    public ReportExportData getCustomExportData(CustomReportRequestDto req, User currentUser) {
-        CustomReportRequestDto exportReq = CustomReportRequestDto.builder()
-                .objectType(req.getObjectType())
-                .title(req.getTitle())
-                .fields(req.getFields())
-                .dateFrom(req.getDateFrom())
-                .dateTo(req.getDateTo())
-                .stage(req.getStage())
-                .industry(req.getIndustry())
-                .lifecycleStage(req.getLifecycleStage())
-                .companyType(req.getCompanyType())
-                .activityType(req.getActivityType())
-                .status(req.getStatus())
-                .direction(req.getDirection())
-                .ownerId(req.getOwnerId())
-                .companyId(req.getCompanyId())
-                .groupBy(req.getGroupBy())
-                .calculation(req.getCalculation())
-                .calculationField(req.getCalculationField())
-                .sortField(req.getSortField())
-                .sortDirection(req.getSortDirection())
-                .page(0)
-                .size(10000)
-                .build();
-
-        ReportResponse report = queryService.executeCustomReport(exportReq, currentUser);
-
-        String title = req.getTitle() != null && !req.getTitle().isBlank()
-                ? req.getTitle().trim()
-                : ("Custom " + (req.getObjectType() != null ? req.getObjectType() : "CRM") + " Report");
-        List<String> headers = report.getHeaders();
-        List<List<Object>> data = report.getRows().stream()
-                .map(row -> headers.stream().map(h -> row.getColumns().getOrDefault(h, "")).toList())
-                .toList();
-
-        return new ReportExportData(title, headers, data);
-    }
 
     // ─────────────────────────────────────────────────────────────────────────
     // Backward Compatibility Helpers
