@@ -417,6 +417,7 @@ public class DashboardQueryService {
         addTypeCount(list, "Call", "CALL", counts.getOrDefault(ActivityType.CALL, 0L), total, "#10b981");
         addTypeCount(list, "Email", "EMAIL", counts.getOrDefault(ActivityType.EMAIL, 0L), total, "#f59e0b");
         addTypeCount(list, "Task", "TASK", counts.getOrDefault(ActivityType.TASK, 0L), total, "#8b5cf6");
+        addTypeCount(list, "Meeting", "MEETING", counts.getOrDefault(ActivityType.MEETING, 0L), total, "#3d7f8c");
 
         return list;
     }

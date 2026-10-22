@@ -39,7 +39,8 @@ const ACTIVITY_COLORS: Record<string, string> = {
   'Note': '#5b7c99',
   'Call': '#33875a',
   'Email': '#1e593a',
-  'Task': '#c8a24a'
+  'Task': '#c8a24a',
+  'Meeting': '#3d7f8c'
 };
 
 /** Recolours every {color} series in the payload so charts follow the CRM theme. */
