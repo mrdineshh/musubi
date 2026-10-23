@@ -16,17 +16,25 @@ account) and Storage access for the image registry. Manual run: `gcloud builds s
 `gcloud run services update-traffic <svc> --to-revisions <previous-revision>=100`.
 
 ## Databases
-| Instance | Used by |
+| Instance | Role |
 | --- | --- |
-| `econz-crm-prod` | **Production** (Cloud Run backend, via the `SPRING_DATASOURCE_URL` env var and the service's Cloud SQL connection) |
-| `econz-crm` | **Dev / test**: the default in `application.yml`, used by local runs |
+| `econz-crm` | **Dev / test.** Default in `application.yml` (local runs). **The live Cloud Run backend is currently pointed here too** while development continues. |
+| `econz-crm-prod` | **Production database**, cloned from `econz-crm` on 2026-10-23 (same version, tier, flags, backups, deletion protection, data, users). Not in use until you switch to it. |
 
-`econz-crm-prod` was cloned from `econz-crm` on 2026-10-23 (same version, tier, flags, backup/PITR settings, deletion
-protection, data and users). To create another copy: `gcloud sql instances clone econz-crm <new-name>`, then give the
-Cloud Run service `--set-cloudsql-instances` and `SPRING_DATASOURCE_URL` for the new instance (deploy it as a
-no-traffic candidate first). Rollback to the old database = route traffic to a revision from before 00107.
+The Cloud Run backend has **both** instances attached; the one it uses is chosen by the `SPRING_DATASOURCE_URL` env var.
+Check which one is live: `gcloud run services describe econz-crm-backend --region asia-south1 --project testing-pardhesh --format="value(spec.template.spec.containers[0].env)"` and look for `SPRING_DATASOURCE_URL`.
 
-Only production may run the Gmail/Calendar watches, Pub/Sub and Scheduler jobs; keep them off for local runs
+**Switch the live app to production data** (run from PowerShell; deploy as a candidate first, check, then promote):
+
+    gcloud run services update econz-crm-backend --project testing-pardhesh --region asia-south1 --no-traffic --tag candidate --update-env-vars "SPRING_DATASOURCE_URL=jdbc:postgresql:///econz_crm?cloudSqlInstance=testing-pardhesh:asia-south1:econz-crm-prod&socketFactory=com.google.cloud.sql.postgres.SocketFactory"
+    # check the candidate: /actuator/health/readiness is UP and the startup log shows "econz-crm-prod"
+    gcloud run services update-traffic econz-crm-backend --to-latest --region asia-south1 --project testing-pardhesh
+
+To go back to dev data, use the same command with `cloudSqlInstance=...:econz-crm`. Data written to one instance is not
+copied to the other; to refresh `econz-crm-prod` with the latest dev data (or vice versa) clone again
+(`gcloud sql instances clone <source> <new-name>`) rather than editing in two places.
+
+Only the production backend may run the Gmail/Calendar watches, Pub/Sub and Scheduler jobs; keep them off for local runs
 (the defaults already are).
 
 ## Database migrations (Flyway)

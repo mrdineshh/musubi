@@ -22,8 +22,11 @@ Last updated 2026-10-23. Tick items off or delete them as they are done.
 - [ ] Cloud Armor / edge rate limiting for unauthenticated traffic (only a per-user cap exists today).
 
 ## Platform
-- [x] Separate databases: done 2026-10-23. Production = `econz-crm-prod` (clone), dev/test = `econz-crm`. Only the
-      production backend runs watches/Pub/Sub/Scheduler.
+- [x] Separate databases created 2026-10-23: `econz-crm` (dev/test) and `econz-crm-prod` (clone).
+- [ ] **Switch the live app to `econz-crm-prod`** when development settles (command in `deploy/README.md`, Databases).
+      Right now the live Cloud Run backend uses the DEV database `econz-crm`; `econz-crm-prod` is a snapshot from
+      2026-10-23 and will be stale - re-clone from `econz-crm` right before switching so it has the latest data.
+      Do this BEFORE testers start entering data they care about.
 - [ ] Decide when to delete the old production-era data in `econz-crm` or keep it as the dev database (it still has
       deletion protection and backups; it also still holds Gmail/Calendar watch state - harmless while no backend uses it).
 - [ ] **Spring Boot upgrade** 3.3.13 -> 3.5.x with spring-cloud-gcp 7.4.x. A first attempt broke

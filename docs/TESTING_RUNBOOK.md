@@ -45,7 +45,7 @@ Logs live in Cloud Logging (project `testing-pardhesh`, service `econz-crm-backe
 | Sign-in popup shows a Google password-change page | Workspace policy forced a reset: not a CRM issue |
 
 ## Resetting test data
-Production data lives in `econz-crm-prod`; local development uses `econz-crm`, so they no longer mix. To wipe test
+The live app currently uses the dev database `econz-crm` (production data in `econz-crm-prod` is a stale snapshot until you switch). To wipe test
 data later, clone a clean copy and switch the backend to it (procedure in `deploy/README.md`, section Databases).
 If you want a fresh start before go-live, take the clone first, then clear the records you don't want to keep.
 
