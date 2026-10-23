@@ -22,8 +22,9 @@ Google connection), reports, and an AI assistant.
 | `docs/` | Design and specification documents |
 
 ## Local development
-Local runs use the **dev/test** Cloud SQL instance (`econz-crm`); production uses `econz-crm-prod`. Still avoid
-destructive scripts, and do not test Gmail/Calendar flows locally (Google connections are per user, not per database).
+Local runs and the deployed app use the **same** Cloud SQL instance (`econz-crm`, all test data), so avoid destructive
+scripts. Do not test Gmail/Calendar flows locally: test them on a deployed candidate revision (see
+`deploy/README.md`, 'Gmail / Calendar while developing').
 
 Backend (needs `gcloud auth application-default login` and `DB_PASSWORD`; `backend/run-server.ps1` fetches it
 from Secret Manager):
