@@ -44,7 +44,7 @@ public class RecordSharingController {
             @PathVariable UUID recordId,
             @CurrentUser User actor) {
 
-        return ApiResponse.of(sharingService.getSharingInfo(objectType, recordId));
+        return ApiResponse.of(sharingService.getSharingInfo(objectType, recordId, actor));
     }
 
     // ─── Team Access ──────────────────────────────────────────────────────────

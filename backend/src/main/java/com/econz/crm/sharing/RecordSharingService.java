@@ -2,6 +2,7 @@ package com.econz.crm.sharing;
 
 import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.common.exception.ResourceNotFoundException;
+import com.econz.crm.access.RecordAccessService;
 import com.econz.crm.company.Company;
 import com.econz.crm.audit.AuditLogService;
 import com.econz.crm.company.CompanyRepository;
@@ -36,13 +37,15 @@ public class RecordSharingService {
     private final ContactRepository contactRepository;
     private final DealRepository dealRepository;
     private final RbacService rbacService;
+    private final RecordAccessService recordAccessService;
     private final AuditLogService auditLogService;
 
     // ─── Read ─────────────────────────────────────────────────────────────────
 
     @Transactional(readOnly = true)
-    public SharingInfoResponse getSharingInfo(String objectType, UUID recordId) {
+    public SharingInfoResponse getSharingInfo(String objectType, UUID recordId, User actor) {
         String type = normalizeType(objectType);
+        assertCanViewRecord(actor, type, recordId);
         List<TeamAccessSummary> teams = teamAccessRepo
                 .findByObjectTypeAndRecordId(type, recordId)
                 .stream()
@@ -248,6 +251,20 @@ public class RecordSharingService {
     }
 
     // ─── Authorization helpers ────────────────────────────────────────────────
+
+    /** Sharing details are visible only to users who may view the record itself. */
+    private void assertCanViewRecord(User actor, String type, UUID recordId) {
+        boolean canView = switch (type) {
+            case "COMPANY" -> recordAccessService.canViewCompany(actor, companyRepository.findById(recordId)
+                    .orElseThrow(() -> new ResourceNotFoundException(type + " not found: " + recordId)));
+            case "CONTACT" -> recordAccessService.canViewContact(actor, contactRepository.findById(recordId)
+                    .orElseThrow(() -> new ResourceNotFoundException(type + " not found: " + recordId)));
+            case "DEAL"    -> recordAccessService.canViewDeal(actor, dealRepository.findById(recordId)
+                    .orElseThrow(() -> new ResourceNotFoundException(type + " not found: " + recordId)));
+            default        -> throw new IllegalArgumentException("Unknown object type: " + type);
+        };
+        if (!canView) throw new ForbiddenException("You do not have access to this record.");
+    }
 
     /**
      * Individual user shares: only SUPER_ADMIN, ADMIN, or the record's Primary Owner.
