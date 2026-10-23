@@ -1,0 +1,98 @@
+# Cloud Build pipeline: test -> build -> push -> deploy as a NO-TRAFFIC candidate -> health check -> (optionally) promote.
+#
+# Run by a trigger on main (see deploy/README.md), or by hand:
+#   gcloud builds submit --config cloudbuild.yaml --project testing-pardhesh --region asia-south1
+# Promotion is off by default; pass --substitutions=_PROMOTE=true (or set it on the trigger) to send traffic to the
+# new revisions once the candidate has passed its health check.
+substitutions:
+  _REGION: asia-south1
+  _BACKEND_SERVICE: econz-crm-backend
+  _FRONTEND_SERVICE: econz-crm-frontend
+  _REGISTRY: asia.gcr.io/testing-pardhesh
+  _PROMOTE: "false"
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+steps:
+  # 1. Backend unit tests. Tests tagged "integration" need a database and are excluded by default.
+  - id: backend-tests
+    name: maven:3.9-eclipse-temurin-21
+    dir: backend
+    entrypoint: mvn
+    args: ["-B", "test"]
+
+  # 2. Frontend production build (type-checks and enforces the bundle budgets).
+  - id: frontend-build
+    name: node:20-alpine
+    dir: frontend
+    entrypoint: sh
+    args: ["-c", "npm ci --legacy-peer-deps --ignore-scripts && npm run build -- --configuration production"]
+    waitFor: ["-"]
+
+  # 3. Images, tagged with the commit (the Dockerfiles rebuild from source).
+  - id: backend-image
+    name: gcr.io/cloud-builders/docker
+    dir: backend
+    args: ["build", "-t", "${_REGISTRY}/econz-crm-backend:${SHORT_SHA}", "."]
+    waitFor: ["backend-tests"]
+  - id: frontend-image
+    name: gcr.io/cloud-builders/docker
+    dir: frontend
+    args: ["build", "-t", "${_REGISTRY}/econz-crm-frontend:${SHORT_SHA}", "."]
+    waitFor: ["frontend-build"]
+  - id: push
+    name: gcr.io/cloud-builders/docker
+    entrypoint: sh
+    args: ["-c", "docker push ${_REGISTRY}/econz-crm-backend:${SHORT_SHA} && docker push ${_REGISTRY}/econz-crm-frontend:${SHORT_SHA}"]
+    waitFor: ["backend-image", "frontend-image"]
+
+  # 4. Deploy both as candidates that receive no traffic.
+  - id: deploy-candidates
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: sh
+    args:
+      - -c
+      - |
+        gcloud run deploy ${_BACKEND_SERVICE} --image ${_REGISTRY}/econz-crm-backend:${SHORT_SHA} \
+          --region ${_REGION} --no-traffic --tag candidate --quiet
+        gcloud run deploy ${_FRONTEND_SERVICE} --image ${_REGISTRY}/econz-crm-frontend:${SHORT_SHA} \
+          --region ${_REGION} --no-traffic --tag candidate --quiet
+    waitFor: ["push"]
+
+  # 5. The candidate must report healthy (this includes the database and Flyway having migrated) and must still
+  #    reject unauthenticated API calls. A failure here stops the pipeline before any traffic moves.
+  - id: verify-candidate
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: sh
+    args:
+      - -c
+      - |
+        URL=$$(gcloud run services describe ${_BACKEND_SERVICE} --region ${_REGION} \
+          --format='value(status.traffic[?tag="candidate"].url)' | head -n1)
+        [ -n "$$URL" ] || { echo "candidate URL not found"; exit 1; }
+        echo "Checking $$URL"
+        curl -fsS "$$URL/actuator/health/readiness" | grep -q '"UP"' || { echo "readiness check failed"; exit 1; }
+        CODE=$$(curl -s -o /dev/null -w '%{http_code}' "$$URL/api/v1/companies")
+        [ "$$CODE" = "401" ] || { echo "expected 401 without a token, got $$CODE"; exit 1; }
+        echo "Candidate healthy."
+    waitFor: ["deploy-candidates"]
+
+  # 6. Promote (only when _PROMOTE=true), then drop the candidate tags.
+  - id: promote
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: sh
+    args:
+      - -c
+      - |
+        if [ "${_PROMOTE}" != "true" ]; then
+          echo "_PROMOTE is not true: candidates left with no traffic. Promote with:"
+          echo "  gcloud run services update-traffic ${_BACKEND_SERVICE} --to-latest --region ${_REGION}"
+          echo "  gcloud run services update-traffic ${_FRONTEND_SERVICE} --to-latest --region ${_REGION}"
+          exit 0
+        fi
+        for S in ${_BACKEND_SERVICE} ${_FRONTEND_SERVICE}; do
+          gcloud run services update-traffic $$S --to-latest --region ${_REGION}
+          gcloud run services update-traffic $$S --remove-tags candidate --region ${_REGION}
+        done
+    waitFor: ["verify-candidate"]

@@ -20,6 +20,7 @@ import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@org.junit.jupiter.api.Tag("integration")
 @SpringBootTest
 @ContextConfiguration(initializers = CrmApplicationTests.EnvInitializer.class)
 public class NonAdminDashboardAndReportTest {

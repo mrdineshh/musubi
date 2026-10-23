@@ -8,7 +8,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.3.0</version>
+        <version>3.3.13</version>
         <relativePath/>
     </parent>
 
@@ -20,6 +20,9 @@
 
     <properties>
         <java.version>21</java.version>
+        <excludedGroups>integration</excludedGroups>
+        <!-- Cloud SQL runs PostgreSQL 18; Boot 3.3's managed Flyway (10.10) predates it. -->
+        <flyway.version>10.22.0</flyway.version>
     </properties>
 
     <dependencies>
@@ -33,6 +36,12 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+
+        <!-- Actuator: /actuator/health (liveness + readiness probes for Cloud Run) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
         <!-- Validation -->
@@ -63,6 +72,16 @@
         </dependency>
 
 
+
+        <!-- Flyway: versioned schema migrations (src/main/resources/db/migration) -->
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-database-postgresql</artifactId>
+        </dependency>
 
         <!-- Lombok -->
         <dependency>
@@ -139,6 +158,15 @@
 
     <build>
         <plugins>
+            <!-- Default `mvn test` runs fast unit tests only. Tests tagged "integration" need a live database:
+                 run them with  mvn test -DexcludedGroups=none  against a NON-production database. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <excludedGroups>${excludedGroups}</excludedGroups>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>

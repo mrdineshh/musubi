@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@org.junit.jupiter.api.Tag("integration")
 @SpringBootTest
 @ContextConfiguration(initializers = CrmApplicationTests.EnvInitializer.class)
 public class CrmApplicationTests {

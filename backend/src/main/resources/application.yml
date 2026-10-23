@@ -19,6 +19,17 @@ spring:
     init:
       mode: never
 
+  # Schema migrations: src/main/resources/db/migration (V36+). Databases that predate Flyway are adopted
+  # at baseline version 35 (everything the old DatabaseMigrationRunner managed). Flyway takes a Postgres
+  # advisory lock, so several Cloud Run instances starting together cannot apply a migration twice.
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+    baseline-version: 35
+    baseline-description: pre-flyway schema
+    validate-on-migrate: true
+
   jpa:
     hibernate:
       ddl-auto: none
@@ -61,6 +72,29 @@ spring:
 # local development keeps existing behaviour unchanged.
 server:
   port: ${PORT:8080}
+  # Finish in-flight requests when Cloud Run stops an instance (SIGTERM) instead of cutting them off.
+  shutdown: graceful
+
+spring.lifecycle.timeout-per-shutdown-phase: 20s
+
+# Only /actuator/health is exposed (no details). Probes: /actuator/health/liveness (process is up) and
+# /actuator/health/readiness (also includes the database). Unauthenticated by design: the auth filter only guards /api/**.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+  health:
+    pubsub:
+      enabled: false
 
 firebase:
   project-id: ${FIREBASE_PROJECT_ID:testing-pardhesh}
@@ -79,6 +113,9 @@ logging:
 
 # ── Phase 6: Pub/Sub Foundation ───────────────────────────────────────────────
 app:
+  # Per-user API request cap per instance (0 disables). Generous: the web app and extension stay far below it.
+  rate-limit:
+    requests-per-minute: ${API_RATE_LIMIT_PER_MINUTE:600}
   scheduling:
     # true: periodic jobs run on an in-process timer (local development / always-on CPU).
     # false: Cloud Scheduler triggers them over HTTP (POST /api/v1/internal/jobs/{name}) - production.
@@ -164,7 +201,7 @@ app:
     # Google Calendar Push Notification webhook URL (must be HTTPS, publicly accessible).
     # In Cloud Run: set CALENDAR_WEBHOOK_URL to backend service URL + /api/v1/integrations/google/calendar/webhook
     webhook:
-      url: ${CALENDAR_WEBHOOK_URL:https://econz-crm-backend-399149856825.asia-south1.run.app/api/v1/integrations/google/calendar/webhook}
+      url: ${CALENDAR_WEBHOOK_URL:}
     watch:
       # How often the renewal scheduler polls for expiring watch channels (ms). Default: 6 hours.
       renewal-interval-ms: ${CALENDAR_WATCH_RENEWAL_INTERVAL_MS:21600000}

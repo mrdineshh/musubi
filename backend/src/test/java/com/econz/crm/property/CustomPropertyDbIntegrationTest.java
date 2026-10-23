@@ -13,6 +13,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
+@org.junit.jupiter.api.Tag("integration")
 @SpringBootTest
 public class CustomPropertyDbIntegrationTest {
 

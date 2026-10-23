@@ -8,7 +8,8 @@ WORKDIR /app
 COPY pom.xml .
 RUN mvn dependency:go-offline -B
 
-# Copy source and build the fat JAR. Skip tests — they require a live DB.
+# Copy source and build the fat JAR. Unit tests run in CI (cloudbuild.yaml); tests tagged "integration"
+# need a live database and are excluded by default.
 COPY src ./src
 RUN mvn clean package -DskipTests -B
 
@@ -30,4 +31,5 @@ COPY --from=build /app/target/crm-0.0.1-SNAPSHOT.jar app.jar
 EXPOSE 8080
 
 # Start the application.
-ENTRYPOINT ["java", "-jar", "app.jar"]
+# Heap sizing comes from JAVA_TOOL_OPTIONS on the Cloud Run service (MaxRAMPercentage=65); exit on OOM so Cloud Run restarts a wedged instance.
+ENTRYPOINT ["java", "-XX:+ExitOnOutOfMemoryError", "-jar", "app.jar"]
