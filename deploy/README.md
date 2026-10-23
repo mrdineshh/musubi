@@ -15,6 +15,20 @@ account) and Storage access for the image registry. Manual run: `gcloud builds s
 --region asia-south1 --project testing-pardhesh`. Rollback is unchanged:
 `gcloud run services update-traffic <svc> --to-revisions <previous-revision>=100`.
 
+## Databases
+| Instance | Used by |
+| --- | --- |
+| `econz-crm-prod` | **Production** (Cloud Run backend, via the `SPRING_DATASOURCE_URL` env var and the service's Cloud SQL connection) |
+| `econz-crm` | **Dev / test**: the default in `application.yml`, used by local runs |
+
+`econz-crm-prod` was cloned from `econz-crm` on 2026-10-23 (same version, tier, flags, backup/PITR settings, deletion
+protection, data and users). To create another copy: `gcloud sql instances clone econz-crm <new-name>`, then give the
+Cloud Run service `--set-cloudsql-instances` and `SPRING_DATASOURCE_URL` for the new instance (deploy it as a
+no-traffic candidate first). Rollback to the old database = route traffic to a revision from before 00107.
+
+Only production may run the Gmail/Calendar watches, Pub/Sub and Scheduler jobs; keep them off for local runs
+(the defaults already are).
+
 ## Database migrations (Flyway)
 Migrations run automatically at backend start-up from `backend/src/main/resources/db/migration` (`V36__...`, `V37__...`).
 - Existing databases are adopted at baseline version 35 on first start; nothing in them is changed except a new

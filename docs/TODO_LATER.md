@@ -6,7 +6,7 @@ Last updated 2026-10-23. Tick items off or delete them as they are done.
 - [ ] **Alert email address.** `deploy/ops-setup.sh monitoring` needs `ALERT_EMAIL` (uptime check + alerts for 5xx, slow
       requests, restarts, Cloud Scheduler failures). Not run yet because no address has been chosen.
       Run it from **PowerShell / Cloud Shell, not Git Bash** (Git Bash rewrites `/paths`).
-- [ ] Test one Cloud SQL backup restore (clone the instance, check the data, delete the clone). Backups, PITR (now
+- [ ] Test one Cloud SQL backup restore on `econz-crm-prod` (clone it, check the data, delete the clone). Backups, PITR (now
       14 backups / 7 days of logs once `ops-setup.sh sql` is run) and deletion protection are already enabled.
 - [ ] `deploy/ops-setup.sh sql` (longer backup retention) - not run yet.
 - [ ] Create the Cloud Build trigger for `cloudbuild.yaml` (needs the GitHub repo connected) so deploys stop being manual.
@@ -22,8 +22,10 @@ Last updated 2026-10-23. Tick items off or delete them as they are done.
 - [ ] Cloud Armor / edge rate limiting for unauthenticated traffic (only a per-user cap exists today).
 
 ## Platform
-- [ ] **Separate databases** (testing vs production). See the plan discussed on 2026-10-23: clone the Cloud SQL
-      instance; make sure only ONE backend ever owns the Gmail/Calendar watches, Pub/Sub and Scheduler.
+- [x] Separate databases: done 2026-10-23. Production = `econz-crm-prod` (clone), dev/test = `econz-crm`. Only the
+      production backend runs watches/Pub/Sub/Scheduler.
+- [ ] Decide when to delete the old production-era data in `econz-crm` or keep it as the dev database (it still has
+      deletion protection and backups; it also still holds Gmail/Calendar watch state - harmless while no backend uses it).
 - [ ] **Spring Boot upgrade** 3.3.13 -> 3.5.x with spring-cloud-gcp 7.4.x. A first attempt broke
       `CalendarEventWorkerTest` (protobuf `NoClassDefFoundError`); do it in a staging environment.
 - [ ] Flyway OSS 10.22 only lists PostgreSQL up to 17 (Cloud SQL is 18): it works with a warning; upgrade Flyway when a

@@ -4,6 +4,8 @@ spring:
 
   datasource:
     # Cloud SQL connection via Unix socket (Cloud SQL Socket Factory).
+    # This default is the DEV/TEST instance (econz-crm). Production overrides it with SPRING_DATASOURCE_URL
+    # (Cloud Run env var) pointing at econz-crm-prod, so a local run can never touch production data.
     # DB_USERNAME and DB_PASSWORD are supplied via environment variables /
     # Google Secret Manager at runtime. Defaults here are for local development.
     url: jdbc:postgresql:///econz_crm?cloudSqlInstance=testing-pardhesh:asia-south1:econz-crm&socketFactory=com.google.cloud.sql.postgres.SocketFactory
