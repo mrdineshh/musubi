@@ -100,7 +100,7 @@ export class LoginPageComponent {
         // Auto-connect Google services (Gmail + Calendar) in background
         if (googleToken) {
           this.communicationApi.connectGoogleServices(googleToken).subscribe({
-            next: () => console.log('[LoginPage] Google services auto-connected successfully.'),
+            next: () => {},
             error: (err: any) => console.warn('[LoginPage] Google services auto-connect background warning:', err)
           });
         }

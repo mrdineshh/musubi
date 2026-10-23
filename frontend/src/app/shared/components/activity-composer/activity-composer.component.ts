@@ -5308,8 +5308,8 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
           this.applyInitialEmailHtml();
         }
       },
-      error: (e) => {
-        console.debug('Could not load user signatures:', e);
+      error: () => {
+        // Signatures are optional; the composer works without them.
       }
     });
   }
@@ -5850,7 +5850,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
         this.submitting.set(false);
         this.saved.emit(res.data.activity);
         this.communicationApi.setupGmailWatch(googleAccessToken).subscribe({
-          error: (e) => console.debug('Gmail watch setup notice:', e)
+          error: () => { /* watch setup is best-effort */ }
         });
       },
       error: (err) => {

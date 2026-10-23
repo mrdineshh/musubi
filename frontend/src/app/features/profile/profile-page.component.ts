@@ -2422,8 +2422,7 @@ export class ProfilePageComponent implements OnInit {
         }
         this.loadingSignatures.set(false);
       },
-      error: (err) => {
-        console.debug('Failed to load signatures:', err);
+      error: () => {
         this.loadingSignatures.set(false);
       }
     });
@@ -2555,8 +2554,8 @@ export class ProfilePageComponent implements OnInit {
       next: (res) => {
         this.calendarStatus.set(res.data);
       },
-      error: (err) => {
-        console.debug('Calendar status not available:', err);
+      error: () => {
+        // Calendar status is optional on this page.
       }
     });
   }

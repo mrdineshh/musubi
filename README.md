@@ -1,40 +1,46 @@
-# Econz CRM Platform — V1
+# Econz CRM
 
-A web-based CRM platform for managing Companies, Contacts, and Deals.
+Web CRM for companies, contacts and deals, with Gmail and Google Calendar sync (Chrome extension + server-side
+Google connection), reports, and an AI assistant.
 
 ## Stack
-- **Frontend**: Angular 21 + TypeScript
-- **Backend**: Java 21 + Spring Boot 3.3.0
-- **Database**: PostgreSQL on Google Cloud SQL (`testing-pardhesh:asia-south1:econz-crm`)
-- **Auth**: Firebase Authentication (Google Sign-In)
-- **Deployment**: Google Cloud Run (Frontend & Backend hosted in `asia-south1`)
-- **Export**: Google Sheets API
+- **Frontend**: Angular 21 (`frontend/`), served by nginx
+- **Backend**: Java 21, Spring Boot 3.3 (`backend/`)
+- **Database**: PostgreSQL on Cloud SQL, schema managed by Flyway
+- **Auth**: Firebase Authentication (Google sign-in); users must be pre-registered by an admin
+- **Hosting**: Google Cloud Run (`asia-south1`), Pub/Sub + Cloud Scheduler for background work
+- **Extension**: Chrome extension for Gmail / Calendar (`extension/`)
 
-## Deployment Information
-Both services are containerized using Docker and deployed to Google Cloud Run.
-- **Frontend Image**: `asia.gcr.io/testing-pardhesh/econz-crm-frontend:latest` (Served via Nginx Alpine)
-- **Backend Image**: `asia.gcr.io/testing-pardhesh/econz-crm-backend:latest` (Multi-stage Maven build)
+## Layout
+| Path | What |
+| --- | --- |
+| `backend/` | Spring Boot API. Migrations in `src/main/resources/db/migration` |
+| `frontend/` | Angular app, `nginx.conf` and `security-headers.conf` |
+| `extension/` | Chrome extension (load unpacked from `chrome://extensions`) |
+| `deploy/` | Deployment runbook and one-time GCP setup (`ops-setup.sh`) |
+| `cloudbuild.yaml` | CI: test, build, deploy a no-traffic candidate, health check, optional promote |
+| `docs/` | Design and specification documents |
 
-## Local Development
+## Local development
+Local runs use the **same Cloud SQL database as production until a separate database exists** - be careful with
+anything destructive, and do not test Gmail/Calendar flows locally.
 
-### Backend
-1. Ensure `firebase-service-account.json` is available or configured via environment variables.
-2. Update `backend/src/main/resources/application.yml` with your database credentials (or pass via environment variables).
-3. Run:
-   ```bash
-   cd backend
-   mvn spring-boot:run
-   ```
+Backend (needs `gcloud auth application-default login` and `DB_PASSWORD`; `backend/run-server.ps1` fetches it
+from Secret Manager):
 
-### Frontend
-1. Ensure your Firebase configuration is present in `src/environments/environment.ts`.
-2. Run:
-   ```bash
-   cd frontend
-   npm install --legacy-peer-deps
-   npm start
-   ```
+    cd backend
+    mvn spring-boot:run
 
-## Production Architecture Notes
-- The backend API accepts cross-origin requests from the deployed frontend URL via Spring Boot CORS configuration.
-- Google Sheets export uses the `Google-Access-Token` header (renamed from `X-Google-Access-Token` to bypass Cloud Run's reserved header stripping).
+Frontend:
+
+    cd frontend
+    npm ci --legacy-peer-deps
+    npm start          # http://localhost:4200, proxies /api to the backend
+
+## Tests
+`mvn test` runs the unit tests. Tests tagged `integration` need a database and are skipped by default; run them
+against a non-production database with `mvn test -DexcludedGroups=none`.
+
+## Deploying
+See [deploy/README.md](deploy/README.md). Configuration is by environment variables (see
+`backend/src/main/resources/application.yml`); secrets live in Secret Manager.

@@ -7,8 +7,11 @@ backend/.project
 backend/.settings/
 backend/src/main/resources/firebase-service-account.json
 
-# ========== Root tooling (puppeteer/firebase for scripts) ==========
+# ========== Misc ==========
 node_modules/
+__pycache__/
+*.pyc
+response.json
 
 # ========== Frontend ==========
 frontend/node_modules/
