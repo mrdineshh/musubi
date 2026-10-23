@@ -4,6 +4,8 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -11,7 +13,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 
 /** Response headers for every API call: no MIME sniffing, no framing, and CRM data is never cached by browsers or proxies. */
+/** Runs first so that error responses written by later filters (401, 403, 429) carry the headers too. */
 @Component
+@Order(Ordered.HIGHEST_PRECEDENCE)
 public class ApiSecurityHeadersFilter extends OncePerRequestFilter {
 
     @Override
