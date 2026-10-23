@@ -18,12 +18,12 @@ Google connection), reports, and an AI assistant.
 | `frontend/` | Angular app, `nginx.conf` and `security-headers.conf` |
 | `extension/` | Chrome extension (load unpacked from `chrome://extensions`) |
 | `deploy/` | Deployment runbook and one-time GCP setup (`ops-setup.sh`) |
-| `cloudbuild.yaml` | CI: test, build, deploy a no-traffic candidate, health check, optional promote |
+| `cloudbuild.yaml` | CI: test, build, deploy, health check |
 | `docs/` | Design and specification documents |
 
 ## Local development
 Local runs and the deployed app use the **same** Cloud SQL instance (`econz-crm`, all test data), so avoid destructive
-scripts. Do not test Gmail/Calendar flows locally: test them on a deployed candidate revision (see
+scripts. Do not test Gmail/Calendar flows locally: test them on the deployed app (see
 `deploy/README.md`, 'Gmail / Calendar while developing').
 
 Backend (needs `gcloud auth application-default login` and `DB_PASSWORD`; `backend/run-server.ps1` fetches it

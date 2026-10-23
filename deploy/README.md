@@ -1,9 +1,8 @@
 # Deploying Econz CRM
 
 ## Pipeline (`cloudbuild.yaml`)
-unit tests + frontend build -> images tagged with the commit -> deploy both services as a **no-traffic `candidate`** ->
-health check (`/actuator/health/readiness` is UP and the API answers 401 without a token) -> promote only when
-`_PROMOTE=true`.
+unit tests + frontend build -> images tagged with the commit -> deploy both services straight to live ->
+health check (`/actuator/health/readiness` is UP and the API answers 401 without a token).
 
 One-time trigger setup (needs a connected GitHub/Cloud Source repo, so run it yourself):
 
@@ -21,16 +20,16 @@ local runs both use it (the default in `application.yml`), so be careful with de
 test data. A separate production instance was created and deleted on 2026-10-23 because it was not needed yet.
 
 **When you do need a production database:** `gcloud sql instances clone econz-crm econz-crm-prod` (copies data, users and
-settings exactly), then deploy a no-traffic candidate with
+settings exactly), then update the live service with
 `--set-cloudsql-instances=<project>:asia-south1:econz-crm-prod` (quote the value in PowerShell) and
 `--update-env-vars "SPRING_DATASOURCE_URL=jdbc:postgresql:///econz_crm?cloudSqlInstance=testing-pardhesh:asia-south1:econz-crm-prod&socketFactory=com.google.cloud.sql.postgres.SocketFactory"`.
-Check the candidate (`/actuator/health/readiness`, startup log shows the new instance), then promote.
+Check afterwards (`/actuator/health/readiness`, startup log shows the new instance).
 Keep Gmail/Calendar watches, Pub/Sub and Scheduler on the production backend only.
 
 ### Gmail / Calendar while developing
-The Google integrations (watches, sync cursors, tokens) are shared state keyed to the live backend's URL. Test them on a
-**deployed candidate revision** (`--no-traffic --tag candidate`), not on a local run, which can overwrite watch
-channels/tokens and leave the live app missing notifications. Local runs are fine for everything that does not touch Google.
+The Google integrations (watches, sync cursors, tokens) are shared state keyed to the live backend's URL. Test them on the
+**deployed app** (build, deploy, try it), not on a local run, which can overwrite watch channels/tokens and leave the
+live app missing notifications. Local runs are fine for everything that does not touch Google.
 
 ## Database migrations (Flyway)
 Migrations run automatically at backend start-up from `backend/src/main/resources/db/migration` (`V36__...`, `V37__...`).
