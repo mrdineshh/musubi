@@ -39,7 +39,7 @@ public class GoogleCalendarService {
     private static final String APPLICATION_NAME = "Econz CRM";
     private static final GsonFactory JSON_FACTORY = GsonFactory.getDefaultInstance();
 
-    @Value("${app.calendar.webhook.url:https://example.com/api/v1/integrations/google/calendar/webhook}")
+    @Value("${app.calendar.webhook.url:}")
     private String webhookUrl;
 
     // ─── Client construction ──────────────────────────────────────────────────
@@ -389,6 +389,10 @@ public class GoogleCalendarService {
      * Returns the channel ID, resource ID, and expiration time from Google.
      */
     public WatchResult watchCalendar(String accessToken, String calendarId) throws IOException {
+        if (webhookUrl == null || webhookUrl.isBlank()) {
+            // No default on purpose: a guessed URL would send this calendar's notifications to the wrong environment.
+            throw new IllegalStateException("CALENDAR_WEBHOOK_URL is not configured; cannot register a Calendar push channel.");
+        }
         Calendar service = buildClient(accessToken);
         String channelId = UUID.randomUUID().toString();
         String token = UUID.randomUUID().toString();

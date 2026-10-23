@@ -25,6 +25,7 @@ public class FirebaseAuthFilter extends OncePerRequestFilter {
     private final FirebaseAuthService firebaseAuthService;
     private final ObjectMapper objectMapper;
     private final com.econz.crm.common.config.AllowedOrigins allowedOrigins;
+    private final ApiRateLimiter rateLimiter;
 
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request,
@@ -88,6 +89,14 @@ public class FirebaseAuthFilter extends OncePerRequestFilter {
                 log.warn("Blocked deactivated user: {}", user.getEmail());
                 sendError(request, response, HttpServletResponse.SC_FORBIDDEN, "FORBIDDEN",
                         "Your account has been deactivated. Please contact an administrator.");
+                return;
+            }
+
+            int retryAfter = rateLimiter.tryAcquire(user.getId());
+            if (retryAfter > 0) {
+                log.warn("Rate limit exceeded for user {}", user.getEmail());
+                response.setHeader("Retry-After", String.valueOf(retryAfter));
+                sendError(request, response, 429, "RATE_LIMITED", "Too many requests. Please slow down and try again shortly.");
                 return;
             }
 
