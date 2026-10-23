@@ -7,6 +7,8 @@
 #   bash deploy/ops-setup.sh run         # min/max instances and health probes
 #   bash deploy/ops-setup.sh monitoring  # uptime check + alert policies
 set -euo pipefail
+# NOTE (Windows): do not run this from Git Bash - it rewrites /actuator/... probe paths into C:/... paths and the
+# revision fails its startup probe. Run it from WSL/Linux/Cloud Shell, or paste the gcloud commands into PowerShell.
 
 PROJECT=${PROJECT:-testing-pardhesh}
 REGION=${REGION:-asia-south1}

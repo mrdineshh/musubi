@@ -838,8 +838,21 @@ public class GmailService {
      */
     public ThreadImportSummary importThread(User user, String gmailThreadId, List<Contact> forcedContacts) throws IOException {
         Gmail gmail = buildGmailClient(tokenService.getAccessToken(user));
-        com.google.api.services.gmail.model.Thread thread = gmail.users().threads()
-                .get("me", gmailThreadId).setFormat("FULL").execute();
+        com.google.api.services.gmail.model.Thread thread;
+        try {
+            thread = gmail.users().threads().get("me", gmailThreadId).setFormat("FULL").execute();
+        } catch (GoogleJsonResponseException e) {
+            if (e.getStatusCode() == 401) {
+                // A freshly issued token was rejected: the grant was revoked (for example after a Google password
+                // change). Flag the connection so the CRM and extension ask the user to reconnect, not "try again".
+                log.warn("[GmailService] Gmail API 401 importing thread for userId={} - marking REAUTH_REQUIRED", user.getId());
+                tokenService.markIntegrationsReauthRequired(user,
+                        "Google rejected the saved connection. Reconnect Google to resume email sync.");
+                throw new com.econz.crm.googleauth.GoogleReauthRequiredException(
+                        "Google rejected the saved connection. Reconnect Google to import this conversation.");
+            }
+            throw e;
+        }
 
         UUID crmThreadId = null;
         int created = 0, existing = 0, ignored = 0;
