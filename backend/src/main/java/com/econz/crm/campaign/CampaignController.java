@@ -8,7 +8,9 @@ import com.econz.crm.common.response.PagedApiResponse;
 import com.econz.crm.rbac.RbacService;
 import com.econz.crm.user.User;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -142,7 +144,9 @@ public class CampaignController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "25") int size) {
         rbacService.requirePermission(user, "campaign.view");
-        Pageable pageable = PageableUtils.build(page, size, null, "desc");
+        // Audience rows have their own timestamp (addedAt); the shared PageableUtils only knows createdAt/updatedAt.
+        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100),
+                Sort.by(Sort.Direction.DESC, "addedAt"));
         return ResponseEntity.ok(PagedApiResponse.of(campaignService.audience(id, pageable, user)));
     }
 
