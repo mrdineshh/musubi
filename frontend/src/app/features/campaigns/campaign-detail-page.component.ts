@@ -1,15 +1,34 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { CommonModule, DatePipe, CurrencyPipe, PercentPipe } from '@angular/common';
+import { CommonModule, DecimalPipe, PercentPipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
-import { FormsModule } from '@angular/forms';
-import { CampaignMockService } from './services/campaign-mock.service';
-import { Campaign, CampaignStatus, CampaignType, CampaignActivity } from './models/campaign.model';
+import { HttpErrorResponse } from '@angular/common/http';
+import { CampaignApiService } from '../../core/services/api/campaign-api.service';
+import { UserApiService, UserDto } from '../../core/services/api/user-api.service';
+import {
+  AudienceMember,
+  CAMPAIGN_STATUS_LABELS,
+  CampaignAnalytics,
+  EXIT_REASON_LABELS,
+  JourneyDefinition,
+  JourneyView,
+  Campaign,
+  CampaignEmail,
+  CampaignEmailRequest,
+  CampaignRequest,
+  CampaignStatus,
+  SendingStatus,
+  campaignStatusBadgeClass
+} from './models/campaign.model';
 import { CampaignFormComponent } from './components/campaign-form/campaign-form.component';
+import { CampaignEmailFormComponent } from './components/campaign-email-form/campaign-email-form.component';
+import { CampaignJourneyEditorComponent } from './components/campaign-journey-editor/campaign-journey-editor.component';
+import { CampaignAudiencePickerComponent } from './components/campaign-audience-picker/campaign-audience-picker.component';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmationDialogComponent } from '../../shared/components/confirmation-dialog/confirmation-dialog.component';
-
+import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
 import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
-import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
+
+type CampaignTab = 'overview' | 'audience' | 'emails' | 'journey' | 'analytics';
 
 @Component({
   selector: 'crm-campaign-detail-page',
@@ -17,16 +36,18 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
   imports: [
     CommonModule,
     RouterModule,
-    FormsModule,
     CrmDatePipe,
-    CrmCurrencyPipe,
+    DecimalPipe,
     PercentPipe,
     CampaignFormComponent,
-    ConfirmationDialogComponent
+    CampaignEmailFormComponent,
+    CampaignAudiencePickerComponent,
+    CampaignJourneyEditorComponent,
+    ConfirmationDialogComponent,
+    PaginationComponent
   ],
   template: `
     <div class="workspace-page-container">
-      <!-- Top Breadcrumbs & Actions -->
       <div class="workspace-top-bar">
         <div class="workspace-breadcrumbs">
           <a routerLink="/campaigns" class="breadcrumb-back-link">
@@ -37,784 +58,795 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
           <span class="breadcrumb-current">{{ campaign()?.name || 'Loading...' }}</span>
         </div>
 
-        <div class="workspace-actions" *ngIf="campaign()">
-          <button class="btn btn-secondary btn-sm" (click)="openEdit()">
-            <svg class="btn-icon-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-            Edit
+        <div class="workspace-actions" *ngIf="campaign() as c">
+          <button class="btn btn-primary btn-sm" *ngIf="c.canEdit && (c.status === 'DRAFT' || c.status === 'PAUSED')"
+                  [disabled]="!sendingStatus()?.enabled"
+                  [title]="sendingStatus()?.enabled ? 'Start sending this campaign' : 'Email sending is not enabled yet'"
+                  (click)="setStatus('ACTIVE')">
+            {{ c.status === 'PAUSED' ? 'Resume' : 'Activate' }}
           </button>
-          <button class="btn btn-secondary btn-sm" (click)="duplicateCampaign()" title="Duplicate this campaign">
-            <svg class="btn-icon-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-            Duplicate
-          </button>
-          <button class="btn btn-ghost btn-sm btn-delete-record" (click)="confirmDelete()">
-            <svg class="btn-icon-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-            Delete
-          </button>
+          <button class="btn btn-secondary btn-sm" *ngIf="c.canEdit && c.status === 'ACTIVE'" (click)="setStatus('PAUSED')">Pause</button>
+          <button class="btn btn-secondary btn-sm" *ngIf="c.canEdit && (c.status === 'ACTIVE' || c.status === 'PAUSED')" (click)="setStatus('COMPLETED')">Mark Completed</button>
+          <button class="btn btn-secondary btn-sm" *ngIf="c.canEdit && canMoveTo(c, 'ARCHIVED')" (click)="setStatus('ARCHIVED')">Archive</button>
+          <button class="btn btn-secondary btn-sm" *ngIf="c.canEdit && c.status === 'ARCHIVED'" (click)="setStatus('DRAFT')">Restore to Draft</button>
+          <button class="btn btn-secondary btn-sm" *ngIf="c.canEdit && editable(c)" (click)="showEditModal.set(true)">Edit</button>
+          <button class="btn btn-ghost btn-sm btn-delete-record" *ngIf="c.canDelete" (click)="showDeleteConfirm.set(true)">Delete</button>
         </div>
       </div>
 
-      <!-- Detail Content 3-Column Layout -->
-      <div class="workspace-grid" *ngIf="campaign()">
-        <!-- ─── LEFT COLUMN: IDENTITY & CAMPAIGN DETAILS ────────────────────── -->
-        <div class="workspace-col workspace-col--left">
-          
-          <!-- Profile / Header Card -->
-          <div class="record-profile-card">
-            <div class="profile-card-top">
-              <div class="profile-avatar-row">
-                <div class="record-avatar avatar-campaign">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
-                </div>
-                <div class="profile-title-block">
-                  <h2 class="profile-name">{{ campaign()?.name }}</h2>
-                  <div class="profile-tagline">
-                    <span class="campaign-type-pill">{{ campaign()?.type }}</span>
-                    <span>·</span>
-                    <span>{{ campaign()?.ownerName }}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
+      <div *ngIf="loadError()" class="state-container">
+        <h3 class="state-title">Could not load this campaign</h3>
+        <p class="state-text">It may have been deleted, or you may not have access.</p>
+        <a routerLink="/campaigns" class="btn btn-secondary btn-sm">Back to campaigns</a>
+      </div>
 
-            <div class="profile-badges-row">
-              <span class="status-badge" [ngClass]="getStatusBadgeClass(campaign()?.status)">
-                {{ campaign()?.status }}
-              </span>
-              <span class="status-badge badge-gray" *ngIf="campaign()?.goal">
-                Goal: {{ campaign()?.goal }}
-              </span>
-            </div>
-          </div>
+      <div *ngIf="campaign() as c" class="campaign-workspace">
+        <div class="campaign-header">
+          <h2 class="campaign-title">{{ c.name }}</h2>
+          <span class="status-badge" [ngClass]="badgeClass(c.status)">{{ statusLabels[c.status] }}</span>
+          <span class="campaign-owner">Owner: {{ c.ownerName }}</span>
+        </div>
 
-          <!-- Campaign Information Card -->
+        <div class="tab-bar" role="tablist">
+          <button *ngFor="let t of tabs" role="tab" class="tab-btn" [class.tab-btn--active]="tab() === t.key"
+                  (click)="selectTab(t.key)">
+            {{ t.label }}
+            <span class="tab-count" *ngIf="t.key === 'audience'">{{ c.contactCount }}</span>
+            <span class="tab-count" *ngIf="t.key === 'emails'">{{ c.emailCount }}</span>
+          </button>
+        </div>
+
+        <!-- ── Overview ─────────────────────────────────────────────────────── -->
+        <div *ngIf="tab() === 'overview'" class="tab-panel overview-grid">
           <div class="info-card">
-            <div class="info-card-header">
-              <h3 class="info-card-title">Campaign Information</h3>
-            </div>
+            <div class="info-card-header"><h3 class="info-card-title">Campaign Information</h3></div>
             <div class="property-rows-list">
-              <div class="property-row">
-                <div class="prop-label-wrap">
-                  <svg class="prop-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
-                  <span class="prop-label">Campaign Name</span>
-                </div>
-                <span class="prop-value font-medium">{{ campaign()?.name }}</span>
-              </div>
-
-              <div class="property-row">
-                <div class="prop-label-wrap">
-                  <svg class="prop-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
-                  <span class="prop-label">Type</span>
-                </div>
-                <span class="prop-value">{{ campaign()?.type }}</span>
-              </div>
-
-              <div class="property-row">
-                <div class="prop-label-wrap">
-                  <svg class="prop-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                  <span class="prop-label">Status</span>
-                </div>
-                <span class="prop-value">
-                  <span class="status-badge" [ngClass]="getStatusBadgeClass(campaign()?.status)">
-                    {{ campaign()?.status }}
-                  </span>
-                </span>
-              </div>
-
-              <div class="property-row">
-                <div class="prop-label-wrap">
-                  <svg class="prop-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-                  <span class="prop-label">Owner</span>
-                </div>
-                <span class="prop-value font-medium">{{ campaign()?.ownerName }}</span>
-              </div>
-
-              <div class="property-row">
-                <div class="prop-label-wrap">
-                  <svg class="prop-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                  <span class="prop-label">Duration</span>
-                </div>
-                <span class="prop-value">{{ campaign()?.startDate | crmDate }} — {{ campaign()?.endDate | crmDate }}</span>
-              </div>
-
-              <div class="property-row">
-                <div class="prop-label-wrap">
-                  <svg class="prop-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
-                  <span class="prop-label">Budget</span>
-                </div>
-                <span class="prop-value">{{ campaign()?.budget ? (campaign()?.budget | crmCurrency:'INR') : '₹0' }}</span>
-              </div>
-
-              <div class="property-row" *ngIf="campaign()?.description">
-                <div class="prop-label-wrap">
-                  <svg class="prop-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="21" y1="10" x2="3" y2="10"></line><line x1="21" y1="6" x2="3" y2="6"></line><line x1="21" y1="14" x2="3" y2="14"></line><line x1="21" y1="18" x2="7" y2="18"></line></svg>
-                  <span class="prop-label">Description</span>
-                </div>
-                <span class="prop-value description-text">{{ campaign()?.description }}</span>
-              </div>
+              <div class="property-row"><span class="prop-label">Status</span>
+                <span class="prop-value"><span class="status-badge" [ngClass]="badgeClass(c.status)">{{ statusLabels[c.status] }}</span></span></div>
+              <div class="property-row"><span class="prop-label">Owner</span><span class="prop-value font-medium">{{ c.ownerName }}</span></div>
+              <div class="property-row"><span class="prop-label">Goal</span><span class="prop-value">{{ c.goal || '—' }}</span></div>
+              <div class="property-row"><span class="prop-label">Start Date</span><span class="prop-value">{{ c.startDate ? (c.startDate | crmDate) : '—' }}</span></div>
+              <div class="property-row"><span class="prop-label">End Date</span><span class="prop-value">{{ c.endDate ? (c.endDate | crmDate) : '—' }}</span></div>
+              <div class="property-row" *ngIf="c.description"><span class="prop-label">Description</span><span class="prop-value description-text">{{ c.description }}</span></div>
+              <div class="property-row"><span class="prop-label">Created</span><span class="prop-value">{{ c.createdAt | crmDate }}</span></div>
+              <div class="property-row"><span class="prop-label">Last Updated</span><span class="prop-value">{{ c.updatedAt | crmDate:'datetime' }}</span></div>
             </div>
           </div>
 
-          <!-- System Metadata Card -->
-          <div class="info-card">
-            <div class="info-card-header">
-              <h3 class="info-card-title">System Information</h3>
+          <div class="overview-side">
+            <div class="info-card">
+              <div class="info-card-header"><h3 class="info-card-title">Setup</h3></div>
+              <ul class="checklist">
+                <li [class.done]="c.contactCount > 0">
+                  <span class="check-mark">{{ c.contactCount > 0 ? '✓' : '○' }}</span>
+                  Audience: {{ c.contactCount | number }} contact{{ c.contactCount === 1 ? '' : 's' }}
+                  <button class="link-btn" (click)="selectTab('audience')">{{ c.contactCount > 0 ? 'View' : 'Add contacts' }}</button>
+                </li>
+                <li [class.done]="c.emailCount > 0">
+                  <span class="check-mark">{{ c.emailCount > 0 ? '✓' : '○' }}</span>
+                  Emails: {{ c.emailCount | number }}
+                  <button class="link-btn" (click)="selectTab('emails')">{{ c.emailCount > 0 ? 'View' : 'Create an email' }}</button>
+                </li>
+                <li [class.done]="c.journeySteps > 0">
+                  <span class="check-mark">{{ c.journeySteps > 0 ? '✓' : '○' }}</span>
+                  Journey: {{ c.journeySteps > 0 ? c.journeySteps + ' steps' : 'not built (optional)' }}
+                  <button class="link-btn" (click)="selectTab('journey')">{{ c.journeySteps > 0 ? 'View' : 'Build' }}</button>
+                </li>
+              </ul>
             </div>
-            <div class="property-rows-list">
-              <div class="property-row">
-                <span class="prop-label">Created</span>
-                <span class="prop-value">{{ campaign()?.createdAt | crmDate }}</span>
+
+            <div class="info-card">
+              <div class="info-card-header"><h3 class="info-card-title">Performance</h3></div>
+              <div class="metric-grid">
+                <div class="metric"><span class="metric-label">Audience</span><span class="metric-value">{{ c.contactCount | number }}</span></div>
+                <div class="metric"><span class="metric-label">Emails</span><span class="metric-value">{{ c.emailCount | number }}</span></div>
+                <div class="metric"><span class="metric-label">Open rate</span><span class="metric-value">{{ c.openRate === null ? '—' : (c.openRate | percent:'1.0-1') }}</span></div>
+                <div class="metric"><span class="metric-label">Click rate</span><span class="metric-value">{{ c.clickRate === null ? '—' : (c.clickRate | percent:'1.0-1') }}</span></div>
+                <div class="metric"><span class="metric-label">Replies</span><span class="metric-value">{{ c.replyCount === null ? '—' : c.replyCount }}</span></div>
               </div>
-              <div class="property-row">
-                <span class="prop-label">Last Updated</span>
-                <span class="prop-value">{{ campaign()?.updatedAt | crmDate:'datetime' }}</span>
-              </div>
+              <p class="muted note">Engagement figures appear once the campaign starts sending.</p>
             </div>
           </div>
-
         </div>
 
-        <!-- ─── CENTER COLUMN: PERFORMANCE & ACTIVITY WORKSPACE ──────────────── -->
-        <div class="workspace-col workspace-col--center">
-          
-          <!-- Performance Metrics Section -->
-          <div class="center-metrics-card">
-            <div class="center-card-header">
-              <div class="card-title-group">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--green-700);"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
-                <h3 class="center-card-title">Campaign Performance Metrics</h3>
-              </div>
-              <span class="status-badge badge-green">Live Mock Telemetry</span>
-            </div>
-
-            <div class="performance-grid">
-              <div class="perf-stat-item">
-                <span class="perf-stat-label">Contacts Reached</span>
-                <span class="perf-stat-value">{{ campaign()?.contactsReached | number }}</span>
-                <span class="perf-stat-sub">Total recipients</span>
-              </div>
-              <div class="perf-stat-item">
-                <span class="perf-stat-label">Engagement Rate</span>
-                <span class="perf-stat-value">{{ (campaign()?.engagementRate || 0) / 100 | percent:'1.1-1' }}</span>
-                <span class="perf-stat-sub">Opens & Clicks</span>
-              </div>
-              <div class="perf-stat-item">
-                <span class="perf-stat-label">Responses</span>
-                <span class="perf-stat-value">{{ campaign()?.responsesCount || 0 }}</span>
-                <span class="perf-stat-sub">Inquiries received</span>
-              </div>
-              <div class="perf-stat-item">
-                <span class="perf-stat-label">Conversions</span>
-                <span class="perf-stat-value">{{ campaign()?.conversionsCount || 0 }}</span>
-                <span class="perf-stat-sub">MQL to SQL</span>
-              </div>
-              <div class="perf-stat-item">
-                <span class="perf-stat-label">Deals Influenced</span>
-                <span class="perf-stat-value">{{ campaign()?.dealsInfluencedCount || 0 }}</span>
-                <span class="perf-stat-sub">Associated pipeline</span>
-              </div>
-              <div class="perf-stat-item highlight-metric">
-                <span class="perf-stat-label">Revenue Influenced</span>
-                <span class="perf-stat-value revenue-val">{{ campaign()?.revenueInfluenced ? (campaign()?.revenueInfluenced | crmCurrency:'INR') : '₹0' }}</span>
-                <span class="perf-stat-sub">Pipeline value</span>
-              </div>
-            </div>
+        <!-- ── Audience ─────────────────────────────────────────────────────── -->
+        <div *ngIf="tab() === 'audience'" class="tab-panel">
+          <div class="panel-toolbar">
+            <h3 class="panel-title">Audience ({{ audienceTotal() | number }})</h3>
+            <button class="btn btn-primary btn-sm" *ngIf="c.canEdit && editable(c)" (click)="showPicker.set(true)">+ Add Contacts</button>
           </div>
-
-          <!-- Activity / Timeline Card -->
-          <div class="timeline-card">
-            <div class="timeline-card-header">
-              <div class="card-title-group">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--green-700);"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 14"></polyline></svg>
-                <h3 class="center-card-title">Campaign Activity Timeline</h3>
-              </div>
-              <button class="btn btn-secondary btn-xs" (click)="showAddNote = !showAddNote">
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                Add Activity
-              </button>
-            </div>
-
-            <!-- Quick Add Activity Bar -->
-            <div *ngIf="showAddNote" class="quick-add-note-wrap">
-              <div class="note-input-row">
-                <input
-                  type="text"
-                  [(ngModel)]="newNoteText"
-                  placeholder="Log an activity, note or status update..."
-                  class="crm-compact-input"
-                  (keydown.enter)="addQuickActivity()"
-                />
-                <select [(ngModel)]="newNoteType" class="crm-compact-select" style="max-width: 110px;">
-                  <option value="NOTE">Note</option>
-                  <option value="EMAIL">Email</option>
-                  <option value="CALL">Call</option>
-                  <option value="MEETING">Meeting</option>
-                  <option value="TASK">Task</option>
-                </select>
-                <button class="btn btn-primary btn-sm" (click)="addQuickActivity()">Post</button>
-              </div>
-            </div>
-
-            <!-- Timeline Entries -->
-            <div class="timeline-stream">
-              <div *ngFor="let act of campaign()?.activities" class="timeline-item">
-                <div class="timeline-icon-wrap" [ngClass]="getActivityIconClass(act.type)">
-                  <svg *ngIf="act.type === 'EMAIL'" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
-                  <svg *ngIf="act.type === 'STATUS_CHANGE'" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-                  <svg *ngIf="act.type === 'NOTE'" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
-                  <svg *ngIf="act.type === 'CALL'" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
-                  <svg *ngIf="act.type === 'MEETING'" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                  <svg *ngIf="act.type === 'TASK'" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
-                </div>
-                <div class="timeline-content">
-                  <div class="timeline-meta-row">
-                    <span class="timeline-author">{{ act.author }}</span>
-                    <span class="timeline-date">{{ act.date | crmDate:'datetime' }}</span>
-                  </div>
-                  <div class="timeline-title">{{ act.title }}</div>
-                  <div class="timeline-detail" *ngIf="act.detail">{{ act.detail }}</div>
-                </div>
-              </div>
-
-              <div *ngIf="!campaign()?.activities || campaign()?.activities?.length === 0" class="empty-timeline">
-                No activity history recorded yet.
-              </div>
-            </div>
+          <div class="table-wrapper">
+            <table class="crm-table">
+              <thead>
+                <tr><th>Contact</th><th>Email</th><th>Company</th><th>Lifecycle</th><th>Added</th><th class="col-actions"></th></tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let m of audience()">
+                  <td>
+                    <ng-container *ngIf="!m.restricted; else restricted">
+                      <a [routerLink]="['/contacts', m.contactId]" class="row-link">{{ m.name }}</a>
+                    </ng-container>
+                    <ng-template #restricted><span class="muted">Restricted contact</span></ng-template>
+                    <span class="tag tag--warn" *ngIf="m.unsubscribed" title="Will not receive campaign emails">Unsubscribed</span>
+                  </td>
+                  <td>{{ m.email || '—' }}</td>
+                  <td>{{ m.companyName || '—' }}</td>
+                  <td>{{ m.lifecycleStage || '—' }}</td>
+                  <td>{{ m.addedAt | crmDate }}</td>
+                  <td class="col-actions">
+                    <button class="btn-icon btn-delete" *ngIf="c.canEdit && editable(c)" (click)="removeContact(m)" title="Remove from campaign">✕</button>
+                  </td>
+                </tr>
+                <tr *ngIf="!audienceLoading() && audience().length === 0">
+                  <td colspan="6" class="empty-cell">No contacts in this campaign yet.</td>
+                </tr>
+                <tr *ngIf="audienceLoading()"><td colspan="6" class="empty-cell">Loading…</td></tr>
+              </tbody>
+            </table>
           </div>
-
+          <crm-pagination [page]="audiencePage()" [size]="audienceSize" [totalElements]="audienceTotal()"
+                          [totalPages]="audienceTotalPages()" (pageChange)="loadAudience($event)"></crm-pagination>
         </div>
 
-        <!-- ─── RIGHT COLUMN: ASSOCIATIONS ─────────────────────────────────── -->
-        <div class="workspace-col workspace-col--right">
-          
-          <div class="related-panel-container">
-            <div class="related-panel-header">
-              <h3 class="related-panel-title">Campaign Associations</h3>
-            </div>
-
-            <!-- Associated Contacts -->
-            <div class="related-section-card">
-              <div class="related-card-header">
-                <div class="related-card-title-group">
-                  <svg class="section-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
-                  <span class="related-card-heading">Contacts ({{ campaign()?.associatedContacts?.length || 0 }})</span>
-                </div>
-                <button class="btn btn-ghost btn-xs" (click)="openAssociateDialog('CONTACT')">+ Add</button>
-              </div>
-
-              <div *ngIf="campaign()?.associatedContacts?.length" class="related-items-list">
-                <div *ngFor="let item of campaign()?.associatedContacts" class="record-mini-card">
-                  <div class="record-mini-avatar avatar-contact">
-                    {{ item.name.slice(0, 2).toUpperCase() }}
-                  </div>
-                  <div class="record-mini-info">
-                    <div class="record-mini-name">{{ item.name }}</div>
-                    <div class="record-mini-sub">{{ item.companyName || item.email }}</div>
-                  </div>
-                  <button class="btn-remove-assoc" (click)="removeAssociation('CONTACT', item.id)" title="Remove">×</button>
+        <!-- ── Emails ───────────────────────────────────────────────────────── -->
+        <div *ngIf="tab() === 'emails'" class="tab-panel">
+          <div class="panel-toolbar">
+            <h3 class="panel-title">Emails ({{ emails().length }})</h3>
+            <button class="btn btn-primary btn-sm" *ngIf="c.canEdit && editable(c)" (click)="openEmailForm(null)">+ Add Email</button>
+          </div>
+          <div class="email-list">
+            <div *ngFor="let e of emails(); let i = index" class="email-card">
+              <div class="email-card-main">
+                <div class="email-card-title">{{ i + 1 }}. {{ e.name }}</div>
+                <div class="email-card-subject">{{ e.subject }}</div>
+                <div class="muted">From: {{ e.senderName || c.ownerName }} · Updated {{ e.updatedAt | crmDate:'datetime' }}</div>
+                <div class="send-stats" *ngIf="e.queued + e.sent + e.failed + e.skipped > 0">
+                  <span class="tag" *ngIf="e.sent">{{ e.sent | number }} sent</span>
+                  <span class="tag tag--info" *ngIf="e.queued">{{ e.queued | number }} waiting</span>
+                  <span class="tag tag--warn" *ngIf="e.skipped">{{ e.skipped | number }} skipped</span>
+                  <span class="tag tag--bad" *ngIf="e.failed">{{ e.failed | number }} failed</span>
                 </div>
               </div>
-              <div *ngIf="!campaign()?.associatedContacts?.length" class="empty-related-text">
-                No contacts associated yet.
+              <div class="email-card-actions">
+                <button class="btn btn-primary btn-xs" *ngIf="c.canEdit && c.status === 'ACTIVE' && c.journeySteps === 0" (click)="emailToSend.set(e)">
+                  {{ e.failed ? 'Send / Retry failed' : 'Send to audience' }}
+                </button>
+                <button class="btn btn-secondary btn-xs" (click)="previewEmail.set(e)">Preview</button>
+                <button class="btn btn-secondary btn-xs" *ngIf="c.canEdit && editable(c)" (click)="openEmailForm(e)">Edit</button>
+                <button class="btn btn-ghost btn-xs btn-delete-record" *ngIf="c.canEdit && editable(c)" (click)="emailToDelete.set(e)">Delete</button>
               </div>
             </div>
+            <div *ngIf="!emailsLoading() && emails().length === 0" class="empty-cell">No emails yet. Add the emails this campaign will send.</div>
+            <div *ngIf="emailsLoading()" class="empty-cell">Loading…</div>
+          </div>
+        </div>
 
-            <!-- Associated Companies -->
-            <div class="related-section-card">
-              <div class="related-card-header">
-                <div class="related-card-title-group">
-                  <svg class="section-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect><line x1="9" y1="6" x2="9" y2="6.01"></line><line x1="15" y1="6" x2="15" y2="6.01"></line></svg>
-                  <span class="related-card-heading">Companies ({{ campaign()?.associatedCompanies?.length || 0 }})</span>
-                </div>
-                <button class="btn btn-ghost btn-xs" (click)="openAssociateDialog('COMPANY')">+ Add</button>
-              </div>
-
-              <div *ngIf="campaign()?.associatedCompanies?.length" class="related-items-list">
-                <div *ngFor="let item of campaign()?.associatedCompanies" class="record-mini-card">
-                  <div class="record-mini-avatar avatar-company">
-                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"></path><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"></path></svg>
-                  </div>
-                  <div class="record-mini-info">
-                    <div class="record-mini-name">{{ item.name }}</div>
-                    <div class="record-mini-sub">{{ item.industry || item.domain || 'Enterprise' }}</div>
-                  </div>
-                  <button class="btn-remove-assoc" (click)="removeAssociation('COMPANY', item.id)" title="Remove">×</button>
-                </div>
-              </div>
-              <div *ngIf="!campaign()?.associatedCompanies?.length" class="empty-related-text">
-                No companies associated yet.
-              </div>
+        <!-- ── Journey ──────────────────────────────────────────────────────── -->
+        <div *ngIf="tab() === 'journey'" class="tab-panel">
+          <div class="approval-box" *ngIf="journeyView()?.senders?.length">
+            <div class="approval-title">Sending approval</div>
+            <p class="muted">The journey sends from each sender's own Gmail without anyone pressing Send, so every sender approves once.</p>
+            <div *ngFor="let s of journeyView()!.senders" class="approval-row">
+              <span>{{ s.name }}<ng-container *ngIf="s.me"> (you)</ng-container></span>
+              <span class="tag" *ngIf="s.approved">Approved</span>
+              <ng-container *ngIf="!s.approved">
+                <span class="tag tag--warn">Waiting</span>
+                <button class="btn btn-primary btn-xs" *ngIf="s.me && c.canEdit" (click)="approveJourney()">Approve sending</button>
+              </ng-container>
             </div>
-
-            <!-- Associated Deals -->
-            <div class="related-section-card">
-              <div class="related-card-header">
-                <div class="related-card-title-group">
-                  <svg class="section-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v12M15 9.5a2.5 2.5 0 0 0-5 0c0 4 5 2 5 6a2.5 2.5 0 0 1-5 0"></path></svg>
-                  <span class="related-card-heading">Deals ({{ campaign()?.associatedDeals?.length || 0 }})</span>
-                </div>
-                <button class="btn btn-ghost btn-xs" (click)="openAssociateDialog('DEAL')">+ Add</button>
-              </div>
-
-              <div *ngIf="campaign()?.associatedDeals?.length" class="related-items-list">
-                <div *ngFor="let item of campaign()?.associatedDeals" class="record-mini-card">
-                  <div class="record-mini-avatar avatar-deal">
-                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
-                  </div>
-                  <div class="record-mini-info">
-                    <div class="record-mini-name">{{ item.name }}</div>
-                    <div class="record-mini-sub" *ngIf="item.amount">
-                      {{ item.amount | crmCurrency:'INR' }} · <span class="deal-stage-pill">{{ item.stage || 'Pipeline' }}</span>
-                    </div>
-                  </div>
-                  <button class="btn-remove-assoc" (click)="removeAssociation('DEAL', item.id)" title="Remove">×</button>
-                </div>
-              </div>
-              <div *ngIf="!campaign()?.associatedDeals?.length" class="empty-related-text">
-                No deals associated yet.
-              </div>
-            </div>
-
           </div>
 
+          <crm-campaign-journey-editor
+            [journey]="journeyView()?.journey ?? null"
+            [emails]="emails()"
+            [editable]="!!journeyView()?.editable && c.canEdit"
+            [saving]="submitting()"
+            [progress]="analytics()?.journey ?? null"
+            (save)="saveJourney($event)">
+          </crm-campaign-journey-editor>
+        </div>
+
+        <!-- ── Analytics ────────────────────────────────────────────────────── -->
+        <div *ngIf="tab() === 'analytics'" class="tab-panel">
+          <div *ngIf="analyticsLoading()" class="empty-cell">Loading…</div>
+          <ng-container *ngIf="analytics() as a">
+            <div class="metric-grid metric-grid--wide">
+              <div class="metric"><span class="metric-label">Audience</span><span class="metric-value">{{ a.audience | number }}</span></div>
+              <div class="metric"><span class="metric-label">Emails sent</span><span class="metric-value">{{ a.sent | number }}</span>
+                <span class="metric-sub" *ngIf="a.queued">{{ a.queued | number }} waiting</span></div>
+              <div class="metric"><span class="metric-label">Opened</span><span class="metric-value">{{ a.opened | number }}</span>
+                <span class="metric-sub">{{ a.openRate === null ? '—' : (a.openRate | percent:'1.0-1') }}</span></div>
+              <div class="metric"><span class="metric-label">Clicked</span><span class="metric-value">{{ a.clicked | number }}</span>
+                <span class="metric-sub">{{ a.clickRate === null ? '—' : (a.clickRate | percent:'1.0-1') }}</span></div>
+              <div class="metric"><span class="metric-label">Replied</span><span class="metric-value">{{ a.replied | number }}</span>
+                <span class="metric-sub">{{ a.replyRate === null ? '—' : (a.replyRate | percent:'1.0-1') }}</span></div>
+              <div class="metric"><span class="metric-label">Unsubscribed</span><span class="metric-value">{{ a.unsubscribed | number }}</span></div>
+              <div class="metric" *ngIf="a.failed"><span class="metric-label">Failed</span><span class="metric-value">{{ a.failed | number }}</span></div>
+              <div class="metric" *ngIf="a.skipped"><span class="metric-label">Skipped</span><span class="metric-value">{{ a.skipped | number }}</span></div>
+            </div>
+
+            <ng-container *ngIf="a.journey as j">
+              <h3 class="panel-title section-gap">Journey progress</h3>
+              <div class="metric-grid metric-grid--wide">
+                <div class="metric"><span class="metric-label">In progress</span><span class="metric-value">{{ j.active + j.pending | number }}</span></div>
+                <div class="metric"><span class="metric-label">Finished</span><span class="metric-value">{{ j.completed | number }}</span></div>
+                <div class="metric"><span class="metric-label">Left early</span><span class="metric-value">{{ j.exited | number }}</span></div>
+              </div>
+              <ul class="exit-list" *ngIf="exitReasonList(j.exitReasons).length">
+                <li *ngFor="let r of exitReasonList(j.exitReasons)">{{ r.label }}: <strong>{{ r.count | number }}</strong></li>
+              </ul>
+              <div class="table-wrapper" *ngIf="journeyView()?.journey as def">
+                <table class="crm-table">
+                  <thead><tr><th>Step</th><th style="text-align:right">Reached</th><th style="text-align:right">On it now</th></tr></thead>
+                  <tbody>
+                    <tr *ngFor="let p of j.steps">
+                      <td>{{ p.index + 1 }}. {{ stepLabel(def, p.index) }}</td>
+                      <td style="text-align:right">{{ p.entered | number }}</td>
+                      <td style="text-align:right">{{ p.here | number }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </ng-container>
+
+            <h3 class="panel-title section-gap">By email</h3>
+            <div class="table-wrapper">
+              <table class="crm-table">
+                <thead>
+                  <tr><th>Email</th><th style="text-align:right">Sent</th><th style="text-align:right">Opened</th><th style="text-align:right">Clicked</th><th style="text-align:right">Replied</th><th style="text-align:right">Failed</th></tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let e of a.emails">
+                    <td>{{ e.name }}</td>
+                    <td style="text-align:right">{{ e.sent | number }}</td>
+                    <td style="text-align:right">{{ e.opened | number }} <span class="muted">{{ e.openRate === null ? '' : '(' + (e.openRate | percent:'1.0-0') + ')' }}</span></td>
+                    <td style="text-align:right">{{ e.clicked | number }} <span class="muted">{{ e.clickRate === null ? '' : '(' + (e.clickRate | percent:'1.0-0') + ')' }}</span></td>
+                    <td style="text-align:right">{{ e.replied | number }}</td>
+                    <td style="text-align:right">{{ e.failed | number }}</td>
+                  </tr>
+                  <tr *ngIf="a.emails.length === 0"><td colspan="6" class="empty-cell">No emails yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ng-container *ngIf="a.topLinks.length">
+              <h3 class="panel-title section-gap">Most clicked links</h3>
+              <div class="table-wrapper">
+                <table class="crm-table">
+                  <thead><tr><th>Link</th><th style="text-align:right">People</th><th style="text-align:right">Clicks</th></tr></thead>
+                  <tbody>
+                    <tr *ngFor="let l of a.topLinks">
+                      <td class="link-cell">{{ l.url }}</td>
+                      <td style="text-align:right">{{ l.uniqueClicks | number }}</td>
+                      <td style="text-align:right">{{ l.totalClicks | number }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </ng-container>
+
+            <p class="muted note-block">
+              Figures count people, not events. Opens are approximate: some mail apps load images in advance and others block
+              them, and a click counts as an open. Bounces are not tracked yet, so there is no delivered figure.
+            </p>
+          </ng-container>
         </div>
       </div>
     </div>
 
-    <!-- Edit Campaign Modal -->
-    <div *ngIf="showEditModal()" class="modal-backdrop" (click)="closeEdit()">
-      <div class="crm-modal-container" style="max-width: 580px; max-height: 90vh; display: flex; flex-direction: column;" (click)="$event.stopPropagation()">
+    <!-- Edit Campaign -->
+    <div *ngIf="showEditModal()" class="crm-modal-backdrop" (click)="showEditModal.set(false)">
+      <div class="crm-modal-container crm-modal-container--md" (click)="$event.stopPropagation()">
         <div class="crm-modal-header">
-          <div class="crm-header-left">
-            <div class="crm-type-badge-icon" style="background: #f0fdf4; color: #15803d;">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
-            </div>
-            <div class="crm-header-text-block">
-              <div class="crm-modal-main-title">Edit Campaign</div>
-              <div class="crm-modal-main-subtitle">Update marketing campaign attributes and goals</div>
-            </div>
-          </div>
-          <button type="button" class="crm-modal-close-btn" (click)="closeEdit()" title="Close">×</button>
+          <div class="crm-modal-header-left"><div class="crm-modal-header-text"><h3 class="crm-modal-title">Edit Campaign</h3></div></div>
+          <button type="button" class="crm-modal-close-btn" (click)="showEditModal.set(false)" aria-label="Close">✕</button>
         </div>
-        <div style="padding: 14px 18px; overflow-y: auto;">
-          <crm-campaign-form
-            [initialData]="campaign()!"
-            [submitting]="submitting()"
-            (save)="updateCampaign($event)"
-            (cancel)="closeEdit()"
-          ></crm-campaign-form>
+        <div class="crm-modal-body">
+          <crm-campaign-form [initialData]="campaign()!" [isEditMode]="true" [submitting]="submitting()"
+                             (save)="updateCampaign($event)" (cancel)="showEditModal.set(false)"></crm-campaign-form>
         </div>
       </div>
     </div>
 
-    <!-- Add Association Dialog -->
-    <div *ngIf="assocDialogType" class="modal-backdrop" (click)="assocDialogType = null">
-      <div class="crm-modal-container" style="max-width: 440px;" (click)="$event.stopPropagation()">
+    <!-- Email editor -->
+    <div *ngIf="showEmailModal()" class="crm-modal-backdrop" (click)="showEmailModal.set(false)">
+      <div class="crm-modal-container crm-modal-container--md" (click)="$event.stopPropagation()">
         <div class="crm-modal-header">
-          <div class="crm-header-left">
-            <div class="crm-modal-main-title">Associate {{ assocDialogType | titlecase }}</div>
-          </div>
-          <button type="button" class="crm-modal-close-btn" (click)="assocDialogType = null">×</button>
+          <div class="crm-modal-header-left"><div class="crm-modal-header-text">
+            <h3 class="crm-modal-title">{{ editingEmail() ? 'Edit Email' : 'Add Email' }}</h3>
+          </div></div>
+          <button type="button" class="crm-modal-close-btn" (click)="showEmailModal.set(false)" aria-label="Close">✕</button>
         </div>
-        <div style="padding: 16px;">
-          <div class="crm-form-field" style="margin-bottom: 12px;">
-            <label class="crm-form-label">Name / Title *</label>
-            <input type="text" [(ngModel)]="assocName" class="crm-compact-input" placeholder="Enter name or title" />
-          </div>
-          <div class="crm-form-field" *ngIf="assocDialogType === 'CONTACT'" style="margin-bottom: 12px;">
-            <label class="crm-form-label">Email Address</label>
-            <input type="email" [(ngModel)]="assocSecondary" class="crm-compact-input" placeholder="e.g. user@example.com" />
-          </div>
-          <div class="crm-form-field" *ngIf="assocDialogType === 'COMPANY'" style="margin-bottom: 12px;">
-            <label class="crm-form-label">Domain or Industry</label>
-            <input type="text" [(ngModel)]="assocSecondary" class="crm-compact-input" placeholder="e.g. acme.com or Technology" />
-          </div>
-          <div class="crm-form-field" *ngIf="assocDialogType === 'DEAL'" style="margin-bottom: 12px;">
-            <label class="crm-form-label">Deal Amount (₹)</label>
-            <input type="number" [(ngModel)]="assocAmount" class="crm-compact-input" placeholder="e.g. 500000" />
-          </div>
-          <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px;">
-            <button class="btn btn-secondary btn-sm" (click)="assocDialogType = null">Cancel</button>
-            <button class="btn btn-primary btn-sm" (click)="saveAssociation()">Save Association</button>
-          </div>
+        <div class="crm-modal-body">
+          <crm-campaign-email-form [initialData]="editingEmail() || undefined" [users]="users()" [submitting]="submitting()"
+                                   (save)="saveEmail($event)" (cancel)="showEmailModal.set(false)"></crm-campaign-email-form>
         </div>
       </div>
     </div>
 
-    <!-- Delete Confirmation Dialog -->
+    <!-- Email preview -->
+    <div *ngIf="previewEmail() as p" class="crm-modal-backdrop" (click)="previewEmail.set(null)">
+      <div class="crm-modal-container crm-modal-container--md" (click)="$event.stopPropagation()">
+        <div class="crm-modal-header">
+          <div class="crm-modal-header-left"><div class="crm-modal-header-text">
+            <h3 class="crm-modal-title">{{ p.subject }}</h3>
+            <p class="crm-modal-subtitle">From: {{ p.senderName || campaign()?.ownerName }}</p>
+          </div></div>
+          <button type="button" class="crm-modal-close-btn" (click)="previewEmail.set(null)" aria-label="Close">✕</button>
+        </div>
+        <div class="crm-modal-body">
+          <div class="preview-body" [innerHTML]="p.bodyHtml || '<p><em>No content yet.</em></p>'"></div>
+        </div>
+      </div>
+    </div>
+
+    <crm-campaign-audience-picker *ngIf="showPicker()" (confirm)="addContacts($event)" (cancel)="showPicker.set(false)"></crm-campaign-audience-picker>
+
     <crm-confirmation-dialog
       *ngIf="showDeleteConfirm()"
       title="Delete Campaign"
-      message="Are you sure you want to delete this campaign? This action cannot be undone."
+      message="Delete this campaign? Its audience and emails will be removed too. This cannot be undone."
       confirmText="Delete"
       confirmTheme="danger"
       [loading]="submitting()"
       (confirm)="deleteCampaign()"
-      (cancel)="cancelDelete()"
+      (cancel)="showDeleteConfirm.set(false)"
+    ></crm-confirmation-dialog>
+
+    <crm-confirmation-dialog
+      *ngIf="emailToSend() as e"
+      title="Send Email"
+      [message]="sendMessage(e)"
+      confirmText="Send"
+      [loading]="submitting()"
+      (confirm)="sendEmail(e)"
+      (cancel)="emailToSend.set(null)"
+    ></crm-confirmation-dialog>
+
+    <crm-confirmation-dialog
+      *ngIf="emailToDelete() as e"
+      title="Delete Email"
+      [message]="'Delete the email named ' + e.name + '? This cannot be undone.'"
+      confirmText="Delete"
+      confirmTheme="danger"
+      (confirm)="deleteEmail(e)"
+      (cancel)="emailToDelete.set(null)"
     ></crm-confirmation-dialog>
   `,
   styles: [`
-    .record-avatar.avatar-campaign {
-      width: 32px;
-      height: 32px;
-      border-radius: 6px;
-      background: #f0fdf4;
-      color: #15803d;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-    .profile-name {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text-primary, #0f172a);
-      margin: 0;
-      line-height: 1.2;
-    }
-    .profile-tagline {
-      font-size: 10px;
-      color: var(--text-muted, #64748b);
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      margin-top: 2px;
-    }
-    .campaign-type-pill {
-      font-weight: 600;
-      color: var(--text-primary, #0f172a);
-    }
-    .center-metrics-card, .timeline-card {
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e8f0);
-      border-radius: var(--radius-sm, 4px);
-      padding: 10px 12px;
-    }
-    .center-card-header, .timeline-card-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding-bottom: 6px;
-      border-bottom: 1px solid var(--border-light, #f1f5f9);
-      margin-bottom: 8px;
-    }
-    .performance-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-    .perf-stat-item {
-      background: var(--bg-body, #f8fafc);
-      border: 1px solid var(--border, #e2e8f0);
-      border-radius: var(--radius-sm, 4px);
-      padding: 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .perf-stat-item.highlight-metric {
-      background: #f0fdf4;
-      border-color: #bbf7d0;
-    }
-    .perf-stat-label {
-      font-size: 9px;
-      font-weight: 600;
-      color: var(--text-muted, #64748b);
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-    }
-    .perf-stat-value {
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--text-primary, #0f172a);
-    }
-    .revenue-val {
-      color: #15803d;
-    }
-    .perf-stat-sub {
-      font-size: 8.5px;
-      color: var(--text-muted, #94a3b8);
-    }
-    .quick-add-note-wrap {
-      margin-bottom: 8px;
-      padding: 6px;
-      background: var(--bg-body, #f8fafc);
-      border: 1px solid var(--border-light, #f1f5f9);
-      border-radius: var(--radius-sm, 4px);
-    }
-    .note-input-row {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-    }
-    .timeline-stream {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      position: relative;
-      padding-left: 4px;
-    }
-    .timeline-item {
-      display: flex;
-      align-items: flex-start;
-      gap: 8px;
-      position: relative;
-    }
-    .timeline-icon-wrap {
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      background: #f1f5f9;
-      color: #475569;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-    .timeline-icon-wrap.act-email { background: #eff6ff; color: #2563eb; }
-    .timeline-icon-wrap.act-status { background: #f0fdf4; color: #16a34a; }
-    .timeline-icon-wrap.act-call { background: #fefce8; color: #ca8a04; }
-    .timeline-content {
-      flex: 1;
-      font-size: 10px;
-    }
-    .timeline-meta-row {
-      display: flex;
-      justify-content: space-between;
-      color: var(--text-muted, #64748b);
-      font-size: 8.5px;
-    }
-    .timeline-author {
-      font-weight: 600;
-      color: var(--text-primary, #0f172a);
-    }
-    .timeline-title {
-      font-weight: 600;
-      color: var(--text-primary, #0f172a);
-      margin-top: 1px;
-    }
-    .timeline-detail {
-      color: var(--text-secondary, #475569);
-      font-size: 9px;
-      margin-top: 1px;
-    }
-    .empty-timeline {
-      font-size: 9.5px;
-      color: var(--text-muted, #94a3b8);
-      font-style: italic;
-      padding: 8px 0;
-      text-align: center;
-    }
-    .deal-stage-pill {
-      font-weight: 600;
-      color: #16a34a;
-    }
-    .btn-remove-assoc {
-      background: none;
-      border: none;
-      color: var(--text-muted, #94a3b8);
-      cursor: pointer;
-      font-size: 12px;
-      padding: 0 3px;
-    }
-    .btn-remove-assoc:hover {
-      color: #ef4444;
-    }
-    .badge-active { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
-    .badge-draft { background: #f8fafc; color: #64748b; border: 1px solid #e2e8f0; }
-    .badge-scheduled { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
-    .badge-paused { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
-    .badge-completed { background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe; }
-    .badge-archived { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .campaign-workspace { padding: 0 4px; }
+    .campaign-header { display: flex; align-items: center; gap: 10px; margin: 6px 0 10px; flex-wrap: wrap; }
+    .campaign-title { font-size: 15px; font-weight: 700; margin: 0; color: var(--text-primary, #0f172a); }
+    .campaign-owner { font-size: 10px; color: var(--text-muted, #64748b); }
+    .tab-bar { display: flex; gap: 2px; border-bottom: 1px solid var(--border, #e2e8f0); margin-bottom: 10px; overflow-x: auto; }
+    .tab-btn { background: none; border: none; padding: 7px 12px; font-size: 11px; font-weight: 600; color: var(--text-muted, #64748b);
+               cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
+    .tab-btn:hover { color: var(--text-primary, #0f172a); }
+    .tab-btn--active { color: var(--primary, #1e593a); border-bottom-color: var(--primary, #1e593a); }
+    .tab-count { margin-left: 4px; font-size: 9px; background: #f1f5f9; color: #475569; border-radius: 8px; padding: 0 5px; }
+    .overview-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 10px; }
+    @media (max-width: 800px) { .overview-grid { grid-template-columns: 1fr; } }
+    .overview-side { display: flex; flex-direction: column; gap: 10px; }
+    .checklist { list-style: none; margin: 0; padding: 6px 12px 10px; font-size: 11px; display: flex; flex-direction: column; gap: 6px; }
+    .checklist li.done { color: #15803d; }
+    .check-mark { display: inline-block; width: 14px; font-weight: 700; }
+    .link-btn { background: none; border: none; color: var(--primary, #1e593a); font-size: 10px; font-weight: 600; cursor: pointer; margin-left: 6px; padding: 0; }
+    .link-btn:hover { text-decoration: underline; }
+    .approval-box { background: #fff; border: 1px solid var(--border, #e2e8f0); border-radius: 6px; padding: 8px 12px; margin-bottom: 12px; max-width: 680px; }
+    .approval-title { font-size: 11px; font-weight: 700; }
+    .approval-row { display: flex; align-items: center; gap: 8px; font-size: 11px; padding: 3px 0; }
+    .exit-list { font-size: 11px; margin: 8px 0; padding-left: 18px; }
+    .metric-grid--wide { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); padding: 0 0 8px; }
+    .metric-sub { font-size: 9px; color: var(--text-muted, #64748b); }
+    .section-gap { margin: 14px 0 6px; }
+    .link-cell { max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .note-block { margin-top: 10px; }
+    .metric-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px 12px; }
+    .metric { background: var(--bg-body, #f8fafc); border: 1px solid var(--border, #e2e8f0); border-radius: 4px; padding: 6px 8px; display: flex; flex-direction: column; gap: 2px; }
+    .metric-label { font-size: 8.5px; font-weight: 600; text-transform: uppercase; color: var(--text-muted, #64748b); }
+    .metric-value { font-size: 14px; font-weight: 700; color: var(--text-primary, #0f172a); }
+    .note { padding: 0 12px 8px; margin: 0; font-size: 9.5px; }
+    .muted { color: var(--text-muted, #94a3b8); font-size: 10px; }
+    .panel-toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .panel-title { font-size: 12px; font-weight: 700; margin: 0; }
+    .row-link { color: var(--primary, #1e593a); font-weight: 600; text-decoration: none; }
+    .row-link:hover { text-decoration: underline; }
+    .empty-cell { padding: 20px; text-align: center; color: var(--text-muted, #94a3b8); font-size: 11px; }
+    .email-list { display: flex; flex-direction: column; gap: 6px; }
+    .email-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; background: #fff;
+                  border: 1px solid var(--border, #e2e8f0); border-radius: 6px; }
+    .email-card-title { font-size: 11.5px; font-weight: 700; }
+    .email-card-subject { font-size: 11px; color: var(--text-secondary, #475569); margin: 1px 0; }
+    .email-card-actions { display: flex; gap: 4px; flex-shrink: 0; }
+    .send-stats { display: flex; gap: 4px; margin-top: 4px; flex-wrap: wrap; }
+    .tag { display: inline-block; font-size: 9px; font-weight: 600; padding: 1px 6px; border-radius: 8px; background: #f0fdf4; color: #15803d; margin-left: 4px; }
+    .send-stats .tag { margin-left: 0; }
+    .tag--info { background: #eff6ff; color: #1d4ed8; }
+    .tag--warn { background: #fffbeb; color: #b45309; }
+    .tag--bad { background: #fef2f2; color: #b91c1c; }
+    .placeholder-card { background: #fff; border: 1px dashed var(--border, #cbd5e1); border-radius: 6px; padding: 24px; font-size: 11.5px; max-width: 640px; }
+    .preview-body { font-size: 12px; overflow-wrap: anywhere; }
     .badge-green { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+    .badge-blue { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-amber { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
     .badge-gray { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
-    .btn-primary:hover { background: #153c27; }
-    .btn-secondary:hover { background: #f8fafc; }
   `],
   styleUrls: ['../../shared/styles/workitem-detail-workspace.css']
 })
 export class CampaignDetailPageComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
-  private campaignService = inject(CampaignMockService);
+  private api = inject(CampaignApiService);
+  private userApi = inject(UserApiService);
   private toast = inject(ToastService);
 
+  readonly statusLabels = CAMPAIGN_STATUS_LABELS;
+  readonly audienceSize = 25;
+  readonly tabs: { key: CampaignTab; label: string }[] = [
+    { key: 'overview', label: 'Overview' },
+    { key: 'audience', label: 'Audience' },
+    { key: 'emails', label: 'Emails' },
+    { key: 'journey', label: 'Journey' },
+    { key: 'analytics', label: 'Analytics' }
+  ];
+
   campaign = signal<Campaign | undefined>(undefined);
-  showEditModal = signal(false);
-  showDeleteConfirm = signal(false);
+  loadError = signal(false);
+  tab = signal<CampaignTab>('overview');
   submitting = signal(false);
 
-  // Timeline note state
-  showAddNote = false;
-  newNoteText = '';
-  newNoteType: 'NOTE' | 'EMAIL' | 'CALL' | 'MEETING' | 'TASK' = 'NOTE';
+  showEditModal = signal(false);
+  showDeleteConfirm = signal(false);
+  showPicker = signal(false);
 
-  // Association dialog state
-  assocDialogType: 'CONTACT' | 'COMPANY' | 'DEAL' | null = null;
-  assocName = '';
-  assocSecondary = '';
-  assocAmount: number | null = null;
+  audience = signal<AudienceMember[]>([]);
+  audiencePage = signal(0);
+  audienceTotal = signal(0);
+  audienceTotalPages = signal(0);
+  audienceLoading = signal(false);
+
+  emails = signal<CampaignEmail[]>([]);
+  emailsLoading = signal(false);
+  showEmailModal = signal(false);
+  editingEmail = signal<CampaignEmail | null>(null);
+  previewEmail = signal<CampaignEmail | null>(null);
+  emailToDelete = signal<CampaignEmail | null>(null);
+  emailToSend = signal<CampaignEmail | null>(null);
+  sendingStatus = signal<SendingStatus | null>(null);
+  analytics = signal<CampaignAnalytics | null>(null);
+  journeyView = signal<JourneyView | null>(null);
+  analyticsLoading = signal(false);
+  users = signal<UserDto[]>([]);
 
   ngOnInit(): void {
+    this.loadSendingStatus();
     this.route.paramMap.subscribe(params => {
       const id = params.get('id');
-      if (id) {
-        this.loadCampaign(id);
-      }
+      if (id) this.loadCampaign(id);
     });
   }
 
-  loadCampaign(id: string): void {
-    this.campaignService.getCampaignById(id).subscribe(data => {
-      if (data) {
-        this.campaign.set(data);
-      } else {
-        this.toast.error('Campaign not found');
-        this.router.navigate(['/campaigns']);
-      }
-    });
-  }
-
-  openEdit(): void {
-    this.showEditModal.set(true);
-  }
-
-  closeEdit(): void {
-    this.showEditModal.set(false);
-  }
-
-  updateCampaign(formVal: Partial<Campaign>): void {
-    const cur = this.campaign();
-    if (!cur) return;
-    this.submitting.set(true);
-    this.campaignService.updateCampaign(cur.id, formVal).subscribe({
-      next: updated => {
-        this.submitting.set(false);
-        if (updated) {
-          this.campaign.set(updated);
-          this.toast.success('Campaign updated successfully');
-        }
-        this.closeEdit();
+  loadCampaign(id: string, keepTab = false): void {
+    this.loadError.set(false);
+    this.api.get(id).subscribe({
+      next: res => {
+        this.campaign.set(res.data);
+        if (!keepTab) this.tab.set('overview');
       },
       error: () => {
+        this.campaign.set(undefined);
+        this.loadError.set(true);
+      }
+    });
+  }
+
+  loadJourney(): void {
+    const c = this.campaign();
+    if (!c) return;
+    this.api.journey(c.id).subscribe({ next: res => this.journeyView.set(res.data), error: () => {} });
+  }
+
+  saveJourney(journey: JourneyDefinition): void {
+    const c = this.campaign();
+    if (!c) return;
+    this.submitting.set(true);
+    this.api.saveJourney(c.id, journey).subscribe({
+      next: res => {
         this.submitting.set(false);
-        this.toast.error('Failed to update campaign');
+        this.journeyView.set(res.data);
+        this.toast.success('Journey saved');
+        this.refresh();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.submitting.set(false);
+        this.toast.error(this.errorMessage(err, 'Could not save the journey'));
       }
     });
   }
 
-  duplicateCampaign(): void {
-    const cur = this.campaign();
-    if (!cur) return;
-    this.campaignService.duplicateCampaign(cur.id).subscribe(dup => {
-      if (dup) {
-        this.toast.success(`Duplicated as "${dup.name}"`);
-        this.router.navigate(['/campaigns', dup.id]);
+  approveJourney(): void {
+    const c = this.campaign();
+    if (!c) return;
+    this.api.approveJourney(c.id).subscribe({
+      next: res => {
+        this.journeyView.set(res.data);
+        this.toast.success('Sending approved');
+      },
+      error: (err: HttpErrorResponse) => this.toast.error(this.errorMessage(err, 'Could not approve sending'))
+    });
+  }
+
+  exitReasonList(reasons: Record<string, number>): { label: string; count: number }[] {
+    return Object.entries(reasons).map(([k, v]) => ({ label: EXIT_REASON_LABELS[k] ?? k, count: v }));
+  }
+
+  stepLabel(def: JourneyDefinition, index: number): string {
+    const s = def.steps[index];
+    switch (s?.type) {
+      case 'SEND_EMAIL': return 'Send ' + (this.emails().find(e => e.id === s.emailId)?.name ?? 'email');
+      case 'WAIT': return 'Wait';
+      case 'CONDITION': return 'Condition';
+      default: return 'End';
+    }
+  }
+
+  loadAnalytics(): void {
+    const c = this.campaign();
+    if (!c) return;
+    this.analyticsLoading.set(true);
+    this.api.analytics(c.id).subscribe({
+      next: res => {
+        this.analytics.set(res.data);
+        this.analyticsLoading.set(false);
+      },
+      error: () => {
+        this.analytics.set(null);
+        this.analyticsLoading.set(false);
+        this.toast.error('Could not load the analytics');
       }
     });
   }
 
-  confirmDelete(): void {
-    this.showDeleteConfirm.set(true);
+  private loadSendingStatus(): void {
+    this.api.sendingStatus().subscribe({ next: res => this.sendingStatus.set(res.data), error: () => {} });
   }
 
-  cancelDelete(): void {
-    this.showDeleteConfirm.set(false);
+  private refresh(): void {
+    const c = this.campaign();
+    if (c) this.loadCampaign(c.id, true);
+  }
+
+  selectTab(tab: CampaignTab): void {
+    this.tab.set(tab);
+    if (tab === 'audience') this.loadAudience(0);
+    if (tab === 'emails') this.loadEmails();
+    if (tab === 'journey') {
+      this.loadJourney();
+      this.loadEmails();
+      this.loadAnalytics();
+    }
+    if (tab === 'analytics') {
+      this.loadAnalytics();
+      this.loadJourney();
+    }
+  }
+
+  badgeClass(status: CampaignStatus): string {
+    return campaignStatusBadgeClass(status);
+  }
+
+  editable(c: Campaign): boolean {
+    return c.status !== 'COMPLETED' && c.status !== 'ARCHIVED';
+  }
+
+  canMoveTo(c: Campaign, target: CampaignStatus): boolean {
+    return target === 'ARCHIVED' && (c.status === 'DRAFT' || c.status === 'PAUSED' || c.status === 'COMPLETED');
+  }
+
+  private errorMessage(err: HttpErrorResponse, fallback: string): string {
+    return err.error?.error?.message ?? fallback;
+  }
+
+  // ─── Campaign ──────────────────────────────────────────────────────────────
+
+  updateCampaign(body: CampaignRequest): void {
+    const c = this.campaign();
+    if (!c) return;
+    this.submitting.set(true);
+    this.api.update(c.id, body).subscribe({
+      next: res => {
+        this.submitting.set(false);
+        this.campaign.set(res.data);
+        this.showEditModal.set(false);
+        this.toast.success('Campaign updated successfully');
+      },
+      error: (err: HttpErrorResponse) => {
+        this.submitting.set(false);
+        this.toast.error(this.errorMessage(err, 'Failed to update campaign'));
+      }
+    });
+  }
+
+  setStatus(status: CampaignStatus): void {
+    const c = this.campaign();
+    if (!c) return;
+    this.api.changeStatus(c.id, status).subscribe({
+      next: res => {
+        this.campaign.set(res.data);
+        this.toast.success(`Campaign moved to ${CAMPAIGN_STATUS_LABELS[status]}`);
+      },
+      error: (err: HttpErrorResponse) => this.toast.error(this.errorMessage(err, 'Could not change the status'))
+    });
   }
 
   deleteCampaign(): void {
-    const cur = this.campaign();
-    if (!cur) return;
+    const c = this.campaign();
+    if (!c) return;
     this.submitting.set(true);
-    this.campaignService.deleteCampaign(cur.id).subscribe(() => {
-      this.submitting.set(false);
-      this.toast.success('Campaign deleted');
-      this.router.navigate(['/campaigns']);
+    this.api.delete(c.id).subscribe({
+      next: () => {
+        this.submitting.set(false);
+        this.toast.success('Campaign deleted');
+        this.router.navigate(['/campaigns']);
+      },
+      error: (err: HttpErrorResponse) => {
+        this.submitting.set(false);
+        this.showDeleteConfirm.set(false);
+        this.toast.error(this.errorMessage(err, 'Could not delete the campaign'));
+      }
     });
   }
 
-  addQuickActivity(): void {
-    const text = this.newNoteText.trim();
-    const cur = this.campaign();
-    if (!text || !cur) return;
+  // ─── Audience ──────────────────────────────────────────────────────────────
 
-    this.campaignService.addActivity(cur.id, {
-      title: text,
-      author: cur.ownerName || 'Sarah Johnson',
-      type: this.newNoteType
+  loadAudience(page: number): void {
+    const c = this.campaign();
+    if (!c) return;
+    this.audienceLoading.set(true);
+    this.api.audience(c.id, page, this.audienceSize).subscribe({
+      next: res => {
+        this.audience.set(res.data.content);
+        this.audiencePage.set(res.data.number);
+        this.audienceTotal.set(res.data.totalElements);
+        this.audienceTotalPages.set(res.data.totalPages);
+        this.audienceLoading.set(false);
+      },
+      error: () => {
+        this.audience.set([]);
+        this.audienceLoading.set(false);
+        this.toast.error('Could not load the audience');
+      }
     });
-    this.loadCampaign(cur.id);
-    this.newNoteText = '';
-    this.showAddNote = false;
-    this.toast.success('Activity logged');
   }
 
-  openAssociateDialog(type: 'CONTACT' | 'COMPANY' | 'DEAL'): void {
-    this.assocDialogType = type;
-    this.assocName = '';
-    this.assocSecondary = '';
-    this.assocAmount = null;
+  addContacts(contactIds: string[]): void {
+    const c = this.campaign();
+    if (!c) return;
+    this.api.addContacts(c.id, contactIds).subscribe({
+      next: res => {
+        const r = res.data;
+        this.showPicker.set(false);
+        const parts = [`${r.added} added`];
+        if (r.alreadyInCampaign) parts.push(`${r.alreadyInCampaign} already in the campaign`);
+        if (r.skipped) parts.push(`${r.skipped} skipped (no email or no access)`);
+        this.toast.success(parts.join(', '));
+        this.loadAudience(0);
+        this.refresh();
+      },
+      error: (err: HttpErrorResponse) => this.toast.error(this.errorMessage(err, 'Could not add contacts'))
+    });
   }
 
-  saveAssociation(): void {
-    const cur = this.campaign();
-    if (!cur || !this.assocDialogType || !this.assocName.trim()) {
-      this.toast.error('Please enter a name');
-      return;
+  removeContact(member: AudienceMember): void {
+    const c = this.campaign();
+    if (!c) return;
+    this.api.removeContact(c.id, member.contactId).subscribe({
+      next: () => {
+        this.toast.success('Contact removed from the campaign');
+        this.loadAudience(this.audience().length === 1 && this.audiencePage() > 0 ? this.audiencePage() - 1 : this.audiencePage());
+        this.refresh();
+      },
+      error: (err: HttpErrorResponse) => this.toast.error(this.errorMessage(err, 'Could not remove the contact'))
+    });
+  }
+
+  // ─── Emails ────────────────────────────────────────────────────────────────
+
+  loadEmails(): void {
+    const c = this.campaign();
+    if (!c) return;
+    this.emailsLoading.set(true);
+    this.api.emails(c.id).subscribe({
+      next: res => {
+        this.emails.set(res.data);
+        this.emailsLoading.set(false);
+      },
+      error: () => {
+        this.emails.set([]);
+        this.emailsLoading.set(false);
+        this.toast.error('Could not load the emails');
+      }
+    });
+  }
+
+  openEmailForm(email: CampaignEmail | null): void {
+    this.editingEmail.set(email);
+    if (this.users().length === 0) {
+      this.userApi.listActive().subscribe({ next: res => this.users.set(res.data), error: () => {} });
     }
-
-    const newId = 'assoc-' + Date.now();
-    if (this.assocDialogType === 'CONTACT') {
-      this.campaignService.associateRecord(cur.id, 'CONTACT', {
-        id: newId,
-        name: this.assocName.trim(),
-        email: this.assocSecondary.trim()
-      });
-    } else if (this.assocDialogType === 'COMPANY') {
-      this.campaignService.associateRecord(cur.id, 'COMPANY', {
-        id: newId,
-        name: this.assocName.trim(),
-        domain: this.assocSecondary.trim()
-      });
-    } else if (this.assocDialogType === 'DEAL') {
-      this.campaignService.associateRecord(cur.id, 'DEAL', {
-        id: newId,
-        name: this.assocName.trim(),
-        amount: this.assocAmount || 0,
-        stage: 'Qualified'
-      });
-    }
-
-    this.loadCampaign(cur.id);
-    this.assocDialogType = null;
-    this.toast.success('Record associated');
+    this.showEmailModal.set(true);
   }
 
-  removeAssociation(type: 'CONTACT' | 'COMPANY' | 'DEAL', id: string): void {
-    const cur = this.campaign();
-    if (!cur) return;
-    this.campaignService.removeAssociation(cur.id, type, id);
-    this.loadCampaign(cur.id);
-    this.toast.success('Association removed');
+  saveEmail(body: CampaignEmailRequest): void {
+    const c = this.campaign();
+    if (!c) return;
+    const editing = this.editingEmail();
+    this.submitting.set(true);
+    const request = editing ? this.api.updateEmail(c.id, editing.id, body) : this.api.createEmail(c.id, body);
+    request.subscribe({
+      next: () => {
+        this.submitting.set(false);
+        this.showEmailModal.set(false);
+        this.toast.success(editing ? 'Email updated' : 'Email added');
+        this.loadEmails();
+        this.refresh();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.submitting.set(false);
+        this.toast.error(this.errorMessage(err, 'Could not save the email'));
+      }
+    });
   }
 
-  getStatusBadgeClass(status?: CampaignStatus): string {
-    switch (status) {
-      case 'Active': return 'badge-active';
-      case 'Draft': return 'badge-draft';
-      case 'Scheduled': return 'badge-scheduled';
-      case 'Paused': return 'badge-paused';
-      case 'Completed': return 'badge-completed';
-      case 'Archived': return 'badge-archived';
-      default: return 'badge-gray';
-    }
+  sendMessage(email: CampaignEmail): string {
+    const c = this.campaign();
+    const s = this.sendingStatus();
+    const who = email.senderName || c?.ownerName || 'the sender';
+    const room = s ? ` ${s.remaining.toLocaleString()} of ${s.dailyLimit.toLocaleString()} sends remain in the last 24 hours;` +
+      ' anything beyond that waits and goes out automatically as the allowance frees up.' : '';
+    return `Send "${email.name}" to the ${c?.contactCount ?? 0} contact(s) in this campaign from ${who}'s Gmail? ` +
+      `Unsubscribed contacts are skipped and nobody receives the same email twice.${room}`;
   }
 
-  getActivityIconClass(type: string): string {
-    switch (type) {
-      case 'EMAIL': return 'act-email';
-      case 'STATUS_CHANGE': return 'act-status';
-      case 'CALL': return 'act-call';
-      default: return '';
-    }
+  sendEmail(email: CampaignEmail): void {
+    const c = this.campaign();
+    if (!c) return;
+    this.submitting.set(true);
+    this.api.sendEmail(c.id, email.id).subscribe({
+      next: res => {
+        const r = res.data;
+        this.submitting.set(false);
+        this.emailToSend.set(null);
+        const parts = [`${r.queued + r.retried} queued`];
+        if (r.alreadyQueuedOrSent) parts.push(`${r.alreadyQueuedOrSent} already sent or waiting`);
+        if (r.suppressed) parts.push(`${r.suppressed} unsubscribed`);
+        if (r.skipped) parts.push(`${r.skipped} skipped`);
+        this.toast.success(parts.join(', ') + '. Delivery starts within a minute.');
+        this.loadEmails();
+        this.loadSendingStatus();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.submitting.set(false);
+        this.emailToSend.set(null);
+        this.toast.error(this.errorMessage(err, 'Could not queue the email'));
+      }
+    });
+  }
+
+  deleteEmail(email: CampaignEmail): void {
+    const c = this.campaign();
+    if (!c) return;
+    this.api.deleteEmail(c.id, email.id).subscribe({
+      next: () => {
+        this.emailToDelete.set(null);
+        this.toast.success('Email deleted');
+        this.loadEmails();
+        this.refresh();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.emailToDelete.set(null);
+        this.toast.error(this.errorMessage(err, 'Could not delete the email'));
+      }
+    });
   }
 }

@@ -1212,6 +1212,11 @@ public class GmailService {
         }
 
         email.setSubject(req.getSubject(), "UTF-8");
+        if (req.getExtraHeaders() != null) {
+            for (Map.Entry<String, String> h : req.getExtraHeaders().entrySet()) {
+                email.setHeader(h.getKey(), h.getValue());
+            }
+        }
 
         String htmlBody = req.getBodyHtml();
         if (htmlBody == null || htmlBody.isBlank()) {

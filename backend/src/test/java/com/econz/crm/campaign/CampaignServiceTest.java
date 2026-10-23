@@ -1,0 +1,248 @@
+package com.econz.crm.campaign;
+
+import com.econz.crm.access.RecordAccessService;
+import com.econz.crm.campaign.CampaignDtos.*;
+import com.econz.crm.common.exception.ForbiddenException;
+import com.econz.crm.common.service.HtmlSanitizerService;
+import com.econz.crm.contact.Contact;
+import com.econz.crm.contact.ContactRepository;
+import com.econz.crm.rbac.RbacService;
+import com.econz.crm.user.User;
+import com.econz.crm.user.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.anyIterable;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+
+class CampaignServiceTest {
+
+    private CampaignRepository campaigns;
+    private CampaignContactRepository links;
+    private CampaignEmailRepository emails;
+    private ContactRepository contacts;
+    private UserRepository users;
+    private RecordAccessService access;
+    private RbacService rbac;
+    private HtmlSanitizerService sanitizer;
+    private CampaignProperties props;
+    private CampaignSendRepository sends;
+    private EmailSuppressionRepository suppressions;
+    private CampaignService service;
+
+    private final User owner = User.builder().id(UUID.randomUUID()).name("Owner").email("o@x.com").build();
+    private final User other = User.builder().id(UUID.randomUUID()).name("Other").email("t@x.com").build();
+
+    @BeforeEach
+    void setUp() {
+        campaigns = mock(CampaignRepository.class);
+        links = mock(CampaignContactRepository.class);
+        emails = mock(CampaignEmailRepository.class);
+        contacts = mock(ContactRepository.class);
+        users = mock(UserRepository.class);
+        access = mock(RecordAccessService.class);
+        rbac = mock(RbacService.class);
+        sanitizer = mock(HtmlSanitizerService.class);
+        when(sanitizer.sanitize(any())).thenAnswer(i -> i.getArgument(0));
+        when(campaigns.save(any(Campaign.class))).thenAnswer(i -> {
+            Campaign c = i.getArgument(0);
+            if (c.getId() == null) c.setId(UUID.randomUUID());
+            return c;
+        });
+        when(emails.save(any(CampaignEmail.class))).thenAnswer(i -> i.getArgument(0));
+        props = new CampaignProperties();
+        sends = mock(CampaignSendRepository.class);
+        suppressions = mock(EmailSuppressionRepository.class);
+        service = new CampaignService(campaigns, links, emails, contacts, users, access, rbac, sanitizer, props, sends, suppressions,
+                mock(CampaignEngagementService.class), mock(CampaignJourneyService.class));
+    }
+
+    private Campaign campaign(CampaignStatus status) {
+        Campaign c = new Campaign();
+        c.setId(UUID.randomUUID());
+        c.setName("Spring launch");
+        c.setOwner(owner);
+        c.setStatus(status);
+        when(campaigns.findById(c.getId())).thenReturn(Optional.of(c));
+        return c;
+    }
+
+    private static CampaignRequest request(String name, LocalDate start, LocalDate end) {
+        return new CampaignRequest(name, " desc ", " goal ", null, start, end);
+    }
+
+    private static Contact contact(String email) {
+        Contact c = new Contact();
+        c.setId(UUID.randomUUID());
+        c.setEmail(email);
+        return c;
+    }
+
+    @Test
+    void createDefaultsToDraftOwnedByCreator() {
+        CampaignView v = service.create(request("  Launch  ", null, null), owner);
+        assertEquals("Launch", v.name());
+        assertEquals(CampaignStatus.DRAFT, v.status());
+        assertEquals(owner.getId(), v.ownerId());
+        assertEquals("desc", v.description());
+    }
+
+    @Test
+    void createRejectsBlankNameAndReversedDates() {
+        assertThrows(IllegalArgumentException.class, () -> service.create(request(" ", null, null), owner));
+        assertThrows(IllegalArgumentException.class, () -> service.create(
+                request("X", LocalDate.of(2026, 5, 2), LocalDate.of(2026, 5, 1)), owner));
+    }
+
+    @Test
+    void assigningToAnotherUserNeedsManagePermission() {
+        CampaignRequest req = new CampaignRequest("X", null, null, other.getId(), null, null);
+        when(rbac.hasPermission(owner, "campaign.manage")).thenReturn(false);
+        assertThrows(ForbiddenException.class, () -> service.create(req, owner));
+
+        when(rbac.hasPermission(owner, "campaign.manage")).thenReturn(true);
+        when(users.findById(other.getId())).thenReturn(Optional.of(other));
+        assertEquals(other.getId(), service.create(req, owner).ownerId());
+    }
+
+    @Test
+    void onlyOwnerOrManagerCanUpdate() {
+        Campaign c = campaign(CampaignStatus.DRAFT);
+        when(rbac.hasPermission(other, "campaign.manage")).thenReturn(false);
+        assertThrows(ForbiddenException.class, () -> service.update(c.getId(), request("New", null, null), other));
+
+        when(rbac.hasPermission(other, "campaign.manage")).thenReturn(true);
+        assertEquals("New", service.update(c.getId(), request("New", null, null), other).name());
+    }
+
+    @Test
+    void completedOrArchivedCampaignCannotBeEdited() {
+        Campaign archived = campaign(CampaignStatus.ARCHIVED);
+        assertThrows(IllegalArgumentException.class,
+                () -> service.update(archived.getId(), request("New", null, null), owner));
+        assertThrows(IllegalArgumentException.class,
+                () -> service.createEmail(archived.getId(), new EmailRequest("E", "S", null, "<p>x</p>"), owner));
+    }
+
+    @Test
+    void cannotActivateWhileSendingIsDisabled() {
+        Campaign c = campaign(CampaignStatus.DRAFT);
+        assertThrows(IllegalArgumentException.class,
+                () -> service.changeStatus(c.getId(), CampaignStatus.ACTIVE, owner));
+        assertEquals(CampaignStatus.DRAFT, c.getStatus());
+    }
+
+    @Test
+    void schedulingIsNotAvailableYet() {
+        props.setSendingEnabled(true);
+        Campaign c = campaign(CampaignStatus.DRAFT);
+        assertThrows(IllegalArgumentException.class,
+                () -> service.changeStatus(c.getId(), CampaignStatus.SCHEDULED, owner));
+    }
+
+    @Test
+    void activationNeedsAnAudienceAndReadyEmails() {
+        props.setSendingEnabled(true);
+        Campaign c = campaign(CampaignStatus.DRAFT);
+
+        when(links.countByCampaignId(c.getId())).thenReturn(0L);
+        assertThrows(IllegalArgumentException.class, () -> service.changeStatus(c.getId(), CampaignStatus.ACTIVE, owner));
+
+        when(links.countByCampaignId(c.getId())).thenReturn(3L);
+        when(emails.findByCampaignIdOrderByPositionAscCreatedAtAsc(c.getId())).thenReturn(List.of());
+        assertThrows(IllegalArgumentException.class, () -> service.changeStatus(c.getId(), CampaignStatus.ACTIVE, owner));
+
+        CampaignEmail email = new CampaignEmail();
+        email.setName("Welcome");
+        email.setSubject("Hi");
+        email.setBodyHtml("");
+        when(emails.findByCampaignIdOrderByPositionAscCreatedAtAsc(c.getId())).thenReturn(List.of(email));
+        assertThrows(IllegalArgumentException.class, () -> service.changeStatus(c.getId(), CampaignStatus.ACTIVE, owner));
+
+        email.setBodyHtml("<p>Hello</p>");
+        assertEquals(CampaignStatus.ACTIVE, service.changeStatus(c.getId(), CampaignStatus.ACTIVE, owner).status());
+    }
+
+    @Test
+    void statusTransitionsFollowTheAllowedGraph() {
+        Campaign draft = campaign(CampaignStatus.DRAFT);
+        assertThrows(IllegalArgumentException.class,
+                () -> service.changeStatus(draft.getId(), CampaignStatus.COMPLETED, owner));
+        assertEquals(CampaignStatus.ARCHIVED, service.changeStatus(draft.getId(), CampaignStatus.ARCHIVED, owner).status());
+        assertEquals(CampaignStatus.DRAFT, service.changeStatus(draft.getId(), CampaignStatus.DRAFT, owner).status());
+    }
+
+    @Test
+    void liveCampaignMustBePausedBeforeDelete() {
+        Campaign c = campaign(CampaignStatus.ACTIVE);
+        assertThrows(IllegalArgumentException.class, () -> service.delete(c.getId(), owner));
+        verify(campaigns, never()).delete(any());
+
+        Campaign draft = campaign(CampaignStatus.DRAFT);
+        service.delete(draft.getId(), owner);
+        verify(campaigns).delete(draft);
+    }
+
+    @Test
+    void addContactsSkipsDuplicatesMissingEmailAndInvisibleContacts() {
+        Campaign c = campaign(CampaignStatus.DRAFT);
+        Contact fine = contact("a@x.com");
+        Contact already = contact("b@x.com");
+        Contact noEmail = contact(" ");
+        Contact hidden = contact("h@x.com");
+        UUID unknown = UUID.randomUUID();
+        List<UUID> ids = List.of(fine.getId(), already.getId(), noEmail.getId(), hidden.getId(), unknown);
+
+        when(links.findExistingContactIds(eq(c.getId()), anyCollection())).thenReturn(List.of(already.getId()));
+        when(contacts.findAllById(anyIterable())).thenReturn(List.of(fine, already, noEmail, hidden));
+        when(access.canViewContact(owner, fine)).thenReturn(true);
+        when(access.canViewContact(owner, hidden)).thenReturn(false);
+
+        AddContactsResult r = service.addContacts(c.getId(), ids, owner);
+
+        assertEquals(1, r.added());
+        assertEquals(1, r.alreadyInCampaign());
+        assertEquals(3, r.skipped()); // no email, not visible, unknown id
+        verify(links, times(1)).save(any(CampaignContact.class));
+    }
+
+    @Test
+    void addContactsRequiresASelection() {
+        Campaign c = campaign(CampaignStatus.DRAFT);
+        assertThrows(IllegalArgumentException.class, () -> service.addContacts(c.getId(), List.of(), owner));
+        assertThrows(IllegalArgumentException.class, () -> service.addContacts(c.getId(), null, owner));
+    }
+
+    @Test
+    void emailsAreAppendedAndSanitized() {
+        Campaign c = campaign(CampaignStatus.DRAFT);
+        when(emails.maxPosition(c.getId())).thenReturn(2);
+        when(sanitizer.sanitize("<p>hi</p><script>x</script>")).thenReturn("<p>hi</p>");
+
+        EmailView v = service.createEmail(c.getId(),
+                new EmailRequest(" Welcome ", " Hello ", null, "<p>hi</p><script>x</script>"), owner);
+
+        assertEquals(3, v.position());
+        assertEquals("Welcome", v.name());
+        assertEquals("Hello", v.subject());
+        assertEquals("<p>hi</p>", v.bodyHtml());
+    }
+
+    @Test
+    void emailRequiresNameAndSubject() {
+        Campaign c = campaign(CampaignStatus.DRAFT);
+        assertThrows(IllegalArgumentException.class,
+                () -> service.createEmail(c.getId(), new EmailRequest("", "S", null, ""), owner));
+        assertThrows(IllegalArgumentException.class,
+                () -> service.createEmail(c.getId(), new EmailRequest("E", " ", null, ""), owner));
+    }
+}

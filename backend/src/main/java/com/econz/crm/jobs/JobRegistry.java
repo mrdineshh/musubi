@@ -1,5 +1,7 @@
 package com.econz.crm.jobs;
 
+import com.econz.crm.campaign.CampaignJourneyEngine;
+import com.econz.crm.campaign.CampaignSendWorker;
 import com.econz.crm.email.EmailSyncRetryScheduler;
 import com.econz.crm.email.GmailReconciliationScheduler;
 import com.econz.crm.email.GmailWatchRenewalScheduler;
@@ -31,13 +33,15 @@ public class JobRegistry {
     public static final Set<String> NAMES = Set.of(
             "outbox-publish", "email-sync-retry", "calendar-stale-reaper",
             "gmail-watch-renewal", "gmail-reconciliation",
-            "calendar-watch-renewal", "calendar-reconciliation");
+            "calendar-watch-renewal", "calendar-reconciliation", "campaign-send", "campaign-journey-tick");
 
     public enum Result { RAN, DISABLED, UNKNOWN }
 
     private final OutboxPublisher outboxPublisher;
     private final CalendarStaleJobReaper staleJobReaper;
     private final CalendarWatchRenewalScheduler calendarWatchRenewal;
+    private final CampaignSendWorker campaignSendWorker;
+    private final CampaignJourneyEngine campaignJourneyEngine;
     // These exist only when their feature flag is on
     private final ObjectProvider<EmailSyncRetryScheduler> emailSyncRetry;
     private final ObjectProvider<GmailWatchRenewalScheduler> gmailWatchRenewal;
@@ -50,6 +54,8 @@ public class JobRegistry {
         Result result = switch (name) {
             case "outbox-publish" -> { outboxPublisher.publishPendingEvents(); yield Result.RAN; }
             case "calendar-stale-reaper" -> { staleJobReaper.reapStaleJobs(); yield Result.RAN; }
+            case "campaign-journey-tick" -> { campaignJourneyEngine.tick(); yield Result.RAN; }
+            case "campaign-send" -> { campaignSendWorker.processQueue(); yield Result.RAN; }
             case "calendar-watch-renewal" -> { calendarWatchRenewal.renewExpiringChannels(); yield Result.RAN; }
             case "email-sync-retry" -> {
                 EmailSyncRetryScheduler s = emailSyncRetry.getIfAvailable();

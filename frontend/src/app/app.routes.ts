@@ -41,7 +41,7 @@ export const routes: Routes = [
         path: 'deals/:id',
         loadComponent: () => import('./features/deals/deal-detail-page.component').then(m => m.DealDetailPageComponent)
       },
-      // ─── Marketing Showcase ──────────────────────────────────────────
+      // ─── Marketing ───────────────────────────────────────────────────
       {
         path: 'campaigns',
         loadComponent: () => import('./features/campaigns/campaigns-page.component').then(m => m.CampaignsPageComponent)

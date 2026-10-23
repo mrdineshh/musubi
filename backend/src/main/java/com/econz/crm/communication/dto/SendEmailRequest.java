@@ -77,4 +77,11 @@ public class SendEmailRequest {
      * and the associations field above is ignored.
      */
     private String replyToGmailThreadId;
+
+    /**
+     * Extra MIME headers (e.g. List-Unsubscribe) set by server-side callers only. Never read from a JSON request,
+     * so a client cannot inject headers such as From or Bcc.
+     */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private java.util.Map<String, String> extraHeaders;
 }

@@ -1,0 +1,210 @@
+package com.econz.crm.campaign;
+
+import com.econz.crm.auth.CurrentUser;
+import com.econz.crm.campaign.CampaignDtos.*;
+import com.econz.crm.common.pagination.PageableUtils;
+import com.econz.crm.common.response.ApiResponse;
+import com.econz.crm.common.response.PagedApiResponse;
+import com.econz.crm.rbac.RbacService;
+import com.econz.crm.user.User;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Campaigns API (phase 1: campaigns, audience, email assets).
+ *
+ * <ul>
+ *   <li>GET|PUT /{id}/journey, POST /{id}/journey/approve</li>
+ *   <li>GET /{id}/analytics, GET /sending-status, POST /{id}/emails/{emailId}/send</li>
+ *   <li>GET /summary, GET /by-contact/{contactId}, GET / (list), GET /{id}, POST /, PUT /{id}, DELETE /{id}, PUT /{id}/status</li>
+ *   <li>GET|POST /{id}/contacts, DELETE /{id}/contacts/{contactId}</li>
+ *   <li>GET|POST /{id}/emails, GET|PUT|DELETE /{id}/emails/{emailId}</li>
+ * </ul>
+ * Reading needs campaign.view; writes need campaign.create / campaign.edit / campaign.delete, and the service then
+ * checks campaign ownership (or campaign.manage).
+ */
+@RestController
+@RequestMapping("/api/v1/campaigns")
+@RequiredArgsConstructor
+public class CampaignController {
+
+    private final CampaignService campaignService;
+    private final CampaignSendService sendService;
+    private final CampaignJourneyService journeyService;
+    private final RbacService rbacService;
+
+    @GetMapping("/summary")
+    public ResponseEntity<ApiResponse<SummaryView>> summary(@CurrentUser User user) {
+        rbacService.requirePermission(user, "campaign.view");
+        return ResponseEntity.ok(ApiResponse.of(campaignService.summary()));
+    }
+
+    @GetMapping
+    public ResponseEntity<PagedApiResponse<CampaignView>> list(
+            @CurrentUser User user,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "25") int size,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) CampaignStatus status,
+            @RequestParam(required = false) UUID ownerId,
+            @RequestParam(required = false) String sort,
+            @RequestParam(defaultValue = "desc") String direction) {
+        rbacService.requirePermission(user, "campaign.view");
+        Pageable pageable = PageableUtils.build(page, size, sort, direction);
+        return ResponseEntity.ok(PagedApiResponse.of(campaignService.list(search, status, ownerId, pageable, user)));
+    }
+
+    @GetMapping("/sending-status")
+    public ResponseEntity<ApiResponse<CampaignSendService.SendingStatus>> sendingStatus(@CurrentUser User user) {
+        rbacService.requirePermission(user, "campaign.view");
+        return ResponseEntity.ok(ApiResponse.of(sendService.status(user)));
+    }
+
+    @GetMapping("/by-contact/{contactId}")
+    public ResponseEntity<ApiResponse<List<ContactCampaign>>> byContact(
+            @CurrentUser User user, @PathVariable UUID contactId) {
+        rbacService.requirePermission(user, "campaign.view");
+        return ResponseEntity.ok(ApiResponse.of(campaignService.campaignsOfContact(contactId, user)));
+    }
+
+    @GetMapping("/{id}/journey")
+    public ResponseEntity<ApiResponse<CampaignJourneyService.JourneyView>> journey(@CurrentUser User user, @PathVariable UUID id) {
+        rbacService.requirePermission(user, "campaign.view");
+        return ResponseEntity.ok(ApiResponse.of(journeyService.get(id, user)));
+    }
+
+    @PutMapping("/{id}/journey")
+    public ResponseEntity<ApiResponse<CampaignJourneyService.JourneyView>> saveJourney(
+            @CurrentUser User user, @PathVariable UUID id, @RequestBody JourneyDefinition journey) {
+        rbacService.requirePermission(user, "campaign.edit");
+        return ResponseEntity.ok(ApiResponse.of(journeyService.save(id, journey, user)));
+    }
+
+    /** A sender confirms the journey may send from their Gmail. */
+    @PostMapping("/{id}/journey/approve")
+    public ResponseEntity<ApiResponse<CampaignJourneyService.JourneyView>> approveJourney(
+            @CurrentUser User user, @PathVariable UUID id) {
+        rbacService.requirePermission(user, "campaign.edit");
+        return ResponseEntity.ok(ApiResponse.of(journeyService.approve(id, user)));
+    }
+
+    @GetMapping("/{id}/analytics")
+    public ResponseEntity<ApiResponse<CampaignAnalytics>> analytics(@CurrentUser User user, @PathVariable UUID id) {
+        rbacService.requirePermission(user, "campaign.view");
+        return ResponseEntity.ok(ApiResponse.of(campaignService.analytics(id)));
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<ApiResponse<CampaignView>> get(@CurrentUser User user, @PathVariable UUID id) {
+        rbacService.requirePermission(user, "campaign.view");
+        return ResponseEntity.ok(ApiResponse.of(campaignService.get(id, user)));
+    }
+
+    @PostMapping
+    public ResponseEntity<ApiResponse<CampaignView>> create(@CurrentUser User user, @RequestBody CampaignRequest req) {
+        rbacService.requirePermission(user, "campaign.create");
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.of(campaignService.create(req, user)));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<ApiResponse<CampaignView>> update(
+            @CurrentUser User user, @PathVariable UUID id, @RequestBody CampaignRequest req) {
+        rbacService.requirePermission(user, "campaign.edit");
+        return ResponseEntity.ok(ApiResponse.of(campaignService.update(id, req, user)));
+    }
+
+    @PutMapping("/{id}/status")
+    public ResponseEntity<ApiResponse<CampaignView>> changeStatus(
+            @CurrentUser User user, @PathVariable UUID id, @RequestBody StatusRequest req) {
+        rbacService.requirePermission(user, "campaign.edit");
+        return ResponseEntity.ok(ApiResponse.of(campaignService.changeStatus(id, req.status(), user)));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@CurrentUser User user, @PathVariable UUID id) {
+        rbacService.requirePermission(user, "campaign.delete");
+        campaignService.delete(id, user);
+        return ResponseEntity.noContent().build();
+    }
+
+    // ─── Audience ──────────────────────────────────────────────────────────────
+
+    @GetMapping("/{id}/contacts")
+    public ResponseEntity<PagedApiResponse<AudienceMember>> audience(
+            @CurrentUser User user,
+            @PathVariable UUID id,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "25") int size) {
+        rbacService.requirePermission(user, "campaign.view");
+        Pageable pageable = PageableUtils.build(page, size, null, "desc");
+        return ResponseEntity.ok(PagedApiResponse.of(campaignService.audience(id, pageable, user)));
+    }
+
+    @PostMapping("/{id}/contacts")
+    public ResponseEntity<ApiResponse<AddContactsResult>> addContacts(
+            @CurrentUser User user, @PathVariable UUID id, @RequestBody AddContactsRequest req) {
+        rbacService.requirePermission(user, "campaign.edit");
+        return ResponseEntity.ok(ApiResponse.of(
+                campaignService.addContacts(id, req == null ? null : req.contactIds(), user)));
+    }
+
+    @DeleteMapping("/{id}/contacts/{contactId}")
+    public ResponseEntity<Void> removeContact(
+            @CurrentUser User user, @PathVariable UUID id, @PathVariable UUID contactId) {
+        rbacService.requirePermission(user, "campaign.edit");
+        campaignService.removeContact(id, contactId, user);
+        return ResponseEntity.noContent().build();
+    }
+
+    // ─── Emails ────────────────────────────────────────────────────────────────
+
+    @GetMapping("/{id}/emails")
+    public ResponseEntity<ApiResponse<List<EmailView>>> emails(@CurrentUser User user, @PathVariable UUID id) {
+        rbacService.requirePermission(user, "campaign.view");
+        return ResponseEntity.ok(ApiResponse.of(campaignService.emails(id)));
+    }
+
+    @GetMapping("/{id}/emails/{emailId}")
+    public ResponseEntity<ApiResponse<EmailView>> email(
+            @CurrentUser User user, @PathVariable UUID id, @PathVariable UUID emailId) {
+        rbacService.requirePermission(user, "campaign.view");
+        return ResponseEntity.ok(ApiResponse.of(campaignService.email(id, emailId)));
+    }
+
+    @PostMapping("/{id}/emails")
+    public ResponseEntity<ApiResponse<EmailView>> createEmail(
+            @CurrentUser User user, @PathVariable UUID id, @RequestBody EmailRequest req) {
+        rbacService.requirePermission(user, "campaign.edit");
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.of(campaignService.createEmail(id, req, user)));
+    }
+
+    @PutMapping("/{id}/emails/{emailId}")
+    public ResponseEntity<ApiResponse<EmailView>> updateEmail(
+            @CurrentUser User user, @PathVariable UUID id, @PathVariable UUID emailId, @RequestBody EmailRequest req) {
+        rbacService.requirePermission(user, "campaign.edit");
+        return ResponseEntity.ok(ApiResponse.of(campaignService.updateEmail(id, emailId, req, user)));
+    }
+
+    /** Queues the email for the whole audience; the send job delivers it from the sender's Gmail. */
+    @PostMapping("/{id}/emails/{emailId}/send")
+    public ResponseEntity<ApiResponse<CampaignSendService.QueueResult>> sendEmail(
+            @CurrentUser User user, @PathVariable UUID id, @PathVariable UUID emailId) {
+        rbacService.requirePermission(user, "campaign.edit");
+        return ResponseEntity.ok(ApiResponse.of(sendService.queue(id, emailId, user)));
+    }
+
+    @DeleteMapping("/{id}/emails/{emailId}")
+    public ResponseEntity<Void> deleteEmail(
+            @CurrentUser User user, @PathVariable UUID id, @PathVariable UUID emailId) {
+        rbacService.requirePermission(user, "campaign.edit");
+        campaignService.deleteEmail(id, emailId, user);
+        return ResponseEntity.noContent().build();
+    }
+}

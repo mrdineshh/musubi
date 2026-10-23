@@ -118,6 +118,14 @@ app:
   # Per-user API request cap per instance (0 disables). Generous: the web app and extension stay far below it.
   rate-limit:
     requests-per-minute: ${API_RATE_LIMIT_PER_MINUTE:600}
+  campaigns:
+    # Master switch for campaign sending. Off: campaigns can be built but not activated, and nothing is sent.
+    sending-enabled: ${CAMPAIGN_SENDING_ENABLED:false}
+    # Public URL of this backend (no trailing slash); used for the unsubscribe link inside emails.
+    public-base-url: ${CAMPAIGN_PUBLIC_BASE_URL:}
+    # Gmail's own limits per sender per rolling 24 hours.
+    consumer-daily-limit: 500
+    workspace-daily-limit: 2000
   scheduling:
     # true: periodic jobs run on an in-process timer (local development / always-on CPU).
     # false: Cloud Scheduler triggers them over HTTP (POST /api/v1/internal/jobs/{name}) - production.

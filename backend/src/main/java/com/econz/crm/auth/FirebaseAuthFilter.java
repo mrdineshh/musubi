@@ -59,6 +59,13 @@ public class FirebaseAuthFilter extends OncePerRequestFilter {
             return;
         }
 
+        // Campaign links (unsubscribe, open pixel, click redirect): opened from an email by someone with no CRM session;
+        // the per-send token is the credential
+        if (path != null && path.startsWith("/api/v1/public/campaign/")) {
+            chain.doFilter(request, response);
+            return;
+        }
+
         // Google Calendar push notification endpoint — validated by channel_id + token in controller
         if ("/api/v1/integrations/google/calendar/webhook".equals(path)) {
             chain.doFilter(request, response);

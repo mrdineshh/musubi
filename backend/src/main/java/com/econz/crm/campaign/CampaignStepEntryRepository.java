@@ -1,0 +1,19 @@
+package com.econz.crm.campaign;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.UUID;
+
+@Repository
+public interface CampaignStepEntryRepository extends JpaRepository<CampaignStepEntry, UUID> {
+
+    boolean existsByCampaignIdAndContactIdAndStepIndex(UUID campaignId, UUID contactId, int stepIndex);
+
+    /** Rows of [stepIndex, number of contacts that reached it]. */
+    @Query("SELECT e.stepIndex, COUNT(e) FROM CampaignStepEntry e WHERE e.campaignId = :campaignId GROUP BY e.stepIndex")
+    List<Object[]> countsByStep(@Param("campaignId") UUID campaignId);
+}
