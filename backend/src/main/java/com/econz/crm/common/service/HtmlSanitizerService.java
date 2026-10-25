@@ -140,7 +140,8 @@ public class HtmlSanitizerService {
         }
         try {
             Document doc = Jsoup.parse(html);
-            return doc.text();
+            // The body only: a full HTML email also has a <title> in its head, which is not part of the message.
+            return doc.body() != null ? doc.body().text() : doc.text();
         } catch (Exception e) {
             return html.replaceAll("<[^>]+>", " ").replaceAll("\\s+", " ").trim();
         }

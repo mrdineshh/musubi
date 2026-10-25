@@ -131,6 +131,7 @@ public class CampaignSendWorker {
                 .subject(r.subject())
                 .body(r.text())
                 .bodyHtml(r.html())
+                .preformattedHtml(email.getContentType() == CampaignEmail.ContentType.HTML)
                 .associations(List.of(AssociationRef.builder()
                         .objectType(ObjectType.CONTACT)
                         .recordId(send.getContact().getId())

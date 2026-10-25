@@ -115,7 +115,10 @@ public final class CampaignDtos {
 
     public record AddContactsResult(int added, int alreadyInCampaign, int skipped) {}
 
-    public record EmailRequest(String name, String subject, UUID senderUserId, String bodyHtml) {}
+    public record EmailRequest(String name, String subject, UUID senderUserId, String bodyHtml,
+                               CampaignEmail.ContentType contentType) {}
+
+    public record TestSendResult(String sentTo) {}
 
     public record EmailView(
             UUID id,
@@ -125,6 +128,7 @@ public final class CampaignDtos {
             UUID senderId,
             String senderName,
             String bodyHtml,
+            CampaignEmail.ContentType contentType,
             int position,
             LocalDateTime createdAt,
             LocalDateTime updatedAt,

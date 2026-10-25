@@ -16,7 +16,8 @@ import {
   JourneyDefinition,
   JourneyView,
   QueueResult,
-  SendingStatus
+  SendingStatus,
+  TestSendResult
 } from '../../../features/campaigns/models/campaign.model';
 
 @Injectable({ providedIn: 'root' })
@@ -99,6 +100,11 @@ export class CampaignApiService {
 
   analytics(id: string): Observable<ApiResponse<CampaignAnalytics>> {
     return this.api.get<ApiResponse<CampaignAnalytics>>(`${this.base}/${id}/analytics`);
+  }
+
+  /** Sends the email as it is in the editor to the user's own address. Nothing has to be saved first. */
+  testEmail(id: string, body: CampaignEmailRequest): Observable<ApiResponse<TestSendResult>> {
+    return this.api.post<ApiResponse<TestSendResult>>(`${this.base}/${id}/emails/test`, body);
   }
 
   sendingStatus(): Observable<ApiResponse<SendingStatus>> {

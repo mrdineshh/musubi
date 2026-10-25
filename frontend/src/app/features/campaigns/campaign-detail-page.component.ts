@@ -15,13 +15,17 @@ import {
   CampaignRequest,
   CampaignStatus,
   EXIT_REASON_LABELS,
+  EmailContentType,
   JourneyDefinition,
   JourneyProgress,
   JourneyView,
   SendingStatus
 } from './models/campaign.model';
 import { CampaignFormComponent } from './components/campaign-form/campaign-form.component';
-import { CampaignEmailFormComponent } from './components/campaign-email-form/campaign-email-form.component';
+import { CampaignEmailStudioComponent } from './components/campaign-email-studio/campaign-email-studio.component';
+import { CampaignEmailPreviewComponent } from './components/campaign-email-preview/campaign-email-preview.component';
+import { EmailFrameComponent } from './ui/email-frame.component';
+import { buildPreviewDoc } from './ui/email-preview';
 import { CampaignAudiencePickerComponent } from './components/campaign-audience-picker/campaign-audience-picker.component';
 import { JourneyBuilderComponent } from './journey/journey-builder.component';
 import { ToastService } from '../../core/services/toast.service';
@@ -49,7 +53,9 @@ interface FunnelRow {
     RouterModule,
     CrmDatePipe,
     CampaignFormComponent,
-    CampaignEmailFormComponent,
+    CampaignEmailStudioComponent,
+    CampaignEmailPreviewComponent,
+    EmailFrameComponent,
     CampaignAudiencePickerComponent,
     JourneyBuilderComponent,
     ConfirmationDialogComponent,
@@ -326,10 +332,13 @@ interface FunnelRow {
             <article *ngFor="let e of emails(); let i = index" class="ecard cmp-card cmp-card--hover fade-up" [style.--i]="i">
               <header class="ecard-head">
                 <span class="enum">{{ i + 1 }}</span>
-                <div class="etitle"><b>{{ e.name }}</b><span class="cmp-chip cmp-chip--indigo" *ngIf="inJourney(e)">In journey</span></div>
+                <div class="etitle"><b>{{ e.name }}</b><span class="cmp-chip" [class.cmp-chip--indigo]="e.contentType === 'HTML'">{{ e.contentType === 'HTML' ? 'HTML design' : 'Written' }}</span><span class="cmp-chip cmp-chip--green" *ngIf="inJourney(e)">In journey</span></div>
               </header>
               <p class="esubject">{{ e.subject }}</p>
-              <p class="esnippet">{{ snippet(e.bodyHtml) || 'No content yet.' }}</p>
+              <button type="button" class="ethumb" (click)="previewEmail.set(e)" [attr.aria-label]="'Preview ' + e.name">
+                <cmp-email-frame [thumb]="true" [doc]="thumbDoc(e)"></cmp-email-frame>
+                <span class="ethumb-hint">Preview</span>
+              </button>
               <div class="esender"><cmp-avatar [name]="e.senderName || c.ownerName" [size]="20" /> From {{ e.senderName || c.ownerName }}</div>
 
               <div class="estats" *ngIf="e.sent + e.queued + e.failed + e.skipped > 0">
@@ -350,18 +359,30 @@ interface FunnelRow {
               </footer>
             </article>
 
-            <button *ngIf="c.canEdit && editable(c) && emails().length" class="ecard ecard--new fade-up" [style.--i]="emails().length" (click)="openEmailForm(null)">
-              <span class="plus"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
-              <b>New email</b><small>Write another message for this campaign</small>
-            </button>
+            <ng-container *ngIf="c.canEdit && editable(c) && emails().length">
+              <button class="ecard ecard--new fade-up" [style.--i]="emails().length" (click)="openEmailForm(null)">
+                <span class="plus"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+                <b>Write an email</b><small>A simple message, in the editor</small>
+              </button>
+              <button class="ecard ecard--new fade-up" [style.--i]="emails().length + 1" (click)="openEmailForm(null, 'HTML')">
+                <span class="plus"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg></span>
+                <b>Paste an HTML design</b><small>From Mailchimp, Stripo, Beefree, Canva…</small>
+              </button>
+            </ng-container>
           </div>
 
           <div class="cmp-card" *ngIf="!emailsLoading() && emails().length === 0">
             <div class="cmp-empty">
               <svg width="72" height="72" viewBox="0 0 84 84" fill="none" aria-hidden="true"><circle cx="42" cy="42" r="40" fill="#edf6f0"/><rect x="20" y="27" width="44" height="30" rx="6" fill="#fff" stroke="#9ccdb2" stroke-width="2"/><path d="m22 31 20 14 20-14" stroke="#33875a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
               <h3 class="cmp-empty-title">No emails yet</h3>
-              <p class="cmp-empty-text">Write the emails this campaign will send. You can arrange them in a journey afterwards.</p>
-              <button class="cmp-btn cmp-btn--primary" *ngIf="c.canEdit && editable(c)" (click)="openEmailForm(null)">Write your first email</button>
+              <p class="cmp-empty-text">Paste a finished HTML design from your design tool, or write a simple message. You can arrange the emails in a journey afterwards.</p>
+              <div class="empty-actions" *ngIf="c.canEdit && editable(c)">
+                <button class="cmp-btn cmp-btn--primary" (click)="openEmailForm(null, 'HTML')">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg>
+                  Paste an HTML design
+                </button>
+                <button class="cmp-btn" (click)="openEmailForm(null)">Write in the editor</button>
+              </div>
             </div>
           </div>
           <div class="egrid" *ngIf="emailsLoading() && emails().length === 0" aria-hidden="true">
@@ -497,37 +518,16 @@ interface FunnelRow {
       </div>
     </div>
 
-    <!-- Email editor -->
-    <div *ngIf="showEmailModal()" class="crm-modal-backdrop" (click)="showEmailModal.set(false)">
-      <div class="crm-modal-container crm-modal-container--md" (click)="$event.stopPropagation()">
-        <div class="crm-modal-header">
-          <div class="crm-modal-header-left"><div class="crm-modal-header-text">
-            <h3 class="crm-modal-title">{{ editingEmail() ? 'Edit email' : 'New email' }}</h3>
-          </div></div>
-          <button type="button" class="crm-modal-close-btn" (click)="showEmailModal.set(false)" aria-label="Close">✕</button>
-        </div>
-        <div class="crm-modal-body">
-          <crm-campaign-email-form [initialData]="editingEmail() || undefined" [users]="users()" [submitting]="submitting()"
-                                   (save)="saveEmail($event)" (cancel)="showEmailModal.set(false)"></crm-campaign-email-form>
-        </div>
-      </div>
-    </div>
+    <!-- Email studio -->
+    <crm-campaign-email-studio *ngIf="showEmailModal() && campaign() as c"
+      [initialData]="editingEmail() || undefined" [users]="users()" [campaignId]="c.id" [ownerName]="c.ownerName"
+      [startMode]="emailStartMode()" [submitting]="submitting()"
+      (save)="saveEmail($event)" (cancel)="showEmailModal.set(false)"></crm-campaign-email-studio>
 
     <!-- Email preview -->
-    <div *ngIf="previewEmail() as p" class="crm-modal-backdrop" (click)="previewEmail.set(null)">
-      <div class="crm-modal-container crm-modal-container--md" (click)="$event.stopPropagation()">
-        <div class="crm-modal-header">
-          <div class="crm-modal-header-left"><div class="crm-modal-header-text">
-            <h3 class="crm-modal-title">{{ p.subject }}</h3>
-            <p class="crm-modal-subtitle">From: {{ p.senderName || campaign()?.ownerName }}</p>
-          </div></div>
-          <button type="button" class="crm-modal-close-btn" (click)="previewEmail.set(null)" aria-label="Close">✕</button>
-        </div>
-        <div class="crm-modal-body">
-          <div class="preview-body" [innerHTML]="p.bodyHtml || '<p><em>No content yet.</em></p>'"></div>
-        </div>
-      </div>
-    </div>
+    <crm-campaign-email-preview *ngIf="previewEmail() as p"
+      [email]="p" [campaignId]="campaign()!.id" [ownerName]="campaign()!.ownerName" [canTest]="!!campaign()?.canEdit"
+      (close)="previewEmail.set(null)"></crm-campaign-email-preview>
 
     <crm-campaign-audience-picker *ngIf="showPicker()" (confirm)="addContacts($event)" (cancel)="showPicker.set(false)"></crm-campaign-audience-picker>
 
@@ -701,6 +701,12 @@ interface FunnelRow {
     .ecard--new small { font-size: 12px; }
     .plus { width: 44px; height: 44px; border-radius: 50%; background: var(--c-brand-soft); color: var(--c-brand-2); display: inline-flex; align-items: center; justify-content: center; transition: transform 0.3s var(--c-spring); }
     .ecard--new:hover .plus { transform: rotate(90deg) scale(1.1); background: #fff; }
+    .ethumb { position: relative; display: block; width: 100%; height: 190px; padding: 0; border: 1px solid var(--c-line); border-radius: 12px; overflow: hidden; cursor: pointer; background: #f4f6f4; transition: border-color 0.2s, box-shadow 0.25s var(--c-ease); }
+    .ethumb:hover { border-color: var(--c-brand-3); box-shadow: 0 8px 22px -12px rgba(15, 42, 27, 0.45); }
+    .ethumb:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--c-brand-ring); }
+    .ethumb-hint { position: absolute; right: 10px; bottom: 10px; padding: 4px 12px; border-radius: 999px; background: rgba(15, 42, 27, 0.78); color: #fff; font-size: 11.5px; font-weight: 700; opacity: 0; transform: translateY(4px); transition: opacity 0.2s, transform 0.25s var(--c-ease); }
+    .ethumb:hover .ethumb-hint { opacity: 1; transform: none; }
+    .empty-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
     .preview-body { font-size: 13px; overflow-wrap: anywhere; }
 
     /* Journey tab */
@@ -827,6 +833,8 @@ export class CampaignDetailPageComponent implements OnInit {
   inkX = signal(0);
   inkW = signal(0);
   audienceFilter = signal('');
+  emailStartMode = signal<EmailContentType>('RICH_TEXT');
+  private thumbCache = new Map<string, string>();
 
   ngOnInit(): void {
     this.google.load();
@@ -1166,8 +1174,20 @@ export class CampaignDetailPageComponent implements OnInit {
     });
   }
 
-  openEmailForm(email: CampaignEmail | null): void {
+  /** The small picture of an email on its card; built once per version of the email. */
+  thumbDoc(e: CampaignEmail): string {
+    const key = e.id + '|' + e.updatedAt;
+    let doc = this.thumbCache.get(key);
+    if (doc === undefined) {
+      doc = e.bodyHtml?.trim() ? buildPreviewDoc(e.bodyHtml, e.contentType ?? 'RICH_TEXT', this.campaign()?.ownerName ?? '') : '';
+      this.thumbCache.set(key, doc);
+    }
+    return doc;
+  }
+
+  openEmailForm(email: CampaignEmail | null, mode: EmailContentType = 'RICH_TEXT'): void {
     this.editingEmail.set(email);
+    this.emailStartMode.set(mode);
     if (this.users().length === 0) {
       this.userApi.listActive().subscribe({ next: res => this.users.set(res.data), error: () => {} });
     }

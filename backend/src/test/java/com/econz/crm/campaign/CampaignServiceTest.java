@@ -63,7 +63,7 @@ class CampaignServiceTest {
         sends = mock(CampaignSendRepository.class);
         suppressions = mock(EmailSuppressionRepository.class);
         service = new CampaignService(campaigns, links, emails, contacts, users, access, rbac, sanitizer, props, sends, suppressions,
-                mock(CampaignEngagementService.class), mock(CampaignJourneyService.class));
+                mock(CampaignEngagementService.class), mock(CampaignJourneyService.class), new MarketingHtmlSanitizer());
     }
 
     private Campaign campaign(CampaignStatus status) {
@@ -130,7 +130,7 @@ class CampaignServiceTest {
         assertThrows(IllegalArgumentException.class,
                 () -> service.update(archived.getId(), request("New", null, null), owner));
         assertThrows(IllegalArgumentException.class,
-                () -> service.createEmail(archived.getId(), new EmailRequest("E", "S", null, "<p>x</p>"), owner));
+                () -> service.createEmail(archived.getId(), new EmailRequest("E", "S", null, "<p>x</p>", null), owner));
     }
 
     @Test
@@ -229,7 +229,7 @@ class CampaignServiceTest {
         when(sanitizer.sanitize("<p>hi</p><script>x</script>")).thenReturn("<p>hi</p>");
 
         EmailView v = service.createEmail(c.getId(),
-                new EmailRequest(" Welcome ", " Hello ", null, "<p>hi</p><script>x</script>"), owner);
+                new EmailRequest(" Welcome ", " Hello ", null, "<p>hi</p><script>x</script>", null), owner);
 
         assertEquals(3, v.position());
         assertEquals("Welcome", v.name());
@@ -241,8 +241,25 @@ class CampaignServiceTest {
     void emailRequiresNameAndSubject() {
         Campaign c = campaign(CampaignStatus.DRAFT);
         assertThrows(IllegalArgumentException.class,
-                () -> service.createEmail(c.getId(), new EmailRequest("", "S", null, ""), owner));
+                () -> service.createEmail(c.getId(), new EmailRequest("", "S", null, "", null), owner));
         assertThrows(IllegalArgumentException.class,
-                () -> service.createEmail(c.getId(), new EmailRequest("E", " ", null, ""), owner));
+                () -> service.createEmail(c.getId(), new EmailRequest("E", " ", null, "", null), owner));
+    }
+
+    @Test
+    void anHtmlDesignIsCleanedWithoutLosingItsStylesAndMustShowSomething() {
+        Campaign c = campaign(CampaignStatus.DRAFT);
+        when(emails.maxPosition(c.getId())).thenReturn(-1);
+        String design = "<html><head><style>@media (max-width:600px){p{color:red}}</style></head>"
+                + "<body><p>Hi</p><script>steal()</script></body></html>";
+
+        EmailView v = service.createEmail(c.getId(),
+                new EmailRequest("Sale", "Hi", null, design, CampaignEmail.ContentType.HTML), owner);
+
+        assertEquals(CampaignEmail.ContentType.HTML, v.contentType());
+        assertTrue(v.bodyHtml().contains("@media (max-width:600px)"));
+        assertFalse(v.bodyHtml().contains("<script"));
+        assertThrows(IllegalArgumentException.class, () -> service.createEmail(c.getId(),
+                new EmailRequest("Empty", "Hi", null, "<html><body></body></html>", CampaignEmail.ContentType.HTML), owner));
     }
 }

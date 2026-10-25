@@ -487,6 +487,17 @@ public class GmailService {
     // Gmail Watch management
     // ─────────────────────────────────────────────────────────────────────────
 
+    /**
+     * Sends an email from the user's Gmail without logging it in the CRM (no activity, thread or association).
+     * Used for test sends of a campaign email, which belong to nobody's contact timeline.
+     *
+     * @return the Gmail message id
+     */
+    public String sendUnlogged(SendEmailRequest req, User user) {
+        Gmail gmail = buildGmailClient(tokenService.resolveForRequest(user, null));
+        return sendViaGmailApi(gmail, req, false, null, null).getId();
+    }
+
     /** True when Gmail push notifications are enabled for this deployment. */
     public boolean isWatchEnabled() {
         return watchEnabled;
@@ -1222,14 +1233,14 @@ public class GmailService {
         if (htmlBody == null || htmlBody.isBlank()) {
             htmlBody = convertTextToHtml(req.getBody());
         }
-        htmlBody = htmlSanitizerService.sanitize(htmlBody);
+        if (!req.isPreformattedHtml()) htmlBody = htmlSanitizerService.sanitize(htmlBody);
 
         // Wrap the sanitized fragment in a full HTML document with a CSS reset.
         // Sending a bare fragment causes Gmail, Outlook, and Apple Mail to apply
         // their own default margins/padding/line-height, which makes the signature
         // look different from one natively composed in Gmail. The reset below gives
         // every client the same baseline so the signature renders consistently.
-        String fullHtmlDoc = "<!DOCTYPE html>" +
+        String fullHtmlDoc = req.isPreformattedHtml() ? htmlBody : "<!DOCTYPE html>" +
                 "<html><head>" +
                 "<meta charset=\"UTF-8\">" +
                 "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +

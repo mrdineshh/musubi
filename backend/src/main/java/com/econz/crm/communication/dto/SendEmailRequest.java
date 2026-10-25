@@ -84,4 +84,11 @@ public class SendEmailRequest {
      */
     @com.fasterxml.jackson.annotation.JsonIgnore
     private java.util.Map<String, String> extraHeaders;
+
+    /**
+     * True when bodyHtml is a complete, already-cleaned HTML document (a marketing design) that must be sent exactly
+     * as given: not sanitized again and not wrapped in the standard template. Server-side callers only.
+     */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private boolean preformattedHtml;
 }

@@ -86,6 +86,8 @@ export interface AddContactsResult {
   skipped: number;
 }
 
+export type EmailContentType = 'RICH_TEXT' | 'HTML';
+
 export interface CampaignEmail {
   id: string;
   campaignId: string;
@@ -94,6 +96,8 @@ export interface CampaignEmail {
   senderId: string | null;
   senderName: string | null;
   bodyHtml: string;
+  /** RICH_TEXT: written in the editor. HTML: a finished design, sent as designed. */
+  contentType: EmailContentType;
   position: number;
   createdAt: string;
   updatedAt: string;
@@ -127,6 +131,11 @@ export interface CampaignEmailRequest {
   subject: string;
   senderUserId?: string | null;
   bodyHtml: string;
+  contentType?: EmailContentType;
+}
+
+export interface TestSendResult {
+  sentTo: string;
 }
 
 export interface EmailAnalytics {

@@ -38,6 +38,13 @@ public class CampaignEmail {
     @JoinColumn(name = "sender_user_id")
     private User sender;
 
+    /** RICH_TEXT: written in the editor. HTML: a complete design pasted or uploaded, sent as designed. */
+    public enum ContentType { RICH_TEXT, HTML }
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "content_type", nullable = false, length = 10)
+    private ContentType contentType = ContentType.RICH_TEXT;
+
     @Column(name = "body_html", nullable = false, columnDefinition = "TEXT")
     private String bodyHtml = "";
 

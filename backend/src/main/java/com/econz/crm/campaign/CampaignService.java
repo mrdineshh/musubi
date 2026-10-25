@@ -51,6 +51,7 @@ public class CampaignService {
     private final EmailSuppressionRepository suppressionRepository;
     private final CampaignEngagementService engagement;
     private final CampaignJourneyService journeyService;
+    private final MarketingHtmlSanitizer marketingSanitizer;
 
     // ─── Campaigns ─────────────────────────────────────────────────────────────
 
@@ -337,7 +338,16 @@ public class CampaignService {
         e.setName(req.name().trim());
         e.setSubject(req.subject().trim());
         e.setSender(sender);
-        e.setBodyHtml(body.isBlank() ? "" : htmlSanitizer.sanitize(body));
+        CampaignEmail.ContentType type = req.contentType() == null ? CampaignEmail.ContentType.RICH_TEXT : req.contentType();
+        e.setContentType(type);
+        if (type == CampaignEmail.ContentType.HTML) {
+            if (!marketingSanitizer.hasVisibleContent(body)) {
+                throw new IllegalArgumentException("The HTML has nothing to show: add some text or an image.");
+            }
+            e.setBodyHtml(marketingSanitizer.clean(body));
+        } else {
+            e.setBodyHtml(body.isBlank() ? "" : htmlSanitizer.sanitize(body));
+        }
     }
 
     private Campaign find(UUID id) {
@@ -420,7 +430,7 @@ public class CampaignService {
         return new EmailView(
                 e.getId(), e.getCampaign().getId(), e.getName(), e.getSubject(),
                 sender == null ? null : sender.getId(), sender == null ? null : sender.getDisplayName(),
-                e.getBodyHtml(), e.getPosition(), e.getCreatedAt(), e.getUpdatedAt(),
+                e.getBodyHtml(), e.getContentType(), e.getPosition(), e.getCreatedAt(), e.getUpdatedAt(),
                 c.getOrDefault(CampaignSend.Status.QUEUED, 0L).intValue() + c.getOrDefault(CampaignSend.Status.SENDING, 0L).intValue(),
                 c.getOrDefault(CampaignSend.Status.SENT, 0L).intValue(),
                 c.getOrDefault(CampaignSend.Status.FAILED, 0L).intValue(),

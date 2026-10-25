@@ -1,0 +1,517 @@
+import { Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, OnInit, Output, ViewChild, computed, inject, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
+import { CampaignApiService } from '../../../../core/services/api/campaign-api.service';
+import { GoogleConnectionService } from '../../../../core/services/google-connection.service';
+import { RbacService } from '../../../../core/auth/rbac.service';
+import { ToastService } from '../../../../core/services/toast.service';
+import { UserDto } from '../../../../core/services/api/user-api.service';
+import { CampaignEmail, CampaignEmailRequest, EmailContentType } from '../../models/campaign.model';
+import { RichTextEditorComponent } from '../../../../shared/components/rich-text-editor/rich-text-editor.component';
+import { EmailFrameComponent } from '../../ui/email-frame.component';
+import { buildPreviewDoc, MERGE_FIELDS } from '../../ui/email-preview';
+import { HtmlReport, checkHtml, formatSize } from '../../ui/html-check';
+
+const MAX_FILE_BYTES = 1024 * 1024;
+
+/**
+ * Full-screen place to make a campaign email. Two ways in:
+ *  - Write it: the familiar editor, for a simple message.
+ *  - Paste HTML: a finished design from a tool such as Mailchimp, Stripo, Beefree or Canva. It is shown and sent
+ *    as designed (styles, images, layout), with merge fields filled in per recipient.
+ *
+ * Always visible: a live preview (desktop or phone width), checks on the HTML, and "Send me a test", which sends the
+ * email as it is in the editor to the user's own inbox so they can see the real thing before the audience does.
+ */
+@Component({
+  selector: 'crm-campaign-email-studio',
+  standalone: true,
+  imports: [CommonModule, FormsModule, RichTextEditorComponent, EmailFrameComponent],
+  styleUrls: ['../../ui/campaign-theme.css'],
+  template: `
+    <div class="overlay" (mousedown)="onBackdrop($event)">
+      <div class="panel" role="dialog" aria-modal="true" aria-label="Email designer">
+        <header class="head">
+          <div>
+            <h2 class="title">{{ initialData ? 'Edit email' : 'New email' }}</h2>
+            <p class="sub">Write it here, or paste a finished HTML design. Check it, send yourself a test, then save.</p>
+          </div>
+          <button type="button" class="x" (click)="requestClose()" aria-label="Close">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </header>
+
+        <section class="meta">
+          <label class="f f--name">
+            <span>Email name <i>*</i></span>
+            <input class="cmp-input" type="text" maxlength="200" placeholder="e.g. Spring sale" [(ngModel)]="name" (ngModelChange)="touch()" />
+          </label>
+          <label class="f f--subject">
+            <span>Subject <i>*</i></span>
+            <input class="cmp-input" type="text" maxlength="500" [placeholder]="subjectHint" [(ngModel)]="subject" (ngModelChange)="touch()" />
+          </label>
+          <label class="f f--sender">
+            <span>Sender</span>
+            <select class="cmp-select" [(ngModel)]="senderUserId" (ngModelChange)="touch()">
+              <option [ngValue]="null">Campaign owner</option>
+              <option *ngFor="let u of users" [ngValue]="u.id">{{ u.name }}</option>
+            </select>
+          </label>
+        </section>
+
+        <section class="modes">
+          <div class="seg" role="tablist" aria-label="How to make this email">
+            <button type="button" role="tab" class="seg-btn" [class.on]="mode() === 'RICH_TEXT'" [attr.aria-selected]="mode() === 'RICH_TEXT'" (click)="setMode('RICH_TEXT')">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+              Write it
+            </button>
+            <button type="button" role="tab" class="seg-btn" [class.on]="mode() === 'HTML'" [attr.aria-selected]="mode() === 'HTML'" (click)="setMode('HTML')">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg>
+              Paste HTML
+            </button>
+            <span class="seg-ink" [style.transform]="mode() === 'HTML' ? 'translateX(100%)' : 'translateX(0)'"></span>
+          </div>
+          <p class="mode-hint" *ngIf="mode() === 'RICH_TEXT'">A simple message with text, links and a few images.</p>
+          <p class="mode-hint" *ngIf="mode() === 'HTML'">For designed emails: paste the HTML from your design tool, or upload the .html file. It is sent exactly as designed.</p>
+        </section>
+
+        <section class="work">
+          <div class="pane pane--edit">
+            <ng-container *ngIf="mode() === 'RICH_TEXT'">
+              <crm-rich-text-editor [ngModel]="richBody()" (ngModelChange)="richBody.set($event); touch()" placeholder="Write the email…" [minHeight]="340"></crm-rich-text-editor>
+            </ng-container>
+
+            <ng-container *ngIf="mode() === 'HTML'">
+              <div class="code-tools">
+                <button type="button" class="cmp-btn cmp-btn--sm" (click)="pasteFromClipboard()">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+                  Paste from clipboard
+                </button>
+                <button type="button" class="cmp-btn cmp-btn--sm" (click)="fileInput.click()">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+                  Upload .html file
+                </button>
+                <input #fileInput type="file" accept=".html,.htm,text/html" hidden (change)="onFile($event)" />
+                <button type="button" class="cmp-btn cmp-btn--sm cmp-btn--ghost" *ngIf="htmlBody()" (click)="clearHtml()">Clear</button>
+                <span class="spacer"></span>
+                <span class="size" *ngIf="htmlBody()" [class.size--warn]="report()?.clipped">{{ sizeLabel() }}</span>
+              </div>
+
+              <div class="fields" aria-label="Merge fields">
+                <span class="fields-l">Insert:</span>
+                <button type="button" *ngFor="let f of fields" class="field" (click)="insertField(f.tag)" [title]="'Inserts ' + f.tag">{{ f.label }}</button>
+              </div>
+
+              <div class="code-wrap" [class.code-wrap--hot]="dropHot()" (dragover)="onDragOver($event)" (dragleave)="dropHot.set(false)" (drop)="onDrop($event)">
+                <textarea #codeBox class="code" spellcheck="false" autocomplete="off" autocapitalize="off"
+                          placeholder="Paste the HTML of your email here&#10;(from Mailchimp, Stripo, Beefree, Canva, Brevo, an agency…)&#10;&#10;You can also drop an .html file onto this box."
+                          [value]="htmlBody()" (input)="onCode($any($event.target).value)"></textarea>
+                <div class="drop-note" *ngIf="dropHot()">Drop the .html file here</div>
+              </div>
+            </ng-container>
+          </div>
+
+          <div class="pane pane--preview">
+            <div class="pv-bar">
+              <span class="pv-title">Preview</span>
+              <span class="pv-as">as <b>Asha Rao</b>, with your unsubscribe line</span>
+              <span class="spacer"></span>
+              <div class="seg seg--sm" role="group" aria-label="Preview size">
+                <button type="button" class="seg-btn" [class.on]="device() === 'desktop'" (click)="device.set('desktop')" title="Desktop">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+                  Desktop
+                </button>
+                <button type="button" class="seg-btn" [class.on]="device() === 'mobile'" (click)="device.set('mobile')" title="Phone">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>
+                  Phone
+                </button>
+                <span class="seg-ink" [style.transform]="device() === 'mobile' ? 'translateX(100%)' : 'translateX(0)'"></span>
+              </div>
+            </div>
+            <div class="pv-body">
+              <cmp-email-frame [doc]="previewDoc()" [device]="device()"></cmp-email-frame>
+              <div class="pv-empty" *ngIf="!hasContent()">
+                <svg width="56" height="56" viewBox="0 0 84 84" fill="none" aria-hidden="true"><circle cx="42" cy="42" r="40" fill="#edf6f0"/><rect x="20" y="27" width="44" height="30" rx="6" fill="#fff" stroke="#9ccdb2" stroke-width="2"/><path d="m22 31 20 14 20-14" stroke="#33875a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <b>Your email appears here</b>
+                <span>{{ mode() === 'HTML' ? 'Paste or upload the HTML to see it.' : 'Start writing to see it.' }}</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="checks" *ngIf="mode() === 'HTML' && report() as r" aria-live="polite">
+          <span class="chk" [class.chk--ok]="!r.clipped" [class.chk--warn]="r.clipped">
+            {{ r.clipped ? 'Larger than 102 KB: Gmail will clip it (' + size(r.bytes) + ')' : 'Size ' + size(r.bytes) + ' (under the 102 KB Gmail limit)' }}
+          </span>
+          <span class="chk chk--ok" *ngIf="r.images && !r.embeddedImages && !r.relativeImages">{{ r.images }} {{ r.images === 1 ? 'image' : 'images' }}, all hosted online</span>
+          <span class="chk chk--warn" *ngIf="r.embeddedImages">{{ r.embeddedImages }} embedded {{ r.embeddedImages === 1 ? 'image' : 'images' }}: many mail apps will not show them. Host them online instead.</span>
+          <span class="chk chk--bad" *ngIf="r.relativeImages">{{ r.relativeImages }} {{ r.relativeImages === 1 ? 'image has' : 'images have' }} a local address (like images/logo.png) and will not load. Use full https:// addresses.</span>
+          <span class="chk chk--ok" *ngIf="r.links">{{ r.links }} {{ r.links === 1 ? 'link' : 'links' }}, click-tracked</span>
+          <span class="chk chk--ok" *ngIf="r.responsive">Responsive (adapts to phones)</span>
+          <span class="chk chk--warn" *ngIf="r.removable">Contains scripts or forms: they are removed when you save.</span>
+          <span class="chk chk--ok" *ngIf="r.hasUnsubscribeTag">Your unsubscribe link is used</span>
+          <span class="chk" *ngIf="!r.hasUnsubscribeTag">A small unsubscribe line is added at the bottom. Or place {{ tagUnsubscribe }} in your design.</span>
+          <span class="chk chk--warn" *ngIf="r.foreignTags.length">Tags from another tool ({{ r.foreignTags.slice(0, 3).join(', ') }}) will not be filled in. Use {{ tagFirstName }} and the other fields above.</span>
+          <span class="chk chk--warn" *ngIf="r.unknownFields.length">Unknown fields {{ r.unknownFields.join(', ') }} will be left empty.</span>
+          <span class="chk chk--bad" *ngIf="htmlBody().trim() && !r.visible">There is nothing to show: add some text or an image.</span>
+        </section>
+
+        <footer class="foot">
+          <div class="test">
+            <button type="button" class="cmp-btn" (click)="sendTest()" [disabled]="!canTest()" [title]="testTitle()">
+              <svg *ngIf="!testing()" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>
+              <svg *ngIf="testing()" class="spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.2-8.55"/></svg>
+              {{ testing() ? 'Sending…' : 'Send me a test' }}
+            </button>
+            <span class="test-note" *ngIf="!testedTo()">Goes only to {{ myEmail() || 'you' }}, from your Gmail.</span>
+            <span class="test-note test-note--ok" *ngIf="testedTo() as to">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>
+              Sent to {{ to }}. Check your inbox (and Promotions).
+            </span>
+          </div>
+          <span class="spacer"></span>
+          <span class="problem" *ngIf="problem() as p">{{ p }}</span>
+          <button type="button" class="cmp-btn" (click)="requestClose()">Cancel</button>
+          <button type="button" class="cmp-btn cmp-btn--primary" (click)="submit()" [disabled]="!canSave() || submitting">
+            {{ submitting ? 'Saving…' : (initialData ? 'Save changes' : 'Add email') }}
+          </button>
+        </footer>
+      </div>
+    </div>
+  `,
+  styles: [`
+    :host { display: contents; }
+    .overlay { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(10, 31, 19, 0.5); backdrop-filter: blur(5px); animation: cmpFade 0.25s both; }
+    .panel { width: min(1320px, 100%); height: min(900px, 100%); background: #fff; border-radius: 20px; box-shadow: 0 30px 80px -20px rgba(10, 31, 19, 0.6); display: flex; flex-direction: column; overflow: hidden; animation: cmpPop 0.4s var(--c-ease) both; }
+
+    .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 24px 10px; }
+    .title { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+    .sub { margin: 3px 0 0; font-size: 12.5px; color: var(--c-muted); }
+    .x { width: 34px; height: 34px; border: 0; border-radius: 10px; background: transparent; color: var(--c-muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: background 0.15s, color 0.15s, transform 0.2s var(--c-ease); }
+    .x:hover { background: var(--c-danger-soft); color: var(--c-danger); transform: rotate(90deg); }
+
+    .meta { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(260px, 2fr) minmax(160px, 0.8fr); gap: 12px; padding: 4px 24px 12px; }
+    .f { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    .f > span { font-size: 11.5px; font-weight: 700; color: var(--c-ink-2); letter-spacing: 0.02em; }
+    .f i { color: var(--c-danger); font-style: normal; }
+    .f .cmp-input, .f .cmp-select { width: 100%; height: 38px; }
+
+    .modes { display: flex; align-items: center; gap: 16px; padding: 0 24px 12px; flex-wrap: wrap; }
+    .seg { position: relative; display: inline-flex; padding: 4px; border-radius: 12px; background: #eef3ef; }
+    .seg-ink { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 9px; background: #fff; box-shadow: 0 2px 8px -2px rgba(15, 42, 27, 0.2); transition: transform 0.3s var(--c-ease); }
+    .seg-btn { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 112px; height: 34px; padding: 0 14px; border: 0; border-radius: 9px; background: transparent; color: var(--c-muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: color 0.2s; }
+    .seg-btn.on { color: var(--c-brand); }
+    .seg--sm .seg-btn { min-width: 92px; height: 28px; font-size: 12px; padding: 0 10px; }
+    .mode-hint { margin: 0; font-size: 12.5px; color: var(--c-muted); }
+
+    .work { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; border-top: 1px solid var(--c-line-2); }
+    .pane { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+    .pane--edit { padding: 14px 16px 14px 24px; gap: 10px; overflow: auto; border-right: 1px solid var(--c-line-2); }
+    .pane--preview { background: #f4f7f5; }
+
+    .code-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .spacer { flex: 1; }
+    .size { font-size: 12px; font-weight: 700; color: var(--c-muted); font-variant-numeric: tabular-nums; }
+    .size--warn { color: var(--c-warn); }
+    .fields { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .fields-l { font-size: 12px; color: var(--c-muted); font-weight: 600; margin-right: 2px; }
+    .field { height: 24px; padding: 0 10px; border-radius: 999px; border: 1px dashed #b9d2c3; background: #f6fbf8; color: var(--c-brand-2); font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; transition: all 0.15s; }
+    .field:hover { background: var(--c-brand-soft); border-style: solid; transform: translateY(-1px); }
+    .code-wrap { position: relative; flex: 1; min-height: 260px; display: flex; }
+    .code { flex: 1; width: 100%; resize: none; border: 1px solid var(--c-line); border-radius: 12px; padding: 12px 14px; font: 12.5px/1.55 ui-monospace, 'Cascadia Code', Consolas, Menlo, monospace; color: #1f2937; background: #fbfcfb; white-space: pre; overflow: auto; tab-size: 2; transition: border-color 0.18s, box-shadow 0.18s, background 0.18s; }
+    .code:focus { outline: none; border-color: var(--c-brand-3); box-shadow: 0 0 0 3px var(--c-brand-ring); background: #fff; }
+    .code::placeholder { color: var(--c-faint); font-family: Inter, system-ui, sans-serif; line-height: 1.6; }
+    .code-wrap--hot .code { border-color: var(--c-brand-3); background: #f1faf4; border-style: dashed; }
+    .drop-note { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--c-brand-2); pointer-events: none; font-size: 15px; }
+
+    .pv-bar { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--c-line-2); background: #fff; }
+    .pv-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.07em; color: var(--c-muted); }
+    .pv-as { font-size: 12px; color: var(--c-faint); }
+    .pv-as b { color: var(--c-ink-2); }
+    .pv-body { position: relative; flex: 1; min-height: 0; }
+    .pv-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: #f4f7f5; text-align: center; font-size: 12.5px; color: var(--c-muted); animation: cmpFade 0.3s both; }
+    .pv-empty b { color: var(--c-ink); font-size: 14px; margin-top: 6px; }
+
+    .checks { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 24px; border-top: 1px solid var(--c-line-2); background: #fbfcfb; max-height: 96px; overflow: auto; }
+    .chk { font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #eef2ef; color: var(--c-ink-2); animation: cmpFade 0.3s both; }
+    .chk--ok { background: var(--c-send-soft); color: var(--c-send); }
+    .chk--warn { background: var(--c-warn-soft); color: var(--c-warn); }
+    .chk--bad { background: var(--c-danger-soft); color: var(--c-danger); }
+
+    .foot { display: flex; align-items: center; gap: 10px; padding: 12px 24px; border-top: 1px solid var(--c-line-2); background: #fff; flex-wrap: wrap; }
+    .test { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .test-note { font-size: 12px; color: var(--c-muted); }
+    .test-note--ok { display: inline-flex; align-items: center; gap: 5px; color: var(--c-send); font-weight: 600; animation: cmpFadeUp 0.3s both; }
+    .problem { font-size: 12px; color: var(--c-danger); font-weight: 600; }
+    .spin { animation: cmpSpin 0.8s linear infinite; }
+
+    @media (max-width: 1000px) {
+      .work { grid-template-columns: 1fr; grid-auto-rows: minmax(360px, auto); overflow: auto; }
+      .pane--edit { border-right: 0; border-bottom: 1px solid var(--c-line-2); }
+      .meta { grid-template-columns: 1fr; }
+      .panel { border-radius: 0; }
+      .overlay { padding: 0; }
+    }
+  `]
+})
+export class CampaignEmailStudioComponent implements OnInit, OnDestroy {
+  private api = inject(CampaignApiService);
+  private toast = inject(ToastService);
+  private rbac = inject(RbacService);
+  readonly google = inject(GoogleConnectionService);
+
+  @Input() initialData?: CampaignEmail;
+  @Input() users: UserDto[] = [];
+  @Input({ required: true }) campaignId!: string;
+  @Input() ownerName = '';
+  @Input() submitting = false;
+  /** Which way in to start with for a new email. */
+  @Input() startMode: EmailContentType = 'RICH_TEXT';
+
+  @Output() save = new EventEmitter<CampaignEmailRequest>();
+  @Output() cancel = new EventEmitter<void>();
+
+  @ViewChild('codeBox') codeBox?: ElementRef<HTMLTextAreaElement>;
+
+  readonly fields = MERGE_FIELDS;
+  readonly tagFirstName = '{{firstName}}';
+  readonly tagUnsubscribe = '{{unsubscribeUrl}}';
+  readonly subjectHint = 'Subject line. Merge fields like {{firstName}} work here too';
+
+  name = '';
+  subject = '';
+  senderUserId: string | null = null;
+
+  readonly mode = signal<EmailContentType>('RICH_TEXT');
+  readonly device = signal<'desktop' | 'mobile'>('desktop');
+  readonly richBody = signal('');
+  readonly htmlBody = signal('');
+  readonly previewDoc = signal('');
+  readonly report = signal<HtmlReport | null>(null);
+  readonly dropHot = signal(false);
+  readonly testing = signal(false);
+  readonly testedTo = signal<string | null>(null);
+
+  private initialJson = '';
+  private timer: ReturnType<typeof setTimeout> | null = null;
+
+  readonly myEmail = computed(() => this.rbac.profile()?.email ?? '');
+
+  ngOnInit(): void {
+    const e = this.initialData;
+    if (e) {
+      this.name = e.name;
+      this.subject = e.subject;
+      this.senderUserId = e.senderId;
+      this.mode.set(e.contentType ?? 'RICH_TEXT');
+      (e.contentType === 'HTML' ? this.htmlBody : this.richBody).set(e.bodyHtml);
+    } else {
+      this.mode.set(this.startMode);
+    }
+    this.refreshPreview();
+    this.initialJson = this.snapshot();
+    this.google.load();
+  }
+
+  ngOnDestroy(): void {
+    if (this.timer) clearTimeout(this.timer);
+  }
+
+  // ─── Content ───────────────────────────────────────────────────────────
+
+  setMode(mode: EmailContentType): void {
+    this.mode.set(mode);
+    this.testedTo.set(null);
+    this.refreshPreview();
+  }
+
+  currentBody(): string {
+    return this.mode() === 'HTML' ? this.htmlBody() : this.richBody();
+  }
+
+  hasContent(): boolean {
+    const body = this.currentBody();
+    if (this.mode() === 'HTML') return this.report()?.visible ?? false;
+    return body.replace(/<[^>]*>/g, '').trim().length > 0 || /<img\b/i.test(body);
+  }
+
+  onCode(value: string): void {
+    this.htmlBody.set(value);
+    this.touch();
+  }
+
+  touch(): void {
+    this.testedTo.set(null);
+    this.schedulePreview();
+  }
+
+  insertField(tag: string): void {
+    const ta = this.codeBox?.nativeElement;
+    if (!ta) return;
+    ta.focus();
+    ta.setRangeText(tag, ta.selectionStart, ta.selectionEnd, 'end');
+    this.onCode(ta.value);
+  }
+
+  async pasteFromClipboard(): Promise<void> {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (!text.trim()) {
+        this.toast.info('The clipboard is empty. Copy the HTML first.');
+        return;
+      }
+      this.onCode(text);
+    } catch {
+      this.toast.info('Your browser blocked clipboard access. Click in the box and press Ctrl+V instead.');
+      this.codeBox?.nativeElement.focus();
+    }
+  }
+
+  clearHtml(): void {
+    this.onCode('');
+    this.codeBox?.nativeElement.focus();
+  }
+
+  onFile(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (file) this.readFile(file);
+  }
+
+  onDragOver(event: DragEvent): void {
+    if (event.dataTransfer?.types.includes('Files')) {
+      event.preventDefault();
+      this.dropHot.set(true);
+    }
+  }
+
+  onDrop(event: DragEvent): void {
+    this.dropHot.set(false);
+    const file = event.dataTransfer?.files?.[0];
+    if (!file) return;
+    event.preventDefault();
+    this.readFile(file);
+  }
+
+  private readFile(file: File): void {
+    if (file.size > MAX_FILE_BYTES) {
+      this.toast.error('That file is larger than 1 MB. Emails this large get clipped by Gmail.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      this.mode.set('HTML');
+      this.onCode(String(reader.result ?? ''));
+      if (!this.name.trim()) this.name = file.name.replace(/\.(html?|htm)$/i, '').replace(/[-_]+/g, ' ');
+    };
+    reader.onerror = () => this.toast.error('Could not read that file.');
+    reader.readAsText(file);
+  }
+
+  // ─── Preview ───────────────────────────────────────────────────────────
+
+  private schedulePreview(): void {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.refreshPreview(), 250);
+  }
+
+  private refreshPreview(): void {
+    const html = this.mode() === 'HTML';
+    this.report.set(html ? checkHtml(this.htmlBody()) : null);
+    const body = this.currentBody();
+    this.previewDoc.set(body.trim() ? buildPreviewDoc(body, this.mode(), this.ownerName || 'Your name') : '');
+  }
+
+  size(bytes: number): string {
+    return formatSize(bytes);
+  }
+
+  sizeLabel(): string {
+    const r = this.report();
+    return r ? (r.clipped ? '⚠ ' : '') + formatSize(r.bytes) : '';
+  }
+
+  // ─── Test send ─────────────────────────────────────────────────────────
+
+  private googleBroken(): boolean {
+    return this.google.needsAttention();
+  }
+
+  canTest(): boolean {
+    return !this.testing() && !this.googleBroken() && !!this.subject.trim() && this.hasContent();
+  }
+
+  testTitle(): string {
+    if (this.googleBroken()) return 'Reconnect Google first';
+    if (!this.subject.trim()) return 'Add a subject first';
+    if (!this.hasContent()) return 'Add the email content first';
+    return 'Send this email to yourself';
+  }
+
+  sendTest(): void {
+    if (!this.canTest()) return;
+    this.testing.set(true);
+    this.api.testEmail(this.campaignId, this.request()).subscribe({
+      next: res => {
+        this.testing.set(false);
+        this.testedTo.set(res.data.sentTo);
+      },
+      error: (err: HttpErrorResponse) => {
+        this.testing.set(false);
+        this.toast.error(err.error?.error?.message ?? 'Could not send the test');
+      }
+    });
+  }
+
+  // ─── Save ──────────────────────────────────────────────────────────────
+
+  problem(): string {
+    if (!this.name.trim()) return 'Give the email a name.';
+    if (!this.subject.trim()) return 'Add a subject.';
+    if (this.mode() === 'HTML' && this.htmlBody().trim() && !this.report()?.visible) return 'The HTML has nothing to show.';
+    if (this.mode() === 'HTML' && !this.htmlBody().trim()) return 'Paste or upload the HTML.';
+    return '';
+  }
+
+  canSave(): boolean {
+    return this.problem() === '';
+  }
+
+  private request(): CampaignEmailRequest {
+    return {
+      name: this.name.trim(),
+      subject: this.subject.trim(),
+      senderUserId: this.senderUserId,
+      bodyHtml: this.currentBody(),
+      contentType: this.mode()
+    };
+  }
+
+  submit(): void {
+    if (this.canSave() && !this.submitting) this.save.emit(this.request());
+  }
+
+  private snapshot(): string {
+    return JSON.stringify([this.name, this.subject, this.senderUserId, this.mode(), this.richBody(), this.htmlBody()]);
+  }
+
+  requestClose(): void {
+    if (this.snapshot() !== this.initialJson && !confirm('Close without saving your changes?')) return;
+    this.cancel.emit();
+  }
+
+  onBackdrop(event: MouseEvent): void {
+    if (event.target === event.currentTarget) this.requestClose();
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  onKey(event: KeyboardEvent): void {
+    if (event.key === 'Escape') this.requestClose();
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+      event.preventDefault();
+      this.submit();
+    }
+  }
+}

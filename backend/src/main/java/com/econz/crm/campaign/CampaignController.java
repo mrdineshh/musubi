@@ -39,6 +39,7 @@ public class CampaignController {
     private final CampaignService campaignService;
     private final CampaignSendService sendService;
     private final CampaignJourneyService journeyService;
+    private final CampaignEmailTestService testService;
     private final RbacService rbacService;
 
     @GetMapping("/summary")
@@ -194,6 +195,14 @@ public class CampaignController {
             @CurrentUser User user, @PathVariable UUID id, @PathVariable UUID emailId, @RequestBody EmailRequest req) {
         rbacService.requirePermission(user, "campaign.edit");
         return ResponseEntity.ok(ApiResponse.of(campaignService.updateEmail(id, emailId, req, user)));
+    }
+
+    /** Sends the email being designed to the user's own address (nothing has to be saved first). */
+    @PostMapping("/{id}/emails/test")
+    public ResponseEntity<ApiResponse<TestSendResult>> testEmail(
+            @CurrentUser User user, @PathVariable UUID id, @RequestBody EmailRequest req) {
+        rbacService.requirePermission(user, "campaign.edit");
+        return ResponseEntity.ok(ApiResponse.of(testService.sendTest(id, req, user)));
     }
 
     /** Queues the email for the whole audience; the send job delivers it from the sender's Gmail. */
