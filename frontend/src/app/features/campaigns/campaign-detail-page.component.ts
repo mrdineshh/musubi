@@ -1,5 +1,5 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
-import { CommonModule, DecimalPipe, PercentPipe } from '@angular/common';
+import { Component, ElementRef, HostListener, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { CampaignApiService } from '../../core/services/api/campaign-api.service';
@@ -8,28 +8,38 @@ import { UserApiService, UserDto } from '../../core/services/api/user-api.servic
 import {
   AudienceMember,
   CAMPAIGN_STATUS_LABELS,
-  CampaignAnalytics,
-  EXIT_REASON_LABELS,
-  JourneyDefinition,
-  JourneyView,
   Campaign,
+  CampaignAnalytics,
   CampaignEmail,
   CampaignEmailRequest,
   CampaignRequest,
   CampaignStatus,
-  SendingStatus,
-  campaignStatusBadgeClass
+  EXIT_REASON_LABELS,
+  JourneyDefinition,
+  JourneyProgress,
+  JourneyView,
+  SendingStatus
 } from './models/campaign.model';
 import { CampaignFormComponent } from './components/campaign-form/campaign-form.component';
 import { CampaignEmailFormComponent } from './components/campaign-email-form/campaign-email-form.component';
-import { CampaignJourneyEditorComponent } from './components/campaign-journey-editor/campaign-journey-editor.component';
 import { CampaignAudiencePickerComponent } from './components/campaign-audience-picker/campaign-audience-picker.component';
+import { JourneyBuilderComponent } from './journey/journey-builder.component';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmationDialogComponent } from '../../shared/components/confirmation-dialog/confirmation-dialog.component';
 import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
 import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
+import { CountUpDirective } from './ui/count-up.directive';
+import { StatusPillComponent } from './ui/status-pill.component';
+import { AvatarComponent } from './ui/avatar.component';
 
 type CampaignTab = 'overview' | 'audience' | 'emails' | 'journey' | 'analytics';
+
+interface FunnelRow {
+  label: string;
+  count: number;
+  ratio: number;
+  tone: string;
+}
 
 @Component({
   selector: 'crm-campaign-detail-page',
@@ -38,318 +48,446 @@ type CampaignTab = 'overview' | 'audience' | 'emails' | 'journey' | 'analytics';
     CommonModule,
     RouterModule,
     CrmDatePipe,
-    DecimalPipe,
-    PercentPipe,
     CampaignFormComponent,
     CampaignEmailFormComponent,
     CampaignAudiencePickerComponent,
-    CampaignJourneyEditorComponent,
+    JourneyBuilderComponent,
     ConfirmationDialogComponent,
-    PaginationComponent
+    PaginationComponent,
+    CountUpDirective,
+    StatusPillComponent,
+    AvatarComponent
   ],
+  styleUrls: ['./ui/campaign-theme.css'],
   template: `
-    <div class="workspace-page-container">
-      <div class="workspace-top-bar">
-        <div class="workspace-breadcrumbs">
-          <a routerLink="/campaigns" class="breadcrumb-back-link">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
-            Campaigns
-          </a>
-          <span class="breadcrumb-separator">›</span>
-          <span class="breadcrumb-current">{{ campaign()?.name || 'Loading...' }}</span>
-        </div>
+    <div class="page">
+      <div class="topbar fade-up">
+        <a routerLink="/campaigns" class="back">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          Campaigns
+        </a>
 
-        <div class="workspace-actions" *ngIf="campaign() as c">
-          <button class="btn btn-primary btn-sm" *ngIf="c.canEdit && (c.status === 'DRAFT' || c.status === 'PAUSED')"
+        <div class="actions" *ngIf="campaign() as c">
+          <button class="cmp-btn cmp-btn--primary" *ngIf="c.canEdit && (c.status === 'DRAFT' || c.status === 'PAUSED')"
                   [disabled]="!sendingStatus()?.enabled || googleBroken()"
                   [title]="!sendingStatus()?.enabled ? 'Email sending is not enabled yet' : (googleBroken() ? 'Reconnect Google first' : 'Start sending this campaign')"
                   (click)="setStatus('ACTIVE')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
             {{ c.status === 'PAUSED' ? 'Resume' : 'Activate' }}
           </button>
-          <button class="btn btn-secondary btn-sm" *ngIf="c.canEdit && c.status === 'ACTIVE'" (click)="setStatus('PAUSED')">Pause</button>
-          <button class="btn btn-secondary btn-sm" *ngIf="c.canEdit && (c.status === 'ACTIVE' || c.status === 'PAUSED')" (click)="setStatus('COMPLETED')">Mark Completed</button>
-          <button class="btn btn-secondary btn-sm" *ngIf="c.canEdit && canMoveTo(c, 'ARCHIVED')" (click)="setStatus('ARCHIVED')">Archive</button>
-          <button class="btn btn-secondary btn-sm" *ngIf="c.canEdit && c.status === 'ARCHIVED'" (click)="setStatus('DRAFT')">Restore to Draft</button>
-          <button class="btn btn-secondary btn-sm" *ngIf="c.canEdit && editable(c)" (click)="showEditModal.set(true)">Edit</button>
-          <button class="btn btn-ghost btn-sm btn-delete-record" *ngIf="c.canDelete" (click)="showDeleteConfirm.set(true)">Delete</button>
+          <button class="cmp-btn" *ngIf="c.canEdit && c.status === 'ACTIVE'" (click)="setStatus('PAUSED')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+            Pause
+          </button>
+          <button class="cmp-btn" *ngIf="c.canEdit && (c.status === 'ACTIVE' || c.status === 'PAUSED')" (click)="setStatus('COMPLETED')">Mark completed</button>
+          <button class="cmp-btn" *ngIf="c.canEdit && canMoveTo(c, 'ARCHIVED')" (click)="setStatus('ARCHIVED')">Archive</button>
+          <button class="cmp-btn" *ngIf="c.canEdit && c.status === 'ARCHIVED'" (click)="setStatus('DRAFT')">Restore to draft</button>
+          <button class="cmp-btn" *ngIf="c.canEdit && editable(c)" (click)="showEditModal.set(true)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+            Edit
+          </button>
+          <button class="cmp-btn cmp-btn--ghost cmp-btn--danger" *ngIf="c.canDelete" (click)="showDeleteConfirm.set(true)">Delete</button>
         </div>
       </div>
 
-      <div *ngIf="loadError()" class="state-container">
-        <h3 class="state-title">Could not load this campaign</h3>
-        <p class="state-text">It may have been deleted, or you may not have access.</p>
-        <a routerLink="/campaigns" class="btn btn-secondary btn-sm">Back to campaigns</a>
+      <div *ngIf="loadError()" class="cmp-card">
+        <div class="cmp-empty">
+          <h3 class="cmp-empty-title">Could not load this campaign</h3>
+          <p class="cmp-empty-text">It may have been deleted, or you may not have access to it.</p>
+          <a routerLink="/campaigns" class="cmp-btn">Back to campaigns</a>
+        </div>
       </div>
 
-      <div *ngIf="campaign() as c" class="campaign-workspace">
-        <div class="google-warning" *ngIf="googleBroken()">
-          <strong>Your Google connection needs attention.</strong>
-          {{ google.status()?.reauthRequired ? google.attentionMessage() : (sendingStatus()?.googleProblem || 'Google is not connected.') }}
-          Campaign emails are held until you reconnect.
-          <button class="google-warning-btn" (click)="google.connect()" [disabled]="google.connecting()">
+      <section *ngIf="!campaign() && !loadError()" class="cmp-card hero" aria-hidden="true">
+        <div class="cmp-skeleton" style="width: 54px; height: 54px; border-radius: 16px"></div>
+        <div style="flex: 1">
+          <div class="cmp-skeleton" style="height: 22px; width: 38%"></div>
+          <div class="cmp-skeleton" style="height: 13px; width: 24%; margin-top: 12px"></div>
+        </div>
+      </section>
+
+      <ng-container *ngIf="campaign() as c">
+        <div class="google-warning" *ngIf="googleBroken()" role="alert">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+          <span class="gw-text">
+            <strong>Your Google connection needs attention.</strong>
+            {{ google.status()?.reauthRequired ? google.attentionMessage() : (sendingStatus()?.googleProblem || 'Google is not connected.') }}
+            Campaign emails are held until you reconnect.
+          </span>
+          <button class="cmp-btn cmp-btn--sm gw-btn" (click)="google.connect()" [disabled]="google.connecting()">
             {{ google.connecting() ? 'Opening Google…' : 'Reconnect Google' }}
           </button>
         </div>
 
-        <div class="campaign-header">
-          <h2 class="campaign-title">{{ c.name }}</h2>
-          <span class="status-badge" [ngClass]="badgeClass(c.status)">{{ statusLabels[c.status] }}</span>
-          <span class="campaign-owner">Owner: {{ c.ownerName }}</span>
-        </div>
+        <section class="hero cmp-card fade-up" style="--i: 1">
+          <div class="hero-top">
+            <div class="hero-icon" [attr.data-status]="c.status">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-8v18L3 13z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+            </div>
+            <div class="hero-text">
+              <div class="hero-title-row">
+                <h1 class="hero-title">{{ c.name }}</h1>
+                <cmp-status-pill [status]="c.status" />
+              </div>
+              <p class="hero-goal" *ngIf="c.goal">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>
+                {{ c.goal }}
+              </p>
+              <div class="hero-meta">
+                <span class="meta"><cmp-avatar [name]="c.ownerName" [size]="22" /> {{ c.ownerName }}</span>
+                <span class="meta" *ngIf="c.startDate || c.endDate">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                  {{ c.startDate ? (c.startDate | crmDate) : '—' }} – {{ c.endDate ? (c.endDate | crmDate) : '—' }}
+                </span>
+                <span class="meta">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/></svg>
+                  {{ c.contactCount | number }} {{ c.contactCount === 1 ? 'contact' : 'contacts' }}
+                </span>
+                <span class="meta">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                  {{ c.emailCount | number }} {{ c.emailCount === 1 ? 'email' : 'emails' }}
+                </span>
+              </div>
+            </div>
+          </div>
 
-        <div class="tab-bar" role="tablist">
-          <button *ngFor="let t of tabs" role="tab" class="tab-btn" [class.tab-btn--active]="tab() === t.key"
+          <ol class="life" [attr.data-stage]="lifeStage(c)" aria-label="Campaign progress">
+            <li class="life-step" [class.life-step--done]="lifeStage(c) > 0" [class.life-step--now]="lifeStage(c) === 0"><span class="life-dot"></span>Draft</li>
+            <li class="life-step" [class.life-step--done]="lifeStage(c) > 1" [class.life-step--now]="lifeStage(c) === 1" [class.life-step--paused]="c.status === 'PAUSED'">
+              <span class="life-dot"></span>{{ c.status === 'PAUSED' ? 'Paused' : 'Running' }}
+            </li>
+            <li class="life-step" [class.life-step--now]="lifeStage(c) === 2"><span class="life-dot"></span>{{ c.status === 'ARCHIVED' ? 'Archived' : 'Completed' }}</li>
+            <span class="life-line"><i [style.width.%]="lifeStage(c) * 50"></i></span>
+          </ol>
+        </section>
+
+        <nav class="tabs fade-up" style="--i: 2" role="tablist" #tabBar>
+          <button *ngFor="let t of tabs" type="button" role="tab" class="tab" [class.on]="tab() === t.key" [attr.aria-selected]="tab() === t.key"
                   (click)="selectTab(t.key)">
             {{ t.label }}
             <span class="tab-count" *ngIf="t.key === 'audience'">{{ c.contactCount }}</span>
             <span class="tab-count" *ngIf="t.key === 'emails'">{{ c.emailCount }}</span>
+            <span class="tab-count tab-count--dot" *ngIf="t.key === 'journey' && c.journeySteps" title="Journey built"></span>
           </button>
-        </div>
+          <span class="ink" [style.width.px]="inkW()" [style.transform]="'translateX(' + inkX() + 'px)'"></span>
+        </nav>
 
-        <!-- ── Overview ─────────────────────────────────────────────────────── -->
-        <div *ngIf="tab() === 'overview'" class="tab-panel overview-grid">
-          <div class="info-card">
-            <div class="info-card-header"><h3 class="info-card-title">Campaign Information</h3></div>
-            <div class="property-rows-list">
-              <div class="property-row"><span class="prop-label">Status</span>
-                <span class="prop-value"><span class="status-badge" [ngClass]="badgeClass(c.status)">{{ statusLabels[c.status] }}</span></span></div>
-              <div class="property-row"><span class="prop-label">Owner</span><span class="prop-value font-medium">{{ c.ownerName }}</span></div>
-              <div class="property-row"><span class="prop-label">Goal</span><span class="prop-value">{{ c.goal || '—' }}</span></div>
-              <div class="property-row"><span class="prop-label">Start Date</span><span class="prop-value">{{ c.startDate ? (c.startDate | crmDate) : '—' }}</span></div>
-              <div class="property-row"><span class="prop-label">End Date</span><span class="prop-value">{{ c.endDate ? (c.endDate | crmDate) : '—' }}</span></div>
-              <div class="property-row" *ngIf="c.description"><span class="prop-label">Description</span><span class="prop-value description-text">{{ c.description }}</span></div>
-              <div class="property-row"><span class="prop-label">Created</span><span class="prop-value">{{ c.createdAt | crmDate }}</span></div>
-              <div class="property-row"><span class="prop-label">Last Updated</span><span class="prop-value">{{ c.updatedAt | crmDate:'datetime' }}</span></div>
-            </div>
+        <!-- ── Overview ─────────────────────────────────────────────────── -->
+        <div *ngIf="tab() === 'overview'" class="panel overview">
+          <div class="col">
+            <article class="cmp-card pad">
+              <h3 class="cmp-card-title">Campaign details</h3>
+              <dl class="defs">
+                <div class="def"><dt>Goal</dt><dd>{{ c.goal || '—' }}</dd></div>
+                <div class="def"><dt>Owner</dt><dd class="owner"><cmp-avatar [name]="c.ownerName" [size]="22" /> {{ c.ownerName }}</dd></div>
+                <div class="def"><dt>Starts</dt><dd>{{ c.startDate ? (c.startDate | crmDate) : '—' }}</dd></div>
+                <div class="def"><dt>Ends</dt><dd>{{ c.endDate ? (c.endDate | crmDate) : '—' }}</dd></div>
+                <div class="def def--wide" *ngIf="c.description"><dt>Description</dt><dd>{{ c.description }}</dd></div>
+                <div class="def"><dt>Created</dt><dd>{{ c.createdAt | crmDate }}</dd></div>
+                <div class="def"><dt>Last updated</dt><dd>{{ c.updatedAt | crmDate:'datetime' }}</dd></div>
+              </dl>
+            </article>
+
+            <article class="cmp-card pad">
+              <h3 class="cmp-card-title">Performance</h3>
+              <ng-container *ngIf="c.openRate !== null; else notSent">
+                <div class="gauges">
+                  <div class="gauge">
+                    <span class="gauge-ring" [style.--p]="c.openRate! * 100" style="--tone: #0f7a4b"><b><span [cmpCountUp]="c.openRate" cmpFormat="percent"></span></b></span>
+                    <span class="gauge-l">Open rate</span>
+                  </div>
+                  <div class="gauge">
+                    <span class="gauge-ring" [style.--p]="(c.clickRate ?? 0) * 100" style="--tone: #2563eb"><b><span [cmpCountUp]="c.clickRate" cmpFormat="percent"></span></b></span>
+                    <span class="gauge-l">Click rate</span>
+                  </div>
+                  <div class="gauge">
+                    <span class="gauge-num" [cmpCountUp]="c.replyCount"></span>
+                    <span class="gauge-l">Replies</span>
+                  </div>
+                </div>
+              </ng-container>
+              <ng-template #notSent>
+                <div class="soft-empty">
+                  <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>
+                  <span>Opens, clicks and replies show up here once the campaign starts sending.</span>
+                </div>
+              </ng-template>
+            </article>
           </div>
 
-          <div class="overview-side">
-            <div class="info-card">
-              <div class="info-card-header"><h3 class="info-card-title">Setup</h3></div>
-              <ul class="checklist">
-                <li [class.done]="c.contactCount > 0">
-                  <span class="check-mark">{{ c.contactCount > 0 ? '✓' : '○' }}</span>
-                  Audience: {{ c.contactCount | number }} contact{{ c.contactCount === 1 ? '' : 's' }}
-                  <button class="link-btn" (click)="selectTab('audience')">{{ c.contactCount > 0 ? 'View' : 'Add contacts' }}</button>
+          <div class="col">
+            <article class="cmp-card pad">
+              <div class="setup-head">
+                <div>
+                  <h3 class="cmp-card-title">Get it ready</h3>
+                  <p class="cmp-card-sub">{{ setupDone(c) }} of 4 done</p>
+                </div>
+                <span class="ring" [style.--p]="setupDone(c) * 25"><b>{{ setupDone(c) }}/4</b></span>
+              </div>
+              <ul class="steps">
+                <li class="step" [class.step--done]="c.contactCount > 0">
+                  <span class="tick"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span>
+                  <span class="step-text"><b>Audience</b><small>{{ c.contactCount > 0 ? (c.contactCount | number) + ' contacts' : 'Add the people to email' }}</small></span>
+                  <button class="cmp-btn cmp-btn--sm" (click)="selectTab('audience')">{{ c.contactCount > 0 ? 'View' : 'Add contacts' }}</button>
                 </li>
-                <li [class.done]="c.emailCount > 0">
-                  <span class="check-mark">{{ c.emailCount > 0 ? '✓' : '○' }}</span>
-                  Emails: {{ c.emailCount | number }}
-                  <button class="link-btn" (click)="selectTab('emails')">{{ c.emailCount > 0 ? 'View' : 'Create an email' }}</button>
+                <li class="step" [class.step--done]="c.emailCount > 0">
+                  <span class="tick"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span>
+                  <span class="step-text"><b>Emails</b><small>{{ c.emailCount > 0 ? c.emailCount + ' written' : 'Write what you want to send' }}</small></span>
+                  <button class="cmp-btn cmp-btn--sm" (click)="selectTab('emails')">{{ c.emailCount > 0 ? 'View' : 'Write email' }}</button>
                 </li>
-                <li [class.done]="c.journeySteps > 0">
-                  <span class="check-mark">{{ c.journeySteps > 0 ? '✓' : '○' }}</span>
-                  Journey: {{ c.journeySteps > 0 ? c.journeySteps + ' steps' : 'not built (optional)' }}
-                  <button class="link-btn" (click)="selectTab('journey')">{{ c.journeySteps > 0 ? 'View' : 'Build' }}</button>
+                <li class="step" [class.step--done]="c.journeySteps > 0">
+                  <span class="tick"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span>
+                  <span class="step-text"><b>Journey</b><small>{{ c.journeySteps > 0 ? c.journeySteps + ' steps designed' : 'Optional: automate the follow-up' }}</small></span>
+                  <button class="cmp-btn cmp-btn--sm" (click)="selectTab('journey')">{{ c.journeySteps > 0 ? 'View' : 'Design' }}</button>
+                </li>
+                <li class="step" [class.step--done]="c.status !== 'DRAFT'">
+                  <span class="tick"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span>
+                  <span class="step-text"><b>Launch</b><small>{{ c.status === 'DRAFT' ? 'Activate when you are ready' : 'Launched' }}</small></span>
                 </li>
               </ul>
-            </div>
-
-            <div class="info-card">
-              <div class="info-card-header"><h3 class="info-card-title">Performance</h3></div>
-              <div class="metric-grid">
-                <div class="metric"><span class="metric-label">Audience</span><span class="metric-value">{{ c.contactCount | number }}</span></div>
-                <div class="metric"><span class="metric-label">Emails</span><span class="metric-value">{{ c.emailCount | number }}</span></div>
-                <div class="metric"><span class="metric-label">Open rate</span><span class="metric-value">{{ c.openRate === null ? '—' : (c.openRate | percent:'1.0-1') }}</span></div>
-                <div class="metric"><span class="metric-label">Click rate</span><span class="metric-value">{{ c.clickRate === null ? '—' : (c.clickRate | percent:'1.0-1') }}</span></div>
-                <div class="metric"><span class="metric-label">Replies</span><span class="metric-value">{{ c.replyCount === null ? '—' : c.replyCount }}</span></div>
-              </div>
-              <p class="muted note">Engagement figures appear once the campaign starts sending.</p>
-            </div>
+            </article>
           </div>
         </div>
 
-        <!-- ── Audience ─────────────────────────────────────────────────────── -->
-        <div *ngIf="tab() === 'audience'" class="tab-panel">
-          <div class="panel-toolbar">
-            <h3 class="panel-title">Audience ({{ audienceTotal() | number }})</h3>
-            <button class="btn btn-primary btn-sm" *ngIf="c.canEdit && editable(c)" (click)="showPicker.set(true)">+ Add Contacts</button>
-          </div>
-          <div class="table-wrapper">
-            <table class="crm-table">
-              <thead>
-                <tr><th>Contact</th><th>Email</th><th>Company</th><th>Lifecycle</th><th>Added</th><th class="col-actions"></th></tr>
-              </thead>
-              <tbody>
-                <tr *ngFor="let m of audience()">
-                  <td>
-                    <ng-container *ngIf="!m.restricted; else restricted">
-                      <a [routerLink]="['/contacts', m.contactId]" class="row-link">{{ m.name }}</a>
-                    </ng-container>
-                    <ng-template #restricted><span class="muted">Restricted contact</span></ng-template>
-                    <span class="tag tag--warn" *ngIf="m.unsubscribed" title="Will not receive campaign emails">Unsubscribed</span>
-                  </td>
-                  <td>{{ m.email || '—' }}</td>
-                  <td>{{ m.companyName || '—' }}</td>
-                  <td>{{ m.lifecycleStage || '—' }}</td>
-                  <td>{{ m.addedAt | crmDate }}</td>
-                  <td class="col-actions">
-                    <button class="btn-icon btn-delete" *ngIf="c.canEdit && editable(c)" (click)="removeContact(m)" title="Remove from campaign">✕</button>
-                  </td>
-                </tr>
-                <tr *ngIf="!audienceLoading() && audience().length === 0">
-                  <td colspan="6" class="empty-cell">No contacts in this campaign yet.</td>
-                </tr>
-                <tr *ngIf="audienceLoading()"><td colspan="6" class="empty-cell">Loading…</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <crm-pagination [page]="audiencePage()" [size]="audienceSize" [totalElements]="audienceTotal()"
-                          [totalPages]="audienceTotalPages()" (pageChange)="loadAudience($event)"></crm-pagination>
-        </div>
-
-        <!-- ── Emails ───────────────────────────────────────────────────────── -->
-        <div *ngIf="tab() === 'emails'" class="tab-panel">
-          <div class="panel-toolbar">
-            <h3 class="panel-title">Emails ({{ emails().length }})</h3>
-            <button class="btn btn-primary btn-sm" *ngIf="c.canEdit && editable(c)" (click)="openEmailForm(null)">+ Add Email</button>
-          </div>
-          <div class="email-list">
-            <div *ngFor="let e of emails(); let i = index" class="email-card">
-              <div class="email-card-main">
-                <div class="email-card-title">{{ i + 1 }}. {{ e.name }}</div>
-                <div class="email-card-subject">{{ e.subject }}</div>
-                <div class="muted">From: {{ e.senderName || c.ownerName }} · Updated {{ e.updatedAt | crmDate:'datetime' }}</div>
-                <div class="send-stats" *ngIf="e.queued + e.sent + e.failed + e.skipped > 0">
-                  <span class="tag" *ngIf="e.sent">{{ e.sent | number }} sent</span>
-                  <span class="tag tag--info" *ngIf="e.queued">{{ e.queued | number }} waiting</span>
-                  <span class="tag tag--warn" *ngIf="e.skipped">{{ e.skipped | number }} skipped</span>
-                  <span class="tag tag--bad" *ngIf="e.failed">{{ e.failed | number }} failed</span>
-                </div>
+        <!-- ── Audience ─────────────────────────────────────────────────── -->
+        <div *ngIf="tab() === 'audience'" class="panel">
+          <article class="cmp-card">
+            <header class="p-head">
+              <div class="p-title">
+                <h3 class="cmp-card-title">Audience</h3>
+                <span class="cmp-chip cmp-chip--green">{{ audienceTotal() | number }}</span>
               </div>
-              <div class="email-card-actions">
-                <button class="btn btn-primary btn-xs" *ngIf="c.canEdit && c.status === 'ACTIVE' && c.journeySteps === 0" (click)="emailToSend.set(e)">
-                  {{ e.failed ? 'Send / Retry failed' : 'Send to audience' }}
+              <div class="p-tools">
+                <label class="mini-search">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                  <input type="text" placeholder="Filter this page…" [value]="audienceFilter()" (input)="audienceFilter.set($any($event.target).value)" aria-label="Filter the audience" />
+                </label>
+                <button class="cmp-btn cmp-btn--primary cmp-btn--sm" *ngIf="c.canEdit && editable(c)" (click)="showPicker.set(true)">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                  Add contacts
                 </button>
-                <button class="btn btn-secondary btn-xs" (click)="previewEmail.set(e)">Preview</button>
-                <button class="btn btn-secondary btn-xs" *ngIf="c.canEdit && editable(c)" (click)="openEmailForm(e)">Edit</button>
-                <button class="btn btn-ghost btn-xs btn-delete-record" *ngIf="c.canEdit && editable(c)" (click)="emailToDelete.set(e)">Delete</button>
+              </div>
+            </header>
+
+            <div class="rows" *ngIf="!audienceLoading() || audience().length">
+              <div class="arow arow--head"><span>Contact</span><span>Company</span><span>Lifecycle</span><span>Added</span><span></span></div>
+              <div *ngFor="let m of filteredAudience(); let i = index" class="arow fade-up" [style.--i]="i">
+                <span class="who">
+                  <cmp-avatar [name]="m.restricted ? '?' : m.name" [size]="34" />
+                  <span class="who-text">
+                    <ng-container *ngIf="!m.restricted; else restricted">
+                      <a [routerLink]="['/contacts', m.contactId]" class="who-name">{{ m.name }}</a>
+                      <small>{{ m.email || '—' }}</small>
+                    </ng-container>
+                    <ng-template #restricted><span class="who-name who-name--lock">Restricted contact</span><small>You do not have access to this contact</small></ng-template>
+                  </span>
+                </span>
+                <span>{{ m.companyName || '—' }}</span>
+                <span><span class="cmp-chip" *ngIf="m.lifecycleStage" [ngClass]="lifecycleTone(m.lifecycleStage)">{{ m.lifecycleStage }}</span><ng-container *ngIf="!m.lifecycleStage">—</ng-container></span>
+                <span class="cmp-muted">{{ m.addedAt | crmDate }}</span>
+                <span class="arow-end">
+                  <span class="cmp-chip cmp-chip--amber" *ngIf="m.unsubscribed" title="Will not receive campaign emails">Unsubscribed</span>
+                  <button class="cmp-btn cmp-btn--ghost cmp-btn--icon cmp-btn--danger rm" *ngIf="c.canEdit && editable(c)" (click)="removeContact(m)" title="Remove from campaign" aria-label="Remove from campaign">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                  </button>
+                </span>
+              </div>
+              <div *ngIf="audience().length && filteredAudience().length === 0" class="soft-empty soft-empty--row">Nobody on this page matches “{{ audienceFilter() }}”.</div>
+            </div>
+
+            <div class="rows" *ngIf="audienceLoading() && audience().length === 0" aria-hidden="true">
+              <div *ngFor="let n of [1, 2, 3, 4]" class="arow">
+                <span class="who"><span class="cmp-skeleton" style="width: 34px; height: 34px; border-radius: 50%"></span><span class="cmp-skeleton" style="height: 13px; width: 130px"></span></span>
+                <span class="cmp-skeleton" style="height: 12px; width: 70px"></span><span class="cmp-skeleton" style="height: 18px; width: 70px"></span><span class="cmp-skeleton" style="height: 12px; width: 70px"></span><span></span>
               </div>
             </div>
-            <div *ngIf="!emailsLoading() && emails().length === 0" class="empty-cell">No emails yet. Add the emails this campaign will send.</div>
-            <div *ngIf="emailsLoading()" class="empty-cell">Loading…</div>
+
+            <div class="cmp-empty" *ngIf="!audienceLoading() && audience().length === 0">
+              <svg width="72" height="72" viewBox="0 0 84 84" fill="none" aria-hidden="true"><circle cx="42" cy="42" r="40" fill="#edf6f0"/><circle cx="34" cy="34" r="8" fill="#fff" stroke="#9ccdb2" stroke-width="2"/><path d="M20 62c0-8 6-14 14-14s14 6 14 14" stroke="#33875a" stroke-width="2.4" stroke-linecap="round"/><circle cx="54" cy="36" r="6" fill="#fff" stroke="#9ccdb2" stroke-width="2"/><path d="M50 50c8-1 14 4 14 12" stroke="#33875a" stroke-width="2.4" stroke-linecap="round"/></svg>
+              <h3 class="cmp-empty-title">No one in this campaign yet</h3>
+              <p class="cmp-empty-text">Add the contacts who should receive these emails.</p>
+              <button class="cmp-btn cmp-btn--primary" *ngIf="c.canEdit && editable(c)" (click)="showPicker.set(true)">Add contacts</button>
+            </div>
+          </article>
+          <crm-pagination [page]="audiencePage()" [size]="audienceSize" [totalElements]="audienceTotal()" [totalPages]="audienceTotalPages()" (pageChange)="loadAudience($event)"></crm-pagination>
+        </div>
+
+        <!-- ── Emails ───────────────────────────────────────────────────── -->
+        <div *ngIf="tab() === 'emails'" class="panel">
+          <div class="p-head p-head--bare">
+            <div class="p-title"><h3 class="cmp-card-title">Emails</h3><span class="cmp-chip cmp-chip--green">{{ emails().length }}</span></div>
+            <button class="cmp-btn cmp-btn--primary cmp-btn--sm" *ngIf="c.canEdit && editable(c) && emails().length" (click)="openEmailForm(null)">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              New email
+            </button>
+          </div>
+
+          <div class="egrid">
+            <article *ngFor="let e of emails(); let i = index" class="ecard cmp-card cmp-card--hover fade-up" [style.--i]="i">
+              <header class="ecard-head">
+                <span class="enum">{{ i + 1 }}</span>
+                <div class="etitle"><b>{{ e.name }}</b><span class="cmp-chip cmp-chip--indigo" *ngIf="inJourney(e)">In journey</span></div>
+              </header>
+              <p class="esubject">{{ e.subject }}</p>
+              <p class="esnippet">{{ snippet(e.bodyHtml) || 'No content yet.' }}</p>
+              <div class="esender"><cmp-avatar [name]="e.senderName || c.ownerName" [size]="20" /> From {{ e.senderName || c.ownerName }}</div>
+
+              <div class="estats" *ngIf="e.sent + e.queued + e.failed + e.skipped > 0">
+                <span class="estat estat--green"><b>{{ e.sent | number }}</b> sent</span>
+                <span class="estat estat--blue" *ngIf="e.queued"><b>{{ e.queued | number }}</b> waiting</span>
+                <span class="estat estat--amber" *ngIf="e.skipped"><b>{{ e.skipped | number }}</b> skipped</span>
+                <span class="estat estat--red" *ngIf="e.failed"><b>{{ e.failed | number }}</b> failed</span>
+              </div>
+
+              <footer class="eactions">
+                <button class="cmp-btn cmp-btn--primary cmp-btn--sm" *ngIf="c.canEdit && c.status === 'ACTIVE' && c.journeySteps === 0" (click)="emailToSend.set(e)">
+                  {{ e.failed ? 'Send / retry failed' : 'Send to audience' }}
+                </button>
+                <span class="spacer"></span>
+                <button class="cmp-btn cmp-btn--ghost cmp-btn--sm" (click)="previewEmail.set(e)">Preview</button>
+                <button class="cmp-btn cmp-btn--ghost cmp-btn--sm" *ngIf="c.canEdit && editable(c)" (click)="openEmailForm(e)">Edit</button>
+                <button class="cmp-btn cmp-btn--ghost cmp-btn--sm cmp-btn--danger" *ngIf="c.canEdit && editable(c)" (click)="emailToDelete.set(e)">Delete</button>
+              </footer>
+            </article>
+
+            <button *ngIf="c.canEdit && editable(c) && emails().length" class="ecard ecard--new fade-up" [style.--i]="emails().length" (click)="openEmailForm(null)">
+              <span class="plus"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+              <b>New email</b><small>Write another message for this campaign</small>
+            </button>
+          </div>
+
+          <div class="cmp-card" *ngIf="!emailsLoading() && emails().length === 0">
+            <div class="cmp-empty">
+              <svg width="72" height="72" viewBox="0 0 84 84" fill="none" aria-hidden="true"><circle cx="42" cy="42" r="40" fill="#edf6f0"/><rect x="20" y="27" width="44" height="30" rx="6" fill="#fff" stroke="#9ccdb2" stroke-width="2"/><path d="m22 31 20 14 20-14" stroke="#33875a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <h3 class="cmp-empty-title">No emails yet</h3>
+              <p class="cmp-empty-text">Write the emails this campaign will send. You can arrange them in a journey afterwards.</p>
+              <button class="cmp-btn cmp-btn--primary" *ngIf="c.canEdit && editable(c)" (click)="openEmailForm(null)">Write your first email</button>
+            </div>
+          </div>
+          <div class="egrid" *ngIf="emailsLoading() && emails().length === 0" aria-hidden="true">
+            <div *ngFor="let n of [1, 2]" class="ecard cmp-card"><div class="cmp-skeleton" style="height: 16px; width: 50%"></div><div class="cmp-skeleton" style="height: 12px; width: 80%; margin-top: 14px"></div><div class="cmp-skeleton" style="height: 12px; width: 65%; margin-top: 8px"></div></div>
           </div>
         </div>
 
-        <!-- ── Journey ──────────────────────────────────────────────────────── -->
-        <div *ngIf="tab() === 'journey'" class="tab-panel">
-          <div class="approval-box" *ngIf="journeyView()?.senders?.length">
-            <div class="approval-title">Sending approval</div>
-            <p class="muted">The journey sends from each sender's own Gmail without anyone pressing Send, so every sender approves once.</p>
-            <div *ngFor="let s of journeyView()!.senders" class="approval-row">
-              <span>{{ s.name }}<ng-container *ngIf="s.me"> (you)</ng-container></span>
-              <span class="tag tag--bad" *ngIf="!s.googleConnected" title="Their Google connection has expired or is missing">Google not connected</span>
-              <span class="tag" *ngIf="s.approved">Approved</span>
-              <ng-container *ngIf="!s.approved">
-                <span class="tag tag--warn">Waiting</span>
-                <button class="btn btn-primary btn-xs" *ngIf="s.me && c.canEdit" (click)="approveJourney()">Approve sending</button>
-              </ng-container>
+        <!-- ── Journey ──────────────────────────────────────────────────── -->
+        <div *ngIf="tab() === 'journey'" class="panel">
+          <article class="cmp-card pad approval" *ngIf="journeyView()?.senders?.length">
+            <div class="ap-head">
+              <span class="ap-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
+              <div><h3 class="cmp-card-title">Sending approval</h3><p class="cmp-card-sub">The journey emails from each sender's own Gmail without anyone pressing Send, so every sender approves once.</p></div>
             </div>
-          </div>
+            <div class="ap-rows">
+              <div *ngFor="let s of journeyView()!.senders" class="ap-row">
+                <cmp-avatar [name]="s.name" [size]="26" />
+                <span class="ap-name">{{ s.name }}<ng-container *ngIf="s.me"> <em>(you)</em></ng-container></span>
+                <span class="cmp-chip cmp-chip--red" *ngIf="!s.googleConnected" title="Their Google connection has expired or is missing">Google not connected</span>
+                <span class="cmp-chip cmp-chip--green" *ngIf="s.approved">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg> Approved
+                </span>
+                <ng-container *ngIf="!s.approved">
+                  <span class="cmp-chip cmp-chip--amber">Waiting</span>
+                  <button class="cmp-btn cmp-btn--primary cmp-btn--sm" *ngIf="s.me && c.canEdit" (click)="approveJourney()">Approve sending</button>
+                </ng-container>
+              </div>
+            </div>
+          </article>
 
-          <crm-campaign-journey-editor
+          <crm-journey-builder
             [journey]="journeyView()?.journey ?? null"
             [emails]="emails()"
             [editable]="!!journeyView()?.editable && c.canEdit"
             [saving]="submitting()"
             [progress]="analytics()?.journey ?? null"
+            [audienceCount]="c.contactCount"
             (save)="saveJourney($event)">
-          </crm-campaign-journey-editor>
+          </crm-journey-builder>
         </div>
 
-        <!-- ── Analytics ────────────────────────────────────────────────────── -->
-        <div *ngIf="tab() === 'analytics'" class="tab-panel">
-          <div *ngIf="analyticsLoading()" class="empty-cell">Loading…</div>
+        <!-- ── Analytics ────────────────────────────────────────────────── -->
+        <div *ngIf="tab() === 'analytics'" class="panel">
+          <div *ngIf="analyticsLoading() && !analytics()" class="tiles" aria-hidden="true">
+            <div *ngFor="let n of [1, 2, 3, 4, 5, 6]" class="tile cmp-card"><div class="cmp-skeleton" style="height: 12px; width: 50%"></div><div class="cmp-skeleton" style="height: 26px; width: 40%; margin-top: 12px"></div></div>
+          </div>
+
           <ng-container *ngIf="analytics() as a">
-            <div class="metric-grid metric-grid--wide">
-              <div class="metric"><span class="metric-label">Audience</span><span class="metric-value">{{ a.audience | number }}</span></div>
-              <div class="metric"><span class="metric-label">Emails sent</span><span class="metric-value">{{ a.sent | number }}</span>
-                <span class="metric-sub" *ngIf="a.queued">{{ a.queued | number }} waiting</span></div>
-              <div class="metric"><span class="metric-label">Opened</span><span class="metric-value">{{ a.opened | number }}</span>
-                <span class="metric-sub">{{ a.openRate === null ? '—' : (a.openRate | percent:'1.0-1') }}</span></div>
-              <div class="metric"><span class="metric-label">Clicked</span><span class="metric-value">{{ a.clicked | number }}</span>
-                <span class="metric-sub">{{ a.clickRate === null ? '—' : (a.clickRate | percent:'1.0-1') }}</span></div>
-              <div class="metric"><span class="metric-label">Replied</span><span class="metric-value">{{ a.replied | number }}</span>
-                <span class="metric-sub">{{ a.replyRate === null ? '—' : (a.replyRate | percent:'1.0-1') }}</span></div>
-              <div class="metric"><span class="metric-label">Unsubscribed</span><span class="metric-value">{{ a.unsubscribed | number }}</span></div>
-              <div class="metric" *ngIf="a.failed"><span class="metric-label">Failed</span><span class="metric-value">{{ a.failed | number }}</span></div>
-              <div class="metric" *ngIf="a.skipped"><span class="metric-label">Skipped</span><span class="metric-value">{{ a.skipped | number }}</span></div>
+            <div class="tiles">
+              <article class="tile cmp-card cmp-card--hover fade-up" style="--i: 0; --tone: #64748b"><span class="t-l">Audience</span><span class="t-n" [cmpCountUp]="a.audience"></span><span class="t-s">contacts</span></article>
+              <article class="tile cmp-card cmp-card--hover fade-up" style="--i: 1; --tone: #0f7a4b"><span class="t-l">Emails sent</span><span class="t-n" [cmpCountUp]="a.sent"></span><span class="t-s" *ngIf="a.queued">{{ a.queued | number }} waiting</span><span class="t-s" *ngIf="!a.queued">delivered to Gmail</span></article>
+              <article class="tile cmp-card cmp-card--hover fade-up" style="--i: 2; --tone: #2563eb"><span class="t-l">Opened</span><span class="t-n" [cmpCountUp]="a.opened"></span><span class="t-s">{{ a.openRate === null ? '—' : (a.openRate * 100 | number: '1.0-1') + '% of sent' }}</span></article>
+              <article class="tile cmp-card cmp-card--hover fade-up" style="--i: 3; --tone: #4f46e5"><span class="t-l">Clicked</span><span class="t-n" [cmpCountUp]="a.clicked"></span><span class="t-s">{{ a.clickRate === null ? '—' : (a.clickRate * 100 | number: '1.0-1') + '% of sent' }}</span></article>
+              <article class="tile cmp-card cmp-card--hover fade-up" style="--i: 4; --tone: #b45309"><span class="t-l">Replied</span><span class="t-n" [cmpCountUp]="a.replied"></span><span class="t-s">{{ a.replyRate === null ? '—' : (a.replyRate * 100 | number: '1.0-1') + '% of sent' }}</span></article>
+              <article class="tile cmp-card cmp-card--hover fade-up" style="--i: 5; --tone: #dc2626"><span class="t-l">Unsubscribed</span><span class="t-n" [cmpCountUp]="a.unsubscribed"></span><span class="t-s" *ngIf="a.failed || a.skipped">{{ a.failed }} failed · {{ a.skipped }} skipped</span><span class="t-s" *ngIf="!a.failed && !a.skipped">opted out</span></article>
             </div>
 
-            <ng-container *ngIf="a.journey as j">
-              <h3 class="panel-title section-gap">Journey progress</h3>
-              <div class="metric-grid metric-grid--wide">
-                <div class="metric"><span class="metric-label">In progress</span><span class="metric-value">{{ j.active + j.pending | number }}</span></div>
-                <div class="metric"><span class="metric-label">Finished</span><span class="metric-value">{{ j.completed | number }}</span></div>
-                <div class="metric"><span class="metric-label">Left early</span><span class="metric-value">{{ j.exited | number }}</span></div>
-              </div>
-              <ul class="exit-list" *ngIf="exitReasonList(j.exitReasons).length">
-                <li *ngFor="let r of exitReasonList(j.exitReasons)">{{ r.label }}: <strong>{{ r.count | number }}</strong></li>
-              </ul>
-              <div class="table-wrapper" *ngIf="journeyView()?.journey as def">
-                <table class="crm-table">
-                  <thead><tr><th>Step</th><th style="text-align:right">Reached</th><th style="text-align:right">On it now</th></tr></thead>
-                  <tbody>
-                    <tr *ngFor="let p of j.steps">
-                      <td>{{ p.index + 1 }}. {{ stepLabel(def, p.index) }}</td>
-                      <td style="text-align:right">{{ p.entered | number }}</td>
-                      <td style="text-align:right">{{ p.here | number }}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </ng-container>
+            <div class="agrid">
+              <article class="cmp-card pad fade-up" style="--i: 6">
+                <h3 class="cmp-card-title">Engagement funnel</h3>
+                <p class="cmp-card-sub">Of everyone emailed, how many took each step.</p>
+                <div class="funnel">
+                  <div *ngFor="let f of funnelRows(a); let i = index" class="frow">
+                    <div class="frow-top"><span>{{ f.label }}</span><b>{{ f.count | number }}<small *ngIf="i > 0 && a.sent"> · {{ f.ratio * 100 | number: '1.0-0' }}%</small></b></div>
+                    <div class="fbar"><i [style.width.%]="f.ratio * 100" [attr.data-tone]="f.tone" [style.animation-delay.ms]="i * 120"></i></div>
+                  </div>
+                </div>
+              </article>
 
-            <h3 class="panel-title section-gap">By email</h3>
-            <div class="table-wrapper">
-              <table class="crm-table">
-                <thead>
-                  <tr><th>Email</th><th style="text-align:right">Sent</th><th style="text-align:right">Opened</th><th style="text-align:right">Clicked</th><th style="text-align:right">Replied</th><th style="text-align:right">Failed</th></tr>
-                </thead>
-                <tbody>
-                  <tr *ngFor="let e of a.emails">
-                    <td>{{ e.name }}</td>
-                    <td style="text-align:right">{{ e.sent | number }}</td>
-                    <td style="text-align:right">{{ e.opened | number }} <span class="muted">{{ e.openRate === null ? '' : '(' + (e.openRate | percent:'1.0-0') + ')' }}</span></td>
-                    <td style="text-align:right">{{ e.clicked | number }} <span class="muted">{{ e.clickRate === null ? '' : '(' + (e.clickRate | percent:'1.0-0') + ')' }}</span></td>
-                    <td style="text-align:right">{{ e.replied | number }}</td>
-                    <td style="text-align:right">{{ e.failed | number }}</td>
-                  </tr>
-                  <tr *ngIf="a.emails.length === 0"><td colspan="6" class="empty-cell">No emails yet.</td></tr>
-                </tbody>
-              </table>
+              <article class="cmp-card pad fade-up" style="--i: 7" *ngIf="a.journey as j">
+                <h3 class="cmp-card-title">Journey progress</h3>
+                <p class="cmp-card-sub">Where contacts are right now.</p>
+                <div class="donut-wrap">
+                  <span class="donut" [style.background]="donutStyle(j)"><b>{{ j.active + j.pending + j.completed + j.exited | number }}</b><small>contacts</small></span>
+                  <ul class="legend">
+                    <li><i style="background: #33875a"></i>In progress <b>{{ j.active + j.pending | number }}</b></li>
+                    <li><i style="background: #6366f1"></i>Finished <b>{{ j.completed | number }}</b></li>
+                    <li><i style="background: #f59e0b"></i>Left early <b>{{ j.exited | number }}</b></li>
+                  </ul>
+                </div>
+                <div class="reasons" *ngIf="exitReasonList(j.exitReasons).length">
+                  <span class="cmp-chip cmp-chip--amber" *ngFor="let r of exitReasonList(j.exitReasons)">{{ r.label }}: {{ r.count | number }}</span>
+                </div>
+              </article>
             </div>
 
-            <ng-container *ngIf="a.topLinks.length">
-              <h3 class="panel-title section-gap">Most clicked links</h3>
-              <div class="table-wrapper">
-                <table class="crm-table">
-                  <thead><tr><th>Link</th><th style="text-align:right">People</th><th style="text-align:right">Clicks</th></tr></thead>
-                  <tbody>
-                    <tr *ngFor="let l of a.topLinks">
-                      <td class="link-cell">{{ l.url }}</td>
-                      <td style="text-align:right">{{ l.uniqueClicks | number }}</td>
-                      <td style="text-align:right">{{ l.totalClicks | number }}</td>
-                    </tr>
-                  </tbody>
-                </table>
+            <article class="cmp-card pad fade-up" style="--i: 8">
+              <h3 class="cmp-card-title">By email</h3>
+              <div class="etable" *ngIf="a.emails.length; else noEmailsYet">
+                <div class="erow erow--head"><span>Email</span><span>Sent</span><span>Opened</span><span>Clicked</span><span>Replied</span><span>Failed</span></div>
+                <div *ngFor="let e of a.emails; let i = index" class="erow">
+                  <span class="en"><b>{{ e.name }}</b></span>
+                  <span>{{ e.sent | number }}</span>
+                  <span><span class="mbar"><i [style.width.%]="(e.openRate ?? 0) * 100" style="--tone: #2563eb"></i></span>{{ e.opened | number }}<small *ngIf="e.openRate !== null"> {{ e.openRate * 100 | number: '1.0-0' }}%</small></span>
+                  <span><span class="mbar"><i [style.width.%]="(e.clickRate ?? 0) * 100" style="--tone: #4f46e5"></i></span>{{ e.clicked | number }}<small *ngIf="e.clickRate !== null"> {{ e.clickRate * 100 | number: '1.0-0' }}%</small></span>
+                  <span>{{ e.replied | number }}</span>
+                  <span [class.bad]="e.failed > 0">{{ e.failed | number }}</span>
+                </div>
               </div>
-            </ng-container>
+              <ng-template #noEmailsYet><div class="soft-empty">No emails yet.</div></ng-template>
+            </article>
 
-            <p class="muted note-block">
-              Figures count people, not events. Opens are approximate: some mail apps load images in advance and others block
-              them, and a click counts as an open. Bounces are not tracked yet, so there is no delivered figure.
+            <article class="cmp-card pad fade-up" style="--i: 9" *ngIf="a.topLinks.length">
+              <h3 class="cmp-card-title">Most clicked links</h3>
+              <div class="links">
+                <div *ngFor="let l of a.topLinks" class="lrow">
+                  <span class="lurl" [title]="l.url">{{ l.url }}</span>
+                  <span class="lbar"><i [style.width.%]="linkRatio(a, l.totalClicks) * 100"></i></span>
+                  <span class="ln"><b>{{ l.uniqueClicks | number }}</b> people · {{ l.totalClicks | number }} clicks</span>
+                </div>
+              </div>
+            </article>
+
+            <p class="foot">
+              Figures count people, not events. Opens are approximate: some mail apps load images in advance and others block them, and a click counts as an open. Bounces are not tracked yet, so there is no delivered figure.
             </p>
           </ng-container>
         </div>
-      </div>
+      </ng-container>
     </div>
 
     <!-- Edit Campaign -->
     <div *ngIf="showEditModal()" class="crm-modal-backdrop" (click)="showEditModal.set(false)">
       <div class="crm-modal-container crm-modal-container--md" (click)="$event.stopPropagation()">
         <div class="crm-modal-header">
-          <div class="crm-modal-header-left"><div class="crm-modal-header-text"><h3 class="crm-modal-title">Edit Campaign</h3></div></div>
+          <div class="crm-modal-header-left"><div class="crm-modal-header-text"><h3 class="crm-modal-title">Edit campaign</h3></div></div>
           <button type="button" class="crm-modal-close-btn" (click)="showEditModal.set(false)" aria-label="Close">✕</button>
         </div>
         <div class="crm-modal-body">
@@ -364,7 +502,7 @@ type CampaignTab = 'overview' | 'audience' | 'emails' | 'journey' | 'analytics';
       <div class="crm-modal-container crm-modal-container--md" (click)="$event.stopPropagation()">
         <div class="crm-modal-header">
           <div class="crm-modal-header-left"><div class="crm-modal-header-text">
-            <h3 class="crm-modal-title">{{ editingEmail() ? 'Edit Email' : 'Add Email' }}</h3>
+            <h3 class="crm-modal-title">{{ editingEmail() ? 'Edit email' : 'New email' }}</h3>
           </div></div>
           <button type="button" class="crm-modal-close-btn" (click)="showEmailModal.set(false)" aria-label="Close">✕</button>
         </div>
@@ -395,7 +533,7 @@ type CampaignTab = 'overview' | 'audience' | 'emails' | 'journey' | 'analytics';
 
     <crm-confirmation-dialog
       *ngIf="showDeleteConfirm()"
-      title="Delete Campaign"
+      title="Delete campaign"
       message="Delete this campaign? Its audience and emails will be removed too. This cannot be undone."
       confirmText="Delete"
       confirmTheme="danger"
@@ -406,7 +544,7 @@ type CampaignTab = 'overview' | 'audience' | 'emails' | 'journey' | 'analytics';
 
     <crm-confirmation-dialog
       *ngIf="emailToSend() as e"
-      title="Send Email"
+      title="Send email"
       [message]="sendMessage(e)"
       confirmText="Send"
       [loading]="submitting()"
@@ -416,7 +554,7 @@ type CampaignTab = 'overview' | 'audience' | 'emails' | 'journey' | 'analytics';
 
     <crm-confirmation-dialog
       *ngIf="emailToDelete() as e"
-      title="Delete Email"
+      title="Delete email"
       [message]="'Delete the email named ' + e.name + '? This cannot be undone.'"
       confirmText="Delete"
       confirmTheme="danger"
@@ -425,67 +563,219 @@ type CampaignTab = 'overview' | 'audience' | 'emails' | 'journey' | 'analytics';
     ></crm-confirmation-dialog>
   `,
   styles: [`
-    .campaign-workspace { padding: 0 4px; }
-    .campaign-header { display: flex; align-items: center; gap: 10px; margin: 6px 0 10px; flex-wrap: wrap; }
-    .campaign-title { font-size: 15px; font-weight: 700; margin: 0; color: var(--text-primary, #0f172a); }
-    .campaign-owner { font-size: 10px; color: var(--text-muted, #64748b); }
-    .tab-bar { display: flex; gap: 2px; border-bottom: 1px solid var(--border, #e2e8f0); margin-bottom: 10px; overflow-x: auto; }
-    .tab-btn { background: none; border: none; padding: 7px 12px; font-size: 11px; font-weight: 600; color: var(--text-muted, #64748b);
-               cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
-    .tab-btn:hover { color: var(--text-primary, #0f172a); }
-    .tab-btn--active { color: var(--primary, #1e593a); border-bottom-color: var(--primary, #1e593a); }
-    .tab-count { margin-left: 4px; font-size: 9px; background: #f1f5f9; color: #475569; border-radius: 8px; padding: 0 5px; }
-    .overview-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 10px; }
-    @media (max-width: 800px) { .overview-grid { grid-template-columns: 1fr; } }
-    .overview-side { display: flex; flex-direction: column; gap: 10px; }
-    .checklist { list-style: none; margin: 0; padding: 6px 12px 10px; font-size: 11px; display: flex; flex-direction: column; gap: 6px; }
-    .checklist li.done { color: #15803d; }
-    .check-mark { display: inline-block; width: 14px; font-weight: 700; }
-    .link-btn { background: none; border: none; color: var(--primary, #1e593a); font-size: 10px; font-weight: 600; cursor: pointer; margin-left: 6px; padding: 0; }
-    .link-btn:hover { text-decoration: underline; }
-    .google-warning { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; border-radius: 6px; padding: 8px 12px; font-size: 11px; margin: 6px 0 8px; }
-    .google-warning-btn { margin-left: 8px; background: #92400e; color: #fff; border: 0; border-radius: 4px; padding: 3px 10px; font-size: 10.5px; font-weight: 700; cursor: pointer; }
-    .google-warning-btn:disabled { opacity: .6; cursor: default; }
-    .approval-box { background: #fff; border: 1px solid var(--border, #e2e8f0); border-radius: 6px; padding: 8px 12px; margin-bottom: 12px; max-width: 680px; }
-    .approval-title { font-size: 11px; font-weight: 700; }
-    .approval-row { display: flex; align-items: center; gap: 8px; font-size: 11px; padding: 3px 0; }
-    .exit-list { font-size: 11px; margin: 8px 0; padding-left: 18px; }
-    .metric-grid--wide { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); padding: 0 0 8px; }
-    .metric-sub { font-size: 9px; color: var(--text-muted, #64748b); }
-    .section-gap { margin: 14px 0 6px; }
-    .link-cell { max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .note-block { margin-top: 10px; }
-    .metric-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px 12px; }
-    .metric { background: var(--bg-body, #f8fafc); border: 1px solid var(--border, #e2e8f0); border-radius: 4px; padding: 6px 8px; display: flex; flex-direction: column; gap: 2px; }
-    .metric-label { font-size: 8.5px; font-weight: 600; text-transform: uppercase; color: var(--text-muted, #64748b); }
-    .metric-value { font-size: 14px; font-weight: 700; color: var(--text-primary, #0f172a); }
-    .note { padding: 0 12px 8px; margin: 0; font-size: 9.5px; }
-    .muted { color: var(--text-muted, #94a3b8); font-size: 10px; }
-    .panel-toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-    .panel-title { font-size: 12px; font-weight: 700; margin: 0; }
-    .row-link { color: var(--primary, #1e593a); font-weight: 600; text-decoration: none; }
-    .row-link:hover { text-decoration: underline; }
-    .empty-cell { padding: 20px; text-align: center; color: var(--text-muted, #94a3b8); font-size: 11px; }
-    .email-list { display: flex; flex-direction: column; gap: 6px; }
-    .email-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; background: #fff;
-                  border: 1px solid var(--border, #e2e8f0); border-radius: 6px; }
-    .email-card-title { font-size: 11.5px; font-weight: 700; }
-    .email-card-subject { font-size: 11px; color: var(--text-secondary, #475569); margin: 1px 0; }
-    .email-card-actions { display: flex; gap: 4px; flex-shrink: 0; }
-    .send-stats { display: flex; gap: 4px; margin-top: 4px; flex-wrap: wrap; }
-    .tag { display: inline-block; font-size: 9px; font-weight: 600; padding: 1px 6px; border-radius: 8px; background: #f0fdf4; color: #15803d; margin-left: 4px; }
-    .send-stats .tag { margin-left: 0; }
-    .tag--info { background: #eff6ff; color: #1d4ed8; }
-    .tag--warn { background: #fffbeb; color: #b45309; }
-    .tag--bad { background: #fef2f2; color: #b91c1c; }
-    .placeholder-card { background: #fff; border: 1px dashed var(--border, #cbd5e1); border-radius: 6px; padding: 24px; font-size: 11.5px; max-width: 640px; }
-    .preview-body { font-size: 12px; overflow-wrap: anywhere; }
-    .badge-green { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
-    .badge-blue { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
-    .badge-amber { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
-    .badge-gray { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
-  `],
-  styleUrls: ['../../shared/styles/workitem-detail-workspace.css']
+    .page { padding: 4px 4px 32px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 4px 0 14px; }
+    .back { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px 6px 6px; border-radius: 10px; color: var(--c-ink-2); font-weight: 600; font-size: 13px; text-decoration: none; transition: background 0.18s, transform 0.2s var(--c-ease); }
+    .back:hover { background: var(--c-brand-soft); transform: translateX(-2px); }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .google-warning { display: flex; align-items: center; gap: 12px; padding: 11px 14px; margin-bottom: 14px; border-radius: 12px; background: var(--c-warn-soft); border: 1px solid #fde68a; color: #92400e; animation: cmpFadeUp 0.4s var(--c-ease) both; }
+    .gw-text { flex: 1; font-size: 13px; }
+    .gw-btn { background: #92400e; color: #fff; border-color: transparent; }
+    .gw-btn:hover:not(:disabled) { background: #7a3508; color: #fff; }
+
+    /* Hero */
+    .hero { padding: 22px 24px 18px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 20px; overflow: hidden; position: relative; }
+    .hero::before { content: ''; position: absolute; right: -70px; top: -90px; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(circle, var(--c-brand-soft), transparent 70%); pointer-events: none; }
+    .hero-top { display: flex; align-items: center; gap: 18px; position: relative; }
+    .hero-icon { width: 58px; height: 58px; border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; color: #fff; flex-shrink: 0; background: linear-gradient(135deg, var(--c-brand) 0%, var(--c-brand-3) 100%); box-shadow: 0 12px 24px -12px rgba(30, 89, 58, 0.85); transition: transform 0.4s var(--c-spring); }
+    .hero:hover .hero-icon { transform: rotate(-6deg) scale(1.05); }
+    .hero-icon[data-status='PAUSED'] { background: linear-gradient(135deg, #d97706, #fbbf24); box-shadow: 0 12px 24px -12px rgba(217, 119, 6, 0.8); }
+    .hero-icon[data-status='COMPLETED'] { background: linear-gradient(135deg, #4f46e5, #818cf8); box-shadow: 0 12px 24px -12px rgba(79, 70, 229, 0.8); }
+    .hero-icon[data-status='ARCHIVED'], .hero-icon[data-status='DRAFT'] { background: linear-gradient(135deg, #64748b, #94a3b8); box-shadow: 0 12px 24px -12px rgba(100, 116, 139, 0.7); }
+    .hero-icon[data-status='SCHEDULED'] { background: linear-gradient(135deg, #2563eb, #60a5fa); box-shadow: 0 12px 24px -12px rgba(37, 99, 235, 0.8); }
+    .hero-text { min-width: 0; }
+    .hero-title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .hero-title { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.2; }
+    .hero-goal { display: flex; align-items: center; gap: 7px; margin: 6px 0 0; color: var(--c-ink-2); font-size: 13.5px; }
+    .hero-goal svg { color: var(--c-brand-3); flex-shrink: 0; }
+    .hero-meta { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 10px; }
+    .meta { display: inline-flex; align-items: center; gap: 7px; color: var(--c-muted); font-size: 12.5px; }
+
+    .life { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); position: relative; }
+    .life-step { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; color: var(--c-faint); letter-spacing: 0.02em; }
+    .life-step:first-child { align-items: flex-start; }
+    .life-step:nth-child(3) { align-items: flex-end; }
+    .life-dot { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 3px solid #d7e0da; transition: all 0.4s var(--c-ease); }
+    .life-step--done { color: var(--c-brand-2); }
+    .life-step--done .life-dot { background: var(--c-brand-3); border-color: var(--c-brand-3); }
+    .life-step--now { color: var(--c-ink); }
+    .life-step--now .life-dot { border-color: var(--c-brand-3); background: #fff; box-shadow: 0 0 0 5px rgba(51, 135, 90, 0.18); }
+    .life-step--paused { color: var(--c-wait); }
+    .life-step--paused .life-dot { border-color: #f59e0b; box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.2); }
+    .life-line { position: absolute; left: 7px; right: 7px; top: 6px; height: 3px; border-radius: 3px; background: #e4ebe6; z-index: 0; }
+    .life-line i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--c-brand-3), #34b97a); transition: width 0.8s var(--c-ease); }
+    .life-step--done .life-dot, .life-step--now .life-dot { position: relative; z-index: 2; }
+
+    /* Tabs */
+    .tabs { position: relative; display: flex; gap: 4px; margin: 0 0 16px; padding: 4px; border-radius: 14px; background: #eef3ef; width: max-content; max-width: 100%; overflow-x: auto; }
+    .tab { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 16px; border: 0; border-radius: 10px; background: transparent; color: var(--c-muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: color 0.2s; white-space: nowrap; }
+    .tab:hover { color: var(--c-ink); }
+    .tab.on { color: var(--c-brand); }
+    .ink { position: absolute; z-index: 0; left: 0; top: 4px; bottom: 4px; border-radius: 10px; background: #fff; box-shadow: 0 2px 8px -2px rgba(15, 42, 27, 0.18); transition: transform 0.35s var(--c-ease), width 0.35s var(--c-ease); }
+    .tab-count { min-width: 20px; height: 20px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: rgba(15, 42, 27, 0.07); color: var(--c-ink-2); font-size: 11px; font-weight: 800; }
+    .tab.on .tab-count { background: var(--c-brand-soft); color: var(--c-brand); }
+    .tab-count--dot { min-width: 8px; width: 8px; height: 8px; padding: 0; background: var(--c-cond); }
+
+    .panel { animation: cmpFadeUp 0.45s var(--c-ease) both; }
+    .pad { padding: 18px 20px; }
+    .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+    .overview { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+
+    .defs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; margin: 14px 0 0; }
+    .def dt { font-size: 11px; font-weight: 700; color: var(--c-faint); text-transform: uppercase; letter-spacing: 0.05em; }
+    .def dd { margin: 4px 0 0; font-size: 13.5px; font-weight: 600; }
+    .def--wide { grid-column: 1 / -1; }
+    .def--wide dd { font-weight: 500; color: var(--c-ink-2); }
+    .owner { display: flex; align-items: center; gap: 8px; }
+
+    .gauges { display: flex; gap: 22px; margin-top: 16px; flex-wrap: wrap; }
+    .gauge { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .gauge-ring, .ring { --p: 0; width: 84px; height: 84px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: conic-gradient(var(--tone, var(--c-brand-3)) calc(var(--p) * 1%), #e8efe9 0); position: relative; }
+    .gauge-ring::before, .ring::before { content: ''; position: absolute; inset: 8px; border-radius: 50%; background: #fff; }
+    .gauge-ring b, .ring b { position: relative; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
+    .gauge-num { width: 84px; height: 84px; display: inline-flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 800; letter-spacing: -0.03em; }
+    .gauge-l { font-size: 12px; font-weight: 600; color: var(--c-muted); }
+    .soft-empty { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 16px; border-radius: 12px; background: var(--c-surface-2); color: var(--c-muted); font-size: 13px; border: 1px dashed var(--c-line); }
+    .soft-empty svg { color: #9ccdb2; flex-shrink: 0; }
+    .soft-empty--row { margin: 12px 16px; }
+
+    .setup-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .ring { width: 54px; height: 54px; flex-shrink: 0; }
+    .ring::before { inset: 6px; }
+    .ring b { font-size: 12.5px; }
+    .steps { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+    .step { display: flex; align-items: center; gap: 12px; padding: 10px 8px; border-radius: 12px; transition: background 0.2s; }
+    .step:hover { background: var(--c-surface-2); }
+    .tick { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #d3ddd6; color: transparent; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.35s var(--c-spring); }
+    .step--done .tick { background: var(--c-brand-3); border-color: var(--c-brand-3); color: #fff; animation: cmpPop 0.4s var(--c-spring) both; }
+    .step-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .step-text b { font-size: 13.5px; }
+    .step-text small { font-size: 12px; color: var(--c-muted); }
+    .step--done .step-text b { color: var(--c-brand-2); }
+
+    /* Audience */
+    .p-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 16px 18px; }
+    .p-head--bare { padding: 0 2px 12px; }
+    .p-title { display: flex; align-items: center; gap: 10px; }
+    .p-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .mini-search { position: relative; display: flex; align-items: center; color: var(--c-faint); }
+    .mini-search svg { position: absolute; left: 10px; pointer-events: none; }
+    .mini-search input { height: 32px; width: 210px; padding: 0 10px 0 30px; border: 1px solid var(--c-line); border-radius: 10px; font: inherit; font-size: 12.5px; background: #fff; transition: border-color 0.18s, box-shadow 0.18s, width 0.25s var(--c-ease); }
+    .mini-search input:focus { outline: none; width: 250px; border-color: var(--c-brand-3); box-shadow: 0 0 0 3px var(--c-brand-ring); }
+    .rows { border-top: 1px solid var(--c-line-2); }
+    .arow { display: grid; grid-template-columns: minmax(220px, 2fr) 1.1fr 1fr 0.9fr minmax(110px, auto); align-items: center; gap: 14px; padding: 11px 18px; border-bottom: 1px solid var(--c-line-2); font-size: 13px; transition: background 0.18s; }
+    .arow:not(.arow--head):hover { background: var(--c-surface-2); }
+    .arow--head { padding-top: 9px; padding-bottom: 9px; font-size: 11px; font-weight: 800; color: var(--c-faint); text-transform: uppercase; letter-spacing: 0.06em; background: var(--c-surface-2); }
+    .who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .who-text { display: flex; flex-direction: column; min-width: 0; }
+    .who-text small { color: var(--c-muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .who-name { font-weight: 700; color: var(--c-ink); text-decoration: none; }
+    a.who-name:hover { color: var(--c-brand-2); text-decoration: underline; }
+    .who-name--lock { color: var(--c-muted); font-style: italic; font-weight: 600; }
+    .arow-end { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+    .rm { opacity: 0; transition: opacity 0.15s; }
+    .arow:hover .rm, .rm:focus-visible { opacity: 1; }
+
+    /* Emails */
+    .egrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 14px; }
+    .ecard { padding: 16px 18px 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .ecard-head { display: flex; align-items: center; gap: 10px; }
+    .enum { width: 26px; height: 26px; border-radius: 9px; background: var(--c-brand-soft); color: var(--c-brand-2); font-weight: 800; font-size: 12.5px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .etitle { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14.5px; }
+    .esubject { margin: 2px 0 0; font-weight: 600; font-size: 13.5px; color: var(--c-ink); }
+    .esnippet { margin: 0; color: var(--c-muted); font-size: 12.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .esender { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--c-muted); margin-top: 2px; }
+    .estats { display: flex; gap: 6px; flex-wrap: wrap; }
+    .estat { font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 999px; }
+    .estat b { font-weight: 800; }
+    .estat--green { background: var(--c-send-soft); color: var(--c-send); }
+    .estat--blue { background: var(--c-info-soft); color: var(--c-info); }
+    .estat--amber { background: var(--c-wait-soft); color: var(--c-wait); }
+    .estat--red { background: var(--c-danger-soft); color: var(--c-danger); }
+    .eactions { display: flex; align-items: center; gap: 2px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--c-line-2); }
+    .spacer { flex: 1; }
+    .ecard--new { border: 2px dashed #cfe0d4; border-radius: var(--c-radius); background: transparent; box-shadow: none; align-items: center; justify-content: center; text-align: center; cursor: pointer; min-height: 170px; font: inherit; color: var(--c-muted); transition: all 0.25s var(--c-ease); }
+    .ecard--new:hover { border-color: var(--c-brand-3); background: var(--c-brand-soft); color: var(--c-brand-2); transform: translateY(-2px); }
+    .ecard--new b { font-size: 14px; color: var(--c-ink); }
+    .ecard--new small { font-size: 12px; }
+    .plus { width: 44px; height: 44px; border-radius: 50%; background: var(--c-brand-soft); color: var(--c-brand-2); display: inline-flex; align-items: center; justify-content: center; transition: transform 0.3s var(--c-spring); }
+    .ecard--new:hover .plus { transform: rotate(90deg) scale(1.1); background: #fff; }
+    .preview-body { font-size: 13px; overflow-wrap: anywhere; }
+
+    /* Journey tab */
+    .approval { margin-bottom: 14px; }
+    .ap-head { display: flex; gap: 12px; align-items: flex-start; }
+    .ap-ico { width: 34px; height: 34px; border-radius: 10px; background: var(--c-send-soft); color: var(--c-send); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ap-rows { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .ap-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 10px; border-radius: 10px; background: var(--c-surface-2); }
+    .ap-name { font-weight: 700; flex: 1; }
+    .ap-name em { font-weight: 500; color: var(--c-muted); font-style: normal; }
+
+    /* Analytics */
+    .tiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 14px; }
+    .tile { padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; position: relative; overflow: hidden; }
+    .tile::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--tone); opacity: 0.85; }
+    .t-l { font-size: 11.5px; font-weight: 700; color: var(--c-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .t-n { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--tone); }
+    .t-s { font-size: 12px; color: var(--c-faint); }
+    .agrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; margin-bottom: 14px; }
+
+    .funnel { display: flex; flex-direction: column; gap: 14px; margin-top: 16px; }
+    .frow-top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; font-weight: 600; }
+    .frow-top b { font-weight: 800; }
+    .frow-top small { font-weight: 600; color: var(--c-muted); }
+    .fbar { height: 12px; border-radius: 99px; background: #edf1ee; overflow: hidden; }
+    .fbar i { display: block; height: 100%; border-radius: 99px; transform-origin: left; animation: grow 1s var(--c-ease) both; background: linear-gradient(90deg, #34b97a, #0f7a4b); }
+    .fbar i[data-tone='blue'] { background: linear-gradient(90deg, #60a5fa, #2563eb); }
+    .fbar i[data-tone='indigo'] { background: linear-gradient(90deg, #818cf8, #4f46e5); }
+    .fbar i[data-tone='amber'] { background: linear-gradient(90deg, #fbbf24, #d97706); }
+    @keyframes grow { from { transform: scaleX(0); } }
+
+    .donut-wrap { display: flex; align-items: center; gap: 26px; margin-top: 16px; flex-wrap: wrap; }
+    .donut { width: 128px; height: 128px; border-radius: 50%; position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; animation: cmpPop 0.6s var(--c-ease) both; }
+    .donut::before { content: ''; position: absolute; inset: 15px; border-radius: 50%; background: #fff; }
+    .donut b { position: relative; font-size: 24px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+    .donut small { position: relative; font-size: 11px; color: var(--c-muted); font-weight: 600; margin-top: 2px; }
+    .legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; font-size: 13px; }
+    .legend li { display: flex; align-items: center; gap: 9px; }
+    .legend i { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+    .legend b { margin-left: 4px; font-weight: 800; }
+    .reasons { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 14px; }
+
+    .etable { margin-top: 12px; }
+    .erow { display: grid; grid-template-columns: minmax(150px, 1.6fr) 0.7fr 1.5fr 1.5fr 0.7fr 0.7fr; gap: 14px; align-items: center; padding: 11px 6px; border-bottom: 1px solid var(--c-line-2); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .erow:last-child { border-bottom: 0; }
+    .erow--head { font-size: 11px; font-weight: 800; color: var(--c-faint); text-transform: uppercase; letter-spacing: 0.06em; padding-top: 4px; }
+    .erow small { color: var(--c-muted); }
+    .erow .bad { color: var(--c-danger); font-weight: 800; }
+    .mbar { display: block; height: 5px; border-radius: 99px; background: #edf1ee; overflow: hidden; margin-bottom: 4px; max-width: 120px; }
+    .mbar i { display: block; height: 100%; border-radius: 99px; background: var(--tone); transform-origin: left; animation: grow 0.9s var(--c-ease) both; }
+
+    .links { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+    .lrow { display: grid; grid-template-columns: minmax(160px, 1.4fr) 1fr auto; gap: 14px; align-items: center; font-size: 13px; }
+    .lurl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--c-info); }
+    .lbar { height: 8px; border-radius: 99px; background: #edf1ee; overflow: hidden; }
+    .lbar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #818cf8, #4f46e5); transform-origin: left; animation: grow 0.9s var(--c-ease) both; }
+    .ln { color: var(--c-muted); font-size: 12.5px; white-space: nowrap; }
+    .ln b { color: var(--c-ink); }
+    .foot { margin: 12px 4px 0; font-size: 12px; color: var(--c-faint); max-width: 820px; }
+
+    @media (max-width: 1100px) {
+      .overview { grid-template-columns: 1fr; }
+      .tiles { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 760px) {
+      .tiles { grid-template-columns: repeat(2, 1fr); }
+      .arow { grid-template-columns: 1fr auto; }
+      .arow > :nth-child(2), .arow > :nth-child(3), .arow > :nth-child(4) { display: none; }
+      .arow--head { display: none; }
+      .erow { grid-template-columns: 1.4fr 1fr 1fr; }
+      .erow > :nth-child(n+4) { display: none; }
+      .lrow { grid-template-columns: 1fr; }
+      .defs { grid-template-columns: 1fr; }
+    }
+  `]
 })
 export class CampaignDetailPageComponent implements OnInit {
   private route = inject(ActivatedRoute);
@@ -533,6 +823,11 @@ export class CampaignDetailPageComponent implements OnInit {
   analyticsLoading = signal(false);
   users = signal<UserDto[]>([]);
 
+  @ViewChild('tabBar') tabBar?: ElementRef<HTMLElement>;
+  inkX = signal(0);
+  inkW = signal(0);
+  audienceFilter = signal('');
+
   ngOnInit(): void {
     this.google.load();
     this.loadSendingStatus();
@@ -548,6 +843,7 @@ export class CampaignDetailPageComponent implements OnInit {
       next: res => {
         this.campaign.set(res.data);
         if (!keepTab) this.tab.set('overview');
+        setTimeout(() => this.moveInk());
       },
       error: () => {
         this.campaign.set(undefined);
@@ -639,6 +935,7 @@ export class CampaignDetailPageComponent implements OnInit {
 
   selectTab(tab: CampaignTab): void {
     this.tab.set(tab);
+    setTimeout(() => this.moveInk());
     if (tab === 'audience') this.loadAudience(0);
     if (tab === 'emails') this.loadEmails();
     if (tab === 'journey') {
@@ -652,8 +949,87 @@ export class CampaignDetailPageComponent implements OnInit {
     }
   }
 
-  badgeClass(status: CampaignStatus): string {
-    return campaignStatusBadgeClass(status);
+  /** Slides the highlight under the active tab. */
+  private moveInk(): void {
+    const el = this.tabBar?.nativeElement.querySelector<HTMLElement>('button.on');
+    if (!el) return;
+    this.inkX.set(el.offsetLeft);
+    this.inkW.set(el.offsetWidth);
+  }
+
+  @HostListener('window:resize')
+  onResize(): void {
+    this.moveInk();
+  }
+
+  /** 0 draft, 1 running, 2 finished: where the campaign is on the progress line in the header. */
+  lifeStage(c: Campaign): number {
+    switch (c.status) {
+      case 'ACTIVE':
+      case 'PAUSED': return 1;
+      case 'COMPLETED':
+      case 'ARCHIVED': return 2;
+      default: return 0;
+    }
+  }
+
+  setupDone(c: Campaign): number {
+    return [c.contactCount > 0, c.emailCount > 0, c.journeySteps > 0, c.status !== 'DRAFT'].filter(Boolean).length;
+  }
+
+  filteredAudience(): AudienceMember[] {
+    const q = this.audienceFilter().trim().toLowerCase();
+    if (!q) return this.audience();
+    return this.audience().filter(m =>
+      [m.name, m.email, m.companyName, m.lifecycleStage].some(v => (v ?? '').toLowerCase().includes(q)));
+  }
+
+  lifecycleTone(stage: string): string {
+    const s = stage.toLowerCase();
+    if (s.includes('customer')) return 'cmp-chip--green';
+    if (s.includes('qualified') || s.includes('opportunity')) return 'cmp-chip--indigo';
+    if (s.includes('lead') || s.includes('new')) return 'cmp-chip--blue';
+    return '';
+  }
+
+  snippet(html: string | null | undefined): string {
+    return (html ?? '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140);
+  }
+
+  inJourney(e: CampaignEmail): boolean {
+    return !!this.journeyView()?.journey?.steps.some(s => s.emailId === e.id);
+  }
+
+  funnelRows(a: CampaignAnalytics): FunnelRow[] {
+    const base = a.sent || 1;
+    return [
+      { label: 'Sent', count: a.sent, ratio: a.sent ? 1 : 0, tone: 'green' },
+      { label: 'Opened', count: a.opened, ratio: Math.min(1, a.opened / base), tone: 'blue' },
+      { label: 'Clicked', count: a.clicked, ratio: Math.min(1, a.clicked / base), tone: 'indigo' },
+      { label: 'Replied', count: a.replied, ratio: Math.min(1, a.replied / base), tone: 'amber' }
+    ];
+  }
+
+  donutStyle(j: JourneyProgress): string {
+    const parts = [
+      { n: j.active + j.pending, c: '#33875a' },
+      { n: j.completed, c: '#6366f1' },
+      { n: j.exited, c: '#f59e0b' }
+    ];
+    const total = parts.reduce((s, p) => s + p.n, 0);
+    if (total === 0) return '#e8efe9';
+    let at = 0;
+    const stops = parts.filter(p => p.n > 0).map(p => {
+      const from = at;
+      at += (p.n / total) * 100;
+      return `${p.c} ${from}% ${at}%`;
+    });
+    return `conic-gradient(${stops.join(', ')})`;
+  }
+
+  linkRatio(a: CampaignAnalytics, clicks: number): number {
+    const max = Math.max(1, ...a.topLinks.map(l => l.totalClicks));
+    return clicks / max;
   }
 
   editable(c: Campaign): boolean {

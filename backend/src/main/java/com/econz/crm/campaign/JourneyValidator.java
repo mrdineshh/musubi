@@ -13,7 +13,7 @@ import java.util.UUID;
 /** Checks a journey before it is saved and fills in defaults (a condition branch left empty means "continue"). */
 final class JourneyValidator {
 
-    static final int MAX_STEPS = 50;
+    static final int MAX_STEPS = 100;
     static final int MAX_WAIT_MINUTES = 365 * 24 * 60;
 
     private JourneyValidator() {}
