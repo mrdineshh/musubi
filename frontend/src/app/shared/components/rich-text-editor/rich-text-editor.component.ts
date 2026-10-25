@@ -136,10 +136,10 @@ import { DomSanitizer } from '@angular/platform-browser';
           <!-- Link / Image & Emojis -->
           <div class="tool-group">
             <div class="emoji-popover-wrap">
-              <button type="button" class="t-btn" (click)="toggleUrlPopover('link')" title="Insert Link (Ctrl+K)">
+              <button type="button" class="t-btn" (mousedown)="$event.preventDefault()" (click)="toggleUrlPopover('link')" title="Insert Link (Ctrl+K)">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
               </button>
-              <button type="button" class="t-btn" (click)="toggleUrlPopover('image')" title="Insert Image URL">
+              <button type="button" class="t-btn" (mousedown)="$event.preventDefault()" (click)="toggleUrlPopover('image')" title="Insert Image URL">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
               </button>
 
@@ -150,7 +150,7 @@ import { DomSanitizer } from '@angular/platform-browser';
                     type="text"
                     class="url-dropdown-input"
                     [(ngModel)]="urlInputValue"
-                    (keyup.enter)="applyUrlInsert()"
+                    (keydown.enter)="$event.preventDefault(); $event.stopPropagation(); applyUrlInsert()"
                     placeholder="https://" />
                   <button type="button" class="url-apply-btn" (click)="applyUrlInsert()">Apply</button>
                   <button type="button" class="url-cancel-btn" (click)="closeUrlPopover()">✕</button>
@@ -534,10 +534,33 @@ export class RichTextEditorComponent implements ControlValueAccessor, AfterViewI
   showUrlPopover = signal<'link' | 'image' | null>(null);
   urlInputValue = '';
 
+  /** The selection inside the editor, kept while the URL box has the focus. */
+  private savedRange: Range | null = null;
+
+  private saveSelection() {
+    const root = this.editorBodyRef?.nativeElement;
+    const sel = window.getSelection();
+    this.savedRange = root && sel && sel.rangeCount > 0 && root.contains(sel.anchorNode)
+      ? sel.getRangeAt(0).cloneRange()
+      : null;
+  }
+
+  private restoreSelection() {
+    const root = this.editorBodyRef?.nativeElement;
+    if (!root) return;
+    root.focus();
+    if (this.savedRange) {
+      const sel = window.getSelection();
+      sel?.removeAllRanges();
+      sel?.addRange(this.savedRange);
+    }
+  }
+
   toggleUrlPopover(type: 'link' | 'image') {
     if (this.showUrlPopover() === type) {
       this.closeUrlPopover();
     } else {
+      this.saveSelection();
       this.urlInputValue = 'https://';
       this.showUrlPopover.set(type);
     }
@@ -549,15 +572,27 @@ export class RichTextEditorComponent implements ControlValueAccessor, AfterViewI
   }
 
   applyUrlInsert() {
-    const url = this.urlInputValue.trim();
+    const raw = this.urlInputValue.trim();
     const type = this.showUrlPopover();
+    const collapsed = !this.savedRange || this.savedRange.collapsed;
     this.closeUrlPopover();
-    if (url && url !== 'https://') {
-      if (type === 'link') {
+    if (!raw || raw === 'https://') return;
+
+    // "example.com" means https://example.com; only web, mail and phone links are accepted.
+    const url = /^[a-z][a-z0-9+.-]*:/i.test(raw) ? raw : 'https://' + raw;
+    if (!/^(https?:|mailto:|tel:)/i.test(url)) return;
+
+    this.restoreSelection();
+    if (type === 'link') {
+      if (collapsed) {
+        // Nothing selected: insert the address itself as the link text.
+        const safe = url.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        this.insertHtmlAtCursor(`<a href="${safe}">${safe}</a>`);
+      } else {
         this.exec('createLink', url);
-      } else if (type === 'image') {
-        this.exec('insertImage', url);
       }
+    } else if (type === 'image') {
+      this.exec('insertImage', url);
     }
   }
 
