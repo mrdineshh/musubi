@@ -63,7 +63,9 @@ Campaigns can be built without any of this; **nothing is sent until sending is s
 2. Two Cloud Scheduler jobs, every minute, like the other jobs (OIDC token, same service account and audience):
    `POST <backend>/api/v1/internal/jobs/campaign-send` (delivers queued emails, at most ~40 per run, `app.campaigns.batch-size`) and
    `POST <backend>/api/v1/internal/jobs/campaign-journey-tick` (moves contacts through journeys and queues their next email).
-   Both are needed for campaigns with a journey; manual "Send to audience" only needs `campaign-send`.
+   A third job, `POST <backend>/api/v1/internal/jobs/google-connection-check` every 10 minutes (`crm-google-connection-check`), asks
+   Google whether each user's saved connection still works, so a dead one is flagged for reconnect within minutes.
+   Both campaign jobs are needed for campaigns with a journey; manual "Send to audience" only needs `campaign-send`.
 3. Per-sender daily cap is Gmail's own: 500 recipients per rolling 24 h for @gmail.com/@googlemail.com senders, 2000 for any other (Workspace) domain.
    Only campaign sends are counted; the sender's normal Gmail use shares the same Google quota.
 
