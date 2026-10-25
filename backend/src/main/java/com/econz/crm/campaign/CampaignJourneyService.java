@@ -27,7 +27,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class CampaignJourneyService {
 
-    public record SenderApproval(UUID userId, String name, boolean approved, boolean me) {}
+    public record SenderApproval(UUID userId, String name, boolean approved, boolean me, boolean googleConnected) {}
 
     public record JourneyView(JourneyDefinition journey, boolean editable, List<SenderApproval> senders) {}
 
@@ -132,7 +132,8 @@ public class CampaignJourneyService {
     private JourneyView view(Campaign c, User user) {
         Set<UUID> approved = approvedIds(c.getId());
         List<SenderApproval> list = senders(c).values().stream()
-                .map(s -> new SenderApproval(s.getId(), s.getDisplayName(), approved.contains(s.getId()), s.getId().equals(user.getId())))
+                .map(s -> new SenderApproval(s.getId(), s.getDisplayName(), approved.contains(s.getId()), s.getId().equals(user.getId()),
+                        tokenService.hasServerConnection(s)))
                 .toList();
         boolean editable = c.getStatus() == CampaignStatus.DRAFT && canModify(c, user);
         return new JourneyView(c.getJourney(), editable, list);

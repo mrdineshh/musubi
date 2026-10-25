@@ -5,6 +5,7 @@ import com.econz.crm.association.dto.AssociationRef;
 import com.econz.crm.common.service.HtmlSanitizerService;
 import com.econz.crm.communication.GmailService;
 import com.econz.crm.communication.dto.SendEmailRequest;
+import com.econz.crm.googleauth.GoogleReauthRequiredException;
 import com.econz.crm.communication.dto.SendEmailResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -101,6 +102,13 @@ public class CampaignSendWorker {
             String threadId = response.getActivity() == null ? null : response.getActivity().getGmailThreadId();
             finish(tx, id, CampaignSend.Status.SENT, null, response.getGmailMessageId(), activityId, threadId, true);
             return true;
+        } catch (GoogleReauthRequiredException e) {
+            // The sender's Google connection is broken, not the email. Keep the message queued and hold the sender's
+            // other messages too: they go out once the sender reconnects Google, instead of failing for good.
+            log.warn("[CampaignSend] Sender {} must reconnect Google; holding the queue: {}", senderId, e.getMessage());
+            cappedSenders.add(senderId);
+            release(tx, id);
+            return false;
         } catch (Exception e) {
             log.warn("[CampaignSend] Send {} failed: {}", id, e.getMessage());
             finish(tx, id, CampaignSend.Status.FAILED, truncate(e.getMessage()), null, null, null, true);

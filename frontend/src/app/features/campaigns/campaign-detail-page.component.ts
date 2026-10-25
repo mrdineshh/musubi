@@ -60,8 +60,8 @@ type CampaignTab = 'overview' | 'audience' | 'emails' | 'journey' | 'analytics';
 
         <div class="workspace-actions" *ngIf="campaign() as c">
           <button class="btn btn-primary btn-sm" *ngIf="c.canEdit && (c.status === 'DRAFT' || c.status === 'PAUSED')"
-                  [disabled]="!sendingStatus()?.enabled"
-                  [title]="sendingStatus()?.enabled ? 'Start sending this campaign' : 'Email sending is not enabled yet'"
+                  [disabled]="!sendingStatus()?.enabled || sendingStatus()?.googleConnected === false"
+                  [title]="!sendingStatus()?.enabled ? 'Email sending is not enabled yet' : (sendingStatus()?.googleConnected === false ? 'Reconnect Google in your profile first' : 'Start sending this campaign')"
                   (click)="setStatus('ACTIVE')">
             {{ c.status === 'PAUSED' ? 'Resume' : 'Activate' }}
           </button>
@@ -81,6 +81,13 @@ type CampaignTab = 'overview' | 'audience' | 'emails' | 'journey' | 'analytics';
       </div>
 
       <div *ngIf="campaign() as c" class="campaign-workspace">
+        <div class="google-warning" *ngIf="sendingStatus()?.googleConnected === false">
+          <strong>Your Google connection needs attention.</strong>
+          {{ sendingStatus()?.googleProblem }}
+          Campaign emails are held until you reconnect.
+          <a routerLink="/profile" class="google-warning-link">Open profile</a>
+        </div>
+
         <div class="campaign-header">
           <h2 class="campaign-title">{{ c.name }}</h2>
           <span class="status-badge" [ngClass]="badgeClass(c.status)">{{ statusLabels[c.status] }}</span>
@@ -228,6 +235,7 @@ type CampaignTab = 'overview' | 'audience' | 'emails' | 'journey' | 'analytics';
             <p class="muted">The journey sends from each sender's own Gmail without anyone pressing Send, so every sender approves once.</p>
             <div *ngFor="let s of journeyView()!.senders" class="approval-row">
               <span>{{ s.name }}<ng-container *ngIf="s.me"> (you)</ng-container></span>
+              <span class="tag tag--bad" *ngIf="!s.googleConnected" title="Their Google connection has expired or is missing">Google not connected</span>
               <span class="tag" *ngIf="s.approved">Approved</span>
               <ng-container *ngIf="!s.approved">
                 <span class="tag tag--warn">Waiting</span>
@@ -432,6 +440,8 @@ type CampaignTab = 'overview' | 'audience' | 'emails' | 'journey' | 'analytics';
     .check-mark { display: inline-block; width: 14px; font-weight: 700; }
     .link-btn { background: none; border: none; color: var(--primary, #1e593a); font-size: 10px; font-weight: 600; cursor: pointer; margin-left: 6px; padding: 0; }
     .link-btn:hover { text-decoration: underline; }
+    .google-warning { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; border-radius: 6px; padding: 8px 12px; font-size: 11px; margin: 6px 0 8px; }
+    .google-warning-link { color: #92400e; font-weight: 700; margin-left: 6px; }
     .approval-box { background: #fff; border: 1px solid var(--border, #e2e8f0); border-radius: 6px; padding: 8px 12px; margin-bottom: 12px; max-width: 680px; }
     .approval-title { font-size: 11px; font-weight: 700; }
     .approval-row { display: flex; align-items: center; gap: 8px; font-size: 11px; padding: 3px 0; }

@@ -30,7 +30,9 @@ public class CampaignSendService {
 
     public record QueueResult(int queued, int retried, int alreadyQueuedOrSent, int suppressed, int skipped) {}
 
-    public record SendingStatus(boolean enabled, int dailyLimit, long usedLast24h, long remaining) {}
+    /** googleProblem explains why the user's Google connection cannot send (null when it is fine). */
+    public record SendingStatus(boolean enabled, int dailyLimit, long usedLast24h, long remaining,
+                                boolean googleConnected, String googleProblem) {}
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -48,7 +50,14 @@ public class CampaignSendService {
     @Transactional(readOnly = true)
     public SendingStatus status(User user) {
         CampaignSendPolicy.Allowance a = policy.allowance(user);
-        return new SendingStatus(props.isSendingEnabled(), a.limit(), a.usedLast24h(), a.remaining());
+        boolean connected = tokenService.hasServerConnection(user);
+        String problem = null;
+        if (!connected) {
+            GoogleTokenService.ConnectionStatus st = tokenService.status(user);
+            problem = st != null && st.reason() != null ? st.reason()
+                    : "Google is not connected. Open your profile and click Connect Google.";
+        }
+        return new SendingStatus(props.isSendingEnabled(), a.limit(), a.usedLast24h(), a.remaining(), connected, problem);
     }
 
     @Transactional

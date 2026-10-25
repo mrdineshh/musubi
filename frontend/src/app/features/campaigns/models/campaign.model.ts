@@ -109,6 +109,9 @@ export interface SendingStatus {
   dailyLimit: number;
   usedLast24h: number;
   remaining: number;
+  /** False when the user's Google connection has expired or was never made. */
+  googleConnected: boolean;
+  googleProblem: string | null;
 }
 
 export interface QueueResult {
@@ -196,6 +199,7 @@ export interface SenderApproval {
   name: string;
   approved: boolean;
   me: boolean;
+  googleConnected: boolean;
 }
 
 export interface JourneyView {

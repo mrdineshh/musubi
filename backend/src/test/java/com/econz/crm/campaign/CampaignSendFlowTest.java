@@ -331,6 +331,36 @@ class CampaignSendFlowTest {
     }
 
     @Test
+    void aBrokenGoogleConnectionKeepsTheEmailQueuedInsteadOfFailingIt() {
+        CampaignSend first = queued("a@example.com");
+        CampaignSend second = queued("b@example.com");
+        claim(first, second);
+        when(sends.countSentSince(any(), any())).thenReturn(0L);
+        when(gmail.sendEmail(any(), any())).thenThrow(
+                new com.econz.crm.googleauth.GoogleReauthRequiredException("Google connection expired or was revoked."));
+
+        worker.processQueue();
+
+        assertEquals(CampaignSend.Status.QUEUED, first.getStatus());
+        assertEquals(CampaignSend.Status.QUEUED, second.getStatus());
+        assertEquals(0, first.getAttempts());
+        verify(gmail, times(1)).sendEmail(any(), any());
+    }
+
+    @Test
+    void sendingStatusTellsWhenGoogleNeedsReconnecting() {
+        when(tokens.hasServerConnection(owner)).thenReturn(false);
+        CampaignSendService.SendingStatus s = service.status(owner);
+        assertFalse(s.googleConnected());
+        assertNotNull(s.googleProblem());
+
+        when(tokens.hasServerConnection(owner)).thenReturn(true);
+        s = service.status(owner);
+        assertTrue(s.googleConnected());
+        assertNull(s.googleProblem());
+    }
+
+    @Test
     void workerLeavesPausedCampaignsQueued() {
         CampaignSend s = queued("a@example.com");
         campaign.setStatus(CampaignStatus.PAUSED);
