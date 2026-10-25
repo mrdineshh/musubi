@@ -94,6 +94,29 @@ class CampaignTrackingTest {
         verify(events, never()).save(any());
     }
 
+    @Test
+    void hitsRightAfterSendingAreAutomatedAndNotCounted() {
+        send.setSentAt(java.time.LocalDateTime.now(java.time.ZoneOffset.UTC).minusSeconds(3));
+        CampaignLink l = link(email, "https://acme.com/");
+
+        assertEquals(HttpStatus.OK, controller.open("tok").getStatusCode());
+        assertEquals(HttpStatus.FOUND, controller.click("tok", l.getId()).getStatusCode(), "the redirect still works");
+
+        verify(events, never()).save(any());
+    }
+
+    @Test
+    void hitsAfterTheAutomatedWindowCountAndRepeatsAreCollapsed() {
+        send.setSentAt(java.time.LocalDateTime.now(java.time.ZoneOffset.UTC).minusSeconds(60));
+
+        controller.open("tok");
+        verify(events, times(1)).save(any());
+
+        when(events.existsBySendIdAndTypeAndOccurredAtAfter(eq(send.getId()), eq(CampaignEvent.Type.OPEN), any())).thenReturn(true);
+        controller.open("tok");
+        verify(events, times(1)).save(any());
+    }
+
     // ─── Click redirect ────────────────────────────────────────────────────────
 
     @Test

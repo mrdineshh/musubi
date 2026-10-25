@@ -326,6 +326,23 @@ class CampaignJourneyTest {
         assertEquals(CampaignStatus.COMPLETED, campaign.getStatus());
     }
 
+    @Test
+    void theEngineTreatsContactsAsDueSlightlyEarlySoAMinuteWaitIsAboutAMinute() {
+        CampaignProperties on = new CampaignProperties();
+        on.setSendingEnabled(true);
+        CampaignJourneyEngine running = new CampaignJourneyEngine(on, contacts, campaigns, emails, sends, events,
+                suppressions, entries, approvals, mock(PlatformTransactionManager.class));
+        when(contacts.lockDue(any(), anyInt())).thenReturn(List.of());
+
+        LocalDateTime before = LocalDateTime.now(ZoneOffset.UTC);
+        running.tick();
+
+        org.mockito.ArgumentCaptor<LocalDateTime> due = org.mockito.ArgumentCaptor.forClass(LocalDateTime.class);
+        verify(contacts).lockDue(due.capture(), anyInt());
+        long ahead = java.time.Duration.between(before, due.getValue()).getSeconds();
+        assertTrue(ahead >= 29 && ahead <= 32, "due window should look about 30 seconds ahead but was " + ahead);
+    }
+
     // ─── Approvals ─────────────────────────────────────────────────────────────
 
     private CampaignJourneyService service(RbacService rbac, GoogleTokenService tokens) {

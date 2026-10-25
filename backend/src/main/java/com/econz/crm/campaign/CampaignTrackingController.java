@@ -13,6 +13,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.UUID;
 
 /**
@@ -35,16 +38,32 @@ public class CampaignTrackingController {
     private static final byte[] PIXEL = java.util.Base64.getDecoder()
             .decode("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7");
 
+    /**
+     * Mail scanners and image preloaders on the receiving side fetch the pixel and the links within seconds of delivery,
+     * long before a person could read the mail. A hit this soon after sending is not counted.
+     */
+    static final Duration AUTOMATED_WINDOW = Duration.ofSeconds(15);
+    /** Mail apps fetch the pixel several times per open; one event per window is enough. */
+    static final Duration REPEAT_WINDOW = Duration.ofMinutes(5);
+
     private final CampaignSendRepository sends;
     private final CampaignLinkRepository links;
     private final CampaignEventRepository events;
+
+    private void record(CampaignSend send, CampaignEvent.Type type, CampaignLink link) {
+        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
+        if (send.getSentAt() != null && now.isBefore(send.getSentAt().plus(AUTOMATED_WINDOW))) return;
+        if (type == CampaignEvent.Type.OPEN
+                && events.existsBySendIdAndTypeAndOccurredAtAfter(send.getId(), type, now.minus(REPEAT_WINDOW))) return;
+        events.save(CampaignEvent.of(send, type, link));
+    }
 
     @GetMapping("/o/{token}")
     @Transactional
     public ResponseEntity<byte[]> open(@PathVariable String token) {
         sends.findByUnsubscribeToken(token)
                 .filter(s -> s.getStatus() == CampaignSend.Status.SENT)
-                .ifPresent(s -> events.save(CampaignEvent.of(s, CampaignEvent.Type.OPEN, null)));
+                .ifPresent(s -> record(s, CampaignEvent.Type.OPEN, null));
         return ResponseEntity.ok()
                 .contentType(MediaType.IMAGE_GIF)
                 .cacheControl(CacheControl.noStore())
@@ -60,7 +79,7 @@ public class CampaignTrackingController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
         if (send.getStatus() == CampaignSend.Status.SENT) {
-            events.save(CampaignEvent.of(send, CampaignEvent.Type.CLICK, link));
+            record(send, CampaignEvent.Type.CLICK, link);
         }
         return ResponseEntity.status(HttpStatus.FOUND)
                 .header(HttpHeaders.LOCATION, URI.create(link.getUrl()).toASCIIString())

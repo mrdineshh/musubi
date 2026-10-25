@@ -115,6 +115,9 @@ const CHECK_LABELS: Record<JourneyCheck, string> = {
                 <strong *ngIf="!editable">{{ checkLabels[s.check] }}</strong>
                 <span class="muted"> (last email sent)</span>?
               </div>
+              <div class="short-wait" *ngIf="shortWaitBefore(i)">
+                The wait before this check is under an hour. Mail can still be in transit or unread, so people may be treated as "not opened".
+              </div>
               <div class="branch branch--yes">
                 <span class="branch-label">Yes</span>
                 <ng-container *ngIf="editable; else yesRead">
@@ -186,6 +189,7 @@ const CHECK_LABELS: Record<JourneyCheck, string> = {
     .branch-label { font-size: 9.5px; font-weight: 700; border-radius: 8px; padding: 1px 8px; }
     .branch--yes .branch-label { background: #f0fdf4; color: #15803d; }
     .branch--no .branch-label { background: #fef2f2; color: #b91c1c; }
+    .short-wait { font-size: 10px; background: #fffbeb; color: #b45309; border-radius: 4px; padding: 4px 8px; }
     .connector { text-align: center; color: #94a3b8; font-size: 14px; line-height: 18px; }
     .muted { color: var(--text-muted, #94a3b8); font-size: 10px; }
     .hint { margin-top: 10px; }
@@ -229,6 +233,22 @@ export class CampaignJourneyEditorComponent implements OnChanges {
 
   usedElsewhere(emailId: string, index: number): boolean {
     return this.steps.some((s, i) => i !== index && s.type === 'SEND_EMAIL' && s.emailId === emailId);
+  }
+
+  /** True when a condition on opens, clicks or replies follows a wait of under an hour since the last email. */
+  shortWaitBefore(index: number): boolean {
+    const wait = this.waitMinutesBefore(index);
+    return wait !== null && wait < 60 && this.steps[index].check !== undefined;
+  }
+
+  private waitMinutesBefore(index: number): number | null {
+    let total: number | null = null;
+    for (let i = index - 1; i >= 0; i--) {
+      const s = this.steps[i];
+      if (s.type === 'SEND_EMAIL') break;
+      if (s.type === 'WAIT') total = (total ?? 0) + (Number(s.waitValue) || 0) * UNIT_MINUTES[s.waitUnit];
+    }
+    return total;
   }
 
   laterSteps(index: number): number[] {

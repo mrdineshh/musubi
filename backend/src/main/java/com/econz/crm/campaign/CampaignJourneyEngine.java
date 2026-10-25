@@ -38,6 +38,11 @@ public class CampaignJourneyEngine {
     static final int BATCH = 100;
     /** A claimed contact is not picked up again for this long, even if the run dies halfway. */
     static final Duration LEASE = Duration.ofMinutes(5);
+    /**
+     * A contact counts as due this much before its time. The job runs once a minute, so without this a contact due a
+     * few milliseconds after a run would wait for the next one, and every step would take about twice as long.
+     */
+    static final Duration DUE_TOLERANCE = Duration.ofSeconds(30);
     /** How often a contact waiting for its email to be delivered is looked at. */
     static final Duration SEND_POLL = Duration.ofMinutes(1);
     /** Guard against a runaway loop; a journey has at most 50 steps and only moves forward. */
@@ -60,7 +65,7 @@ public class CampaignJourneyEngine {
 
         List<UUID> due = tx.execute(s -> {
             LocalDateTime now = now();
-            List<UUID> ids = contacts.lockDue(now, BATCH);
+            List<UUID> ids = contacts.lockDue(now.plus(DUE_TOLERANCE), BATCH);
             if (!ids.isEmpty()) contacts.lease(ids, now.plus(LEASE));
             return ids;
         });

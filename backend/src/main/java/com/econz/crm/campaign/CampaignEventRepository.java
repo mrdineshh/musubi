@@ -15,6 +15,8 @@ public interface CampaignEventRepository extends JpaRepository<CampaignEvent, UU
 
     boolean existsBySendIdAndType(UUID sendId, CampaignEvent.Type type);
 
+    boolean existsBySendIdAndTypeAndOccurredAtAfter(UUID sendId, CampaignEvent.Type type, java.time.LocalDateTime after);
+
     boolean existsBySendIdAndTypeIn(UUID sendId, Collection<CampaignEvent.Type> types);
 
     /** True when this contact replied to any email of the campaign. */
