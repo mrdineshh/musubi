@@ -164,6 +164,8 @@ public class CampaignJourneyService {
         if (!sender.isActive() || !rbacService.hasPermission(sender, "activity.create")) {
             throw new IllegalArgumentException(sender.getDisplayName() + " may not send email from the CRM.");
         }
+        // Ask Google now: a stored connection can look fine and still be dead (e.g. after a password change).
+        tokenService.verify(sender, true);
         if (!tokenService.hasServerConnection(sender)) {
             throw new IllegalArgumentException(sender.getDisplayName() + " has not connected Google yet, so the journey cannot send from their Gmail.");
         }

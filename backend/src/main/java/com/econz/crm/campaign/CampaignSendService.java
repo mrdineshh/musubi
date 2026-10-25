@@ -93,6 +93,7 @@ public class CampaignSendService {
         if (!sender.isActive() || !rbacService.hasPermission(sender, "activity.create")) {
             throw new ForbiddenException("The sender may not send email from the CRM.");
         }
+        tokenService.verify(sender, true);
         if (!tokenService.hasServerConnection(sender)) {
             throw new IllegalArgumentException("Connect your Google account in your profile before sending.");
         }

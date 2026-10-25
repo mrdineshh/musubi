@@ -32,6 +32,15 @@ export class GoogleConnectionService {
 
   readonly connected = computed(() => !!this.status()?.connected);
 
+  /** Counts the times the connection went from fine to needing attention, so a dismissed banner can come back. */
+  readonly attentionVersion = signal(0);
+
+  private lastLoadedAt = 0;
+  private timer: ReturnType<typeof setInterval> | null = null;
+  private readonly onVisible = () => {
+    if (document.visibilityState === 'visible' && Date.now() - this.lastLoadedAt > 60_000) this.load();
+  };
+
   /** True when the user should be nudged to (re)connect Google. */
   readonly needsAttention = computed(() => {
     const s = this.status();
@@ -51,14 +60,36 @@ export class GoogleConnectionService {
   load(): void {
     this.api.getStatus().subscribe({
       next: (res) => {
+        const before = this.needsAttention();
         this.status.set(res.data);
         this.loaded.set(true);
+        this.lastLoadedAt = Date.now();
+        if (!before && this.needsAttention()) this.attentionVersion.update(v => v + 1);
       },
       error: () => {
         // Don't show a false alarm when the status endpoint itself fails.
         this.loaded.set(false);
       },
     });
+  }
+
+  /**
+   * Re-checks the connection every few minutes while the page is visible, and when the tab becomes visible again.
+   * The server asks Google whether the saved connection still works, so a connection that dies while the CRM is
+   * open (for example after a password change) shows the reconnect prompt within minutes instead of at next login.
+   */
+  startWatching(): void {
+    if (this.timer) return;
+    this.timer = setInterval(() => {
+      if (document.visibilityState === 'visible') this.load();
+    }, 3 * 60_000);
+    document.addEventListener('visibilitychange', this.onVisible);
+  }
+
+  stopWatching(): void {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+    document.removeEventListener('visibilitychange', this.onVisible);
   }
 
   /** Sends the browser to Google's consent screen. Returns after the redirect has been started. */

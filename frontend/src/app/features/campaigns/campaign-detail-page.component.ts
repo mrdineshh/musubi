@@ -3,6 +3,7 @@ import { CommonModule, DecimalPipe, PercentPipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { CampaignApiService } from '../../core/services/api/campaign-api.service';
+import { GoogleConnectionService } from '../../core/services/google-connection.service';
 import { UserApiService, UserDto } from '../../core/services/api/user-api.service';
 import {
   AudienceMember,
@@ -60,8 +61,8 @@ type CampaignTab = 'overview' | 'audience' | 'emails' | 'journey' | 'analytics';
 
         <div class="workspace-actions" *ngIf="campaign() as c">
           <button class="btn btn-primary btn-sm" *ngIf="c.canEdit && (c.status === 'DRAFT' || c.status === 'PAUSED')"
-                  [disabled]="!sendingStatus()?.enabled || sendingStatus()?.googleConnected === false"
-                  [title]="!sendingStatus()?.enabled ? 'Email sending is not enabled yet' : (sendingStatus()?.googleConnected === false ? 'Reconnect Google in your profile first' : 'Start sending this campaign')"
+                  [disabled]="!sendingStatus()?.enabled || googleBroken()"
+                  [title]="!sendingStatus()?.enabled ? 'Email sending is not enabled yet' : (googleBroken() ? 'Reconnect Google first' : 'Start sending this campaign')"
                   (click)="setStatus('ACTIVE')">
             {{ c.status === 'PAUSED' ? 'Resume' : 'Activate' }}
           </button>
@@ -81,11 +82,13 @@ type CampaignTab = 'overview' | 'audience' | 'emails' | 'journey' | 'analytics';
       </div>
 
       <div *ngIf="campaign() as c" class="campaign-workspace">
-        <div class="google-warning" *ngIf="sendingStatus()?.googleConnected === false">
+        <div class="google-warning" *ngIf="googleBroken()">
           <strong>Your Google connection needs attention.</strong>
-          {{ sendingStatus()?.googleProblem }}
+          {{ google.status()?.reauthRequired ? google.attentionMessage() : (sendingStatus()?.googleProblem || 'Google is not connected.') }}
           Campaign emails are held until you reconnect.
-          <a routerLink="/profile" class="google-warning-link">Open profile</a>
+          <button class="google-warning-btn" (click)="google.connect()" [disabled]="google.connecting()">
+            {{ google.connecting() ? 'Opening Google…' : 'Reconnect Google' }}
+          </button>
         </div>
 
         <div class="campaign-header">
@@ -441,7 +444,8 @@ type CampaignTab = 'overview' | 'audience' | 'emails' | 'journey' | 'analytics';
     .link-btn { background: none; border: none; color: var(--primary, #1e593a); font-size: 10px; font-weight: 600; cursor: pointer; margin-left: 6px; padding: 0; }
     .link-btn:hover { text-decoration: underline; }
     .google-warning { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; border-radius: 6px; padding: 8px 12px; font-size: 11px; margin: 6px 0 8px; }
-    .google-warning-link { color: #92400e; font-weight: 700; margin-left: 6px; }
+    .google-warning-btn { margin-left: 8px; background: #92400e; color: #fff; border: 0; border-radius: 4px; padding: 3px 10px; font-size: 10.5px; font-weight: 700; cursor: pointer; }
+    .google-warning-btn:disabled { opacity: .6; cursor: default; }
     .approval-box { background: #fff; border: 1px solid var(--border, #e2e8f0); border-radius: 6px; padding: 8px 12px; margin-bottom: 12px; max-width: 680px; }
     .approval-title { font-size: 11px; font-weight: 700; }
     .approval-row { display: flex; align-items: center; gap: 8px; font-size: 11px; padding: 3px 0; }
@@ -489,6 +493,7 @@ export class CampaignDetailPageComponent implements OnInit {
   private api = inject(CampaignApiService);
   private userApi = inject(UserApiService);
   private toast = inject(ToastService);
+  readonly google = inject(GoogleConnectionService);
 
   readonly statusLabels = CAMPAIGN_STATUS_LABELS;
   readonly audienceSize = 25;
@@ -529,6 +534,7 @@ export class CampaignDetailPageComponent implements OnInit {
   users = signal<UserDto[]>([]);
 
   ngOnInit(): void {
+    this.google.load();
     this.loadSendingStatus();
     this.route.paramMap.subscribe(params => {
       const id = params.get('id');
@@ -615,6 +621,11 @@ export class CampaignDetailPageComponent implements OnInit {
         this.toast.error('Could not load the analytics');
       }
     });
+  }
+
+  /** The user's Google connection is missing or dead: campaign emails cannot go out from their Gmail. */
+  googleBroken(): boolean {
+    return this.google.needsAttention() || this.sendingStatus()?.googleConnected === false;
   }
 
   private loadSendingStatus(): void {

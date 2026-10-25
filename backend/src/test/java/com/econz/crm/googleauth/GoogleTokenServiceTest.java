@@ -238,4 +238,75 @@ class GoogleTokenServiceTest {
         assertEquals(1, service.missingScopes(all.replace("https://www.googleapis.com/auth/gmail.send", "")).size());
         assertEquals(props.requiredScopes().size(), service.missingScopes(null).size());
     }
+
+    // ─── verify(): finding a dead connection before a feature trips over it ───────────────────────────
+
+    @Test
+    @DisplayName("verify asks Google even though the access token looks valid, and flags a revoked connection")
+    void verifyFlagsARevokedConnection() {
+        UserOAuthToken t = row("acc", "ref", in(1800));
+        when(tokenRepository.findByUserId(user.getId())).thenReturn(Optional.of(t));
+        when(tokenRepository.findByUserIdForUpdate(user.getId())).thenReturn(Optional.of(t));
+        when(oauthApi.refresh("ref")).thenThrow(new GoogleReauthRequiredException("invalid_grant"));
+
+        service.verify(user, true);
+
+        assertTrue(t.isReauthRequired());
+        assertFalse(service.hasServerConnection(user));
+        assertTrue(service.status(user).reauthRequired());
+    }
+
+    @Test
+    @DisplayName("verify keeps a working connection and stores the fresh token")
+    void verifyKeepsAWorkingConnection() {
+        UserOAuthToken t = row("acc", "ref", in(1800));
+        when(tokenRepository.findByUserId(user.getId())).thenReturn(Optional.of(t));
+        when(tokenRepository.findByUserIdForUpdate(user.getId())).thenReturn(Optional.of(t));
+        when(oauthApi.refresh("ref")).thenReturn(new TokenGrant("new-acc", null, 3600L, "scope", null));
+
+        service.verify(user, true);
+
+        assertFalse(t.isReauthRequired());
+        assertTrue(service.hasServerConnection(user));
+        assertEquals("new-acc", crypto.decrypt(t.getAccessToken()));
+    }
+
+    @Test
+    @DisplayName("verify does not ask Google again for a connection refreshed within the last minute")
+    void verifyTrustsAFreshConnection() {
+        UserOAuthToken t = row("acc", "ref", in(1800));
+        t.setLastRefreshedAt(LocalDateTime.now(ZoneOffset.UTC).minusSeconds(10));
+        when(tokenRepository.findByUserId(user.getId())).thenReturn(Optional.of(t));
+
+        service.verify(user);
+
+        verifyNoInteractions(oauthApi);
+    }
+
+    @Test
+    @DisplayName("a temporary Google outage never marks the connection as needing a reconnect")
+    void verifyIgnoresTransientGoogleErrors() {
+        UserOAuthToken t = row("acc", "ref", in(1800));
+        when(tokenRepository.findByUserId(user.getId())).thenReturn(Optional.of(t));
+        when(tokenRepository.findByUserIdForUpdate(user.getId())).thenReturn(Optional.of(t));
+        when(oauthApi.refresh("ref")).thenThrow(new GoogleTokenUnavailableException("Google is down", new RuntimeException()));
+
+        assertDoesNotThrow(() -> service.verify(user, true));
+
+        assertFalse(t.isReauthRequired());
+    }
+
+    @Test
+    @DisplayName("verify skips users without a connection and ones already flagged")
+    void verifySkipsNothingToCheck() {
+        when(tokenRepository.findByUserId(user.getId())).thenReturn(Optional.empty());
+        service.verify(user, true);
+
+        UserOAuthToken flagged = row("acc", "ref", in(1800));
+        flagged.setReauthRequired(true);
+        when(tokenRepository.findByUserId(user.getId())).thenReturn(Optional.of(flagged));
+        service.verify(user, true);
+
+        verifyNoInteractions(oauthApi);
+    }
 }

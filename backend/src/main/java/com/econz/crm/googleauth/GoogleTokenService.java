@@ -49,6 +49,8 @@ public class GoogleTokenService {
     private static final long EXPIRY_SKEW_SECONDS = 120;
     /** Lifetime assumed for access tokens handed over by a browser (legacy fallback). */
     private static final long CLIENT_TOKEN_TTL_SECONDS = 55 * 60;
+    /** verify() trusts a connection refreshed this recently without asking Google again. */
+    private static final long VERIFY_FRESH_SECONDS = 60;
 
     private final UserOAuthTokenRepository tokenRepository;
     private final GmailIntegrationStateRepository gmailStateRepository;
@@ -89,7 +91,7 @@ public class GoogleTokenService {
                     t.getReauthReason() != null ? t.getReauthReason() : "Google connection needs to be renewed.");
         }
         if (isValid(t)) return crypto.decrypt(t.getAccessToken());
-        return refresh(user);
+        return refresh(user, false);
     }
 
     /** Like {@link #getAccessToken} but returns empty when the user simply has no usable connection. */
@@ -123,6 +125,35 @@ public class GoogleTokenService {
         return tokenRepository.findByUserId(user.getId())
                 .map(t -> hasRefreshToken(t) && !t.isReauthRequired())
                 .orElse(false);
+    }
+
+    /**
+     * Asks Google whether the saved connection still works. A refresh token can die at any moment (password change,
+     * revoked access, admin policy) while the stored access token still looks valid for up to an hour, so nothing
+     * would notice until a feature tried to use it. Checking proactively flags the connection as needing a reconnect
+     * as soon as it is found dead, so the UI can say so before anything fails.
+     *
+     * A connection refreshed within the last minute is trusted as it is. A temporary Google outage never flags it.
+     */
+    public void verify(User user) {
+        verify(user, false);
+    }
+
+    /** @param force ask Google even if the connection was refreshed a moment ago (used before starting to send). */
+    public void verify(User user, boolean force) {
+        if (user == null || user.getId() == null) return;
+        UserOAuthToken t = tokenRepository.findByUserId(user.getId()).orElse(null);
+        if (t == null || !hasRefreshToken(t) || t.isReauthRequired()) return;
+        LocalDateTime last = t.getLastRefreshedAt();
+        if (!force && last != null && last.isAfter(LocalDateTime.now(ZoneOffset.UTC).minusSeconds(VERIFY_FRESH_SECONDS))) return;
+        try {
+            refresh(user, true);
+        } catch (GoogleReauthRequiredException e) {
+            // Recorded on the token and on the Gmail / Calendar states by refresh(); callers see it in status().
+            log.warn("[GoogleTokenService] Connection of userId={} is no longer valid: {}", user.getId(), e.getMessage());
+        } catch (GoogleTokenUnavailableException e) {
+            log.debug("[GoogleTokenService] Could not verify userId={} right now: {}", user.getId(), e.getMessage());
+        }
     }
 
     public ConnectionStatus status(User user) {
@@ -204,7 +235,7 @@ public class GoogleTokenService {
 
     // ─── Refresh ──────────────────────────────────────────────────────────────
 
-    private String refresh(User user) {
+    private String refresh(User user, boolean force) {
         TransactionTemplate tx = new TransactionTemplate(txManager);
         tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
 
@@ -213,7 +244,7 @@ public class GoogleTokenService {
             if (t == null) return new RefreshOutcome(null, "Google is not connected.");
             if (t.isReauthRequired()) return new RefreshOutcome(null, t.getReauthReason());
             // Another instance may have refreshed while we waited for the row lock.
-            if (isValid(t)) return new RefreshOutcome(crypto.decrypt(t.getAccessToken()), null);
+            if (!force && isValid(t)) return new RefreshOutcome(crypto.decrypt(t.getAccessToken()), null);
 
             try {
                 TokenGrant grant = oauthApi.refresh(crypto.decrypt(t.getRefreshToken()));

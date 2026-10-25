@@ -21,6 +21,9 @@ public class InProcessScheduler {
     @Scheduled(fixedDelayString = "${app.pubsub.publisher.poll-delay-ms:5000}")
     void outbox() { run("outbox-publish"); }
 
+    @Scheduled(fixedDelay = 600_000, initialDelay = 120_000)
+    void googleConnectionCheck() { run("google-connection-check"); }
+
     @Scheduled(fixedDelay = 30_000, initialDelay = 75_000)
     void campaignJourney() { run("campaign-journey-tick"); }
 
