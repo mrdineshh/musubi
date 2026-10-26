@@ -7,7 +7,6 @@ import {
   Campaign,
   CampaignAnalytics,
   EmailAnalysis,
-  RecipientEngagement,
   CampaignEmail,
   CampaignEmailRequest,
   CampaignFilter,
@@ -107,11 +106,6 @@ export class CampaignApiService {
   /** One email in depth: figures, links and what each recipient did with it. */
   emailAnalysis(id: string, emailId: string): Observable<ApiResponse<EmailAnalysis>> {
     return this.api.get<ApiResponse<EmailAnalysis>>(`${this.base}/${id}/emails/${emailId}/analysis`);
-  }
-
-  /** Everyone in the audience with what they did with the emails. */
-  people(id: string): Observable<ApiResponse<RecipientEngagement[]>> {
-    return this.api.get<ApiResponse<RecipientEngagement[]>>(`${this.base}/${id}/people`);
   }
 
   /** Sends the email as it is in the editor to the user's own address. Nothing has to be saved first. */

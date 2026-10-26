@@ -21,7 +21,6 @@ import {
   JourneyDefinition,
   JourneyProgress,
   JourneyView,
-  RecipientEngagement,
   SendingStatus
 } from './models/campaign.model';
 import { CampaignFormComponent } from './components/campaign-form/campaign-form.component';
@@ -41,7 +40,6 @@ import { AvatarComponent } from './ui/avatar.component';
 
 type CampaignTab = 'overview' | 'audience' | 'emails' | 'journey' | 'analytics';
 type EmailSegment = 'all' | 'opened' | 'clicked' | 'replied' | 'notOpened' | 'unsubscribed' | 'notSent';
-type PeopleSegment = 'all' | 'replied' | 'clicked' | 'opened' | 'notOpened' | 'subscribed' | 'unsubscribed' | 'failed';
 
 interface FunnelRow {
   label: string;
@@ -544,7 +542,7 @@ interface FunnelRow {
                 </div>
 
                 <div class="seg-row" role="tablist" aria-label="Filter recipients of this email">
-                  <button *ngFor="let sg of emailSegments" type="button" class="seg" [class.on]="emailSegment() === sg.key" (click)="emailSegment.set(sg.key)">
+                  <button *ngFor="let sg of emailSegments" type="button" class="seg" [class.on]="emailSegment() === sg.key" (click)="emailSegment.set(sg.key); emailPage.set(0)">
                     {{ sg.label }} <b>{{ emailSegCount(sg.key) | number }}</b>
                   </button>
                 </div>
@@ -552,7 +550,7 @@ interface FunnelRow {
 
                 <div class="ptable" *ngIf="shownRecipients().length; else noRecipients">
                   <div class="prow prow--head erec"><span>Person</span><span>Company</span><span>What happened</span><span>Sent</span><span>First opened</span></div>
-                  <div *ngFor="let r of shownRecipients()" class="prow erec">
+                  <div *ngFor="let r of pagedRecipients()" class="prow erec">
                     <span class="pwho">
                       <cmp-avatar [name]="r.name || '?'" [size]="30" />
                       <span class="pwho-t">
@@ -576,61 +574,10 @@ interface FunnelRow {
                     <span class="pwhen">{{ r.firstOpenedAt ? (r.firstOpenedAt | crmDate:'datetime') : '—' }}</span>
                   </div>
                 </div>
+                <crm-pagination *ngIf="shownRecipients().length > recipientPageSize" [page]="emailPage()" [size]="recipientPageSize"
+                                [totalElements]="shownRecipients().length" [totalPages]="recipientPages()" (pageChange)="emailPage.set($event)"></crm-pagination>
                 <ng-template #noRecipients><div class="soft-empty">Nobody here.</div></ng-template>
               </ng-container>
-            </article>
-
-            <article class="cmp-card pad fade-up people" style="--i: 10">
-              <div class="people-head">
-                <div>
-                  <h3 class="cmp-card-title">People</h3>
-                  <p class="cmp-card-sub">Who did what, so the team knows who to follow up with.</p>
-                </div>
-                <button class="cmp-btn cmp-btn--sm" type="button" [disabled]="!downloadable().length" (click)="exportPeople(c.name)">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 20h16"/></svg>
-                  Download list
-                </button>
-              </div>
-
-              <div class="seg-row" role="tablist" aria-label="Filter people">
-                <button *ngFor="let sg of peopleSegments" type="button" class="seg" [class.on]="peopleSegment() === sg.key" [attr.data-tone]="sg.tone"
-                        (click)="peopleSegment.set(sg.key); peopleLimit.set(50)">
-                  {{ sg.label }} <b>{{ segmentCount(sg.key) | number }}</b>
-                </button>
-              </div>
-              <p class="seg-hint">{{ segmentHint() }}</p>
-              <input class="psearch" type="search" placeholder="Search name, email or company" (input)="peopleQuery.set($any($event.target).value); peopleLimit.set(50)" />
-
-              <div *ngIf="peopleLoading() && !people().length" class="soft-empty">Loading people…</div>
-              <div class="ptable" *ngIf="shownPeople().length; else noPeople">
-                <div class="prow prow--head"><span>Person</span><span>Company</span><span>What they did</span><span>Emails</span><span>Last activity</span></div>
-                <div *ngFor="let p of shownPeople().slice(0, peopleLimit())" class="prow">
-                  <span class="pwho">
-                    <cmp-avatar [name]="p.name || '?'" [size]="30" />
-                    <span class="pwho-t">
-                      <a *ngIf="!p.restricted" [routerLink]="['/contacts', p.contactId]" class="who-name">{{ p.name }}</a>
-                      <b *ngIf="p.restricted" class="who-name">Restricted contact</b>
-                      <small>{{ p.email || '—' }}</small>
-                    </span>
-                  </span>
-                  <span class="pco">{{ p.companyName || '—' }}</span>
-                  <span class="pchips">
-                    <span class="cmp-chip cmp-chip--amber" *ngIf="p.replied">Replied</span>
-                    <span class="cmp-chip cmp-chip--indigo" *ngIf="p.clicked" [title]="p.clickedLinks.join(', ')">Clicked{{ p.clickedLinks.length ? ' · ' + hostOf(p.clickedLinks[0]) : '' }}</span>
-                    <span class="cmp-chip cmp-chip--blue" *ngIf="p.opened && !p.clicked && !p.replied">Opened</span>
-                    <span class="cmp-chip" *ngIf="p.emailsSent && !p.opened && !p.replied && !p.unsubscribed">No open yet</span>
-                    <span class="cmp-chip cmp-chip--red" *ngIf="p.unsubscribed" title="This address opted out. Do not email it.">Unsubscribed</span>
-                    <span class="cmp-chip cmp-chip--red" *ngIf="p.failed">Not delivered</span>
-                    <span class="cmp-chip" *ngIf="!p.emailsSent && !p.failed && !p.unsubscribed">Not emailed yet</span>
-                  </span>
-                  <span class="pnum">{{ p.emailsSent | number }}</span>
-                  <span class="pwhen">{{ (p.lastActivityAt || p.lastSentAt) ? ((p.lastActivityAt || p.lastSentAt)! | crmDate:'datetime') : '—' }}</span>
-                </div>
-                <button *ngIf="shownPeople().length > peopleLimit()" type="button" class="cmp-btn cmp-btn--sm more" (click)="peopleLimit.set(peopleLimit() + 50)">
-                  Show more ({{ shownPeople().length - peopleLimit() | number }} left)
-                </button>
-              </div>
-              <ng-template #noPeople><div class="soft-empty" *ngIf="!peopleLoading()">Nobody here yet.</div></ng-template>
             </article>
 
             <p class="foot">
@@ -933,7 +880,6 @@ interface FunnelRow {
     @keyframes jpShine { to { transform: translateX(100%); } }
     @media (prefers-reduced-motion: reduce) { .jp[data-live='true'] .jp-bar i::after { animation: none; } }
 
-    .people-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
     .seg-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 14px; }
     .seg { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--c-line); background: #fff; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--c-ink-2); cursor: pointer; transition: all 0.18s var(--c-ease); }
     .seg b { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--c-muted); }
@@ -941,8 +887,6 @@ interface FunnelRow {
     .seg.on { background: var(--c-brand); color: #fff; border-color: var(--c-brand); }
     .seg.on b { color: #fff; }
     .seg-hint { margin: 10px 2px 0; font-size: 12.5px; color: var(--c-muted); min-height: 18px; }
-    .psearch { width: 100%; max-width: 360px; margin: 10px 0 4px; padding: 8px 12px; border: 1px solid var(--c-line); border-radius: 10px; font: inherit; font-size: 13px; background: #fff; }
-    .psearch:focus { outline: none; border-color: var(--c-brand-3); box-shadow: 0 0 0 3px rgba(51, 135, 90, 0.15); }
     .ptable { margin-top: 8px; }
     .prow { display: grid; grid-template-columns: minmax(200px, 1.5fr) minmax(100px, 1fr) minmax(180px, 1.6fr) 0.5fr minmax(110px, 0.9fr); gap: 14px; align-items: center; padding: 10px 6px; border-bottom: 1px solid var(--c-line-2); font-size: 13px; }
     .prow--head { font-size: 11px; font-weight: 800; color: var(--c-faint); text-transform: uppercase; letter-spacing: 0.06em; padding-top: 4px; }
@@ -953,7 +897,6 @@ interface FunnelRow {
     .pchips { display: flex; gap: 5px; flex-wrap: wrap; }
     .pnum { font-variant-numeric: tabular-nums; }
     .pwhen { color: var(--c-muted); font-size: 12.5px; }
-    .more { margin: 12px auto 0; display: block; }
     .foot { margin: 12px 4px 0; font-size: 12px; color: var(--c-faint); max-width: 820px; }
 
     @media (max-width: 1100px) {
@@ -1025,6 +968,8 @@ export class CampaignDetailPageComponent implements OnInit {
   emailAnalysis = signal<EmailAnalysis | null>(null);
   emailLoading = signal(false);
   emailSegment = signal<EmailSegment>('all');
+  emailPage = signal(0);
+  readonly recipientPageSize = 10;
   readonly emailSegments: { key: EmailSegment; label: string }[] = [
     { key: 'all', label: 'Everyone' },
     { key: 'opened', label: 'Opened' },
@@ -1033,21 +978,6 @@ export class CampaignDetailPageComponent implements OnInit {
     { key: 'notOpened', label: 'Not opened' },
     { key: 'unsubscribed', label: 'Unsubscribed' },
     { key: 'notSent', label: 'Not sent' }
-  ];
-  people = signal<RecipientEngagement[]>([]);
-  peopleLoading = signal(false);
-  peopleSegment = signal<PeopleSegment>('all');
-  peopleQuery = signal('');
-  peopleLimit = signal(50);
-  readonly peopleSegments: { key: PeopleSegment; label: string; tone: string }[] = [
-    { key: 'all', label: 'Everyone', tone: '' },
-    { key: 'replied', label: 'Replied', tone: 'amber' },
-    { key: 'clicked', label: 'Clicked a link', tone: 'indigo' },
-    { key: 'opened', label: 'Opened', tone: 'blue' },
-    { key: 'notOpened', label: 'Not opened', tone: '' },
-    { key: 'subscribed', label: 'Still subscribed', tone: 'green' },
-    { key: 'unsubscribed', label: 'Unsubscribed', tone: 'red' },
-    { key: 'failed', label: 'Not delivered', tone: 'red' }
   ];
   private destroyRef = inject(DestroyRef);
   users = signal<UserDto[]>([]);
@@ -1073,7 +1003,6 @@ export class CampaignDetailPageComponent implements OnInit {
       this.loadCampaign(c.id, true);
       if (this.tab() === 'analytics') {
         this.loadAnalytics(true);
-        this.loadPeople(true);
       }
     }, 20000);
     this.destroyRef.onDestroy(() => clearInterval(timer));
@@ -1183,6 +1112,7 @@ export class CampaignDetailPageComponent implements OnInit {
       this.selectedEmailId.set(emailId);
       this.emailAnalysis.set(null);
       this.emailSegment.set('all');
+      this.emailPage.set(0);
     }
     this.loadEmailAnalysis();
     if (scroll) setTimeout(() => document.getElementById('each-email')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
@@ -1226,6 +1156,18 @@ export class CampaignDetailPageComponent implements OnInit {
     return (this.emailAnalysis()?.recipients ?? []).filter(r => this.inEmailSegment(r, key));
   }
 
+  /** One page of the recipients of the chosen email (the filter is applied first). */
+  pagedRecipients(): EmailRecipient[] {
+    const all = this.shownRecipients();
+    const last = Math.max(0, Math.ceil(all.length / this.recipientPageSize) - 1);
+    const from = Math.min(this.emailPage(), last) * this.recipientPageSize;
+    return all.slice(from, from + this.recipientPageSize);
+  }
+
+  recipientPages(): number {
+    return Math.max(1, Math.ceil(this.shownRecipients().length / this.recipientPageSize));
+  }
+
   emailSegHint(): string {
     switch (this.emailSegment()) {
       case 'opened': return 'They read this email (opens are approximate).';
@@ -1242,85 +1184,8 @@ export class CampaignDetailPageComponent implements OnInit {
     return Math.max(1, ...m.links.map(l => l.totalClicks));
   }
 
-  loadPeople(quiet = false): void {
-    const c = this.campaign();
-    if (!c) return;
-    if (!quiet) this.peopleLoading.set(true);
-    this.api.people(c.id).subscribe({
-      next: res => {
-        this.people.set(res.data);
-        this.peopleLoading.set(false);
-      },
-      error: () => {
-        this.peopleLoading.set(false);
-        if (!quiet) this.toast.error('Could not load the people list');
-      }
-    });
-  }
-
-  private inSegment(p: RecipientEngagement, key: PeopleSegment): boolean {
-    switch (key) {
-      case 'replied': return p.replied;
-      case 'clicked': return p.clicked > 0;
-      case 'opened': return p.opened > 0 || p.replied;
-      case 'notOpened': return p.emailsSent > 0 && p.opened === 0 && !p.replied;
-      case 'subscribed': return !p.unsubscribed;
-      case 'unsubscribed': return p.unsubscribed;
-      case 'failed': return p.failed;
-      default: return true;
-    }
-  }
-
-  segmentCount(key: PeopleSegment): number {
-    return this.people().filter(p => this.inSegment(p, key)).length;
-  }
-
-  shownPeople(): RecipientEngagement[] {
-    const key = this.peopleSegment();
-    const q = this.peopleQuery().trim().toLowerCase();
-    return this.people().filter(p => this.inSegment(p, key)
-      && (!q || [p.name, p.email, p.companyName].some(v => (v ?? '').toLowerCase().includes(q))));
-  }
-
-  segmentHint(): string {
-    switch (this.peopleSegment()) {
-      case 'replied': return 'They answered. Reply to them personally.';
-      case 'clicked': return 'The warmest leads: they clicked a link. Contact these first.';
-      case 'opened': return 'They read the email (opens are approximate). Worth a follow-up.';
-      case 'notOpened': return 'Emailed but no open yet. Try a different subject line or a reminder.';
-      case 'subscribed': return 'Safe to contact: nobody here has opted out.';
-      case 'unsubscribed': return 'They opted out of campaign email. Do not email them again.';
-      case 'failed': return 'The email could not be delivered. Check the address.';
-      default: return 'Everyone in the audience, most engaged first.';
-    }
-  }
-
   hostOf(url: string): string {
     try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; }
-  }
-
-  /** The list that would be downloaded: the current filter, minus contacts the viewer may not see. */
-  downloadable(): RecipientEngagement[] {
-    return this.shownPeople().filter(p => !p.restricted);
-  }
-
-  exportPeople(campaignName: string): void {
-    const cell = (v: string | number | null | undefined): string => {
-      let t = v === null || v === undefined ? '' : String(v);
-      if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; // stop spreadsheets running a cell as a formula
-      return '"' + t.replace(/"/g, '""') + '"';
-    };
-    const head = ['Name', 'Email', 'Company', 'Emails received', 'Opened', 'Clicked', 'Replied', 'Unsubscribed', 'Last activity', 'Links clicked'];
-    const rows = this.downloadable().map(p => [p.name, p.email, p.companyName, p.emailsSent, p.opened > 0 ? 'Yes' : 'No',
-      p.clicked > 0 ? 'Yes' : 'No', p.replied ? 'Yes' : 'No', p.unsubscribed ? 'Yes' : 'No',
-      p.lastActivityAt || p.lastSentAt || '', p.clickedLinks.join(' ')]);
-    const csv = '\ufeff' + [head, ...rows].map(r => r.map(cell).join(',')).join('\r\n');
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${campaignName.replace(/[^\w-]+/g, '-').toLowerCase()}-${this.peopleSegment()}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
   }
 
   /** The user's Google connection is missing or dead: campaign emails cannot go out from their Gmail. */
@@ -1349,7 +1214,6 @@ export class CampaignDetailPageComponent implements OnInit {
     }
     if (tab === 'analytics') {
       this.loadAnalytics();
-      this.loadPeople();
       this.loadJourney();
     }
   }

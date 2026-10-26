@@ -155,28 +155,6 @@ export interface EmailAnalytics {
   replyRate: number | null;
 }
 
-/** One audience member and what they did with the campaign's emails: who to follow up with. */
-export interface RecipientEngagement {
-  contactId: string;
-  name: string | null;
-  email: string | null;
-  companyName: string | null;
-  /** The viewer may not see this contact; identifying fields are blank. */
-  restricted: boolean;
-  emailsSent: number;
-  opened: number;
-  clicked: number;
-  replied: boolean;
-  /** The address opted out of campaign email; do not contact it. */
-  unsubscribed: boolean;
-  failed: boolean;
-  lastSentAt: string | null;
-  lastActivityAt: string | null;
-  clickedLinks: string[];
-  journeyStatus: string | null;
-  exitReason: string | null;
-}
-
 /** What happened to one recipient of one email. */
 export interface EmailRecipient {
   contactId: string | null;
