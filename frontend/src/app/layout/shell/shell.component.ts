@@ -9,6 +9,8 @@ import { RbacService } from '../../core/auth/rbac.service';
 import { AiAssistantDrawerComponent } from '../../features/ai-assistant/ai-assistant-drawer.component';
 import { GoogleConnectionService } from '../../core/services/google-connection.service';
 import { ToastService } from '../../core/services/toast.service';
+import { BugReportUiService } from '../../core/services/bug-report-ui.service';
+import { BugReportModalComponent } from '../../shared/components/bug-report-modal/bug-report-modal.component';
 
 @Component({
   selector: 'crm-shell',
@@ -20,7 +22,8 @@ import { ToastService } from '../../core/services/toast.service';
     HeaderComponent,
     ToastComponent,
     GlobalConfirmDialogComponent,
-    AiAssistantDrawerComponent
+    AiAssistantDrawerComponent,
+    BugReportModalComponent
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -72,6 +75,7 @@ import { ToastService } from '../../core/services/toast.service';
 
     <!-- Global Toast Notifications & Confirm Dialog -->
     <crm-toast></crm-toast>
+    <crm-bug-report-modal *ngIf="bugReport.isOpen()"></crm-bug-report-modal>
     <crm-global-confirm-dialog></crm-global-confirm-dialog>
   `,
   styles: [`
@@ -125,6 +129,7 @@ import { ToastService } from '../../core/services/toast.service';
 export class ShellComponent implements OnInit, OnDestroy {
   private rbac = inject(RbacService);
   readonly google = inject(GoogleConnectionService);
+  readonly bugReport = inject(BugReportUiService);
   private toast = inject(ToastService);
   private router = inject(Router);
 

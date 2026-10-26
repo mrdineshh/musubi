@@ -50,6 +50,9 @@ The Analytics tab shows sent, opened, clicked, replied and unsubscribed counts, 
 ## Campaigns: who can see them
 Campaigns follow the same visibility rules as deals and contacts (see "What records can I see?"): a user sees the campaigns they own, created, or that are shared with them or their team, or all campaigns if their visibility allows it. Administrators see all. Contacts the user may not view appear as "Restricted contact" in a campaign. Campaign actions (create, change, send, delete) are recorded in Admin → Audit Logs.
 
+## Report a bug
+Every user can report a problem: click "Report a bug" at the bottom of the left sidebar, describe what went wrong and what they expected (steps to reproduce help), optionally attach a screenshot (JPEG, PNG, WebP or GIF up to 2 MB; it can be dragged in or pasted with Ctrl+V), and click Submit report. The page they were on is added automatically. Users with the bug.manage permission (Super Admins by default) see "Bugs" in that spot instead (/bugs): a list of reported bugs with who reported them, the page and the screenshot, which a developer marks Completed once solved (and can reopen). Bug reports are recorded in Admin → Audit Logs.
+
 ## Teams
 Teams (/teams) group users. A team has a manager and members. Open a team to see its details and add members. Teams can be given access to records through the sharing panel.
 
@@ -75,7 +78,7 @@ Admin → Permissions (/admin/permissions). Shows what each role may do and lets
 Admin → Properties (/admin/properties). Administrators can define extra fields (custom properties) for companies, contacts and deals. They then appear on those records.
 
 ## Admin: audit logs
-Admin → Audit Logs (/admin/audit-logs). A history of important changes in the system, including campaign changes and sends, for users with audit permission.
+Admin → Audit Logs (/admin/audit-logs). A history of important changes in the system, including campaign changes and sends and bug reports, for users with audit permission.
 
 ## Using the AI assistant
 The assistant answers questions about CRM data the user can see (deals, companies, contacts, campaigns and their results, activities, meetings, email conversations, custom properties, dashboard figures), draws charts, explains how to do things in the CRM, and can open pages. It only reads data, it never changes anything. Conversations are saved and can be reopened from the history list in the assistant panel.

@@ -68,6 +68,11 @@ import { formatIstDateTime, formatUtcDateTime, istDayToUtcParam } from '../../sh
                 <option value="CAMPAIGN_JOURNEY_SAVED">JOURNEY SAVED</option>
                 <option value="CAMPAIGN_SENDING_APPROVED">SENDING APPROVED</option>
               </optgroup>
+              <optgroup label="Bugs">
+                <option value="BUG_REPORTED">BUG REPORTED</option>
+                <option value="BUG_STATUS_CHANGED">BUG STATUS CHANGED</option>
+                <option value="BUG_DELETED">BUG DELETED</option>
+              </optgroup>
               <optgroup label="Activities">
                 <option value="ACTIVITY_CREATED">ACTIVITY_CREATED</option>
                 <option value="ACTIVITY_UPDATED">ACTIVITY_UPDATED</option>

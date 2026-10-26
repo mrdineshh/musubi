@@ -38,6 +38,7 @@ public class NavigateTool implements AssistantTool {
         STATIC_ROUTES.put("/contracts", null);
         STATIC_ROUTES.put("/support/tickets", null);
         STATIC_ROUTES.put("/reports", List.of("report.view"));
+        STATIC_ROUTES.put("/bugs", List.of("bug.manage"));
         STATIC_ROUTES.put("/profile", null);
         STATIC_ROUTES.put("/admin/users", List.of("user.view", "ADMIN"));
         STATIC_ROUTES.put("/admin/permissions", List.of("permission.manage", "role.manage", "role.view"));

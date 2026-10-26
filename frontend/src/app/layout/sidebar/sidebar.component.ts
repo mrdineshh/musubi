@@ -1,7 +1,8 @@
-import { Component, ChangeDetectionStrategy, Input, Output, EventEmitter, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, Input, Output, EventEmitter, effect, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { RbacService } from '../../core/auth/rbac.service';
+import { BugReportUiService } from '../../core/services/bug-report-ui.service';
 
 @Component({
   selector: 'crm-sidebar',
@@ -181,11 +182,42 @@ import { RbacService } from '../../core/auth/rbac.service';
           </a>
         </ng-container>
       </nav>
+
+      <!-- Bottom of the sidebar: people who fix bugs see the list, everyone else can report one -->
+      <div class="sidebar-footer">
+        <a *ngIf="rbac.can('bug.manage'); else reportBug" routerLink="/bugs" routerLinkActive="active" class="nav-item" id="nav-bugs" title="Bugs" (click)="onNavigate()">
+          <svg class="nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m8 2 1.9 1.9M16 2l-1.9 1.9"/><path d="M9 7.1V6a3 3 0 1 1 6 0v1.1"/>
+            <path d="M12 20a6 6 0 0 1-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3a6 6 0 0 1-6 6z"/>
+            <path d="M12 20v-9M6.5 13H2M17.5 13H22M7 19l-2.5 2M17 19l2.5 2"/>
+          </svg>
+          <span *ngIf="!collapsed">Bugs</span>
+          <span *ngIf="!collapsed && bugs.openCount() > 0" class="nav-badge" [attr.aria-label]="bugs.openCount() + ' open bugs'">{{ bugs.openCount() }}</span>
+        </a>
+        <ng-template #reportBug>
+          <button type="button" class="nav-item nav-item--button" id="nav-report-bug" title="Report a bug" (click)="bugs.open(); onNavigate()">
+            <svg class="nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m8 2 1.9 1.9M16 2l-1.9 1.9"/><path d="M9 7.1V6a3 3 0 1 1 6 0v1.1"/>
+              <path d="M12 20a6 6 0 0 1-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3a6 6 0 0 1-6 6z"/>
+              <path d="M12 20v-9M6.5 13H2M17.5 13H22M7 19l-2.5 2M17 19l2.5 2"/>
+            </svg>
+            <span *ngIf="!collapsed">Report a bug</span>
+          </button>
+        </ng-template>
+      </div>
     </aside>
   `,
 })
 export class SidebarComponent {
   rbac = inject(RbacService);
+  bugs = inject(BugReportUiService);
+
+  constructor() {
+    // For people who manage bugs: show how many are still open, once their permissions are known.
+    effect(() => {
+      if (this.rbac.can('bug.manage')) this.bugs.refreshCount();
+    });
+  }
 
   @Input() collapsed = false;
   @Input() mobileOpen = false;

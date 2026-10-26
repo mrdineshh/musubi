@@ -64,4 +64,11 @@ class CampaignRepositoriesTest {
         assertNotNull(factory.getRepository(CampaignSenderApprovalRepository.class));
         assertNotNull(factory.getRepository(CampaignStepEntryRepository.class));
     }
+
+    @Test
+    void bugReportRepositoriesAreValid() {
+        JpaRepositoryFactory factory = new JpaRepositoryFactory(em);
+        assertNotNull(factory.getRepository(com.econz.crm.bug.BugReportRepository.class));
+        assertNotNull(factory.getRepository(com.econz.crm.bug.BugReportScreenshotRepository.class));
+    }
 }
