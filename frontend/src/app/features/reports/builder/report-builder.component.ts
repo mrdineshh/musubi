@@ -7,6 +7,7 @@ import { ReportBuilderApiService } from '../../../core/services/api/report-build
 import { AuthService } from '../../../core/auth/auth.service';
 import { RbacService } from '../../../core/auth/rbac.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { exportErrorMessage, googleAuthErrorMessage, openExportedSheet } from '../../../shared/utils/sheets-export.utils';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
 import { formatCrmCurrency, formatIndianNumber } from '../../../shared/utils/currency.utils';
 import { formatCrmDate, formatCrmDateTime } from '../../../shared/utils/date.utils';
@@ -986,32 +987,29 @@ export class ReportBuilderComponent implements OnInit {
   async exportToSheets(): Promise<void> {
     if (this.exporting()) return;
     this.exporting.set(true);
+    let token: string;
     try {
-      const token = await this.auth.getGoogleDriveAccessToken();
-      if (!token) {
-        this.toast.show('Google authentication required to export.', 'error');
-        this.exporting.set(false);
-        return;
-      }
-      const payload = this.buildPayload();
-      if (!payload.title) payload.title = `${this.objectLabel(payload.object)} report`;
-      this.api.exportToSheets(token, payload).subscribe({
-        next: res => {
-          this.exporting.set(false);
-          if (res.data) {
-            window.open(res.data, '_blank');
-            this.toast.success('Report exported to Google Sheets');
-          }
-        },
-        error: (err: HttpErrorResponse) => {
-          this.exporting.set(false);
-          this.toast.show(err.status === 403 ? 'Export permission denied.' : 'Export failed. Please try again.', 'error');
-        }
-      });
-    } catch {
+      token = await this.auth.getGoogleDriveAccessToken();
+    } catch (e) {
       this.exporting.set(false);
-      this.toast.show('Failed to obtain Google authentication token.', 'error');
+      this.toast.show(googleAuthErrorMessage(e), 'error');
+      return;
     }
+    const payload = this.buildPayload();
+    if (!payload.title) payload.title = `${this.objectLabel(payload.object)} report`;
+    this.api.exportToSheets(token, payload).subscribe({
+      next: res => {
+        this.exporting.set(false);
+        if (res.data) {
+          openExportedSheet(res.data, this.toast, 'Report exported to Google Sheets.');
+        }
+      },
+      error: (err: HttpErrorResponse) => {
+        this.exporting.set(false);
+        if (err.status === 409) this.auth.clearGoogleDriveToken();
+        this.toast.show(exportErrorMessage(err), 'error');
+      }
+    });
   }
 
   // ─── Table helpers ──────────────────────────────────────────────────────────

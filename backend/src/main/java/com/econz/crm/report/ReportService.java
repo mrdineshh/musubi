@@ -96,6 +96,7 @@ public class ReportService {
                 .companyId(req.getCompanyId())
                 .industry(req.getIndustry())
                 .lifecycleStage(req.getLifecycleStage())
+                .leadStatus(req.getLeadStatus())
                 .companyType(req.getCompanyType())
                 .activityType(req.getActivityType())
                 .status(req.getStatus())
@@ -126,7 +127,7 @@ public class ReportService {
     @Transactional(readOnly = true)
     public ReportResponse getDealPipelineReport(
             LocalDate dateFrom, LocalDate dateTo, String pipeline, String dealStage,
-            String dealType, UUID ownerId, UUID companyId, Pageable pageable) {
+            String dealType, UUID ownerId, UUID companyId, Pageable pageable, User currentUser) {
 
         ReportFilterRequest req = ReportFilterRequest.builder()
                 .reportKey("deal-pipeline")
@@ -139,13 +140,13 @@ public class ReportService {
                 .size(pageable.getPageSize())
                 .build();
 
-        return queryService.executePredefinedReport(req, null);
+        return queryService.executePredefinedReport(req, currentUser);
     }
 
     @Transactional(readOnly = true)
     public ReportExportData getDealPipelineExportData(
             LocalDate dateFrom, LocalDate dateTo, String pipeline, String dealStage,
-            String dealType, UUID ownerId, UUID companyId) {
+            String dealType, UUID ownerId, UUID companyId, User currentUser) {
 
         ReportFilterRequest req = ReportFilterRequest.builder()
                 .reportKey("deal-pipeline")
@@ -156,12 +157,13 @@ public class ReportService {
                 .companyId(companyId)
                 .build();
 
-        return getPredefinedExportData(req, null);
+        return getPredefinedExportData(req, currentUser);
     }
 
     @Transactional(readOnly = true)
     public ReportResponse getActivitySummaryReport(
-            LocalDate dateFrom, LocalDate dateTo, String activityType, UUID ownerId, Pageable pageable) {
+            LocalDate dateFrom, LocalDate dateTo, String activityType, UUID ownerId, Pageable pageable,
+            User currentUser) {
 
         ReportFilterRequest req = ReportFilterRequest.builder()
                 .reportKey("activities-by-type")
@@ -173,12 +175,12 @@ public class ReportService {
                 .size(pageable.getPageSize())
                 .build();
 
-        return queryService.executePredefinedReport(req, null);
+        return queryService.executePredefinedReport(req, currentUser);
     }
 
     @Transactional(readOnly = true)
     public ReportExportData getActivitySummaryExportData(
-            LocalDate dateFrom, LocalDate dateTo, String activityType, UUID ownerId) {
+            LocalDate dateFrom, LocalDate dateTo, String activityType, UUID ownerId, User currentUser) {
 
         ReportFilterRequest req = ReportFilterRequest.builder()
                 .reportKey("activities-by-type")
@@ -188,12 +190,12 @@ public class ReportService {
                 .ownerId(ownerId)
                 .build();
 
-        return getPredefinedExportData(req, null);
+        return getPredefinedExportData(req, currentUser);
     }
 
     @Transactional(readOnly = true)
     public ReportResponse getContactLifecycleReport(
-            String lifecycleStage, UUID companyId, Pageable pageable) {
+            String lifecycleStage, UUID companyId, Pageable pageable, User currentUser) {
 
         ReportFilterRequest req = ReportFilterRequest.builder()
                 .reportKey("contacts-by-lifecycle-stage")
@@ -203,23 +205,23 @@ public class ReportService {
                 .size(pageable.getPageSize())
                 .build();
 
-        return queryService.executePredefinedReport(req, null);
+        return queryService.executePredefinedReport(req, currentUser);
     }
 
     @Transactional(readOnly = true)
-    public ReportExportData getContactLifecycleExportData(String lifecycleStage, UUID companyId) {
+    public ReportExportData getContactLifecycleExportData(String lifecycleStage, UUID companyId, User currentUser) {
         ReportFilterRequest req = ReportFilterRequest.builder()
                 .reportKey("contacts-by-lifecycle-stage")
                 .lifecycleStage(lifecycleStage)
                 .companyId(companyId)
                 .build();
 
-        return getPredefinedExportData(req, null);
+        return getPredefinedExportData(req, currentUser);
     }
 
     @Transactional(readOnly = true)
     public ReportResponse getCompanyOverviewReport(
-            String industry, String lifecycleStage, Pageable pageable) {
+            String industry, String lifecycleStage, Pageable pageable, User currentUser) {
 
         ReportFilterRequest req = ReportFilterRequest.builder()
                 .reportKey("companies-by-industry")
@@ -229,18 +231,18 @@ public class ReportService {
                 .size(pageable.getPageSize())
                 .build();
 
-        return queryService.executePredefinedReport(req, null);
+        return queryService.executePredefinedReport(req, currentUser);
     }
 
     @Transactional(readOnly = true)
-    public ReportExportData getCompanyOverviewExportData(String industry, String lifecycleStage) {
+    public ReportExportData getCompanyOverviewExportData(String industry, String lifecycleStage, User currentUser) {
         ReportFilterRequest req = ReportFilterRequest.builder()
                 .reportKey("companies-by-industry")
                 .industry(industry)
                 .lifecycleStage(lifecycleStage)
                 .build();
 
-        return getPredefinedExportData(req, null);
+        return getPredefinedExportData(req, currentUser);
     }
 
     private String formatReportTitle(String reportKey) {

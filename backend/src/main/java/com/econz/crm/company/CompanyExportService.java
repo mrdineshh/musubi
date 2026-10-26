@@ -47,7 +47,7 @@ public class CompanyExportService {
             row.add(str(c.getDomain()));
             row.add(str(c.getWebsite()));
             row.add(str(c.getIndustry()));
-            row.add(c.getNumberOfEmployees() != null ? c.getNumberOfEmployees() : 0);
+            row.add(c.getNumberOfEmployees() != null ? c.getNumberOfEmployees() : "");
             row.add(c.getAnnualRevenue() != null ? c.getAnnualRevenue().toPlainString() : "");
             row.add(str(c.getPhone()));
             row.add(str(c.getAddress()));

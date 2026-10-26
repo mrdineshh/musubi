@@ -129,7 +129,7 @@ public class ReportController {
         rbacService.requirePermission(user, "report.view");
         Pageable pageable = PageableUtils.build(page, size, sort, direction);
         ReportResponse report = reportService.getDealPipelineReport(
-                dateFrom, dateTo, pipeline, dealStage, dealType, ownerId, companyId, pageable);
+                dateFrom, dateTo, pipeline, dealStage, dealType, ownerId, companyId, pageable, user);
         return ResponseEntity.ok(ApiResponse.of(report));
     }
 
@@ -147,7 +147,7 @@ public class ReportController {
 
         rbacService.requirePermission(user, "report.export");
         ReportExportData exportData = reportService.getDealPipelineExportData(
-                dateFrom, dateTo, pipeline, dealStage, dealType, ownerId, companyId);
+                dateFrom, dateTo, pipeline, dealStage, dealType, ownerId, companyId, user);
         String url = googleSheetsExportService.exportToSheets(
                 googleToken, exportData.getTitle(), exportData.getHeaders(), exportData.getData());
         return ResponseEntity.ok(ApiResponse.of(url));
@@ -166,7 +166,7 @@ public class ReportController {
         rbacService.requirePermission(user, "report.view");
         Pageable pageable = PageRequest.of(Math.max(0, page), Math.min(size, 100));
         ReportResponse report = reportService.getActivitySummaryReport(
-                dateFrom, dateTo, activityType, ownerId, pageable);
+                dateFrom, dateTo, activityType, ownerId, pageable, user);
         return ResponseEntity.ok(ApiResponse.of(report));
     }
 
@@ -181,7 +181,7 @@ public class ReportController {
 
         rbacService.requirePermission(user, "report.export");
         ReportExportData exportData = reportService.getActivitySummaryExportData(
-                dateFrom, dateTo, activityType, ownerId);
+                dateFrom, dateTo, activityType, ownerId, user);
         String url = googleSheetsExportService.exportToSheets(
                 googleToken, exportData.getTitle(), exportData.getHeaders(), exportData.getData());
         return ResponseEntity.ok(ApiResponse.of(url));
@@ -198,7 +198,7 @@ public class ReportController {
         rbacService.requirePermission(user, "report.view");
         Pageable pageable = PageableUtils.build(page, size, "createdAt", "desc");
         ReportResponse report = reportService.getContactLifecycleReport(
-                lifecycleStage, companyId, pageable);
+                lifecycleStage, companyId, pageable, user);
         return ResponseEntity.ok(ApiResponse.of(report));
     }
 
@@ -210,7 +210,7 @@ public class ReportController {
             @RequestParam(required = false) UUID companyId) {
 
         rbacService.requirePermission(user, "report.export");
-        ReportExportData exportData = reportService.getContactLifecycleExportData(lifecycleStage, companyId);
+        ReportExportData exportData = reportService.getContactLifecycleExportData(lifecycleStage, companyId, user);
         String url = googleSheetsExportService.exportToSheets(
                 googleToken, exportData.getTitle(), exportData.getHeaders(), exportData.getData());
         return ResponseEntity.ok(ApiResponse.of(url));
@@ -226,7 +226,7 @@ public class ReportController {
 
         rbacService.requirePermission(user, "report.view");
         Pageable pageable = PageableUtils.build(page, size, "createdAt", "desc");
-        ReportResponse report = reportService.getCompanyOverviewReport(industry, lifecycleStage, pageable);
+        ReportResponse report = reportService.getCompanyOverviewReport(industry, lifecycleStage, pageable, user);
         return ResponseEntity.ok(ApiResponse.of(report));
     }
 
@@ -238,7 +238,7 @@ public class ReportController {
             @RequestParam(required = false) String lifecycleStage) {
 
         rbacService.requirePermission(user, "report.export");
-        ReportExportData exportData = reportService.getCompanyOverviewExportData(industry, lifecycleStage);
+        ReportExportData exportData = reportService.getCompanyOverviewExportData(industry, lifecycleStage, user);
         String url = googleSheetsExportService.exportToSheets(
                 googleToken, exportData.getTitle(), exportData.getHeaders(), exportData.getData());
         return ResponseEntity.ok(ApiResponse.of(url));
