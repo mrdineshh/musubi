@@ -25,6 +25,16 @@ const FOOTER = '<p style="margin-top:24px;font-size:12px;color:#6b7280;text-alig
 const EDITOR_CSS = 'body{margin:0;padding:18px;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#000;line-height:1.4}'
   + 'p{margin:0 0 8px}img{border:0;max-width:100%}table{border-collapse:collapse}';
 
+const FENCE_LINE = /(^|>)[ \t]*```[a-zA-Z]*[ \t]*(?=\r?\n|$)/gm;
+
+/**
+ * HTML copied from a chat assistant usually comes inside a markdown code fence (```html ... ```). The fence is not part
+ * of the email, and left in place it breaks the design in mail apps, so it is removed.
+ */
+export function stripCodeFence(html: string): string {
+  return html.replace(FENCE_LINE, '$1');
+}
+
 export function hasUnsubscribeTag(html: string): boolean {
   return UNSUBSCRIBE_TAG.test(html);
 }
@@ -52,7 +62,7 @@ export function fillMergeFields(text: string, senderName: string): string {
  * unsubscribe footer the send adds. The frame is sandboxed (no scripts); a policy header repeats that inside the page.
  */
 export function buildPreviewDoc(content: string, type: EmailContentType, senderName: string): string {
-  const filled = fillMergeFields(content ?? '', senderName);
+  const filled = fillMergeFields(type === 'HTML' ? stripCodeFence(content ?? '') : content ?? '', senderName);
   const footer = hasUnsubscribeTag(content ?? '') ? '' : FOOTER;
   const doc = type === 'HTML'
     ? withFooter(ensureDocument(filled), footer)

@@ -103,6 +103,14 @@ public class CampaignController {
         return ResponseEntity.ok(ApiResponse.of(campaignService.analytics(id)));
     }
 
+    /** Who opened, clicked, replied or unsubscribed: the people to follow up with. */
+    @GetMapping("/{id}/people")
+    public ResponseEntity<ApiResponse<java.util.List<CampaignDtos.RecipientEngagement>>> people(
+            @CurrentUser User user, @PathVariable UUID id) {
+        rbacService.requirePermission(user, "campaign.view");
+        return ResponseEntity.ok(ApiResponse.of(campaignService.people(id, user)));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<CampaignView>> get(@CurrentUser User user, @PathVariable UUID id) {
         rbacService.requirePermission(user, "campaign.view");

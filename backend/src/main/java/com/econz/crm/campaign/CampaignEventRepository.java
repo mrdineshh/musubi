@@ -39,6 +39,18 @@ public interface CampaignEventRepository extends JpaRepository<CampaignEvent, UU
     @Query("SELECT e.campaignEmail.id, COUNT(DISTINCT e.send.id) FROM CampaignEvent e WHERE e.campaignEmail.id IN :ids AND e.type IN :openTypes GROUP BY e.campaignEmail.id")
     List<Object[]> openedByEmail(@Param("ids") Collection<UUID> ids, @Param("openTypes") Collection<CampaignEvent.Type> openTypes);
 
+    /** Rows of [contactId, type, distinct sends with that event, latest event]. */
+    @Query("SELECT e.send.contact.id, e.type, COUNT(DISTINCT e.send.id), MAX(e.occurredAt) FROM CampaignEvent e WHERE e.campaign.id = :campaignId GROUP BY e.send.contact.id, e.type")
+    List<Object[]> contactEngagement(@Param("campaignId") UUID campaignId);
+
+    /** Rows of [contactId, distinct sends opened]; a click counts as an open. */
+    @Query("SELECT e.send.contact.id, COUNT(DISTINCT e.send.id) FROM CampaignEvent e WHERE e.campaign.id = :campaignId AND e.type IN :openTypes GROUP BY e.send.contact.id")
+    List<Object[]> openedByContact(@Param("campaignId") UUID campaignId, @Param("openTypes") Collection<CampaignEvent.Type> openTypes);
+
+    /** Rows of [contactId, url] for every link a contact clicked. */
+    @Query("SELECT DISTINCT e.send.contact.id, l.url FROM CampaignEvent e JOIN e.link l WHERE e.campaign.id = :campaignId AND e.type = 'CLICK'")
+    List<Object[]> clickedLinksByContact(@Param("campaignId") UUID campaignId);
+
     /** Rows of [url, distinct sends that clicked, total clicks], most clicked first. */
     @Query("""
             SELECT l.url, COUNT(DISTINCT e.send.id), COUNT(e)

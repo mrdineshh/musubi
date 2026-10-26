@@ -128,6 +128,39 @@ class CampaignHtmlEmailTest {
         assertFalse(sanitizer.hasVisibleContent(null));
     }
 
+    // ─── Designs copied from a chat assistant ──────────────────────────────────
+
+    @Test
+    void aMarkdownCodeFenceAroundTheHtmlIsRemovedAndStylesStayInTheHead() {
+        String pasted = "```html\n" + DESIGN + "\n```";
+        String out = sanitizer.clean(pasted);
+        assertFalse(out.contains("```"), "the fence is not part of the email");
+        assertTrue(out.toLowerCase().startsWith("<!doctype html>"));
+        assertTrue(out.indexOf("@media (max-width: 600px)") < out.indexOf("<body"), "the stylesheet is in the head");
+    }
+
+    @Test
+    void anAlreadySavedDesignWithAFenceAndBodyStylesIsRepairedWhenSent() {
+        String saved = "<html><body>```html\n<style>.x{color:red}</style><p class=\"x\">Hello</p>\n```</body></html>";
+        String html = renderer.render(design(saved), contact("Asha"), owner, tracking(), "").html();
+        assertFalse(html.contains("```"));
+        assertTrue(html.indexOf("<style>") < html.indexOf("<body"), "the stylesheet moved to the head");
+    }
+
+    @Test
+    void stylesheetRulesAreCopiedOntoTheElementsAsInlineStyles() {
+        String html = "<html><head><style>:root{--brand:#e11} .btn{background:var(--brand);padding:8px} p.btn{color:#fff} "
+                + "#top{margin:0} @media (max-width:600px){.btn{width:100%}} a:hover{color:red}</style></head>"
+                + "<body><p id=\"top\" class=\"btn\" style=\"padding:20px\">Go</p><a href=\"https://x.example/\">x</a></body></html>";
+        String out = renderer.render(design(html), contact("Asha"), owner, tracking(), "").html();
+        assertTrue(out.contains("background:#e11"), "the variable is resolved: " + out);
+        assertTrue(out.contains("padding:20px"), "the element's own style wins");
+        String p = out.substring(out.indexOf("<p id=\"top\""), out.indexOf("</p>"));
+        assertFalse(p.contains("padding:8px"), "the stylesheet's padding lost to the element's own: " + p);
+        assertTrue(p.contains("color:#fff") && p.contains("margin:0"), p);
+        assertTrue(out.contains("@media (max-width:600px)"), "media queries stay in the stylesheet");
+    }
+
     // ─── Rendering a design for one recipient ──────────────────────────────────
 
     @Test

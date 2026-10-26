@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -19,6 +19,7 @@ import {
   JourneyDefinition,
   JourneyProgress,
   JourneyView,
+  RecipientEngagement,
   SendingStatus
 } from './models/campaign.model';
 import { CampaignFormComponent } from './components/campaign-form/campaign-form.component';
@@ -37,6 +38,7 @@ import { StatusPillComponent } from './ui/status-pill.component';
 import { AvatarComponent } from './ui/avatar.component';
 
 type CampaignTab = 'overview' | 'audience' | 'emails' | 'journey' | 'analytics';
+type PeopleSegment = 'all' | 'replied' | 'clicked' | 'opened' | 'notOpened' | 'subscribed' | 'unsubscribed' | 'failed';
 
 interface FunnelRow {
   label: string;
@@ -154,6 +156,16 @@ interface FunnelRow {
                   {{ c.emailCount | number }} {{ c.emailCount === 1 ? 'email' : 'emails' }}
                 </span>
               </div>
+            </div>
+          </div>
+
+          <div class="jp" *ngIf="showJourneyProgress(c)" [attr.data-live]="c.status === 'ACTIVE'">
+            <div class="jp-top">
+              <span class="jp-title">Journey progress</span>
+              <span class="jp-nums"><b>{{ c.journeyFinished | number }}</b> of {{ c.contactCount | number }} contacts finished<em>{{ journeyPct(c) | number: '1.0-0' }}%</em></span>
+            </div>
+            <div class="jp-bar" role="progressbar" [attr.aria-valuenow]="journeyPct(c)" aria-valuemin="0" aria-valuemax="100" aria-label="Journey progress">
+              <i [style.width.%]="journeyPct(c)"></i>
             </div>
           </div>
 
@@ -496,6 +508,59 @@ interface FunnelRow {
               </div>
             </article>
 
+            <article class="cmp-card pad fade-up people" style="--i: 10">
+              <div class="people-head">
+                <div>
+                  <h3 class="cmp-card-title">People</h3>
+                  <p class="cmp-card-sub">Who did what, so the team knows who to follow up with.</p>
+                </div>
+                <button class="cmp-btn cmp-btn--sm" type="button" [disabled]="!downloadable().length" (click)="exportPeople(c.name)">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 20h16"/></svg>
+                  Download list
+                </button>
+              </div>
+
+              <div class="seg-row" role="tablist" aria-label="Filter people">
+                <button *ngFor="let sg of peopleSegments" type="button" class="seg" [class.on]="peopleSegment() === sg.key" [attr.data-tone]="sg.tone"
+                        (click)="peopleSegment.set(sg.key); peopleLimit.set(50)">
+                  {{ sg.label }} <b>{{ segmentCount(sg.key) | number }}</b>
+                </button>
+              </div>
+              <p class="seg-hint">{{ segmentHint() }}</p>
+              <input class="psearch" type="search" placeholder="Search name, email or company" (input)="peopleQuery.set($any($event.target).value); peopleLimit.set(50)" />
+
+              <div *ngIf="peopleLoading() && !people().length" class="soft-empty">Loading people…</div>
+              <div class="ptable" *ngIf="shownPeople().length; else noPeople">
+                <div class="prow prow--head"><span>Person</span><span>Company</span><span>What they did</span><span>Emails</span><span>Last activity</span></div>
+                <div *ngFor="let p of shownPeople().slice(0, peopleLimit())" class="prow">
+                  <span class="pwho">
+                    <cmp-avatar [name]="p.name || '?'" [size]="30" />
+                    <span class="pwho-t">
+                      <a *ngIf="!p.restricted" [routerLink]="['/contacts', p.contactId]" class="who-name">{{ p.name }}</a>
+                      <b *ngIf="p.restricted" class="who-name">Restricted contact</b>
+                      <small>{{ p.email || '—' }}</small>
+                    </span>
+                  </span>
+                  <span class="pco">{{ p.companyName || '—' }}</span>
+                  <span class="pchips">
+                    <span class="cmp-chip cmp-chip--amber" *ngIf="p.replied">Replied</span>
+                    <span class="cmp-chip cmp-chip--indigo" *ngIf="p.clicked" [title]="p.clickedLinks.join(', ')">Clicked{{ p.clickedLinks.length ? ' · ' + hostOf(p.clickedLinks[0]) : '' }}</span>
+                    <span class="cmp-chip cmp-chip--blue" *ngIf="p.opened && !p.clicked && !p.replied">Opened</span>
+                    <span class="cmp-chip" *ngIf="p.emailsSent && !p.opened && !p.replied && !p.unsubscribed">No open yet</span>
+                    <span class="cmp-chip cmp-chip--red" *ngIf="p.unsubscribed" title="This address opted out. Do not email it.">Unsubscribed</span>
+                    <span class="cmp-chip cmp-chip--red" *ngIf="p.failed">Not delivered</span>
+                    <span class="cmp-chip" *ngIf="!p.emailsSent && !p.failed && !p.unsubscribed">Not emailed yet</span>
+                  </span>
+                  <span class="pnum">{{ p.emailsSent | number }}</span>
+                  <span class="pwhen">{{ (p.lastActivityAt || p.lastSentAt) ? ((p.lastActivityAt || p.lastSentAt)! | crmDate:'datetime') : '—' }}</span>
+                </div>
+                <button *ngIf="shownPeople().length > peopleLimit()" type="button" class="cmp-btn cmp-btn--sm more" (click)="peopleLimit.set(peopleLimit() + 50)">
+                  Show more ({{ shownPeople().length - peopleLimit() | number }} left)
+                </button>
+              </div>
+              <ng-template #noPeople><div class="soft-empty" *ngIf="!peopleLoading()">Nobody here yet.</div></ng-template>
+            </article>
+
             <p class="foot">
               Figures count people, not events. Opens are approximate: some mail apps load images in advance and others block them, and a click counts as an open. Bounces are not tracked yet, so there is no delivered figure.
             </p>
@@ -563,7 +628,8 @@ interface FunnelRow {
     ></crm-confirmation-dialog>
   `,
   styles: [`
-    .page { padding: 4px 4px 32px; }
+    /* The page is drawn a little smaller than the rest of the app so it fits a normal screen at 100% browser zoom. */
+    .page { padding: 4px 4px 32px; zoom: 0.8; }
     .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 4px 0 14px; }
     .back { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px 6px 6px; border-radius: 10px; color: var(--c-ink-2); font-weight: 600; font-size: 13px; text-decoration: none; transition: background 0.18s, transform 0.2s var(--c-ease); }
     .back:hover { background: var(--c-brand-soft); transform: translateX(-2px); }
@@ -765,6 +831,39 @@ interface FunnelRow {
     .lbar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #818cf8, #4f46e5); transform-origin: left; animation: grow 0.9s var(--c-ease) both; }
     .ln { color: var(--c-muted); font-size: 12.5px; white-space: nowrap; }
     .ln b { color: var(--c-ink); }
+    .jp { position: relative; }
+    .jp-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; font-size: 12.5px; }
+    .jp-title { font-weight: 800; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-muted); }
+    .jp-nums { color: var(--c-ink-2); }
+    .jp-nums b { color: var(--c-ink); font-weight: 800; font-variant-numeric: tabular-nums; }
+    .jp-nums em { font-style: normal; font-weight: 800; color: var(--c-brand-2); margin-left: 10px; }
+    .jp-bar { height: 10px; border-radius: 99px; background: #e8efe9; overflow: hidden; }
+    .jp-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #34b97a, #0f7a4b); transition: width 0.9s var(--c-ease); position: relative; overflow: hidden; }
+    .jp[data-live='true'] .jp-bar i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.55) 50%, transparent 80%); transform: translateX(-100%); animation: jpShine 2.2s ease-in-out infinite; }
+    @keyframes jpShine { to { transform: translateX(100%); } }
+    @media (prefers-reduced-motion: reduce) { .jp[data-live='true'] .jp-bar i::after { animation: none; } }
+
+    .people-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .seg-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 14px; }
+    .seg { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--c-line); background: #fff; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--c-ink-2); cursor: pointer; transition: all 0.18s var(--c-ease); }
+    .seg b { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--c-muted); }
+    .seg:hover { border-color: var(--c-brand-3); transform: translateY(-1px); }
+    .seg.on { background: var(--c-brand); color: #fff; border-color: var(--c-brand); }
+    .seg.on b { color: #fff; }
+    .seg-hint { margin: 10px 2px 0; font-size: 12.5px; color: var(--c-muted); min-height: 18px; }
+    .psearch { width: 100%; max-width: 360px; margin: 10px 0 4px; padding: 8px 12px; border: 1px solid var(--c-line); border-radius: 10px; font: inherit; font-size: 13px; background: #fff; }
+    .psearch:focus { outline: none; border-color: var(--c-brand-3); box-shadow: 0 0 0 3px rgba(51, 135, 90, 0.15); }
+    .ptable { margin-top: 8px; }
+    .prow { display: grid; grid-template-columns: minmax(200px, 1.5fr) minmax(100px, 1fr) minmax(180px, 1.6fr) 0.5fr minmax(110px, 0.9fr); gap: 14px; align-items: center; padding: 10px 6px; border-bottom: 1px solid var(--c-line-2); font-size: 13px; }
+    .prow--head { font-size: 11px; font-weight: 800; color: var(--c-faint); text-transform: uppercase; letter-spacing: 0.06em; padding-top: 4px; }
+    .pwho { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .pwho-t { display: flex; flex-direction: column; min-width: 0; }
+    .pwho-t small { color: var(--c-muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pco { color: var(--c-ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pchips { display: flex; gap: 5px; flex-wrap: wrap; }
+    .pnum { font-variant-numeric: tabular-nums; }
+    .pwhen { color: var(--c-muted); font-size: 12.5px; }
+    .more { margin: 12px auto 0; display: block; }
     .foot { margin: 12px 4px 0; font-size: 12px; color: var(--c-faint); max-width: 820px; }
 
     @media (max-width: 1100px) {
@@ -779,6 +878,8 @@ interface FunnelRow {
       .erow { grid-template-columns: 1.4fr 1fr 1fr; }
       .erow > :nth-child(n+4) { display: none; }
       .lrow { grid-template-columns: 1fr; }
+      .prow { grid-template-columns: 1.4fr 1fr; }
+      .prow > :nth-child(2), .prow > :nth-child(4), .prow > :nth-child(5), .prow--head { display: none; }
       .defs { grid-template-columns: 1fr; }
     }
   `]
@@ -827,6 +928,22 @@ export class CampaignDetailPageComponent implements OnInit {
   analytics = signal<CampaignAnalytics | null>(null);
   journeyView = signal<JourneyView | null>(null);
   analyticsLoading = signal(false);
+  people = signal<RecipientEngagement[]>([]);
+  peopleLoading = signal(false);
+  peopleSegment = signal<PeopleSegment>('all');
+  peopleQuery = signal('');
+  peopleLimit = signal(50);
+  readonly peopleSegments: { key: PeopleSegment; label: string; tone: string }[] = [
+    { key: 'all', label: 'Everyone', tone: '' },
+    { key: 'replied', label: 'Replied', tone: 'amber' },
+    { key: 'clicked', label: 'Clicked a link', tone: 'indigo' },
+    { key: 'opened', label: 'Opened', tone: 'blue' },
+    { key: 'notOpened', label: 'Not opened', tone: '' },
+    { key: 'subscribed', label: 'Still subscribed', tone: 'green' },
+    { key: 'unsubscribed', label: 'Unsubscribed', tone: 'red' },
+    { key: 'failed', label: 'Not delivered', tone: 'red' }
+  ];
+  private destroyRef = inject(DestroyRef);
   users = signal<UserDto[]>([]);
 
   @ViewChild('tabBar') tabBar?: ElementRef<HTMLElement>;
@@ -843,6 +960,25 @@ export class CampaignDetailPageComponent implements OnInit {
       const id = params.get('id');
       if (id) this.loadCampaign(id);
     });
+    // While a campaign is running, keep its progress and numbers current.
+    const timer = setInterval(() => {
+      const c = this.campaign();
+      if (!c || c.status !== 'ACTIVE' || document.hidden) return;
+      this.loadCampaign(c.id, true);
+      if (this.tab() === 'analytics') {
+        this.loadAnalytics(true);
+        this.loadPeople(true);
+      }
+    }, 20000);
+    this.destroyRef.onDestroy(() => clearInterval(timer));
+  }
+
+  showJourneyProgress(c: Campaign): boolean {
+    return c.journeySteps > 0 && c.status !== 'DRAFT' && c.contactCount > 0;
+  }
+
+  journeyPct(c: Campaign): number {
+    return c.contactCount ? Math.min(100, (c.journeyFinished / c.contactCount) * 100) : 0;
   }
 
   loadCampaign(id: string, keepTab = false): void {
@@ -910,10 +1046,10 @@ export class CampaignDetailPageComponent implements OnInit {
     }
   }
 
-  loadAnalytics(): void {
+  loadAnalytics(quiet = false): void {
     const c = this.campaign();
     if (!c) return;
-    this.analyticsLoading.set(true);
+    if (!quiet) this.analyticsLoading.set(true);
     this.api.analytics(c.id).subscribe({
       next: res => {
         this.analytics.set(res.data);
@@ -925,6 +1061,87 @@ export class CampaignDetailPageComponent implements OnInit {
         this.toast.error('Could not load the analytics');
       }
     });
+  }
+
+  loadPeople(quiet = false): void {
+    const c = this.campaign();
+    if (!c) return;
+    if (!quiet) this.peopleLoading.set(true);
+    this.api.people(c.id).subscribe({
+      next: res => {
+        this.people.set(res.data);
+        this.peopleLoading.set(false);
+      },
+      error: () => {
+        this.peopleLoading.set(false);
+        if (!quiet) this.toast.error('Could not load the people list');
+      }
+    });
+  }
+
+  private inSegment(p: RecipientEngagement, key: PeopleSegment): boolean {
+    switch (key) {
+      case 'replied': return p.replied;
+      case 'clicked': return p.clicked > 0;
+      case 'opened': return p.opened > 0 || p.replied;
+      case 'notOpened': return p.emailsSent > 0 && p.opened === 0 && !p.replied;
+      case 'subscribed': return !p.unsubscribed;
+      case 'unsubscribed': return p.unsubscribed;
+      case 'failed': return p.failed;
+      default: return true;
+    }
+  }
+
+  segmentCount(key: PeopleSegment): number {
+    return this.people().filter(p => this.inSegment(p, key)).length;
+  }
+
+  shownPeople(): RecipientEngagement[] {
+    const key = this.peopleSegment();
+    const q = this.peopleQuery().trim().toLowerCase();
+    return this.people().filter(p => this.inSegment(p, key)
+      && (!q || [p.name, p.email, p.companyName].some(v => (v ?? '').toLowerCase().includes(q))));
+  }
+
+  segmentHint(): string {
+    switch (this.peopleSegment()) {
+      case 'replied': return 'They answered. Reply to them personally.';
+      case 'clicked': return 'The warmest leads: they clicked a link. Contact these first.';
+      case 'opened': return 'They read the email (opens are approximate). Worth a follow-up.';
+      case 'notOpened': return 'Emailed but no open yet. Try a different subject line or a reminder.';
+      case 'subscribed': return 'Safe to contact: nobody here has opted out.';
+      case 'unsubscribed': return 'They opted out of campaign email. Do not email them again.';
+      case 'failed': return 'The email could not be delivered. Check the address.';
+      default: return 'Everyone in the audience, most engaged first.';
+    }
+  }
+
+  hostOf(url: string): string {
+    try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; }
+  }
+
+  /** The list that would be downloaded: the current filter, minus contacts the viewer may not see. */
+  downloadable(): RecipientEngagement[] {
+    return this.shownPeople().filter(p => !p.restricted);
+  }
+
+  exportPeople(campaignName: string): void {
+    const cell = (v: string | number | null | undefined): string => {
+      let t = v === null || v === undefined ? '' : String(v);
+      if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; // stop spreadsheets running a cell as a formula
+      return '"' + t.replace(/"/g, '""') + '"';
+    };
+    const head = ['Name', 'Email', 'Company', 'Emails received', 'Opened', 'Clicked', 'Replied', 'Unsubscribed', 'Last activity', 'Links clicked'];
+    const rows = this.downloadable().map(p => [p.name, p.email, p.companyName, p.emailsSent, p.opened > 0 ? 'Yes' : 'No',
+      p.clicked > 0 ? 'Yes' : 'No', p.replied ? 'Yes' : 'No', p.unsubscribed ? 'Yes' : 'No',
+      p.lastActivityAt || p.lastSentAt || '', p.clickedLinks.join(' ')]);
+    const csv = '\ufeff' + [head, ...rows].map(r => r.map(cell).join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${campaignName.replace(/[^\w-]+/g, '-').toLowerCase()}-${this.peopleSegment()}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   /** The user's Google connection is missing or dead: campaign emails cannot go out from their Gmail. */
@@ -953,6 +1170,7 @@ export class CampaignDetailPageComponent implements OnInit {
     }
     if (tab === 'analytics') {
       this.loadAnalytics();
+      this.loadPeople();
       this.loadJourney();
     }
   }

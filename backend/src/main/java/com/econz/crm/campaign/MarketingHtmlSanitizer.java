@@ -4,6 +4,7 @@ import org.jsoup.Jsoup;
 import org.jsoup.nodes.Attribute;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
+import org.jsoup.nodes.TextNode;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -38,8 +39,9 @@ public class MarketingHtmlSanitizer {
     /** @return the cleaned complete document, as HTML */
     public String clean(String html) {
         if (html == null || html.isBlank()) return "";
-        Document doc = Jsoup.parse(html);
+        Document doc = Jsoup.parse(stripCodeFence(html));
         doc.outputSettings().prettyPrint(false);
+        tidy(doc);
 
         doc.select(REMOVE).remove();
 
@@ -66,8 +68,34 @@ public class MarketingHtmlSanitizer {
     /** True when the design has something to show: text or an image. */
     public boolean hasVisibleContent(String html) {
         if (html == null || html.isBlank()) return false;
-        Document doc = Jsoup.parse(html);
+        Document doc = Jsoup.parse(stripCodeFence(html));
+        tidy(doc);
         return !doc.body().text().isBlank() || !doc.select("img").isEmpty();
+    }
+
+    private static final Pattern FENCE_START = Pattern.compile("^\\s*```[a-zA-Z]*[ \\t]*\\r?\\n?");
+    private static final Pattern FENCE_END = Pattern.compile("\\r?\\n?[ \\t]*```\\s*$");
+
+    /**
+     * HTML copied from a chat assistant usually comes wrapped in a markdown code fence. The fence is text, so left in
+     * place it would open the body before the design's own head and show up in the email.
+     */
+    public static String stripCodeFence(String html) {
+        return FENCE_END.matcher(FENCE_START.matcher(html).replaceFirst("")).replaceFirst("");
+    }
+
+    /**
+     * Puts a parsed design in the shape mail apps expect. Gmail only honours {@code <style>} in {@code <head>}, so
+     * stylesheets that ended up in the body are moved there, and stray fence lines left in already-saved designs go.
+     */
+    static void tidy(Document doc) {
+        for (TextNode t : List.copyOf(doc.body().textNodes())) {
+            String s = t.text().trim();
+            if (s.matches("```[a-zA-Z]*")) t.remove();
+        }
+        for (Element style : doc.body().select("style")) {
+            doc.head().appendChild(style);
+        }
     }
 
     private static boolean isSafeUrl(String attr, String value) {

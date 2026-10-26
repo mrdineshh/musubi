@@ -136,6 +136,11 @@ import { AvatarComponent } from './ui/avatar.component';
                 {{ item.journeySteps }}-step journey
               </span>
             </div>
+            <div class="r-prog" *ngIf="item.journeySteps && item.status !== 'DRAFT' && item.contactCount" [attr.data-live]="item.status === 'ACTIVE'"
+                 [title]="item.journeyFinished + ' of ' + item.contactCount + ' contacts finished the journey'">
+              <span class="r-prog-bar"><i [style.width.%]="(item.journeyFinished / item.contactCount) * 100"></i></span>
+              <span class="r-prog-t">{{ item.journeyFinished | number }}/{{ item.contactCount | number }} finished</span>
+            </div>
           </div>
 
           <div class="r-stats">
@@ -230,7 +235,14 @@ import { AvatarComponent } from './ui/avatar.component';
     </div>
   `,
   styles: [`
-    .page { padding: 4px 4px 28px; }
+    .page { padding: 4px 4px 28px; zoom: 0.8; }
+    .r-prog { display: flex; align-items: center; gap: 10px; margin-top: 10px; max-width: 360px; }
+    .r-prog-bar { flex: 1; height: 6px; border-radius: 99px; background: #e8efe9; overflow: hidden; }
+    .r-prog-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #34b97a, #0f7a4b); transition: width 0.9s var(--c-ease); position: relative; overflow: hidden; }
+    .r-prog[data-live='true'] .r-prog-bar i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.55) 50%, transparent 80%); transform: translateX(-100%); animation: rpShine 2.2s ease-in-out infinite; }
+    @keyframes rpShine { to { transform: translateX(100%); } }
+    @media (prefers-reduced-motion: reduce) { .r-prog[data-live='true'] .r-prog-bar i::after { animation: none; } }
+    .r-prog-t { font-size: 11.5px; font-weight: 600; color: var(--c-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
     .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 6px 0 18px; }
     .title { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; }
     .subtitle { margin: 4px 0 0; color: var(--c-muted); font-size: 13.5px; }

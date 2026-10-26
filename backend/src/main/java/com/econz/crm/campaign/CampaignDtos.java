@@ -44,7 +44,9 @@ public final class CampaignDtos {
             LocalDateTime createdAt,
             LocalDateTime updatedAt,
             /** Number of steps in the journey; 0 when there is none. */
-            int journeySteps) {}
+            int journeySteps,
+            /** Contacts who have finished the journey (completed it or left early); with contactCount, its progress. */
+            long journeyFinished) {}
 
     /** A campaign a contact belongs to, for the contact's related-records panel. */
     public record ContactCampaign(UUID id, String name, CampaignStatus status) {}
@@ -94,6 +96,27 @@ public final class CampaignDtos {
             Double openRate,
             Double clickRate,
             Double replyRate) {}
+
+    /** One audience member and what they did with this campaign's emails: who to follow up with. */
+    public record RecipientEngagement(
+            UUID contactId,
+            String name,
+            String email,
+            String companyName,
+            /** True when the viewer may not see this contact; the identifying fields are then blank. */
+            boolean restricted,
+            long emailsSent,
+            long opened,
+            long clicked,
+            boolean replied,
+            /** The address opted out of campaign email; do not contact it. */
+            boolean unsubscribed,
+            boolean failed,
+            LocalDateTime lastSentAt,
+            LocalDateTime lastActivityAt,
+            List<String> clickedLinks,
+            String journeyStatus,
+            String exitReason) {}
 
     public record LinkStat(String url, long uniqueClicks, long totalClicks) {}
 

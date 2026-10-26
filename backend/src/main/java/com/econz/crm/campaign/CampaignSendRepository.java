@@ -60,6 +60,10 @@ public interface CampaignSendRepository extends JpaRepository<CampaignSend, UUID
     @Query("SELECT s FROM CampaignSend s WHERE s.gmailThreadId = :threadId AND s.toAddress = :address AND s.status = 'SENT'")
     List<CampaignSend> findSentByThreadAndAddress(@Param("threadId") String threadId, @Param("address") String address);
 
+    /** Rows of [contactId, status, count, latest sent time] for one campaign. */
+    @Query("SELECT s.contact.id, s.status, COUNT(s), MAX(s.sentAt) FROM CampaignSend s WHERE s.campaign.id = :campaignId GROUP BY s.contact.id, s.status")
+    List<Object[]> statusByContact(@Param("campaignId") UUID campaignId);
+
     /** Rows of [campaignId, status, count]. */
     @Query("SELECT s.campaign.id, s.status, COUNT(s) FROM CampaignSend s WHERE s.campaign.id IN :ids GROUP BY s.campaign.id, s.status")
     List<Object[]> statusCountsByCampaign(@Param("ids") Collection<UUID> ids);

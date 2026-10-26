@@ -52,8 +52,10 @@ public class CampaignEmailRenderer {
         String filled = fill(email.getBodyHtml(), values, true);
         if (design) {
             // A complete design: keep its head, styles and comments; add tracking and the footer inside <body>.
-            Document doc = Jsoup.parse(filled);
+            Document doc = Jsoup.parse(MarketingHtmlSanitizer.stripCodeFence(filled));
             doc.outputSettings().prettyPrint(false);
+            MarketingHtmlSanitizer.tidy(doc);
+            EmailCssInliner.inline(doc);
             trackLinks(doc, tracking.clickTracker(), tracking.unsubscribeUrl());
             if (!UNSUBSCRIBE_TAG.matcher(email.getBodyHtml()).find()) doc.body().append(footerHtml);
             if (!pixel.isEmpty()) doc.body().append(pixel);

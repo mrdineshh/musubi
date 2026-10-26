@@ -10,7 +10,7 @@ import { UserDto } from '../../../../core/services/api/user-api.service';
 import { CampaignEmail, CampaignEmailRequest, EmailContentType } from '../../models/campaign.model';
 import { RichTextEditorComponent } from '../../../../shared/components/rich-text-editor/rich-text-editor.component';
 import { EmailFrameComponent } from '../../ui/email-frame.component';
-import { buildPreviewDoc, MERGE_FIELDS } from '../../ui/email-preview';
+import { buildPreviewDoc, MERGE_FIELDS, stripCodeFence } from '../../ui/email-preview';
 import { HtmlReport, checkHtml, formatSize } from '../../ui/html-check';
 
 const MAX_FILE_BYTES = 1024 * 1024;
@@ -337,6 +337,11 @@ export class CampaignEmailStudioComponent implements OnInit, OnDestroy {
   }
 
   onCode(value: string): void {
+    const cleaned = stripCodeFence(value);
+    if (cleaned !== value) {
+      this.toast.info('Removed the ``` code fence from the pasted HTML. It is not part of the email.');
+      value = cleaned;
+    }
     this.htmlBody.set(value);
     this.touch();
   }

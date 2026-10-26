@@ -64,7 +64,9 @@ public class CampaignService {
         Map<UUID, Long> contacts = ids.isEmpty() ? Map.of() : toCountMap(contactLinkRepository.countByCampaignIds(ids));
         Map<UUID, Long> emails = ids.isEmpty() ? Map.of() : toCountMap(emailRepository.countByCampaignIds(ids));
         Map<UUID, CampaignEngagementService.Engagement> eng = engagement.forCampaigns(ids);
-        return page.map(c -> toView(c, contacts.getOrDefault(c.getId(), 0L), emails.getOrDefault(c.getId(), 0L), eng.get(c.getId()), user));
+        Map<UUID, Long> finished = ids.isEmpty() ? Map.of() : toCountMap(contactLinkRepository.finishedByCampaignIds(ids));
+        return page.map(c -> toView(c, contacts.getOrDefault(c.getId(), 0L), emails.getOrDefault(c.getId(), 0L), eng.get(c.getId()),
+                finished.getOrDefault(c.getId(), 0L), user));
     }
 
     @Transactional(readOnly = true)
@@ -160,6 +162,37 @@ public class CampaignService {
     @Transactional(readOnly = true)
     public CampaignAnalytics analytics(UUID id) {
         return engagement.analytics(find(id));
+    }
+
+    /** Everyone in the audience with what they did, so the team knows who to follow up with. */
+    @Transactional(readOnly = true)
+    public List<CampaignDtos.RecipientEngagement> people(UUID campaignId, User user) {
+        find(campaignId);
+        List<CampaignContact> members = contactLinkRepository.findAllByCampaignId(campaignId);
+        Map<UUID, CampaignEngagementService.ContactStats> stats = engagement.perContact(campaignId);
+        Set<String> addresses = members.stream()
+                .map(l -> CampaignSendService.normalize(l.getContact().getEmail()))
+                .filter(Objects::nonNull).collect(Collectors.toSet());
+        Set<String> unsubscribed = addresses.isEmpty() ? Set.of() : new HashSet<>(suppressionRepository.findSuppressed(addresses));
+        CampaignEngagementService.ContactStats none = new CampaignEngagementService.ContactStats(0, 0, 0, 0, false, null, null, List.of());
+
+        List<CampaignDtos.RecipientEngagement> out = new ArrayList<>();
+        for (CampaignContact m : members) {
+            Contact contact = m.getContact();
+            CampaignEngagementService.ContactStats s = stats.getOrDefault(contact.getId(), none);
+            boolean visible = recordAccessService.canViewContact(user, contact);
+            out.add(new CampaignDtos.RecipientEngagement(contact.getId(),
+                    visible ? fullName(contact) : null, visible ? contact.getEmail() : null,
+                    visible && contact.getCompany() != null ? contact.getCompany().getCompanyName() : null,
+                    !visible, s.sent(), s.opened(), s.clicked(), s.replied(),
+                    unsubscribed.contains(CampaignSendService.normalize(contact.getEmail())),
+                    s.failed() > 0 && s.sent() == 0, s.lastSentAt(), s.lastActivityAt(), s.links(),
+                    m.getJourneyStatus() == null ? null : m.getJourneyStatus().name(), m.getExitReason()));
+        }
+        // Most engaged first: replied, clicked, opened, then the rest.
+        out.sort(Comparator.comparingInt((CampaignDtos.RecipientEngagement r) -> r.replied() ? 0 : r.clicked() > 0 ? 1 : r.opened() > 0 ? 2 : 3)
+                .thenComparing(r -> r.lastActivityAt() == null ? java.time.LocalDateTime.MIN : r.lastActivityAt(), Comparator.reverseOrder()));
+        return out;
     }
 
     /** Campaigns a contact is part of; empty when the viewer cannot see the contact. */
@@ -377,11 +410,12 @@ public class CampaignService {
     }
 
     private CampaignView toView(Campaign c, long contactCount, long emailCount, User user) {
-        return toView(c, contactCount, emailCount, engagement.forCampaigns(List.of(c.getId())).get(c.getId()), user);
+        long finished = toCountMap(contactLinkRepository.finishedByCampaignIds(List.of(c.getId()))).getOrDefault(c.getId(), 0L);
+        return toView(c, contactCount, emailCount, engagement.forCampaigns(List.of(c.getId())).get(c.getId()), finished, user);
     }
 
     private CampaignView toView(Campaign c, long contactCount, long emailCount,
-                                CampaignEngagementService.Engagement eng, User user) {
+                                CampaignEngagementService.Engagement eng, long journeyFinished, User user) {
         boolean modifiable = canModify(c, user);
         boolean sentAny = eng != null && eng.sent() > 0;
         return new CampaignView(
@@ -394,7 +428,8 @@ public class CampaignService {
                 modifiable && rbacService.hasPermission(user, "campaign.edit"),
                 modifiable && rbacService.hasPermission(user, "campaign.delete"),
                 c.getCreatedAt(), c.getUpdatedAt(),
-                CampaignJourneyService.hasJourney(c) ? c.getJourney().getSteps().size() : 0);
+                CampaignJourneyService.hasJourney(c) ? c.getJourney().getSteps().size() : 0,
+                journeyFinished);
     }
 
     private void requireReadyToActivate(Campaign c) {

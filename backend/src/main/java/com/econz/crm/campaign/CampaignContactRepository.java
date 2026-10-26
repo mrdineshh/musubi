@@ -73,6 +73,10 @@ public interface CampaignContactRepository extends JpaRepository<CampaignContact
     @Query("SELECT cc.currentStep, COUNT(cc) FROM CampaignContact cc WHERE cc.campaign.id = :campaignId AND cc.journeyStatus = 'ACTIVE' GROUP BY cc.currentStep")
     List<Object[]> currentStepCounts(@Param("campaignId") UUID campaignId);
 
+    /** Rows of [campaignId, contacts that finished the journey: completed it or left early]. */
+    @Query("SELECT cc.campaign.id, COUNT(cc) FROM CampaignContact cc WHERE cc.campaign.id IN :ids AND cc.journeyStatus IN ('COMPLETED', 'EXITED') GROUP BY cc.campaign.id")
+    List<Object[]> finishedByCampaignIds(@Param("ids") Collection<UUID> ids);
+
     /** One row per campaign: [campaignId, audience size]. */
     @Query("SELECT cc.campaign.id, COUNT(cc) FROM CampaignContact cc WHERE cc.campaign.id IN :ids GROUP BY cc.campaign.id")
     List<Object[]> countByCampaignIds(@Param("ids") Collection<UUID> ids);
