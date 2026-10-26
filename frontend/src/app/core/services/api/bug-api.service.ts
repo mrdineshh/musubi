@@ -43,7 +43,7 @@ export interface BugFilter {
 @Injectable({ providedIn: 'root' })
 export class BugApiService {
   private api = inject(ApiClientService);
-  private base = '/api/v1/bugs';
+  private readonly base = '/bugs';
 
   /** Open to every signed-in user. */
   report(req: BugReportRequest): Observable<ApiResponse<Bug>> {
