@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, signal, HostListener, OnInit, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, signal, computed, HostListener, OnInit, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterOutlet, NavigationStart, NavigationEnd, NavigationCancel, NavigationError } from '@angular/router';
 import { SidebarComponent } from '../sidebar/sidebar.component';
@@ -9,6 +9,8 @@ import { RbacService } from '../../core/auth/rbac.service';
 import { AiAssistantDrawerComponent } from '../../features/ai-assistant/ai-assistant-drawer.component';
 import { GoogleConnectionService } from '../../core/services/google-connection.service';
 import { ToastService } from '../../core/services/toast.service';
+import { BugReportUiService } from '../../core/services/bug-report-ui.service';
+import { BugReportModalComponent } from '../../shared/components/bug-report-modal/bug-report-modal.component';
 
 @Component({
   selector: 'crm-shell',
@@ -20,7 +22,8 @@ import { ToastService } from '../../core/services/toast.service';
     HeaderComponent,
     ToastComponent,
     GlobalConfirmDialogComponent,
-    AiAssistantDrawerComponent
+    AiAssistantDrawerComponent,
+    BugReportModalComponent
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -41,7 +44,7 @@ import { ToastService } from '../../core/services/toast.service';
         <main class="app-content" role="main">
 
           <!-- Google connection banner — shown when Gmail / Calendar sync cannot run in the background -->
-          <div class="gmail-reconnect-banner" *ngIf="google.needsAttention() && !bannerDismissed()" role="alert" aria-live="polite">
+          <div class="gmail-reconnect-banner" *ngIf="showGoogleBanner()" role="alert" aria-live="polite">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;color:#92400e;">
               <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
@@ -49,17 +52,17 @@ import { ToastService } from '../../core/services/toast.service';
               <line x1="12" y1="17" x2="12.01" y2="17"></line>
             </svg>
             <span class="gmail-banner-text">
-              <strong>Gmail &amp; Calendar sync paused</strong> — {{ google.attentionMessage() }}
-              Emails and meetings will <em>not</em> be logged in CRM until you connect Google.
+              <strong>Google connection needs attention</strong> — {{ google.attentionMessage() }}
+              Gmail and Calendar sync and <em>campaign emails</em> are paused until you reconnect.
             </span>
             <button class="gmail-banner-btn" (click)="google.connect()" [disabled]="google.connecting()" id="btn-reconnect-gmail">
               <svg *ngIf="google.connecting()" width="11" height="11" viewBox="0 0 24 24" fill="none"
                    stroke="currentColor" stroke-width="2.5" class="spin">
                 <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
               </svg>
-              {{ google.connecting() ? 'Opening Google…' : 'Connect Google' }}
+              {{ google.connecting() ? 'Opening Google…' : (google.status()?.reauthRequired ? 'Reconnect Google' : 'Connect Google') }}
             </button>
-            <button class="gmail-banner-dismiss" (click)="bannerDismissed.set(true)" title="Dismiss">✕</button>
+            <button class="gmail-banner-dismiss" (click)="dismissGoogleBanner()" title="Dismiss">✕</button>
           </div>
 
           <router-outlet></router-outlet>
@@ -72,6 +75,7 @@ import { ToastService } from '../../core/services/toast.service';
 
     <!-- Global Toast Notifications & Confirm Dialog -->
     <crm-toast></crm-toast>
+    <crm-bug-report-modal *ngIf="bugReport.isOpen()"></crm-bug-report-modal>
     <crm-global-confirm-dialog></crm-global-confirm-dialog>
   `,
   styles: [`
@@ -122,9 +126,10 @@ import { ToastService } from '../../core/services/toast.service';
     @keyframes spin { 100% { transform: rotate(360deg); } }
   `]
 })
-export class ShellComponent implements OnInit {
+export class ShellComponent implements OnInit, OnDestroy {
   private rbac = inject(RbacService);
   readonly google = inject(GoogleConnectionService);
+  readonly bugReport = inject(BugReportUiService);
   private toast = inject(ToastService);
   private router = inject(Router);
 
@@ -150,7 +155,13 @@ export class ShellComponent implements OnInit {
   isMobile = signal(window.innerWidth < 992);
 
   // Banner can be dismissed for this session only (it returns on the next load while Google is disconnected)
-  bannerDismissed = signal(false);
+  private dismissedVersion = signal(0);
+  /** Dismissing hides the banner until the connection breaks again (or the page is reloaded). */
+  showGoogleBanner = computed(() => this.google.needsAttention() && this.dismissedVersion() !== this.google.attentionVersion());
+
+  dismissGoogleBanner(): void {
+    this.dismissedVersion.set(this.google.attentionVersion());
+  }
 
   ngOnInit(): void {
     // Load RBAC profile once the shell mounts (user is authenticated at this point)
@@ -161,6 +172,11 @@ export class ShellComponent implements OnInit {
     // Check the server-side Google connection (Gmail + Calendar). No token handling in the browser:
     // the backend refreshes tokens itself and keeps syncing without the CRM being open.
     this.google.load();
+    this.google.startWatching();
+  }
+
+  ngOnDestroy(): void {
+    this.google.stopWatching();
   }
 
   @HostListener('window:resize')

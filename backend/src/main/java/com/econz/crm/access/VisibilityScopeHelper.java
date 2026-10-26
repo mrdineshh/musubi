@@ -130,6 +130,16 @@ public class VisibilityScopeHelper {
     }
 
     /**
+     * Campaign visibility predicate.
+     * Ownership field: {@code campaign.owner}; created-by field: {@code campaign.createdBy}.
+     */
+    public Predicate campaignVisibilityPredicate(
+            CriteriaBuilder cb, AbstractQuery<?> cq, Root<com.econz.crm.campaign.Campaign> root, VisibilityFlags vf) {
+        if (vf.canSeeAll()) return cb.conjunction();
+        return buildVisibilityOr(cb, cq, root, vf, "owner", "createdBy", "CAMPAIGN");
+    }
+
+    /**
      * Activity visibility predicate.
      *
      * <p>Activities have no owner or team sharing in this system.

@@ -6,13 +6,14 @@ import { Company } from '../../../core/services/api/company-api.service';
 import { Contact } from '../../../core/services/api/contact-api.service';
 import { Deal } from '../../../core/services/api/deal-api.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { RbacService } from '../../../core/auth/rbac.service';
 import { getDealStageBadgeClass } from '../../constants/deal-stage-options';
 import { ContractMockService } from '../../../features/contracts/services/contract-mock.service';
 import { TicketMockService } from '../../../features/support/services/ticket-mock.service';
-import { CampaignMockService } from '../../../features/campaigns/services/campaign-mock.service';
+import { CampaignApiService } from '../../../core/services/api/campaign-api.service';
 import { Contract } from '../../../features/contracts/models/contract.model';
 import { Ticket } from '../../../features/support/models/ticket.model';
-import { Campaign } from '../../../features/campaigns/models/campaign.model';
+import { ContactCampaign, CAMPAIGN_STATUS_LABELS } from '../../../features/campaigns/models/campaign.model';
 
 import { CrmDatePipe } from '../../pipes/crm-date.pipe';
 import { CrmCurrencyPipe } from '../../pipes/crm-currency.pipe';
@@ -270,7 +271,7 @@ import { CrmCurrencyPipe } from '../../pipes/crm-currency.pipe';
         </div>
       </div>
 
-      <!-- ─── 6. CAMPAIGNS SECTION (Showcase Integration) ───────────────────── -->
+      <!-- ─── 6. CAMPAIGNS SECTION ──────────────────────────────────────────── -->
       <div class="related-section-card">
         <div class="related-card-header">
           <div class="related-card-title-group">
@@ -293,8 +294,7 @@ import { CrmCurrencyPipe } from '../../pipes/crm-currency.pipe';
             <div class="record-mini-info">
               <div class="record-mini-name">{{ camp.name }}</div>
               <div class="record-deal-meta">
-                <span class="record-mini-sub">{{ camp.type }}</span>
-                <span class="status-badge badge-active" style="font-size: 7.5px; padding: 0 4px;">{{ camp.status }}</span>
+                <span class="status-badge badge-active" style="font-size: 7.5px; padding: 0 4px;">{{ campaignStatusLabels[camp.status] }}</span>
               </div>
             </div>
             <svg class="chevron-right" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -485,7 +485,9 @@ export class RelatedRecordsPanelComponent implements OnInit {
   private toast = inject(ToastService);
   private contractService = inject(ContractMockService);
   private ticketService = inject(TicketMockService);
-  private campaignService = inject(CampaignMockService);
+  private campaignApi = inject(CampaignApiService);
+  private rbac = inject(RbacService);
+  readonly campaignStatusLabels = CAMPAIGN_STATUS_LABELS;
 
   @Input({ required: true }) currentType!: ObjectType;
   @Input({ required: true }) currentId!: string;
@@ -497,7 +499,7 @@ export class RelatedRecordsPanelComponent implements OnInit {
 
   relatedContracts: Contract[] = [];
   relatedTickets: Ticket[] = [];
-  relatedCampaigns: Campaign[] = [];
+  relatedCampaigns: ContactCampaign[] = [];
 
   ngOnInit(): void {
     this.loadShowcaseAssociations();
@@ -532,9 +534,13 @@ export class RelatedRecordsPanelComponent implements OnInit {
       }
     });
 
-    this.campaignService.getCampaigns().subscribe(campaigns => {
-      this.relatedCampaigns = campaigns.slice(0, 2);
-    });
+    // Campaigns are linked through their audience, so only a contact has any.
+    if (this.currentType === 'CONTACT' && this.rbac.can('campaign.view')) {
+      this.campaignApi.byContact(this.currentId).subscribe({
+        next: res => (this.relatedCampaigns = res.data),
+        error: () => (this.relatedCampaigns = [])
+      });
+    }
   }
 
   onRecordClick(type: 'COMPANY' | 'CONTACT' | 'DEAL', record: any, event: Event): void {

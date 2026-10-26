@@ -1,6 +1,7 @@
 package com.econz.crm.assistant.tools;
 
 import com.econz.crm.activity.Activity;
+import com.econz.crm.campaign.Campaign;
 import com.econz.crm.company.Company;
 import com.econz.crm.contact.Contact;
 import com.econz.crm.deal.Deal;
@@ -166,6 +167,22 @@ final class QuerySchema {
                 j("owner", Kind.STRING, "Owner's name", "owner", "name"),
                 j("createdBy", Kind.STRING, "Name of the user who created the contact", "createdBy", "name"),
                 j("team", Kind.STRING, "Assigned team name", "assignedTeam", "name"));
+
+        register("CAMPAIGN", Campaign.class, "campaign.view",
+                "Email campaigns. A user sees the campaigns their visibility settings allow (admins see all). Engagement figures "
+                        + "(sent, opened, clicked, replied, unsubscribed) are not columns here: use campaign_insights for those.",
+                "createdAt", null,
+                List.of("id", "name", "status", "owner", "startDate", "endDate", "goal"),
+                f("id", Kind.UUID, "Campaign id"),
+                f("name", Kind.STRING, "Campaign name"),
+                f("status", Kind.ENUM, "DRAFT, SCHEDULED, ACTIVE (running), PAUSED, COMPLETED or ARCHIVED"),
+                f("goal", Kind.STRING, "The campaign's goal"),
+                f("startDate", Kind.DATE, "Planned start date"),
+                f("endDate", Kind.DATE, "Planned end date"),
+                f("createdAt", Kind.DATETIME, "When the campaign was created"),
+                f("updatedAt", Kind.DATETIME, "When the campaign was last changed"),
+                j("owner", Kind.STRING, "Owner's name (also the sender of the campaign emails)", "owner", "name"),
+                j("createdBy", Kind.STRING, "Name of the user who created the campaign", "createdBy", "name"));
 
         register("ACTIVITY", Activity.class, "activity.view",
                 "Logged activities: notes, calls, emails, tasks, meetings. A user sees an activity only if it is linked to a deal, "

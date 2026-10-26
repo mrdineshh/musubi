@@ -36,6 +36,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.time.LocalDateTime;
@@ -68,6 +69,7 @@ class EmailIngestionServiceTest {
     @Mock EmailThreadService emailThreadService;
     @Mock OutboxService outboxService;
     @Mock JdbcTemplate jdbcTemplate;
+    @Mock ApplicationEventPublisher eventPublisher;
 
     @InjectMocks EmailIngestionService service;
 
@@ -146,6 +148,7 @@ class EmailIngestionServiceTest {
         verify(messageRepository).saveAndFlush(msg.capture());
         assertEquals(RFC, msg.getValue().getRfcMessageId());
         assertEquals("RECEIVED", msg.getValue().getDirection());
+        verify(eventPublisher).publishEvent(new InboundEmailIngested("A-thread", "Client <client@client.example>"));
         assertEquals(WebSource.GMAIL_SYNC, msg.getValue().getWebSource());
 
         ArgumentCaptor<EmailMessageMailbox> ref = ArgumentCaptor.forClass(EmailMessageMailbox.class);

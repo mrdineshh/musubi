@@ -1046,6 +1046,37 @@ input[type="search"]::-webkit-search-results-decoration {
   padding: 4px 0;
 }
 
+.sidebar-footer {
+  margin-top: auto;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.nav-item--button {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  font-family: inherit;
+  text-align: left;
+}
+
+.nav-badge {
+  margin-left: auto;
+  min-width: 16px;
+  padding: 0 5px;
+  height: 15px;
+  border-radius: 99px;
+  background: #d97706;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 15px;
+  text-align: center;
+}
+
 .sidebar-footer-toggle {
   margin-top: auto;
   padding-top: 6px;

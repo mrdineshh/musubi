@@ -111,7 +111,7 @@ public final class PresentationTools {
 
         @Override
         public String description() {
-            return "Show clickable record cards (deals, companies or contacts) in the chat, taken from a query_records "
+            return "Show clickable record cards (deals, companies, contacts or campaigns) in the chat, taken from a query_records "
                     + "LIST-mode result. Use when the user asks to see or open specific records. Max 10 cards.";
         }
 
@@ -133,7 +133,7 @@ public final class PresentationTools {
             for (Map<String, Object> r : res.rows()) {
                 if (n >= limit) break;
                 AssistantBlocks.Card card = toCard(res.entity(), r);
-                if (card == null) throw new ToolException("Cards are only available for DEAL, COMPANY and CONTACT results.");
+                if (card == null) throw new ToolException("Cards are only available for DEAL, COMPANY, CONTACT and CAMPAIGN results.");
                 ctx.blocks().getCards().add(card);
                 n++;
             }
@@ -156,6 +156,11 @@ public final class PresentationTools {
                         join(" · ", str(r, "industry", null), str(r, "city", null)),
                         str(r, "lifecycleStage", null),
                         "green", List.of("/companies", id));
+                case "CAMPAIGN" -> new AssistantBlocks.Card("CAMPAIGN", id,
+                        str(r, "name", "Campaign"),
+                        join(" · ", str(r, "owner", null), str(r, "goal", null)),
+                        str(r, "status", null),
+                        "green", List.of("/campaigns", id));
                 case "CONTACT" -> new AssistantBlocks.Card("CONTACT", id,
                         join(" ", str(r, "firstName", null), str(r, "lastName", null)),
                         join(" · ", str(r, "jobTitle", null), str(r, "companyName", null)),

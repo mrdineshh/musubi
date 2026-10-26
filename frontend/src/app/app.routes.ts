@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
 import { adminGuard } from './core/auth/admin.guard';
+import { permissionGuard } from './core/auth/permission.guard';
 
 export const routes: Routes = [
   {
@@ -41,7 +42,7 @@ export const routes: Routes = [
         path: 'deals/:id',
         loadComponent: () => import('./features/deals/deal-detail-page.component').then(m => m.DealDetailPageComponent)
       },
-      // ─── Marketing Showcase ──────────────────────────────────────────
+      // ─── Marketing ───────────────────────────────────────────────────
       {
         path: 'campaigns',
         loadComponent: () => import('./features/campaigns/campaigns-page.component').then(m => m.CampaignsPageComponent)
@@ -89,6 +90,12 @@ export const routes: Routes = [
       {
         path: 'profile',
         loadComponent: () => import('./features/profile/profile-page.component').then(m => m.ProfilePageComponent)
+      },
+      // ─── Bugs (people with bug.manage; everyone else only reports from the sidebar) ───
+      {
+        path: 'bugs',
+        canActivate: [permissionGuard('bug.manage')],
+        loadComponent: () => import('./features/bugs/bugs-page.component').then(m => m.BugsPageComponent)
       },
       // ─── Admin routes (ADMIN role only) ──────────────────────────────────────
       {

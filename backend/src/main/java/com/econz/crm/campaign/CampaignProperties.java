@@ -1,0 +1,32 @@
+package com.econz.crm.campaign;
+
+import lombok.Getter;
+import lombok.Setter;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.stereotype.Component;
+
+/** Settings of campaign sending; bound from {@code app.campaigns.*} (environment: APP_CAMPAIGNS_...). */
+@Component
+@ConfigurationProperties(prefix = "app.campaigns")
+@Getter
+@Setter
+public class CampaignProperties {
+
+    /** Master switch. While false nothing can be activated or queued, and the send job does nothing. */
+    private boolean sendingEnabled = false;
+
+    /** Public base URL of this backend, used to build the unsubscribe link inside emails (no trailing slash). */
+    private String publicBaseUrl = "";
+
+    /** Gmail's own daily recipient limit for @gmail.com / @googlemail.com senders. */
+    private int consumerDailyLimit = 500;
+
+    /** Gmail's own daily recipient limit for Google Workspace senders (any other domain). */
+    private int workspaceDailyLimit = 2000;
+
+    /** Sends attempted per run of the send job. */
+    private int batchSize = 40;
+
+    /** The send job stops starting new sends after this long, so a run stays inside a request timeout. */
+    private long maxRunSeconds = 45;
+}

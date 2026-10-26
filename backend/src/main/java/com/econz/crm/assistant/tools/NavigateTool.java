@@ -34,10 +34,11 @@ public class NavigateTool implements AssistantTool {
         STATIC_ROUTES.put("/companies", List.of("company.view"));
         STATIC_ROUTES.put("/deals", List.of("deal.view"));
         STATIC_ROUTES.put("/teams", List.of("team.view", "ADMIN"));
-        STATIC_ROUTES.put("/campaigns", null);
+        STATIC_ROUTES.put("/campaigns", List.of("campaign.view"));
         STATIC_ROUTES.put("/contracts", null);
         STATIC_ROUTES.put("/support/tickets", null);
         STATIC_ROUTES.put("/reports", List.of("report.view"));
+        STATIC_ROUTES.put("/bugs", List.of("bug.manage"));
         STATIC_ROUTES.put("/profile", null);
         STATIC_ROUTES.put("/admin/users", List.of("user.view", "ADMIN"));
         STATIC_ROUTES.put("/admin/permissions", List.of("permission.manage", "role.manage", "role.view"));
@@ -48,7 +49,7 @@ public class NavigateTool implements AssistantTool {
     }
 
     private static final Map<String, String> DETAIL_PERMISSION = Map.of(
-            "deals", "deal.view", "companies", "company.view", "contacts", "contact.view");
+            "deals", "deal.view", "companies", "company.view", "contacts", "contact.view", "campaigns", "campaign.view");
 
     private final RbacService rbac;
     private final ObjectMapper mapper;
@@ -62,7 +63,7 @@ public class NavigateTool implements AssistantTool {
     public String description() {
         return "Add a button that takes the user to a page in the CRM. Valid routes: "
                 + String.join(", ", STATIC_ROUTES.keySet())
-                + ", and record pages /deals/{id}, /companies/{id}, /contacts/{id} (id from query_records). "
+                + ", and record pages /deals/{id}, /companies/{id}, /contacts/{id}, /campaigns/{id} (id from query_records). "
                 + "Use when the user asks to go somewhere or after explaining how to do something on a page. "
                 + "Fails if the user may not open that page - then explain they lack access.";
     }
@@ -88,7 +89,7 @@ public class NavigateTool implements AssistantTool {
             boolean detail = seg.length == 3 && seg[0].isEmpty() && DETAIL_PERMISSION.containsKey(seg[1]) && UUID_RE.matcher(seg[2]).matches();
             if (!detail) {
                 throw new ToolException("'" + route + "' is not a valid route. Valid: " + STATIC_ROUTES.keySet()
-                        + " or /deals|/companies|/contacts + /{record-uuid}.");
+                        + " or /deals|/companies|/contacts|/campaigns + /{record-uuid}.");
             }
             requireAccess(ctx.user(), List.of(DETAIL_PERMISSION.get(seg[1])), route);
         }

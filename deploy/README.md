@@ -53,3 +53,26 @@ exposed and no other actuator endpoint is enabled.
 `sql` (longer backup retention; backups, PITR and deletion protection are already enabled), `run` (min/max instances, startup + liveness probes),
 `monitoring` (uptime check, 5xx / latency / restart alerts by email). Read the script before running; each part changes
 live resources. Remember to test one backup restore.
+
+## Campaign sending
+
+Campaigns can be built without any of this; **nothing is sent until sending is switched on.** To enable it on the live backend:
+
+1. Env vars on the backend service: `CAMPAIGN_SENDING_ENABLED=true` and `CAMPAIGN_PUBLIC_BASE_URL=<the backend's public https URL, no trailing slash>`
+   (the unsubscribe link in every email points at `<url>/api/v1/public/campaign/unsubscribe/<token>`; with it unset, queueing is refused).
+2. Two Cloud Scheduler jobs, every minute, like the other jobs (OIDC token, same service account and audience):
+   `POST <backend>/api/v1/internal/jobs/campaign-send` (delivers queued emails, at most ~40 per run, `app.campaigns.batch-size`) and
+   `POST <backend>/api/v1/internal/jobs/campaign-journey-tick` (moves contacts through journeys and queues their next email).
+   A third job, `POST <backend>/api/v1/internal/jobs/google-connection-check` every 10 minutes (`crm-google-connection-check`), asks
+   Google whether each user's saved connection still works, so a dead one is flagged for reconnect within minutes.
+   Both campaign jobs are needed for campaigns with a journey; manual "Send to audience" only needs `campaign-send`.
+3. Per-sender daily cap is Gmail's own: 500 recipients per rolling 24 h for @gmail.com/@googlemail.com senders, 2000 for any other (Workspace) domain.
+   Only campaign sends are counted; the sender's normal Gmail use shares the same Google quota.
+
+4. Open/click tracking and the unsubscribe page use public URLs under `<backend>/api/v1/public/campaign/` (no login). They
+   must be reachable from the internet, i.e. the backend service must allow unauthenticated invocation for those paths.
+   Opens are approximate (mail apps preload or block images) and clicks can be triggered by mail scanners; analytics count
+   people, not events. Replies are attributed automatically when the contact answers on the same conversation.
+   Bounces are not tracked yet.
+
+Local runs share the production database and Google connections: keep `CAMPAIGN_SENDING_ENABLED` off locally.

@@ -143,6 +143,7 @@ public class AssistantOrchestrator {
             case "query_records" -> "Querying " + friendlyEntity(args == null ? "" : args.path("entity").asText("")) + "…";
             case "activities_by_record" -> "Counting activity per " + (args == null ? "record" : args.path("recordType").asText("record").toLowerCase()) + "…";
             case "run_report" -> "Running the " + (args == null ? "" : args.path("reportKey").asText("").replace('-', ' ')) + " report…";
+            case "campaign_insights" -> "Reading the campaign's results…";
             case "get_dashboard" -> "Reading dashboard figures…";
             case "list_reports" -> "Looking up available reports…";
             case "describe_schema" -> "Checking which fields are available…";
@@ -160,6 +161,7 @@ public class AssistantOrchestrator {
             case "DEAL" -> "deals";
             case "COMPANY" -> "companies";
             case "CONTACT" -> "contacts";
+            case "CAMPAIGN" -> "campaigns";
             case "ACTIVITY" -> "activities";
             case "MEETING" -> "meetings";
             case "EMAIL_THREAD" -> "email conversations";

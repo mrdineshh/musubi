@@ -3,7 +3,7 @@
 Facts about the application's screens and flows. Only describe what is written here. If something is not covered, say you are not sure and point to the closest page instead of guessing at buttons or menus. What a user can see depends on their role and permissions: menu items they cannot use are hidden.
 
 ## Navigation overview
-The left sidebar contains: Dashboard, Contacts, Companies, Deals, Teams, then demo modules Campaigns, Contracts and Support (tickets), then Reports. Users with the right permissions also see an Admin section: Users, Permissions, Visibility, Reassignment, Audit Logs, Properties. The user's own profile page is at /profile. Items only appear if the user has permission for them. Campaigns, Contracts and Support/Tickets currently show demonstration data only and are not connected to the live database.
+The left sidebar contains: Dashboard, Contacts, Companies, Deals, Teams, then Campaigns, then demo modules Contracts and Support (tickets), then Reports. Users with the right permissions also see an Admin section: Users, Permissions, Visibility, Reassignment, Audit Logs, Properties. The user's own profile page is at /profile. Items only appear if the user has permission for them. Campaigns are real: users can create campaigns, add contacts to the audience, write the campaign's emails and see analytics (sent, opened, clicked, replied, unsubscribed). Sending is switched on by the administrator; until then campaigns cannot be activated. A campaign email can be written in the editor or pasted as a finished HTML design from a design tool (Mailchimp, Stripo, Beefree, Canva and so on): it is previewed on desktop and phone, personalised with merge fields such as {{firstName}}, sent as designed with link tracking, and "Send me a test" emails it to the user's own inbox first. Campaigns can also have a journey: a sequence of emails with waits and branches on whether the contact opened, clicked or replied; each sender approves once before it runs. Bounces are not tracked yet. Contracts and Support/Tickets currently show demonstration data only and are not connected to the live database.
 
 ## Dashboard
 Route /dashboard. Shows KPIs and charts for deals by stage, deal value by stage, activities by type and over time, and record-creation trends. A date range can be applied. Numbers are limited to the records the user is allowed to see. Admin roles see organisation-wide data; others see their own scope.
@@ -38,6 +38,21 @@ Every deal, company and contact has an owner. On a record's page, the ownership 
 ## What records can I see? (visibility)
 A user sees records they own, records they created, and, depending on configuration, records shared with them, records shared with their team, or all records. Administrators configure this per user under Admin → Visibility (/admin/visibility). If someone cannot find a record, check ownership and sharing first, then ask an administrator to review their visibility settings.
 
+## Campaigns: create and send
+Campaigns (/campaigns, needs the campaign.view permission). Click New campaign, then add the audience (contacts) on the Audience tab, add emails on the Emails tab, and optionally design a journey on the Journey tab. An email can be written in the editor or pasted as a finished HTML design; use "Send me a test" to see it in your own inbox first. Activate the campaign to start sending from the sender's own Gmail. Sending needs a connected Google account and respects Gmail's daily limit (500 for @gmail.com senders, 2000 for Workspace). People who unsubscribe are never emailed again. Only the owner (or someone with the campaign.manage permission) can change a campaign.
+
+## Campaigns: journey
+The Journey tab is a visual designer: drag Send email, Wait and Condition cards onto the connectors. A condition asks whether the contact opened, clicked or replied to the last email and splits into Yes and No branches. Each sender approves sending once. A journey can only be edited while the campaign is a draft. The header and the campaigns list show how many contacts have finished the journey.
+
+## Campaigns: analytics and who to follow up with
+The Analytics tab shows sent, opened, clicked, replied and unsubscribed counts, an engagement funnel and journey progress. "Each email in depth" shows one email at a time: its figures, the links clicked and every recipient with what happened. "People" lists everyone in the audience (replied, clicked, opened, not opened, still subscribed, unsubscribed, not delivered) and can be downloaded as a CSV, so the team knows who to contact next. Counts are per person. Opens are approximate because mail apps can load the tracking image themselves; clicks and replies are reliable. Do not email people who unsubscribed.
+
+## Campaigns: who can see them
+Campaigns follow the same visibility rules as deals and contacts (see "What records can I see?"): a user sees the campaigns they own, created, or that are shared with them or their team, or all campaigns if their visibility allows it. Administrators see all. Contacts the user may not view appear as "Restricted contact" in a campaign. Campaign actions (create, change, send, delete) are recorded in Admin → Audit Logs.
+
+## Report a bug
+Every user can report a problem: click "Report a bug" at the bottom of the left sidebar, describe what went wrong and what they expected (steps to reproduce help), optionally attach a screenshot (JPEG, PNG, WebP or GIF up to 2 MB; it can be dragged in or pasted with Ctrl+V), and click Submit report. The page they were on is added automatically. Users with the bug.manage permission (Super Admins by default) see "Bugs" in that spot instead (/bugs): a list of reported bugs with who reported them, the page and the screenshot, which a developer marks Completed once solved (and can reopen). Bug reports are recorded in Admin → Audit Logs.
+
 ## Teams
 Teams (/teams) group users. A team has a manager and members. Open a team to see its details and add members. Teams can be given access to records through the sharing panel.
 
@@ -63,7 +78,7 @@ Admin → Permissions (/admin/permissions). Shows what each role may do and lets
 Admin → Properties (/admin/properties). Administrators can define extra fields (custom properties) for companies, contacts and deals. They then appear on those records.
 
 ## Admin: audit logs
-Admin → Audit Logs (/admin/audit-logs). A history of important changes in the system, for users with audit permission.
+Admin → Audit Logs (/admin/audit-logs). A history of important changes in the system, including campaign changes and sends and bug reports, for users with audit permission.
 
 ## Using the AI assistant
-The assistant answers questions about CRM data the user can see (deals, companies, contacts, activities, meetings, email conversations, custom properties, dashboard figures), draws charts, explains how to do things in the CRM, and can open pages. It only reads data, it never changes anything. Conversations are saved and can be reopened from the history list in the assistant panel.
+The assistant answers questions about CRM data the user can see (deals, companies, contacts, campaigns and their results, activities, meetings, email conversations, custom properties, dashboard figures), draws charts, explains how to do things in the CRM, and can open pages. It only reads data, it never changes anything. Conversations are saved and can be reopened from the history list in the assistant panel.

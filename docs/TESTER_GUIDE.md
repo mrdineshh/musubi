@@ -32,7 +32,7 @@ If the sidebar says **Connect Google in CRM > Profile**, do step 2 above.
 - Dashboard numbers match what you can see in the lists.
 
 ## 5. Things you may notice (these are expected)
-- **Campaigns, Contracts and Support / Tickets** show sample data. They are previews of future features, not real records.
+- **Contracts and Support / Tickets** show sample data. They are previews of future features, not real records.
 - The notification bell shows sample notifications.
 - You only see records you own, created, or that were shared with you, depending on your role.
 

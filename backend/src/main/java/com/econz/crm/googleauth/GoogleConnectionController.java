@@ -54,6 +54,8 @@ public class GoogleConnectionController {
 
     @GetMapping("/status")
     public ResponseEntity<ApiResponse<ConnectionStatusResponse>> status(@CurrentUser User user) {
+        // Ask Google first (at most once a minute) so a dead connection is reported now, not when a feature next fails.
+        tokenService.verify(user);
         GoogleTokenService.ConnectionStatus t = tokenService.status(user);
         GmailIntegrationState gmail = gmailStateRepository.findByUserId(user.getId()).orElse(null);
         GmailWatchState gmailWatch = gmailWatchRepository.findByUserId(user.getId()).orElse(null);

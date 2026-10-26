@@ -8,6 +8,7 @@ import com.econz.crm.assistant.tools.QuerySchema.Kind;
 import com.econz.crm.assistant.tools.ToolContext.StoredResult;
 import com.econz.crm.association.Association;
 import com.econz.crm.association.ObjectType;
+import com.econz.crm.campaign.Campaign;
 import com.econz.crm.company.Company;
 import com.econz.crm.contact.Contact;
 import com.econz.crm.deal.Deal;
@@ -75,7 +76,7 @@ public class QueryRecordsTool implements AssistantTool {
 
     @Override
     public String description() {
-        return "Run a read-only analytical query over CRM data (DEAL, COMPANY, CONTACT, ACTIVITY, MEETING, EMAIL_THREAD), "
+        return "Run a read-only analytical query over CRM data (DEAL, COMPANY, CONTACT, CAMPAIGN, ACTIVITY, MEETING, EMAIL_THREAD), "
                 + "limited to what the current user may see. Use it for any question the standard reports do not answer: custom "
                 + "filters, counts, sums, averages, rankings, trends over time, or listing records. Deals, companies and contacts "
                 + "also expose the organisation's custom properties as fields named custom.<name>. "
@@ -111,7 +112,7 @@ public class QueryRecordsTool implements AssistantTool {
                 "direction", Schemas.enumStr("Sort direction", List.of("asc", "desc")));
 
         return Schemas.object(new String[]{"entity"},
-                "entity", Schemas.enumStr("What to query", List.of("DEAL", "COMPANY", "CONTACT", "ACTIVITY", "MEETING", "EMAIL_THREAD")),
+                "entity", Schemas.enumStr("What to query", List.of("DEAL", "COMPANY", "CONTACT", "CAMPAIGN", "ACTIVITY", "MEETING", "EMAIL_THREAD")),
                 "filters", Schemas.array("Conditions that must all hold (AND)", filterItem),
                 "groupBy", Schemas.array("Fields to group by (AGGREGATE mode)", groupItem),
                 "aggregates", Schemas.array("Aggregates to compute (AGGREGATE mode). If groupBy is given without aggregates, a count is added.", aggItem),
@@ -436,6 +437,7 @@ public class QueryRecordsTool implements AssistantTool {
             case "DEAL" -> preds.add(visibility.dealVisibilityPredicate(q.cb, q.cq, (Root<Deal>) q.root, vf));
             case "COMPANY" -> preds.add(visibility.companyVisibilityPredicate(q.cb, q.cq, (Root<Company>) q.root, vf));
             case "CONTACT" -> preds.add(visibility.contactVisibilityPredicate(q.cb, q.cq, (Root<Contact>) q.root, vf));
+            case "CAMPAIGN" -> preds.add(visibility.campaignVisibilityPredicate(q.cb, q.cq, (Root<Campaign>) q.root, vf));
             case "ACTIVITY" -> preds.add(access.activityAccessible(q.cb, q.cq, q.root.get("id"), user, vf));
             case "MEETING" -> {
                 preds.add(access.activityAccessible(q.cb, q.cq, q.root.get("activity").get("id"), user, vf));

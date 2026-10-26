@@ -32,6 +32,7 @@ import com.econz.crm.user.User;
 import com.econz.crm.user.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -98,6 +99,7 @@ public class EmailIngestionService {
     private final EmailThreadService emailThreadService;
     private final OutboxService outboxService;
     private final JdbcTemplate jdbcTemplate;
+    private final ApplicationEventPublisher eventPublisher;
 
     // ─── Relevance (cheap check on headers before fetching the full message) ──────────────────────────────
 
@@ -194,6 +196,10 @@ public class EmailIngestionService {
                         "gmailThreadId", thread.getGmailThreadId(),
                         "fromAddress", p.from() != null ? p.from() : "",
                         "subject", p.subject() != null ? p.subject() : ""));
+
+        if ("RECEIVED".equals(message.getDirection())) {
+            eventPublisher.publishEvent(new InboundEmailIngested(thread.getGmailThreadId(), p.from()));
+        }
 
         log.info("[EmailIngestion] Logged email rfcMessageId={} threadId={} activityId={} mailboxOwner={}",
                 p.rfcMessageId(), thread.getId(), activity.getId(), owner.getId());

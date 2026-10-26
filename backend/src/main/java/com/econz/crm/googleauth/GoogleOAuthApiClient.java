@@ -84,6 +84,10 @@ public class GoogleOAuthApiClient implements GoogleOAuthApi {
             String err = e.getDetails() != null ? e.getDetails().getError() : null;
             if ("invalid_grant".equals(err)) {
                 // Revoked, expired, or the user's password / session policy invalidated the grant.
+                // Google says which in error_description (e.g. "Token has been expired or revoked." or an
+                // invalid_rapt reauth policy); record it, since it is the only clue to why the connection broke.
+                log.warn("[GoogleOAuthApiClient] Google rejected a saved refresh token: error={} description={}",
+                        err, e.getDetails().getErrorDescription());
                 throw new GoogleReauthRequiredException("Google no longer accepts the saved connection (invalid_grant)");
             }
             // invalid_client / unauthorized_client / 5xx are configuration or Google-side problems,

@@ -1,32 +1,28 @@
-import { Component, OnInit, inject, signal, computed, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
+import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
-import { CampaignMockService } from './services/campaign-mock.service';
-import { Campaign, CampaignFilter, CampaignStatus, CampaignType } from './models/campaign.model';
+import { Subject, debounceTime } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { CampaignApiService } from '../../core/services/api/campaign-api.service';
+import { UserApiService, UserDto } from '../../core/services/api/user-api.service';
+import { RbacService } from '../../core/auth/rbac.service';
+import {
+  CAMPAIGN_STATUSES,
+  CAMPAIGN_STATUS_LABELS,
+  Campaign,
+  CampaignRequest,
+  CampaignStatus,
+  CampaignSummary
+} from './models/campaign.model';
 import { CampaignFormComponent } from './components/campaign-form/campaign-form.component';
 import { ConfirmationDialogComponent } from '../../shared/components/confirmation-dialog/confirmation-dialog.component';
+import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
 import { ToastService } from '../../core/services/toast.service';
-
-function getCampaignStatusBadgeClass(status: CampaignStatus): string {
-  switch (status) {
-    case 'Active':
-      return 'badge-green';
-    case 'Scheduled':
-      return 'badge-blue';
-    case 'Completed':
-      return 'badge-gray';
-    case 'Paused':
-      return 'badge-amber';
-    case 'Draft':
-    case 'Archived':
-    default:
-      return 'badge-gray';
-  }
-}
-
 import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
-import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
+import { CountUpDirective } from './ui/count-up.directive';
+import { StatusPillComponent } from './ui/status-pill.component';
+import { AvatarComponent } from './ui/avatar.component';
 
 @Component({
   selector: 'crm-campaigns-page',
@@ -35,304 +31,180 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
     CommonModule,
     FormsModule,
     RouterModule,
-    CrmCurrencyPipe,
     CrmDatePipe,
     CampaignFormComponent,
-    ConfirmationDialogComponent
+    ConfirmationDialogComponent,
+    PaginationComponent,
+    CountUpDirective,
+    StatusPillComponent,
+    AvatarComponent
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrls: ['./ui/campaign-theme.css'],
   template: `
-    <div class="page-container">
-      
-      <!-- ── Page Header ────────────────────────────────────────────────────── -->
-      <div class="page-header">
+    <div class="page">
+      <header class="head fade-up">
         <div>
-          <h1 class="page-title">Campaigns</h1>
-          <p class="page-subtitle">Manage marketing campaigns and track their performance</p>
+          <h1 class="title">Campaigns</h1>
+          <p class="subtitle">Plan email campaigns, build their audience and watch the engagement come in.</p>
         </div>
-        <div class="page-actions">
-          <button class="btn btn-primary" (click)="openCreateModal()" id="btn-create-campaign">
-            <svg class="btn-icon-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-              <line x1="12" y1="5" x2="12" y2="19"></line>
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
-            <span>Create Campaign</span>
+        <button class="cmp-btn cmp-btn--primary" *ngIf="rbac.can('campaign.create')" (click)="openCreateModal()" id="btn-create-campaign">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          New campaign
+        </button>
+      </header>
+
+      <section class="kpis">
+        <article class="kpi cmp-card cmp-card--hover fade-up" style="--i: 1; --tone: var(--c-brand-3); --tone-soft: var(--c-brand-soft)">
+          <span class="kpi-ico">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-8v18L3 13z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+          </span>
+          <div class="kpi-body">
+            <span class="kpi-label">Total campaigns</span>
+            <span class="kpi-value" [cmpCountUp]="summary()?.totalCampaigns ?? null"></span>
+            <span class="kpi-sub">Across every status</span>
+          </div>
+        </article>
+        <article class="kpi cmp-card cmp-card--hover fade-up" style="--i: 2; --tone: #0f7a4b; --tone-soft: #e7f6ee">
+          <span class="kpi-ico">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z" fill="currentColor"/></svg>
+          </span>
+          <div class="kpi-body">
+            <span class="kpi-label">Running now</span>
+            <span class="kpi-value" [cmpCountUp]="summary()?.activeCampaigns ?? null"></span>
+            <span class="kpi-sub">Sending to their audiences</span>
+          </div>
+        </article>
+        <article class="kpi cmp-card cmp-card--hover fade-up" style="--i: 3; --tone: #4f46e5; --tone-soft: #eceeff">
+          <span class="kpi-ico">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M21 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>
+          </span>
+          <div class="kpi-body">
+            <span class="kpi-label">People in campaigns</span>
+            <span class="kpi-value" [cmpCountUp]="summary()?.contactsInCampaigns ?? null"></span>
+            <span class="kpi-sub">Unique contacts across audiences</span>
+          </div>
+        </article>
+      </section>
+
+      <section class="toolbar fade-up" style="--i: 4">
+        <label class="search">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="text" class="search-input" placeholder="Search campaigns…" [(ngModel)]="searchQuery" (ngModelChange)="search$.next($event)" aria-label="Search campaigns" />
+          <button *ngIf="searchQuery" type="button" class="search-clear" (click)="searchQuery = ''; applyFilters()" aria-label="Clear search">✕</button>
+        </label>
+
+        <div class="chips" role="group" aria-label="Filter by status">
+          <button type="button" class="fchip" [class.fchip--on]="!statusFilter" (click)="setStatus('')">All</button>
+          <button type="button" *ngFor="let s of statuses" class="fchip" [class.fchip--on]="statusFilter === s" [attr.data-status]="s" (click)="setStatus(s)">
+            {{ statusLabels[s] }}
           </button>
         </div>
-      </div>
 
-      <!-- ── Summary KPI Metrics Bar ────────────────────────────────────────── -->
-      <div class="summary-cards-grid">
-        <div class="summary-card">
-          <div class="summary-card-header">
-            <span class="summary-label">Total Campaigns</span>
-            <div class="summary-icon-box" style="background:#edf6f0; color:#1e593a;">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-              </svg>
+        <select *ngIf="users().length" class="cmp-select owner" [(ngModel)]="ownerFilter" (change)="applyFilters()" aria-label="Filter by owner">
+          <option value="">All owners</option>
+          <option *ngFor="let u of users()" [value]="u.id">{{ u.name }}</option>
+        </select>
+      </section>
+
+      <section class="list" aria-live="polite">
+        <ng-container *ngIf="loading() && campaigns().length === 0">
+          <div *ngFor="let n of [1, 2, 3, 4]" class="row cmp-card sk-row" aria-hidden="true">
+            <div class="cmp-skeleton" style="height: 16px; width: 34%"></div>
+            <div class="cmp-skeleton" style="height: 12px; width: 22%; margin-top: 10px"></div>
+          </div>
+        </ng-container>
+
+        <a *ngFor="let item of campaigns(); let i = index; trackBy: trackById" class="row cmp-card cmp-card--hover fade-up" [style.--i]="i"
+           [attr.data-status]="item.status" [routerLink]="['/campaigns', item.id]">
+          <span class="rail"></span>
+
+          <div class="r-main">
+            <div class="r-name">
+              <span class="r-title">{{ item.name }}</span>
+              <cmp-status-pill [status]="item.status" />
+            </div>
+            <div class="r-goal" *ngIf="item.goal">{{ item.goal }}</div>
+            <div class="r-meta">
+              <span class="meta"><cmp-avatar [name]="item.ownerName" [size]="20" />{{ item.ownerName }}</span>
+              <span class="meta" *ngIf="item.startDate || item.endDate">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                {{ item.startDate ? (item.startDate | crmDate) : '—' }} – {{ item.endDate ? (item.endDate | crmDate) : '—' }}
+              </span>
+              <span class="cmp-chip cmp-chip--indigo" *ngIf="item.journeySteps">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v6a4 4 0 0 0 4 4h4a4 4 0 0 1 4 4v4"/><circle cx="6" cy="3" r="1.5"/></svg>
+                {{ item.journeySteps }}-step journey
+              </span>
+            </div>
+            <div class="r-prog" *ngIf="item.journeySteps && item.status !== 'DRAFT' && item.contactCount" [attr.data-live]="item.status === 'ACTIVE'"
+                 [title]="item.journeyFinished + ' of ' + item.contactCount + ' contacts finished the journey'">
+              <span class="r-prog-bar"><i [style.width.%]="(item.journeyFinished / item.contactCount) * 100"></i></span>
+              <span class="r-prog-t">{{ item.journeyFinished | number }}/{{ item.contactCount | number }} finished</span>
             </div>
           </div>
-          <div class="summary-value">{{ campaignService.summaryMetrics().totalCampaigns }}</div>
-          <div class="summary-meta">Across all channels</div>
-        </div>
 
-        <div class="summary-card">
-          <div class="summary-card-header">
-            <span class="summary-label">Active Campaigns</span>
-            <div class="summary-icon-box" style="background:#ecfdf5; color:#059669;">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="10"></circle>
-                <polygon points="10 8 16 12 10 16 10 8"></polygon>
-              </svg>
+          <div class="r-stats">
+            <div class="stat"><span class="stat-n">{{ item.contactCount | number }}</span><span class="stat-l">Audience</span></div>
+            <div class="stat"><span class="stat-n">{{ item.emailCount | number }}</span><span class="stat-l">Emails</span></div>
+            <div class="stat stat--meter">
+              <span class="stat-n">{{ item.openRate === null ? '—' : (item.openRate * 100 | number: '1.0-0') + '%' }}</span>
+              <span class="meter" [class.meter--empty]="item.openRate === null"><i [style.width.%]="(item.openRate ?? 0) * 100"></i></span>
+              <span class="stat-l">Open rate</span>
             </div>
-          </div>
-          <div class="summary-value">{{ campaignService.summaryMetrics().activeCampaigns }}</div>
-          <div class="summary-meta">In flight &amp; tracking</div>
-        </div>
-
-        <div class="summary-card">
-          <div class="summary-card-header">
-            <span class="summary-label">Contacts Reached</span>
-            <div class="summary-icon-box" style="background:#eff6ff; color:#2563eb;">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                <circle cx="9" cy="7" r="4"></circle>
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-              </svg>
+            <div class="stat stat--meter">
+              <span class="stat-n">{{ item.clickRate === null ? '—' : (item.clickRate * 100 | number: '1.0-0') + '%' }}</span>
+              <span class="meter meter--blue" [class.meter--empty]="item.clickRate === null"><i [style.width.%]="(item.clickRate ?? 0) * 100"></i></span>
+              <span class="stat-l">Click rate</span>
             </div>
+            <div class="stat"><span class="stat-n">{{ item.replyCount === null ? '—' : item.replyCount }}</span><span class="stat-l">Replies</span></div>
           </div>
-          <div class="summary-value">{{ campaignService.summaryMetrics().contactsReached | number }}</div>
-          <div class="summary-meta">Total audience touchpoints</div>
-        </div>
 
-        <div class="summary-card">
-          <div class="summary-card-header">
-            <span class="summary-label">Pipeline Generated</span>
-            <div class="summary-icon-box" style="background:#fef3c7; color:#d97706;">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <line x1="12" y1="1" x2="12" y2="23"></line>
-                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
-              </svg>
-            </div>
+          <div class="r-actions" (click)="$event.preventDefault(); $event.stopPropagation()">
+            <button class="cmp-btn cmp-btn--ghost cmp-btn--icon" *ngIf="item.canEdit" (click)="openEditModal(item)" title="Edit campaign" aria-label="Edit campaign">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+            </button>
+            <button class="cmp-btn cmp-btn--ghost cmp-btn--icon cmp-btn--danger" *ngIf="item.canDelete" (click)="itemToDelete = item" title="Delete campaign" aria-label="Delete campaign">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+            </button>
           </div>
-          <div class="summary-value">₹{{ (campaignService.summaryMetrics().pipelineGenerated / 100000) | number:'1.1-1' }}L</div>
-          <div class="summary-meta">Attributed deal revenue</div>
+          <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </a>
+
+        <div *ngIf="!loading() && campaigns().length === 0" class="cmp-card empty">
+          <div class="cmp-empty">
+            <svg width="84" height="84" viewBox="0 0 84 84" fill="none" aria-hidden="true">
+              <circle cx="42" cy="42" r="40" fill="#edf6f0"/>
+              <rect x="20" y="26" width="44" height="32" rx="6" fill="#fff" stroke="#9ccdb2" stroke-width="2"/>
+              <path d="m22 30 20 14 20-14" stroke="#33875a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="62" cy="24" r="8" fill="#33875a"/><path d="M62 20v8M58 24h8" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+            <h3 class="cmp-empty-title">{{ loadError() ? 'Could not load campaigns' : (hasActiveFilters() ? 'No campaigns match' : 'Start your first campaign') }}</h3>
+            <p class="cmp-empty-text">
+              {{ loadError() ? 'Something went wrong on our side. Try again in a moment.' : (hasActiveFilters() ? 'Try a different search or clear the filters.' : 'Build an audience, write the emails, and let the journey do the follow-up.') }}
+            </p>
+            <button *ngIf="!loadError() && !hasActiveFilters() && rbac.can('campaign.create')" class="cmp-btn cmp-btn--primary" (click)="openCreateModal()">New campaign</button>
+            <button *ngIf="loadError()" class="cmp-btn" (click)="load()">Try again</button>
+            <button *ngIf="!loadError() && hasActiveFilters()" class="cmp-btn" (click)="clearFilters()">Clear filters</button>
+          </div>
         </div>
-      </div>
+      </section>
 
-      <!-- ── Search & Filter Toolbar ────────────────────────────────────────── -->
-      <div class="filter-panel" style="margin-bottom: 8px;">
-        <div class="search-bar" style="width: 220px;">
-          <svg class="search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-          <input
-            type="text"
-            class="input search-input"
-            placeholder="Search campaigns..."
-            [(ngModel)]="searchQuery"
-            (ngModelChange)="onFilterChange()"
-          />
-          <button *ngIf="searchQuery" class="search-clear" (click)="searchQuery = ''; onFilterChange()">✕</button>
-        </div>
+      <crm-pagination
+        [page]="page()"
+        [size]="size"
+        [totalElements]="totalElements()"
+        [totalPages]="totalPages()"
+        (pageChange)="onPageChange($event)">
+      </crm-pagination>
 
-        <div class="filter-group">
-          <label class="filter-label">Status:</label>
-          <select class="input filter-select" [(ngModel)]="statusFilter" (change)="onFilterChange()">
-            <option value="ALL">All Statuses</option>
-            <option value="Active">Active</option>
-            <option value="Scheduled">Scheduled</option>
-            <option value="Draft">Draft</option>
-            <option value="Paused">Paused</option>
-            <option value="Completed">Completed</option>
-            <option value="Archived">Archived</option>
-          </select>
-        </div>
-
-        <div class="filter-group">
-          <label class="filter-label">Type:</label>
-          <select class="input filter-select" [(ngModel)]="typeFilter" (change)="onFilterChange()">
-            <option value="ALL">All Types</option>
-            <option value="Email">Email</option>
-            <option value="Product Launch">Product Launch</option>
-            <option value="Webinar">Webinar</option>
-            <option value="Event">Event</option>
-            <option value="Lead Generation">Lead Generation</option>
-            <option value="Advertising">Advertising</option>
-            <option value="Social">Social</option>
-          </select>
-        </div>
-
-        <div class="filter-group">
-          <label class="filter-label">Owner:</label>
-          <select class="input filter-select" [(ngModel)]="ownerFilter" (change)="onFilterChange()">
-            <option value="ALL">All Owners</option>
-            <option value="Sarah Johnson">Sarah Johnson</option>
-            <option value="Rahul Sharma">Rahul Sharma</option>
-            <option value="Vikram Mehta">Vikram Mehta</option>
-            <option value="Priya Patel">Priya Patel</option>
-          </select>
-        </div>
-
-        <button
-          *ngIf="hasActiveFilters()"
-          class="btn btn-ghost btn-sm"
-          (click)="clearFilters()"
-          style="margin-left: auto;">
-          Clear Filters
-        </button>
-      </div>
-
-      <!-- ── Data Table ─────────────────────────────────────────────────────── -->
-      <div class="table-wrapper">
-        <table class="crm-table">
-          <thead>
-            <tr>
-              <th (click)="sort('name')" style="cursor:pointer;">
-                Campaign {{ getSortIndicator('name') }}
-              </th>
-              <th (click)="sort('type')" style="cursor:pointer;">
-                Type {{ getSortIndicator('type') }}
-              </th>
-              <th (click)="sort('status')" style="cursor:pointer;">
-                Status {{ getSortIndicator('status') }}
-              </th>
-              <th>Owner</th>
-              <th (click)="sort('startDate')" style="cursor:pointer;">
-                Dates {{ getSortIndicator('startDate') }}
-              </th>
-              <th style="text-align: right;">Audience</th>
-              <th style="text-align: right;">Deals</th>
-              <th style="text-align: right; cursor:pointer;" (click)="sort('revenueInfluenced')">
-                Revenue {{ getSortIndicator('revenueInfluenced') }}
-              </th>
-              <th class="col-actions">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              *ngFor="let item of filteredCampaigns()"
-              class="clickable"
-              (click)="navigateToDetail(item.id)">
-              
-              <!-- Campaign Name & Description -->
-              <td>
-                <div style="display: flex; flex-direction: column; gap: 1px;">
-                  <span style="font-weight: 600; color: var(--text-primary);">{{ item.name }}</span>
-                  <span style="font-size: 8.5px; color: var(--text-muted); max-width: 280px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                    {{ item.goal || item.description }}
-                  </span>
-                </div>
-              </td>
-
-              <!-- Type -->
-              <td>
-                <span style="font-size: 9.5px; color: var(--text-secondary); font-weight: 500;">
-                  {{ item.type }}
-                </span>
-              </td>
-
-              <!-- Status -->
-              <td>
-                <span class="status-badge" [ngClass]="getStatusBadge(item.status)">
-                  <span class="status-dot"></span>
-                  {{ item.status }}
-                </span>
-              </td>
-
-              <!-- Owner -->
-              <td>
-                <span style="font-size: 9.5px; color: var(--text-primary); font-weight: 500;">
-                  {{ item.ownerName }}
-                </span>
-              </td>
-
-              <!-- Dates -->
-              <td>
-                <span style="font-size: 9px; color: var(--text-secondary);">
-                  {{ item.startDate | crmDate }} &ndash; {{ item.endDate | crmDate }}
-                </span>
-              </td>
-
-              <!-- Contacts Reached -->
-              <td style="text-align: right;">
-                <span style="font-size: 9.5px; font-weight: 600; color: var(--text-primary);">
-                  {{ item.contactsReached | number }}
-                </span>
-              </td>
-
-              <!-- Deals -->
-              <td style="text-align: right;">
-                <span style="font-size: 9.5px; font-weight: 600; color: var(--text-primary);">
-                  {{ item.dealsInfluencedCount }}
-                </span>
-              </td>
-
-              <!-- Revenue Influenced -->
-              <td style="text-align: right;">
-                <span style="font-size: 9.5px; font-weight: 650; color: var(--primary);">
-                  {{ item.revenueInfluenced > 0 ? (item.revenueInfluenced | crmCurrency:'INR') : '—' }}
-                </span>
-              </td>
-
-              <!-- Actions -->
-              <td class="col-actions" (click)="$event.stopPropagation()">
-                <button class="btn-icon" (click)="openEditModal(item)" title="Edit Campaign">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                  </svg>
-                </button>
-                <button class="btn-icon" (click)="duplicate(item)" title="Duplicate Campaign">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                  </svg>
-                </button>
-                <button class="btn-icon btn-delete" (click)="confirmDelete(item)" title="Delete Campaign">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <polyline points="3 6 5 6 21 6"></polyline>
-                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                  </svg>
-                </button>
-              </td>
-            </tr>
-
-            <!-- Empty State Row -->
-            <tr *ngIf="filteredCampaigns().length === 0">
-              <td colspan="9" style="padding: 24px; text-align: center;">
-                <div class="state-container" style="border: none; margin: 0;">
-                  <div class="state-icon">
-                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                    </svg>
-                  </div>
-                  <h3 class="state-title">No campaigns found</h3>
-                  <p class="state-text">Create your first marketing campaign or adjust your search filters.</p>
-                  <button class="btn btn-primary btn-sm" (click)="openCreateModal()">+ Create Campaign</button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <!-- ── Create / Edit Modal ────────────────────────────────────────────── -->
       <div class="crm-modal-backdrop" *ngIf="showModal" (click)="closeModal()">
         <div class="crm-modal-container crm-modal-container--md" (click)="$event.stopPropagation()">
           <div class="crm-modal-header">
             <div class="crm-modal-header-left">
-              <div class="crm-modal-header-icon">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                </svg>
-              </div>
               <div class="crm-modal-header-text">
-                <h3 class="crm-modal-title">{{ editingItem ? 'Edit Campaign' : 'Create Campaign' }}</h3>
+                <h3 class="crm-modal-title">{{ editingItem ? 'Edit campaign' : 'New campaign' }}</h3>
                 <p class="crm-modal-subtitle">
-                  {{ editingItem ? 'Update marketing campaign parameters and timeline' : 'Add a new marketing campaign and track performance' }}
+                  {{ editingItem ? 'Update the campaign definition' : 'Define the campaign; add its audience and emails next' }}
                 </p>
               </div>
             </div>
@@ -343,6 +215,7 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
             <crm-campaign-form
               [initialData]="editingItem || undefined"
               [isEditMode]="!!editingItem"
+              [submitting]="saving()"
               (save)="handleSave($event)"
               (cancel)="closeModal()">
             </crm-campaign-form>
@@ -350,167 +223,194 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
         </div>
       </div>
 
-      <!-- ── Confirmation Dialog for Delete ─────────────────────────────────── -->
       <crm-confirmation-dialog
         *ngIf="itemToDelete"
-        title="Delete Campaign"
-        [message]="getDeleteMessage()"
-        confirmText="Delete Campaign"
+        title="Delete campaign"
+        [message]="'Delete \\'' + itemToDelete.name + '\\'? Its audience and emails will be removed too. This cannot be undone.'"
+        confirmText="Delete campaign"
         confirmTheme="danger"
         (confirm)="executeDelete()"
         (cancel)="itemToDelete = null">
       </crm-confirmation-dialog>
-
     </div>
   `,
   styles: [`
-    .summary-cards-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-    @media (max-width: 900px) {
-      .summary-cards-grid {
-        grid-template-columns: repeat(2, 1fr);
-      }
-    }
-    @media (max-width: 540px) {
-      .summary-cards-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-    .summary-card {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 8px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-    }
-    .summary-card-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .summary-label {
-      font-size: 9px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: #64748b;
-    }
-    .summary-icon-box {
-      width: 22px;
-      height: 22px;
-      border-radius: 5px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .summary-value {
-      font-size: 16px;
-      font-weight: 750;
-      color: #090d16;
-      line-height: 1.2;
-    }
-    .summary-meta {
-      font-size: 8.5px;
-      color: #94a3b8;
+    .page { padding: 4px 4px 28px; zoom: 0.8; }
+    .r-prog { display: flex; align-items: center; gap: 10px; margin-top: 10px; max-width: 360px; }
+    .r-prog-bar { flex: 1; height: 6px; border-radius: 99px; background: #e8efe9; overflow: hidden; }
+    .r-prog-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #34b97a, #0f7a4b); transition: width 0.9s var(--c-ease); position: relative; overflow: hidden; }
+    .r-prog[data-live='true'] .r-prog-bar i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.55) 50%, transparent 80%); transform: translateX(-100%); animation: rpShine 2.2s ease-in-out infinite; }
+    @keyframes rpShine { to { transform: translateX(100%); } }
+    @media (prefers-reduced-motion: reduce) { .r-prog[data-live='true'] .r-prog-bar i::after { animation: none; } }
+    .r-prog-t { font-size: 11.5px; font-weight: 600; color: var(--c-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 6px 0 18px; }
+    .title { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; }
+    .subtitle { margin: 4px 0 0; color: var(--c-muted); font-size: 13.5px; }
+
+    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
+    .kpi { display: flex; align-items: center; gap: 14px; padding: 16px 18px; position: relative; overflow: hidden; }
+    .kpi::after { content: ''; position: absolute; right: -28px; top: -28px; width: 96px; height: 96px; border-radius: 50%; background: var(--tone-soft); opacity: 0.7; pointer-events: none; }
+    .kpi-ico { width: 44px; height: 44px; border-radius: 13px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; color: var(--tone); background: var(--tone-soft); position: relative; z-index: 1; transition: transform 0.3s var(--c-spring); }
+    .kpi:hover .kpi-ico { transform: scale(1.08) rotate(-4deg); }
+    .kpi-body { display: flex; flex-direction: column; position: relative; z-index: 1; min-width: 0; }
+    .kpi-label { font-size: 12px; font-weight: 700; color: var(--c-muted); letter-spacing: 0.01em; }
+    .kpi-value { font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 12px; color: var(--c-faint); }
+
+    .toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .search { position: relative; display: flex; align-items: center; width: 280px; color: var(--c-faint); }
+    .search svg { position: absolute; left: 12px; pointer-events: none; }
+    .search-input { width: 100%; height: 38px; padding: 0 34px 0 36px; border: 1px solid var(--c-line); border-radius: 12px; background: #fff; font: inherit; font-size: 13px; color: var(--c-ink); transition: border-color 0.18s, box-shadow 0.18s, width 0.25s var(--c-ease); }
+    .search-input:focus { outline: none; border-color: var(--c-brand-3); box-shadow: 0 0 0 3px var(--c-brand-ring); }
+    .search-input::placeholder { color: var(--c-faint); }
+    .search-clear { position: absolute; right: 8px; width: 22px; height: 22px; border: 0; border-radius: 50%; background: #eef3ef; color: var(--c-muted); font-size: 10px; cursor: pointer; }
+    .search-clear:hover { background: #dfe8e2; }
+
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .fchip { height: 32px; padding: 0 13px; border: 1px solid var(--c-line); border-radius: 999px; background: #fff; color: var(--c-ink-2); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 0.18s var(--c-ease); }
+    .fchip:hover { border-color: #b9d2c3; background: var(--c-brand-soft); transform: translateY(-1px); }
+    .fchip--on { background: linear-gradient(135deg, var(--c-brand) 0%, var(--c-brand-2) 100%); border-color: transparent; color: #fff; box-shadow: 0 6px 14px -8px rgba(30, 89, 58, 0.8); }
+    .fchip--on:hover { background: linear-gradient(135deg, #153c27 0%, var(--c-brand) 100%); }
+    .owner { height: 38px; min-width: 150px; margin-left: auto; }
+
+    .list { display: flex; flex-direction: column; gap: 10px; }
+    .row { position: relative; display: grid; grid-template-columns: minmax(240px, 1.3fr) minmax(300px, 1.7fr) auto 18px; align-items: center; gap: 18px; padding: 16px 18px 16px 24px; text-decoration: none; color: inherit; overflow: hidden; cursor: pointer; }
+    .sk-row { display: block; padding: 20px 24px; }
+    .rail { position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--rail, #cbd5d0); transition: width 0.25s var(--c-ease); }
+    .row:hover .rail { width: 8px; }
+    .row[data-status='ACTIVE'] { --rail: linear-gradient(180deg, #34b97a, #0f7a4b); }
+    .row[data-status='SCHEDULED'] { --rail: linear-gradient(180deg, #60a5fa, #2563eb); }
+    .row[data-status='PAUSED'] { --rail: linear-gradient(180deg, #fbbf24, #d97706); }
+    .row[data-status='COMPLETED'] { --rail: linear-gradient(180deg, #818cf8, #4f46e5); }
+    .row[data-status='ARCHIVED'] { --rail: #d3dad6; }
+
+    .r-main { min-width: 0; }
+    .r-name { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .r-title { font-size: 15.5px; font-weight: 800; letter-spacing: -0.015em; }
+    .r-goal { margin-top: 3px; color: var(--c-muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .r-meta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 9px; color: var(--c-ink-2); font-size: 12px; }
+    .meta { display: inline-flex; align-items: center; gap: 6px; color: var(--c-muted); }
+
+    .r-stats { display: grid; grid-template-columns: repeat(5, minmax(56px, 1fr)); gap: 14px; }
+    .stat { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .stat-n { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .stat-l { font-size: 11px; font-weight: 600; color: var(--c-faint); text-transform: uppercase; letter-spacing: 0.04em; }
+    .meter { height: 5px; border-radius: 99px; background: #edf1ee; overflow: hidden; }
+    .meter i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #34b97a, #0f7a4b); transform-origin: left; animation: grow 0.9s var(--c-ease) both; animation-delay: 0.25s; }
+    .meter--blue i { background: linear-gradient(90deg, #60a5fa, #2563eb); }
+    .meter--empty i { width: 0 !important; }
+    @keyframes grow { from { transform: scaleX(0); } }
+
+    .r-actions { display: flex; gap: 2px; opacity: 0; transform: translateX(6px); transition: opacity 0.2s, transform 0.25s var(--c-ease); }
+    .row:hover .r-actions, .row:focus-within .r-actions { opacity: 1; transform: none; }
+    .chev { color: var(--c-faint); transition: transform 0.25s var(--c-ease), color 0.2s; }
+    .row:hover .chev { transform: translateX(3px); color: var(--c-brand-3); }
+
+    .empty { margin-top: 4px; }
+
+    @media (max-width: 1100px) {
+      .row { grid-template-columns: 1fr 18px; }
+      .r-stats { grid-column: 1 / -1; grid-row: 2; }
+      .r-actions { grid-column: 1; grid-row: 3; opacity: 1; transform: none; justify-self: end; }
+      .kpis { grid-template-columns: 1fr; }
+      .owner { margin-left: 0; }
     }
   `]
 })
 export class CampaignsPageComponent implements OnInit {
-  campaignService = inject(CampaignMockService);
+  private api = inject(CampaignApiService);
+  private userApi = inject(UserApiService);
   private router = inject(Router);
   private toast = inject(ToastService);
+  rbac = inject(RbacService);
+
+  readonly statuses = CAMPAIGN_STATUSES;
+  readonly statusLabels = CAMPAIGN_STATUS_LABELS;
+  readonly size = 25;
+
+  campaigns = signal<Campaign[]>([]);
+  summary = signal<CampaignSummary | null>(null);
+  users = signal<UserDto[]>([]);
+  page = signal(0);
+  totalElements = signal(0);
+  totalPages = signal(0);
+  loading = signal(false);
+  loadError = signal(false);
+  saving = signal(false);
 
   searchQuery = '';
-  statusFilter = 'ALL';
-  typeFilter = 'ALL';
-  ownerFilter = 'ALL';
-
-  sortKey: 'name' | 'type' | 'status' | 'startDate' | 'revenueInfluenced' = 'startDate';
-  sortAsc = false;
+  statusFilter: CampaignStatus | '' = '';
+  ownerFilter = '';
+  search$ = new Subject<string>();
 
   showModal = false;
   editingItem: Campaign | null = null;
   itemToDelete: Campaign | null = null;
 
-  private refreshSignal = signal<number>(0);
+  constructor() {
+    this.search$.pipe(debounceTime(300)).subscribe(() => this.applyFilters());
+  }
 
-  filteredCampaigns = computed(() => {
-    this.refreshSignal();
-    const list = this.campaignService.campaigns();
-    const q = this.searchQuery.toLowerCase().trim();
+  ngOnInit(): void {
+    this.load();
+    this.loadSummary();
+    this.userApi.listActive().subscribe({ next: res => this.users.set(res.data), error: () => {} });
+  }
 
-    return list
-      .filter(c => {
-        if (q) {
-          const match =
-            c.name.toLowerCase().includes(q) ||
-            c.type.toLowerCase().includes(q) ||
-            c.ownerName.toLowerCase().includes(q) ||
-            c.description.toLowerCase().includes(q);
-          if (!match) return false;
-        }
-        if (this.statusFilter !== 'ALL' && c.status.toLowerCase() !== this.statusFilter.toLowerCase()) {
-          return false;
-        }
-        if (this.typeFilter !== 'ALL' && c.type.toLowerCase() !== this.typeFilter.toLowerCase()) {
-          return false;
-        }
-        if (this.ownerFilter !== 'ALL' && !c.ownerName.toLowerCase().includes(this.ownerFilter.toLowerCase())) {
-          return false;
-        }
-        return true;
-      })
-      .sort((a, b) => {
-        const valA = a[this.sortKey];
-        const valB = b[this.sortKey];
-        if (valA < valB) return this.sortAsc ? -1 : 1;
-        if (valA > valB) return this.sortAsc ? 1 : -1;
-        return 0;
-      });
-  });
+  trackById = (_: number, c: Campaign) => c.id;
 
-  ngOnInit(): void {}
+  load(): void {
+    this.loading.set(true);
+    this.loadError.set(false);
+    this.api.list({
+      page: this.page(),
+      size: this.size,
+      search: this.searchQuery.trim(),
+      status: this.statusFilter,
+      ownerId: this.ownerFilter
+    }).subscribe({
+      next: res => {
+        this.campaigns.set(res.data.content);
+        this.totalElements.set(res.data.totalElements);
+        this.totalPages.set(res.data.totalPages);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.campaigns.set([]);
+        this.loading.set(false);
+        this.loadError.set(true);
+      }
+    });
+  }
 
-  onFilterChange(): void {
-    this.refreshSignal.update(v => v + 1);
+  private loadSummary(): void {
+    this.api.summary().subscribe({ next: res => this.summary.set(res.data), error: () => {} });
+  }
+
+  setStatus(status: CampaignStatus | ''): void {
+    this.statusFilter = status;
+    this.applyFilters();
+  }
+
+  applyFilters(): void {
+    this.page.set(0);
+    this.load();
+  }
+
+  onPageChange(page: number): void {
+    this.page.set(page);
+    this.load();
   }
 
   hasActiveFilters(): boolean {
-    return !!this.searchQuery || this.statusFilter !== 'ALL' || this.typeFilter !== 'ALL' || this.ownerFilter !== 'ALL';
+    return !!this.searchQuery.trim() || !!this.statusFilter || !!this.ownerFilter;
   }
 
   clearFilters(): void {
     this.searchQuery = '';
-    this.statusFilter = 'ALL';
-    this.typeFilter = 'ALL';
-    this.ownerFilter = 'ALL';
-    this.onFilterChange();
-  }
-
-  sort(key: 'name' | 'type' | 'status' | 'startDate' | 'revenueInfluenced'): void {
-    if (this.sortKey === key) {
-      this.sortAsc = !this.sortAsc;
-    } else {
-      this.sortKey = key;
-      this.sortAsc = true;
-    }
-    this.refreshSignal.update(v => v + 1);
-  }
-
-  getSortIndicator(key: string): string {
-    if (this.sortKey !== key) return '↕';
-    return this.sortAsc ? '↑' : '↓';
-  }
-
-  getStatusBadge(status: CampaignStatus): string {
-    return getCampaignStatusBadgeClass(status);
+    this.statusFilter = '';
+    this.ownerFilter = '';
+    this.applyFilters();
   }
 
   navigateToDetail(id: string): void {
@@ -532,39 +432,44 @@ export class CampaignsPageComponent implements OnInit {
     this.editingItem = null;
   }
 
-  handleSave(data: Partial<Campaign>): void {
-    if (this.editingItem) {
-      this.campaignService.updateCampaign(this.editingItem.id, data).subscribe(() => {
-        this.toast.success('Campaign updated successfully');
+  handleSave(data: CampaignRequest): void {
+    this.saving.set(true);
+    const editing = this.editingItem;
+    const request = editing ? this.api.update(editing.id, data) : this.api.create(data);
+    request.subscribe({
+      next: res => {
+        this.saving.set(false);
         this.closeModal();
-      });
-    } else {
-      this.campaignService.createCampaign(data).subscribe(() => {
-        this.toast.success('Campaign created successfully');
-        this.closeModal();
-      });
-    }
-  }
-
-  duplicate(item: Campaign): void {
-    this.campaignService.duplicateCampaign(item.id).subscribe(() => {
-      this.toast.success(`Duplicated campaign as '${item.name} (Copy)'`);
+        if (editing) {
+          this.toast.success('Campaign updated successfully');
+          this.load();
+          this.loadSummary();
+        } else {
+          this.toast.success('Campaign created. Add its audience and emails next.');
+          this.router.navigate(['/campaigns', res.data.id]);
+        }
+      },
+      error: (err: HttpErrorResponse) => {
+        this.saving.set(false);
+        this.toast.error(err.error?.error?.message ?? 'Could not save the campaign');
+      }
     });
   }
 
-  confirmDelete(item: Campaign): void {
-    this.itemToDelete = item;
-  }
-
-  getDeleteMessage(): string {
-    return `Are you sure you want to delete '${this.itemToDelete?.name || 'this campaign'}'? This will remove all associated mock analytics.`;
-  }
-
   executeDelete(): void {
-    if (!this.itemToDelete) return;
-    this.campaignService.deleteCampaign(this.itemToDelete.id).subscribe(() => {
-      this.toast.success('Campaign deleted');
-      this.itemToDelete = null;
+    const item = this.itemToDelete;
+    if (!item) return;
+    this.api.delete(item.id).subscribe({
+      next: () => {
+        this.toast.success('Campaign deleted');
+        this.itemToDelete = null;
+        this.load();
+        this.loadSummary();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.itemToDelete = null;
+        this.toast.error(err.error?.error?.message ?? 'Could not delete the campaign');
+      }
     });
   }
 }

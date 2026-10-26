@@ -77,4 +77,26 @@ public class SendEmailRequest {
      * and the associations field above is ignored.
      */
     private String replyToGmailThreadId;
+
+    /**
+     * Extra MIME headers (e.g. List-Unsubscribe) set by server-side callers only. Never read from a JSON request,
+     * so a client cannot inject headers such as From or Bcc.
+     */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private java.util.Map<String, String> extraHeaders;
+
+    /**
+     * True when bodyHtml is a complete, already-cleaned HTML document (a marketing design) that must be sent exactly
+     * as given: not sanitized again and not wrapped in the standard template. Server-side callers only.
+     */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private boolean preformattedHtml;
+
+    /**
+     * The HTML to keep in the CRM for this message when it differs from what is sent (a campaign email without its
+     * tracking pixel and tracked links, so that viewing it in the CRM never counts as the recipient opening or
+     * clicking). Server-side callers only.
+     */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private String recordBodyHtml;
 }

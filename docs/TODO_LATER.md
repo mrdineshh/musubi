@@ -33,7 +33,14 @@ Last updated 2026-10-23. Tick items off or delete them as they are done.
       from scratch (the old SQL in `db/legacy` cannot).
 
 ## Product
-- [ ] Campaigns, Contracts, Support/Tickets and the notification bell show sample data (kept on purpose, to be built).
+- [ ] Contracts, Support/Tickets and the notification bell show sample data (kept on purpose, to be built).
+- [ ] Campaigns: phases 1-4 are built (campaigns, audience, emails, send queue + job, daily cap, unsubscribe, open/click
+      tracking, reply attribution, analytics, journeys with per-sender approval). Not yet deployed/enabled: see
+      `deploy/README.md` (Campaign sending). Still to build: bounce detection (parse mailer-daemon mail in the sender's
+      inbox, or move to a mail provider), scheduling a campaign for its start date, ending a campaign at its end date,
+      editing a journey while it runs, audiences from filters/saved views. Also:
+      sender consent when journeys send automatically, a postal address in the email footer (CAN-SPAM), a timeline note on
+      the contact when they unsubscribe. Plan: `Econz_CRM_Campaigns_Email_Plan.docx`.
 - [ ] Login still auto-connects Google using a browser token (`connectGoogleServices`) although the server-side Google
       connection exists; review whether that legacy path is still needed.
 - [ ] `POST /api/v1/gmail/watch` returns 500 when Google rejects the token; it should return the same "reconnect"

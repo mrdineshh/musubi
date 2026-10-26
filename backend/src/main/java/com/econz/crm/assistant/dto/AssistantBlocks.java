@@ -35,7 +35,7 @@ public class AssistantBlocks {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class Card {
-        private String type;       // DEAL | COMPANY | CONTACT
+        private String type;       // DEAL | COMPANY | CONTACT | CAMPAIGN
         private String id;
         private String title;
         private String subtitle;

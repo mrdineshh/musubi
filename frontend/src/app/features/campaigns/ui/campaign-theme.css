@@ -1,0 +1,244 @@
+/* ==========================================================================
+   Campaigns design language
+   Shared by every campaigns component (include with styleUrls). Tokens live on :host so they never leak.
+   Palette: the app's forest green, plus one accent per kind of journey step.
+   ========================================================================== */
+
+:host {
+  --c-ink: #0f172a;
+  --c-ink-2: #334155;
+  --c-muted: #64748b;
+  --c-faint: #94a3b8;
+  --c-line: #e4ebe6;
+  --c-line-2: #eef3ef;
+  --c-surface: #ffffff;
+  --c-surface-2: #fafcfb;
+  --c-brand: #1e593a;
+  --c-brand-2: #256f48;
+  --c-brand-3: #33875a;
+  --c-brand-soft: #edf6f0;
+  --c-brand-ring: rgba(51, 135, 90, 0.22);
+
+  --c-send: #0f7a4b;
+  --c-send-soft: #e7f6ee;
+  --c-wait: #b45309;
+  --c-wait-soft: #fff3df;
+  --c-cond: #4f46e5;
+  --c-cond-soft: #eceeff;
+  --c-end: #64748b;
+  --c-end-soft: #f1f5f9;
+
+  --c-danger: #dc2626;
+  --c-danger-soft: #fef2f2;
+  --c-warn: #b45309;
+  --c-warn-soft: #fffbeb;
+  --c-info: #2563eb;
+  --c-info-soft: #eff6ff;
+
+  --c-radius: 14px;
+  --c-radius-sm: 9px;
+  --c-shadow: 0 1px 2px rgba(15, 42, 27, 0.05), 0 6px 18px -10px rgba(15, 42, 27, 0.18);
+  --c-shadow-hover: 0 2px 4px rgba(15, 42, 27, 0.06), 0 16px 32px -14px rgba(15, 42, 27, 0.32);
+  --c-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --c-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  display: block;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--c-ink);
+}
+
+/* ─── Motion ──────────────────────────────────────────────────────────── */
+
+@keyframes cmpFadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes cmpFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes cmpPop {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes cmpShimmer {
+  0% { background-position: -420px 0; }
+  100% { background-position: 420px 0; }
+}
+@keyframes cmpPulse {
+  0% { box-shadow: 0 0 0 0 rgba(15, 122, 75, 0.45); }
+  70% { box-shadow: 0 0 0 7px rgba(15, 122, 75, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(15, 122, 75, 0); }
+}
+@keyframes cmpSpin {
+  to { transform: rotate(360deg); }
+}
+
+/** Items fade up one after another; set style="--i: n" on each. */
+.fade-up {
+  opacity: 0;
+  animation: cmpFadeUp 0.5s var(--c-ease) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ─── Surfaces ────────────────────────────────────────────────────────── */
+
+.cmp-card {
+  background: var(--c-surface);
+  border: 1px solid var(--c-line);
+  border-radius: var(--c-radius);
+  box-shadow: var(--c-shadow);
+}
+.cmp-card--hover {
+  transition: transform 0.25s var(--c-ease), box-shadow 0.25s var(--c-ease), border-color 0.25s var(--c-ease);
+}
+.cmp-card--hover:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--c-shadow-hover);
+  border-color: #cfe0d4;
+}
+
+.cmp-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 18px 0;
+}
+.cmp-card-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.cmp-card-sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--c-muted);
+}
+
+.cmp-muted { color: var(--c-muted); }
+.cmp-faint { color: var(--c-faint); }
+
+/* ─── Buttons ─────────────────────────────────────────────────────────── */
+
+.cmp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--c-line);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.18s var(--c-ease), box-shadow 0.18s var(--c-ease), background 0.18s, border-color 0.18s, color 0.18s;
+}
+.cmp-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: #c9d9ce;
+  background: var(--c-surface-2);
+  box-shadow: 0 6px 14px -8px rgba(15, 42, 27, 0.35);
+}
+.cmp-btn:active:not(:disabled) { transform: translateY(0); }
+.cmp-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--c-brand-ring); }
+.cmp-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.cmp-btn svg { flex-shrink: 0; }
+
+.cmp-btn--primary {
+  color: #fff;
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--c-brand) 0%, var(--c-brand-2) 100%);
+  box-shadow: 0 6px 16px -8px rgba(30, 89, 58, 0.7);
+}
+.cmp-btn--primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #153c27 0%, var(--c-brand) 100%);
+  border-color: transparent;
+  box-shadow: 0 10px 22px -10px rgba(30, 89, 58, 0.8);
+}
+.cmp-btn--ghost { background: transparent; border-color: transparent; color: var(--c-ink-2); }
+.cmp-btn--ghost:hover:not(:disabled) { background: var(--c-brand-soft); border-color: transparent; box-shadow: none; }
+.cmp-btn--danger { color: var(--c-danger); }
+.cmp-btn--danger:hover:not(:disabled) { background: var(--c-danger-soft); border-color: #fbcfd0; }
+.cmp-btn--sm { height: 28px; padding: 0 10px; font-size: 12px; border-radius: 8px; }
+.cmp-btn--icon { width: 30px; height: 30px; padding: 0; border-radius: 8px; }
+
+/* ─── Form controls ───────────────────────────────────────────────────── */
+
+.cmp-input, .cmp-select {
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--c-line);
+  border-radius: 10px;
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font: inherit;
+  font-size: 12.5px;
+  transition: border-color 0.18s, box-shadow 0.18s, background 0.18s;
+}
+.cmp-input::placeholder { color: var(--c-faint); }
+.cmp-input:hover, .cmp-select:hover { border-color: #c9d9ce; }
+.cmp-input:focus, .cmp-select:focus {
+  outline: none;
+  border-color: var(--c-brand-3);
+  box-shadow: 0 0 0 3px var(--c-brand-ring);
+}
+
+/* ─── Pills, chips, tags ──────────────────────────────────────────────── */
+
+.cmp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--c-end-soft);
+  color: var(--c-ink-2);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cmp-chip--green { background: var(--c-send-soft); color: var(--c-send); }
+.cmp-chip--blue { background: var(--c-info-soft); color: var(--c-info); }
+.cmp-chip--amber { background: var(--c-wait-soft); color: var(--c-wait); }
+.cmp-chip--red { background: var(--c-danger-soft); color: var(--c-danger); }
+.cmp-chip--indigo { background: var(--c-cond-soft); color: var(--c-cond); }
+
+/* ─── Loading skeletons ───────────────────────────────────────────────── */
+
+.cmp-skeleton {
+  border-radius: 8px;
+  background: linear-gradient(90deg, #eef3ef 0%, #f7faf8 40%, #eef3ef 80%);
+  background-size: 840px 100%;
+  animation: cmpShimmer 1.3s linear infinite;
+}
+
+/* ─── Empty state ─────────────────────────────────────────────────────── */
+
+.cmp-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 44px 20px;
+  animation: cmpFadeUp 0.5s var(--c-ease) both;
+}
+.cmp-empty-title { margin: 6px 0 0; font-size: 15px; font-weight: 700; }
+.cmp-empty-text { margin: 0 0 8px; max-width: 360px; color: var(--c-muted); }
