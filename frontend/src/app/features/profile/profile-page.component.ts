@@ -178,7 +178,8 @@ interface VisibilityDimension {
                 <line x1="3" y1="10" x2="21" y2="10"></line>
               </svg>
               Google Integrations
-              <span class="tab-badge tab-badge--success" *ngIf="calendarStatus()?.connected">Connected</span>
+              <span class="tab-badge tab-badge--success" *ngIf="googleState() === 'connected'">Connected</span>
+              <span class="tab-badge tab-badge--warning" *ngIf="googleState() === 'reauth'">Reconnect</span>
             </button>
 
             <button
@@ -510,273 +511,257 @@ interface VisibilityDimension {
           <div class="section-card">
             <div class="section-header">
               <div>
-                <h3 class="section-title">Google Workspace &amp; Integrations</h3>
+                <h3 class="section-title">Google connection</h3>
                 <p class="section-subtitle">
-                  Connect your Google account to enable calendar, meetings, Gmail communication, and synchronization.
+                  Connect your Google account once. Gmail and Calendar then sync automatically in the background,
+                  even when the CRM is closed.
                 </p>
               </div>
             </div>
 
-            <!-- Google connection (powers Gmail + Calendar; syncs in the background) -->
-            <div class="int-card" id="google-connection-card"
-              [class.int-card--connected]="google.status()?.connected"
-              [class.int-card--warning]="google.status()?.reauthRequired"
-              style="margin-bottom: 14px;">
-              <div class="int-card-body" style="padding: 14px 16px;">
-                <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
-                  <div>
-                    <h4 class="int-title" style="margin:0 0 4px 0;">Google account</h4>
-                    <p class="int-desc" style="margin:0;" *ngIf="google.status()?.connected">
-                      Connected as <strong>{{ google.status()?.googleEmail }}</strong> — Gmail and Calendar sync in the background,
-                      even when CRM is closed.
+            <!-- One connection powers both Gmail and Calendar -->
+            <div class="gconn" id="google-connection-card"
+              [class.gconn--ok]="googleState() === 'connected'"
+              [class.gconn--warn]="googleState() === 'reauth'">
+
+              <div class="gconn-main">
+                <div class="gconn-id">
+                  <div class="int-icon-box gconn-logo">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <path d="M12 8v8"></path><path d="M8 12h8"></path>
+                    </svg>
+                  </div>
+                  <div class="int-info-block">
+                    <div class="int-title-row">
+                      <h4 class="int-title">Google account</h4>
+                      <span class="status-pill" *ngIf="googleState() !== 'loading' && googleState() !== 'unconfigured'"
+                        [class.status-active]="googleState() === 'connected'"
+                        [class.status-warning]="googleState() === 'reauth'"
+                        [class.status-neutral]="googleState() === 'disconnected'">
+                        <span class="status-dot"></span>
+                        {{ googleState() === 'connected' ? 'Connected'
+                          : googleState() === 'reauth' ? 'Reconnect needed'
+                          : 'Not connected' }}
+                      </span>
+                    </div>
+
+                    <p class="int-meta-row gconn-email" *ngIf="google.status()?.googleEmail && googleState() !== 'disconnected'">
+                      {{ google.status()?.googleEmail }}
                     </p>
-                    <p class="int-desc" style="margin:0;" *ngIf="google.status()?.reauthRequired">
-                      Your Google connection expired or was revoked. Reconnect to resume Gmail and Calendar sync.
+
+                    <p class="int-desc" *ngIf="googleState() === 'loading'">Checking your Google connection…</p>
+                    <p class="int-desc gconn-error" *ngIf="googleState() === 'unconfigured'">
+                      Google sign-in is not set up on the server. Ask an administrator to configure it.
                     </p>
-                    <p class="int-desc" style="margin:0;" *ngIf="google.loaded() && !google.status()?.connected && !google.status()?.reauthRequired">
-                      Not connected. Connect once to log emails with your contacts and sync meetings automatically.
+                    <p class="int-desc" *ngIf="googleState() === 'disconnected'">
+                      Connect to log emails with your CRM contacts and sync your meetings automatically.
+                      You will be asked to let the CRM read and send Gmail and read and edit Calendar events for you.
                     </p>
-                    <p class="int-desc" style="margin:6px 0 0 0; color: var(--danger,#b91c1c);" *ngIf="google.status() && !google.status()?.oauthConfigured">
-                      Google sign-in is not configured on the server. Ask an administrator to set it up.
-                    </p>
-                    <p class="int-desc" style="margin:6px 0 0 0;" *ngIf="google.status()?.connected">
-                      Gmail: <strong>{{ google.status()?.gmailStatus }}</strong>
-                      <span *ngIf="google.status()?.gmailWatchActive"> · push active</span>
-                      &nbsp;|&nbsp; Calendar: <strong>{{ google.status()?.calendarStatus }}</strong>
+                    <p class="int-desc" *ngIf="googleState() === 'connected'">
+                      Gmail and Calendar are kept in sync for you.
                     </p>
                   </div>
-                  <div style="display:flex; gap:8px;">
-                    <button id="google-connect-btn" class="btn btn-primary btn-sm"
-                      *ngIf="!google.status()?.connected && google.status()?.oauthConfigured"
-                      (click)="google.connect()" [disabled]="google.connecting()">
-                      {{ google.connecting() ? 'Opening Google…' : (google.status()?.reauthRequired ? 'Reconnect Google' : 'Connect Google') }}
-                    </button>
-                    <button id="google-disconnect-btn" class="btn btn-secondary btn-sm btn-danger-text"
-                      *ngIf="google.status()?.connected" (click)="google.disconnect()">
-                      Disconnect
+                </div>
+
+                <div class="int-actions">
+                  <button id="google-connect-btn" class="btn btn-primary btn-sm"
+                    *ngIf="googleState() === 'disconnected' || googleState() === 'reauth'"
+                    (click)="google.connect()" [disabled]="google.connecting()">
+                    {{ google.connecting() ? 'Opening Google…' : (googleState() === 'reauth' ? 'Reconnect Google' : 'Connect Google') }}
+                  </button>
+                  <button id="google-disconnect-btn" class="btn btn-secondary btn-sm btn-danger-text"
+                    *ngIf="googleState() === 'connected'" (click)="disconnectGoogle()">
+                    Disconnect
+                  </button>
+                </div>
+              </div>
+
+              <!-- Why the connection needs attention -->
+              <div class="reauth-banner gconn-banner" *ngIf="googleState() === 'reauth'">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                  <line x1="12" y1="9" x2="12" y2="13"></line>
+                  <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+                <span *ngIf="google.status()?.reauthRequired">
+                  Google no longer accepts the saved connection, so syncing is paused. Reconnect to resume. Nothing is lost.
+                </span>
+                <span *ngIf="!google.status()?.reauthRequired">
+                  Some permissions were not granted, so part of the sync cannot run. Reconnect and allow all of them.
+                </span>
+              </div>
+
+              <!-- What the connection does -->
+              <div class="gconn-features" *ngIf="googleState() === 'connected' || googleState() === 'reauth'">
+
+                <!-- Gmail -->
+                <div class="gfeature">
+                  <div class="int-icon-box int-icon-box--gmail">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                  </div>
+                  <div class="gfeature-body">
+                    <div class="int-title-row">
+                      <h4 class="int-title">Gmail</h4>
+                      <span class="feature-state"
+                        [class.feature-on]="featureState(google.status()?.gmailStatus) === 'on'"
+                        [class.feature-attention]="featureState(google.status()?.gmailStatus) === 'attention'">
+                        {{ featureLabel(google.status()?.gmailStatus) }}
+                      </span>
+                      <span class="gfeature-meta" *ngIf="featureState(google.status()?.gmailStatus) === 'on' && google.status()?.gmailWatchActive">
+                        Live updates on
+                      </span>
+                    </div>
+                    <p class="int-desc">Emails with your CRM contacts are logged on their timelines, and you can send and reply from the CRM.</p>
+                    <p class="gfeature-error" *ngIf="featureState(google.status()?.gmailStatus) === 'attention' && google.status()?.gmailLastError">
+                      {{ google.status()?.gmailLastError }}
+                    </p>
+                  </div>
+                  <div class="int-actions" *ngIf="googleState() === 'connected' && featureState(google.status()?.gmailStatus) !== 'on'">
+                    <button class="btn btn-secondary btn-sm" (click)="google.connect()" [disabled]="google.connecting()"
+                      title="Reconnecting Google turns Gmail sync back on">
+                      Reconnect Google
                     </button>
                   </div>
                 </div>
-              </div>
-            </div>
 
-            <div class="integrations-list">
-              <!-- Calendar Card -->
-              <div class="int-card" [class.int-card--connected]="calendarStatus()?.connected"
-                [class.int-card--warning]="calendarStatus()?.integrationStatus === 'REAUTH_REQUIRED'">
-
-                <div class="int-card-header">
-                  <div class="int-card-left">
-                    <div class="int-icon-box int-icon-box--calendar">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                        <line x1="16" y1="2" x2="16" y2="6"></line>
-                        <line x1="8" y1="2" x2="8" y2="6"></line>
-                        <line x1="3" y1="10" x2="21" y2="10"></line>
-                      </svg>
+                <!-- Calendar -->
+                <div class="gfeature">
+                  <div class="int-icon-box int-icon-box--calendar">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                      <line x1="16" y1="2" x2="16" y2="6"></line>
+                      <line x1="8" y1="2" x2="8" y2="6"></line>
+                      <line x1="3" y1="10" x2="21" y2="10"></line>
+                    </svg>
+                  </div>
+                  <div class="gfeature-body">
+                    <div class="int-title-row">
+                      <h4 class="int-title">Calendar &amp; Meetings</h4>
+                      <span class="feature-state"
+                        [class.feature-on]="featureState(google.status()?.calendarStatus) === 'on'"
+                        [class.feature-attention]="featureState(google.status()?.calendarStatus) === 'attention'">
+                        {{ featureLabel(google.status()?.calendarStatus) }}
+                      </span>
+                      <span class="gfeature-meta" *ngIf="featureState(google.status()?.calendarStatus) === 'on'">
+                        Last synced
+                        {{ calendarStatus()?.lastSyncCompletedAt ? (calendarStatus()?.lastSyncCompletedAt | crmDate:'datetime') : 'never' }}
+                      </span>
                     </div>
-                    <div class="int-info-block">
-                      <div class="int-title-row">
-                        <h4 class="int-title">Google Calendar &amp; Meetings</h4>
-                        <span class="status-pill"
-                          [class.status-active]="calendarStatus()?.integrationStatus === 'CONNECTED'"
-                          [class.status-inactive]="calendarStatus()?.integrationStatus === 'DISCONNECTED' || calendarStatus()?.integrationStatus === 'NOT_CONNECTED'"
-                          [class.status-warning]="calendarStatus()?.integrationStatus === 'REAUTH_REQUIRED'">
-                          <span class="status-dot"></span>
-                          {{ calendarStatus()?.integrationStatus === 'CONNECTED' ? 'Connected'
-                            : calendarStatus()?.integrationStatus === 'REAUTH_REQUIRED' ? 'Re-Auth Required'
-                            : 'Not Connected' }}
-                        </span>
-                        <span *ngIf="calendarStatus()?.watchStatus" class="watch-pill"
-                          [class.watch-active]="calendarStatus()?.watchStatus === 'ACTIVE'"
-                          [class.watch-warn]="calendarStatus()?.watchStatus === 'EXPIRING'"
-                          [class.watch-error]="calendarStatus()?.watchStatus === 'FAILED' || calendarStatus()?.watchStatus === 'EXPIRED'">
-                          Watch: {{ calendarStatus()?.watchStatus }}
-                        </span>
-                      </div>
-                      <p class="int-desc">Sync meetings, auto-generate Google Meet links, and invite attendees directly from CRM timelines.</p>
+                    <p class="int-desc">Meetings from your Google Calendar appear in the CRM, and you can create Meet links and invite attendees from a contact timeline.</p>
+                    <p class="gfeature-error" *ngIf="featureState(google.status()?.calendarStatus) === 'attention' && google.status()?.calendarLastError">
+                      {{ google.status()?.calendarLastError }}
+                    </p>
 
-                      <div *ngIf="calendarStatus()?.calendarEmail" class="int-meta-row">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                          <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-                          <polyline points="22,6 12,13 2,6"></polyline>
-                        </svg>
-                        Connected as: <strong>{{ calendarStatus()?.calendarEmail }}</strong>
-                      </div>
+                    <!-- Live running job banner -->
+                    <div *ngIf="calendarStatus()?.latestSyncJob?.status === 'RUNNING'" class="job-running-banner">
+                      <svg class="spin" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M23 4v6h-6"></path><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                      </svg>
+                      Sync in progress…
+                      <span *ngIf="calendarStatus()?.latestSyncJob?.eventsProcessed">
+                        {{ calendarStatus()?.latestSyncJob?.eventsProcessed }} events so far
+                      </span>
+                    </div>
 
-                      <!-- Re-auth warning -->
-                      <div *ngIf="calendarStatus()?.integrationStatus === 'REAUTH_REQUIRED'" class="reauth-banner">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
-                          <line x1="12" y1="9" x2="12" y2="13"></line>
-                          <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                        </svg>
-                        Google session expired — click <strong>Reconnect</strong> to restore sync.
-                      </div>
-
-                      <!-- Sync status metadata grid -->
-                      <div *ngIf="calendarStatus()?.connected" class="sync-status-grid">
-                        <div class="sync-stat-item">
-                          <span class="sync-stat-label">Last Synced</span>
-                          <span class="sync-stat-value">
-                            {{ calendarStatus()?.lastSyncCompletedAt ? (calendarStatus()?.lastSyncCompletedAt | crmDate:'datetime') : 'Never' }}
-                          </span>
-                        </div>
-                        <div class="sync-stat-item">
-                          <span class="sync-stat-label">Last Full Sync</span>
-                          <span class="sync-stat-value">
-                            {{ calendarStatus()?.lastFullSyncAt ? (calendarStatus()?.lastFullSyncAt | crmDate:'datetime') : 'Never' }}
-                          </span>
-                        </div>
-                        <div class="sync-stat-item">
-                          <span class="sync-stat-label" [style.color]="calendarStatus()?.lastSyncErrorAt ? 'var(--danger,#b91c1c)' : 'inherit'">Last Error</span>
-                          <span class="sync-stat-value" [style.color]="calendarStatus()?.lastSyncErrorAt ? 'var(--danger,#b91c1c)' : 'inherit'">
-                            {{ calendarStatus()?.lastSyncErrorAt ? (calendarStatus()?.lastSyncErrorAt | crmDate:'datetime') : 'None' }}
-                          </span>
-                        </div>
-                        <div class="sync-stat-item">
-                          <span class="sync-stat-label">Watch Expires</span>
-                          <span class="sync-stat-value">
-                            {{ calendarStatus()?.watchExpiry ? (calendarStatus()?.watchExpiry | crmDate:'datetime') : 'N/A' }}
-                          </span>
-                        </div>
-                      </div>
-
-                      <!-- Error detail if exists -->
-                      <div *ngIf="calendarStatus()?.lastErrorMessage" class="error-detail-banner">
-                        <span class="error-detail-label">Last Error Detail:</span>
-                        <span class="error-detail-text">{{ calendarStatus()?.lastErrorMessage }}</span>
-                      </div>
-
-                      <!-- Live running job banner -->
-                      <div *ngIf="calendarStatus()?.latestSyncJob?.status === 'RUNNING'" class="job-running-banner">
-                        <svg class="spin" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                          <path d="M23 4v6h-6"></path><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
-                        </svg>
-                        Sync in progress ({{ calendarStatus()?.latestSyncJob?.triggerType }})…
-                        <span *ngIf="calendarStatus()?.latestSyncJob?.eventsProcessed">
-                          {{ calendarStatus()?.latestSyncJob?.eventsProcessed }} events so far
-                        </span>
-                      </div>
-
-                      <!-- Inline sync result banner -->
-                      <div *ngIf="lastSyncResult() && !syncingCalendar()" class="sync-result-banner"
-                        [class.sync-result-success]="lastSyncResult()?.status === 'ok' && !lastSyncResult()?.authExpired"
-                        [class.sync-result-error]="lastSyncResult()?.status !== 'ok' || lastSyncResult()?.authExpired">
-                        <ng-container *ngIf="lastSyncResult()?.status === 'ok' && !lastSyncResult()?.authExpired">
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                          Sync complete &mdash;
-                          <strong>{{ lastSyncResult()?.processed ?? 0 }} event{{ (lastSyncResult()?.processed ?? 0) === 1 ? '' : 's' }}</strong> processed
-                        </ng-container>
-                        <ng-container *ngIf="lastSyncResult()?.authExpired">
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path></svg>
-                          Google session expired &mdash; reconnect to resume sync
-                        </ng-container>
-                        <ng-container *ngIf="lastSyncResult()?.status !== 'ok' && !lastSyncResult()?.authExpired">
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-                          {{ lastSyncResult()?.error || 'Sync failed' }}
-                        </ng-container>
-                      </div>
+                    <!-- Inline sync result banner -->
+                    <div *ngIf="lastSyncResult() && !syncingCalendar()" class="sync-result-banner"
+                      [class.sync-result-success]="lastSyncResult()?.status === 'ok' && !lastSyncResult()?.authExpired"
+                      [class.sync-result-error]="lastSyncResult()?.status !== 'ok' || lastSyncResult()?.authExpired">
+                      <ng-container *ngIf="lastSyncResult()?.status === 'ok' && !lastSyncResult()?.authExpired">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                        Sync complete &mdash;
+                        <strong>{{ lastSyncResult()?.processed ?? 0 }} event{{ (lastSyncResult()?.processed ?? 0) === 1 ? '' : 's' }}</strong> processed
+                      </ng-container>
+                      <ng-container *ngIf="lastSyncResult()?.authExpired">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path></svg>
+                        Google session expired &mdash; reconnect Google to resume sync
+                      </ng-container>
+                      <ng-container *ngIf="lastSyncResult()?.status !== 'ok' && !lastSyncResult()?.authExpired">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                        {{ lastSyncResult()?.error || 'Sync failed' }}
+                      </ng-container>
                     </div>
                   </div>
 
-                  <!-- Actions -->
                   <div class="int-actions">
-                    <button *ngIf="calendarStatus()?.connected"
+                    <button *ngIf="featureState(google.status()?.calendarStatus) === 'on' && calendarStatus()?.connected"
                       id="calendar-sync-now-btn" class="btn btn-secondary btn-sm"
                       (click)="syncCalendar()" [disabled]="syncingCalendar()"
-                      title="Pull latest Google Calendar events into CRM">
+                      title="Pull the latest Google Calendar events into the CRM now">
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" [class.spin]="syncingCalendar()"><path d="M23 4v6h-6"></path><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
-                      {{ syncingCalendar() ? 'Syncing…' : 'Sync Now' }}
+                      {{ syncingCalendar() ? 'Syncing…' : 'Sync now' }}
                     </button>
-                    <button *ngIf="!calendarStatus()?.connected"
-                      id="calendar-connect-btn" class="btn btn-primary btn-sm"
-                      (click)="connectCalendar()" [disabled]="calendarLoading()">
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
-                      Connect Calendar
+                    <!-- Google is connected but Calendar sync was switched off earlier: turn it back on without another Google consent -->
+                    <button *ngIf="googleState() === 'connected' && featureState(google.status()?.calendarStatus) === 'off'"
+                      id="calendar-enable-btn" class="btn btn-secondary btn-sm"
+                      (click)="enableCalendar()" [disabled]="calendarLoading()">
+                      {{ calendarLoading() ? 'Turning on…' : 'Turn on' }}
                     </button>
-                    <button *ngIf="calendarStatus()?.integrationStatus === 'REAUTH_REQUIRED'"
-                      id="calendar-reconnect-btn" class="btn btn-primary btn-sm"
-                      (click)="connectCalendar()" [disabled]="calendarLoading()">
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"></path><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
-                      Reconnect
-                    </button>
-                    <button *ngIf="calendarStatus()?.connected"
-                      id="calendar-disconnect-btn" class="btn btn-secondary btn-sm btn-danger-text"
-                      (click)="disconnectCalendar()" [disabled]="calendarLoading()">
-                      Disconnect
-                    </button>
-                  </div>
-                </div>
-
-                <!-- Sync history accordion -->
-                <div *ngIf="calendarStatus()?.connected" class="sync-history-section">
-                  <button type="button" class="sync-history-toggle" (click)="toggleSyncHistory()">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                    Recent Sync Jobs
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                      [style.transform]="showSyncHistory() ? 'rotate(180deg)' : 'rotate(0)'"
-                      style="transition:transform 0.2s ease;margin-left:auto;">
-                      <polyline points="6 9 12 15 18 9"></polyline>
-                    </svg>
-                  </button>
-                  <div *ngIf="showSyncHistory()" class="sync-history-body">
-                    <div *ngIf="syncJobs().length === 0" class="sync-history-empty">No sync jobs recorded yet</div>
-                    <div *ngFor="let job of syncJobs()" class="sync-job-row">
-                      <div class="sync-job-left">
-                        <span class="job-status-dot"
-                          [class.dot-ok]="job.status === 'COMPLETED'"
-                          [class.dot-running]="job.status === 'RUNNING'"
-                          [class.dot-fail]="job.status === 'FAILED'"></span>
-                        <div>
-                          <span class="job-trigger">{{ job.triggerType }}</span>
-                          <span class="job-time">{{ job.startedAt | crmDate:'datetime' }}</span>
-                        </div>
-                      </div>
-                      <div class="sync-job-right">
-                        <span class="job-counts" *ngIf="job.status === 'COMPLETED'">
-                          +{{ job.eventsCreated }} new &middot; &#8635;{{ job.eventsUpdated }} updated &middot; &times;{{ job.eventsCancelled }} cancelled
-                        </span>
-                        <span class="job-error" *ngIf="job.status === 'FAILED'">{{ job.errorMessage || 'Failed' }}</span>
-                        <span class="job-running" *ngIf="job.status === 'RUNNING'">Running…</span>
-                      </div>
-                    </div>
                   </div>
                 </div>
               </div>
 
-              <!-- Gmail Card -->
-              <div class="int-card int-card--connected">
-                <div class="int-card-header">
-                  <div class="int-card-left">
-                    <div class="int-icon-box int-icon-box--gmail">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+              <!-- Technical details, collapsed by default -->
+              <div class="sync-history-section" *ngIf="googleState() === 'connected' && featureState(google.status()?.calendarStatus) === 'on' && calendarStatus()?.connected">
+                <button type="button" class="sync-history-toggle" (click)="toggleSyncHistory()">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                  Sync details
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    [style.transform]="showSyncHistory() ? 'rotate(180deg)' : 'rotate(0)'"
+                    style="transition:transform 0.2s ease;margin-left:auto;">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </button>
+                <div *ngIf="showSyncHistory()" class="sync-history-body">
+                  <div class="sync-status-grid">
+                    <div class="sync-stat-item">
+                      <span class="sync-stat-label">Last full sync</span>
+                      <span class="sync-stat-value">
+                        {{ calendarStatus()?.lastFullSyncAt ? (calendarStatus()?.lastFullSyncAt | crmDate:'datetime') : 'Never' }}
+                      </span>
                     </div>
-                    <div>
-                      <div class="int-title-row">
-                        <h4 class="int-title">Gmail &amp; Email Threading</h4>
-                        <span class="status-pill status-active"><span class="status-dot"></span>Active</span>
-                      </div>
-                      <p class="int-desc">Send emails, view threaded replies, and sync customer communication natively from CRM timelines.</p>
+                    <div class="sync-stat-item">
+                      <span class="sync-stat-label">Calendar live updates</span>
+                      <span class="sync-stat-value">
+                        {{ calendarStatus()?.watchStatus === 'ACTIVE' ? 'On' : (calendarStatus()?.watchStatus || 'Off') }}
+                        <ng-container *ngIf="calendarStatus()?.watchExpiry"> · renews {{ calendarStatus()?.watchExpiry | crmDate:'datetime' }}</ng-container>
+                      </span>
+                    </div>
+                    <div class="sync-stat-item">
+                      <span class="sync-stat-label" [style.color]="calendarStatus()?.lastSyncErrorAt ? 'var(--danger,#b91c1c)' : 'inherit'">Last error</span>
+                      <span class="sync-stat-value" [style.color]="calendarStatus()?.lastSyncErrorAt ? 'var(--danger,#b91c1c)' : 'inherit'">
+                        {{ calendarStatus()?.lastSyncErrorAt ? (calendarStatus()?.lastSyncErrorAt | crmDate:'datetime') : 'None' }}
+                      </span>
                     </div>
                   </div>
-                </div>
-                <!-- Gmail Sync Actions -->
-                <div class="int-actions" style="padding: 10px 16px 14px 16px; border-top: 1px solid var(--border, #e2e8e2);">
-                  <p style="font-size: 10.5px; color: var(--text-muted, #64748b); margin: 0 0 8px 0; line-height: 1.4;">
-                    Gmail Watch monitors your Inbox and Sent folders so emails with CRM contacts are logged automatically.
-                    If sent emails are not appearing in CRM, click <strong>Reconnect</strong> to refresh the sync subscription.
-                  </p>
-                  <button
-                    id="gmail-reconnect-watch-btn"
-                    class="btn btn-secondary btn-sm"
-                    (click)="reconnectGmailWatch()"
-                    [disabled]="gmailWatchLoading()">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" [class.spin]="gmailWatchLoading()">
-                      <path d="M23 4v6h-6"></path><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
-                    </svg>
-                    {{ gmailWatchLoading() ? 'Reconnecting…' : 'Reconnect Gmail Sync' }}
-                  </button>
+
+                  <div *ngIf="calendarStatus()?.lastErrorMessage" class="error-detail-banner">
+                    <span class="error-detail-label">Last error detail:</span>
+                    <span class="error-detail-text">{{ calendarStatus()?.lastErrorMessage }}</span>
+                  </div>
+
+                  <div class="sync-details-heading">Recent calendar syncs</div>
+                  <div *ngIf="syncJobs().length === 0" class="sync-history-empty">No sync jobs recorded yet</div>
+                  <div *ngFor="let job of syncJobs()" class="sync-job-row">
+                    <div class="sync-job-left">
+                      <span class="job-status-dot"
+                        [class.dot-ok]="job.status === 'COMPLETED'"
+                        [class.dot-running]="job.status === 'RUNNING'"
+                        [class.dot-fail]="job.status === 'FAILED'"></span>
+                      <div>
+                        <span class="job-trigger">{{ job.triggerType }}</span>
+                        <span class="job-time">{{ job.startedAt | crmDate:'datetime' }}</span>
+                      </div>
+                    </div>
+                    <div class="sync-job-right">
+                      <span class="job-counts" *ngIf="job.status === 'COMPLETED'">
+                        +{{ job.eventsCreated }} new &middot; &#8635;{{ job.eventsUpdated }} updated &middot; &times;{{ job.eventsCancelled }} cancelled
+                      </span>
+                      <span class="job-error" *ngIf="job.status === 'FAILED'">{{ job.errorMessage || 'Failed' }}</span>
+                      <span class="job-running" *ngIf="job.status === 'RUNNING'">Running…</span>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -2148,6 +2133,140 @@ interface VisibilityDimension {
       color: var(--danger, #b91c1c);
     }
 
+    /* ── Google connection (one card for Gmail + Calendar) ─────────────── */
+    .gconn {
+      border: 1px solid var(--border, #e2e8e2);
+      border-radius: 6px;
+      background: var(--bg-surface, #ffffff);
+      overflow: hidden;
+    }
+
+    .gconn--ok {
+      border-color: #c8ddce;
+    }
+
+    .gconn--warn {
+      border-color: rgba(245, 158, 11, 0.4);
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.02) 0%, #fff 100%);
+    }
+
+    .gconn-main {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      flex-wrap: wrap;
+    }
+
+    .gconn-id {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .gconn-logo {
+      width: 36px;
+      height: 36px;
+      background: var(--green-50, #edf6f0);
+      color: var(--primary, #1e593a);
+    }
+
+    .gconn-email {
+      margin: 3px 0 0;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-primary, #0f172a);
+    }
+
+    .gconn-error {
+      color: var(--danger, #b91c1c);
+    }
+
+    .gconn-banner {
+      margin: 0 16px 12px;
+    }
+
+    .gconn-features {
+      border-top: 1px solid var(--border-light, #edf2ed);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .gfeature {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 12px 16px;
+    }
+
+    .gfeature + .gfeature {
+      border-top: 1px solid var(--border-light, #edf2ed);
+    }
+
+    .gfeature-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .gfeature-meta {
+      font-size: 9.5px;
+      color: var(--text-muted, #64748b);
+    }
+
+    .gfeature-error {
+      margin: 4px 0 0;
+      font-size: 9.5px;
+      color: var(--danger, #b91c1c);
+    }
+
+    .feature-state {
+      font-size: 9px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 9999px;
+      background: #f1f5f9;
+      color: #64748b;
+    }
+
+    .feature-state.feature-on {
+      background: var(--success-bg, #eaf5ee);
+      color: var(--success, #1b7a43);
+    }
+
+    .feature-state.feature-attention {
+      background: rgba(245, 158, 11, 0.1);
+      color: #b45309;
+    }
+
+    .status-pill.status-warning {
+      background: rgba(245, 158, 11, 0.1);
+      color: #b45309;
+      border: 1px solid rgba(245, 158, 11, 0.25);
+    }
+
+    .status-pill.status-neutral {
+      background: #f1f5f9;
+      color: #64748b;
+      border: 1px solid #e2e8f0;
+    }
+
+    .tab-badge--warning {
+      background: rgba(245, 158, 11, 0.12);
+      color: #b45309;
+    }
+
+    .sync-details-heading {
+      margin: 10px 0 4px;
+      font-size: 8.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted, #64748b);
+    }
+
     /* ── Signatures Tab ─────────────────────────────────────────────────── */
     .signatures-list-grid {
       display: grid;
@@ -2289,7 +2408,6 @@ export class ProfilePageComponent implements OnInit {
   settingPrimary = signal(false);
   showEditModal = signal(false);
   activeTab = signal<'teams' | 'visibility' | 'integrations' | 'details' | 'signatures'>('teams');
-  gmailWatchLoading = signal(false);
 
   profile = signal<UserProfileDto | null>(null);
   calendarStatus = signal<CalendarStatusResponse | null>(null);
@@ -2320,6 +2438,16 @@ export class ProfilePageComponent implements OnInit {
   editJobRole = '';
   editLocation = '';
   editEmail = '';
+
+  /** The one Google connection that powers both Gmail and Calendar, reduced to what the screen needs to show. */
+  readonly googleState = computed<'loading' | 'unconfigured' | 'disconnected' | 'reauth' | 'connected'>(() => {
+    const st = this.google.status();
+    if (!st || !this.google.loaded()) return 'loading';
+    if (!st.oauthConfigured && !st.connected) return 'unconfigured';
+    if (st.reauthRequired) return 'reauth';
+    if (st.connected) return (st.missingScopes?.length ?? 0) > 0 ? 'reauth' : 'connected';
+    return 'disconnected';
+  });
 
   primaryTeam = computed(() => {
     const teams = this.profile()?.teams;
@@ -2609,41 +2737,60 @@ export class ProfilePageComponent implements OnInit {
     }
   }
 
-  /** One Google connection powers both Gmail and Calendar: send the user through the server-side consent flow. */
-  connectCalendar(): void {
-    this.google.connect();
+  /** Whether a feature of the Google connection is running, needs the user, or is switched off. */
+  featureState(status: string | null | undefined): 'on' | 'attention' | 'off' {
+    switch (status) {
+      case 'CONNECTED': return 'on';
+      case 'REAUTH_REQUIRED':
+      case 'SCOPE_INCOMPLETE':
+      case 'ERROR': return 'attention';
+      default: return 'off';
+    }
   }
 
-  async disconnectCalendar(): Promise<void> {
+  featureLabel(status: string | null | undefined): string {
+    switch (this.featureState(status)) {
+      case 'on': return 'Syncing';
+      case 'attention': return status === 'REAUTH_REQUIRED' ? 'Reconnect needed' : 'Needs attention';
+      default: return 'Off';
+    }
+  }
+
+  /** Disconnecting stops Gmail and Calendar together and revokes the CRM's access to the Google account. */
+  async disconnectGoogle(): Promise<void> {
     const confirmed = await this.confirmDialog.confirm({
-      title: 'Disconnect Google Calendar?',
-      message: 'Are you sure you want to disconnect Google Calendar integration? Events will no longer synchronize automatically.',
-      confirmText: 'Disconnect Calendar',
+      title: 'Disconnect Google?',
+      message: 'Gmail and Calendar will stop syncing and the CRM will lose access to your Google account. '
+        + 'Everything already in the CRM stays. You can reconnect at any time.',
+      confirmText: 'Disconnect',
       confirmTheme: 'danger'
     });
-
     if (!confirmed) return;
 
+    this.google.disconnect(() => {
+      this.lastSyncResult.set(null);
+      this.loadCalendarStatus();
+    });
+  }
+
+  /**
+   * Google is connected but Calendar sync was switched off earlier (from the old Calendar-only Disconnect).
+   * The server already holds the Google grant, so this turns it back on without another Google consent screen.
+   */
+  enableCalendar(): void {
     this.calendarLoading.set(true);
-    this.meetingApi.disconnectCalendar().subscribe({
+    this.meetingApi.connectCalendar().subscribe({
       next: () => {
         this.calendarLoading.set(false);
-        this.calendarStatus.set({
-          connected: false,
-          integrationStatus: 'DISCONNECTED'
-        });
-        this.toast.success('Google Calendar disconnected');
+        this.toast.success('Calendar sync turned on');
+        this.loadCalendarStatus();
+        this.google.load();
       },
       error: (err) => {
         this.calendarLoading.set(false);
-        this.toast.error(err, 'Failed to disconnect Google Calendar');
+        this.toast.error(err, 'Could not turn on Calendar sync');
       }
     });
-  }
-
-  /** Reconnecting Google renews the Gmail watch and restarts the Calendar sync from where it stopped. */
-  reconnectGmailWatch(): void {
-    this.google.connect();
   }
 
   openEditModal(): void {
