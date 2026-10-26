@@ -8,6 +8,8 @@ import { catchError } from 'rxjs/operators';
 import { ContactApiService, Contact, ContactCreateRequest } from '../../core/services/api/contact-api.service';
 import { TeamApiService } from '../../core/services/api/team-api.service';
 import { ToastService } from '../../core/services/toast.service';
+import { RbacService } from '../../core/auth/rbac.service';
+import { exportErrorMessage, googleAuthErrorMessage, openExportedSheet } from '../../shared/utils/sheets-export.utils';
 import { CompanyApiService } from '../../core/services/api/company-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { CustomPropertyApiService, CustomPropertyDef } from '../../core/services/api/custom-property-api.service';
@@ -91,7 +93,7 @@ function getLeadStatusBadgeClass(status?: string): string {
       <div class="page-actions">
         <div class="export-dropdown" style="display: flex; gap: 6px;">
 
-          <button class="btn btn-ghost" (click)="exportToGoogleSheets()" [disabled]="exportingSheets()">
+          <button *ngIf="rbac.can('contact.export')" class="btn btn-ghost" (click)="exportToGoogleSheets()" [disabled]="exportingSheets()">
             <svg class="btn-icon-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="16" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
             <span *ngIf="!exportingSheets()">Export to Sheets</span>
             <span *ngIf="exportingSheets()">Exporting...</span>
@@ -245,6 +247,7 @@ export class ContactsPageComponent implements OnInit {
   private toast = inject(ToastService);
   private router = inject(Router);
   private auth = inject(AuthService);
+  readonly rbac = inject(RbacService);
   private propApi = inject(CustomPropertyApiService);
 
   // State
@@ -688,28 +691,31 @@ export class ContactsPageComponent implements OnInit {
 
 
   async exportToGoogleSheets() {
+    if (this.exportingSheets()) return;
+    this.exportingSheets.set(true);
+    let token: string;
     try {
-      this.exportingSheets.set(true);
-      const token = await this.auth.getGoogleDriveAccessToken();
-      this.api.exportToGoogleSheets(token, {
-        search: this.search(),
-        sort: this.sortColumn() + ',' + this.sortDirection(),
-        ...(this.activeViewId() ? { viewId: this.activeViewId()! } : {}),
-        ...this.filterValues()
-      }).subscribe({
-        next: (res) => {
-          this.toast.success('Exported to Google Sheets successfully');
-          window.open(res.data, '_blank');
-          this.exportingSheets.set(false);
-        },
-        error: (err: HttpErrorResponse) => {
-          this.toast.error('Failed to export to Google Sheets');
-          this.exportingSheets.set(false);
-        }
-      });
-    } catch (e: any) {
-      this.toast.error(e.message || 'Authentication failed');
+      token = await this.auth.getGoogleDriveAccessToken();
+    } catch (e) {
+      this.toast.error(googleAuthErrorMessage(e));
       this.exportingSheets.set(false);
+      return;
     }
+    this.api.exportToGoogleSheets(token, {
+      search: this.search(),
+      sort: this.sortColumn() + ',' + this.sortDirection(),
+      ...(this.activeViewId() ? { viewId: this.activeViewId()! } : {}),
+      ...this.filterValues()
+    }).subscribe({
+      next: (res) => {
+        this.exportingSheets.set(false);
+        openExportedSheet(res.data, this.toast, 'Exported to Google Sheets.');
+      },
+      error: (err: HttpErrorResponse) => {
+        if (err.status === 409) this.auth.clearGoogleDriveToken();
+        this.toast.error(exportErrorMessage(err));
+        this.exportingSheets.set(false);
+      }
+    });
   }
 }

@@ -15,6 +15,7 @@ import { UserApiService, UserDto } from '../../core/services/api/user-api.servic
 import { AuthService } from '../../core/auth/auth.service';
 import { RbacService } from '../../core/auth/rbac.service';
 import { ToastService } from '../../core/services/toast.service';
+import { exportErrorMessage, googleAuthErrorMessage, openExportedSheet } from '../../shared/utils/sheets-export.utils';
 import { STANDARD_INDUSTRY_OPTIONS } from '../../shared/constants/industry-options';
 import { STANDARD_DEAL_STAGES } from '../../shared/constants/deal-stage-options';
 import { formatIndianNumber, formatCrmCurrency } from '../../shared/utils/currency.utils';
@@ -1800,59 +1801,51 @@ export class ReportsPageComponent implements OnInit {
   }
 
   async confirmAndExport(): Promise<void> {
+    const rep = this.selectedReport();
+    if (this.exporting() || this.activeTab() !== 'catalog' || !rep) return;
+
     this.exporting.set(true);
+    let token: string;
     try {
-      const token = await this.auth.getGoogleDriveAccessToken();
-      if (!token) {
-        this.toast.show('Google authentication required to export.', 'error');
-        this.exporting.set(false);
-        return;
-      }
-
-      const customTitle = this.exportModalData.title.trim() || undefined;
-
-      if (this.activeTab() === 'catalog') {
-        const rep = this.selectedReport();
-        if (!rep) return;
-
-        const params: ReportFilterParams = {
-          reportKey: rep.key,
-          title: customTitle,
-          dateFrom: this.filters.dateFrom || undefined,
-          dateTo: this.filters.dateTo || undefined,
-          stage: this.filters.stage || undefined,
-          dealStage: this.filters.stage || undefined,
-          ownerId: this.filters.ownerId || undefined,
-          industry: this.filters.industry || undefined,
-          lifecycleStage: this.filters.lifecycleStage || undefined,
-          leadStatus: this.filters.leadStatus || undefined,
-          companyType: this.filters.companyType || undefined,
-          activityType: this.filters.activityType || undefined,
-          status: this.filters.status || undefined,
-          direction: this.filters.direction || undefined,
-          recordType: this.filters.recordType || undefined
-        };
-
-        this.reportApi.exportPredefinedToSheets(token, params).subscribe({
-          next: res => {
-            this.exporting.set(false);
-            this.showExportModal.set(false);
-            if (res.data) {
-              window.open(res.data, '_blank');
-              this.toast.show('Report exported to Google Sheets successfully!', 'success');
-            }
-          },
-          error: (err: HttpErrorResponse) => {
-            this.exporting.set(false);
-            const msg = err.status === 403 ? 'Export permission denied.' : 'Export failed. Please try again.';
-            this.toast.show(msg, 'error');
-          }
-        });
-      }
+      token = await this.auth.getGoogleDriveAccessToken();
     } catch (e) {
       this.exporting.set(false);
-      this.toast.show('Failed to obtain Google authentication token.', 'error');
+      this.toast.show(googleAuthErrorMessage(e), 'error');
+      return;
     }
+
+    const params: ReportFilterParams = {
+      reportKey: rep.key,
+      title: this.exportModalData.title.trim() || undefined,
+      dateFrom: this.filters.dateFrom || undefined,
+      dateTo: this.filters.dateTo || undefined,
+      stage: this.filters.stage || undefined,
+      dealStage: this.filters.stage || undefined,
+      ownerId: this.filters.ownerId || undefined,
+      industry: this.filters.industry || undefined,
+      lifecycleStage: this.filters.lifecycleStage || undefined,
+      leadStatus: this.filters.leadStatus || undefined,
+      companyType: this.filters.companyType || undefined,
+      activityType: this.filters.activityType || undefined,
+      status: this.filters.status || undefined,
+      direction: this.filters.direction || undefined,
+      recordType: this.filters.recordType || undefined
+    };
+
+    this.reportApi.exportPredefinedToSheets(token, params).subscribe({
+      next: res => {
+        this.exporting.set(false);
+        this.showExportModal.set(false);
+        if (res.data) {
+          openExportedSheet(res.data, this.toast, 'Report exported to Google Sheets.');
+        }
+      },
+      error: (err: HttpErrorResponse) => {
+        this.exporting.set(false);
+        if (err.status === 409) this.auth.clearGoogleDriveToken();
+        this.toast.show(exportErrorMessage(err), 'error');
+      }
+    });
   }
 
   // ─── Drill-Down Logic ────────────────────────────────────────────────────────
@@ -1960,34 +1953,30 @@ export class ReportsPageComponent implements OnInit {
   }
 
   async exportDrilldownToSheets(): Promise<void> {
-    if (!this._lastDrilldownReq) return;
+    if (!this._lastDrilldownReq || this.drilldownExporting()) return;
     this.drilldownExporting.set(true);
+    let token: string;
     try {
-      const token = await this.auth.getGoogleDriveAccessToken();
-      if (!token) {
-        this.toast.show('Google authentication required to export.', 'error');
-        this.drilldownExporting.set(false);
-        return;
-      }
-      const payload: DrilldownRequest = { ...this._lastDrilldownReq, page: 0, size: 10000 };
-      this.reportApi.exportDrilldownToSheets(token, payload).subscribe({
-        next: res => {
-          this.drilldownExporting.set(false);
-          if (res.data) {
-            window.open(res.data, '_blank');
-            this.toast.show('Drill-down data exported to Google Sheets!', 'success');
-          }
-        },
-        error: (err: HttpErrorResponse) => {
-          this.drilldownExporting.set(false);
-          const msg = err.status === 403 ? 'Export permission denied.' : 'Export failed. Please try again.';
-          this.toast.show(msg, 'error');
-        }
-      });
+      token = await this.auth.getGoogleDriveAccessToken();
     } catch (e) {
       this.drilldownExporting.set(false);
-      this.toast.show('Failed to obtain Google authentication token.', 'error');
+      this.toast.show(googleAuthErrorMessage(e), 'error');
+      return;
     }
+    const payload: DrilldownRequest = { ...this._lastDrilldownReq, page: 0, size: 10000 };
+    this.reportApi.exportDrilldownToSheets(token, payload).subscribe({
+      next: res => {
+        this.drilldownExporting.set(false);
+        if (res.data) {
+          openExportedSheet(res.data, this.toast, 'Drill-down data exported to Google Sheets.');
+        }
+      },
+      error: (err: HttpErrorResponse) => {
+        this.drilldownExporting.set(false);
+        if (err.status === 409) this.auth.clearGoogleDriveToken();
+        this.toast.show(exportErrorMessage(err), 'error');
+      }
+    });
   }
 
   getDrilldownAggregateKeys(): string[] {
