@@ -66,7 +66,7 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
           </div>
           <p class="empty-text-title">{{ filterMode() === 'UNREAD' ? 'No unread notifications' : 'All caught up!' }}</p>
           <p class="empty-text-subtitle">
-            {{ filterMode() === 'UNREAD' ? 'You have read all your notifications.' : 'New activity and alerts across CRM modules will appear here.' }}
+            {{ filterMode() === 'UNREAD' ? 'You have read all your notifications.' : 'Notifications will appear here.' }}
           </p>
         </div>
 
@@ -209,10 +209,7 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
       </div>
 
       <!-- Popover Footer -->
-      <div class="notif-footer">
-        <button type="button" class="btn-footer-link" (click)="resetDefaults()">
-          ↻ Reset Sample Notifications
-        </button>
+      <div class="notif-footer" *ngIf="notifService.notifications().length > 0">
         <span class="footer-total-text">{{ notifService.notifications().length }} total</span>
       </div>
     </div>
@@ -673,10 +670,6 @@ export class NotificationCenterComponent {
   dismiss(notif: CrmNotification, event: Event): void {
     event.stopPropagation();
     this.notifService.removeNotification(notif.id);
-  }
-
-  resetDefaults(): void {
-    this.notifService.resetToDefaults();
   }
 
   onNotificationClick(notif: CrmNotification): void {

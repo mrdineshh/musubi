@@ -1,8 +1,9 @@
 import { Injectable, signal, computed } from '@angular/core';
 import { CrmNotification, NotificationGroupSection, NotificationModule, NotificationType } from '../models/notification.model';
-import { INITIAL_NOTIFICATIONS_MOCK } from '../mock/notifications.mock';
 
-const STORAGE_KEY = 'econz_crm_notifications_state_v1';
+const STORAGE_KEY = 'econz_crm_notifications_state_v2';
+/** Earlier versions saved a list of made-up sample notifications under this key. */
+const LEGACY_STORAGE_KEY = 'econz_crm_notifications_state_v1';
 
 @Injectable({ providedIn: 'root' })
 export class NotificationService {
@@ -50,6 +51,7 @@ export class NotificationService {
 
   private loadInitial(): CrmNotification[] {
     try {
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored);
@@ -60,7 +62,7 @@ export class NotificationService {
     } catch {
       // ignore JSON parse error
     }
-    return INITIAL_NOTIFICATIONS_MOCK;
+    return [];
   }
 
   private save(list: CrmNotification[]): void {
@@ -98,11 +100,6 @@ export class NotificationService {
   clearAll(): void {
     this._notifications.set([]);
     this.save([]);
-  }
-
-  resetToDefaults(): void {
-    this._notifications.set(INITIAL_NOTIFICATIONS_MOCK);
-    this.save(INITIAL_NOTIFICATIONS_MOCK);
   }
 
   addNotification(notif: Partial<CrmNotification> & { title: string; message: string; module: NotificationModule }): CrmNotification {

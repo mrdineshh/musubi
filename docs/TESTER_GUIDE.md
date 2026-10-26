@@ -33,7 +33,7 @@ If the sidebar says **Connect Google in CRM > Profile**, do step 2 above.
 
 ## 5. Things you may notice (these are expected)
 - **Contracts and Support / Tickets** show sample data. They are previews of future features, not real records.
-- The notification bell shows sample notifications.
+- The notification bell is empty for now: notifications are not built yet.
 - You only see records you own, created, or that were shared with you, depending on your role.
 
 ## 6. Reporting a problem

@@ -1,14 +1,12 @@
-import { Injectable, signal, computed, inject } from '@angular/core';
+import { Injectable, signal, computed } from '@angular/core';
 import { Observable, of } from 'rxjs';
 import { Contract, ContractFilter, ContractSummaryMetrics, ContractActivity, ContractContactRef } from '../models/contract.model';
 import { INITIAL_MOCK_CONTRACTS } from '../mock/contracts.mock';
-import { NotificationService } from '../../../core/services/notification.service';
 
 @Injectable({
   providedIn: 'root'
 })
 export class ContractMockService {
-  private notifService = inject(NotificationService);
   private contractsSignal = signal<Contract[]>([...INITIAL_MOCK_CONTRACTS]);
 
   readonly contracts = this.contractsSignal.asReadonly();
@@ -103,17 +101,6 @@ export class ContractMockService {
     };
 
     this.contractsSignal.update(list => [newRecord, ...list]);
-
-    this.notifService.addNotification({
-      type: 'CONTRACT_UPDATED',
-      title: `Contract Created: ${newRecord.contractNumber}`,
-      message: `${newRecord.name} for ${newRecord.companyName} (${newRecord.status})`,
-      module: 'CONTRACT',
-      recordId: newRecord.id,
-      recordIdentifier: newRecord.contractNumber,
-      linkUrl: `/contracts/${newRecord.id}`,
-      priority: 'NORMAL'
-    });
 
     return of(newRecord);
   }

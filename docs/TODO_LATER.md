@@ -33,7 +33,9 @@ Last updated 2026-10-23. Tick items off or delete them as they are done.
       from scratch (the old SQL in `db/legacy` cannot).
 
 ## Product
-- [ ] Contracts, Support/Tickets and the notification bell show sample data (kept on purpose, to be built).
+- [ ] Contracts and Support/Tickets show sample data (kept on purpose, to be built).
+- [ ] Notifications: the bell is empty (the sample list and the timeline's browser-only notifications were removed on 2026-10-26).
+      Needs a backend (table, endpoints, events such as new inbound email, meeting reminder, task assigned, campaign sent).
 - [ ] Campaigns: phases 1-4 are built (campaigns, audience, emails, send queue + job, daily cap, unsubscribe, open/click
       tracking, reply attribution, analytics, journeys with per-sender approval). Not yet deployed/enabled: see
       `deploy/README.md` (Campaign sending). Still to build: bounce detection (parse mailer-daemon mail in the sender's

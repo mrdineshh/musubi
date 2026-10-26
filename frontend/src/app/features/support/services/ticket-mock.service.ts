@@ -1,14 +1,12 @@
-import { Injectable, signal, computed, inject } from '@angular/core';
+import { Injectable, signal, computed } from '@angular/core';
 import { Observable, of } from 'rxjs';
 import { Ticket, TicketFilter, TicketSummaryMetrics, TicketMessage, TicketStatus, TicketPriority } from '../models/ticket.model';
 import { INITIAL_MOCK_TICKETS } from '../mock/tickets.mock';
-import { NotificationService } from '../../../core/services/notification.service';
 
 @Injectable({
   providedIn: 'root'
 })
 export class TicketMockService {
-  private notifService = inject(NotificationService);
   private ticketsSignal = signal<Ticket[]>([...INITIAL_MOCK_TICKETS]);
 
   readonly tickets = this.ticketsSignal.asReadonly();
@@ -104,17 +102,6 @@ export class TicketMockService {
 
     this.ticketsSignal.update(list => [newRecord, ...list]);
 
-    this.notifService.addNotification({
-      type: 'TICKET_CREATED',
-      title: `Support Ticket Created: ${newRecord.ticketNumber}`,
-      message: `${newRecord.subject} - ${newRecord.companyName}`,
-      module: 'SUPPORT',
-      recordId: newRecord.id,
-      recordIdentifier: newRecord.ticketNumber,
-      linkUrl: `/support/tickets/${newRecord.ticketNumber}`,
-      priority: newRecord.priority === 'Urgent' ? 'URGENT' : (newRecord.priority === 'High' ? 'HIGH' : 'NORMAL')
-    });
-
     return of(newRecord);
   }
 
@@ -191,17 +178,6 @@ export class TicketMockService {
         return t;
       })
     );
-
-    this.notifService.addNotification({
-      type: 'TICKET_ASSIGNED',
-      title: `Ticket Reassigned: ${ticketId}`,
-      message: `Ticket assigned to ${assigneeName}`,
-      module: 'SUPPORT',
-      recordId: ticketId,
-      recordIdentifier: ticketId,
-      linkUrl: `/support/tickets/${ticketId}`,
-      priority: 'NORMAL'
-    });
   }
 
   changeStatus(ticketId: string, status: TicketStatus): void {
@@ -227,19 +203,6 @@ export class TicketMockService {
         return t;
       })
     );
-
-    if (status === 'Resolved' || status === 'Closed') {
-      this.notifService.addNotification({
-        type: 'TICKET_RESOLVED',
-        title: `Ticket Resolved: ${ticketId}`,
-        message: `Support ticket ${ticketId} has been marked ${status}`,
-        module: 'SUPPORT',
-        recordId: ticketId,
-        recordIdentifier: ticketId,
-        linkUrl: `/support/tickets/${ticketId}`,
-        priority: 'NORMAL'
-      });
-    }
   }
 
   changePriority(ticketId: string, priority: TicketPriority): void {

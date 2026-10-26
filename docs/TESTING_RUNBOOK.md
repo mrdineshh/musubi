@@ -27,7 +27,7 @@ The OAuth consent screen is **Internal**, so only accounts in the Econz Google W
 
 ## Known behaviours to tell testers
 - Changing a Google password revokes the CRM's Gmail/Calendar access: reconnect from **Profile**.
-- Contracts, Support and the notification bell are sample-data previews. Campaigns are real (campaign, audience and email assets only; nothing is sent yet).
+- Contracts and Support are sample-data previews, and the notification bell is empty (not built yet). Campaigns are real (campaign, audience and email assets only; nothing is sent yet).
 - The Chrome extension is unpacked, so its ID differs per machine. The backend accepts any extension origin for now
   (it still requires a signed-in user). Pin `CORS_ALLOWED_EXTENSION_IDS` when the extension is published.
 

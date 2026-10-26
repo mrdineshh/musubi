@@ -15,7 +15,6 @@ import { ToastService } from '../../../core/services/toast.service';
 import { RbacService } from '../../../core/auth/rbac.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { pickReplyAddress } from '../../utils/email.utils';
-import { NotificationService } from '../../../core/services/notification.service';
 
 /** A single item in the rendered timeline: either a standalone activity or an email thread group. */
 type TimelineItem =
@@ -611,7 +610,6 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
   private toast = inject(ToastService);
   private rbac = inject(RbacService);
   private authService = inject(AuthService);
-  private notifService = inject(NotificationService);
 
   activeMainTab = signal<'ACTIVITIES' | 'ASSOCIATIONS'>('ACTIVITIES');
   allActivities = signal<ActivityResponse[]>([]);
@@ -768,42 +766,6 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
     this.showComposer.set(false);
     this.allActivities.set([created, ...this.allActivities()]);
     this.toast.success('Activity logged successfully.');
-
-    // Generate dynamic notification
-    const entityLabel = this.entityDisplayName || `${this.entityType}`;
-    const mod = this.entityType === 'CONTACT' ? 'CONTACT' : (this.entityType === 'COMPANY' ? 'COMPANY' : (this.entityType === 'DEAL' ? 'DEAL' : 'GENERAL'));
-
-    let title = 'Activity Logged';
-    let msg = `New activity recorded on ${entityLabel}`;
-
-    if (created.activityType === 'CALL') {
-      title = 'Outbound Call Logged';
-      msg = `Call logged with ${entityLabel}`;
-    } else if (created.activityType === 'TASK') {
-      title = 'Task Created';
-      msg = `New task created on ${entityLabel}: ${created.subject || 'Follow up'}`;
-    } else if (created.activityType === 'MEETING') {
-      title = 'Meeting Scheduled';
-      msg = `Meeting scheduled with ${entityLabel}: ${created.meeting?.title || created.subject || 'Meeting'}`;
-    } else if (created.activityType === 'NOTE') {
-      title = 'Note Added';
-      msg = `Note added to ${entityLabel}`;
-    } else if (created.activityType === 'EMAIL') {
-      title = 'Email Logged';
-      msg = `Email recorded with ${entityLabel}`;
-    }
-
-    const routeBase = this.entityType === 'CONTACT' ? '/contacts' : (this.entityType === 'COMPANY' ? '/companies' : (this.entityType === 'DEAL' ? '/deals' : '/'));
-
-    this.notifService.addNotification({
-      type: created.activityType === 'TASK' ? 'TASK_ASSIGNED' : (created.activityType === 'MEETING' ? 'MEETING_REMINDER' : (created.activityType === 'CALL' ? 'CALL_LOGGED' : 'GENERAL')),
-      title,
-      message: msg,
-      module: mod,
-      recordId: this.entityId,
-      linkUrl: `${routeBase}/${this.entityId}`,
-      priority: created.priority === 'HIGH' ? 'HIGH' : 'NORMAL'
-    });
   }
 
   onActivityUpdated(updated: ActivityResponse) {
