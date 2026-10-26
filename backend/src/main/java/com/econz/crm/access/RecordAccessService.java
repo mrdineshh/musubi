@@ -214,6 +214,14 @@ public class RecordAccessService {
         return false;
     }
 
+    // ─── Public API — Campaign ────────────────────────────────────────────────
+
+    /** True if the actor may VIEW this campaign (campaign.view plus owned / created / all / team / shared). */
+    @Transactional(readOnly = true)
+    public boolean canViewCampaign(User actor, com.econz.crm.campaign.Campaign campaign) {
+        return evaluate(actor, Action.VIEW, "CAMPAIGN", campaign.getId(), campaign.getOwner(), campaign.getCreatedBy());
+    }
+
     // ─── Core 5-step evaluation engine ───────────────────────────────────────
 
     private boolean evaluate(User actor, Action action, String type,

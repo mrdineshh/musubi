@@ -23,7 +23,8 @@ class CampaignControllerTest {
     private final CampaignService campaignService = mock(CampaignService.class);
     private final CampaignController controller = new CampaignController(
             campaignService, mock(CampaignSendService.class), mock(CampaignJourneyService.class), mock(CampaignEmailTestService.class),
-            mock(RbacService.class));
+            mock(RbacService.class), mock(CampaignAccessGuard.class),
+            mock(com.econz.crm.audit.AuditLogService.class));
     private final User user = User.builder().id(UUID.randomUUID()).name("U").email("u@x.com").build();
 
     @Test

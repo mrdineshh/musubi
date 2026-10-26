@@ -38,6 +38,18 @@ Every deal, company and contact has an owner. On a record's page, the ownership 
 ## What records can I see? (visibility)
 A user sees records they own, records they created, and, depending on configuration, records shared with them, records shared with their team, or all records. Administrators configure this per user under Admin → Visibility (/admin/visibility). If someone cannot find a record, check ownership and sharing first, then ask an administrator to review their visibility settings.
 
+## Campaigns: create and send
+Campaigns (/campaigns, needs the campaign.view permission). Click New campaign, then add the audience (contacts) on the Audience tab, add emails on the Emails tab, and optionally design a journey on the Journey tab. An email can be written in the editor or pasted as a finished HTML design; use "Send me a test" to see it in your own inbox first. Activate the campaign to start sending from the sender's own Gmail. Sending needs a connected Google account and respects Gmail's daily limit (500 for @gmail.com senders, 2000 for Workspace). People who unsubscribe are never emailed again. Only the owner (or someone with the campaign.manage permission) can change a campaign.
+
+## Campaigns: journey
+The Journey tab is a visual designer: drag Send email, Wait and Condition cards onto the connectors. A condition asks whether the contact opened, clicked or replied to the last email and splits into Yes and No branches. Each sender approves sending once. A journey can only be edited while the campaign is a draft. The header and the campaigns list show how many contacts have finished the journey.
+
+## Campaigns: analytics and who to follow up with
+The Analytics tab shows sent, opened, clicked, replied and unsubscribed counts, an engagement funnel and journey progress. "Each email in depth" shows one email at a time: its figures, the links clicked and every recipient with what happened. "People" lists everyone in the audience (replied, clicked, opened, not opened, still subscribed, unsubscribed, not delivered) and can be downloaded as a CSV, so the team knows who to contact next. Counts are per person. Opens are approximate because mail apps can load the tracking image themselves; clicks and replies are reliable. Do not email people who unsubscribed.
+
+## Campaigns: who can see them
+Campaigns follow the same visibility rules as deals and contacts (see "What records can I see?"): a user sees the campaigns they own, created, or that are shared with them or their team, or all campaigns if their visibility allows it. Administrators see all. Contacts the user may not view appear as "Restricted contact" in a campaign. Campaign actions (create, change, send, delete) are recorded in Admin → Audit Logs.
+
 ## Teams
 Teams (/teams) group users. A team has a manager and members. Open a team to see its details and add members. Teams can be given access to records through the sharing panel.
 
@@ -63,7 +75,7 @@ Admin → Permissions (/admin/permissions). Shows what each role may do and lets
 Admin → Properties (/admin/properties). Administrators can define extra fields (custom properties) for companies, contacts and deals. They then appear on those records.
 
 ## Admin: audit logs
-Admin → Audit Logs (/admin/audit-logs). A history of important changes in the system, for users with audit permission.
+Admin → Audit Logs (/admin/audit-logs). A history of important changes in the system, including campaign changes and sends, for users with audit permission.
 
 ## Using the AI assistant
-The assistant answers questions about CRM data the user can see (deals, companies, contacts, activities, meetings, email conversations, custom properties, dashboard figures), draws charts, explains how to do things in the CRM, and can open pages. It only reads data, it never changes anything. Conversations are saved and can be reopened from the history list in the assistant panel.
+The assistant answers questions about CRM data the user can see (deals, companies, contacts, campaigns and their results, activities, meetings, email conversations, custom properties, dashboard figures), draws charts, explains how to do things in the CRM, and can open pages. It only reads data, it never changes anything. Conversations are saved and can be reopened from the history list in the assistant panel.

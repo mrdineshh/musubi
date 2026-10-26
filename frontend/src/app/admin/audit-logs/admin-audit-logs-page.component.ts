@@ -54,6 +54,20 @@ import { formatIstDateTime, formatUtcDateTime, istDayToUtcParam } from '../../sh
                 <option value="DEAL_UPDATED">DEAL_UPDATED</option>
                 <option value="DEAL_DELETED">DEAL_DELETED</option>
               </optgroup>
+              <optgroup label="Campaigns">
+                <option value="CAMPAIGN_CREATED">CAMPAIGN_CREATED</option>
+                <option value="CAMPAIGN_UPDATED">CAMPAIGN_UPDATED</option>
+                <option value="CAMPAIGN_STATUS_CHANGED">STATUS CHANGED</option>
+                <option value="CAMPAIGN_DELETED">CAMPAIGN_DELETED</option>
+                <option value="CAMPAIGN_AUDIENCE_ADDED">AUDIENCE ADDED</option>
+                <option value="CAMPAIGN_AUDIENCE_REMOVED">AUDIENCE REMOVED</option>
+                <option value="CAMPAIGN_EMAIL_CREATED">EMAIL ADDED</option>
+                <option value="CAMPAIGN_EMAIL_UPDATED">EMAIL CHANGED</option>
+                <option value="CAMPAIGN_EMAIL_DELETED">EMAIL DELETED</option>
+                <option value="CAMPAIGN_EMAIL_SENT">EMAIL SENT</option>
+                <option value="CAMPAIGN_JOURNEY_SAVED">JOURNEY SAVED</option>
+                <option value="CAMPAIGN_SENDING_APPROVED">SENDING APPROVED</option>
+              </optgroup>
               <optgroup label="Activities">
                 <option value="ACTIVITY_CREATED">ACTIVITY_CREATED</option>
                 <option value="ACTIVITY_UPDATED">ACTIVITY_UPDATED</option>

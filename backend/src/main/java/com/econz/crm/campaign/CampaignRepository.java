@@ -10,21 +10,62 @@ import org.springframework.stereotype.Repository;
 
 import java.util.UUID;
 
+/**
+ * The visibility rule below is the JPQL form of the CRM's record access (RecordAccessService / VisibilityScopeHelper):
+ * a user sees the campaigns their visibility settings allow: all, the ones they own, the ones they created, the ones
+ * shared with them, or shared with one of their teams. Admins have every flag on.
+ */
 @Repository
 public interface CampaignRepository extends JpaRepository<Campaign, UUID> {
 
+    String VISIBLE = """
+            (:canAll = true
+             OR (:canOwned = true AND c.owner.id = :actorId)
+             OR (:canCreated = true AND c.createdBy.id = :actorId)
+             OR (:canShared = true AND EXISTS (SELECT 1 FROM RecordUserShare s
+                    WHERE s.objectType = 'CAMPAIGN' AND s.recordId = c.id AND s.user.id = :actorId))
+             OR (:canTeam = true AND EXISTS (SELECT 1 FROM RecordTeamAccess t
+                    WHERE t.objectType = 'CAMPAIGN' AND t.recordId = c.id AND t.team.isActive = true
+                    AND t.team.id IN (SELECT tm.team.id FROM TeamMember tm WHERE tm.user.id = :actorId))))
+            """;
+
     @EntityGraph(attributePaths = "owner")
-    @Query("""
-            SELECT c FROM Campaign c
-            WHERE (CAST(:search AS string) IS NULL OR LOWER(c.name) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
-            AND (:status IS NULL OR c.status = :status)
-            AND (CAST(:ownerId AS uuid) IS NULL OR c.owner.id = :ownerId)
-            """)
+    @Query("SELECT c FROM Campaign c WHERE "
+            + "(CAST(:search AS string) IS NULL OR LOWER(c.name) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))) "
+            + "AND (:status IS NULL OR c.status = :status) "
+            + "AND (CAST(:ownerId AS uuid) IS NULL OR c.owner.id = :ownerId) "
+            + "AND " + VISIBLE)
     Page<Campaign> search(
             @Param("search") String search,
             @Param("status") CampaignStatus status,
             @Param("ownerId") UUID ownerId,
+            @Param("canAll") boolean canAll,
+            @Param("canOwned") boolean canOwned,
+            @Param("canCreated") boolean canCreated,
+            @Param("canShared") boolean canShared,
+            @Param("canTeam") boolean canTeam,
+            @Param("actorId") UUID actorId,
             Pageable pageable);
+
+    @Query("SELECT COUNT(c) FROM Campaign c WHERE (:status IS NULL OR c.status = :status) AND " + VISIBLE)
+    long countVisible(
+            @Param("status") CampaignStatus status,
+            @Param("canAll") boolean canAll,
+            @Param("canOwned") boolean canOwned,
+            @Param("canCreated") boolean canCreated,
+            @Param("canShared") boolean canShared,
+            @Param("canTeam") boolean canTeam,
+            @Param("actorId") UUID actorId);
+
+    @Query("SELECT COUNT(DISTINCT cc.contact.id) FROM CampaignContact cc WHERE cc.campaign.id IN "
+            + "(SELECT c.id FROM Campaign c WHERE " + VISIBLE + ")")
+    long countVisibleContacts(
+            @Param("canAll") boolean canAll,
+            @Param("canOwned") boolean canOwned,
+            @Param("canCreated") boolean canCreated,
+            @Param("canShared") boolean canShared,
+            @Param("canTeam") boolean canTeam,
+            @Param("actorId") UUID actorId);
 
     long countByStatus(CampaignStatus status);
 }

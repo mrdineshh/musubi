@@ -1,6 +1,7 @@
 package com.econz.crm.campaign;
 
 import com.econz.crm.access.RecordAccessService;
+import com.econz.crm.access.VisibilityScopeHelper;
 import com.econz.crm.campaign.CampaignDtos.*;
 import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.common.exception.ResourceNotFoundException;
@@ -52,13 +53,16 @@ public class CampaignService {
     private final CampaignEngagementService engagement;
     private final CampaignJourneyService journeyService;
     private final MarketingHtmlSanitizer marketingSanitizer;
+    private final VisibilityScopeHelper visibilityScope;
 
     // ─── Campaigns ─────────────────────────────────────────────────────────────
 
     @Transactional(readOnly = true)
     public Page<CampaignView> list(String search, CampaignStatus status, UUID ownerId, Pageable pageable, User user) {
         String q = search == null || search.isBlank() ? null : search.trim();
-        Page<Campaign> page = campaignRepository.search(q, status, ownerId, pageable);
+        VisibilityScopeHelper.VisibilityFlags vf = visibilityScope.resolveFlags(user);
+        Page<Campaign> page = campaignRepository.search(q, status, ownerId, vf.canSeeAll(), vf.canSeeOwned(),
+                vf.canSeeCreated(), vf.canSeeShared(), vf.canSeeTeam(), vf.actorId(), pageable);
 
         List<UUID> ids = page.getContent().stream().map(Campaign::getId).toList();
         Map<UUID, Long> contacts = ids.isEmpty() ? Map.of() : toCountMap(contactLinkRepository.countByCampaignIds(ids));
@@ -70,11 +74,15 @@ public class CampaignService {
     }
 
     @Transactional(readOnly = true)
-    public SummaryView summary() {
+    public SummaryView summary(User user) {
+        VisibilityScopeHelper.VisibilityFlags vf = visibilityScope.resolveFlags(user);
         return new SummaryView(
-                campaignRepository.count(),
-                campaignRepository.countByStatus(CampaignStatus.ACTIVE),
-                contactLinkRepository.countDistinctContacts());
+                campaignRepository.countVisible(null, vf.canSeeAll(), vf.canSeeOwned(), vf.canSeeCreated(), vf.canSeeShared(),
+                        vf.canSeeTeam(), vf.actorId()),
+                campaignRepository.countVisible(CampaignStatus.ACTIVE, vf.canSeeAll(), vf.canSeeOwned(), vf.canSeeCreated(),
+                        vf.canSeeShared(), vf.canSeeTeam(), vf.actorId()),
+                campaignRepository.countVisibleContacts(vf.canSeeAll(), vf.canSeeOwned(), vf.canSeeCreated(), vf.canSeeShared(),
+                        vf.canSeeTeam(), vf.actorId()));
     }
 
     @Transactional(readOnly = true)
@@ -248,6 +256,7 @@ public class CampaignService {
                 .orElseThrow(() -> ResourceNotFoundException.of("Contact", "id", contactId));
         if (!recordAccessService.canViewContact(user, contact)) return List.of();
         return contactLinkRepository.findByContactIdOrderByAddedAtDesc(contactId).stream()
+                .filter(l -> recordAccessService.canViewCampaign(user, l.getCampaign()))
                 .map(l -> new ContactCampaign(l.getCampaign().getId(), l.getCampaign().getName(), l.getCampaign().getStatus()))
                 .toList();
     }

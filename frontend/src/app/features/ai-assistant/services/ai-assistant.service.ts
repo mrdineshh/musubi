@@ -42,6 +42,14 @@ const MODULE_PROMPTS: Partial<Record<NonNullable<AiContext['moduleName']>, AiSug
     { label: 'Contacts created per month', query: 'How many contacts were created each month this year?' },
     { label: 'How do I create a contact?', query: 'How do I create a contact?' }
   ],
+  campaigns: [
+    { label: 'How did this campaign perform?', query: 'How did this campaign perform? Give sent, opened, clicked, replied and unsubscribed, and chart the emails.' },
+    { label: 'Who clicked a link?', query: 'Who clicked a link in this campaign? These are the people to follow up with first.' },
+    { label: 'Who has not opened yet?', query: 'Who received this campaign but has not opened it?' },
+    { label: 'Which email did best?', query: 'Which email of this campaign had the best open and click rate?' },
+    { label: 'My running campaigns', query: 'Which of my campaigns are running now?' },
+    { label: 'How do I design a journey?', query: 'How do I design a campaign journey with branches?' }
+  ],
   dashboard: DEFAULT_PROMPTS,
   reports: [
     { label: 'Which report shows deals by owner?', query: 'Which report shows deals by owner, and can you run it?' },
