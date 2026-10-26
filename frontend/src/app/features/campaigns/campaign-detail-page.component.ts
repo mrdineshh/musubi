@@ -15,7 +15,9 @@ import {
   CampaignRequest,
   CampaignStatus,
   EXIT_REASON_LABELS,
+  EmailAnalysis,
   EmailContentType,
+  EmailRecipient,
   JourneyDefinition,
   JourneyProgress,
   JourneyView,
@@ -38,6 +40,7 @@ import { StatusPillComponent } from './ui/status-pill.component';
 import { AvatarComponent } from './ui/avatar.component';
 
 type CampaignTab = 'overview' | 'audience' | 'emails' | 'journey' | 'analytics';
+type EmailSegment = 'all' | 'opened' | 'clicked' | 'replied' | 'notOpened' | 'unsubscribed' | 'notSent';
 type PeopleSegment = 'all' | 'replied' | 'clicked' | 'opened' | 'notOpened' | 'subscribed' | 'unsubscribed' | 'failed';
 
 interface FunnelRow {
@@ -485,7 +488,8 @@ interface FunnelRow {
               <h3 class="cmp-card-title">By email</h3>
               <div class="etable" *ngIf="a.emails.length; else noEmailsYet">
                 <div class="erow erow--head"><span>Email</span><span>Sent</span><span>Opened</span><span>Clicked</span><span>Replied</span><span>Failed</span></div>
-                <div *ngFor="let e of a.emails; let i = index" class="erow">
+                <div *ngFor="let e of a.emails; let i = index" class="erow erow--click" [class.erow--on]="selectedEmailId() === e.emailId"
+                     tabindex="0" role="button" (click)="selectEmail(e.emailId, true)" (keydown.enter)="selectEmail(e.emailId, true)">
                   <span class="en"><b>{{ e.name }}</b></span>
                   <span>{{ e.sent | number }}</span>
                   <span><span class="mbar"><i [style.width.%]="(e.openRate ?? 0) * 100" style="--tone: #2563eb"></i></span>{{ e.opened | number }}<small *ngIf="e.openRate !== null"> {{ e.openRate * 100 | number: '1.0-0' }}%</small></span>
@@ -506,6 +510,74 @@ interface FunnelRow {
                   <span class="ln"><b>{{ l.uniqueClicks | number }}</b> people · {{ l.totalClicks | number }} clicks</span>
                 </div>
               </div>
+            </article>
+
+            <article class="cmp-card pad fade-up each" id="each-email" style="--i: 9" *ngIf="a.emails.length">
+              <h3 class="cmp-card-title">Each email in depth</h3>
+              <p class="cmp-card-sub">Pick an email to see who received it and what happened with it.</p>
+              <div class="echips" role="tablist" aria-label="Choose an email">
+                <button *ngFor="let e of a.emails; let i = index" type="button" role="tab" class="echip" [class.on]="selectedEmailId() === e.emailId"
+                        [attr.aria-selected]="selectedEmailId() === e.emailId" (click)="selectEmail(e.emailId)">
+                  <span class="echip-n">{{ i + 1 }}</span>{{ e.name }}
+                </button>
+              </div>
+
+              <div *ngIf="emailLoading() && !emailAnalysis()" class="soft-empty">Loading…</div>
+              <ng-container *ngIf="emailAnalysis() as m">
+                <p class="esub">Subject: <b>{{ m.subject }}</b></p>
+                <div class="mtiles">
+                  <div class="mtile" style="--tone: #0f7a4b"><span class="t-l">Sent</span><b>{{ m.sent | number }}</b><small *ngIf="m.queued">{{ m.queued | number }} waiting</small></div>
+                  <div class="mtile" style="--tone: #2563eb"><span class="t-l">Opened</span><b>{{ m.opened | number }}</b><small>{{ m.openRate === null ? '—' : (m.openRate * 100 | number: '1.0-0') + '%' }}</small></div>
+                  <div class="mtile" style="--tone: #4f46e5"><span class="t-l">Clicked</span><b>{{ m.clicked | number }}</b><small>{{ m.clickRate === null ? '—' : (m.clickRate * 100 | number: '1.0-0') + '%' }}</small></div>
+                  <div class="mtile" style="--tone: #b45309"><span class="t-l">Replied</span><b>{{ m.replied | number }}</b><small>{{ m.replyRate === null ? '—' : (m.replyRate * 100 | number: '1.0-0') + '%' }}</small></div>
+                  <div class="mtile" style="--tone: #dc2626"><span class="t-l">Unsubscribed</span><b>{{ m.unsubscribed | number }}</b><small>opted out</small></div>
+                  <div class="mtile" style="--tone: #64748b"><span class="t-l">Not sent</span><b>{{ m.failed + m.skipped | number }}</b><small>{{ m.failed }} failed · {{ m.skipped }} skipped</small></div>
+                </div>
+
+                <div class="elinks" *ngIf="m.links.length">
+                  <span class="elinks-h">Links people clicked in this email</span>
+                  <div *ngFor="let l of m.links" class="lrow">
+                    <span class="lurl" [title]="l.url">{{ l.url }}</span>
+                    <span class="lbar"><i [style.width.%]="(l.totalClicks / maxLinkClicks(m)) * 100"></i></span>
+                    <span class="ln"><b>{{ l.uniqueClicks | number }}</b> people · {{ l.totalClicks | number }} clicks</span>
+                  </div>
+                </div>
+
+                <div class="seg-row" role="tablist" aria-label="Filter recipients of this email">
+                  <button *ngFor="let sg of emailSegments" type="button" class="seg" [class.on]="emailSegment() === sg.key" (click)="emailSegment.set(sg.key)">
+                    {{ sg.label }} <b>{{ emailSegCount(sg.key) | number }}</b>
+                  </button>
+                </div>
+                <p class="seg-hint">{{ emailSegHint() }}</p>
+
+                <div class="ptable" *ngIf="shownRecipients().length; else noRecipients">
+                  <div class="prow prow--head erec"><span>Person</span><span>Company</span><span>What happened</span><span>Sent</span><span>First opened</span></div>
+                  <div *ngFor="let r of shownRecipients()" class="prow erec">
+                    <span class="pwho">
+                      <cmp-avatar [name]="r.name || '?'" [size]="30" />
+                      <span class="pwho-t">
+                        <a *ngIf="!r.restricted && r.contactId" [routerLink]="['/contacts', r.contactId]" class="who-name">{{ r.name }}</a>
+                        <b *ngIf="r.restricted" class="who-name">Restricted contact</b>
+                        <small>{{ r.email || '—' }}</small>
+                      </span>
+                    </span>
+                    <span class="pco">{{ r.companyName || '—' }}</span>
+                    <span class="pchips">
+                      <span class="cmp-chip cmp-chip--amber" *ngIf="r.replied">Replied</span>
+                      <span class="cmp-chip cmp-chip--indigo" *ngIf="r.clicked" [title]="r.clickedLinks.join(', ')">Clicked{{ r.clickedLinks.length ? ' · ' + hostOf(r.clickedLinks[0]) : '' }}</span>
+                      <span class="cmp-chip cmp-chip--blue" *ngIf="r.opened && !r.clicked && !r.replied">Opened</span>
+                      <span class="cmp-chip" *ngIf="r.status === 'SENT' && !r.opened && !r.replied">Not opened</span>
+                      <span class="cmp-chip cmp-chip--red" *ngIf="r.unsubscribed" title="This address opted out. Do not email it.">Unsubscribed</span>
+                      <span class="cmp-chip cmp-chip--red" *ngIf="r.status === 'FAILED'" [title]="r.error || ''">Failed</span>
+                      <span class="cmp-chip" *ngIf="r.status === 'SKIPPED'" [title]="r.error || ''">Skipped{{ r.error ? ' · ' + r.error : '' }}</span>
+                      <span class="cmp-chip cmp-chip--amber" *ngIf="r.status === 'QUEUED' || r.status === 'SENDING'">Waiting to send</span>
+                    </span>
+                    <span class="pwhen">{{ r.sentAt ? (r.sentAt | crmDate:'datetime') : '—' }}</span>
+                    <span class="pwhen">{{ r.firstOpenedAt ? (r.firstOpenedAt | crmDate:'datetime') : '—' }}</span>
+                  </div>
+                </div>
+                <ng-template #noRecipients><div class="soft-empty">Nobody here.</div></ng-template>
+              </ng-container>
             </article>
 
             <article class="cmp-card pad fade-up people" style="--i: 10">
@@ -831,6 +903,24 @@ interface FunnelRow {
     .lbar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #818cf8, #4f46e5); transform-origin: left; animation: grow 0.9s var(--c-ease) both; }
     .ln { color: var(--c-muted); font-size: 12.5px; white-space: nowrap; }
     .ln b { color: var(--c-ink); }
+    .erow--click { cursor: pointer; border-radius: 8px; transition: background 0.15s; }
+    .erow--click:hover { background: var(--c-surface-2); }
+    .erow--on { background: var(--c-brand-soft); }
+    .echips { display: flex; gap: 6px; flex-wrap: wrap; margin: 14px 0 4px; }
+    .echip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 99px; border: 1px solid var(--c-line); background: #fff; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--c-ink-2); cursor: pointer; transition: all 0.18s var(--c-ease); }
+    .echip:hover { border-color: var(--c-brand-3); transform: translateY(-1px); }
+    .echip-n { width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--c-surface-2); font-size: 11px; font-weight: 800; }
+    .echip.on { background: var(--c-brand); color: #fff; border-color: var(--c-brand); }
+    .echip.on .echip-n { background: rgba(255, 255, 255, 0.22); }
+    .esub { margin: 12px 2px 0; font-size: 13px; color: var(--c-muted); }
+    .esub b { color: var(--c-ink); }
+    .mtiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-top: 12px; }
+    .mtile { border: 1px solid var(--c-line-2); border-left: 3px solid var(--tone); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 1px; background: #fff; }
+    .mtile b { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; color: var(--tone); font-variant-numeric: tabular-nums; }
+    .mtile small { font-size: 11.5px; color: var(--c-faint); }
+    .elinks { margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .elinks-h { font-size: 11px; font-weight: 800; color: var(--c-faint); text-transform: uppercase; letter-spacing: 0.06em; }
+    .erec { grid-template-columns: minmax(190px, 1.4fr) minmax(90px, 0.9fr) minmax(190px, 1.7fr) minmax(110px, 0.9fr) minmax(110px, 0.9fr); }
     .jp { position: relative; }
     .jp-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; font-size: 12.5px; }
     .jp-title { font-weight: 800; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-muted); }
@@ -869,6 +959,7 @@ interface FunnelRow {
     @media (max-width: 1100px) {
       .overview { grid-template-columns: 1fr; }
       .tiles { grid-template-columns: repeat(3, 1fr); }
+      .mtiles { grid-template-columns: repeat(3, 1fr); }
     }
     @media (max-width: 760px) {
       .tiles { grid-template-columns: repeat(2, 1fr); }
@@ -879,6 +970,8 @@ interface FunnelRow {
       .erow > :nth-child(n+4) { display: none; }
       .lrow { grid-template-columns: 1fr; }
       .prow { grid-template-columns: 1.4fr 1fr; }
+      .mtiles { grid-template-columns: repeat(2, 1fr); }
+      .erec > :nth-child(4), .erec > :nth-child(5) { display: none; }
       .prow > :nth-child(2), .prow > :nth-child(4), .prow > :nth-child(5), .prow--head { display: none; }
       .defs { grid-template-columns: 1fr; }
     }
@@ -928,6 +1021,19 @@ export class CampaignDetailPageComponent implements OnInit {
   analytics = signal<CampaignAnalytics | null>(null);
   journeyView = signal<JourneyView | null>(null);
   analyticsLoading = signal(false);
+  selectedEmailId = signal<string | null>(null);
+  emailAnalysis = signal<EmailAnalysis | null>(null);
+  emailLoading = signal(false);
+  emailSegment = signal<EmailSegment>('all');
+  readonly emailSegments: { key: EmailSegment; label: string }[] = [
+    { key: 'all', label: 'Everyone' },
+    { key: 'opened', label: 'Opened' },
+    { key: 'clicked', label: 'Clicked' },
+    { key: 'replied', label: 'Replied' },
+    { key: 'notOpened', label: 'Not opened' },
+    { key: 'unsubscribed', label: 'Unsubscribed' },
+    { key: 'notSent', label: 'Not sent' }
+  ];
   people = signal<RecipientEngagement[]>([]);
   peopleLoading = signal(false);
   peopleSegment = signal<PeopleSegment>('all');
@@ -1054,6 +1160,12 @@ export class CampaignDetailPageComponent implements OnInit {
       next: res => {
         this.analytics.set(res.data);
         this.analyticsLoading.set(false);
+        const current = this.selectedEmailId();
+        if (!current || !res.data.emails.some(e => e.emailId === current)) {
+          this.selectedEmailId.set(res.data.emails[0]?.emailId ?? null);
+          this.emailAnalysis.set(null);
+        }
+        if (this.tab() === 'analytics') this.loadEmailAnalysis(!!this.emailAnalysis());
       },
       error: () => {
         this.analytics.set(null);
@@ -1061,6 +1173,73 @@ export class CampaignDetailPageComponent implements OnInit {
         this.toast.error('Could not load the analytics');
       }
     });
+  }
+
+  /** Opens one email's analysis. Called with no id it keeps the current choice (or picks the first email). */
+  selectEmail(emailId: string | null, scroll = false): void {
+    const c = this.campaign();
+    if (!c || !emailId) return;
+    if (this.selectedEmailId() !== emailId) {
+      this.selectedEmailId.set(emailId);
+      this.emailAnalysis.set(null);
+      this.emailSegment.set('all');
+    }
+    this.loadEmailAnalysis();
+    if (scroll) setTimeout(() => document.getElementById('each-email')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }
+
+  loadEmailAnalysis(quiet = false): void {
+    const c = this.campaign();
+    const id = this.selectedEmailId();
+    if (!c || !id) return;
+    if (!quiet) this.emailLoading.set(true);
+    this.api.emailAnalysis(c.id, id).subscribe({
+      next: res => {
+        if (this.selectedEmailId() === id) this.emailAnalysis.set(res.data);
+        this.emailLoading.set(false);
+      },
+      error: () => {
+        this.emailLoading.set(false);
+        if (!quiet) this.toast.error('Could not load this email');
+      }
+    });
+  }
+
+  private inEmailSegment(r: EmailRecipient, key: EmailSegment): boolean {
+    switch (key) {
+      case 'opened': return r.opened || r.replied;
+      case 'clicked': return r.clicked;
+      case 'replied': return r.replied;
+      case 'notOpened': return r.status === 'SENT' && !r.opened && !r.replied;
+      case 'unsubscribed': return r.unsubscribed;
+      case 'notSent': return r.status !== 'SENT';
+      default: return true;
+    }
+  }
+
+  emailSegCount(key: EmailSegment): number {
+    return (this.emailAnalysis()?.recipients ?? []).filter(r => this.inEmailSegment(r, key)).length;
+  }
+
+  shownRecipients(): EmailRecipient[] {
+    const key = this.emailSegment();
+    return (this.emailAnalysis()?.recipients ?? []).filter(r => this.inEmailSegment(r, key));
+  }
+
+  emailSegHint(): string {
+    switch (this.emailSegment()) {
+      case 'opened': return 'They read this email (opens are approximate).';
+      case 'clicked': return 'They clicked a link in this email: the warmest leads.';
+      case 'replied': return 'They answered this email.';
+      case 'notOpened': return 'Got this email but no open yet. They did not reach the later steps that depend on it.';
+      case 'unsubscribed': return 'These addresses opted out. Do not email them again.';
+      case 'notSent': return 'This email did not go to these people: failed, skipped (for example unsubscribed) or still waiting.';
+      default: return 'Everyone this email was meant for, most engaged first.';
+    }
+  }
+
+  maxLinkClicks(m: EmailAnalysis): number {
+    return Math.max(1, ...m.links.map(l => l.totalClicks));
   }
 
   loadPeople(quiet = false): void {

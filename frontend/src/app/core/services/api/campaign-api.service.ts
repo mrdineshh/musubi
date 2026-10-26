@@ -6,6 +6,7 @@ import {
   AudienceMember,
   Campaign,
   CampaignAnalytics,
+  EmailAnalysis,
   RecipientEngagement,
   CampaignEmail,
   CampaignEmailRequest,
@@ -101,6 +102,11 @@ export class CampaignApiService {
 
   analytics(id: string): Observable<ApiResponse<CampaignAnalytics>> {
     return this.api.get<ApiResponse<CampaignAnalytics>>(`${this.base}/${id}/analytics`);
+  }
+
+  /** One email in depth: figures, links and what each recipient did with it. */
+  emailAnalysis(id: string, emailId: string): Observable<ApiResponse<EmailAnalysis>> {
+    return this.api.get<ApiResponse<EmailAnalysis>>(`${this.base}/${id}/emails/${emailId}/analysis`);
   }
 
   /** Everyone in the audience with what they did with the emails. */

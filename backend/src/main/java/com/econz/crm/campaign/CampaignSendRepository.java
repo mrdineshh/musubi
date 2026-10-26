@@ -24,6 +24,9 @@ public interface CampaignSendRepository extends JpaRepository<CampaignSend, UUID
 
     List<CampaignSend> findByCampaignEmailId(UUID campaignEmailId);
 
+    @EntityGraph(attributePaths = {"contact", "contact.company"})
+    List<CampaignSend> findDetailedByCampaignEmailId(UUID campaignEmailId);
+
     Optional<CampaignSend> findByCampaignEmailIdAndToAddress(UUID campaignEmailId, String toAddress);
 
     /** Locks and returns the oldest queued sends of running campaigns; other workers skip the locked rows. */

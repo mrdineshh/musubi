@@ -51,6 +51,23 @@ public interface CampaignEventRepository extends JpaRepository<CampaignEvent, UU
     @Query("SELECT DISTINCT e.send.contact.id, l.url FROM CampaignEvent e JOIN e.link l WHERE e.campaign.id = :campaignId AND e.type = 'CLICK'")
     List<Object[]> clickedLinksByContact(@Param("campaignId") UUID campaignId);
 
+    /** Rows of [sendId, type, first time] for the events of one email. */
+    @Query("SELECT e.send.id, e.type, MIN(e.occurredAt) FROM CampaignEvent e WHERE e.campaignEmail.id = :emailId GROUP BY e.send.id, e.type")
+    List<Object[]> perSendForEmail(@Param("emailId") UUID emailId);
+
+    /** Rows of [sendId, url] for every link clicked in one email. */
+    @Query("SELECT DISTINCT e.send.id, l.url FROM CampaignEvent e JOIN e.link l WHERE e.campaignEmail.id = :emailId AND e.type = 'CLICK'")
+    List<Object[]> clickedLinksForEmail(@Param("emailId") UUID emailId);
+
+    /** Rows of [url, distinct sends that clicked, total clicks] for one email, most clicked first. */
+    @Query("""
+            SELECT l.url, COUNT(DISTINCT e.send.id), COUNT(e)
+            FROM CampaignEvent e JOIN e.link l
+            WHERE e.campaignEmail.id = :emailId AND e.type = 'CLICK'
+            GROUP BY l.url ORDER BY COUNT(e) DESC
+            """)
+    List<Object[]> topLinksForEmail(@Param("emailId") UUID emailId, Pageable pageable);
+
     /** Rows of [url, distinct sends that clicked, total clicks], most clicked first. */
     @Query("""
             SELECT l.url, COUNT(DISTINCT e.send.id), COUNT(e)

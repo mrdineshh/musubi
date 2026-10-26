@@ -145,6 +145,42 @@ public class CampaignEngagementService {
         return out;
     }
 
+    /** What happened to each send of one email: first open, click, reply, and the links clicked. */
+    public record SendStats(java.time.LocalDateTime firstOpenedAt, boolean opened, boolean clicked, boolean replied, List<String> links) {}
+
+    @Transactional(readOnly = true)
+    public Map<UUID, SendStats> perSend(UUID emailId) {
+        Map<UUID, java.time.LocalDateTime> firstOpen = new HashMap<>();
+        Set<UUID> clicked = new HashSet<>();
+        Set<UUID> replied = new HashSet<>();
+        for (Object[] row : eventRepository.perSendForEmail(emailId)) {
+            UUID send = (UUID) row[0];
+            CampaignEvent.Type type = (CampaignEvent.Type) row[1];
+            java.time.LocalDateTime at = (java.time.LocalDateTime) row[2];
+            if (OPEN_TYPES.contains(type)) firstOpen.merge(send, at, (a, b) -> a.isBefore(b) ? a : b);
+            if (type == CampaignEvent.Type.CLICK) clicked.add(send);
+            if (type == CampaignEvent.Type.REPLY) replied.add(send);
+        }
+        Map<UUID, List<String>> links = new HashMap<>();
+        for (Object[] row : eventRepository.clickedLinksForEmail(emailId)) {
+            links.computeIfAbsent((UUID) row[0], k -> new ArrayList<>()).add((String) row[1]);
+        }
+        Map<UUID, SendStats> out = new HashMap<>();
+        Set<UUID> all = new HashSet<>(firstOpen.keySet());
+        all.addAll(replied);
+        for (UUID id : all) {
+            out.put(id, new SendStats(firstOpen.get(id), firstOpen.containsKey(id), clicked.contains(id), replied.contains(id),
+                    links.getOrDefault(id, List.of())));
+        }
+        return out;
+    }
+
+    @Transactional(readOnly = true)
+    public List<LinkStat> linksOfEmail(UUID emailId) {
+        return eventRepository.topLinksForEmail(emailId, PageRequest.of(0, 10)).stream()
+                .map(r -> new LinkStat((String) r[0], (Long) r[1], (Long) r[2])).toList();
+    }
+
     private JourneyProgress journeyProgress(Campaign campaign) {
         if (!CampaignJourneyService.hasJourney(campaign)) return null;
         UUID id = campaign.getId();

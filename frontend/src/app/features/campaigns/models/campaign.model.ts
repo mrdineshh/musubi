@@ -177,6 +177,45 @@ export interface RecipientEngagement {
   exitReason: string | null;
 }
 
+/** What happened to one recipient of one email. */
+export interface EmailRecipient {
+  contactId: string | null;
+  name: string | null;
+  email: string | null;
+  companyName: string | null;
+  /** The viewer may not see this contact; identifying fields are blank. */
+  restricted: boolean;
+  status: 'SENT' | 'QUEUED' | 'SENDING' | 'FAILED' | 'SKIPPED';
+  error: string | null;
+  sentAt: string | null;
+  firstOpenedAt: string | null;
+  opened: boolean;
+  clicked: boolean;
+  replied: boolean;
+  unsubscribed: boolean;
+  clickedLinks: string[];
+}
+
+/** One email in depth: its figures, its links, and what each recipient did with it. */
+export interface EmailAnalysis {
+  emailId: string;
+  name: string;
+  subject: string;
+  sent: number;
+  queued: number;
+  failed: number;
+  skipped: number;
+  opened: number;
+  clicked: number;
+  replied: number;
+  unsubscribed: number;
+  openRate: number | null;
+  clickRate: number | null;
+  replyRate: number | null;
+  links: LinkStat[];
+  recipients: EmailRecipient[];
+}
+
 export interface LinkStat {
   url: string;
   uniqueClicks: number;

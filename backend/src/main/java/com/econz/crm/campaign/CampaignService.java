@@ -195,6 +195,52 @@ public class CampaignService {
         return out;
     }
 
+    /** One email in depth: its figures, its links, and what every recipient did with it. */
+    @Transactional(readOnly = true)
+    public CampaignDtos.EmailAnalysis emailAnalysis(UUID campaignId, UUID emailId, User user) {
+        find(campaignId);
+        CampaignEmail email = emailRepository.findById(emailId)
+                .filter(e -> e.getCampaign().getId().equals(campaignId))
+                .orElseThrow(() -> ResourceNotFoundException.of("Email", "id", emailId));
+        List<CampaignSend> sends = sendRepository.findDetailedByCampaignEmailId(emailId);
+        Map<UUID, CampaignEngagementService.SendStats> stats = engagement.perSend(emailId);
+        Set<String> addresses = sends.stream().map(s -> CampaignSendService.normalize(s.getToAddress()))
+                .filter(Objects::nonNull).collect(Collectors.toSet());
+        Set<String> unsubscribed = addresses.isEmpty() ? Set.of() : new HashSet<>(suppressionRepository.findSuppressed(addresses));
+        CampaignEngagementService.SendStats none = new CampaignEngagementService.SendStats(null, false, false, false, List.of());
+
+        long sent = 0, queued = 0, failed = 0, skipped = 0, opened = 0, clicked = 0, replied = 0, gone = 0;
+        List<CampaignDtos.EmailRecipient> recipients = new ArrayList<>();
+        for (CampaignSend s : sends) {
+            CampaignEngagementService.SendStats st = stats.getOrDefault(s.getId(), none);
+            boolean isSent = s.getStatus() == CampaignSend.Status.SENT;
+            boolean optedOut = unsubscribed.contains(CampaignSendService.normalize(s.getToAddress()));
+            switch (s.getStatus()) {
+                case SENT -> sent++;
+                case FAILED -> failed++;
+                case SKIPPED -> skipped++;
+                default -> queued++;
+            }
+            if (isSent && st.opened()) opened++;
+            if (isSent && st.clicked()) clicked++;
+            if (isSent && st.replied()) replied++;
+            if (optedOut) gone++;
+            Contact contact = s.getContact();
+            boolean visible = contact != null && recordAccessService.canViewContact(user, contact);
+            recipients.add(new CampaignDtos.EmailRecipient(contact == null ? null : contact.getId(),
+                    visible ? fullName(contact) : null, visible ? s.getToAddress() : null,
+                    visible && contact.getCompany() != null ? contact.getCompany().getCompanyName() : null,
+                    !visible, s.getStatus().name(), s.getError(), s.getSentAt(), st.firstOpenedAt(),
+                    st.opened(), st.clicked(), st.replied(), optedOut, st.links()));
+        }
+        recipients.sort(Comparator.comparingInt((CampaignDtos.EmailRecipient r) -> r.replied() ? 0 : r.clicked() ? 1 : r.opened() ? 2 : 3)
+                .thenComparing(r -> r.sentAt() == null ? java.time.LocalDateTime.MIN : r.sentAt(), Comparator.reverseOrder()));
+        return new CampaignDtos.EmailAnalysis(email.getId(), email.getName(), email.getSubject(),
+                sent, queued, failed, skipped, opened, clicked, replied, gone,
+                CampaignEngagementService.rate(opened, sent), CampaignEngagementService.rate(clicked, sent),
+                CampaignEngagementService.rate(replied, sent), engagement.linksOfEmail(emailId), recipients);
+    }
+
     /** Campaigns a contact is part of; empty when the viewer cannot see the contact. */
     @Transactional(readOnly = true)
     public List<ContactCampaign> campaignsOfContact(UUID contactId, User user) {

@@ -118,6 +118,45 @@ public final class CampaignDtos {
             String journeyStatus,
             String exitReason) {}
 
+    /** What happened to one recipient of one email. */
+    public record EmailRecipient(
+            UUID contactId,
+            String name,
+            String email,
+            String companyName,
+            /** True when the viewer may not see this contact; the identifying fields are then blank. */
+            boolean restricted,
+            /** SENT, QUEUED, SENDING, FAILED or SKIPPED. */
+            String status,
+            String error,
+            LocalDateTime sentAt,
+            LocalDateTime firstOpenedAt,
+            boolean opened,
+            boolean clicked,
+            boolean replied,
+            boolean unsubscribed,
+            List<String> clickedLinks) {}
+
+    /** The in-depth view of a single email: its figures, its links, and what each recipient did with it. */
+    public record EmailAnalysis(
+            UUID emailId,
+            String name,
+            String subject,
+            long sent,
+            long queued,
+            long failed,
+            long skipped,
+            long opened,
+            long clicked,
+            long replied,
+            /** Recipients of this email whose address has opted out of campaign email. */
+            long unsubscribed,
+            Double openRate,
+            Double clickRate,
+            Double replyRate,
+            List<LinkStat> links,
+            List<EmailRecipient> recipients) {}
+
     public record LinkStat(String url, long uniqueClicks, long totalClicks) {}
 
     public record SummaryView(long totalCampaigns, long activeCampaigns, long contactsInCampaigns) {}
