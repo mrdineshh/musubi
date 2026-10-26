@@ -367,7 +367,8 @@ public class GmailService {
                     canonicalThreadId, currentUser.getEmail());
         }
 
-        String resolvedHtml = req.getBodyHtml();
+        String resolvedHtml = req.getRecordBodyHtml() != null && !req.getRecordBodyHtml().isBlank()
+                ? req.getRecordBodyHtml() : req.getBodyHtml();
         if (resolvedHtml == null || resolvedHtml.isBlank()) {
             resolvedHtml = convertTextToHtml(req.getBody());
         }

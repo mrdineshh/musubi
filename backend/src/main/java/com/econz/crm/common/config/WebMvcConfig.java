@@ -55,6 +55,23 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", configuration);
-        return new CorsFilter(source);
+        return new PublicPagesExemptCorsFilter(source);
+    }
+
+    /**
+     * The public campaign pages (unsubscribe, tracking) are opened straight from an email. Their own pages post back
+     * to the same server, and the browser then sends that server's address as the Origin, which is not in the website
+     * allow-list: the filter would answer "Invalid CORS request" and the Unsubscribe button would fail. They are not
+     * an API for other sites, so they skip CORS entirely.
+     */
+    static final class PublicPagesExemptCorsFilter extends CorsFilter {
+        PublicPagesExemptCorsFilter(UrlBasedCorsConfigurationSource source) {
+            super(source);
+        }
+
+        @Override
+        protected boolean shouldNotFilter(jakarta.servlet.http.HttpServletRequest request) {
+            return request.getRequestURI().startsWith("/api/v1/public/campaign/");
+        }
     }
 }

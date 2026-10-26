@@ -126,7 +126,12 @@ public class CampaignSendWorker {
                 target -> publicUrl("t/c/" + token + "/" + linkService.idFor(email, target)));
         String plain = htmlSanitizer.convertToPlainText(email.getBodyHtml());
         CampaignEmailRenderer.Rendered r = renderer.render(email, send.getContact(), send.getSender(), tracking, plain);
+        // What the CRM keeps (and shows on the contact) has no pixel and no tracked links: looking at it there must not
+        // count as the recipient opening or clicking.
+        String recorded = renderer.render(email, send.getContact(), send.getSender(),
+                new CampaignEmailRenderer.Tracking(url, null, null), plain).html();
         return SendEmailRequest.builder()
+                .recordBodyHtml(recorded)
                 .to(send.getToAddress())
                 .subject(r.subject())
                 .body(r.text())

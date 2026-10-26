@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -49,8 +50,26 @@ public class CampaignTrackingController {
     private final CampaignSendRepository sends;
     private final CampaignLinkRepository links;
     private final CampaignEventRepository events;
+    private final com.econz.crm.common.config.AllowedOrigins allowedOrigins;
 
-    private void record(CampaignSend send, CampaignEvent.Type type, CampaignLink link) {
+    /**
+     * The CRM shows the emails it sent, and a page of the CRM loading the tracking pixel (or following a tracked link)
+     * is a colleague looking at the message, not the recipient. Such requests carry the CRM as their referrer.
+     */
+    private boolean fromTheCrm(String referer) {
+        if (referer == null || referer.isBlank()) return false;
+        try {
+            java.net.URI u = java.net.URI.create(referer.trim());
+            if (u.getScheme() == null || u.getHost() == null) return false;
+            String origin = u.getScheme() + "://" + u.getHost() + (u.getPort() < 0 ? "" : ":" + u.getPort());
+            return allowedOrigins.isAllowed(origin);
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    private void record(CampaignSend send, CampaignEvent.Type type, CampaignLink link, String referer) {
+        if (fromTheCrm(referer)) return;
         LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
         if (send.getSentAt() != null && now.isBefore(send.getSentAt().plus(AUTOMATED_WINDOW))) return;
         if (type == CampaignEvent.Type.OPEN
@@ -60,10 +79,11 @@ public class CampaignTrackingController {
 
     @GetMapping("/o/{token}")
     @Transactional
-    public ResponseEntity<byte[]> open(@PathVariable String token) {
+    public ResponseEntity<byte[]> open(@PathVariable String token,
+                                       @RequestHeader(value = "Referer", required = false) String referer) {
         sends.findByUnsubscribeToken(token)
                 .filter(s -> s.getStatus() == CampaignSend.Status.SENT)
-                .ifPresent(s -> record(s, CampaignEvent.Type.OPEN, null));
+                .ifPresent(s -> record(s, CampaignEvent.Type.OPEN, null, referer));
         return ResponseEntity.ok()
                 .contentType(MediaType.IMAGE_GIF)
                 .cacheControl(CacheControl.noStore())
@@ -72,14 +92,15 @@ public class CampaignTrackingController {
 
     @GetMapping("/c/{token}/{linkId}")
     @Transactional
-    public ResponseEntity<Void> click(@PathVariable String token, @PathVariable UUID linkId) {
+    public ResponseEntity<Void> click(@PathVariable String token, @PathVariable UUID linkId,
+                                      @RequestHeader(value = "Referer", required = false) String referer) {
         CampaignSend send = sends.findByUnsubscribeToken(token).orElse(null);
         CampaignLink link = links.findWithEmailById(linkId).orElse(null);
         if (send == null || link == null || !link.getCampaignEmail().getId().equals(send.getCampaignEmail().getId())) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
         if (send.getStatus() == CampaignSend.Status.SENT) {
-            record(send, CampaignEvent.Type.CLICK, link);
+            record(send, CampaignEvent.Type.CLICK, link, referer);
         }
         return ResponseEntity.status(HttpStatus.FOUND)
                 .header(HttpHeaders.LOCATION, URI.create(link.getUrl()).toASCIIString())

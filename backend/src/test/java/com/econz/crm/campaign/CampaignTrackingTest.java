@@ -35,7 +35,8 @@ class CampaignTrackingTest {
         sends = mock(CampaignSendRepository.class);
         links = mock(CampaignLinkRepository.class);
         events = mock(CampaignEventRepository.class);
-        controller = new CampaignTrackingController(sends, links, events);
+        controller = new CampaignTrackingController(sends, links, events,
+                new com.econz.crm.common.config.AllowedOrigins("https://crm.example.com", ""));
         replies = new CampaignReplyRecorder(sends, events);
 
         campaign = new Campaign();
@@ -68,7 +69,7 @@ class CampaignTrackingTest {
 
     @Test
     void openRecordsAnEventAndReturnsAGif() {
-        ResponseEntity<byte[]> res = controller.open("tok");
+        ResponseEntity<byte[]> res = controller.open("tok", null);
 
         assertEquals(HttpStatus.OK, res.getStatusCode());
         assertEquals("image/gif", res.getHeaders().getContentType().toString());
@@ -81,16 +82,32 @@ class CampaignTrackingTest {
 
     @Test
     void openWithAnUnknownTokenStillReturnsTheImageAndRecordsNothing() {
-        ResponseEntity<byte[]> res = controller.open("nope");
+        ResponseEntity<byte[]> res = controller.open("nope", null);
 
         assertEquals(HttpStatus.OK, res.getStatusCode());
         verify(events, never()).save(any());
     }
 
     @Test
+    void aPageOfTheCrmShowingTheEmailIsNotTheRecipientOpeningIt() {
+        controller.open("tok", "https://crm.example.com/contacts/123");
+        verify(events, never()).save(any());
+
+        controller.open("tok", "https://mail.google.com/");
+        verify(events, times(1)).save(any());
+    }
+
+    @Test
+    void aClickFromTheCrmStillRedirectsButIsNotCounted() {
+        CampaignLink l = link(email, "https://example.com/");
+        assertEquals(HttpStatus.FOUND, controller.click("tok", l.getId(), "https://crm.example.com/").getStatusCode());
+        verify(events, never()).save(any());
+    }
+
+    @Test
     void openIsIgnoredForAMessageThatWasNeverSent() {
         send.setStatus(CampaignSend.Status.QUEUED);
-        controller.open("tok");
+        controller.open("tok", null);
         verify(events, never()).save(any());
     }
 
@@ -99,8 +116,8 @@ class CampaignTrackingTest {
         send.setSentAt(java.time.LocalDateTime.now(java.time.ZoneOffset.UTC).minusSeconds(3));
         CampaignLink l = link(email, "https://acme.com/");
 
-        assertEquals(HttpStatus.OK, controller.open("tok").getStatusCode());
-        assertEquals(HttpStatus.FOUND, controller.click("tok", l.getId()).getStatusCode(), "the redirect still works");
+        assertEquals(HttpStatus.OK, controller.open("tok", null).getStatusCode());
+        assertEquals(HttpStatus.FOUND, controller.click("tok", l.getId(), null).getStatusCode(), "the redirect still works");
 
         verify(events, never()).save(any());
     }
@@ -109,11 +126,11 @@ class CampaignTrackingTest {
     void hitsAfterTheAutomatedWindowCountAndRepeatsAreCollapsed() {
         send.setSentAt(java.time.LocalDateTime.now(java.time.ZoneOffset.UTC).minusSeconds(60));
 
-        controller.open("tok");
+        controller.open("tok", null);
         verify(events, times(1)).save(any());
 
         when(events.existsBySendIdAndTypeAndOccurredAtAfter(eq(send.getId()), eq(CampaignEvent.Type.OPEN), any())).thenReturn(true);
-        controller.open("tok");
+        controller.open("tok", null);
         verify(events, times(1)).save(any());
     }
 
@@ -123,7 +140,7 @@ class CampaignTrackingTest {
     void clickRecordsAndRedirectsToTheStoredUrl() {
         CampaignLink l = link(email, "https://acme.com/pricing?a=1");
 
-        ResponseEntity<Void> res = controller.click("tok", l.getId());
+        ResponseEntity<Void> res = controller.click("tok", l.getId(), null);
 
         assertEquals(HttpStatus.FOUND, res.getStatusCode());
         assertEquals("https://acme.com/pricing?a=1", res.getHeaders().getFirst("Location"));
@@ -137,7 +154,7 @@ class CampaignTrackingTest {
     void clickCannotRedirectToALinkOfAnotherEmail() {
         CampaignLink foreign = link(otherEmail, "https://evil.example/");
 
-        ResponseEntity<Void> res = controller.click("tok", foreign.getId());
+        ResponseEntity<Void> res = controller.click("tok", foreign.getId(), null);
 
         assertEquals(HttpStatus.NOT_FOUND, res.getStatusCode());
         assertNull(res.getHeaders().getFirst("Location"));
@@ -147,8 +164,8 @@ class CampaignTrackingTest {
     @Test
     void clickWithUnknownTokenOrLinkIsNotFound() {
         CampaignLink l = link(email, "https://acme.com/");
-        assertEquals(HttpStatus.NOT_FOUND, controller.click("nope", l.getId()).getStatusCode());
-        assertEquals(HttpStatus.NOT_FOUND, controller.click("tok", UUID.randomUUID()).getStatusCode());
+        assertEquals(HttpStatus.NOT_FOUND, controller.click("nope", l.getId(), null).getStatusCode());
+        assertEquals(HttpStatus.NOT_FOUND, controller.click("tok", UUID.randomUUID(), null).getStatusCode());
     }
 
     // ─── Replies ───────────────────────────────────────────────────────────────

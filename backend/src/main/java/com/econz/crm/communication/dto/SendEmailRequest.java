@@ -91,4 +91,12 @@ public class SendEmailRequest {
      */
     @com.fasterxml.jackson.annotation.JsonIgnore
     private boolean preformattedHtml;
+
+    /**
+     * The HTML to keep in the CRM for this message when it differs from what is sent (a campaign email without its
+     * tracking pixel and tracked links, so that viewing it in the CRM never counts as the recipient opening or
+     * clicking). Server-side callers only.
+     */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private String recordBodyHtml;
 }

@@ -299,6 +299,8 @@ class CampaignSendFlowTest {
         assertEquals("<https://api.example.com/api/v1/public/campaign/unsubscribe/token-a@example.com>",
                 req.getValue().getExtraHeaders().get("List-Unsubscribe"));
         assertTrue(req.getValue().getBodyHtml().contains("/api/v1/public/campaign/t/o/token-a@example.com"));
+        assertTrue(req.getValue().getRecordBodyHtml() != null && !req.getValue().getRecordBodyHtml().contains("/t/o/"),
+                "the copy kept in the CRM has no tracking pixel");
         assertEquals("thread-1", s.getGmailThreadId());
         assertEquals("List-Unsubscribe=One-Click", req.getValue().getExtraHeaders().get("List-Unsubscribe-Post"));
         assertEquals(s.getContact().getId(), req.getValue().getAssociations().get(0).getRecordId());
