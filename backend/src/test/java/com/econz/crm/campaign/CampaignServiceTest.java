@@ -88,6 +88,62 @@ class CampaignServiceTest {
         return c;
     }
 
+    private CampaignContact member(Campaign c, Contact contact, String uploadedEmail) {
+        CampaignContact m = new CampaignContact();
+        m.setId(UUID.randomUUID());
+        m.setCampaign(c);
+        m.setContact(contact);
+        m.setEmail(uploadedEmail);
+        when(links.findByIdAndCampaignId(m.getId(), c.getId())).thenReturn(Optional.of(m));
+        return m;
+    }
+
+    @Test
+    void removingAnUploadedPersonCancelsWhatIsQueuedForThemAndDeletesTheRow() {
+        Campaign c = campaign(CampaignStatus.DRAFT);
+        CampaignContact m = member(c, null, "guest@example.com");
+
+        service.removeMember(c.getId(), m.getId(), owner);
+
+        verify(sends).skipQueuedForAddress(c.getId(), "guest@example.com");
+        verify(links).delete(m);
+    }
+
+    @Test
+    void removingACrmContactMemberUsesTheContactsAddress() {
+        Campaign c = campaign(CampaignStatus.DRAFT);
+        CampaignContact m = member(c, contact("Asha@Example.com"), null);
+
+        service.removeMember(c.getId(), m.getId(), owner);
+
+        verify(sends).skipQueuedForAddress(c.getId(), "asha@example.com");
+        verify(links).delete(m);
+    }
+
+    @Test
+    void removingSomeoneAlreadyRemovedIsNotAnError() {
+        Campaign c = campaign(CampaignStatus.DRAFT);
+        UUID gone = UUID.randomUUID();
+        when(links.findByIdAndCampaignId(gone, c.getId())).thenReturn(Optional.empty());
+
+        assertDoesNotThrow(() -> service.removeMember(c.getId(), gone, owner));
+
+        verify(links, never()).delete(any(CampaignContact.class));
+        verify(sends, never()).skipQueuedForAddress(any(), any());
+    }
+
+    @Test
+    void onlyTheOwnerOfAnEditableCampaignCanRemoveMembers() {
+        Campaign c = campaign(CampaignStatus.DRAFT);
+        CampaignContact m = member(c, null, "guest@example.com");
+        assertThrows(ForbiddenException.class, () -> service.removeMember(c.getId(), m.getId(), other));
+
+        Campaign done = campaign(CampaignStatus.COMPLETED);
+        CampaignContact m2 = member(done, null, "guest@example.com");
+        assertThrows(IllegalArgumentException.class, () -> service.removeMember(done.getId(), m2.getId(), owner));
+        verify(links, never()).delete(any(CampaignContact.class));
+    }
+
     @Test
     void createDefaultsToDraftOwnedByCreator() {
         CampaignView v = service.create(request("  Launch  ", null, null), owner);

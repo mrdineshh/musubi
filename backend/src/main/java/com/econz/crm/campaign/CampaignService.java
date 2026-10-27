@@ -339,11 +339,12 @@ public class CampaignService {
         Campaign c = find(campaignId);
         requireCanModify(c, user);
         requireEditable(c);
-        CampaignContact member = contactLinkRepository.findByIdAndCampaignId(memberId, campaignId)
-                .orElseThrow(() -> ResourceNotFoundException.of("Audience member", "id", memberId));
-        String address = member.address();
-        if (address != null) sendRepository.skipQueuedForAddress(campaignId, address);
-        contactLinkRepository.delete(member);
+        // Removing someone who is already gone (a double click, a second tab) is not an error: the result is the same.
+        contactLinkRepository.findByIdAndCampaignId(memberId, campaignId).ifPresent(member -> {
+            String address = member.address();
+            if (address != null) sendRepository.skipQueuedForAddress(campaignId, address);
+            contactLinkRepository.delete(member);
+        });
     }
 
     // ─── Emails ────────────────────────────────────────────────────────────────
