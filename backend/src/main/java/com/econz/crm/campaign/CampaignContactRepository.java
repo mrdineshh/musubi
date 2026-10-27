@@ -29,6 +29,17 @@ public interface CampaignContactRepository extends JpaRepository<CampaignContact
     @EntityGraph(attributePaths = {"contact", "contact.company"})
     List<CampaignContact> findAllByCampaignId(UUID campaignId);
 
+    @EntityGraph(attributePaths = {"contact"})
+    java.util.Optional<CampaignContact> findByIdAndCampaignId(UUID id, UUID campaignId);
+
+    /** Lower-cased addresses of the uploaded people already in the campaign. */
+    @Query("SELECT cc.email FROM CampaignContact cc WHERE cc.campaign.id = :campaignId AND cc.contact IS NULL")
+    List<String> findImportedEmails(@Param("campaignId") UUID campaignId);
+
+    /** Email addresses of the CRM contacts in the campaign (as stored on the contact; compare lower-cased). */
+    @Query("SELECT c.email FROM CampaignContact cc JOIN cc.contact c WHERE cc.campaign.id = :campaignId AND c.email IS NOT NULL")
+    List<String> findContactEmails(@Param("campaignId") UUID campaignId);
+
     @EntityGraph(attributePaths = "campaign")
     List<CampaignContact> findByContactIdOrderByAddedAtDesc(UUID contactId);
 

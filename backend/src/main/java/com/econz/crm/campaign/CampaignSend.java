@@ -37,6 +37,17 @@ public class CampaignSend {
     @JoinColumn(name = "contact_id")
     private Contact contact;
 
+    /** True when the recipient is a person from an uploaded list, who has no CRM contact. */
+    @Column(name = "recipient_imported", nullable = false)
+    private boolean importedRecipient;
+
+    /** Name the email was written to; used when there is no CRM contact (a person from an uploaded list). */
+    @Column(name = "recipient_first_name", length = 200)
+    private String recipientFirstName;
+
+    @Column(name = "recipient_last_name", length = 200)
+    private String recipientLastName;
+
     /** The user whose Gmail sends this message. */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "sender_user_id", nullable = false)

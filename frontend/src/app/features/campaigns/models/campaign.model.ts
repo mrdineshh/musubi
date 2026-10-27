@@ -70,7 +70,10 @@ export interface CampaignFilter {
 }
 
 export interface AudienceMember {
-  contactId: string;
+  /** The audience row: what removing a member uses, because an uploaded person has no contact id. */
+  memberId: string;
+  /** Null for a person from an uploaded list. */
+  contactId: string | null;
   name: string | null;
   email: string | null;
   companyName: string | null;
@@ -80,12 +83,85 @@ export interface AudienceMember {
   unsubscribed: boolean;
   /** The viewer may not see this contact; identifying fields are blank. */
   restricted: boolean;
+  /** Added from an uploaded list; not a CRM contact. */
+  imported: boolean;
 }
 
 export interface AddContactsResult {
   added: number;
   alreadyInCampaign: number;
   skipped: number;
+}
+
+// ─── Audience from an uploaded list ──────────────────────────────────────────
+
+export type ImportRowStatus =
+  | 'OK' | 'CRM_CONTACT' | 'TYPO' | 'INVALID' | 'NO_MAIL_SERVER' | 'DUPLICATE' | 'ALREADY_IN_AUDIENCE' | 'UNSUBSCRIBED';
+
+export interface ImportIssue {
+  field: 'FIRST_NAME' | 'LAST_NAME' | 'EMAIL';
+  /** ERROR keeps the row out; WARNING and INFO do not. */
+  severity: 'ERROR' | 'WARNING' | 'INFO';
+  message: string;
+}
+
+export interface ImportCheckedRow {
+  /** Row number as in the spreadsheet: the header is row 1. */
+  row: number;
+  firstName: string;
+  lastName: string;
+  email: string;
+  status: ImportRowStatus;
+  /** Added as it is (status OK or CRM_CONTACT). */
+  importable: boolean;
+  /** For TYPO: the address with the likely fix applied. */
+  suggestion: string | null;
+  issues: ImportIssue[];
+}
+
+export interface ImportPreview {
+  totalRows: number;
+  ok: number;
+  crmContacts: number;
+  typos: number;
+  invalid: number;
+  duplicates: number;
+  alreadyInAudience: number;
+  unsubscribed: number;
+  /** Problems with the file as a whole (no email column, too many rows ...); then there are no rows. */
+  fileProblems: string[];
+  rows: ImportCheckedRow[];
+}
+
+export interface ImportRow {
+  firstName: string;
+  lastName: string;
+  email: string;
+}
+
+export interface ImportResult {
+  added: number;
+  matchedCrmContacts: number;
+  alreadyInCampaign: number;
+  skipped: number;
+}
+
+// ─── Exporting an email's analytics ──────────────────────────────────────────
+
+export type ExportSegment = 'EVERYONE' | 'OPENED' | 'CLICKED' | 'REPLIED' | 'NOT_OPENED' | 'UNSUBSCRIBED' | 'NOT_SENT';
+
+export type ExportColumn =
+  | 'NAME' | 'EMAIL' | 'COMPANY' | 'WHAT_HAPPENED' | 'DELIVERY' | 'SENT_AT' | 'FIRST_OPENED' | 'OPENED' | 'CLICKED'
+  | 'REPLIED' | 'UNSUBSCRIBED' | 'CLICKED_LINKS' | 'ERROR';
+
+export interface EmailExportRequest {
+  title: string;
+  segment: ExportSegment;
+  columns: ExportColumn[];
+  includeSummary: boolean;
+  /** Addresses the user unticked. */
+  excludeEmails: string[];
+  timeZone: string;
 }
 
 export type EmailContentType = 'RICH_TEXT' | 'HTML';

@@ -162,6 +162,9 @@ public final class CampaignDtos {
     public record SummaryView(long totalCampaigns, long activeCampaigns, long contactsInCampaigns) {}
 
     public record AudienceMember(
+            /** The audience row; removing a member uses this, because an uploaded person has no contact id. */
+            UUID memberId,
+            /** Null for a person from an uploaded list. */
             UUID contactId,
             String name,
             String email,
@@ -171,11 +174,62 @@ public final class CampaignDtos {
             /** The address unsubscribed from campaign email and is skipped by every send. */
             boolean unsubscribed,
             /** True when the viewer may not see this contact; the identifying fields are then blank. */
-            boolean restricted) {}
+            boolean restricted,
+            /** True for a person from an uploaded list (not a CRM contact). */
+            boolean imported) {}
 
     public record AddContactsRequest(List<UUID> contactIds) {}
 
     public record AddContactsResult(int added, int alreadyInCampaign, int skipped) {}
+
+    // ─── Audience from an uploaded list ─────────────────────────────────────────
+
+    public record ImportPreviewRequest(String csv) {}
+
+    /** One person to add; the browser sends these back after the user has reviewed the check. */
+    public record ImportRow(String firstName, String lastName, String email) {}
+
+    public record ImportRequest(List<ImportRow> rows) {}
+
+    /** What was found wrong (or worth knowing) about one row, and in which column. */
+    public record ImportIssue(
+            /** FIRST_NAME, LAST_NAME or EMAIL. */
+            String field,
+            /** ERROR stops the row from being added; WARNING and INFO do not. */
+            String severity,
+            String message) {}
+
+    /**
+     * One checked row. status: OK, CRM_CONTACT (already a contact the user can see: added as that contact), TYPO
+     * (a likely mistake, with a suggestion), INVALID, NO_MAIL_SERVER, DUPLICATE, ALREADY_IN_AUDIENCE or UNSUBSCRIBED.
+     */
+    public record ImportCheckedRow(
+            /** Row number as in the spreadsheet: the header is row 1. */
+            int row,
+            String firstName,
+            String lastName,
+            String email,
+            String status,
+            /** True when the row is added as it is (status OK or CRM_CONTACT). */
+            boolean importable,
+            /** For TYPO: the address with the likely fix applied. */
+            String suggestion,
+            List<ImportIssue> issues) {}
+
+    public record ImportPreview(
+            int totalRows,
+            int ok,
+            int crmContacts,
+            int typos,
+            int invalid,
+            int duplicates,
+            int alreadyInAudience,
+            int unsubscribed,
+            /** Problems with the file as a whole (no email column, too many rows ...); then there are no rows. */
+            List<String> fileProblems,
+            List<ImportCheckedRow> rows) {}
+
+    public record ImportResult(int added, int matchedCrmContacts, int alreadyInCampaign, int skipped) {}
 
     public record EmailRequest(String name, String subject, UUID senderUserId, String bodyHtml,
                                CampaignEmail.ContentType contentType) {}

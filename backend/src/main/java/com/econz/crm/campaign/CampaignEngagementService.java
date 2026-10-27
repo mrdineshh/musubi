@@ -105,38 +105,39 @@ public class CampaignEngagementService {
                                java.time.LocalDateTime lastSentAt, java.time.LocalDateTime lastActivityAt,
                                List<String> links) {}
 
+    /** Per audience member, keyed by the lower-cased address they were emailed at (CRM contact or uploaded person). */
     @Transactional(readOnly = true)
-    public Map<UUID, ContactStats> perContact(UUID campaignId) {
-        Map<UUID, long[]> counts = new HashMap<>(); // sent, failed, opened, clicked, replied
-        Map<UUID, java.time.LocalDateTime> lastSent = new HashMap<>();
-        Map<UUID, java.time.LocalDateTime> lastActivity = new HashMap<>();
-        Map<UUID, List<String>> links = new HashMap<>();
+    public Map<String, ContactStats> perContact(UUID campaignId) {
+        Map<String, long[]> counts = new HashMap<>(); // sent, failed, opened, clicked, replied
+        Map<String, java.time.LocalDateTime> lastSent = new HashMap<>();
+        Map<String, java.time.LocalDateTime> lastActivity = new HashMap<>();
+        Map<String, List<String>> links = new HashMap<>();
 
-        for (Object[] row : sendRepository.statusByContact(campaignId)) {
-            long[] c = counts.computeIfAbsent((UUID) row[0], k -> new long[5]);
+        for (Object[] row : sendRepository.statusByAddress(campaignId)) {
+            long[] c = counts.computeIfAbsent((String) row[0], k -> new long[5]);
             if (row[1] == CampaignSend.Status.SENT) {
                 c[0] += (Long) row[2];
-                lastSent.merge((UUID) row[0], (java.time.LocalDateTime) row[3], (a, b) -> a.isAfter(b) ? a : b);
+                lastSent.merge((String) row[0], (java.time.LocalDateTime) row[3], (a, b) -> a.isAfter(b) ? a : b);
             } else if (row[1] == CampaignSend.Status.FAILED) {
                 c[1] += (Long) row[2];
             }
         }
         for (Object[] row : eventRepository.openedByContact(campaignId, OPEN_TYPES)) {
-            counts.computeIfAbsent((UUID) row[0], k -> new long[5])[2] = (Long) row[1];
+            counts.computeIfAbsent((String) row[0], k -> new long[5])[2] = (Long) row[1];
         }
         for (Object[] row : eventRepository.contactEngagement(campaignId)) {
-            UUID contact = (UUID) row[0];
-            long[] c = counts.computeIfAbsent(contact, k -> new long[5]);
+            String address = (String) row[0];
+            long[] c = counts.computeIfAbsent(address, k -> new long[5]);
             if (row[1] == CampaignEvent.Type.CLICK) c[3] = (Long) row[2];
             if (row[1] == CampaignEvent.Type.REPLY) c[4] = 1;
-            lastActivity.merge(contact, (java.time.LocalDateTime) row[3], (a, b) -> a.isAfter(b) ? a : b);
+            lastActivity.merge(address, (java.time.LocalDateTime) row[3], (a, b) -> a.isAfter(b) ? a : b);
         }
         for (Object[] row : eventRepository.clickedLinksByContact(campaignId)) {
-            links.computeIfAbsent((UUID) row[0], k -> new ArrayList<>()).add((String) row[1]);
+            links.computeIfAbsent((String) row[0], k -> new ArrayList<>()).add((String) row[1]);
         }
 
-        Map<UUID, ContactStats> out = new HashMap<>();
-        for (Map.Entry<UUID, long[]> e : counts.entrySet()) {
+        Map<String, ContactStats> out = new HashMap<>();
+        for (Map.Entry<String, long[]> e : counts.entrySet()) {
             long[] c = e.getValue();
             List<String> l = links.getOrDefault(e.getKey(), List.of());
             out.put(e.getKey(), new ContactStats(c[0], c[1], c[2], c[3], c[4] > 0, lastSent.get(e.getKey()),

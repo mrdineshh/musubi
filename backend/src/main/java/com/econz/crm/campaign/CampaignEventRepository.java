@@ -19,9 +19,9 @@ public interface CampaignEventRepository extends JpaRepository<CampaignEvent, UU
 
     boolean existsBySendIdAndTypeIn(UUID sendId, Collection<CampaignEvent.Type> types);
 
-    /** True when this contact replied to any email of the campaign. */
-    @Query("SELECT COUNT(e) > 0 FROM CampaignEvent e WHERE e.campaign.id = :campaignId AND e.send.contact.id = :contactId AND e.type = 'REPLY'")
-    boolean hasReplied(@Param("campaignId") UUID campaignId, @Param("contactId") UUID contactId);
+    /** True when this address replied to any email of the campaign. */
+    @Query("SELECT COUNT(e) > 0 FROM CampaignEvent e WHERE e.campaign.id = :campaignId AND e.send.toAddress = :address AND e.type = 'REPLY'")
+    boolean hasReplied(@Param("campaignId") UUID campaignId, @Param("address") String address);
 
     /** Rows of [campaignId, type, distinct sends with that event]. */
     @Query("SELECT e.campaign.id, e.type, COUNT(DISTINCT e.send.id) FROM CampaignEvent e WHERE e.campaign.id IN :ids GROUP BY e.campaign.id, e.type")
@@ -39,16 +39,16 @@ public interface CampaignEventRepository extends JpaRepository<CampaignEvent, UU
     @Query("SELECT e.campaignEmail.id, COUNT(DISTINCT e.send.id) FROM CampaignEvent e WHERE e.campaignEmail.id IN :ids AND e.type IN :openTypes GROUP BY e.campaignEmail.id")
     List<Object[]> openedByEmail(@Param("ids") Collection<UUID> ids, @Param("openTypes") Collection<CampaignEvent.Type> openTypes);
 
-    /** Rows of [contactId, type, distinct sends with that event, latest event]. */
-    @Query("SELECT e.send.contact.id, e.type, COUNT(DISTINCT e.send.id), MAX(e.occurredAt) FROM CampaignEvent e WHERE e.campaign.id = :campaignId GROUP BY e.send.contact.id, e.type")
+    /** Rows of [address, type, distinct sends with that event, latest event]. */
+    @Query("SELECT e.send.toAddress, e.type, COUNT(DISTINCT e.send.id), MAX(e.occurredAt) FROM CampaignEvent e WHERE e.campaign.id = :campaignId GROUP BY e.send.toAddress, e.type")
     List<Object[]> contactEngagement(@Param("campaignId") UUID campaignId);
 
-    /** Rows of [contactId, distinct sends opened]; a click counts as an open. */
-    @Query("SELECT e.send.contact.id, COUNT(DISTINCT e.send.id) FROM CampaignEvent e WHERE e.campaign.id = :campaignId AND e.type IN :openTypes GROUP BY e.send.contact.id")
+    /** Rows of [address, distinct sends opened]; a click counts as an open. */
+    @Query("SELECT e.send.toAddress, COUNT(DISTINCT e.send.id) FROM CampaignEvent e WHERE e.campaign.id = :campaignId AND e.type IN :openTypes GROUP BY e.send.toAddress")
     List<Object[]> openedByContact(@Param("campaignId") UUID campaignId, @Param("openTypes") Collection<CampaignEvent.Type> openTypes);
 
-    /** Rows of [contactId, url] for every link a contact clicked. */
-    @Query("SELECT DISTINCT e.send.contact.id, l.url FROM CampaignEvent e JOIN e.link l WHERE e.campaign.id = :campaignId AND e.type = 'CLICK'")
+    /** Rows of [address, url] for every link an address clicked. */
+    @Query("SELECT DISTINCT e.send.toAddress, l.url FROM CampaignEvent e JOIN e.link l WHERE e.campaign.id = :campaignId AND e.type = 'CLICK'")
     List<Object[]> clickedLinksByContact(@Param("campaignId") UUID campaignId);
 
     /** Rows of [sendId, type, first time] for the events of one email. */

@@ -60,7 +60,9 @@ import { formatIstDateTime, formatUtcDateTime, istDayToUtcParam } from '../../sh
                 <option value="CAMPAIGN_STATUS_CHANGED">STATUS CHANGED</option>
                 <option value="CAMPAIGN_DELETED">CAMPAIGN_DELETED</option>
                 <option value="CAMPAIGN_AUDIENCE_ADDED">AUDIENCE ADDED</option>
+                <option value="CAMPAIGN_AUDIENCE_IMPORTED">AUDIENCE IMPORTED</option>
                 <option value="CAMPAIGN_AUDIENCE_REMOVED">AUDIENCE REMOVED</option>
+                <option value="CAMPAIGN_EXPORTED">EXPORTED TO SHEETS</option>
                 <option value="CAMPAIGN_EMAIL_CREATED">EMAIL ADDED</option>
                 <option value="CAMPAIGN_EMAIL_UPDATED">EMAIL CHANGED</option>
                 <option value="CAMPAIGN_EMAIL_DELETED">EMAIL DELETED</option>

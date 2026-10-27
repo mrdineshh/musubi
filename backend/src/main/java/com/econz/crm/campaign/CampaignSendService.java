@@ -4,7 +4,6 @@ import com.econz.crm.access.RecordAccessService;
 import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.common.exception.ResourceNotFoundException;
 import com.econz.crm.communication.GmailService;
-import com.econz.crm.contact.Contact;
 import com.econz.crm.googleauth.GoogleTokenService;
 import com.econz.crm.rbac.RbacService;
 import com.econz.crm.user.User;
@@ -99,21 +98,20 @@ public class CampaignSendService {
         }
 
         List<CampaignContact> audience = contactLinkRepository.findAllByCampaignId(campaignId);
-        Map<UUID, String> addressByContact = new HashMap<>();
+        Set<String> addresses = new HashSet<>();
         for (CampaignContact link : audience) {
-            String address = normalize(link.getContact().getEmail());
-            if (address != null) addressByContact.put(link.getContact().getId(), address);
+            if (link.address() != null) addresses.add(link.address());
         }
-        Set<String> suppressed = addressByContact.isEmpty() ? Set.of()
-                : new HashSet<>(suppressionRepository.findSuppressed(new HashSet<>(addressByContact.values())));
+        Set<String> suppressed = addresses.isEmpty() ? Set.of()
+                : new HashSet<>(suppressionRepository.findSuppressed(addresses));
         Map<String, CampaignSend> existing = sendRepository.findByCampaignEmailId(emailId).stream()
                 .collect(Collectors.toMap(CampaignSend::getToAddress, s -> s, (a, b) -> a));
 
         int queued = 0, retried = 0, already = 0, suppressedCount = 0, skipped = 0;
         for (CampaignContact link : audience) {
-            Contact contact = link.getContact();
-            String address = addressByContact.get(contact.getId());
-            if (address == null || !recordAccessService.canViewContact(user, contact)) {
+            String address = link.address();
+            // CRM contacts are only emailed by someone who may see them; an uploaded person belongs to the campaign.
+            if (address == null || (link.getContact() != null && !recordAccessService.canViewContact(user, link.getContact()))) {
                 skipped++;
                 continue;
             }
@@ -123,7 +121,7 @@ public class CampaignSendService {
             }
             CampaignSend row = existing.get(address);
             if (row == null) {
-                sendRepository.save(newSend(campaign, email, contact, sender, address));
+                sendRepository.save(newSend(campaign, email, link, sender, address));
                 queued++;
             } else if (row.getStatus() == CampaignSend.Status.FAILED) {
                 row.setStatus(CampaignSend.Status.QUEUED);
@@ -141,11 +139,16 @@ public class CampaignSendService {
         return new QueueResult(queued, retried, already, suppressedCount, skipped);
     }
 
-    static CampaignSend newSend(Campaign campaign, CampaignEmail email, Contact contact, User sender, String address) {
+    static CampaignSend newSend(Campaign campaign, CampaignEmail email, CampaignContact member, User sender, String address) {
         CampaignSend s = new CampaignSend();
         s.setCampaign(campaign);
         s.setCampaignEmail(email);
-        s.setContact(contact);
+        s.setContact(member.getContact());
+        if (member.isImported()) {
+            s.setImportedRecipient(true);
+            s.setRecipientFirstName(member.getFirstName());
+            s.setRecipientLastName(member.getLastName());
+        }
         s.setSender(sender);
         s.setToAddress(address);
         s.setUnsubscribeToken(newToken());

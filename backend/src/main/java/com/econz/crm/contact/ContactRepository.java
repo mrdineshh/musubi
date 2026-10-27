@@ -21,6 +21,10 @@ public interface ContactRepository extends JpaRepository<Contact, UUID>, JpaSpec
 
     Optional<Contact> findByEmailIgnoreCase(String email);
 
+    /** Contacts whose email is one of the given lower-cased addresses. */
+    @Query("SELECT c FROM Contact c WHERE LOWER(c.email) IN :emails")
+    List<Contact> findByEmailLowerIn(@Param("emails") java.util.Collection<String> emails);
+
     List<Contact> findByCompanyId(UUID companyId);
 
     List<Contact> findByOwnerId(UUID ownerId);

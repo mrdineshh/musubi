@@ -5,7 +5,6 @@ import com.econz.crm.campaign.JourneyDefinition.Action;
 import com.econz.crm.campaign.JourneyDefinition.Check;
 import com.econz.crm.campaign.JourneyDefinition.Step;
 import com.econz.crm.campaign.JourneyDefinition.Target;
-import com.econz.crm.contact.Contact;
 import com.econz.crm.user.User;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -102,19 +101,18 @@ public class CampaignJourneyEngine {
     }
 
     void advance(CampaignContact link, Campaign campaign, JourneyDefinition journey, LocalDateTime now) {
-        Contact contact = link.getContact();
         List<Step> steps = journey.getSteps();
 
         for (int guard = 0; guard < MAX_STEPS_PER_RUN; guard++) {
-            String address = CampaignSendService.normalize(contact.getEmail());
+            String address = link.address();
             if (address == null) { exit(link, "NO_EMAIL"); return; }
             if (suppressions.existsById(address)) { exit(link, "UNSUBSCRIBED"); return; }
-            if (journey.isStopOnReply() && events.hasReplied(campaign.getId(), contact.getId())) { exit(link, "REPLIED"); return; }
+            if (journey.isStopOnReply() && events.hasReplied(campaign.getId(), address)) { exit(link, "REPLIED"); return; }
 
             int index = link.getCurrentStep();
             if (index >= steps.size()) { complete(link); return; }
-            if (!entries.existsByCampaignIdAndContactIdAndStepIndex(campaign.getId(), contact.getId(), index)) {
-                entries.save(new CampaignStepEntry(campaign.getId(), contact.getId(), index));
+            if (!entries.existsByCampaignIdAndMemberIdAndStepIndex(campaign.getId(), link.getId(), index)) {
+                entries.save(new CampaignStepEntry(campaign.getId(), link.getId(), index));
             }
 
             Step step = steps.get(index);
@@ -138,7 +136,7 @@ public class CampaignJourneyEngine {
                     }
                 }
                 case SEND_EMAIL -> {
-                    if (!sendStep(link, campaign, step, contact, address, now)) return;
+                    if (!sendStep(link, campaign, step, address, now)) return;
                 }
             }
         }
@@ -147,7 +145,7 @@ public class CampaignJourneyEngine {
     }
 
     /** @return true when the email has been delivered and the contact can move on; false when it must wait or left. */
-    private boolean sendStep(CampaignContact link, Campaign campaign, Step step, Contact contact, String address, LocalDateTime now) {
+    private boolean sendStep(CampaignContact link, Campaign campaign, Step step, String address, LocalDateTime now) {
         CampaignEmail email = emails.findById(step.getEmailId()).orElse(null);
         if (email == null) { exit(link, "EMAIL_DELETED"); return false; }
         User sender = email.getSender() != null ? email.getSender() : campaign.getOwner();
@@ -156,7 +154,7 @@ public class CampaignJourneyEngine {
             return false;
         }
         CampaignSend send = sends.findByCampaignEmailIdAndToAddress(email.getId(), address)
-                .orElseGet(() -> sends.save(CampaignSendService.newSend(campaign, email, contact, sender, address)));
+                .orElseGet(() -> sends.save(CampaignSendService.newSend(campaign, email, link, sender, address)));
         switch (send.getStatus()) {
             case SENT -> {
                 link.setLastSendId(send.getId());

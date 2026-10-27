@@ -14,6 +14,10 @@ import {
   CampaignStatus,
   CampaignSummary,
   ContactCampaign,
+  EmailExportRequest,
+  ImportPreview,
+  ImportResult,
+  ImportRow,
   JourneyDefinition,
   JourneyView,
   QueueResult,
@@ -72,6 +76,21 @@ export class CampaignApiService {
     return this.api.delete<void>(`${this.base}/${id}/contacts/${contactId}`);
   }
 
+  /** Removes one audience member: a CRM contact or a person from an uploaded list. */
+  removeMember(id: string, memberId: string): Observable<void> {
+    return this.api.delete<void>(`${this.base}/${id}/audience/${memberId}`);
+  }
+
+  /** Reads an uploaded list and checks every address. Nothing is added. */
+  previewImport(id: string, csv: string): Observable<ApiResponse<ImportPreview>> {
+    return this.api.post<ApiResponse<ImportPreview>>(`${this.base}/${id}/audience/import/preview`, { csv });
+  }
+
+  /** Adds the people the user kept after reviewing the check. */
+  importAudience(id: string, rows: ImportRow[]): Observable<ApiResponse<ImportResult>> {
+    return this.api.post<ApiResponse<ImportResult>>(`${this.base}/${id}/audience/import`, { rows });
+  }
+
   // ─── Emails ────────────────────────────────────────────────────────────────
 
   emails(id: string): Observable<ApiResponse<CampaignEmail[]>> {
@@ -106,6 +125,12 @@ export class CampaignApiService {
   /** One email in depth: figures, links and what each recipient did with it. */
   emailAnalysis(id: string, emailId: string): Observable<ApiResponse<EmailAnalysis>> {
     return this.api.get<ApiResponse<EmailAnalysis>>(`${this.base}/${id}/emails/${emailId}/analysis`);
+  }
+
+  /** Exports one email's analytics to a new Google Sheet in the user's Drive; resolves to the sheet's URL. */
+  exportEmail(id: string, emailId: string, googleToken: string, body: EmailExportRequest): Observable<ApiResponse<string>> {
+    return this.api.postWithHeaders<ApiResponse<string>>(
+      `${this.base}/${id}/emails/${emailId}/export/google-sheets`, body, { 'Google-Access-Token': googleToken });
   }
 
   /** Sends the email as it is in the editor to the user's own address. Nothing has to be saved first. */

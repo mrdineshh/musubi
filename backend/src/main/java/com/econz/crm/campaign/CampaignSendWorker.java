@@ -85,7 +85,7 @@ public class CampaignSendWorker {
             finish(tx, id, CampaignSend.Status.SKIPPED, "Unsubscribed", null, null, null, false);
             return false;
         }
-        if (send.getContact() == null) {
+        if (send.getContact() == null && !send.isImportedRecipient()) {
             finish(tx, id, CampaignSend.Status.SKIPPED, "The contact no longer exists", null, null, null, false);
             return false;
         }
@@ -97,6 +97,13 @@ public class CampaignSendWorker {
         }
 
         try {
+            if (send.isImportedRecipient()) {
+                // Not a CRM contact: nothing to log the email against, so it is sent without a CRM record. The
+                // conversation id is kept so the person's reply can still be noticed.
+                GmailService.UnloggedSend sent = gmailService.sendUnloggedWithThread(buildRequest(send), send.getSender());
+                finish(tx, id, CampaignSend.Status.SENT, null, sent.messageId(), null, sent.threadId(), true);
+                return true;
+            }
             SendEmailResponse response = gmailService.sendEmail(buildRequest(send), send.getSender());
             UUID activityId = response.getActivity() == null ? null : response.getActivity().getId();
             String threadId = response.getActivity() == null ? null : response.getActivity().getGmailThreadId();
@@ -125,10 +132,11 @@ public class CampaignSendWorker {
                 publicUrl("t/o/" + token),
                 target -> publicUrl("t/c/" + token + "/" + linkService.idFor(email, target)));
         String plain = htmlSanitizer.convertToPlainText(email.getBodyHtml());
-        CampaignEmailRenderer.Rendered r = renderer.render(email, send.getContact(), send.getSender(), tracking, plain);
+        CampaignEmailRenderer.Recipient recipient = recipientOf(send);
+        CampaignEmailRenderer.Rendered r = renderer.render(email, recipient, send.getSender(), tracking, plain);
         // What the CRM keeps (and shows on the contact) has no pixel and no tracked links: looking at it there must not
         // count as the recipient opening or clicking.
-        String recorded = renderer.render(email, send.getContact(), send.getSender(),
+        String recorded = renderer.render(email, recipient, send.getSender(),
                 new CampaignEmailRenderer.Tracking(url, null, null), plain).html();
         return SendEmailRequest.builder()
                 .recordBodyHtml(recorded)
@@ -137,7 +145,7 @@ public class CampaignSendWorker {
                 .body(r.text())
                 .bodyHtml(r.html())
                 .preformattedHtml(email.getContentType() == CampaignEmail.ContentType.HTML)
-                .associations(List.of(AssociationRef.builder()
+                .associations(send.getContact() == null ? List.of() : List.of(AssociationRef.builder()
                         .objectType(ObjectType.CONTACT)
                         .recordId(send.getContact().getId())
                         .associationType("ACTIVITY_TO_CONTACT")
@@ -146,6 +154,12 @@ public class CampaignSendWorker {
                         "List-Unsubscribe", "<" + url + ">",
                         "List-Unsubscribe-Post", "List-Unsubscribe=One-Click"))
                 .build();
+    }
+
+    private static CampaignEmailRenderer.Recipient recipientOf(CampaignSend send) {
+        return send.getContact() != null
+                ? CampaignEmailRenderer.Recipient.of(send.getContact())
+                : new CampaignEmailRenderer.Recipient(send.getRecipientFirstName(), send.getRecipientLastName(), null);
     }
 
     /** Public, unauthenticated URL under /api/v1/public/campaign/ (unsubscribe and engagement tracking). */

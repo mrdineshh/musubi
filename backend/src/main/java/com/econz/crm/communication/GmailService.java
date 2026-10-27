@@ -75,6 +75,8 @@ public class GmailService {
     private final EmailSyncRetryService retryService;
     private final com.econz.crm.user.UserRepository userRepository;
     private final org.springframework.transaction.PlatformTransactionManager txManager;
+    /** Features that follow mail the CRM does not log (e.g. replies to campaign emails sent to non-contacts). */
+    private final java.util.List<UnrelatedMailListener> unrelatedMailListeners;
 
     /** One history run per mailbox at a time (a burst of pushes for one user would only repeat the same work). */
     private final java.util.concurrent.ConcurrentHashMap<UUID, java.util.concurrent.locks.ReentrantLock> historyLocks =
@@ -495,8 +497,28 @@ public class GmailService {
      * @return the Gmail message id
      */
     public String sendUnlogged(SendEmailRequest req, User user) {
+        return sendUnloggedWithThread(req, user).messageId();
+    }
+
+    /** Gmail's ids for a message sent without being logged in the CRM. */
+    public record UnloggedSend(String messageId, String threadId) {}
+
+    /**
+     * Like {@link #sendUnlogged}, and also returns the conversation id so a reply can be matched to the send. Used for
+     * campaign emails to people who are not CRM contacts: there is no contact to hang an activity on. The Gmail watch
+     * is kept running (as a logged send does) so the reply is noticed.
+     */
+    public UnloggedSend sendUnloggedWithThread(SendEmailRequest req, User user) {
         Gmail gmail = buildGmailClient(tokenService.resolveForRequest(user, null));
-        return sendViaGmailApi(gmail, req, false, null, null).getId();
+        Message sent = sendViaGmailApi(gmail, req, false, null, null);
+        if (watchEnabled && tokenService.hasServerConnection(user)) {
+            try {
+                setupWatchInternal(user, gmail);
+            } catch (Exception ex) {
+                log.warn("[GmailService] Gmail Watch setup failed (non-fatal): {}", ex.getMessage());
+            }
+        }
+        return new UnloggedSend(sent.getId(), sent.getThreadId());
     }
 
     /** True when Gmail push notifications are enabled for this deployment. */
@@ -769,8 +791,10 @@ public class GmailService {
                     .execute();
             if (hasSkippedLabel(meta.getLabelIds())) return true;
 
-            if (!ingestionService.isRelevant(user, parseMessage(meta, false))) {
+            ParsedEmail headers = parseMessage(meta, false);
+            if (!ingestionService.isRelevant(user, headers)) {
                 log.debug("[GmailService] Message {} is not related to any CRM Contact or thread - ignored", gmailMessageId);
+                notifyUnrelated(headers);
                 return true;
             }
 
@@ -790,6 +814,17 @@ public class GmailService {
         } catch (Exception e) {
             log.error("[GmailService] Failed to process gmailMessageId={} userId={}: {}", gmailMessageId, user.getId(), e.getMessage(), e);
             return false;
+        }
+    }
+
+    private void notifyUnrelated(ParsedEmail headers) {
+        if (unrelatedMailListeners == null || unrelatedMailListeners.isEmpty()) return;
+        for (UnrelatedMailListener listener : unrelatedMailListeners) {
+            try {
+                listener.onUnrelatedMessage(headers.gmailThreadId(), headers.from());
+            } catch (Exception e) {
+                log.warn("[GmailService] An unrelated-mail listener failed: {}", e.getMessage());
+            }
         }
     }
 

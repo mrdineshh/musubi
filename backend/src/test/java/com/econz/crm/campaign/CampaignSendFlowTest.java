@@ -389,6 +389,83 @@ class CampaignSendFlowTest {
         verify(gmail, times(1)).sendEmail(any(), any());
     }
 
+    // ─── People from an uploaded list ──────────────────────────────────────────
+
+    private CampaignContact uploaded(String first, String last, String address) {
+        CampaignContact l = new CampaignContact();
+        l.setCampaign(campaign);
+        l.setEmail(address);
+        l.setFirstName(first);
+        l.setLastName(last);
+        return l;
+    }
+
+    @Test
+    void queueIncludesUploadedPeopleAndKeepsTheirName() {
+        CampaignContact asha = uploaded("Asha", "Rao", "asha@example.com");
+        CampaignContact blocked = uploaded("Bo", "Li", "bo@example.com");
+        when(links.findAllByCampaignId(campaign.getId())).thenReturn(List.of(asha, blocked));
+        when(suppressions.findSuppressed(any())).thenReturn(List.of("bo@example.com"));
+        // Nothing about the CRM's visibility applies: they are not CRM contacts.
+        when(access.canViewContact(any(), any())).thenReturn(false);
+
+        CampaignSendService.QueueResult r = service.queue(campaign.getId(), email.getId(), owner);
+
+        assertEquals(1, r.queued());
+        assertEquals(1, r.suppressed());
+        ArgumentCaptor<CampaignSend> saved = ArgumentCaptor.forClass(CampaignSend.class);
+        verify(sends).save(saved.capture());
+        CampaignSend s = saved.getValue();
+        assertNull(s.getContact());
+        assertTrue(s.isImportedRecipient());
+        assertEquals("asha@example.com", s.getToAddress());
+        assertEquals("Asha", s.getRecipientFirstName());
+        assertEquals("Rao", s.getRecipientLastName());
+    }
+
+    @Test
+    void anUploadedPersonIsEmailedWithoutAnythingLoggedInTheCrm() {
+        CampaignSend s = row("asha@example.com", CampaignSend.Status.SENDING);
+        s.setImportedRecipient(true);
+        s.setRecipientFirstName("Asha");
+        s.setRecipientLastName("Rao");
+        s.setId(UUID.randomUUID());
+        when(sends.findDetailedById(s.getId())).thenReturn(Optional.of(s));
+        when(sends.findById(s.getId())).thenReturn(Optional.of(s));
+        claim(s);
+        when(sends.countSentSince(any(), any())).thenReturn(0L);
+        when(gmail.sendUnloggedWithThread(any(), eq(owner))).thenReturn(new GmailService.UnloggedSend("g-9", "thread-9"));
+
+        worker.processQueue();
+
+        assertEquals(CampaignSend.Status.SENT, s.getStatus());
+        assertEquals("g-9", s.getGmailMessageId());
+        assertEquals("thread-9", s.getGmailThreadId(), "kept so the person's reply can be matched");
+        assertNull(s.getActivityId());
+        verify(gmail, never()).sendEmail(any(), any());
+        ArgumentCaptor<SendEmailRequest> req = ArgumentCaptor.forClass(SendEmailRequest.class);
+        verify(gmail).sendUnloggedWithThread(req.capture(), eq(owner));
+        assertEquals("Hi Asha", req.getValue().getSubject(), "the merge fields use the uploaded name");
+        assertTrue(req.getValue().getAssociations().isEmpty());
+        assertEquals("List-Unsubscribe-Post", req.getValue().getExtraHeaders().keySet().stream()
+                .filter(k -> k.endsWith("Post")).findFirst().orElse(null));
+    }
+
+    @Test
+    void aSendWhoseContactWasDeletedIsStillSkippedButAnUploadedPersonIsNot() {
+        CampaignSend orphan = row("gone@example.com", CampaignSend.Status.SENDING);
+        orphan.setId(UUID.randomUUID());
+        when(sends.findDetailedById(orphan.getId())).thenReturn(Optional.of(orphan));
+        when(sends.findById(orphan.getId())).thenReturn(Optional.of(orphan));
+        claim(orphan);
+        when(sends.countSentSince(any(), any())).thenReturn(0L);
+
+        worker.processQueue();
+
+        assertEquals(CampaignSend.Status.SKIPPED, orphan.getStatus());
+        verifyNoInteractions(gmail);
+    }
+
     @Test
     void unsubscribeAddressIsMasked() {
         assertEquals("a***@example.com", CampaignUnsubscribeController.mask("Asha@example.com"));

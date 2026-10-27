@@ -11,9 +11,9 @@ import java.util.UUID;
 @Repository
 public interface CampaignStepEntryRepository extends JpaRepository<CampaignStepEntry, UUID> {
 
-    boolean existsByCampaignIdAndContactIdAndStepIndex(UUID campaignId, UUID contactId, int stepIndex);
+    boolean existsByCampaignIdAndMemberIdAndStepIndex(UUID campaignId, UUID memberId, int stepIndex);
 
-    /** Rows of [stepIndex, number of contacts that reached it]. */
+    /** Rows of [stepIndex, number of audience members that reached it]. */
     @Query("SELECT e.stepIndex, COUNT(e) FROM CampaignStepEntry e WHERE e.campaignId = :campaignId GROUP BY e.stepIndex")
     List<Object[]> countsByStep(@Param("campaignId") UUID campaignId);
 }
