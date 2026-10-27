@@ -311,7 +311,7 @@ interface FunnelRow {
                 <span class="cmp-muted">{{ m.addedAt | crmDate }}</span>
                 <span class="arow-end">
                   <span class="cmp-chip cmp-chip--amber" *ngIf="m.unsubscribed" title="Will not receive campaign emails">Unsubscribed</span>
-                  <button class="cmp-btn cmp-btn--ghost cmp-btn--icon cmp-btn--danger rm" *ngIf="c.canEdit && editable(c)" (click)="removeContact(m)" title="Remove from campaign" aria-label="Remove from campaign">
+                  <button class="cmp-btn cmp-btn--ghost cmp-btn--icon cmp-btn--danger rm" *ngIf="c.canEdit && editable(c)" [disabled]="removing().has(m.memberId)" (click)="removeContact(m)" title="Remove from campaign" aria-label="Remove from campaign">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
                   </button>
                 </span>
@@ -1414,16 +1414,25 @@ export class CampaignDetailPageComponent implements OnInit {
     this.refresh();
   }
 
+  /** Members being removed right now: a second click before the first finishes must not send a second request. */
+  removing = signal<Set<string>>(new Set());
+
   removeContact(member: AudienceMember): void {
     const c = this.campaign();
-    if (!c) return;
+    if (!c || this.removing().has(member.memberId)) return;
+    const done = () => this.removing.update(s => { const n = new Set(s); n.delete(member.memberId); return n; });
+    this.removing.update(s => new Set(s).add(member.memberId));
     this.api.removeMember(c.id, member.memberId).subscribe({
       next: () => {
+        done();
         this.toast.success(member.imported ? 'Person removed from the campaign' : 'Contact removed from the campaign');
         this.loadAudience(this.audience().length === 1 && this.audiencePage() > 0 ? this.audiencePage() - 1 : this.audiencePage());
         this.refresh();
       },
-      error: (err: HttpErrorResponse) => this.toast.error(this.errorMessage(err, 'Could not remove this person'))
+      error: (err: HttpErrorResponse) => {
+        done();
+        this.toast.error(this.errorMessage(err, 'Could not remove this person'));
+      }
     });
   }
 
