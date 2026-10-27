@@ -13,6 +13,7 @@ import com.econz.crm.rbac.RbacService;
 import com.econz.crm.user.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import java.time.LocalDateTime;
@@ -274,9 +275,32 @@ class CampaignJourneyTest {
     }
 
     @Test
+    void anUploadedPersonWalksTheJourneyLikeAContact() {
+        JourneyDefinition j = journey(send(welcome), waitMinutes(5), send(reminder));
+        CampaignContact guest = new CampaignContact();
+        guest.setId(UUID.randomUUID());
+        guest.setCampaign(campaign);
+        guest.setEmail("Guest@Example.com");
+        guest.setFirstName("Gu");
+        guest.setJourneyStatus(JourneyStatus.ACTIVE);
+
+        engine.advance(guest, campaign, j, NOW);
+
+        ArgumentCaptor<CampaignSend> saved = ArgumentCaptor.forClass(CampaignSend.class);
+        verify(sends).save(saved.capture());
+        assertNull(saved.getValue().getContact());
+        assertTrue(saved.getValue().isImportedRecipient());
+        assertEquals("guest@example.com", saved.getValue().getToAddress());
+        assertEquals("Gu", saved.getValue().getRecipientFirstName());
+        ArgumentCaptor<CampaignStepEntry> entry = ArgumentCaptor.forClass(CampaignStepEntry.class);
+        verify(entries).save(entry.capture());
+        assertEquals(guest.getId(), entry.getValue().getMemberId(), "the funnel counts the audience member, not a contact");
+    }
+
+    @Test
     void repliesStopTheJourneyUnlessTheJourneyAsksToKeepGoing() {
         JourneyDefinition j = journey(send(welcome), waitMinutes(5), send(reminder));
-        when(events.hasReplied(campaign.getId(), contact.getId())).thenReturn(true);
+        when(events.hasReplied(campaign.getId(), "asha@example.com")).thenReturn(true);
 
         engine.advance(link, campaign, j, NOW);
         assertEquals(JourneyStatus.EXITED, link.getJourneyStatus());

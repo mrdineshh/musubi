@@ -11,7 +11,10 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-/** A contact in a campaign's audience. */
+/**
+ * A member of a campaign's audience: a CRM contact, or a person from an uploaded list who is not in the CRM (then
+ * {@code contact} is null and the address and name are kept here).
+ */
 @Entity
 @Table(name = "campaign_contacts")
 @Getter
@@ -27,9 +30,20 @@ public class CampaignContact {
     @JoinColumn(name = "campaign_id", nullable = false)
     private Campaign campaign;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "contact_id", nullable = false)
+    /** Null for a person from an uploaded list. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "contact_id")
     private Contact contact;
+
+    /** Address of an uploaded person (lower-cased); null for a CRM contact, whose address is the contact's. */
+    @Column(name = "email", length = 255)
+    private String email;
+
+    @Column(name = "first_name", length = 200)
+    private String firstName;
+
+    @Column(name = "last_name", length = 200)
+    private String lastName;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "added_by")
@@ -59,4 +73,22 @@ public class CampaignContact {
     @CreationTimestamp
     @Column(name = "added_at", nullable = false, updatable = false)
     private LocalDateTime addedAt;
+
+    /** True for a person from an uploaded list. */
+    public boolean isImported() {
+        return contact == null;
+    }
+
+    /** The lower-cased address this member is emailed at; null when a CRM contact has none. */
+    public String address() {
+        return CampaignSendService.normalize(contact != null ? contact.getEmail() : email);
+    }
+
+    public String displayFirstName() {
+        return contact != null ? contact.getFirstName() : firstName;
+    }
+
+    public String displayLastName() {
+        return contact != null ? contact.getLastName() : lastName;
+    }
 }

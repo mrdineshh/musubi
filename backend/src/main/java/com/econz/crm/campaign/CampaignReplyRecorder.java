@@ -1,6 +1,7 @@
 package com.econz.crm.campaign;
 
 import com.econz.crm.communication.InboundEmailIngested;
+import com.econz.crm.communication.UnrelatedMailListener;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -18,10 +19,24 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @Component
 @RequiredArgsConstructor
 @Slf4j
-public class CampaignReplyRecorder {
+public class CampaignReplyRecorder implements UnrelatedMailListener {
 
     private final CampaignSendRepository sends;
     private final CampaignEventRepository events;
+
+    /**
+     * A person who is not a CRM contact answered: their reply is not logged in the CRM, so the mailbox sync reports it
+     * here (by conversation and sender) instead of through the ingestion event.
+     */
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void onUnrelatedMessage(String threadId, String fromAddress) {
+        try {
+            record(new InboundEmailIngested(threadId, fromAddress));
+        } catch (Exception e) {
+            log.warn("[CampaignReply] Could not record a reply on thread {}: {}", threadId, e.getMessage());
+        }
+    }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Transactional(propagation = Propagation.REQUIRES_NEW)

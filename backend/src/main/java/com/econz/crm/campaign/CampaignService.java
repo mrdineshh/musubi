@@ -152,18 +152,23 @@ public class CampaignService {
         find(campaignId);
         Page<CampaignContact> page = contactLinkRepository.findByCampaignId(campaignId, pageable);
         Set<String> addresses = page.getContent().stream()
-                .map(l -> CampaignSendService.normalize(l.getContact().getEmail()))
+                .map(CampaignContact::address)
                 .filter(Objects::nonNull).collect(Collectors.toSet());
         Set<String> unsubscribed = addresses.isEmpty() ? Set.of() : new HashSet<>(suppressionRepository.findSuppressed(addresses));
         return page.map(link -> {
+            boolean gone = link.address() != null && unsubscribed.contains(link.address());
+            if (link.isImported()) {
+                // A person from an uploaded list belongs to the campaign, so everyone who can see it sees them.
+                return new AudienceMember(link.getId(), null, fullName(link.getFirstName(), link.getLastName(), link.getEmail()),
+                        link.getEmail(), null, null, link.getAddedAt(), gone, false, true);
+            }
             Contact contact = link.getContact();
-            boolean gone = unsubscribed.contains(CampaignSendService.normalize(contact.getEmail()));
             if (!recordAccessService.canViewContact(user, contact)) {
-                return new AudienceMember(contact.getId(), null, null, null, null, link.getAddedAt(), gone, true);
+                return new AudienceMember(link.getId(), contact.getId(), null, null, null, null, link.getAddedAt(), gone, true, false);
             }
             String company = contact.getCompany() == null ? null : contact.getCompany().getCompanyName();
-            return new AudienceMember(contact.getId(), fullName(contact), contact.getEmail(), company,
-                    contact.getLifecycleStage(), link.getAddedAt(), gone, false);
+            return new AudienceMember(link.getId(), contact.getId(), fullName(contact), contact.getEmail(), company,
+                    contact.getLifecycleStage(), link.getAddedAt(), gone, false, false);
         });
     }
 
@@ -177,25 +182,34 @@ public class CampaignService {
     public List<CampaignDtos.RecipientEngagement> people(UUID campaignId, User user) {
         find(campaignId);
         List<CampaignContact> members = contactLinkRepository.findAllByCampaignId(campaignId);
-        Map<UUID, CampaignEngagementService.ContactStats> stats = engagement.perContact(campaignId);
+        Map<String, CampaignEngagementService.ContactStats> stats = engagement.perContact(campaignId);
         Set<String> addresses = members.stream()
-                .map(l -> CampaignSendService.normalize(l.getContact().getEmail()))
+                .map(CampaignContact::address)
                 .filter(Objects::nonNull).collect(Collectors.toSet());
         Set<String> unsubscribed = addresses.isEmpty() ? Set.of() : new HashSet<>(suppressionRepository.findSuppressed(addresses));
         CampaignEngagementService.ContactStats none = new CampaignEngagementService.ContactStats(0, 0, 0, 0, false, null, null, List.of());
 
         List<CampaignDtos.RecipientEngagement> out = new ArrayList<>();
         for (CampaignContact m : members) {
+            CampaignEngagementService.ContactStats s = stats.getOrDefault(m.address(), none);
+            boolean gone = m.address() != null && unsubscribed.contains(m.address());
+            String journey = m.getJourneyStatus() == null ? null : m.getJourneyStatus().name();
+            if (m.isImported()) {
+                out.add(new CampaignDtos.RecipientEngagement(null,
+                        fullName(m.getFirstName(), m.getLastName(), m.getEmail()), m.getEmail(), null,
+                        false, s.sent(), s.opened(), s.clicked(), s.replied(), gone,
+                        s.failed() > 0 && s.sent() == 0, s.lastSentAt(), s.lastActivityAt(), s.links(),
+                        journey, m.getExitReason()));
+                continue;
+            }
             Contact contact = m.getContact();
-            CampaignEngagementService.ContactStats s = stats.getOrDefault(contact.getId(), none);
             boolean visible = recordAccessService.canViewContact(user, contact);
             out.add(new CampaignDtos.RecipientEngagement(contact.getId(),
                     visible ? fullName(contact) : null, visible ? contact.getEmail() : null,
                     visible && contact.getCompany() != null ? contact.getCompany().getCompanyName() : null,
-                    !visible, s.sent(), s.opened(), s.clicked(), s.replied(),
-                    unsubscribed.contains(CampaignSendService.normalize(contact.getEmail())),
+                    !visible, s.sent(), s.opened(), s.clicked(), s.replied(), gone,
                     s.failed() > 0 && s.sent() == 0, s.lastSentAt(), s.lastActivityAt(), s.links(),
-                    m.getJourneyStatus() == null ? null : m.getJourneyStatus().name(), m.getExitReason()));
+                    journey, m.getExitReason()));
         }
         // Most engaged first: replied, clicked, opened, then the rest.
         out.sort(Comparator.comparingInt((CampaignDtos.RecipientEngagement r) -> r.replied() ? 0 : r.clicked() > 0 ? 1 : r.opened() > 0 ? 2 : 3)
@@ -234,6 +248,13 @@ public class CampaignService {
             if (isSent && st.replied()) replied++;
             if (optedOut) gone++;
             Contact contact = s.getContact();
+            if (s.isImportedRecipient()) {
+                recipients.add(new CampaignDtos.EmailRecipient(null,
+                        fullName(s.getRecipientFirstName(), s.getRecipientLastName(), s.getToAddress()), s.getToAddress(), null,
+                        false, s.getStatus().name(), s.getError(), s.getSentAt(), st.firstOpenedAt(),
+                        st.opened(), st.clicked(), st.replied(), optedOut, st.links()));
+                continue;
+            }
             boolean visible = contact != null && recordAccessService.canViewContact(user, contact);
             recipients.add(new CampaignDtos.EmailRecipient(contact == null ? null : contact.getId(),
                     visible ? fullName(contact) : null, visible ? s.getToAddress() : null,
@@ -305,8 +326,24 @@ public class CampaignService {
         Campaign c = find(campaignId);
         requireCanModify(c, user);
         requireEditable(c);
-        sendRepository.skipQueuedForContact(campaignId, contactId);
+        contactRepository.findById(contactId).ifPresent(contact -> {
+            String address = CampaignSendService.normalize(contact.getEmail());
+            if (address != null) sendRepository.skipQueuedForAddress(campaignId, address);
+        });
         contactLinkRepository.deleteByCampaignIdAndContactId(campaignId, contactId);
+    }
+
+    /** Removes one audience member, a CRM contact or an uploaded person; what is still queued for them is cancelled. */
+    @Transactional
+    public void removeMember(UUID campaignId, UUID memberId, User user) {
+        Campaign c = find(campaignId);
+        requireCanModify(c, user);
+        requireEditable(c);
+        CampaignContact member = contactLinkRepository.findByIdAndCampaignId(memberId, campaignId)
+                .orElseThrow(() -> ResourceNotFoundException.of("Audience member", "id", memberId));
+        String address = member.address();
+        if (address != null) sendRepository.skipQueuedForAddress(campaignId, address);
+        contactLinkRepository.delete(member);
     }
 
     // ─── Emails ────────────────────────────────────────────────────────────────
@@ -438,6 +475,14 @@ public class CampaignService {
         }
     }
 
+    /** The campaign, for a change to its audience: the user must own it (or manage campaigns) and it must be editable. */
+    Campaign findForEdit(UUID id, User user) {
+        Campaign c = find(id);
+        requireCanModify(c, user);
+        requireEditable(c);
+        return c;
+    }
+
     private Campaign find(UUID id) {
         return campaignRepository.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Campaign", "id", id));
     }
@@ -535,6 +580,12 @@ public class CampaignService {
         String name = ((c.getFirstName() == null ? "" : c.getFirstName()) + " "
                 + (c.getLastName() == null ? "" : c.getLastName())).trim();
         return name.isEmpty() ? c.getEmail() : name;
+    }
+
+    /** Name of a person from an uploaded list; the address when no name was given. */
+    private static String fullName(String first, String last, String email) {
+        String name = ((first == null ? "" : first) + " " + (last == null ? "" : last)).trim();
+        return name.isEmpty() ? email : name;
     }
 
     private static String blankToNull(String s) {

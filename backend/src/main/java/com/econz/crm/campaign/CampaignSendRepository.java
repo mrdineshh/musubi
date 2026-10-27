@@ -63,18 +63,18 @@ public interface CampaignSendRepository extends JpaRepository<CampaignSend, UUID
     @Query("SELECT s FROM CampaignSend s WHERE s.gmailThreadId = :threadId AND s.toAddress = :address AND s.status = 'SENT'")
     List<CampaignSend> findSentByThreadAndAddress(@Param("threadId") String threadId, @Param("address") String address);
 
-    /** Rows of [contactId, status, count, latest sent time] for one campaign. */
-    @Query("SELECT s.contact.id, s.status, COUNT(s), MAX(s.sentAt) FROM CampaignSend s WHERE s.campaign.id = :campaignId GROUP BY s.contact.id, s.status")
-    List<Object[]> statusByContact(@Param("campaignId") UUID campaignId);
+    /** Rows of [address, status, count, latest sent time] for one campaign. */
+    @Query("SELECT s.toAddress, s.status, COUNT(s), MAX(s.sentAt) FROM CampaignSend s WHERE s.campaign.id = :campaignId GROUP BY s.toAddress, s.status")
+    List<Object[]> statusByAddress(@Param("campaignId") UUID campaignId);
 
     /** Rows of [campaignId, status, count]. */
     @Query("SELECT s.campaign.id, s.status, COUNT(s) FROM CampaignSend s WHERE s.campaign.id IN :ids GROUP BY s.campaign.id, s.status")
     List<Object[]> statusCountsByCampaign(@Param("ids") Collection<UUID> ids);
 
-    /** A contact removed from the audience gets nothing more from that campaign. */
+    /** A person removed from the audience gets nothing more from that campaign. */
     @Modifying
-    @Query("UPDATE CampaignSend s SET s.status = 'SKIPPED', s.error = 'Removed from the audience' WHERE s.campaign.id = :campaignId AND s.contact.id = :contactId AND s.status = 'QUEUED'")
-    int skipQueuedForContact(@Param("campaignId") UUID campaignId, @Param("contactId") UUID contactId);
+    @Query("UPDATE CampaignSend s SET s.status = 'SKIPPED', s.error = 'Removed from the audience' WHERE s.campaign.id = :campaignId AND s.toAddress = :address AND s.status = 'QUEUED'")
+    int skipQueuedForAddress(@Param("campaignId") UUID campaignId, @Param("address") String address);
 
     /** An unsubscribed address gets nothing more from any campaign, including what is still queued. */
     @Modifying

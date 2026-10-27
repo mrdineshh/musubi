@@ -36,8 +36,21 @@ public class CampaignEmailRenderer {
     /** Where a rendered email points back at the CRM; the click tracker maps an outside URL to its tracking URL. */
     public record Tracking(String unsubscribeUrl, String openPixelUrl, UnaryOperator<String> clickTracker) {}
 
+    /** Whom an email is written to: what the merge fields fill in. */
+    public record Recipient(String firstName, String lastName, String companyName) {
+        public static Recipient of(Contact contact) {
+            if (contact == null) return new Recipient(null, null, null);
+            return new Recipient(contact.getFirstName(), contact.getLastName(),
+                    contact.getCompany() == null ? null : contact.getCompany().getCompanyName());
+        }
+    }
+
     public Rendered render(CampaignEmail email, Contact contact, User sender, Tracking tracking, String plainBody) {
-        Map<String, String> values = values(contact, sender, tracking.unsubscribeUrl());
+        return render(email, Recipient.of(contact), sender, tracking, plainBody);
+    }
+
+    public Rendered render(CampaignEmail email, Recipient recipient, User sender, Tracking tracking, String plainBody) {
+        Map<String, String> values = values(recipient, sender, tracking.unsubscribeUrl());
         String subject = fill(email.getSubject(), values, false);
         String text = fill(plainBody, values, false);
         boolean design = email.getContentType() == CampaignEmail.ContentType.HTML;
@@ -86,10 +99,10 @@ public class CampaignEmailRenderer {
         }
     }
 
-    private static Map<String, String> values(Contact contact, User sender, String unsubscribeUrl) {
-        String first = clean(contact == null ? null : contact.getFirstName());
-        String last = clean(contact == null ? null : contact.getLastName());
-        String company = contact == null || contact.getCompany() == null ? "" : clean(contact.getCompany().getCompanyName());
+    private static Map<String, String> values(Recipient recipient, User sender, String unsubscribeUrl) {
+        String first = clean(recipient == null ? null : recipient.firstName());
+        String last = clean(recipient == null ? null : recipient.lastName());
+        String company = clean(recipient == null ? null : recipient.companyName());
         return Map.of(
                 "firstname", first.isEmpty() ? "there" : first,
                 "lastname", last,

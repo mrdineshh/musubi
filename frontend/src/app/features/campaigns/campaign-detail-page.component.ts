@@ -5,6 +5,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { CampaignApiService } from '../../core/services/api/campaign-api.service';
 import { GoogleConnectionService } from '../../core/services/google-connection.service';
 import { UserApiService, UserDto } from '../../core/services/api/user-api.service';
+import { RbacService } from '../../core/auth/rbac.service';
 import {
   AudienceMember,
   CAMPAIGN_STATUS_LABELS,
@@ -18,6 +19,7 @@ import {
   EmailAnalysis,
   EmailContentType,
   EmailRecipient,
+  ImportResult,
   JourneyDefinition,
   JourneyProgress,
   JourneyView,
@@ -29,6 +31,8 @@ import { CampaignEmailPreviewComponent } from './components/campaign-email-previ
 import { EmailFrameComponent } from './ui/email-frame.component';
 import { buildPreviewDoc } from './ui/email-preview';
 import { CampaignAudiencePickerComponent } from './components/campaign-audience-picker/campaign-audience-picker.component';
+import { CampaignEmailExportComponent } from './components/campaign-email-export/campaign-email-export.component';
+import { EMAIL_SEGMENTS, EmailSegment, inEmailSegment } from './ui/email-segments';
 import { JourneyBuilderComponent } from './journey/journey-builder.component';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmationDialogComponent } from '../../shared/components/confirmation-dialog/confirmation-dialog.component';
@@ -39,7 +43,6 @@ import { StatusPillComponent } from './ui/status-pill.component';
 import { AvatarComponent } from './ui/avatar.component';
 
 type CampaignTab = 'overview' | 'audience' | 'emails' | 'journey' | 'analytics';
-type EmailSegment = 'all' | 'opened' | 'clicked' | 'replied' | 'notOpened' | 'unsubscribed' | 'notSent';
 
 interface FunnelRow {
   label: string;
@@ -60,6 +63,7 @@ interface FunnelRow {
     CampaignEmailPreviewComponent,
     EmailFrameComponent,
     CampaignAudiencePickerComponent,
+    CampaignEmailExportComponent,
     JourneyBuilderComponent,
     ConfirmationDialogComponent,
     PaginationComponent,
@@ -247,7 +251,7 @@ interface FunnelRow {
                 <li class="step" [class.step--done]="c.contactCount > 0">
                   <span class="tick"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span>
                   <span class="step-text"><b>Audience</b><small>{{ c.contactCount > 0 ? (c.contactCount | number) + ' contacts' : 'Add the people to email' }}</small></span>
-                  <button class="cmp-btn cmp-btn--sm" (click)="selectTab('audience')">{{ c.contactCount > 0 ? 'View' : 'Add contacts' }}</button>
+                  <button class="cmp-btn cmp-btn--sm" (click)="selectTab('audience')">{{ c.contactCount > 0 ? 'View' : 'Add people' }}</button>
                 </li>
                 <li class="step" [class.step--done]="c.emailCount > 0">
                   <span class="tick"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span>
@@ -283,7 +287,7 @@ interface FunnelRow {
                 </label>
                 <button class="cmp-btn cmp-btn--primary cmp-btn--sm" *ngIf="c.canEdit && editable(c)" (click)="showPicker.set(true)">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-                  Add contacts
+                  Add people
                 </button>
               </div>
             </header>
@@ -295,14 +299,15 @@ interface FunnelRow {
                   <cmp-avatar [name]="m.restricted ? '?' : m.name" [size]="34" />
                   <span class="who-text">
                     <ng-container *ngIf="!m.restricted; else restricted">
-                      <a [routerLink]="['/contacts', m.contactId]" class="who-name">{{ m.name }}</a>
+                      <a *ngIf="m.contactId" [routerLink]="['/contacts', m.contactId]" class="who-name">{{ m.name }}</a>
+                      <span *ngIf="!m.contactId" class="who-name">{{ m.name }}</span>
                       <small>{{ m.email || '—' }}</small>
                     </ng-container>
                     <ng-template #restricted><span class="who-name who-name--lock">Restricted contact</span><small>You do not have access to this contact</small></ng-template>
                   </span>
                 </span>
                 <span>{{ m.companyName || '—' }}</span>
-                <span><span class="cmp-chip" *ngIf="m.lifecycleStage" [ngClass]="lifecycleTone(m.lifecycleStage)">{{ m.lifecycleStage }}</span><ng-container *ngIf="!m.lifecycleStage">—</ng-container></span>
+                <span><span class="cmp-chip" *ngIf="m.lifecycleStage" [ngClass]="lifecycleTone(m.lifecycleStage)">{{ m.lifecycleStage }}</span><span class="cmp-chip cmp-chip--blue" *ngIf="m.imported" title="Added from an uploaded list. Not a CRM contact.">Uploaded</span><ng-container *ngIf="!m.lifecycleStage && !m.imported">—</ng-container></span>
                 <span class="cmp-muted">{{ m.addedAt | crmDate }}</span>
                 <span class="arow-end">
                   <span class="cmp-chip cmp-chip--amber" *ngIf="m.unsubscribed" title="Will not receive campaign emails">Unsubscribed</span>
@@ -324,8 +329,8 @@ interface FunnelRow {
             <div class="cmp-empty" *ngIf="!audienceLoading() && audience().length === 0">
               <svg width="72" height="72" viewBox="0 0 84 84" fill="none" aria-hidden="true"><circle cx="42" cy="42" r="40" fill="#edf6f0"/><circle cx="34" cy="34" r="8" fill="#fff" stroke="#9ccdb2" stroke-width="2"/><path d="M20 62c0-8 6-14 14-14s14 6 14 14" stroke="#33875a" stroke-width="2.4" stroke-linecap="round"/><circle cx="54" cy="36" r="6" fill="#fff" stroke="#9ccdb2" stroke-width="2"/><path d="M50 50c8-1 14 4 14 12" stroke="#33875a" stroke-width="2.4" stroke-linecap="round"/></svg>
               <h3 class="cmp-empty-title">No one in this campaign yet</h3>
-              <p class="cmp-empty-text">Add the contacts who should receive these emails.</p>
-              <button class="cmp-btn cmp-btn--primary" *ngIf="c.canEdit && editable(c)" (click)="showPicker.set(true)">Add contacts</button>
+              <p class="cmp-empty-text">Add CRM contacts, or upload a CSV of the people who should receive these emails.</p>
+              <button class="cmp-btn cmp-btn--primary" *ngIf="c.canEdit && editable(c)" (click)="showPicker.set(true)">Add people</button>
             </div>
           </article>
           <crm-pagination [page]="audiencePage()" [size]="audienceSize" [totalElements]="audienceTotal()" [totalPages]="audienceTotalPages()" (pageChange)="loadAudience($event)"></crm-pagination>
@@ -522,7 +527,13 @@ interface FunnelRow {
 
               <div *ngIf="emailLoading() && !emailAnalysis()" class="soft-empty">Loading…</div>
               <ng-container *ngIf="emailAnalysis() as m">
-                <p class="esub">Subject: <b>{{ m.subject }}</b></p>
+                <div class="esub-row">
+                  <p class="esub">Subject: <b>{{ m.subject }}</b></p>
+                  <button type="button" class="cmp-btn cmp-btn--sm" *ngIf="rbac.can('campaign.export')" (click)="showExport.set(true)" title="Create a Google Sheet from this email's analytics">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+                    Export to Sheets
+                  </button>
+                </div>
                 <div class="mtiles">
                   <div class="mtile" style="--tone: #0f7a4b"><span class="t-l">Sent</span><b>{{ m.sent | number }}</b><small *ngIf="m.queued">{{ m.queued | number }} waiting</small></div>
                   <div class="mtile" style="--tone: #2563eb"><span class="t-l">Opened</span><b>{{ m.opened | number }}</b><small>{{ m.openRate === null ? '—' : (m.openRate * 100 | number: '1.0-0') + '%' }}</small></div>
@@ -613,7 +624,12 @@ interface FunnelRow {
       [email]="p" [campaignId]="campaign()!.id" [ownerName]="campaign()!.ownerName" [canTest]="!!campaign()?.canEdit"
       (close)="previewEmail.set(null)"></crm-campaign-email-preview>
 
-    <crm-campaign-audience-picker *ngIf="showPicker()" (confirm)="addContacts($event)" (cancel)="showPicker.set(false)"></crm-campaign-audience-picker>
+    <crm-campaign-audience-picker *ngIf="showPicker()" [campaignId]="campaign()?.id ?? null" (confirm)="addContacts($event)"
+      (imported)="onImported($event)" (cancel)="showPicker.set(false)"></crm-campaign-audience-picker>
+
+    <crm-campaign-email-export *ngIf="showExport() && emailAnalysis() && campaign() as c"
+      [campaignId]="c.id" [campaignName]="c.name" [analysis]="emailAnalysis()!" [startSegment]="emailSegment()"
+      (cancel)="showExport.set(false)" (exported)="showExport.set(false)"></crm-campaign-email-export>
 
     <crm-confirmation-dialog
       *ngIf="showDeleteConfirm()"
@@ -859,6 +875,7 @@ interface FunnelRow {
     .echip-n { width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--c-surface-2); font-size: 11px; font-weight: 800; }
     .echip.on { background: var(--c-brand); color: #fff; border-color: var(--c-brand); }
     .echip.on .echip-n { background: rgba(255, 255, 255, 0.22); }
+    .esub-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     .esub { margin: 12px 2px 0; font-size: 13px; color: var(--c-muted); }
     .esub b { color: var(--c-ink); }
     .mtiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-top: 12px; }
@@ -927,6 +944,7 @@ export class CampaignDetailPageComponent implements OnInit {
   private userApi = inject(UserApiService);
   private toast = inject(ToastService);
   readonly google = inject(GoogleConnectionService);
+  readonly rbac = inject(RbacService);
 
   readonly statusLabels = CAMPAIGN_STATUS_LABELS;
   readonly audienceSize = 25;
@@ -946,6 +964,7 @@ export class CampaignDetailPageComponent implements OnInit {
   showEditModal = signal(false);
   showDeleteConfirm = signal(false);
   showPicker = signal(false);
+  showExport = signal(false);
 
   audience = signal<AudienceMember[]>([]);
   audiencePage = signal(0);
@@ -970,15 +989,7 @@ export class CampaignDetailPageComponent implements OnInit {
   emailSegment = signal<EmailSegment>('all');
   emailPage = signal(0);
   readonly recipientPageSize = 10;
-  readonly emailSegments: { key: EmailSegment; label: string }[] = [
-    { key: 'all', label: 'Everyone' },
-    { key: 'opened', label: 'Opened' },
-    { key: 'clicked', label: 'Clicked' },
-    { key: 'replied', label: 'Replied' },
-    { key: 'notOpened', label: 'Not opened' },
-    { key: 'unsubscribed', label: 'Unsubscribed' },
-    { key: 'notSent', label: 'Not sent' }
-  ];
+  readonly emailSegments = EMAIL_SEGMENTS;
   private destroyRef = inject(DestroyRef);
   users = signal<UserDto[]>([]);
 
@@ -1135,25 +1146,13 @@ export class CampaignDetailPageComponent implements OnInit {
     });
   }
 
-  private inEmailSegment(r: EmailRecipient, key: EmailSegment): boolean {
-    switch (key) {
-      case 'opened': return r.opened || r.replied;
-      case 'clicked': return r.clicked;
-      case 'replied': return r.replied;
-      case 'notOpened': return r.status === 'SENT' && !r.opened && !r.replied;
-      case 'unsubscribed': return r.unsubscribed;
-      case 'notSent': return r.status !== 'SENT';
-      default: return true;
-    }
-  }
-
   emailSegCount(key: EmailSegment): number {
-    return (this.emailAnalysis()?.recipients ?? []).filter(r => this.inEmailSegment(r, key)).length;
+    return (this.emailAnalysis()?.recipients ?? []).filter(r => inEmailSegment(r, key)).length;
   }
 
   shownRecipients(): EmailRecipient[] {
     const key = this.emailSegment();
-    return (this.emailAnalysis()?.recipients ?? []).filter(r => this.inEmailSegment(r, key));
+    return (this.emailAnalysis()?.recipients ?? []).filter(r => inEmailSegment(r, key));
   }
 
   /** One page of the recipients of the chosen email (the filter is applied first). */
@@ -1403,16 +1402,28 @@ export class CampaignDetailPageComponent implements OnInit {
     });
   }
 
+  /** People were added from an uploaded CSV. */
+  onImported(r: ImportResult): void {
+    this.showPicker.set(false);
+    const parts = [`${r.added} added`];
+    if (r.matchedCrmContacts) parts.push(`${r.matchedCrmContacts} matched existing CRM contacts`);
+    if (r.alreadyInCampaign) parts.push(`${r.alreadyInCampaign} already in the campaign`);
+    if (r.skipped) parts.push(`${r.skipped} skipped`);
+    this.toast.success(parts.join(', '));
+    this.loadAudience(0);
+    this.refresh();
+  }
+
   removeContact(member: AudienceMember): void {
     const c = this.campaign();
     if (!c) return;
-    this.api.removeContact(c.id, member.contactId).subscribe({
+    this.api.removeMember(c.id, member.memberId).subscribe({
       next: () => {
-        this.toast.success('Contact removed from the campaign');
+        this.toast.success(member.imported ? 'Person removed from the campaign' : 'Contact removed from the campaign');
         this.loadAudience(this.audience().length === 1 && this.audiencePage() > 0 ? this.audiencePage() - 1 : this.audiencePage());
         this.refresh();
       },
-      error: (err: HttpErrorResponse) => this.toast.error(this.errorMessage(err, 'Could not remove the contact'))
+      error: (err: HttpErrorResponse) => this.toast.error(this.errorMessage(err, 'Could not remove this person'))
     });
   }
 
