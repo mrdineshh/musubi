@@ -38,6 +38,7 @@ public class AdminService {
     private final JdbcTemplate jdbcTemplate;
     private final UserVisibilityService userVisibilityService;
     private final AuditLogService auditLogService;
+    private final com.econz.crm.campaign.CampaignOffboardingService campaignOffboardingService;
 
     // ─── Users ────────────────────────────────────────────────────────────────
 
@@ -118,7 +119,12 @@ public class AdminService {
                         "Cannot deactivate '" + user.getDisplayName() + "' because they are currently managing one or more active teams. " +
                         "Please reassign the team(s) to another manager first.");
             }
+            boolean wasActive = user.isActive();
             user.setActive(req.isActive());
+            if (wasActive && Boolean.FALSE.equals(req.isActive())) {
+                // Nothing may keep going out from a deactivated person's Gmail.
+                campaignOffboardingService.pauseCampaignsOf(user, actor);
+            }
         }
 
         if (req.roleId() != null) {

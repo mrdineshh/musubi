@@ -8,6 +8,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -68,4 +70,11 @@ public interface CampaignRepository extends JpaRepository<Campaign, UUID> {
             @Param("actorId") UUID actorId);
 
     long countByStatus(CampaignStatus status);
+
+    List<Campaign> findByOwnerId(UUID ownerId);
+
+    /** Campaigns in one of the given statuses that the user owns or is the sender of one of the emails. */
+    @Query("SELECT DISTINCT c FROM Campaign c WHERE c.status IN :statuses AND (c.owner.id = :userId "
+            + "OR EXISTS (SELECT 1 FROM CampaignEmail e WHERE e.campaign = c AND e.sender.id = :userId))")
+    List<Campaign> findLiveInvolving(@Param("userId") UUID userId, @Param("statuses") Collection<CampaignStatus> statuses);
 }

@@ -16,6 +16,9 @@ public class DashboardResponse {
     // ── Common: KPIs (all roles, visibility-scoped) ───────────────────────────
     private DashboardKpisDto kpis;
 
+    // ── Campaigns (only for users who may view campaigns) ─────────────────────
+    private CampaignStatsDto campaigns;
+
     // ── Common: Pipeline & Activity ──────────────────────────────────────────
     private List<StageMetricDto> dealsByStage;
     private List<StageMetricDto> dealValueByStage;

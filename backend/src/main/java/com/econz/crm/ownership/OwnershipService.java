@@ -3,6 +3,8 @@ package com.econz.crm.ownership;
 import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.common.exception.ResourceNotFoundException;
 import com.econz.crm.audit.AuditLogService;
+import com.econz.crm.campaign.Campaign;
+import com.econz.crm.campaign.CampaignRepository;
 import com.econz.crm.company.Company;
 import com.econz.crm.company.CompanyRepository;
 import com.econz.crm.contact.Contact;
@@ -32,11 +34,12 @@ import java.util.*;
 @Slf4j
 public class OwnershipService {
 
-    private static final List<String> VALID_OBJECT_TYPES = List.of("COMPANY", "CONTACT", "DEAL");
+    private static final List<String> VALID_OBJECT_TYPES = List.of("COMPANY", "CONTACT", "DEAL", "CAMPAIGN");
 
     private final CompanyRepository companyRepository;
     private final ContactRepository contactRepository;
     private final DealRepository dealRepository;
+    private final CampaignRepository campaignRepository;
     private final UserRepository userRepository;
     private final RecordOwnerHistoryRepository ownerHistoryRepository;
     private final RbacService rbacService;
@@ -62,6 +65,7 @@ public class OwnershipService {
         }
 
         User newOwner = null;
+        requireOwnerForCampaign(type, req.getOwnerId() != null);
 
         if (req.getOwnerId() != null) {
             newOwner = userRepository.findById(req.getOwnerId())
@@ -93,6 +97,12 @@ public class OwnershipService {
                 d.setDealOwner(newOwner);
                 d.setUpdatedBy(actor);
                 dealRepository.save(d);
+            }
+            case "CAMPAIGN" -> {
+                Campaign cp = campaignRepository.findById(recordId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Campaign not found: " + recordId));
+                cp.setOwner(newOwner);
+                campaignRepository.save(cp);
             }
         }
 
@@ -130,6 +140,7 @@ public class OwnershipService {
     public BulkReassignResponse bulkReassign(BulkReassignRequest req, User actor) {
         String type = validateObjectType(req.objectType());
         User newOwner = null;
+        requireOwnerForCampaign(type, req.newOwnerId() != null);
 
         if (req.newOwnerId() != null) {
             newOwner = userRepository.findById(req.newOwnerId())
@@ -240,6 +251,36 @@ public class OwnershipService {
                     }
                 }
             }
+            case "CAMPAIGN" -> {
+                List<Campaign> list;
+                if (req.recordIds() != null && !req.recordIds().isEmpty()) {
+                    list = campaignRepository.findAllById(req.recordIds());
+                } else if (req.currentOwnerId() != null) {
+                    list = campaignRepository.findByOwnerId(req.currentOwnerId());
+                } else {
+                    list = List.of();
+                }
+
+                matched = list.size();
+                for (Campaign cp : list) {
+                    summaries.add(cp.getName() + " (" + cp.getId() + ")");
+                    if (!req.dryRun()) {
+                        User prev = cp.getOwner();
+                        cp.setOwner(newOwner);
+                        campaignRepository.save(cp);
+
+                        ownerHistoryRepository.save(RecordOwnerHistory.builder()
+                                .objectType("CAMPAIGN")
+                                .recordId(cp.getId())
+                                .previousOwner(prev)
+                                .newOwner(newOwner)
+                                .changedBy(actor)
+                                .changeReason(reason)
+                                .build());
+                        updated++;
+                    }
+                }
+            }
         }
 
         if (!req.dryRun() && updated > 0) {
@@ -335,6 +376,26 @@ public class OwnershipService {
         }
         matched += deals.size();
 
+        // 4. Campaigns (a campaign always has an owner, so they only move to a real user)
+        if (targetUser != null) {
+            List<Campaign> campaigns = campaignRepository.findByOwnerId(sourceUserId);
+            for (Campaign cp : campaigns) {
+                cp.setOwner(targetUser);
+                campaignRepository.save(cp);
+                ownerHistoryRepository.save(RecordOwnerHistory.builder()
+                        .objectType("CAMPAIGN")
+                        .recordId(cp.getId())
+                        .previousOwner(sourceUser)
+                        .newOwner(targetUser)
+                        .changedBy(actor)
+                        .changeReason(reason)
+                        .build());
+                summaries.add("Campaign: " + cp.getName());
+                updated++;
+            }
+            matched += campaigns.size();
+        }
+
         log.info("Ownership transfer complete: source={} target={} totalTransferred={}",
                 sourceUser.getEmail(), targetUser != null ? targetUser.getEmail() : "unassigned", updated);
 
@@ -399,11 +460,18 @@ public class OwnershipService {
         if ("COMPANIES".equals(upper)) upper = "COMPANY";
         if ("CONTACTS".equals(upper)) upper = "CONTACT";
         if ("DEALS".equals(upper)) upper = "DEAL";
+        if ("CAMPAIGNS".equals(upper)) upper = "CAMPAIGN";
         if (!VALID_OBJECT_TYPES.contains(upper)) {
             throw new IllegalArgumentException(
-                    "Unsupported object type: '" + objectType + "'. Valid types: company, contact, deal.");
+                    "Unsupported object type: '" + objectType + "'. Valid types: company, contact, deal, campaign.");
         }
         return upper;
+    }
+
+    private static void requireOwnerForCampaign(String type, boolean hasOwner) {
+        if ("CAMPAIGN".equals(type) && !hasOwner) {
+            throw new IllegalArgumentException("A campaign must have an owner: choose who it goes to.");
+        }
     }
 
     private User getCurrentOwner(String type, UUID recordId) {
@@ -422,6 +490,11 @@ public class OwnershipService {
                 Deal d = dealRepository.findById(recordId)
                         .orElseThrow(() -> new ResourceNotFoundException("Deal not found: " + recordId));
                 yield d.getDealOwner();
+            }
+            case "CAMPAIGN" -> {
+                Campaign cp = campaignRepository.findById(recordId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Campaign not found: " + recordId));
+                yield cp.getOwner();
             }
             default -> null;
         };
@@ -443,6 +516,11 @@ public class OwnershipService {
                 Deal d = dealRepository.findById(recordId)
                         .orElseThrow(() -> new ResourceNotFoundException("Deal not found: " + recordId));
                 yield d.getCreatedBy();
+            }
+            case "CAMPAIGN" -> {
+                Campaign cp = campaignRepository.findById(recordId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Campaign not found: " + recordId));
+                yield cp.getCreatedBy();
             }
             default -> null;
         };

@@ -69,6 +69,7 @@ import { formatIstDateTime, formatUtcDateTime, istDayToUtcParam } from '../../sh
                 <option value="CAMPAIGN_EMAIL_SENT">EMAIL SENT</option>
                 <option value="CAMPAIGN_JOURNEY_SAVED">JOURNEY SAVED</option>
                 <option value="CAMPAIGN_SENDING_APPROVED">SENDING APPROVED</option>
+                <option value="CAMPAIGN_UNSUBSCRIBED">RECIPIENT UNSUBSCRIBED</option>
               </optgroup>
               <optgroup label="Bugs">
                 <option value="BUG_REPORTED">BUG REPORTED</option>
@@ -218,7 +219,7 @@ import { formatIstDateTime, formatUtcDateTime, istDayToUtcParam } from '../../sh
 
         <table *ngIf="logs().length > 0" class="crm-table" style="width: 100%; border-collapse: collapse;">
           <thead>
-            <tr style="background: #fafcfa;">
+            <tr style="background: #f1f8fc;">
               <th style="width: 130px; padding: 4px 8px; font-size: 8.5px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border);">Timestamp (IST)</th>
               <th style="padding: 4px 8px; font-size: 8.5px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border);">Actor</th>
               <th style="padding: 4px 8px; font-size: 8.5px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border);">Action</th>
@@ -229,13 +230,13 @@ import { formatIstDateTime, formatUtcDateTime, istDayToUtcParam } from '../../sh
           </thead>
           <tbody>
             <ng-container *ngFor="let log of logs()">
-              <tr class="clickable" (click)="toggleExpand(log.id)" style="border-bottom: 1px solid #f0f4f1; transition: background 0.12s ease;">
+              <tr class="clickable" (click)="toggleExpand(log.id)" style="border-bottom: 1px solid #f0f2f4; transition: background 0.12s ease;">
                 <td style="padding: 4.5px 8px; font-size: 9.5px; color: var(--text-secondary); white-space: nowrap;">
                   <span [attr.title]="utcTitle(log.createdAt)">{{ ist(log.createdAt) }}</span>
                 </td>
                 <td style="padding: 4.5px 8px;">
                   <div style="display: flex; align-items: center; gap: 5px;">
-                    <div style="width: 18px; height: 18px; border-radius: 50%; background: var(--color-brand-mint, #e2ede4); color: var(--color-brand-dark, #143523); font-weight: 700; font-size: 8px; display: flex; align-items: center; justify-content: center; border: 1px solid #c8ddce; flex-shrink: 0;">
+                    <div style="width: 18px; height: 18px; border-radius: 50%; background: var(--color-brand-mint, #e1e7ee); color: var(--color-brand-dark, #062e57); font-weight: 700; font-size: 8px; display: flex; align-items: center; justify-content: center; border: 1px solid #c7d2de; flex-shrink: 0;">
                       {{ log.actorName ? log.actorName.charAt(0).toUpperCase() : 'S' }}
                     </div>
                     <div>
@@ -429,10 +430,10 @@ export class AdminAuditLogsPageComponent implements OnInit {
     const a = action.toUpperCase();
     if (a.endsWith('_CREATED') || a.endsWith('_ADDED') || a.endsWith('_GRANTED') || a.endsWith('_IMPORTED') || a.endsWith('_LINKED')
         || a.endsWith('_CONNECTED') || a.endsWith('_SET') || a === 'TEAM_ACTIVATED') {
-      return 'rgba(16,185,129,0.15)';
+      return 'rgba(30, 124, 181,0.15)';
     }
     if (a.endsWith('_UPDATED') || a.endsWith('_CHANGED') || a.endsWith('_REASSIGNED') || a.endsWith('_TRANSFERRED') || a === 'TEAM_DEACTIVATED' || a === 'OWNERSHIP_CHANGED') {
-      return 'rgba(30,89,58,0.15)';
+      return 'rgba(16, 75, 127,0.15)';
     }
     if (a.endsWith('_DELETED') || a.endsWith('_REMOVED') || a.endsWith('_REVOKED') || a.endsWith('_UNLINKED') || a.endsWith('_DISCONNECTED')
         || a.endsWith('_CLEARED') || a.endsWith('_CANCELLED')) {

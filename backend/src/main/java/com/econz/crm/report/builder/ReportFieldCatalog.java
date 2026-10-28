@@ -1,6 +1,7 @@
 package com.econz.crm.report.builder;
 
 import com.econz.crm.activity.Activity;
+import com.econz.crm.campaign.CampaignReportService;
 import com.econz.crm.company.Company;
 import com.econz.crm.contact.Contact;
 import com.econz.crm.deal.Deal;
@@ -52,6 +53,7 @@ public class ReportFieldCatalog {
             case CONTACTS -> List.of("fullName", "email", "phone", "company", "lifecycleStage", "leadStatus", "owner", "createdAt");
             case DEALS -> List.of("dealName", "company", "dealStage", "amount", "topLine", "bottomLine", "dealOwner", "createdAt");
             case ACTIVITIES -> List.of("activityType", "subject", "status", "createdBy", "activityDate");
+            case CAMPAIGNS -> List.of("name", "status", "owner", "audience", "sent", "openRate", "clickRate", "replyRate", "createdAt");
         };
     }
 
@@ -68,6 +70,7 @@ public class ReportFieldCatalog {
             case CONTACTS -> contactFields();
             case DEALS -> dealFields();
             case ACTIVITIES -> activityFields();
+            case CAMPAIGNS -> campaignFields();
         };
     }
 
@@ -173,6 +176,30 @@ public class ReportFieldCatalog {
         return f;
     }
 
+    private List<FieldDef> campaignFields() {
+        List<FieldDef> f = new ArrayList<>();
+        Class<CampaignReportService.Row> c = CampaignReportService.Row.class;
+        f.add(text(c, "name", "Campaign Name", "Basic", true, x -> x.campaign().getName()));
+        f.add(enm(c, "status", "Status", "Basic", x -> x.campaign().getStatus().name()));
+        f.add(text(c, "goal", "Goal", "Basic", false, x -> x.campaign().getGoal()));
+        f.add(user(c, "owner", "Owner", "Ownership", x -> name(x.campaign().getOwner())));
+        f.add(user(c, "createdBy", "Created By", "Audit", x -> name(x.campaign().getCreatedBy())));
+        f.add(temporal(c, "startDate", "Start Date", "Dates", FieldType.DATE, x -> x.campaign().getStartDate()));
+        f.add(temporal(c, "endDate", "End Date", "Dates", FieldType.DATE, x -> x.campaign().getEndDate()));
+        f.add(temporal(c, "createdAt", "Created Date", "Audit", FieldType.DATETIME, x -> x.campaign().getCreatedAt()));
+        f.add(count(c, "audience", "Audience (people)", CampaignReportService.Row::audience));
+        f.add(count(c, "emails", "Emails", CampaignReportService.Row::emails));
+        f.add(count(c, "sent", "Sent", CampaignReportService.Row::sent));
+        f.add(count(c, "opened", "Opened (people)", CampaignReportService.Row::opened));
+        f.add(count(c, "clicked", "Clicked (people)", CampaignReportService.Row::clicked));
+        f.add(count(c, "replied", "Replied (people)", CampaignReportService.Row::replied));
+        f.add(count(c, "unsubscribed", "Unsubscribed", CampaignReportService.Row::unsubscribed));
+        f.add(rate(c, "openRate", "Open Rate (%)", x -> CampaignReportService.Row.percent(x.opened(), x.sent())));
+        f.add(rate(c, "clickRate", "Click Rate (%)", x -> CampaignReportService.Row.percent(x.clicked(), x.sent())));
+        f.add(rate(c, "replyRate", "Reply Rate (%)", x -> CampaignReportService.Row.percent(x.replied(), x.sent())));
+        return f;
+    }
+
     // ─── Custom property fields ────────────────────────────────────────────────
 
     private List<FieldDef> customFields(ReportObject object) {
@@ -213,6 +240,18 @@ public class ReportFieldCatalog {
 
     private static <T> FieldDef num(Class<T> cls, String key, String label, String group, FieldType type, Function<T, BigDecimal> fn) {
         return new FieldDef(key, label, group, type, false, r -> fn.apply(r.entity(cls)));
+    }
+
+    private static <T> FieldDef count(Class<T> cls, String key, String label, java.util.function.ToLongFunction<T> fn) {
+        return num(cls, key, label, "Results", FieldType.NUMBER, x -> BigDecimal.valueOf(fn.applyAsLong(x)));
+    }
+
+    /** A percentage that is empty (not 0) while nothing has been sent. */
+    private static <T> FieldDef rate(Class<T> cls, String key, String label, Function<T, Double> fn) {
+        return num(cls, key, label, "Results", FieldType.NUMBER, x -> {
+            Double v = fn.apply(x);
+            return v == null ? null : BigDecimal.valueOf(v);
+        });
     }
 
     private static <T, V> FieldDef temporal(Class<T> cls, String key, String label, String group, FieldType type, Function<T, V> fn) {

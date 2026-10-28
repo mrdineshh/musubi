@@ -7,7 +7,8 @@ public enum ReportObject {
     COMPANIES("Companies", EntityType.COMPANY, "company"),
     CONTACTS("Contacts", EntityType.CONTACT, "contact"),
     DEALS("Deals", EntityType.DEAL, "deal"),
-    ACTIVITIES("Activities", null, "activity");
+    ACTIVITIES("Activities", null, "activity"),
+    CAMPAIGNS("Campaigns", null, "campaign");
 
     private final String label;
     private final EntityType customPropertyType;

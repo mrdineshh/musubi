@@ -286,6 +286,16 @@ export const REPORT_TEMPLATES: ReportTemplate[] = [
     })
   },
   {
+    name: 'Campaign results',
+    description: 'Sent, opens, clicks and replies for each campaign',
+    build: () => ({
+      object: 'CAMPAIGNS',
+      columns: ['name', 'status', 'owner', 'audience', 'sent', 'openRate', 'clickRate', 'replyRate', 'unsubscribed'],
+      sortKey: 'sent',
+      sortDirection: 'desc'
+    })
+  },
+  {
     name: 'Open deal list',
     description: 'Every open deal with amount and owner',
     build: () => ({

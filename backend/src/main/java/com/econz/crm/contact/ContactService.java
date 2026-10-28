@@ -60,6 +60,8 @@ public class ContactService {
     private final SavedViewService savedViewService;
     private final SavedViewAccessService savedViewAccessService;
     private final ViewFilterExecutor viewFilterExecutor;
+    private final com.econz.crm.campaign.EmailSuppressionRepository suppressionRepository;
+    private final com.econz.crm.campaign.CampaignContactRepository campaignMembers;
 
     // ─── Create ──────────────────────────────────────────────────────────────
 
@@ -144,7 +146,9 @@ public class ContactService {
         if (!rbacService.isAdmin(actor) && !recordAccessService.canViewContact(actor, c)) {
             throw new ForbiddenException("You do not have access to this contact.");
         }
-        return ContactResponse.from(c, actor, recordAccessService, rbacService);
+        ContactResponse response = ContactResponse.from(c, actor, recordAccessService, rbacService);
+        markUnsubscribed(List.of(response));
+        return response;
     }
 
     @Transactional(readOnly = true)
@@ -172,7 +176,7 @@ public class ContactService {
         }
 
         if (viewId == null) {
-            return contactRepository.findAllVisibilityScoped(
+            Page<ContactResponse> page = contactRepository.findAllVisibilityScoped(
                     actor.getId(),
                     canSeeAll, canSeeOwned, canSeeCreated, canSeeShared, canSeeTeam,
                     blankToNull(search), companyId, blankToNull(lifecycleStage),
@@ -181,6 +185,8 @@ public class ContactService {
                     teamUuid, filterUnassignedTeam,
                     pageable
             ).map(c -> ContactResponse.from(c, actor, recordAccessService, rbacService));
+            markUnsubscribed(page.getContent());
+            return page;
         }
 
         SavedView view = savedViewService.findOrThrow(viewId);
@@ -240,8 +246,22 @@ public class ContactService {
                 : cb.and(preds.toArray(new jakarta.persistence.criteria.Predicate[0]));
         };
 
-        return contactRepository.findAll(visibilitySpec.and(viewSpec).and(urlSpec), pageable)
+        Page<ContactResponse> viewPage = contactRepository.findAll(visibilitySpec.and(viewSpec).and(urlSpec), pageable)
             .map(c -> ContactResponse.from(c, actor, recordAccessService, rbacService));
+        markUnsubscribed(viewPage.getContent());
+        return viewPage;
+    }
+
+    /** Flags the contacts whose address has unsubscribed from campaign emails, with one lookup for the whole list. */
+    private void markUnsubscribed(List<ContactResponse> contacts) {
+        Set<String> addresses = new HashSet<>();
+        for (ContactResponse r : contacts) {
+            if (r.getEmail() != null && !r.getEmail().isBlank()) addresses.add(r.getEmail().trim().toLowerCase());
+        }
+        Set<String> suppressed = addresses.isEmpty() ? Set.of() : new HashSet<>(suppressionRepository.findSuppressed(addresses));
+        for (ContactResponse r : contacts) {
+            r.setUnsubscribedFromCampaigns(r.getEmail() != null && suppressed.contains(r.getEmail().trim().toLowerCase()));
+        }
     }
 
     @Transactional(readOnly = true)
@@ -416,6 +436,28 @@ public class ContactService {
 
     // ─── Delete ───────────────────────────────────────────────────────────────
 
+    /** The campaigns a contact is in. Names only for campaigns the user may see; the rest are just counted. */
+    public record CampaignImpact(List<String> campaigns, int others) {}
+
+    @Transactional(readOnly = true)
+    public CampaignImpact campaignImpact(UUID id, User actor) {
+        Contact contact = findOrThrow(id);
+        if (!rbacService.isAdmin(actor) && !recordAccessService.canViewContact(actor, contact)) {
+            throw new ForbiddenException("You do not have access to this contact.");
+        }
+        boolean mayListCampaigns = rbacService.hasPermission(actor, "campaign.view");
+        List<String> visible = new ArrayList<>();
+        int others = 0;
+        for (var link : campaignMembers.findByContactIdOrderByAddedAtDesc(id)) {
+            if (mayListCampaigns && recordAccessService.canViewCampaign(actor, link.getCampaign())) {
+                visible.add(link.getCampaign().getName());
+            } else {
+                others++;
+            }
+        }
+        return new CampaignImpact(visible, others);
+    }
+
     @Transactional
     public void delete(UUID id, User actor) {
         Contact contact = findOrThrow(id);
@@ -428,13 +470,17 @@ public class ContactService {
 
         String contactName = contact.getFirstName() + " " + contact.getLastName();
         String contactEmail = contact.getEmail();
+        // The audience rows go with the contact (database cascade), so the people deleting see it in the log.
+        List<String> campaignNames = campaignMembers.findByContactIdOrderByAddedAtDesc(id).stream()
+                .map(l -> l.getCampaign().getName()).toList();
         contactRepository.delete(contact);
         outboxService.appendEvent(
                 CrmEventType.CONTACT_DELETED, "CONTACT", id,
                 actor.getId(),
                 java.util.Map.of("deletedId", id.toString()));
         auditLogService.log(actor, "CONTACT_DELETED", "CONTACT", id,
-                "Contact deleted: " + contactName + " (" + contactEmail + ")",
+                "Contact deleted: " + contactName + " (" + contactEmail + ")"
+                        + (campaignNames.isEmpty() ? "" : "; removed from campaign(s): " + String.join(", ", campaignNames)),
                 java.util.Map.of("id", id.toString(), "name", contactName, "email", contactEmail),
                 null, null);
     }

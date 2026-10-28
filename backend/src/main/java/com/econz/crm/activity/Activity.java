@@ -97,6 +97,10 @@ public class Activity {
     @Column(name = "email_direction", length = 10)
     private String emailDirection;
 
+    /** The campaign that sent this email; null for every other activity. Kept out of dashboard and report email counts. */
+    @Column(name = "campaign_id")
+    private UUID campaignId;
+
     // Extension metadata
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "metadata", columnDefinition = "jsonb")

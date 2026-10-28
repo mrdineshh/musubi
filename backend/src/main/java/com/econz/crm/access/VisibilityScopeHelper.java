@@ -168,6 +168,16 @@ public class VisibilityScopeHelper {
         return cb.or(orClauses.toArray(new Predicate[0]));
     }
 
+    /**
+     * {@link #activityVisibilityPredicate} for dashboard and report counts: also leaves out emails sent by a campaign.
+     * Those are bulk sends with their own analytics; counted here they would drown out the one-to-one email numbers.
+     * They still show on the contact's timeline.
+     */
+    public Predicate reportableActivityPredicate(
+            CriteriaBuilder cb, Root<Activity> root, VisibilityFlags vf) {
+        return cb.and(activityVisibilityPredicate(cb, root, vf), cb.isNull(root.get("campaignId")));
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // Core visibility OR predicate builder
     // ─────────────────────────────────────────────────────────────────────────

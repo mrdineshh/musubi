@@ -2,7 +2,8 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule, DatePipe, CurrencyPipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ContactApiService, Contact } from '../../core/services/api/contact-api.service';
+import { ContactApiService, Contact, ContactCampaignImpact } from '../../core/services/api/contact-api.service';
+import { deleteContactMessage } from '../../shared/utils/contact-delete.utils';
 import { Company } from '../../core/services/api/company-api.service';
 import { Deal } from '../../core/services/api/deal-api.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -125,6 +126,10 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
                 <a [href]="'mailto:' + contact()?.email" class="link-email">
                   {{ contact()?.email }}
                 </a>
+                <span class="status-badge badge-amber" style="margin-left: 8px;" *ngIf="contact()?.unsubscribedFromCampaigns"
+                      title="This person used the unsubscribe link. Campaigns will not email them; one-to-one email is not affected.">
+                  Unsubscribed from campaigns
+                </span>
               </span>
             </div>
 
@@ -271,7 +276,7 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
       <div class="crm-modal-container" style="max-width: 580px; max-height: 90vh; display: flex; flex-direction: column;" (click)="$event.stopPropagation()">
         <div class="crm-modal-header">
           <div class="crm-header-left">
-            <div class="crm-type-badge-icon" style="background: #f0fdf4; color: #15803d;">
+            <div class="crm-type-badge-icon" style="background: #f0f7fb; color: #114f83;">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
             </div>
             <div class="crm-header-text-block">
@@ -296,7 +301,7 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
     <crm-confirmation-dialog
       *ngIf="showDeleteConfirm()"
       title="Delete Contact"
-      message="Are you sure you want to delete {{ contact()?.firstName }} {{ contact()?.lastName }}? This action cannot be undone."
+      [message]="deleteMessage()"
       confirmText="Delete"
       confirmTheme="danger"
       [loading]="submitting()"
@@ -359,9 +364,9 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
       flex-shrink: 0;
       font-weight: 700;
       font-size: 11px;
-      background: #e2ede4;
-      color: #143523;
-      border: 1px solid #c7dcd0;
+      background: #e1e7ee;
+      color: #062e57;
+      border: 1px solid #c6d1dd;
     }
     .link-muted {
       color: var(--primary);
@@ -527,8 +532,20 @@ export class ContactDetailPageComponent implements OnInit {
     });
   }
 
+  deleteImpact = signal<ContactCampaignImpact | null>(null);
+
+  deleteMessage(): string {
+    const c = this.contact();
+    return deleteContactMessage(`${c?.firstName || ''} ${c?.lastName || ''}`, this.deleteImpact());
+  }
+
   confirmDelete() {
-    this.showDeleteConfirm.set(true);
+    this.deleteImpact.set(null);
+    // Ask which campaigns the contact is in first, so the warning is on screen before they can confirm.
+    this.api.campaignImpact(this.contactId).subscribe({
+      next: r => { this.deleteImpact.set(r.data); this.showDeleteConfirm.set(true); },
+      error: () => this.showDeleteConfirm.set(true)
+    });
   }
 
   cancelDelete() {

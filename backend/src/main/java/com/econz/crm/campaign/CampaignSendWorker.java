@@ -81,6 +81,14 @@ public class CampaignSendWorker {
             release(tx, id);
             return false;
         }
+        if (!send.getSender().isActive()) {
+            // A deactivated person's Gmail must not send. Deactivation pauses their campaigns; this is the backstop for
+            // anything queued around that moment. The message stays queued.
+            log.warn("[CampaignSend] Sender {} is deactivated; holding their queued messages", senderId);
+            cappedSenders.add(senderId);
+            release(tx, id);
+            return false;
+        }
         if (suppressions.existsById(send.getToAddress())) {
             finish(tx, id, CampaignSend.Status.SKIPPED, "Unsubscribed", null, null, null, false);
             return false;
@@ -145,6 +153,7 @@ public class CampaignSendWorker {
                 .body(r.text())
                 .bodyHtml(r.html())
                 .preformattedHtml(email.getContentType() == CampaignEmail.ContentType.HTML)
+                .campaignId(send.getCampaign().getId())
                 .associations(send.getContact() == null ? List.of() : List.of(AssociationRef.builder()
                         .objectType(ObjectType.CONTACT)
                         .recordId(send.getContact().getId())

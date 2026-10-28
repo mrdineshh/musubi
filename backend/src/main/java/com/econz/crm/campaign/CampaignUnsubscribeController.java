@@ -25,6 +25,7 @@ public class CampaignUnsubscribeController {
 
     private final CampaignSendRepository sends;
     private final EmailSuppressionRepository suppressions;
+    private final CampaignOptOutRecorder optOuts;
 
     @GetMapping(value = "/{token}", produces = MediaType.TEXT_HTML_VALUE)
     @Transactional(readOnly = true)
@@ -43,6 +44,7 @@ public class CampaignUnsubscribeController {
             String address = s.getToAddress();
             if (!suppressions.existsById(address)) {
                 suppressions.save(new EmailSuppression(address, EmailSuppression.Reason.UNSUBSCRIBED, s.getCampaign().getId()));
+                optOuts.unsubscribed(address, s.getCampaign());
             }
             sends.skipQueuedFor(address);
             return page(HttpStatus.OK, "You are unsubscribed",

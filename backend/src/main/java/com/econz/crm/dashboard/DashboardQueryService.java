@@ -400,7 +400,7 @@ public class DashboardQueryService {
 
         VisibilityFlags vf = visibilityScopeHelper.resolveFlags(user);
         List<Predicate> predicates = new ArrayList<>();
-        predicates.add(visibilityScopeHelper.activityVisibilityPredicate(cb, root, vf));
+        predicates.add(visibilityScopeHelper.reportableActivityPredicate(cb, root, vf));
         if (from != null) predicates.add(cb.greaterThanOrEqualTo(root.get("activityDate"), from.atStartOfDay()));
         if (to != null) predicates.add(cb.lessThanOrEqualTo(root.get("activityDate"), to.atTime(LocalTime.MAX)));
         cq.where(predicates.toArray(new Predicate[0]));
@@ -442,7 +442,7 @@ public class DashboardQueryService {
         VisibilityFlags vf = visibilityScopeHelper.resolveFlags(user);
         cq.select(root.get("activityDate"));
         List<Predicate> predicates = new ArrayList<>();
-        predicates.add(visibilityScopeHelper.activityVisibilityPredicate(cb, root, vf));
+        predicates.add(visibilityScopeHelper.reportableActivityPredicate(cb, root, vf));
         if (from != null) predicates.add(cb.greaterThanOrEqualTo(root.get("activityDate"), from.atStartOfDay()));
         if (to != null) predicates.add(cb.lessThanOrEqualTo(root.get("activityDate"), to.atTime(LocalTime.MAX)));
         cq.where(predicates.toArray(new Predicate[0]));
@@ -463,7 +463,7 @@ public class DashboardQueryService {
 
         VisibilityFlags vf = visibilityScopeHelper.resolveFlags(user);
         List<Predicate> predicates = new ArrayList<>();
-        predicates.add(visibilityScopeHelper.activityVisibilityPredicate(cb, root, vf));
+        predicates.add(visibilityScopeHelper.reportableActivityPredicate(cb, root, vf));
         predicates.add(cb.equal(root.get("activityType"), ActivityType.EMAIL));
         if (from != null) predicates.add(cb.greaterThanOrEqualTo(root.get("activityDate"), from.atStartOfDay()));
         if (to != null) predicates.add(cb.lessThanOrEqualTo(root.get("activityDate"), to.atTime(LocalTime.MAX)));
@@ -515,7 +515,7 @@ public class DashboardQueryService {
 
         VisibilityFlags vf = visibilityScopeHelper.resolveFlags(user);
         List<Predicate> predicates = new ArrayList<>();
-        predicates.add(visibilityScopeHelper.activityVisibilityPredicate(cb, root, vf));
+        predicates.add(visibilityScopeHelper.reportableActivityPredicate(cb, root, vf));
         predicates.add(cb.equal(root.get("activityType"), ActivityType.EMAIL));
         if (from != null) predicates.add(cb.greaterThanOrEqualTo(root.get("activityDate"), from.atStartOfDay()));
         if (to != null) predicates.add(cb.lessThanOrEqualTo(root.get("activityDate"), to.atTime(LocalTime.MAX)));
@@ -713,7 +713,7 @@ public class DashboardQueryService {
 
         VisibilityFlags vf = visibilityScopeHelper.resolveFlags(user);
         List<Predicate> predicates = new ArrayList<>();
-        predicates.add(visibilityScopeHelper.activityVisibilityPredicate(cb, root, vf));
+        predicates.add(visibilityScopeHelper.reportableActivityPredicate(cb, root, vf));
         if (from != null) predicates.add(cb.greaterThanOrEqualTo(root.get("activityDate"), from.atStartOfDay()));
         if (to != null) predicates.add(cb.lessThanOrEqualTo(root.get("activityDate"), to.atTime(LocalTime.MAX)));
         cq.where(predicates.toArray(new Predicate[0]));
@@ -1021,7 +1021,7 @@ public class DashboardQueryService {
                     Root<Activity> rootAct = cqAct.from(Activity.class);
 
                     List<Predicate> actPreds = new ArrayList<>();
-                    actPreds.add(visibilityScopeHelper.activityVisibilityPredicate(cb, rootAct, vf));
+                    actPreds.add(visibilityScopeHelper.reportableActivityPredicate(cb, rootAct, vf));
                     actPreds.add(rootAct.get("id").in(distinctActIds));
                     if (from != null) actPreds.add(cb.greaterThanOrEqualTo(rootAct.get("activityDate"), from.atStartOfDay()));
                     if (to != null) actPreds.add(cb.lessThanOrEqualTo(rootAct.get("activityDate"), to.atTime(LocalTime.MAX)));

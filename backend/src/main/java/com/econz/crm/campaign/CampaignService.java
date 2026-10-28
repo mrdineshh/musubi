@@ -6,6 +6,8 @@ import com.econz.crm.campaign.CampaignDtos.*;
 import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.common.exception.ResourceNotFoundException;
 import com.econz.crm.common.service.HtmlSanitizerService;
+import com.econz.crm.company.Company;
+import com.econz.crm.company.CompanyRepository;
 import com.econz.crm.contact.Contact;
 import com.econz.crm.contact.ContactRepository;
 import com.econz.crm.rbac.RbacService;
@@ -43,6 +45,7 @@ public class CampaignService {
     private final CampaignContactRepository contactLinkRepository;
     private final CampaignEmailRepository emailRepository;
     private final ContactRepository contactRepository;
+    private final CompanyRepository companyRepository;
     private final UserRepository userRepository;
     private final RecordAccessService recordAccessService;
     private final RbacService rbacService;
@@ -279,6 +282,19 @@ public class CampaignService {
         return contactLinkRepository.findByContactIdOrderByAddedAtDesc(contactId).stream()
                 .filter(l -> recordAccessService.canViewCampaign(user, l.getCampaign()))
                 .map(l -> new ContactCampaign(l.getCampaign().getId(), l.getCampaign().getName(), l.getCampaign().getStatus()))
+                .toList();
+    }
+
+    /** Campaigns that email people of a company; empty when the viewer cannot see the company. */
+    @Transactional(readOnly = true)
+    public List<ContactCampaign> campaignsOfCompany(UUID companyId, User user) {
+        Company company = companyRepository.findById(companyId)
+                .orElseThrow(() -> ResourceNotFoundException.of("Company", "id", companyId));
+        if (!recordAccessService.canViewCompany(user, company)) return List.of();
+        return contactLinkRepository.findCampaignsOfCompany(companyId).stream()
+                .filter(c -> recordAccessService.canViewCampaign(user, c))
+                .sorted(Comparator.comparing(Campaign::getCreatedAt).reversed())
+                .map(c -> new ContactCampaign(c.getId(), c.getName(), c.getStatus()))
                 .toList();
     }
 

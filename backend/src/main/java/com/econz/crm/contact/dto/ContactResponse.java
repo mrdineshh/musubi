@@ -45,6 +45,8 @@ public class ContactResponse {
     private Boolean canEdit;
     private Boolean canDelete;
     private Boolean canActivity;
+    /** True when this address unsubscribed from campaign emails (one-to-one email is unaffected). Set on read. */
+    private Boolean unsubscribedFromCampaigns;
 
     public static ContactResponse from(Contact c) {
         return ContactResponse.builder()

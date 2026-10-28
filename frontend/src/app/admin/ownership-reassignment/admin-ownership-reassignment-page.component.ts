@@ -79,6 +79,7 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
                     <option value="COMPANY">Companies</option>
                     <option value="CONTACT">Contacts</option>
                     <option value="DEAL">Deals</option>
+                    <option value="CAMPAIGN">Campaigns</option>
                   </select>
                 </div>
 
@@ -193,7 +194,7 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
                 </div>
                 <div>
                   <h3 class="form-card-title">User Offboarding Record Transfer</h3>
-                  <p class="form-card-subtitle">Transfer all active Companies, Contacts, and Deals owned by a departing user to a successor in one operation.</p>
+                  <p class="form-card-subtitle">Transfer all active Companies, Contacts, Deals, and Campaigns owned by a departing user to a successor in one operation.</p>
                 </div>
               </div>
             </div>
@@ -290,7 +291,7 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
     .page-title {
       font-size: 14px;
       font-weight: 700;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       margin: 0 0 2px;
       letter-spacing: -0.015em;
     }
@@ -303,10 +304,10 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
 
     .tab-pill-group {
       display: flex;
-      background: #edf2ed;
+      background: #edeff2;
       padding: 2px;
       border-radius: var(--radius-sm, 4px);
-      border: 1px solid var(--border, #e2e8e2);
+      border: 1px solid var(--border, #e2e5e8);
       gap: 2px;
     }
 
@@ -325,14 +326,14 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
 
     .tab-pill.active {
       background: #ffffff;
-      color: var(--primary, #1e593a);
+      color: var(--primary, #104b7f);
       font-weight: 650;
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
     }
 
     .card {
       background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e8e2);
+      border: 1px solid var(--border, #e2e5e8);
       border-radius: var(--radius-md, 5px);
       box-shadow: var(--shadow-sm);
     }
@@ -346,8 +347,8 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
 
     .form-card-header {
       padding: 10px 16px;
-      border-bottom: 1px solid var(--border-light, #edf2ed);
-      background: #fafbf9;
+      border-bottom: 1px solid var(--border-light, #edeff2);
+      background: #f8fafc;
     }
 
     .form-header-left {
@@ -360,9 +361,9 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
       width: 30px;
       height: 30px;
       border-radius: var(--radius-sm, 4px);
-      background: #e2ede4;
-      color: #143523;
-      border: 1px solid #c7dcd0;
+      background: #e1e7ee;
+      color: #062e57;
+      border: 1px solid #c6d1dd;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -372,7 +373,7 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
     .form-card-title {
       font-size: 13px;
       font-weight: 700;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       margin: 0;
     }
 
@@ -406,7 +407,7 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
     .form-label {
       font-size: 10px;
       font-weight: 600;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
     }
 
     .required {
@@ -429,7 +430,7 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
       width: 100%;
       height: 28px;
       padding: 2px 24px 2px 8px;
-      border: 1px solid var(--border-dark, #d4dcd6);
+      border: 1px solid var(--border-dark, #d4d8dc);
       border-radius: var(--radius-sm, 6px);
       font-size: 10.5px;
       background-color: var(--bg-surface, #ffffff);
@@ -440,42 +441,42 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
       appearance: none;
       -webkit-appearance: none;
       -moz-appearance: none;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       cursor: pointer;
       outline: none;
       transition: border-color 0.16s ease, box-shadow 0.16s ease;
     }
 
     .filter-select:hover {
-      border-color: #9cb2a3;
+      border-color: #9ba6b3;
     }
 
     .filter-select:focus {
-      border-color: var(--primary, #1e593a);
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.14);
+      border-color: var(--primary, #104b7f);
+      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.14);
     }
 
     .form-control {
       width: 100%;
       height: 28px;
       padding: 2px 8px;
-      border: 1px solid var(--border-dark, #d4dcd6);
+      border: 1px solid var(--border-dark, #d4d8dc);
       border-radius: var(--radius-sm, 6px);
       font-size: 10.5px;
       background: var(--bg-surface, #ffffff);
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       outline: none;
       transition: border-color 0.16s ease, box-shadow 0.16s ease;
       box-sizing: border-box;
     }
 
     .form-control:hover {
-      border-color: #9cb2a3;
+      border-color: #9ba6b3;
     }
 
     .form-control:focus {
-      border-color: var(--primary, #1e593a);
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.14);
+      border-color: var(--primary, #104b7f);
+      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.14);
     }
 
     .form-actions-row {
@@ -485,7 +486,7 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
       gap: 8px;
       margin-top: 14px;
       padding-top: 12px;
-      border-top: 1px solid var(--border-light, #edf2ed);
+      border-top: 1px solid var(--border-light, #edeff2);
     }
 
     /* Result Card */
@@ -496,13 +497,13 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
     }
 
     .result-dryrun {
-      border-color: #9cb2a3;
-      background: #fafbf9;
+      border-color: #9ba6b3;
+      background: #f8fafc;
     }
 
     .result-success {
-      border-color: #a3d9bc;
-      background: #fafbf9;
+      border-color: #bfddf0;
+      background: #f8fafc;
     }
 
     .result-header {
@@ -524,15 +525,15 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
     }
 
     .status-info {
-      background: #e0ece3;
-      color: #1e593a;
-      border: 1px solid #c7dcd0;
+      background: #dfe6ed;
+      color: #104b7f;
+      border: 1px solid #c6d1dd;
     }
 
     .status-success {
-      background: #dcfce7;
-      color: #15803d;
-      border: 1px solid #bbf7d0;
+      background: #ebf4fa;
+      color: #114f83;
+      border: 1px solid #ddecf7;
     }
 
     .result-metrics {
@@ -544,13 +545,13 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
     }
 
     .metric-divider {
-      color: var(--border-dark, #cad5cc);
+      color: var(--border-dark, #c9cfd6);
     }
 
     .affected-records-wrap {
       margin-top: 8px;
       padding-top: 8px;
-      border-top: 1px solid var(--border-light, #edf2ed);
+      border-top: 1px solid var(--border-light, #edeff2);
     }
 
     .affected-title {
@@ -565,7 +566,7 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
     .affected-list {
       padding-left: 16px;
       font-size: 10px;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       display: flex;
       flex-direction: column;
       gap: 2px;
@@ -596,7 +597,7 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
 
     .transfer-success-desc {
       font-size: 11px;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       margin: 0 0 6px;
     }
 
@@ -610,8 +611,8 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
     .spinner {
       width: 20px;
       height: 20px;
-      border: 2px solid rgba(30, 89, 58, 0.15);
-      border-top-color: var(--primary, #1e593a);
+      border: 2px solid rgba(16, 75, 127, 0.15);
+      border-top-color: var(--primary, #104b7f);
       border-radius: 50%;
       animation: spin 0.7s linear infinite;
       margin: 0 auto 8px;
@@ -741,7 +742,7 @@ export class AdminBulkOwnershipPageComponent implements OnInit {
 
     const confirmed = await this.confirmDialog.confirm({
       title: 'Execute Full Offboarding Transfer?',
-      message: 'Are you sure you want to transfer all Companies, Contacts, and Deals to the successor? This action will reassign all record ownership and permissions.',
+      message: 'Are you sure you want to transfer all Companies, Contacts, Deals, and Campaigns to the successor? This action will reassign all record ownership and permissions.',
       confirmText: 'Transfer All Records',
       confirmTheme: 'danger'
     });

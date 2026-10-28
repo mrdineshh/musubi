@@ -5,7 +5,8 @@ import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom, forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
-import { ContactApiService, Contact, ContactCreateRequest } from '../../core/services/api/contact-api.service';
+import { ContactApiService, Contact, ContactCampaignImpact, ContactCreateRequest } from '../../core/services/api/contact-api.service';
+import { deleteContactMessage } from '../../shared/utils/contact-delete.utils';
 import { TeamApiService } from '../../core/services/api/team-api.service';
 import { ToastService } from '../../core/services/toast.service';
 import { RbacService } from '../../core/auth/rbac.service';
@@ -181,7 +182,7 @@ function getLeadStatusBadgeClass(status?: string): string {
         <div class="crm-modal-container" style="max-width: 580px; max-height: 90vh; display: flex; flex-direction: column;">
           <div class="crm-modal-header">
             <div class="crm-header-left">
-              <div class="crm-type-badge-icon" style="background: #f0fdf4; color: #15803d;">
+              <div class="crm-type-badge-icon" style="background: #f0f7fb; color: #114f83;">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
               </div>
               <div class="crm-header-text-block">
@@ -205,7 +206,7 @@ function getLeadStatusBadgeClass(status?: string): string {
         <div class="crm-modal-container" style="max-width: 580px; max-height: 90vh; display: flex; flex-direction: column;">
           <div class="crm-modal-header">
             <div class="crm-header-left">
-              <div class="crm-type-badge-icon" style="background: #f0fdf4; color: #15803d;">
+              <div class="crm-type-badge-icon" style="background: #f0f7fb; color: #114f83;">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
               </div>
               <div class="crm-header-text-block">
@@ -288,8 +289,11 @@ export class ContactsPageComponent implements OnInit {
     return Object.keys(this.filterValues()).length;
   }
 
+  deleteImpact: ContactCampaignImpact | null = null;
+
   get deleteConfirmMessage(): string {
-    return `Are you sure you want to delete ${this.contactToDelete?.firstName || ''} ${this.contactToDelete?.lastName || ''}? This action cannot be undone.`;
+    return deleteContactMessage(
+      `${this.contactToDelete?.firstName || ''} ${this.contactToDelete?.lastName || ''}`, this.deleteImpact);
   }
   
   filterConfigs: FilterConfig[] = [
@@ -320,7 +324,11 @@ export class ContactsPageComponent implements OnInit {
       label: 'Email',
       render: (row: any) => {
         if (!row.email) return '—';
-        return `<a href="mailto:${row.email}">${row.email}</a>`;
+        const stopped = row.unsubscribedFromCampaigns
+          ? ' <span title="Unsubscribed from campaign emails" style="margin-left:6px;padding:1px 7px;border-radius:9px;'
+            + 'background:#fef3c7;color:#92400e;font-size:11px;font-weight:600;white-space:nowrap">Unsubscribed</span>'
+          : '';
+        return `<a href="mailto:${row.email}">${row.email}</a>${stopped}`;
       }
     },
     { key: 'phone', label: 'Phone' },
@@ -651,11 +659,17 @@ export class ContactsPageComponent implements OnInit {
 
   confirmDelete(contact: Contact) {
     this.contactToDelete = contact;
-    this.showDeleteConfirm.set(true);
+    this.deleteImpact = null;
+    // Ask which campaigns the contact is in first, so the warning is on screen before they can confirm.
+    this.api.campaignImpact(contact.id).subscribe({
+      next: r => { this.deleteImpact = r.data; this.showDeleteConfirm.set(true); },
+      error: () => this.showDeleteConfirm.set(true)
+    });
   }
 
   cancelDelete() {
     this.contactToDelete = undefined;
+    this.deleteImpact = null;
     this.showDeleteConfirm.set(false);
   }
 

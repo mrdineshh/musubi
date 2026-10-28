@@ -1,5 +1,7 @@
 package com.econz.crm.report.builder;
 
+import com.econz.crm.campaign.CampaignReportService;
+import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.property.CustomProperty;
 import com.econz.crm.property.CustomPropertyRepository;
 import com.econz.crm.property.CustomPropertyValue;
@@ -7,6 +9,7 @@ import com.econz.crm.property.CustomPropertyValueRepository;
 import com.econz.crm.report.ReportQueryService;
 import com.econz.crm.report.dto.ReportExportData;
 import com.econz.crm.report.dto.ReportFilterRequest;
+import com.econz.crm.rbac.RbacService;
 import com.econz.crm.user.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -55,13 +58,16 @@ public class ReportBuilderEngine {
     private final ReportFieldCatalog catalog;
     private final CustomPropertyRepository customPropertyRepository;
     private final CustomPropertyValueRepository customPropertyValueRepository;
+    private final CampaignReportService campaignReportService;
+    private final RbacService rbacService;
 
     // ─── Public API ────────────────────────────────────────────────────────────
 
     @Transactional(readOnly = true)
-    public BuilderMetadata metadata() {
+    public BuilderMetadata metadata(User user) {
         List<BuilderMetadata.ObjectInfo> objects = new ArrayList<>();
         for (ReportObject obj : ReportObject.values()) {
+            if (obj == ReportObject.CAMPAIGNS && !rbacService.hasPermission(user, "campaign.view")) continue;
             List<BuilderMetadata.FieldInfo> fields = catalog.fields(obj).values().stream()
                     .map(f -> new BuilderMetadata.FieldInfo(
                             f.key(), f.label(), f.group(), f.type().name(),
@@ -648,6 +654,13 @@ public class ReportBuilderEngine {
                     .map(d -> new ReportRecord(d, d.getId())).collect(Collectors.toList());
             case ACTIVITIES -> queryService.queryActivities(all, user, null).stream()
                     .map(a -> new ReportRecord(a, a.getId())).collect(Collectors.toList());
+            case CAMPAIGNS -> {
+                if (!rbacService.hasPermission(user, "campaign.view")) {
+                    throw new ForbiddenException("You do not have permission to report on campaigns.");
+                }
+                yield campaignReportService.rows(user).stream()
+                        .map(r -> new ReportRecord(r, r.campaign().getId())).collect(Collectors.toList());
+            }
         };
     }
 

@@ -423,6 +423,10 @@ public class GmailService {
 
         Activity activityEntity = activityRepository.findById(activity.getId())
                 .orElseThrow(() -> new IllegalStateException("Activity not found: " + activity.getId()));
+        if (req.getCampaignId() != null) {
+            activityEntity.setCampaignId(req.getCampaignId());
+            activityRepository.save(activityEntity);
+        }
 
         // ── 7. Persist email_message (authoritative record) ───────────────────
         // Persist full bodyText, bodyHtml, BCC, attachments, and web source for sent messages.

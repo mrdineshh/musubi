@@ -78,6 +78,13 @@ public class CampaignController {
         return ResponseEntity.ok(ApiResponse.of(campaignService.campaignsOfContact(contactId, user)));
     }
 
+    @GetMapping("/by-company/{companyId}")
+    public ResponseEntity<ApiResponse<List<ContactCampaign>>> byCompany(
+            @CurrentUser User user, @PathVariable UUID companyId) {
+        rbacService.requirePermission(user, "campaign.view");
+        return ResponseEntity.ok(ApiResponse.of(campaignService.campaignsOfCompany(companyId, user)));
+    }
+
     @GetMapping("/{id}/journey")
     public ResponseEntity<ApiResponse<CampaignJourneyService.JourneyView>> journey(@CurrentUser User user, @PathVariable UUID id) {
         rbacService.requirePermission(user, "campaign.view");

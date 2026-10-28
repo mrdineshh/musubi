@@ -62,6 +62,10 @@ export class CampaignApiService {
     return this.api.get<ApiResponse<ContactCampaign[]>>(`${this.base}/by-contact/${contactId}`);
   }
 
+  byCompany(companyId: string): Observable<ApiResponse<ContactCampaign[]>> {
+    return this.api.get<ApiResponse<ContactCampaign[]>>(`${this.base}/by-company/${companyId}`);
+  }
+
   // ─── Audience ──────────────────────────────────────────────────────────────
 
   audience(id: string, page = 0, size = 25): Observable<PagedApiResponse<AudienceMember>> {

@@ -1,10 +1,15 @@
 package com.econz.crm.report.builder;
 
+import com.econz.crm.campaign.Campaign;
+import com.econz.crm.campaign.CampaignReportService;
+import com.econz.crm.campaign.CampaignStatus;
+import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.deal.Deal;
 import com.econz.crm.property.CustomPropertyRepository;
 import com.econz.crm.property.CustomPropertyValueRepository;
 import com.econz.crm.report.ReportQueryService;
 import com.econz.crm.report.dto.ReportExportData;
+import com.econz.crm.rbac.RbacService;
 import com.econz.crm.user.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,12 +22,15 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class ReportBuilderEngineTest {
 
     private ReportBuilderEngine engine;
+    private CampaignReportService campaignReports;
+    private RbacService rbac;
     private final User admin = User.builder().id(UUID.randomUUID()).name("Admin").email("a@x.com").build();
 
     @BeforeEach
@@ -35,7 +43,10 @@ class ReportBuilderEngineTest {
                 deal("Beta", "Lead", "300", LocalDateTime.of(2026, 1, 20, 9, 0)),
                 deal("Gamma", "Closed Won", "600", LocalDateTime.of(2026, 2, 5, 9, 0)),
                 deal("Delta", null, null, LocalDateTime.of(2026, 3, 1, 9, 0))));
-        engine = new ReportBuilderEngine(query, new ReportFieldCatalog(cpRepo), cpRepo, mock(CustomPropertyValueRepository.class));
+        campaignReports = mock(CampaignReportService.class);
+        rbac = mock(RbacService.class);
+        engine = new ReportBuilderEngine(query, new ReportFieldCatalog(cpRepo), cpRepo, mock(CustomPropertyValueRepository.class),
+                campaignReports, rbac);
     }
 
     private static Deal deal(String name, String stage, String amount, LocalDateTime created) {
@@ -185,5 +196,50 @@ class ReportBuilderEngineTest {
         List<Object> totals = out.getData().get(out.getData().size() - 1);
         assertEquals("Total", totals.get(0));
         assertTrue(String.valueOf(totals.get(1)).contains("1,000"));
+    }
+
+    // ─── Campaigns ─────────────────────────────────────────────────────────────
+
+    private CampaignReportService.Row campaignRow(String name, long sent, long opened, long replied) {
+        Campaign c = new Campaign();
+        c.setId(UUID.randomUUID());
+        c.setName(name);
+        c.setStatus(CampaignStatus.ACTIVE);
+        c.setOwner(admin);
+        return new CampaignReportService.Row(c, 10, 2, sent, opened, 0, replied, 1);
+    }
+
+    @Test
+    void campaignReportListsCampaignsWithRatesAndLeavesTheRateEmptyWhenNothingWasSent() {
+        when(rbac.hasPermission(any(), eq("campaign.view"))).thenReturn(true);
+        when(campaignReports.rows(any())).thenReturn(List.of(campaignRow("Launch", 8, 4, 2), campaignRow("Draft", 0, 0, 0)));
+        ReportDefinition d = new ReportDefinition();
+        d.setObject("CAMPAIGNS");
+        d.setColumns(List.of("name", "sent", "openRate", "replyRate"));
+        d.setSortKey("sent");
+        d.setSortDirection("desc");
+
+        BuilderResult r = engine.run(d, admin);
+
+        assertEquals(2, r.totalRows());
+        Map<String, Object> launch = r.rows().get(0);
+        assertEquals("Launch", launch.get("name"));
+        assertEquals(0, new BigDecimal("50.0").compareTo((BigDecimal) launch.get("openRate")));
+        assertEquals(0, new BigDecimal("25.0").compareTo((BigDecimal) launch.get("replyRate")));
+        assertNull(r.rows().get(1).get("openRate"), "no emails sent: the rate is empty, not 0%");
+        assertEquals("campaign", launch.get("_kind"));
+    }
+
+    @Test
+    void campaignReportsNeedThePermissionToViewCampaigns() {
+        when(rbac.hasPermission(any(), eq("campaign.view"))).thenReturn(false);
+        ReportDefinition d = new ReportDefinition();
+        d.setObject("CAMPAIGNS");
+
+        assertThrows(ForbiddenException.class, () -> engine.run(d, admin));
+        assertTrue(engine.metadata(admin).objects().stream().noneMatch(o -> o.key().equals("CAMPAIGNS")));
+
+        when(rbac.hasPermission(any(), eq("campaign.view"))).thenReturn(true);
+        assertTrue(engine.metadata(admin).objects().stream().anyMatch(o -> o.key().equals("CAMPAIGNS")));
     }
 }

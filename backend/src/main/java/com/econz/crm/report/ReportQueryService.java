@@ -880,7 +880,7 @@ public class ReportQueryService {
 
         List<Predicate> predicates = new ArrayList<>();
         // Visibility scoping — activities are scoped by createdBy for non-admin users
-        predicates.add(visibilityScopeHelper.activityVisibilityPredicate(cb, root, vf));
+        predicates.add(visibilityScopeHelper.reportableActivityPredicate(cb, root, vf));
         if (req.getDateFrom() != null) {
             predicates.add(cb.greaterThanOrEqualTo(root.get("activityDate"), req.getDateFrom().atStartOfDay()));
         }

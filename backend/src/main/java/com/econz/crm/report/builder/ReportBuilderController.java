@@ -38,7 +38,7 @@ public class ReportBuilderController {
     @GetMapping("/metadata")
     public ResponseEntity<ApiResponse<BuilderMetadata>> metadata(@CurrentUser User user) {
         rbacService.requirePermission(user, "report.view");
-        return ResponseEntity.ok(ApiResponse.of(engine.metadata()));
+        return ResponseEntity.ok(ApiResponse.of(engine.metadata(user)));
     }
 
     @GetMapping("/options")

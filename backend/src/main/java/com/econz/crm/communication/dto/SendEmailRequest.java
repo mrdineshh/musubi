@@ -99,4 +99,8 @@ public class SendEmailRequest {
      */
     @com.fasterxml.jackson.annotation.JsonIgnore
     private String recordBodyHtml;
+
+    /** The campaign this email is sent for, so its activity can be told apart from one-to-one email. Server-side callers only. */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private java.util.UUID campaignId;
 }

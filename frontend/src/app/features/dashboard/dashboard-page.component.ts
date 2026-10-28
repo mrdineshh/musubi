@@ -23,24 +23,24 @@ import { CountUpDirective } from '../../shared/directives/count-up.directive';
 import { formatCrmDate } from '../../shared/utils/date.utils';
 
 const STAGE_COLORS: Record<string, string> = {
-  'Lead': '#8fb9a0',
-  'Appointment Scheduled': '#6aa886',
-  'Qualified': '#4d9970',
-  'Qualified to Buy': '#33875a',
-  'Presentation Scheduled': '#2a7650',
-  'Decision Maker Bought-In': '#1e593a',
+  'Lead': '#8da2bb',
+  'Appointment Scheduled': '#65afdb',
+  'Qualified': '#3495cd',
+  'Qualified to Buy': '#1a6fa7',
+  'Presentation Scheduled': '#14588d',
+  'Decision Maker Bought-In': '#104b7f',
   'Proposal': '#c8a24a',
   'Negotiation': '#b5873a',
   'Contract Sent': '#8f6a2a',
-  'Closed Won': '#153c27',
+  'Closed Won': '#0b3a6b',
   'Closed Lost': '#94a3b8'
 };
 const ACTIVITY_COLORS: Record<string, string> = {
-  'Email': '#1e593a',   // deep green
+  'Email': '#104b7f',   // deep green
   'Call': '#d08a2e',    // amber
-  'Meeting': '#3b82a0', // blue
+  'Meeting': '#2081bc', // blue
   'Task': '#8e5ea2',    // plum
-  'Note': '#9aa5a0'     // grey
+  'Note': '#999fa6'     // grey
 };
 
 /** Recolours every {color} series in the payload so charts follow the CRM theme. */
@@ -310,6 +310,58 @@ function applyBrandPalette(node: unknown): void {
           </div>
         </section>
 
+        <!-- Campaigns: all-time totals over the campaigns this user can see -->
+        <section class="kpi-grid" *ngIf="d.campaigns as c">
+          <div class="kpi-card">
+            <div class="kpi-card-header">
+              <span class="kpi-label">Active Campaigns</span>
+              <div class="kpi-icon-badge bg-emerald">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
+              </div>
+            </div>
+            <div class="kpi-value-wrap">
+              <h2 crmCountUp class="kpi-value">{{ c.activeCampaigns | crmNumber }}</h2>
+              <span class="kpi-subtext">of {{ c.totalCampaigns | crmNumber }} campaigns &middot; <a routerLink="/campaigns" class="view-report-link">Open</a></span>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-card-header">
+              <span class="kpi-label">Campaign Emails Sent</span>
+              <div class="kpi-icon-badge bg-blue">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+              </div>
+            </div>
+            <div class="kpi-value-wrap">
+              <h2 crmCountUp class="kpi-value">{{ c.emailsSent | crmNumber }}</h2>
+              <span class="kpi-subtext">Kept out of the email activity charts</span>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-card-header">
+              <span class="kpi-label">Campaign Open Rate</span>
+              <div class="kpi-icon-badge bg-amber">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </div>
+            </div>
+            <div class="kpi-value-wrap">
+              <h2 class="kpi-value">{{ c.openRate === null ? '—' : (c.openRate | percent:'1.0-1') }}</h2>
+              <span class="kpi-subtext">{{ c.opened | crmNumber }} opened &middot; {{ c.clicked | crmNumber }} clicked</span>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-card-header">
+              <span class="kpi-label">Campaign Replies</span>
+              <div class="kpi-icon-badge bg-purple">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+              </div>
+            </div>
+            <div class="kpi-value-wrap">
+              <h2 crmCountUp class="kpi-value">{{ c.replied | crmNumber }}</h2>
+              <span class="kpi-subtext">{{ c.replyRate === null ? 'No emails sent yet' : (c.replyRate | percent:'1.0-1') + ' reply rate' }} &middot; {{ c.unsubscribed | crmNumber }} unsubscribed</span>
+            </div>
+          </div>
+        </section>
+
         <!-- ═══════════════════════════════════════════════════════════════ -->
         <!-- 2. PIPELINE: DEALS BY STAGE & DEAL VALUE BY STAGE               -->
         <!-- ═══════════════════════════════════════════════════════════════ -->
@@ -409,7 +461,7 @@ function applyBrandPalette(node: unknown): void {
             <div class="donut-card-body" *ngIf="getTotalActivitiesCount() > 0; else noActTpl">
               <div class="donut-visual-wrap">
                 <svg viewBox="0 0 140 140" class="donut-svg">
-                  <circle cx="70" cy="70" r="48" fill="none" stroke="#e6ede8" stroke-width="16" />
+                  <circle cx="70" cy="70" r="48" fill="none" stroke="#e6e9ed" stroke-width="16" />
                   <circle
                     *ngFor="let seg of getDonutSegments(d.activitiesByType)"
                     cx="70" cy="70" r="48"
@@ -469,22 +521,22 @@ function applyBrandPalette(node: unknown): void {
                   <svg viewBox="0 0 340 120" class="sparkline-svg" preserveAspectRatio="none">
                     <defs>
                       <linearGradient id="compMeGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="#1e593a" stop-opacity="0.22" />
-                        <stop offset="100%" stop-color="#1e593a" stop-opacity="0.0" />
+                        <stop offset="0%" stop-color="#104b7f" stop-opacity="0.22" />
+                        <stop offset="100%" stop-color="#104b7f" stop-opacity="0.0" />
                       </linearGradient>
                     </defs>
-                    <line x1="0" y1="30" x2="340" y2="30" stroke="#e6ede8" stroke-dasharray="3,3" />
-                    <line x1="0" y1="60" x2="340" y2="60" stroke="#e6ede8" stroke-dasharray="3,3" />
-                    <line x1="0" y1="90" x2="340" y2="90" stroke="#e6ede8" stroke-dasharray="3,3" />
+                    <line x1="0" y1="30" x2="340" y2="30" stroke="#e6e9ed" stroke-dasharray="3,3" />
+                    <line x1="0" y1="60" x2="340" y2="60" stroke="#e6e9ed" stroke-dasharray="3,3" />
+                    <line x1="0" y1="90" x2="340" y2="90" stroke="#e6e9ed" stroke-dasharray="3,3" />
                     <path [attr.d]="getSmoothAreaPath(d.companiesCreatedByMeOverTime, 340, 110)" fill="url(#compMeGrad)" />
-                    <path [attr.d]="getSmoothLinePath(d.companiesCreatedByMeOverTime, 340, 110)" fill="none" stroke="#1e593a" stroke-width="2.5" />
+                    <path [attr.d]="getSmoothLinePath(d.companiesCreatedByMeOverTime, 340, 110)" fill="none" stroke="#104b7f" stroke-width="2.5" />
                     <circle
                       *ngFor="let pt of getActivePoints(d.companiesCreatedByMeOverTime, 340, 110)"
                       [attr.cx]="pt.x"
                       [attr.cy]="pt.y"
                       r="4"
                       fill="#ffffff"
-                      stroke="#1e593a"
+                      stroke="#104b7f"
                       stroke-width="2.5"
                       class="chart-point">
                       <title>{{ pt.label }}: {{ pt.val }} companies</title>
@@ -516,22 +568,22 @@ function applyBrandPalette(node: unknown): void {
                   <svg viewBox="0 0 340 120" class="sparkline-svg" preserveAspectRatio="none">
                     <defs>
                       <linearGradient id="contMeGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="#3d7f8c" stop-opacity="0.22" />
-                        <stop offset="100%" stop-color="#3d7f8c" stop-opacity="0.0" />
+                        <stop offset="0%" stop-color="#1c75ad" stop-opacity="0.22" />
+                        <stop offset="100%" stop-color="#1c75ad" stop-opacity="0.0" />
                       </linearGradient>
                     </defs>
-                    <line x1="0" y1="30" x2="340" y2="30" stroke="#e6ede8" stroke-dasharray="3,3" />
-                    <line x1="0" y1="60" x2="340" y2="60" stroke="#e6ede8" stroke-dasharray="3,3" />
-                    <line x1="0" y1="90" x2="340" y2="90" stroke="#e6ede8" stroke-dasharray="3,3" />
+                    <line x1="0" y1="30" x2="340" y2="30" stroke="#e6e9ed" stroke-dasharray="3,3" />
+                    <line x1="0" y1="60" x2="340" y2="60" stroke="#e6e9ed" stroke-dasharray="3,3" />
+                    <line x1="0" y1="90" x2="340" y2="90" stroke="#e6e9ed" stroke-dasharray="3,3" />
                     <path [attr.d]="getSmoothAreaPath(d.contactsCreatedByMeOverTime, 340, 110)" fill="url(#contMeGrad)" />
-                    <path [attr.d]="getSmoothLinePath(d.contactsCreatedByMeOverTime, 340, 110)" fill="none" stroke="#3d7f8c" stroke-width="2.5" />
+                    <path [attr.d]="getSmoothLinePath(d.contactsCreatedByMeOverTime, 340, 110)" fill="none" stroke="#1c75ad" stroke-width="2.5" />
                     <circle
                       *ngFor="let pt of getActivePoints(d.contactsCreatedByMeOverTime, 340, 110)"
                       [attr.cx]="pt.x"
                       [attr.cy]="pt.y"
                       r="4"
                       fill="#ffffff"
-                      stroke="#3d7f8c"
+                      stroke="#1c75ad"
                       stroke-width="2.5"
                       class="chart-point">
                       <title>{{ pt.label }}: {{ pt.val }} contacts</title>
@@ -567,9 +619,9 @@ function applyBrandPalette(node: unknown): void {
                         <stop offset="100%" stop-color="#b5873a" stop-opacity="0.0" />
                       </linearGradient>
                     </defs>
-                    <line x1="0" y1="30" x2="340" y2="30" stroke="#e6ede8" stroke-dasharray="3,3" />
-                    <line x1="0" y1="60" x2="340" y2="60" stroke="#e6ede8" stroke-dasharray="3,3" />
-                    <line x1="0" y1="90" x2="340" y2="90" stroke="#e6ede8" stroke-dasharray="3,3" />
+                    <line x1="0" y1="30" x2="340" y2="30" stroke="#e6e9ed" stroke-dasharray="3,3" />
+                    <line x1="0" y1="60" x2="340" y2="60" stroke="#e6e9ed" stroke-dasharray="3,3" />
+                    <line x1="0" y1="90" x2="340" y2="90" stroke="#e6e9ed" stroke-dasharray="3,3" />
                     <path [attr.d]="getSmoothAreaPath(d.dealsCreatedByMeOverTime, 340, 110)" fill="url(#dealMeGrad)" />
                     <path [attr.d]="getSmoothLinePath(d.dealsCreatedByMeOverTime, 340, 110)" fill="none" stroke="#b5873a" stroke-width="2.5" />
                     <circle
@@ -622,22 +674,22 @@ function applyBrandPalette(node: unknown): void {
                 <svg viewBox="0 0 1080 140" class="sparkline-svg" preserveAspectRatio="none">
                   <defs>
                     <linearGradient id="actWideGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stop-color="#33875a" stop-opacity="0.22" />
-                      <stop offset="100%" stop-color="#33875a" stop-opacity="0.0" />
+                      <stop offset="0%" stop-color="#1a6fa7" stop-opacity="0.22" />
+                      <stop offset="100%" stop-color="#1a6fa7" stop-opacity="0.0" />
                     </linearGradient>
                   </defs>
-                  <line x1="0" y1="35" x2="1080" y2="35" stroke="#e6ede8" stroke-dasharray="3,3" />
-                  <line x1="0" y1="70" x2="1080" y2="70" stroke="#e6ede8" stroke-dasharray="3,3" />
-                  <line x1="0" y1="105" x2="1080" y2="105" stroke="#e6ede8" stroke-dasharray="3,3" />
+                  <line x1="0" y1="35" x2="1080" y2="35" stroke="#e6e9ed" stroke-dasharray="3,3" />
+                  <line x1="0" y1="70" x2="1080" y2="70" stroke="#e6e9ed" stroke-dasharray="3,3" />
+                  <line x1="0" y1="105" x2="1080" y2="105" stroke="#e6e9ed" stroke-dasharray="3,3" />
                   <path [attr.d]="getSmoothAreaPath(d.activitiesOverTime, 1080, 130)" fill="url(#actWideGrad)" />
-                  <path [attr.d]="getSmoothLinePath(d.activitiesOverTime, 1080, 130)" fill="none" stroke="#33875a" stroke-width="2.5" />
+                  <path [attr.d]="getSmoothLinePath(d.activitiesOverTime, 1080, 130)" fill="none" stroke="#1a6fa7" stroke-width="2.5" />
                   <circle
                     *ngFor="let pt of getActivePoints(d.activitiesOverTime, 1080, 130)"
                     [attr.cx]="pt.x"
                     [attr.cy]="pt.y"
                     r="4"
                     fill="#ffffff"
-                    stroke="#33875a"
+                    stroke="#1a6fa7"
                     stroke-width="2.5"
                     class="chart-point">
                     <title>{{ pt.label }}: {{ pt.val }} activities</title>
@@ -872,22 +924,22 @@ function applyBrandPalette(node: unknown): void {
                   <svg viewBox="0 0 340 120" class="sparkline-svg" preserveAspectRatio="none">
                     <defs>
                       <linearGradient id="compGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="#1e593a" stop-opacity="0.22" />
-                        <stop offset="100%" stop-color="#1e593a" stop-opacity="0.0" />
+                        <stop offset="0%" stop-color="#104b7f" stop-opacity="0.22" />
+                        <stop offset="100%" stop-color="#104b7f" stop-opacity="0.0" />
                       </linearGradient>
                     </defs>
-                    <line x1="0" y1="30" x2="340" y2="30" stroke="#e6ede8" stroke-dasharray="3,3" />
-                    <line x1="0" y1="60" x2="340" y2="60" stroke="#e6ede8" stroke-dasharray="3,3" />
-                    <line x1="0" y1="90" x2="340" y2="90" stroke="#e6ede8" stroke-dasharray="3,3" />
+                    <line x1="0" y1="30" x2="340" y2="30" stroke="#e6e9ed" stroke-dasharray="3,3" />
+                    <line x1="0" y1="60" x2="340" y2="60" stroke="#e6e9ed" stroke-dasharray="3,3" />
+                    <line x1="0" y1="90" x2="340" y2="90" stroke="#e6e9ed" stroke-dasharray="3,3" />
                     <path [attr.d]="getSmoothAreaPath(d.companiesCreatedOverTime, 340, 110)" fill="url(#compGrad)" />
-                    <path [attr.d]="getSmoothLinePath(d.companiesCreatedOverTime, 340, 110)" fill="none" stroke="#1e593a" stroke-width="2.5" />
+                    <path [attr.d]="getSmoothLinePath(d.companiesCreatedOverTime, 340, 110)" fill="none" stroke="#104b7f" stroke-width="2.5" />
                     <circle
                       *ngFor="let pt of getActivePoints(d.companiesCreatedOverTime, 340, 110)"
                       [attr.cx]="pt.x"
                       [attr.cy]="pt.y"
                       r="4"
                       fill="#ffffff"
-                      stroke="#1e593a"
+                      stroke="#104b7f"
                       stroke-width="2.5"
                       class="chart-point">
                       <title>{{ pt.label }}: {{ pt.val }} companies</title>
@@ -926,22 +978,22 @@ function applyBrandPalette(node: unknown): void {
                   <svg viewBox="0 0 340 120" class="sparkline-svg" preserveAspectRatio="none">
                     <defs>
                       <linearGradient id="contGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="#3d7f8c" stop-opacity="0.22" />
-                        <stop offset="100%" stop-color="#3d7f8c" stop-opacity="0.0" />
+                        <stop offset="0%" stop-color="#1c75ad" stop-opacity="0.22" />
+                        <stop offset="100%" stop-color="#1c75ad" stop-opacity="0.0" />
                       </linearGradient>
                     </defs>
-                    <line x1="0" y1="30" x2="340" y2="30" stroke="#e6ede8" stroke-dasharray="3,3" />
-                    <line x1="0" y1="60" x2="340" y2="60" stroke="#e6ede8" stroke-dasharray="3,3" />
-                    <line x1="0" y1="90" x2="340" y2="90" stroke="#e6ede8" stroke-dasharray="3,3" />
+                    <line x1="0" y1="30" x2="340" y2="30" stroke="#e6e9ed" stroke-dasharray="3,3" />
+                    <line x1="0" y1="60" x2="340" y2="60" stroke="#e6e9ed" stroke-dasharray="3,3" />
+                    <line x1="0" y1="90" x2="340" y2="90" stroke="#e6e9ed" stroke-dasharray="3,3" />
                     <path [attr.d]="getSmoothAreaPath(d.contactsCreatedOverTime, 340, 110)" fill="url(#contGrad)" />
-                    <path [attr.d]="getSmoothLinePath(d.contactsCreatedOverTime, 340, 110)" fill="none" stroke="#3d7f8c" stroke-width="2.5" />
+                    <path [attr.d]="getSmoothLinePath(d.contactsCreatedOverTime, 340, 110)" fill="none" stroke="#1c75ad" stroke-width="2.5" />
                     <circle
                       *ngFor="let pt of getActivePoints(d.contactsCreatedOverTime, 340, 110)"
                       [attr.cx]="pt.x"
                       [attr.cy]="pt.y"
                       r="4"
                       fill="#ffffff"
-                      stroke="#3d7f8c"
+                      stroke="#1c75ad"
                       stroke-width="2.5"
                       class="chart-point">
                       <title>{{ pt.label }}: {{ pt.val }} contacts</title>
@@ -984,9 +1036,9 @@ function applyBrandPalette(node: unknown): void {
                         <stop offset="100%" stop-color="#b5873a" stop-opacity="0.0" />
                       </linearGradient>
                     </defs>
-                    <line x1="0" y1="30" x2="340" y2="30" stroke="#e6ede8" stroke-dasharray="3,3" />
-                    <line x1="0" y1="60" x2="340" y2="60" stroke="#e6ede8" stroke-dasharray="3,3" />
-                    <line x1="0" y1="90" x2="340" y2="90" stroke="#e6ede8" stroke-dasharray="3,3" />
+                    <line x1="0" y1="30" x2="340" y2="30" stroke="#e6e9ed" stroke-dasharray="3,3" />
+                    <line x1="0" y1="60" x2="340" y2="60" stroke="#e6e9ed" stroke-dasharray="3,3" />
+                    <line x1="0" y1="90" x2="340" y2="90" stroke="#e6e9ed" stroke-dasharray="3,3" />
                     <path [attr.d]="getSmoothAreaPath(d.dealsCreatedOverTime, 340, 110)" fill="url(#dealGrad)" />
                     <path [attr.d]="getSmoothLinePath(d.dealsCreatedOverTime, 340, 110)" fill="none" stroke="#b5873a" stroke-width="2.5" />
                     <circle
@@ -1424,7 +1476,7 @@ function applyBrandPalette(node: unknown): void {
 
     .preset-select:focus {
       border-color: var(--primary);
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.15);
+      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.15);
     }
 
     .custom-range-inputs {
@@ -1459,7 +1511,7 @@ function applyBrandPalette(node: unknown): void {
       padding: 0 6px;
       font-size: 9.5px;
       font-weight: 600;
-      background: var(--primary, #1e593a);
+      background: var(--primary, #104b7f);
       color: #ffffff;
       border: none;
       border-radius: 3px;
@@ -1468,7 +1520,7 @@ function applyBrandPalette(node: unknown): void {
     }
 
     .btn-apply:hover {
-      background: var(--primary-hover, #153c27);
+      background: var(--primary-hover, #0b3a6b);
     }
 
     .btn-refresh {
@@ -1489,7 +1541,7 @@ function applyBrandPalette(node: unknown): void {
     }
 
     .btn-refresh:hover:not(:disabled) {
-      background: #f8faf8;
+      background: #e4f0fa;
       border-color: var(--border-dark);
     }
 
@@ -1512,12 +1564,12 @@ function applyBrandPalette(node: unknown): void {
       justify-content: space-between;
       align-items: center;
       gap: 6px;
-      background: #e2ede4;
-      border: 1px solid #c7dcd0;
+      background: #e1e7ee;
+      border: 1px solid #c6d1dd;
       border-radius: var(--radius-sm, 4px);
       padding: 4px 8px;
       font-size: 9.5px;
-      color: #143523;
+      color: #062e57;
       flex-wrap: wrap;
     }
 
@@ -1531,7 +1583,7 @@ function applyBrandPalette(node: unknown): void {
 
     .info-icon {
       flex-shrink: 0;
-      color: var(--primary, #1e593a);
+      color: var(--primary, #104b7f);
     }
 
     .scope-text {
@@ -1542,9 +1594,9 @@ function applyBrandPalette(node: unknown): void {
     .date-range-badge {
       font-size: 8.5px;
       font-weight: 600;
-      background: #d6eee0;
-      color: #112e1e;
-      border: 1px solid #a3d9bc;
+      background: #e4f1f9;
+      color: #001f3e;
+      border: 1px solid #bfddf0;
       padding: 1px 6px;
       border-radius: 999px;
       white-space: nowrap;
@@ -1644,14 +1696,14 @@ function applyBrandPalette(node: unknown): void {
     }
 
     /* Monochromatic green & neutral badges */
-    .bg-blue   { background: #e2ede4; color: #143523; border: 1px solid #c7dcd0; }
-    .bg-indigo { background: #edf6f0; color: #1e593a; border: 1px solid #d2ded5; }
-    .bg-emerald{ background: #e2ede4; color: #143523; border: 1px solid #c7dcd0; }
-    .bg-teal   { background: #edf6f0; color: #1e593a; border: 1px solid #d2ded5; }
-    .bg-rose   { background: #fdf2f2; color: #b91c1c; border: 1px solid #fecaca; }
-    .bg-amber  { background: #fef7ee; color: #b45309; border: 1px solid #fed7aa; }
-    .bg-purple { background: #edf6f0; color: #1e593a; border: 1px solid #d2ded5; }
-    .bg-cyan   { background: #e2ede4; color: #143523; border: 1px solid #c7dcd0; }
+    .bg-blue   { background: #e1e7ee; color: #062e57; border: 1px solid #c6d1dd; }
+    .bg-indigo { background: #eef6fb; color: #104b7f; border: 1px solid #d1d8df; }
+    .bg-emerald{ background: #e1e7ee; color: #062e57; border: 1px solid #c6d1dd; }
+    .bg-teal   { background: #eef6fb; color: #104b7f; border: 1px solid #d1d8df; }
+    .bg-rose   { background: #e8f3fa; color: #238cc8; border: 1px solid #c4e0f1; }
+    .bg-amber  { background: #e9f3fa; color: #114f83; border: 1px solid #c4e0f2; }
+    .bg-purple { background: #e1e7ee; color: #0b3a6b; border: 1px solid #c6d1dd; }
+    .bg-cyan   { background: #e1e7ee; color: #062e57; border: 1px solid #c6d1dd; }
 
     .kpi-value-wrap {
       display: flex;
@@ -1672,9 +1724,9 @@ function applyBrandPalette(node: unknown): void {
       color: var(--text-muted);
     }
 
-    .text-blue    { color: var(--primary, #1e593a); }
-    .text-emerald { color: #15803d; }
-    .text-amber   { color: #b45309; }
+    .text-blue    { color: var(--primary, #104b7f); }
+    .text-emerald { color: #114f83; }
+    .text-amber   { color: #114f83; }
 
     /* ─── Chart Grids & Cards ────────────────────────────────────────────── */
     .charts-3col {
@@ -1744,7 +1796,7 @@ function applyBrandPalette(node: unknown): void {
       gap: 3px;
       font-size: 9.5px;
       font-weight: 600;
-      color: var(--primary, #1e593a);
+      color: var(--primary, #104b7f);
       text-decoration: none;
       padding: 2px 6px;
       border-radius: var(--radius-sm);
@@ -1766,7 +1818,7 @@ function applyBrandPalette(node: unknown): void {
       overflow-y: auto;
       padding-right: 4px;
       scrollbar-width: thin;
-      scrollbar-color: var(--green-200, #a9dcbf) transparent;
+      scrollbar-color: var(--green-200, #c4e0f2) transparent;
     }
 
     .stage-item {
@@ -1794,7 +1846,7 @@ function applyBrandPalette(node: unknown): void {
       height: 6px;
       border-radius: 50%;
       flex-shrink: 0;
-      background: var(--primary, #1e593a);
+      background: var(--primary, #104b7f);
     }
 
     .stage-name {
@@ -1817,7 +1869,7 @@ function applyBrandPalette(node: unknown): void {
 
     .stage-progress-track {
       height: 5px;
-      background: var(--green-50, #edf6f0);
+      background: var(--green-50, #eef6fb);
       border-radius: 3px;
       overflow: hidden;
     }
@@ -1826,7 +1878,7 @@ function applyBrandPalette(node: unknown): void {
       height: 100%;
       border-radius: 2px;
       transition: width 0.4s ease;
-      background: var(--primary, #1e593a);
+      background: var(--primary, #104b7f);
     }
 
     /* ─── Sparklines (Time-Series) ───────────────────────────────────────── */
@@ -1928,7 +1980,7 @@ function applyBrandPalette(node: unknown): void {
       gap: 10px;
       font-size: 10px;
       padding: 3px 0;
-      border-bottom: 1px dashed var(--green-100, #d6eee0);
+      border-bottom: 1px dashed var(--green-100, #e4f1f9);
     }
     .legend-row:last-child { border-bottom: 0; }
 
@@ -1990,7 +2042,7 @@ function applyBrandPalette(node: unknown): void {
     }
 
     .breakdown-bar-track {
-      background: #f0f4f1;
+      background: #f0f2f4;
       border-radius: 2px;
       height: 4px;
       overflow: hidden;
@@ -2001,7 +2053,7 @@ function applyBrandPalette(node: unknown): void {
       border-radius: 2px;
       transition: width 0.4s ease;
       min-width: 2px;
-      background: var(--primary, #1e593a);
+      background: var(--primary, #104b7f);
     }
 
     .breakdown-val {
@@ -2049,9 +2101,9 @@ function applyBrandPalette(node: unknown): void {
     }
 
     .btn-carousel:hover:not(:disabled) {
-      background: var(--primary, #1e593a);
+      background: var(--primary, #104b7f);
       color: #ffffff;
-      border-color: var(--primary, #1e593a);
+      border-color: var(--primary, #104b7f);
     }
 
     .btn-carousel:disabled {
@@ -2118,7 +2170,7 @@ function applyBrandPalette(node: unknown): void {
       flex-direction: column-reverse;
       justify-content: flex-start;
       gap: 1px;
-      background: #f0f4f1;
+      background: #f0f2f4;
       border-radius: 2px;
       overflow: hidden;
     }
@@ -2130,8 +2182,8 @@ function applyBrandPalette(node: unknown): void {
       min-height: 0px;
     }
 
-    .sent-slice { background: #1e593a; }
-    .recv-slice { background: #52a777; }
+    .sent-slice { background: #104b7f; }
+    .recv-slice { background: #4da3d4; }
 
     .stacked-legend {
       display: flex;
@@ -2153,8 +2205,8 @@ function applyBrandPalette(node: unknown): void {
       border-radius: 50%;
     }
 
-    .bg-blue-dot    { background: #1e593a; }
-    .bg-emerald-dot { background: #52a777; }
+    .bg-blue-dot    { background: #104b7f; }
+    .bg-emerald-dot { background: #4da3d4; }
 
     /* ─── Empty & Error States ───────────────────────────────────────────── */
     .chart-empty-state {
@@ -2201,7 +2253,7 @@ function applyBrandPalette(node: unknown): void {
     }
 
     .skeleton-shimmer {
-      background: linear-gradient(90deg, #f0f4f1 25%, #e2e8e2 50%, #f0f4f1 75%);
+      background: linear-gradient(90deg, #f0f2f4 25%, #e2e5e8 50%, #f0f2f4 75%);
       background-size: 200% 100%;
       animation: shimmer 1.5s infinite;
       border-radius: 4px;

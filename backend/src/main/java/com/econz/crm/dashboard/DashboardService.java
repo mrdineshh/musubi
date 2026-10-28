@@ -1,5 +1,7 @@
 package com.econz.crm.dashboard;
 
+import com.econz.crm.campaign.CampaignReportService;
+import com.econz.crm.campaign.CampaignStatus;
 import com.econz.crm.dashboard.dto.*;
 import com.econz.crm.rbac.RbacService;
 import com.econz.crm.team.Team;
@@ -23,6 +25,7 @@ public class DashboardService {
     private final DashboardQueryService queryService;
     private final RbacService rbacService;
     private final TeamRepository teamRepository;
+    private final CampaignReportService campaignReportService;
 
     private static final DateTimeFormatter ISO_FMT = DateTimeFormatter.ISO_LOCAL_DATE;
     private static final DateTimeFormatter AS_OF_FMT = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm:ss");
@@ -184,9 +187,11 @@ public class DashboardService {
         }
 
         String scopeNotice = buildScopeNotice(userRole);
+        CampaignStatsDto campaignStats = campaignStats(currentUser);
 
         return DashboardResponse.builder()
                 .kpis(kpis)
+                .campaigns(campaignStats)
                 .dealsByStage(stageMetrics)
                 .dealValueByStage(stageMetrics)
                 .activitiesOverTime(actOverTime)
@@ -225,6 +230,20 @@ public class DashboardService {
                 .userRole(userRole)
                 .dataScopeNotice(scopeNotice)
                 .build();
+    }
+
+    /** Campaign totals for people who may view campaigns; null for everyone else, so the dashboard hides the section. */
+    private CampaignStatsDto campaignStats(User user) {
+        if (!rbacService.hasPermission(user, "campaign.view")) return null;
+        List<CampaignReportService.Row> rows = campaignReportService.rows(user);
+        long active = rows.stream().filter(r -> r.campaign().getStatus() == CampaignStatus.ACTIVE).count();
+        long sent = rows.stream().mapToLong(CampaignReportService.Row::sent).sum();
+        long opened = rows.stream().mapToLong(CampaignReportService.Row::opened).sum();
+        long clicked = rows.stream().mapToLong(CampaignReportService.Row::clicked).sum();
+        long replied = rows.stream().mapToLong(CampaignReportService.Row::replied).sum();
+        long unsubscribed = rows.stream().mapToLong(CampaignReportService.Row::unsubscribed).sum();
+        return new CampaignStatsDto(rows.size(), active, sent, opened, clicked, replied, unsubscribed,
+                sent == 0 ? null : (double) opened / sent, sent == 0 ? null : (double) replied / sent);
     }
 
     private String buildScopeNotice(String roleName) {

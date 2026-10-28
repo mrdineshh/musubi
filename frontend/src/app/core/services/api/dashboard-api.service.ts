@@ -86,7 +86,22 @@ export interface TeamAnalytics {
   dealsCreated: number;
 }
 
+/** Totals over the campaigns the viewer can see, all time. Rates are fractions of sent emails; null while nothing was sent. */
+export interface CampaignStats {
+  totalCampaigns: number;
+  activeCampaigns: number;
+  emailsSent: number;
+  opened: number;
+  clicked: number;
+  replied: number;
+  unsubscribed: number;
+  openRate: number | null;
+  replyRate: number | null;
+}
+
 export interface DashboardResponse {
+  /** Only present for users who may view campaigns. */
+  campaigns?: CampaignStats | null;
   // Common KPIs (8 topics, all roles)
   kpis: DashboardKpis;
 

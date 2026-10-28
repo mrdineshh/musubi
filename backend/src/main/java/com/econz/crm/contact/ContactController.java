@@ -112,6 +112,15 @@ public class ContactController {
         return ResponseEntity.ok(ApiResponse.of(null));
     }
 
+    // ─── GET /api/v1/contacts/{id}/campaign-impact ────────────────────────────
+    /** The campaigns that deleting this contact would remove them from, so the screen can warn first. */
+    @GetMapping("/{id}/campaign-impact")
+    public ResponseEntity<ApiResponse<ContactService.CampaignImpact>> campaignImpact(
+            @PathVariable UUID id, @CurrentUser User user) {
+        rbacService.requirePermission(user, "contact.delete");
+        return ResponseEntity.ok(ApiResponse.of(contactService.campaignImpact(id, user)));
+    }
+
     // ─── GET /api/v1/contacts/{id}/company ────────────────────────────────────
     @GetMapping("/{id}/company")
     public ResponseEntity<ApiResponse<CompanyResponse>> getCompany(

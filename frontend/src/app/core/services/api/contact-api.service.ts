@@ -36,6 +36,8 @@ export interface Contact {
   canEdit?: boolean;
   canDelete?: boolean;
   canActivity?: boolean;
+  /** The address unsubscribed from campaign emails; one-to-one email is unaffected. */
+  unsubscribedFromCampaigns?: boolean;
 }
 
 export interface ContactCreateRequest {
@@ -57,6 +59,12 @@ export interface ContactCreateRequest {
   ownerId?: string | null;
   assignedTeamId?: string | null;
   unassignTeam?: boolean;
+}
+
+/** The campaigns deleting a contact would remove them from. Names are only given for campaigns the user can see. */
+export interface ContactCampaignImpact {
+  campaigns: string[];
+  others: number;
 }
 
 export interface ContactFilters extends QueryParams {
@@ -86,6 +94,10 @@ export class ContactApiService {
 
   update(id: string, body: Partial<ContactCreateRequest>): Observable<ApiResponse<Contact>> {
     return this.api.patch<ApiResponse<Contact>>(`/contacts/${id}`, body);
+  }
+
+  campaignImpact(id: string): Observable<ApiResponse<ContactCampaignImpact>> {
+    return this.api.get<ApiResponse<ContactCampaignImpact>>(`/contacts/${id}/campaign-impact`);
   }
 
   delete(id: string): Observable<void> {
