@@ -501,6 +501,8 @@ type TimelineItem =
       display: flex;
       flex-direction: column;
       margin-top: 2px;
+      /* The page column hides what overflows on the left, which shaved the rings of the timeline icons. */
+      padding: 2px 0 0 4px;
     }
 
     .timeline-end-indicator {

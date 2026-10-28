@@ -324,11 +324,7 @@ export class ContactsPageComponent implements OnInit {
       label: 'Email',
       render: (row: any) => {
         if (!row.email) return '—';
-        const stopped = row.unsubscribedFromCampaigns
-          ? ' <span title="Unsubscribed from campaign emails" style="margin-left:6px;padding:1px 7px;border-radius:9px;'
-            + 'background:#fef3c7;color:#92400e;font-size:11px;font-weight:600;white-space:nowrap">Unsubscribed</span>'
-          : '';
-        return `<a href="mailto:${row.email}">${row.email}</a>${stopped}`;
+        return `<a href="mailto:${row.email}">${row.email}</a>`;
       }
     },
     { key: 'phone', label: 'Phone' },

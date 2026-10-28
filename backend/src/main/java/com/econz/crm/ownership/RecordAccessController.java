@@ -79,6 +79,7 @@ public class RecordAccessController {
             case "COMPANY" -> "company.view";
             case "CONTACT" -> "contact.view";
             case "DEAL"    -> "deal.view";
+            case "CAMPAIGN" -> "campaign.view";
             default -> throw new IllegalArgumentException("Unsupported object type: " + objectType);
         };
     }
@@ -88,6 +89,7 @@ public class RecordAccessController {
             case "COMPANY" -> "company.assign_owner";
             case "CONTACT" -> "contact.assign_owner";
             case "DEAL"    -> "deal.assign_owner";
+            case "CAMPAIGN" -> "campaign.manage"; // handing a campaign to someone else
             default -> throw new IllegalArgumentException("Unsupported object type: " + objectType);
         };
     }
