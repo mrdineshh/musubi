@@ -26,12 +26,12 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
   `,
   styles: [`
     :host { display: block; height: 100%; min-height: 0; }
-    .stage { height: 100%; display: flex; justify-content: center; align-items: stretch; overflow: auto; background: #e8eee9; padding: 16px; box-sizing: border-box; transition: padding 0.3s; }
-    iframe { border: 0; background: #fff; width: 100%; height: 100%; box-shadow: 0 6px 24px -10px rgba(15, 42, 27, 0.35); border-radius: 6px; transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-radius 0.3s; }
-    .stage--mobile iframe { width: 375px; max-width: 100%; border-radius: 22px; box-shadow: 0 0 0 8px #1f2937, 0 14px 30px -12px rgba(15, 42, 27, 0.55); }
+    .stage { height: 100%; display: flex; justify-content: center; align-items: stretch; overflow: auto; background: #e8ebee; padding: 16px; box-sizing: border-box; transition: padding 0.3s; }
+    iframe { border: 0; background: #fff; width: 100%; height: 100%; box-shadow: 0 6px 24px -10px rgba(0, 32, 63, 0.35); border-radius: 6px; transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-radius 0.3s; }
+    .stage--mobile iframe { width: 375px; max-width: 100%; border-radius: 22px; box-shadow: 0 0 0 8px #1f2937, 0 14px 30px -12px rgba(0, 32, 63, 0.55); }
     .stage--mobile { padding: 24px 16px; }
 
-    .stage--thumb { padding: 0; background: #f4f6f4; overflow: hidden; display: block; position: relative; }
+    .stage--thumb { padding: 0; background: #f4f5f6; overflow: hidden; display: block; position: relative; }
     .stage--thumb iframe { position: absolute; left: 0; top: 0; transform-origin: 0 0; border-radius: 0; box-shadow: none; pointer-events: none; }
   `]
 })

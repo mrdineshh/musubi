@@ -227,7 +227,7 @@ import { RbacService } from '../../../core/auth/rbac.service';
     .prop-field-label {
       font-size: 10px;
       font-weight: 600;
-      color: var(--text-label, #1e293b);
+      color: var(--text-label, #14304f);
       display: flex;
       align-items: center;
       gap: 3px;
@@ -239,17 +239,17 @@ import { RbacService } from '../../../core/auth/rbac.service';
       height: 26px;
       box-sizing: border-box;
       padding: 0 8px;
-      border: 1px solid #d4dcd6;
+      border: 1px solid #d4d8dc;
       border-radius: 6px;
       background: #ffffff;
       font-size: 10px;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       outline: none;
       transition: border-color var(--transition, 0.15s ease), box-shadow var(--transition, 0.15s ease);
     }
     .prop-field-input:focus {
-      border-color: var(--primary, #1e593a);
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.12);
+      border-color: var(--primary, #104b7f);
+      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.12);
     }
     .prop-field-input[readonly], .prop-field-input:disabled {
       background: #fbfaf7;
@@ -279,7 +279,7 @@ import { RbacService } from '../../../core/auth/rbac.service';
       text-decoration: none;
     }
     .url-open-btn:hover {
-      background: #e2e8f0;
+      background: #e4f0fa;
     }
 
     .boolean-toggle-row {
@@ -305,16 +305,16 @@ import { RbacService } from '../../../core/auth/rbac.service';
     .bool-btn:hover:not(:disabled) {
       border-color: #cbd5e1;
       background: #f8fafc;
-      color: var(--text-primary, #1e293b);
+      color: var(--text-primary, #14304f);
     }
     .bool-btn.active-yes {
-      background: #ecfdf5;
-      border-color: #10b981;
-      color: #065f46;
+      background: #eff7fb;
+      border-color: #1e7cb5;
+      color: #0b3a6b;
       font-weight: 600;
     }
     .bool-btn.active-yes .bool-dot {
-      background: #10b981;
+      background: #1e7cb5;
     }
     .bool-btn.active-no {
       background: #fef2f2;
@@ -346,8 +346,8 @@ import { RbacService } from '../../../core/auth/rbac.service';
       transition: all 0.15s ease;
     }
     .bool-clear-btn:hover {
-      background: #e2e8f0;
-      color: var(--text-primary, #1e293b);
+      background: #e4f0fa;
+      color: var(--text-primary, #14304f);
     }
     .bool-unset-label {
       font-size: 8.5px;

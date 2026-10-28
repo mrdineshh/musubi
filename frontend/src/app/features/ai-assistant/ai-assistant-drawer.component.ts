@@ -153,7 +153,7 @@ function escapeForHtml(s: string): string {
         <div *ngIf="!aiService.showHistory() && !aiService.loadingMessages() && aiService.messages().length === 0" class="ai-welcome-state">
           <div class="ai-welcome-hero">
             <div class="ai-hero-icon">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: #15803d;"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: #114f83;"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
             </div>
             <h4 class="ai-welcome-title">Hi! How can I help you?</h4>
             <p class="ai-welcome-desc">
@@ -331,7 +331,7 @@ function escapeForHtml(s: string): string {
       box-shadow: -2px 2px 8px rgba(0, 0, 0, 0.08);
       cursor: grab;
       touch-action: none;
-      color: #0f172a;
+      color: #0a2342;
       transition: background 0.2s cubic-bezier(0.16, 1, 0.3, 1),
                   color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
                   border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
@@ -341,30 +341,30 @@ function escapeForHtml(s: string): string {
       -webkit-user-select: none;
     }
     .ai-trigger-btn:hover:not(.dragging) {
-      background: #f0fdf4;
-      border-color: #1e593a;
-      color: #15803d;
+      background: #f0f7fb;
+      border-color: #104b7f;
+      color: #114f83;
       padding-left: 8px;
     }
     .ai-trigger-btn.dragging {
       cursor: grabbing;
       box-shadow: -4px 4px 16px rgba(0, 0, 0, 0.18);
       transition: none;
-      background: #f0fdf4;
-      border-color: #1e593a;
-      color: #15803d;
+      background: #f0f7fb;
+      border-color: #104b7f;
+      color: #114f83;
     }
     .ai-trigger-btn.active {
-      background: #1e593a;
+      background: #104b7f;
       color: #ffffff;
-      border-color: #153c27;
+      border-color: #0b3a6b;
     }
     .ai-trigger-icon-wrap {
       width: 22px;
       height: 22px;
       border-radius: 4px;
-      background: #f0fdf4;
-      color: #15803d;
+      background: #f0f7fb;
+      color: #114f83;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -372,7 +372,7 @@ function escapeForHtml(s: string): string {
     }
     .ai-trigger-btn.active .ai-trigger-icon-wrap {
       background: #ffffff;
-      color: #1e593a;
+      color: #104b7f;
     }
     .ai-trigger-text {
       writing-mode: vertical-rl;
@@ -434,9 +434,9 @@ function escapeForHtml(s: string): string {
       width: 28px;
       height: 28px;
       border-radius: 6px;
-      background: #f0fdf4;
-      color: #15803d;
-      border: 1px solid #bbf7d0;
+      background: #f0f7fb;
+      color: #114f83;
+      border: 1px solid #ddecf7;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -453,15 +453,15 @@ function escapeForHtml(s: string): string {
     .ai-main-title {
       font-size: 12.5px;
       font-weight: 700;
-      color: #0f172a;
+      color: #0a2342;
       margin: 0;
       line-height: 1.2;
     }
     .ai-beta-pill {
       font-size: 8px;
       font-weight: 700;
-      color: #15803d;
-      background: #dcfce7;
+      color: #114f83;
+      background: #ebf4fa;
       padding: 1px 4px;
       border-radius: 3px;
       text-transform: uppercase;
@@ -474,7 +474,7 @@ function escapeForHtml(s: string): string {
     }
     .ai-context-indicator {
       font-weight: 600;
-      color: #1e593a;
+      color: #104b7f;
     }
     .ai-header-actions {
       display: flex;
@@ -496,7 +496,7 @@ function escapeForHtml(s: string): string {
     }
     .ai-header-btn:hover {
       background: #f1f5f9;
-      color: #0f172a;
+      color: #0a2342;
     }
     .ai-header-btn.btn-close:hover {
       background: #fef2f2;
@@ -543,7 +543,7 @@ function escapeForHtml(s: string): string {
     .ai-welcome-title {
       font-size: 13.5px;
       font-weight: 700;
-      color: #0f172a;
+      color: #0a2342;
       margin: 0;
     }
     .ai-welcome-desc {
@@ -579,19 +579,19 @@ function escapeForHtml(s: string): string {
       border: 1px solid #e2e8f0;
       border-radius: 6px;
       font-size: 10.5px;
-      color: #0f172a;
+      color: #0a2342;
       text-align: left;
       cursor: pointer;
       transition: all 0.15s;
     }
     .ai-prompt-pill-btn:hover {
-      background: #f0fdf4;
-      border-color: #bbf7d0;
-      color: #15803d;
+      background: #f0f7fb;
+      border-color: #ddecf7;
+      color: #114f83;
       transform: translateX(2px);
     }
     .prompt-sparkle {
-      color: #15803d;
+      color: #114f83;
       font-size: 11px;
     }
 
@@ -618,9 +618,9 @@ function escapeForHtml(s: string): string {
       width: 20px;
       height: 20px;
       border-radius: 50%;
-      background: #f0fdf4;
-      color: #15803d;
-      border: 1px solid #bbf7d0;
+      background: #f0f7fb;
+      color: #114f83;
+      border: 1px solid #ddecf7;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -637,13 +637,13 @@ function escapeForHtml(s: string): string {
       gap: 6px;
     }
     .user-message .ai-msg-bubble {
-      background: #1e593a;
+      background: #104b7f;
       color: #ffffff;
       border-radius: 8px 2px 8px 8px;
     }
     .assistant-message .ai-msg-bubble {
       background: #ffffff;
-      color: #0f172a;
+      color: #0a2342;
       border: 1px solid #e2e8f0;
       border-radius: 2px 8px 8px 8px;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
@@ -686,7 +686,7 @@ function escapeForHtml(s: string): string {
     .ai-metric-value {
       font-size: 13px;
       font-weight: 700;
-      color: #15803d;
+      color: #114f83;
     }
     .ai-metric-sub {
       font-size: 8px;
@@ -712,8 +712,8 @@ function escapeForHtml(s: string): string {
       transition: all 0.15s;
     }
     .ai-result-card:hover {
-      background: #f0fdf4;
-      border-color: #bbf7d0;
+      background: #f0f7fb;
+      border-color: #ddecf7;
       transform: translateX(1px);
     }
     .ai-card-type-icon {
@@ -725,11 +725,11 @@ function escapeForHtml(s: string): string {
       justify-content: center;
       flex-shrink: 0;
     }
-    .type-campaign { background: #f0fdf4; color: #15803d; }
+    .type-campaign { background: #f0f7fb; color: #114f83; }
     .type-contract { background: #fefce8; color: #a16207; }
     .type-ticket { background: #eff6ff; color: #2563eb; }
     .type-deal { background: #faf5ff; color: #7e22ce; }
-    .type-company { background: #f0fdf4; color: #16a34a; }
+    .type-company { background: #f0f7fb; color: #1a6ca4; }
     .type-contact { background: #eff6ff; color: #1d4ed8; }
 
     .ai-card-details {
@@ -745,13 +745,13 @@ function escapeForHtml(s: string): string {
     .ai-card-title {
       font-size: 10px;
       font-weight: 600;
-      color: #0f172a;
+      color: #0a2342;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .ai-result-card:hover .ai-card-title {
-      color: #15803d;
+      color: #114f83;
     }
     .ai-card-badge {
       font-size: 8px;
@@ -760,7 +760,7 @@ function escapeForHtml(s: string): string {
       border-radius: 3px;
       flex-shrink: 0;
     }
-    .badge-green { background: #dcfce7; color: #166534; }
+    .badge-green { background: #ebf4fa; color: #0d4173; }
     .badge-amber { background: #fef3c7; color: #92400e; }
     .badge-rose { background: #ffe4e6; color: #9f1239; }
     .badge-blue { background: #dbeafe; color: #1e40af; }
@@ -776,7 +776,7 @@ function escapeForHtml(s: string): string {
       flex-shrink: 0;
     }
     .ai-result-card:hover .ai-card-arrow {
-      color: #15803d;
+      color: #114f83;
     }
 
     /* ─── THINKING / TYPING STATE ─────────────────────────────────────────── */
@@ -795,7 +795,7 @@ function escapeForHtml(s: string): string {
       width: 4px;
       height: 4px;
       border-radius: 50%;
-      background: #15803d;
+      background: #114f83;
       animation: pulseDot 1.2s infinite ease-in-out;
     }
     .dot:nth-child(2) { animation-delay: 0.2s; }
@@ -831,8 +831,8 @@ function escapeForHtml(s: string): string {
       transition: border-color 0.15s;
     }
     .composer-container:focus-within {
-      border-color: #1e593a;
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.1);
+      border-color: #104b7f;
+      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.1);
     }
     .ai-composer-input {
       flex: 1;
@@ -840,7 +840,7 @@ function escapeForHtml(s: string): string {
       outline: none;
       font-size: 11px;
       font-family: inherit;
-      color: #0f172a;
+      color: #0a2342;
       resize: none;
       background: transparent;
       padding: 3px 0;
@@ -850,7 +850,7 @@ function escapeForHtml(s: string): string {
       width: 24px;
       height: 24px;
       border-radius: 4px;
-      background: #1e593a;
+      background: #104b7f;
       color: #ffffff;
       border: none;
       display: flex;
@@ -861,7 +861,7 @@ function escapeForHtml(s: string): string {
       transition: all 0.15s;
     }
     .ai-send-btn:hover:not(:disabled) {
-      background: #153c27;
+      background: #0b3a6b;
     }
     .ai-send-btn:disabled {
       background: #e2e8f0;
@@ -875,37 +875,37 @@ function escapeForHtml(s: string): string {
     }
 
     /* ─── HEADER TOGGLE STATE ─────────────────────────────────────────────── */
-    .ai-header-btn.btn-on { background: #f0fdf4; color: #15803d; border-color: #bbf7d0; }
+    .ai-header-btn.btn-on { background: #f0f7fb; color: #114f83; border-color: #ddecf7; }
 
     /* ─── HISTORY LIST ────────────────────────────────────────────────────── */
     .ai-history { display: flex; flex-direction: column; gap: 4px; }
     .ai-history-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; }
-    .ai-link-btn { background: none; border: none; color: #15803d; font-size: 10.5px; font-weight: 600; cursor: pointer; padding: 0; }
+    .ai-link-btn { background: none; border: none; color: #114f83; font-size: 10.5px; font-weight: 600; cursor: pointer; padding: 0; }
     .ai-link-btn:hover { text-decoration: underline; }
     .ai-history-empty { font-size: 10.5px; color: #64748b; padding: 14px 4px; text-align: center; }
     .ai-history-item {
       display: flex; align-items: center; gap: 2px;
       background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 2px;
     }
-    .ai-history-item.current { border-color: #bbf7d0; background: #f0fdf4; }
+    .ai-history-item.current { border-color: #ddecf7; background: #f0f7fb; }
     .ai-history-open {
       flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; text-align: left;
       background: none; border: none; cursor: pointer; padding: 6px 8px; border-radius: 4px;
     }
     .ai-history-open:hover { background: #f8fafc; }
-    .ai-history-title { font-size: 11px; font-weight: 600; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ai-history-title { font-size: 11px; font-weight: 600; color: #0a2342; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .ai-history-time { font-size: 9px; color: #94a3b8; }
     .ai-history-act {
       width: 24px; height: 24px; flex-shrink: 0; background: none; border: none; border-radius: 4px;
       color: #64748b; font-size: 11px; cursor: pointer;
     }
-    .ai-history-act:hover { background: #f1f5f9; color: #0f172a; }
+    .ai-history-act:hover { background: #f1f5f9; color: #0a2342; }
     .ai-history-act.danger:hover { background: #fef2f2; color: #dc2626; }
     .ai-rename-input {
       flex: 1; min-width: 0; font-size: 11px; font-family: inherit; padding: 5px 8px;
       border: 1px solid #cbd5e1; border-radius: 4px; outline: none;
     }
-    .ai-rename-input:focus { border-color: #1e593a; }
+    .ai-rename-input:focus { border-color: #104b7f; }
 
     /* ─── ERROR BUBBLE ────────────────────────────────────────────────────── */
     .error-message .ai-msg-bubble { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
@@ -915,10 +915,10 @@ function escapeForHtml(s: string): string {
     .ai-charts-list { display: flex; flex-direction: column; gap: 6px; }
     .ai-actions-row { display: flex; flex-wrap: wrap; gap: 5px; }
     .ai-action-btn {
-      font-size: 10.5px; font-weight: 600; font-family: inherit; color: #15803d; background: #f0fdf4;
-      border: 1px solid #bbf7d0; border-radius: 5px; padding: 4px 9px; cursor: pointer; transition: all 0.15s;
+      font-size: 10.5px; font-weight: 600; font-family: inherit; color: #114f83; background: #f0f7fb;
+      border: 1px solid #ddecf7; border-radius: 5px; padding: 4px 9px; cursor: pointer; transition: all 0.15s;
     }
-    .ai-action-btn:hover { background: #1e593a; color: #fff; border-color: #1e593a; }
+    .ai-action-btn:hover { background: #104b7f; color: #fff; border-color: #104b7f; }
     .ai-sources-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
     .ai-sources-label { font-size: 8.5px; color: #94a3b8; text-transform: uppercase; font-weight: 600; letter-spacing: 0.03em; }
     .ai-source-chip { font-size: 8.5px; color: #475569; background: #f1f5f9; border-radius: 3px; padding: 1px 5px; }
@@ -934,7 +934,7 @@ function escapeForHtml(s: string): string {
     :host ::ng-deep .ai-msg-text .md-h1, :host ::ng-deep .ai-msg-text .md-h2 { font-size: 12.5px; }
     :host ::ng-deep .ai-msg-text .md-h3, :host ::ng-deep .ai-msg-text .md-h4 { font-size: 11.5px; }
     :host ::ng-deep .ai-msg-text code { background: #f1f5f9; border-radius: 3px; padding: 0 3px; font-size: 10px; }
-    :host ::ng-deep .ai-msg-text pre { background: #0f172a; color: #e2e8f0; border-radius: 5px; padding: 6px 8px; overflow-x: auto; margin: 0 0 6px; }
+    :host ::ng-deep .ai-msg-text pre { background: #0a2342; color: #e2e8f0; border-radius: 5px; padding: 6px 8px; overflow-x: auto; margin: 0 0 6px; }
     :host ::ng-deep .ai-msg-text pre code { background: none; color: inherit; padding: 0; }
     :host ::ng-deep .ai-msg-text .md-table-wrap { overflow-x: auto; margin: 2px 0 6px; }
     :host ::ng-deep .ai-msg-text table { border-collapse: collapse; width: 100%; font-size: 10px; }

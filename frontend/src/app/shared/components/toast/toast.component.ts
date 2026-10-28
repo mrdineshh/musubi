@@ -88,7 +88,7 @@ import { ToastService, Toast } from '../../../core/services/toast.service';
       gap: 12px;
       padding: 12px 14px;
       background: #ffffff;
-      border: 1px solid var(--border, #e2e8e2);
+      border: 1px solid var(--border, #e2e5e8);
       border-radius: 12px;
       box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.06);
       animation: slideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
@@ -104,7 +104,7 @@ import { ToastService, Toast } from '../../../core/services/toast.service';
       to { transform: scaleX(0); }
     }
 
-    .toast-success { --accent: #15803d; --accent-soft: #e8f6ed; }
+    .toast-success { --accent: #114f83; --accent-soft: #edf5fb; }
     .toast-error   { --accent: #dc2626; --accent-soft: #fdecec; }
     .toast-warning { --accent: #d97706; --accent-soft: #fdf3e0; }
     .toast-info    { --accent: #2563eb; --accent-soft: #e8f0fe; }
@@ -133,7 +133,7 @@ import { ToastService, Toast } from '../../../core/services/toast.service';
     .toast-title {
       font-size: 13px;
       font-weight: 700;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       margin: 0;
       line-height: 1.3;
     }
@@ -161,7 +161,7 @@ import { ToastService, Toast } from '../../../core/services/toast.service';
 
     .toast-close-btn:hover {
       background: #f1f5f9;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
     }
 
     .toast-progress {

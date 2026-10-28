@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { AiChart } from './models/ai-assistant.model';
 
-const PALETTE = ['#1e593a', '#2563eb', '#d97706', '#7c3aed', '#dc2626', '#0d9488', '#db2777', '#64748b'];
+const PALETTE = ['#104b7f', '#2563eb', '#d97706', '#7c3aed', '#dc2626', '#14598e', '#db2777', '#64748b'];
 
 interface Bar { x: number; y: number; w: number; h: number; color: string; tip: string; }
 interface Tick { y: number; label: string; }
@@ -72,7 +72,7 @@ interface LegendItem { color: string; label: string; }
   `,
   styles: [`
     .chart-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 8px 6px; }
-    .chart-title { font-size: 10.5px; font-weight: 700; color: #0f172a; margin: 0 0 4px 2px; }
+    .chart-title { font-size: 10.5px; font-weight: 700; color: #0a2342; margin: 0 0 4px 2px; }
     .xy-svg { width: 100%; height: auto; display: block; }
     .axis-text { font-size: 8px; fill: #64748b; }
     .pie-row { display: flex; align-items: center; gap: 10px; }

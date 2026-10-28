@@ -287,7 +287,7 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
     .page-main-title {
       font-size: 15px;
       font-weight: 700;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       margin: 0;
       line-height: 1.2;
     }
@@ -338,17 +338,17 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
     .icon-blue { background: #eff6ff; color: #2563eb; }
     .icon-rose { background: #fff1f2; color: #e11d48; }
     .icon-amber { background: #fffbeb; color: #b45309; }
-    .icon-green { background: #f0fdf4; color: #15803d; }
+    .icon-green { background: #f0f7fb; color: #114f83; }
     .kpi-card-value {
       font-size: 16px;
       font-weight: 700;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       line-height: 1.2;
     }
     .text-blue { color: #2563eb; }
     .text-rose { color: #e11d48; }
     .text-amber { color: #b45309; }
-    .text-green { color: #15803d; }
+    .text-green { color: #114f83; }
     .kpi-card-sub {
       font-size: 9px;
       color: var(--text-muted, #94a3b8);
@@ -415,7 +415,7 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
       cursor: pointer;
     }
     .sortable-th:hover {
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
     }
     .sort-indicator {
       font-size: 8px;
@@ -424,7 +424,7 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
     .crm-compact-table td {
       padding: 6px 10px;
       border-bottom: 1px solid var(--border-light, #f1f5f9);
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       vertical-align: middle;
       white-space: nowrap;
     }
@@ -442,13 +442,13 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
     }
     .ticket-title-link {
       font-weight: 600;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .clickable-row:hover .ticket-title-link {
-      color: #15803d;
+      color: #114f83;
     }
     .ticket-code-sub {
       font-size: 9px;
@@ -514,7 +514,7 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
     .badge-new { background: #faf5ff; color: #7e22ce; border: 1px solid #e9d5ff; }
     .badge-pending { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
     .badge-waiting { background: #fff7ed; color: #c2410c; border: 1px solid #ffedd5; }
-    .badge-resolved { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+    .badge-resolved { background: #f0f7fb; color: #114f83; border: 1px solid #ddecf7; }
     .badge-closed { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
     .badge-gray { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
 
@@ -534,7 +534,7 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
       transition: all 0.12s;
     }
     .btn-row-action:hover {
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       background: #f1f5f9;
     }
     .btn-delete-row:hover {
@@ -557,7 +557,7 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
     .empty-state-title {
       font-size: 13px;
       font-weight: 700;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       margin: 0;
     }
     .empty-state-text {
@@ -571,12 +571,12 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
       padding: 2px 8px;
       border: 1px solid var(--border, #cbd5e1);
       border-radius: var(--radius-sm, 4px);
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       background: #ffffff;
       outline: none;
     }
     .crm-compact-input:focus, .crm-compact-select:focus {
-      border-color: #1e593a;
+      border-color: #104b7f;
     }
     .modal-backdrop {
       position: fixed;
@@ -621,7 +621,7 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
     .crm-modal-main-title {
       font-size: 12px;
       font-weight: 700;
-      color: #0f172a;
+      color: #0a2342;
     }
     .crm-modal-main-subtitle {
       font-size: 9.5px;
@@ -649,9 +649,9 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
     }
     .btn-sm { height: 26px; }
     .btn-xs { height: 20px; font-size: 9.5px; padding: 2px 6px; }
-    .btn-primary { background: #1e593a; color: #ffffff; }
-    .btn-primary:hover { background: #153c27; }
-    .btn-secondary { background: #ffffff; border-color: #cbd5e1; color: #0f172a; }
+    .btn-primary { background: #104b7f; color: #ffffff; }
+    .btn-primary:hover { background: #0b3a6b; }
+    .btn-secondary { background: #ffffff; border-color: #cbd5e1; color: #0a2342; }
     .btn-secondary:hover { background: #f8fafc; }
     .btn-ghost { background: transparent; color: #475569; }
     .btn-ghost:hover { background: #f1f5f9; }

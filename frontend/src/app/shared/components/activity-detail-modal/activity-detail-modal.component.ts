@@ -330,7 +330,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      border-bottom: 1px solid #edf2ee;
+      border-bottom: 1px solid #edeff2;
       background: #ffffff;
       gap: 12px;
     }
@@ -352,11 +352,11 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       justify-content: center;
       flex-shrink: 0;
     }
-    .type-note { background: #edf6f0; color: #1e593a; border: 1px solid #d4e8db; }
-    .type-call { background: #e6f6f3; color: #12645a; border: 1px solid #bde5de; }
-    .type-task { background: #f0f7ea; color: #386620; border: 1px solid #d4e8cb; }
-    .type-meeting { background: #edf5ed; color: #235b28; border: 1px solid #cee4ce; }
-    .type-email { background: #ebf5f8; color: #1a596e; border: 1px solid #c9e3ec; }
+    .type-note { background: #eef6fb; color: #104b7f; border: 1px solid #e1eff8; }
+    .type-call { background: #ecf5fb; color: #0b3a6c; border: 1px solid #d4e8f5; }
+    .type-task { background: #ecf5fa; color: #104d80; border: 1px solid #ddecf7; }
+    .type-meeting { background: #eef6fb; color: #0f4679; border: 1px solid #ddecf7; }
+    .type-email { background: #edf6fb; color: #0f477a; border: 1px solid #d4e8f5; }
 
     .header-titles {
       flex: 1;
@@ -379,11 +379,11 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       padding: 1px 5px;
       border-radius: 3px;
     }
-    .badge-note { background: #edf6f0; color: #1e593a; }
-    .badge-call { background: #e6f6f3; color: #12645a; }
-    .badge-task { background: #f0f7ea; color: #386620; }
-    .badge-meeting { background: #edf5ed; color: #235b28; }
-    .badge-email { background: #ebf5f8; color: #1a596e; }
+    .badge-note { background: #eef6fb; color: #104b7f; }
+    .badge-call { background: #ecf5fb; color: #0b3a6c; }
+    .badge-task { background: #ecf5fa; color: #104d80; }
+    .badge-meeting { background: #eef6fb; color: #0f4679; }
+    .badge-email { background: #edf6fb; color: #0f477a; }
 
     .badge-direction {
       font-size: 8.5px;
@@ -391,14 +391,14 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       padding: 1px 5px;
       border-radius: 3px;
     }
-    .direction-sent { background: #eaf5ee; color: #1b6338; }
+    .direction-sent { background: #edf5fb; color: #0f4679; }
     .direction-received { background: #edf5fa; color: #1d658f; }
 
     .badge-status {
       font-size: 8.5px;
       font-weight: 600;
-      background: #edf6f0;
-      color: #1e593a;
+      background: #eef6fb;
+      color: #104b7f;
       padding: 1px 5px;
       border-radius: 3px;
     }
@@ -411,12 +411,12 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     }
     .priority-high, .priority-urgent { background: #fdf2f2; color: #9c2727; }
     .priority-medium { background: #fdf7eb; color: #8a5806; }
-    .priority-low { background: #f0f4f1; color: #43584b; }
+    .priority-low { background: #f0f2f4; color: #424d59; }
 
     .modal-title {
       font-size: 13px;
       font-weight: 700;
-      color: var(--text-heading, #14251a);
+      color: var(--text-heading, #001f3e);
       margin: 0;
       line-height: 1.3;
       word-break: break-word;
@@ -425,7 +425,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     .btn-close {
       background: none;
       border: none;
-      color: var(--text-muted, #788d81);
+      color: var(--text-muted, #77828e);
       cursor: pointer;
       padding: 2px;
       border-radius: 4px;
@@ -435,8 +435,8 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       transition: all 0.15s ease;
     }
     .btn-close:hover {
-      background: #edf6f0;
-      color: #14251a;
+      background: #eef6fb;
+      color: #001f3e;
     }
 
     .meta-banner {
@@ -446,7 +446,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       flex-wrap: wrap;
       padding: 5px 12px;
       background: #fbfaf7;
-      border-bottom: 1px solid #edf2ee;
+      border-bottom: 1px solid #edeff2;
       font-size: 9.5px;
     }
 
@@ -456,15 +456,15 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       gap: 3px;
     }
     .meta-label {
-      color: var(--text-muted, #788d81);
+      color: var(--text-muted, #77828e);
       font-weight: 500;
     }
     .meta-value {
-      color: var(--text-primary, #14251a);
+      color: var(--text-primary, #001f3e);
       font-weight: 600;
     }
     .meta-value.highlight {
-      color: #1e593a;
+      color: #104b7f;
     }
 
     .modal-body {
@@ -478,7 +478,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
 
     .email-details-panel, .meeting-details-panel {
       background: #fbfaf7;
-      border: 1px solid #edf2ee;
+      border: 1px solid #edeff2;
       border-radius: 4px;
       padding: 6px 10px;
       display: flex;
@@ -494,18 +494,18 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     }
     .detail-label {
       font-weight: 600;
-      color: var(--text-muted, #788d81);
+      color: var(--text-muted, #77828e);
       min-width: 40px;
       font-size: 8.5px;
       text-transform: uppercase;
       letter-spacing: 0.3px;
     }
     .detail-value {
-      color: var(--text-primary, #14251a);
+      color: var(--text-primary, #001f3e);
       word-break: break-all;
     }
     .address-tag {
-      background: #edf6f0;
+      background: #eef6fb;
       padding: 1px 5px;
       border-radius: 3px;
       font-size: 9px;
@@ -513,12 +513,12 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     .tech-id-row {
       margin-top: 2px;
       padding-top: 3px;
-      border-top: 1px dashed #e2e8e2;
+      border-top: 1px dashed #e2e5e8;
     }
     .mono-text {
       font-family: monospace;
       font-size: 8.5px;
-      color: #788d81;
+      color: #77828e;
     }
 
     .detail-grid {
@@ -526,7 +526,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       grid-template-columns: repeat(auto-fit, minmax(95px, 1fr));
       gap: 6px;
       background: #fbfaf7;
-      border: 1px solid #edf2ee;
+      border: 1px solid #edeff2;
       border-radius: 4px;
       padding: 6px 10px;
     }
@@ -538,16 +538,16 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     .cell-label {
       font-size: 8.5px;
       font-weight: 600;
-      color: var(--text-muted, #788d81);
+      color: var(--text-muted, #77828e);
       text-transform: uppercase;
     }
     .cell-val {
       font-size: 9.5px;
       font-weight: 600;
-      color: var(--text-primary, #14251a);
+      color: var(--text-primary, #001f3e);
     }
     .meet-link {
-      color: #1e593a;
+      color: #104b7f;
       text-decoration: none;
     }
     .meet-link:hover {
@@ -570,9 +570,9 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       padding: 1px 5px;
       border-radius: 9999px;
       font-weight: 550;
-      background: #edf6f0;
-      color: #1e593a;
-      border: 1px solid #d4e8db;
+      background: #eef6fb;
+      color: #104b7f;
+      border: 1px solid #e1eff8;
     }
 
     .content-section {
@@ -584,7 +584,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     .section-title {
       font-size: 9.5px;
       font-weight: 600;
-      color: var(--text-muted, #788d81);
+      color: var(--text-muted, #77828e);
       text-transform: uppercase;
       letter-spacing: 0.4px;
       margin: 0;
@@ -592,7 +592,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
 
     .content-box {
       background: #ffffff;
-      border: 1px solid #e2e8e2;
+      border: 1px solid #e2e5e8;
       border-radius: 4px;
       padding: 8px 10px;
       min-height: 55px;
@@ -604,7 +604,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       margin: 0;
       font-size: 10px;
       line-height: 1.45;
-      color: var(--text-primary, #14251a);
+      color: var(--text-primary, #001f3e);
       white-space: pre-wrap;
       word-break: break-word;
     }
@@ -612,7 +612,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     .body-empty {
       margin: 0;
       font-size: 9.5px;
-      color: var(--text-muted, #788d81);
+      color: var(--text-muted, #77828e);
       font-style: italic;
     }
 
@@ -638,14 +638,14 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       font-weight: 500;
       text-decoration: none;
       transition: all 0.15s ease;
-      border: 1px solid #e2e8e2;
+      border: 1px solid #e2e5e8;
       background: #fbfaf7;
-      color: var(--text-primary, #14251a);
+      color: var(--text-primary, #001f3e);
     }
     .assoc-pill:hover {
-      border-color: #cad5cc;
-      background: #edf6f0;
-      color: #14251a;
+      border-color: #c9cfd6;
+      background: #eef6fb;
+      color: #001f3e;
     }
 
     .assoc-type-badge {
@@ -654,13 +654,13 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       text-transform: uppercase;
       padding: 1px 3px;
       border-radius: 2px;
-      background: #edf6f0;
-      color: #1e593a;
+      background: #eef6fb;
+      color: #104b7f;
     }
 
     .modal-footer {
       padding: 8px 12px;
-      border-top: 1px solid #edf2ee;
+      border-top: 1px solid #edeff2;
       background: var(--bg-subtle, #fbfaf7);
       display: flex;
       align-items: center;
@@ -689,31 +689,31 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     }
 
     .btn-primary {
-      background: var(--color-brand-primary, #1e593a);
+      background: var(--color-brand-primary, #104b7f);
       color: #ffffff;
     }
     .btn-primary:hover {
-      background: var(--color-brand-dark, #143523);
+      background: var(--color-brand-dark, #062e57);
     }
 
     .btn-outline {
       background: #ffffff;
-      border-color: var(--border, #e2e8e2);
-      color: var(--text-primary, #14251a);
+      border-color: var(--border, #e2e5e8);
+      color: var(--text-primary, #001f3e);
     }
     .btn-outline:hover {
-      background: #edf6f0;
-      border-color: #1e593a;
-      color: #112e1e;
+      background: #eef6fb;
+      border-color: #104b7f;
+      color: #001f3e;
     }
 
     .btn-secondary {
-      background: #edf2ee;
-      color: var(--text-primary, #14251a);
-      border-color: #d6e0d9;
+      background: #edeff2;
+      color: var(--text-primary, #001f3e);
+      border-color: #d6dbe1;
     }
     .btn-secondary:hover {
-      background: #e2ede4;
+      background: #e4f0fa;
     }
 
     @keyframes fadeIn {

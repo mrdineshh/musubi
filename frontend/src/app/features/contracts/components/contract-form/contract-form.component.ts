@@ -153,7 +153,7 @@ import { Contract, ContractType, ContractStatus } from '../../models/contract.mo
     .section-title {
       font-size: 10.5px;
       font-weight: 700;
-      color: #0f172a;
+      color: #0a2342;
       text-transform: uppercase;
       letter-spacing: 0.03em;
       margin: 0;
@@ -176,7 +176,7 @@ import { Contract, ContractType, ContractStatus } from '../../models/contract.mo
     .crm-form-label {
       font-size: 10px;
       font-weight: 600;
-      color: #1e293b;
+      color: #14304f;
       line-height: 1.2;
     }
     .required {
@@ -186,17 +186,17 @@ import { Contract, ContractType, ContractStatus } from '../../models/contract.mo
       height: 28px;
       font-size: 10.5px;
       padding: 0 9px;
-      border: 1px solid #d4dcd6;
+      border: 1px solid #d4d8dc;
       border-radius: 6px;
       background: #ffffff;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       outline: none;
       transition: border-color var(--transition, 0.15s ease), box-shadow var(--transition, 0.15s ease);
       width: 100%;
       box-sizing: border-box;
     }
     .crm-compact-input:hover:not(:disabled), .crm-compact-select:hover:not(:disabled), .crm-compact-textarea:hover:not(:disabled) {
-      border-color: #9cb2a3;
+      border-color: #9ba6b3;
     }
     select.crm-compact-select {
       appearance: none;
@@ -219,8 +219,8 @@ import { Contract, ContractType, ContractStatus } from '../../models/contract.mo
       line-height: 1.45;
     }
     .crm-compact-input:focus, .crm-compact-select:focus, .crm-compact-textarea:focus {
-      border-color: var(--primary, #1e593a);
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.14);
+      border-color: var(--primary, #104b7f);
+      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.14);
     }
     .is-invalid {
       border-color: var(--danger, #b91c1c) !important;
@@ -253,16 +253,16 @@ import { Contract, ContractType, ContractStatus } from '../../models/contract.mo
       transition: all 0.15s;
     }
     .btn-primary {
-      background: #1e593a;
+      background: #104b7f;
       color: #ffffff;
     }
     .btn-primary:hover:not(:disabled) {
-      background: #153c27;
+      background: #0b3a6b;
     }
     .btn-secondary {
       background: #ffffff;
       border-color: #cbd5e1;
-      color: #0f172a;
+      color: #0a2342;
     }
     .btn-secondary:hover:not(:disabled) {
       background: #f8fafc;

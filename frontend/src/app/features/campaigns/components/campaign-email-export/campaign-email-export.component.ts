@@ -125,13 +125,13 @@ const DEFAULT_COLUMNS: ExportColumn[] = ['NAME', 'EMAIL', 'COMPANY', 'WHAT_HAPPE
     .crm-modal-footer { padding: 10px 18px 14px; }
     .ex { display: flex; flex-direction: column; gap: 14px; }
     .field { display: flex; flex-direction: column; gap: 5px; }
-    .lab { font-size: 11px; font-weight: 600; color: var(--text-primary, #0f172a); }
+    .lab { font-size: 11px; font-weight: 600; color: var(--text-primary, #0a2342); }
     .lab small { font-weight: 400; color: var(--text-muted, #64748b); margin-left: 4px; }
     .hint { font-size: 10px; color: var(--text-muted, #64748b); }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .chip { padding: 4px 10px; border: 1px solid var(--border, #e2e8f0); background: #fff; border-radius: 999px; font-size: 11px; cursor: pointer; color: var(--text-muted, #475569); }
-    .chip b { margin-left: 3px; color: var(--text-primary, #0f172a); }
-    .chip.on { background: #1a5d3a; border-color: #1a5d3a; color: #fff; } .chip.on b { color: #fff; }
+    .chip b { margin-left: 3px; color: var(--text-primary, #0a2342); }
+    .chip.on { background: #0c3f70; border-color: #0c3f70; color: #fff; } .chip.on b { color: #fff; }
     .cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px 12px; }
     .col, .check { display: flex; align-items: center; gap: 6px; font-size: 11px; cursor: pointer; }
     .people { border: 1px solid var(--border, #e2e8f0); border-radius: 6px; }
@@ -142,7 +142,7 @@ const DEFAULT_COLUMNS: ExportColumn[] = ['NAME', 'EMAIL', 'COMPANY', 'WHAT_HAPPE
     .what { color: var(--text-muted, #475569); }
     .empty { padding: 14px; text-align: center; color: var(--text-muted, #94a3b8); font-size: 11px; border: 1px dashed var(--border, #e2e8f0); border-radius: 6px; }
     .bulk { display: flex; gap: 14px; }
-    .link { background: none; border: 0; padding: 0; color: #1d6b43; font-size: 11px; font-weight: 600; cursor: pointer; text-decoration: underline; }
+    .link { background: none; border: 0; padding: 0; color: #104d80; font-size: 11px; font-weight: 600; cursor: pointer; text-decoration: underline; }
     .total { margin-right: auto; font-size: 11px; color: var(--text-muted, #64748b); }
   `]
 })

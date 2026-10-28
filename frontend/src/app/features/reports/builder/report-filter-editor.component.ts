@@ -108,23 +108,23 @@ interface FieldGroup { name: string; fields: BuilderFieldInfo[]; }
   styles: [`
     :host { display: block; }
     .fe-empty { font-size: 10.5px; color: var(--text-muted); padding: 2px 0 8px; }
-    .fe-group { border: 1px solid var(--border, #e2e8e2); border-radius: 8px; background: var(--bg-surface-subtle, #fbfaf6); padding: 8px 9px; display: flex; flex-direction: column; gap: 8px; }
+    .fe-group { border: 1px solid var(--border, #e2e5e8); border-radius: 8px; background: var(--bg-surface-subtle, #f8fafc); padding: 8px 9px; display: flex; flex-direction: column; gap: 8px; }
     .fe-group-head { display: flex; justify-content: space-between; align-items: center; }
     .fe-group-title { font-size: 9.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); }
     .fe-link { background: none; border: none; font-size: 10px; cursor: pointer; padding: 0; color: var(--primary); font-weight: 600; }
     .fe-link.danger { color: #b91c1c; }
     .fe-link:hover { text-decoration: underline; }
     .fe-or { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
-    .fe-or::before, .fe-or::after { content: ''; flex: 1; height: 1px; background: var(--green-200, #a9dcbf); }
+    .fe-or::before, .fe-or::after { content: ''; flex: 1; height: 1px; background: var(--green-200, #c4e0f2); }
     .fe-or span { font-size: 9px; font-weight: 800; color: var(--primary); letter-spacing: 0.08em; }
 
-    .fe-cond { display: flex; flex-direction: column; gap: 5px; padding-bottom: 8px; border-bottom: 1px dashed var(--green-100, #d6eee0); }
+    .fe-cond { display: flex; flex-direction: column; gap: 5px; padding-bottom: 8px; border-bottom: 1px dashed var(--green-100, #e4f1f9); }
     .fe-cond:last-of-type { border-bottom: 0; padding-bottom: 0; }
     .fe-cond-row { display: flex; gap: 5px; align-items: center; }
     .fe-value-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-    .fe-select, .fe-input { height: 28px; font-size: 10.5px; border: 1px solid #d4dcd6; border-radius: 6px; background: #fff; color: var(--text-primary); padding: 0 8px; box-sizing: border-box; min-width: 0; }
+    .fe-select, .fe-input { height: 28px; font-size: 10.5px; border: 1px solid #d4d8dc; border-radius: 6px; background: #fff; color: var(--text-primary); padding: 0 8px; box-sizing: border-box; min-width: 0; }
     .fe-input { flex: 1; outline: none; }
-    .fe-input:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.14); }
+    .fe-input:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.14); }
     .fe-field { flex: 1.6; }
     .fe-op { flex: 1; }
     .fe-value-row > .fe-select { flex: 1; }
@@ -133,11 +133,11 @@ interface FieldGroup { name: string; fields: BuilderFieldInfo[]; }
     .fe-x { width: 24px; height: 24px; border: none; background: transparent; border-radius: 5px; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .fe-x:hover { background: #fee2e2; color: #b91c1c; }
     .fe-chips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; width: 100%; }
-    .fe-chip { display: inline-flex; align-items: center; gap: 4px; background: var(--green-100, #d6eee0); color: var(--green-800, #19482f); font-size: 10px; font-weight: 600; padding: 3px 4px 3px 8px; border-radius: 999px; }
+    .fe-chip { display: inline-flex; align-items: center; gap: 4px; background: var(--green-100, #e4f1f9); color: var(--green-800, #0b3a6b); font-size: 10px; font-weight: 600; padding: 3px 4px 3px 8px; border-radius: 999px; }
     .fe-chip button { border: none; background: transparent; color: inherit; cursor: pointer; font-size: 13px; line-height: 1; padding: 0 3px; border-radius: 50%; }
     .fe-chip button:hover { background: rgba(0,0,0,0.08); }
-    .fe-add-btn, .fe-add-group { background: transparent; border: 1px dashed rgba(30, 89, 58, 0.4); color: var(--primary); font-size: 10.5px; font-weight: 600; border-radius: 6px; cursor: pointer; padding: 5px 10px; align-self: flex-start; }
-    .fe-add-btn:hover, .fe-add-group:hover { background: var(--green-50, #edf6f0); }
+    .fe-add-btn, .fe-add-group { background: transparent; border: 1px dashed rgba(16, 75, 127, 0.4); color: var(--primary); font-size: 10.5px; font-weight: 600; border-radius: 6px; cursor: pointer; padding: 5px 10px; align-self: flex-start; }
+    .fe-add-btn:hover, .fe-add-group:hover { background: var(--green-50, #eef6fb); }
     .fe-add-group { margin-top: 8px; }
   `]
 })

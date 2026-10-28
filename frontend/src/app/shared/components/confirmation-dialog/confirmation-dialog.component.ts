@@ -70,7 +70,7 @@ import { CommonModule } from '@angular/common';
     .global-dialog-backdrop {
       position: fixed;
       top: 0; left: 0; right: 0; bottom: 0;
-      background: rgba(14, 28, 19, 0.45);
+      background: rgba(0, 24, 48, 0.45);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -87,7 +87,7 @@ import { CommonModule } from '@angular/common';
 
     .global-dialog-box {
       background: #ffffff;
-      border: 1px solid var(--border, #e2e8e2);
+      border: 1px solid var(--border, #e2e5e8);
       border-radius: var(--radius-md, 8px);
       box-shadow: 0 20px 48px -12px rgba(15, 23, 42, 0.22);
       width: 100%;
@@ -125,15 +125,15 @@ import { CommonModule } from '@angular/common';
     }
 
     .icon-primary {
-      background: #f0fdf4;
-      color: #15803d;
-      border: 1px solid #dcfce7;
+      background: #f0f7fb;
+      color: #114f83;
+      border: 1px solid #ebf4fa;
     }
 
     .confirm-title {
       font-size: 13.5px;
       font-weight: 700;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       margin: 0 0 6px;
       letter-spacing: -0.01em;
     }

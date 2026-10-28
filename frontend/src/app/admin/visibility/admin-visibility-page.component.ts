@@ -277,35 +277,35 @@ interface VisibilityOption {
       align-items: center;
       gap: 5px;
       font-size: 11px;
-      color: var(--text-muted, #8ea696);
+      color: var(--text-muted, #8d99a7);
       margin-bottom: 4px;
     }
 
     .breadcrumb-root {
-      color: var(--text-secondary, #5f7566);
+      color: var(--text-secondary, #5e6976);
       font-weight: 500;
     }
 
     .breadcrumb-sep {
-      color: var(--text-muted, #8ea696);
+      color: var(--text-muted, #8d99a7);
     }
 
     .breadcrumb-current {
-      color: var(--color-brand-primary, #1e593a);
+      color: var(--color-brand-primary, #104b7f);
       font-weight: 600;
     }
 
     .page-title {
       font-size: 16px;
       font-weight: 700;
-      color: var(--text-primary, #112e1e);
+      color: var(--text-primary, #001f3e);
       margin: 0 0 2px 0;
       letter-spacing: -0.01em;
     }
 
     .page-subtitle {
       font-size: 11px;
-      color: var(--text-secondary, #5f7566);
+      color: var(--text-secondary, #5e6976);
       margin: 0;
       line-height: 1.4;
     }
@@ -327,7 +327,7 @@ interface VisibilityOption {
     /* ── Users Sidebar Card ── */
     .users-sidebar-card {
       background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e8e2);
+      border: 1px solid var(--border, #e2e5e8);
       border-radius: var(--radius-md, 6px);
       box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.03);
       overflow: hidden;
@@ -343,21 +343,21 @@ interface VisibilityOption {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      border-bottom: 1px solid var(--border, #e2e8e2);
+      border-bottom: 1px solid var(--border, #e2e5e8);
     }
 
     .sidebar-title {
       font-size: 11.5px;
       font-weight: 700;
-      color: var(--text-primary, #112e1e);
+      color: var(--text-primary, #001f3e);
       margin: 0;
     }
 
     .users-count {
       font-size: 10px;
       font-weight: 600;
-      color: var(--color-brand-primary, #1e593a);
-      background: var(--color-brand-mint, #e2ede4);
+      color: var(--color-brand-primary, #104b7f);
+      background: var(--color-brand-mint, #e1e7ee);
       padding: 1px 6px;
       border-radius: 8px;
     }
@@ -365,7 +365,7 @@ interface VisibilityOption {
     .search-box {
       padding: 6px 8px;
       position: relative;
-      border-bottom: 1px solid var(--border, #e2e8e2);
+      border-bottom: 1px solid var(--border, #e2e5e8);
       background: #ffffff;
     }
 
@@ -374,7 +374,7 @@ interface VisibilityOption {
       left: 16px;
       top: 50%;
       transform: translateY(-50%);
-      color: var(--text-muted, #8ea696);
+      color: var(--text-muted, #8d99a7);
       pointer-events: none;
     }
 
@@ -383,22 +383,22 @@ interface VisibilityOption {
       box-sizing: border-box;
       padding: 0 8px 0 26px;
       background: #ffffff;
-      border: 1px solid var(--border, #d4dcd6);
+      border: 1px solid var(--border, #d4d8dc);
       border-radius: var(--radius-sm, 6px);
       font-size: 11px;
       height: 26px;
-      color: var(--text-primary, #112e1e);
+      color: var(--text-primary, #001f3e);
       outline: none;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
     .search-input:hover {
-      border-color: #9cb2a3;
+      border-color: #9ba6b3;
     }
 
     .search-input:focus {
-      border-color: var(--color-brand-primary, #1e593a);
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.14);
+      border-color: var(--color-brand-primary, #104b7f);
+      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.14);
       background: #ffffff;
     }
 
@@ -423,12 +423,12 @@ interface VisibilityOption {
     }
 
     .user-list-item:hover {
-      background: #f1f6f2;
+      background: #e4f0fa;
     }
 
     .user-list-item.selected {
-      background: var(--color-brand-mint, #e2ede4);
-      border-color: #c8ddce;
+      background: var(--color-brand-mint, #e1e7ee);
+      border-color: #c7d2de;
     }
 
     .user-avatar {
@@ -477,7 +477,7 @@ interface VisibilityOption {
     .user-name {
       font-size: 11px;
       font-weight: 600;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -501,20 +501,20 @@ interface VisibilityOption {
       white-space: nowrap;
     }
 
-    .badge-super-admin { background: #e2ede4; color: #1e593a; border: 1px solid #c8ddce; }
-    .badge-admin       { background: #edf6f0; color: #143523; border: 1px solid #c8ddce; }
-    .badge-manager     { background: #eaf1ec; color: #1b4931; border: 1px solid #c8ddce; }
-    .badge-rep         { background: #f2f7f3; color: #2e6644; border: 1px solid #c8ddce; }
-    .badge-viewer      { background: #f4f6f4; color: #5f7566; border: 1px solid #e2e8e2; }
+    .badge-super-admin { background: #e1e7ee; color: #104b7f; border: 1px solid #c7d2de; }
+    .badge-admin       { background: #eef6fb; color: #062e57; border: 1px solid #c7d2de; }
+    .badge-manager     { background: #eaedf1; color: #0b3a6b; border: 1px solid #c7d2de; }
+    .badge-rep         { background: #f2f4f7; color: #114f83; border: 1px solid #c7d2de; }
+    .badge-viewer      { background: #f4f5f6; color: #5e6976; border: 1px solid #e2e5e8; }
 
     .team-badge {
       font-size: 9.5px;
       font-weight: 500;
-      color: var(--color-brand-primary, #1e593a);
-      background: var(--color-brand-mint, #e2ede4);
+      color: var(--color-brand-primary, #104b7f);
+      background: var(--color-brand-mint, #e1e7ee);
       padding: 1.5px 6px;
       border-radius: 3px;
-      border: 1px solid #c8ddce;
+      border: 1px solid #c7d2de;
     }
 
     .empty-users {
@@ -561,7 +561,7 @@ interface VisibilityOption {
     .config-user-name {
       font-size: 12px;
       font-weight: 700;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       margin: 0 0 1px 0;
     }
 
@@ -635,7 +635,7 @@ interface VisibilityOption {
     .options-header h3 {
       font-size: 11.5px;
       font-weight: 600;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       margin: 0 0 1px 0;
     }
 
@@ -668,12 +668,12 @@ interface VisibilityOption {
     }
 
     .option-card.option-active {
-      background: #f8faf8;
-      border-color: #a3c9ae;
+      background: #f8f9fa;
+      border-color: #b5d8ee;
     }
 
     .option-card.option-locked {
-      background: #fafcfa;
+      background: #f1f8fc;
       opacity: 0.9;
     }
 
@@ -684,15 +684,15 @@ interface VisibilityOption {
       display: flex;
       align-items: center;
       justify-content: center;
-      background: #f1f6f2;
-      color: var(--text-secondary, #5f7566);
+      background: #f1f3f6;
+      color: var(--text-secondary, #5e6976);
       flex-shrink: 0;
       transition: all 0.15s ease;
     }
 
     .option-active .option-icon-box {
-      background: var(--color-brand-mint, #e2ede4);
-      color: var(--color-brand-primary, #1e593a);
+      background: var(--color-brand-mint, #e1e7ee);
+      color: var(--color-brand-primary, #104b7f);
     }
 
     .option-details {
@@ -710,22 +710,22 @@ interface VisibilityOption {
     .option-title {
       font-size: 11.5px;
       font-weight: 600;
-      color: var(--text-primary, #112e1e);
+      color: var(--text-primary, #001f3e);
     }
 
     .option-pill {
       font-size: 9px;
       font-weight: 600;
-      color: var(--color-brand-primary, #1e593a);
-      background: var(--color-brand-mint, #e2ede4);
-      border: 1px solid #c8ddce;
+      color: var(--color-brand-primary, #104b7f);
+      background: var(--color-brand-mint, #e1e7ee);
+      border: 1px solid #c7d2de;
       padding: 1px 5px;
       border-radius: 6px;
     }
 
     .option-description {
       font-size: 10px;
-      color: var(--text-secondary, #5f7566);
+      color: var(--text-secondary, #5e6976);
       margin: 0;
       line-height: 1.35;
     }
@@ -752,7 +752,7 @@ interface VisibilityOption {
     .toggle-slider {
       position: absolute;
       inset: 0;
-      background-color: #d1ded4;
+      background-color: #d0d7df;
       border-radius: 20px;
       transition: 0.2s ease;
     }
@@ -771,11 +771,11 @@ interface VisibilityOption {
     }
 
     .toggle-switch input:checked + .toggle-slider {
-      background-color: var(--color-brand-primary, #1e593a);
+      background-color: var(--color-brand-primary, #104b7f);
     }
 
     .toggle-switch input:focus + .toggle-slider {
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.2);
+      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.2);
     }
 
     .toggle-switch input:checked + .toggle-slider:before {
@@ -791,7 +791,7 @@ interface VisibilityOption {
     .config-footer {
       margin-top: 8px;
       padding-top: 8px;
-      border-top: 1px solid var(--border, #e2e8e2);
+      border-top: 1px solid var(--border, #e2e5e8);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -800,7 +800,7 @@ interface VisibilityOption {
 
     .footer-status {
       font-size: 9.5px;
-      color: var(--text-muted, #8ea696);
+      color: var(--text-muted, #8d99a7);
     }
 
     .btn {
@@ -820,12 +820,12 @@ interface VisibilityOption {
     }
 
     .btn-primary {
-      background: var(--color-brand-primary, #1e593a);
+      background: var(--color-brand-primary, #104b7f);
       color: #ffffff;
     }
 
     .btn-primary:hover:not(:disabled) {
-      background: var(--color-brand-hover, #153c27);
+      background: var(--color-brand-hover, #0b3a6b);
     }
 
     .btn-primary:disabled {
@@ -859,7 +859,7 @@ interface VisibilityOption {
     .empty-selection-card h3 {
       font-size: 13px;
       font-weight: 600;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       margin: 0;
     }
 
@@ -875,7 +875,7 @@ interface VisibilityOption {
       width: 16px;
       height: 16px;
       border: 2px solid var(--border, #cbd5e1);
-      border-top-color: var(--color-brand-primary, #1e593a);
+      border-top-color: var(--color-brand-primary, #104b7f);
       border-radius: 50%;
       animation: spin 0.6s linear infinite;
     }
@@ -1098,8 +1098,8 @@ export class AdminVisibilityPageComponent implements OnInit {
 
   getAvatarBg(name: string): string {
     const colors = [
-      '#3b82f6', '#8b5cf6', '#ec4899', '#f97316', '#10b981',
-      '#06b6d4', '#6366f1', '#14b8a6', '#f59e0b', '#ef4444'
+      '#3b82f6', '#8b5cf6', '#ec4899', '#f97316', '#1e7cb5',
+      '#2080bb', '#6366f1', '#1d77b0', '#f59e0b', '#ef4444'
     ];
     let hash = 0;
     for (let i = 0; i < name.length; i++) {

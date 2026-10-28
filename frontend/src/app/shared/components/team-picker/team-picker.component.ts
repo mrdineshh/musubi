@@ -152,9 +152,9 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
       height: 28px;
       padding: 0 8px;
       background: var(--bg-surface, #ffffff);
-      border: 1px solid #d4dcd6;
+      border: 1px solid #d4d8dc;
       border-radius: 6px;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       cursor: pointer;
       text-align: left;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -162,22 +162,22 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
     }
 
     .picker-trigger:hover:not(:disabled) {
-      border-color: #9cb2a3;
+      border-color: #9ba6b3;
     }
 
     .is-open .picker-trigger,
     .picker-trigger:focus-visible {
       outline: none;
-      border-color: var(--primary, #1e593a);
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.14);
+      border-color: var(--primary, #104b7f);
+      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.14);
       background: #ffffff;
     }
 
     .is-disabled .picker-trigger {
       opacity: 0.75;
       cursor: not-allowed;
-      background: var(--bg-surface-subtle, #fbfaf6);
-      border-color: #e2e8e2;
+      background: var(--bg-surface-subtle, #f8fafc);
+      border-color: #e2e5e8;
     }
 
     .selected-content {
@@ -204,8 +204,8 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      background: var(--green-100, #d6eee0);
-      color: var(--primary, #1e593a);
+      background: var(--green-100, #e4f1f9);
+      color: var(--primary, #104b7f);
       flex-shrink: 0;
     }
 
@@ -223,7 +223,7 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
     .team-name {
       font-size: 9.5px;
       font-weight: 600;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -246,9 +246,9 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
       left: 0;
       right: 0;
       background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border-dark, #cad5cc);
+      border: 1px solid var(--border-dark, #c9cfd6);
       border-radius: 6px;
-      box-shadow: 0 10px 25px -4px rgba(18, 38, 26, 0.14), 0 4px 10px -2px rgba(18, 38, 26, 0.06);
+      box-shadow: 0 10px 25px -4px rgba(0, 31, 62, 0.14), 0 4px 10px -2px rgba(0, 31, 62, 0.06);
       z-index: 999;
       overflow: hidden;
       padding: 5px;
@@ -265,16 +265,16 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
       align-items: center;
       gap: 5px;
       padding: 3px 7px;
-      border: 1px solid var(--border, #d4dcd6);
+      border: 1px solid var(--border, #d4d8dc);
       border-radius: 4px;
-      background: var(--bg-surface-subtle, #fbfaf6);
+      background: var(--bg-surface-subtle, #f8fafc);
       color: var(--text-muted, #64748b);
       margin-bottom: 4px;
       transition: border-color var(--transition, 0.15s ease);
     }
 
     .dropdown-search:focus-within {
-      border-color: var(--primary, #1e593a);
+      border-color: var(--primary, #104b7f);
       background: #ffffff;
     }
 
@@ -284,7 +284,7 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
       background: transparent;
       outline: none;
       font-size: 9.5px;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       font-family: inherit;
     }
 
@@ -299,7 +299,7 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
     }
 
     .clear-search-btn:hover {
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
     }
 
     .dropdown-list {
@@ -323,27 +323,27 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
       cursor: pointer;
       text-align: left;
       transition: background 0.12s ease;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       font-size: 9.5px;
     }
 
     .dropdown-item:hover {
-      background: var(--green-50, #edf6f0);
+      background: var(--green-50, #eef6fb);
     }
 
     .dropdown-item.is-selected {
-      background: var(--green-100, #d6eee0);
+      background: var(--green-100, #e4f1f9);
     }
 
     .dropdown-item.is-selected .team-name {
-      color: var(--primary, #1e593a);
+      color: var(--primary, #104b7f);
       font-weight: 600;
     }
 
     .check-icon {
       margin-left: auto;
       font-weight: 700;
-      color: var(--primary, #1e593a);
+      color: var(--primary, #104b7f);
       font-size: 10px;
     }
 

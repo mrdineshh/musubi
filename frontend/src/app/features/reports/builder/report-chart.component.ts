@@ -106,7 +106,7 @@ const W = 720;
     .chart-svg { width: 100%; height: auto; display: block; overflow: visible; }
     .axis-text { font-size: 10px; fill: #64748b; font-family: inherit; }
     .axis-text.strong { fill: #334155; font-weight: 500; }
-    .axis-text.value { fill: #0f172a; font-weight: 600; }
+    .axis-text.value { fill: #0a2342; font-weight: 600; }
     .mark { transition: opacity 0.12s ease; }
     .mark:hover { opacity: 0.82; }
 
@@ -116,19 +116,19 @@ const W = 720;
 
     .donut-layout { display: flex; align-items: center; justify-content: center; gap: 28px; padding: 6px 0; flex-wrap: wrap; }
     .donut-svg { width: 210px; height: 210px; flex-shrink: 0; }
-    .donut-total { font-size: 17px; font-weight: 700; fill: #0f172a; font-family: inherit; }
+    .donut-total { font-size: 17px; font-weight: 700; fill: #0a2342; font-family: inherit; }
     .donut-caption { font-size: 8.5px; fill: #64748b; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; font-family: inherit; }
     .donut-legend { display: flex; flex-direction: column; min-width: 230px; max-width: 340px; flex: 1; max-height: 230px; overflow-y: auto; scrollbar-width: thin; }
-    .donut-row { display: grid; grid-template-columns: 10px 1fr auto 46px; align-items: center; gap: 8px; padding: 5px 2px; border-bottom: 1px dashed var(--green-100, #d6eee0); font-size: 11px; }
+    .donut-row { display: grid; grid-template-columns: 10px 1fr auto 46px; align-items: center; gap: 8px; padding: 5px 2px; border-bottom: 1px dashed var(--green-100, #e4f1f9); font-size: 11px; }
     .donut-row:last-child { border-bottom: 0; }
-    .donut-name { color: var(--text-primary, #0f172a); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .donut-val { font-weight: 700; color: var(--text-primary, #0f172a); }
+    .donut-name { color: var(--text-primary, #0a2342); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .donut-val { font-weight: 700; color: var(--text-primary, #0a2342); }
     .donut-pct { color: var(--text-muted, #64748b); font-size: 10px; text-align: right; }
 
     .chart-note { margin-top: 6px; font-size: 10px; color: var(--text-muted, #64748b); }
     .tip {
       position: absolute; z-index: 5; pointer-events: none; transform: translate(12px, -110%);
-      background: #112e1e; color: #fff; font-size: 10.5px; line-height: 1.35; padding: 5px 9px; border-radius: 6px;
+      background: #001f3e; color: #fff; font-size: 10.5px; line-height: 1.35; padding: 5px 9px; border-radius: 6px;
       box-shadow: var(--shadow-md); white-space: pre-line; max-width: 280px;
     }
   `]

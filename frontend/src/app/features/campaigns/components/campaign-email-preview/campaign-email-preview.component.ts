@@ -56,8 +56,8 @@ import { buildPreviewDoc, fillMergeFields } from '../../ui/email-preview';
   `,
   styles: [`
     :host { display: contents; }
-    .overlay { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(10, 31, 19, 0.5); backdrop-filter: blur(5px); animation: cmpFade 0.25s both; }
-    .panel { width: min(980px, 100%); height: min(860px, 100%); background: #fff; border-radius: 20px; box-shadow: 0 30px 80px -20px rgba(10, 31, 19, 0.6); display: flex; flex-direction: column; overflow: hidden; animation: cmpPop 0.4s var(--c-ease) both; }
+    .overlay { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0, 23, 47, 0.5); backdrop-filter: blur(5px); animation: cmpFade 0.25s both; }
+    .panel { width: min(980px, 100%); height: min(860px, 100%); background: #fff; border-radius: 20px; box-shadow: 0 30px 80px -20px rgba(0, 23, 47, 0.6); display: flex; flex-direction: column; overflow: hidden; animation: cmpPop 0.4s var(--c-ease) both; }
     .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--c-line-2); flex-wrap: wrap; }
     .who { display: flex; align-items: center; gap: 12px; min-width: 0; }
     .who-text { display: flex; flex-direction: column; min-width: 0; }
@@ -65,8 +65,8 @@ import { buildPreviewDoc, fillMergeFields } from '../../ui/email-preview';
     .who-text span { font-size: 12px; color: var(--c-muted); }
     .who-text i { font-style: normal; font-weight: 600; color: var(--c-ink-2); }
     .right { display: flex; align-items: center; gap: 10px; }
-    .seg { position: relative; display: inline-flex; padding: 3px; border-radius: 10px; background: #eef3ef; }
-    .seg-ink { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 8px; background: #fff; box-shadow: 0 2px 8px -2px rgba(15, 42, 27, 0.2); transition: transform 0.3s var(--c-ease); }
+    .seg { position: relative; display: inline-flex; padding: 3px; border-radius: 10px; background: #eef0f3; }
+    .seg-ink { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 8px; background: #fff; box-shadow: 0 2px 8px -2px rgba(0, 32, 63, 0.2); transition: transform 0.3s var(--c-ease); }
     .seg-btn { position: relative; z-index: 1; min-width: 78px; height: 28px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--c-muted); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; transition: color 0.2s; }
     .seg-btn.on { color: var(--c-brand); }
     .x { width: 32px; height: 32px; border: 0; border-radius: 10px; background: transparent; color: var(--c-muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: background 0.15s, color 0.15s, transform 0.2s var(--c-ease); }

@@ -65,12 +65,12 @@
     }
 
 .workspace-col::-webkit-scrollbar-thumb {
-      background: #cbd6ce;
+      background: #cad0d7;
       border-radius: 3px;
     }
 
 .workspace-col::-webkit-scrollbar-thumb:hover {
-      background: #9ab0a2;
+      background: #99a4b1;
     }
 
 /* ─── Left Column Cards ─────────────────────────────────────────────── */

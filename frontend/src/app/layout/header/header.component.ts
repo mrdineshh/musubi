@@ -144,14 +144,14 @@ import { NotificationCenterComponent } from './notification-center.component';
       height: 14px;
       padding: 0 3px;
       border-radius: 9999px;
-      background-color: #22c55e;
-      color: #0b2e1b;
+      background-color: #3696cd;
+      color: #00203f;
       font-size: 7.5px;
       font-weight: 800;
       display: flex;
       align-items: center;
       justify-content: center;
-      border: 1.5px solid #14472b;
+      border: 1.5px solid #0b3a6b;
       line-height: 1;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
       letter-spacing: -0.02em;
@@ -163,8 +163,8 @@ import { NotificationCenterComponent } from './notification-center.component';
       font-weight: 650;
       padding: 1.5px 6px;
       border-radius: 9999px;
-      background: #eaf5ee;
-      color: #1b6338;
+      background: #edf5fb;
+      color: #0f4679;
       letter-spacing: 0.02em;
     }
   `]

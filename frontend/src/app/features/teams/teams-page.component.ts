@@ -239,7 +239,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     .page-title {
       font-size: 14px;
       font-weight: 700;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       margin: 0 0 2px;
       letter-spacing: -0.015em;
     }
@@ -252,7 +252,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
 
     .card {
       background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e8e2);
+      border: 1px solid var(--border, #e2e5e8);
       border-radius: var(--radius-md, 5px);
       box-shadow: var(--shadow-sm);
     }
@@ -288,18 +288,18 @@ import { TeamFormModalComponent } from './team-form-modal.component';
       width: 100%;
       height: 28px;
       padding: 2px 24px 2px 28px;
-      border: 1px solid var(--border-dark, #cad5cc);
+      border: 1px solid var(--border-dark, #c9cfd6);
       border-radius: var(--radius-sm, 4px);
       font-size: 10.5px;
       background: var(--bg-surface, #ffffff);
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       outline: none;
       transition: border-color var(--transition);
     }
 
     .search-input:focus {
-      border-color: var(--primary, #1e593a);
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.15);
+      border-color: var(--primary, #104b7f);
+      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.15);
     }
 
     .clear-btn {
@@ -315,7 +315,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     }
 
     .clear-btn:hover {
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       background: #f1f5f9;
     }
 
@@ -327,18 +327,18 @@ import { TeamFormModalComponent } from './team-form-modal.component';
       width: 100%;
       height: 28px;
       padding: 2px 24px 2px 8px;
-      border: 1px solid var(--border-dark, #cad5cc);
+      border: 1px solid var(--border-dark, #c9cfd6);
       border-radius: var(--radius-sm, 4px);
       font-size: 10.5px;
       background: var(--bg-surface, #ffffff);
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       cursor: pointer;
       outline: none;
     }
 
     .filter-select:focus {
-      border-color: var(--primary, #1e593a);
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.15);
+      border-color: var(--primary, #104b7f);
+      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.15);
     }
 
     .state-container {
@@ -349,8 +349,8 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     .spinner {
       width: 20px;
       height: 20px;
-      border: 2px solid rgba(30, 89, 58, 0.2);
-      border-top-color: var(--primary, #1e593a);
+      border: 2px solid rgba(16, 75, 127, 0.2);
+      border-top-color: var(--primary, #104b7f);
       border-radius: 50%;
       animation: spin 0.7s linear infinite;
       margin: 0 auto;
@@ -381,9 +381,9 @@ import { TeamFormModalComponent } from './team-form-modal.component';
       width: 34px;
       height: 34px;
       border-radius: 50%;
-      background: #e2ede4;
-      color: #143523;
-      border: 1px solid #c7dcd0;
+      background: #e1e7ee;
+      color: #062e57;
+      border: 1px solid #c6d1dd;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -393,7 +393,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     .empty-title {
       font-size: 12.5px;
       font-weight: 700;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       margin: 0 0 3px;
     }
 
@@ -415,7 +415,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
 
     .team-name-link {
       font-weight: 600;
-      color: var(--primary, #1e593a);
+      color: var(--primary, #104b7f);
       text-decoration: none;
       font-size: 10.5px;
     }
@@ -446,7 +446,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
 
     .manager-name {
       font-weight: 600;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       font-size: 10.5px;
     }
 
@@ -459,9 +459,9 @@ import { TeamFormModalComponent } from './team-form-modal.component';
       display: inline-flex;
       padding: 1.5px 6px;
       border-radius: var(--radius-sm, 4px);
-      background: #f0f4f1;
-      color: #2c4435;
-      border: 1px solid #d2ded5;
+      background: #f0f2f4;
+      color: #2b3745;
+      border: 1px solid #d1d8df;
       font-size: 9px;
       font-weight: 600;
     }
@@ -480,7 +480,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
       width: 24px;
       height: 24px;
       border-radius: var(--radius-sm, 4px);
-      border: 1px solid var(--border, #cad5cc);
+      border: 1px solid var(--border, #c9cfd6);
       background: #ffffff;
       color: var(--text-secondary, #334155);
       cursor: pointer;
@@ -490,9 +490,9 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     }
 
     .btn-edit:hover {
-      background: #e0ece3;
-      color: #1e593a;
-      border-color: #a3d9bc;
+      background: #e4f0fa;
+      color: #104b7f;
+      border-color: #bfddf0;
     }
   `],
   styleUrls: ['../../shared/styles/teams-shared.css']
@@ -634,7 +634,7 @@ export class TeamsPageComponent implements OnInit {
   }
 
   getAvatarColor(name: string): string {
-    const colors = ['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#ec4899', '#06b6d4'];
+    const colors = ['#3b82f6', '#1e7cb5', '#8b5cf6', '#f59e0b', '#ec4899', '#2080bb'];
     let hash = 0;
     for (let i = 0; i < (name || '').length; i++) hash += name.charCodeAt(i);
     return colors[Math.abs(hash) % colors.length];

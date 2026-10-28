@@ -122,7 +122,7 @@ export interface FormPropertyField {
       align-items: center;
       gap: 8px;
       padding-bottom: 4px;
-      border-bottom: 1px solid #edf2ed;
+      border-bottom: 1px solid #edeff2;
       margin-bottom: 6px;
     }
     .custom-fields-title {
@@ -130,14 +130,14 @@ export interface FormPropertyField {
       font-weight: 750;
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      color: var(--text-heading, #090d16);
+      color: var(--text-heading, #001f3e);
       margin: 0;
       white-space: nowrap;
     }
     .custom-fields-line {
       flex: 1;
       height: 1px;
-      background: #edf2ed;
+      background: #edeff2;
     }
     .form-grid {
       display: grid;
@@ -157,7 +157,7 @@ export interface FormPropertyField {
     .form-label {
       font-size: 10px;
       font-weight: 600;
-      color: var(--text-label, #1e293b);
+      color: var(--text-label, #14304f);
       display: flex;
       align-items: center;
       gap: 3px;
@@ -168,9 +168,9 @@ export interface FormPropertyField {
       height: 28px;
       padding: 0 9px;
       background-color: #ffffff;
-      border: 1px solid #d4dcd6;
+      border: 1px solid #d4d8dc;
       border-radius: 6px;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       font-family: inherit;
       font-size: 10.5px;
       font-weight: 450;
@@ -178,12 +178,12 @@ export interface FormPropertyField {
       box-sizing: border-box;
     }
     .input:hover {
-      border-color: #9cb2a3;
+      border-color: #9ba6b3;
     }
     .input:focus {
       outline: none;
-      border-color: var(--primary, #1e593a);
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.14);
+      border-color: var(--primary, #104b7f);
+      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.14);
       background-color: #ffffff;
     }
     .input::placeholder {
@@ -200,7 +200,7 @@ export interface FormPropertyField {
       cursor: pointer;
     }
     select.filter-select:hover:not(:disabled) {
-      border-color: #9cb2a3;
+      border-color: #9ba6b3;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%230f172a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
     }
     .boolean-toggle-row {
@@ -215,7 +215,7 @@ export interface FormPropertyField {
       gap: 4px;
       height: 26px;
       padding: 0 8px;
-      border: 1px solid #d4dcd6;
+      border: 1px solid #d4d8dc;
       background: #ffffff;
       border-radius: 6px;
       font-size: 9.5px;
@@ -225,18 +225,18 @@ export interface FormPropertyField {
       transition: all 0.15s ease;
     }
     .bool-btn:hover {
-      border-color: #9cb2a3;
-      background: var(--bg-surface-hover, #f2f6f3);
-      color: var(--text-primary, #0f172a);
+      border-color: #9ba6b3;
+      background: var(--bg-surface-hover, #f2f4f6);
+      color: var(--text-primary, #0a2342);
     }
     .bool-btn.active-yes {
-      background: var(--green-50, #edf6f0);
-      border-color: var(--green-300, #77c299);
-      color: var(--primary, #1e593a);
+      background: var(--green-50, #eef6fb);
+      border-color: var(--green-300, #8ac2e4);
+      color: var(--primary, #104b7f);
       font-weight: 600;
     }
     .bool-btn.active-yes .bool-dot {
-      background: var(--primary, #1e593a);
+      background: var(--primary, #104b7f);
     }
     .bool-btn.active-no {
       background: #fef2f2;
@@ -260,16 +260,16 @@ export interface FormPropertyField {
       width: 18px;
       height: 18px;
       border-radius: 50%;
-      border: 1px solid var(--border, #e2e8e2);
-      background: var(--bg-surface-subtle, #fbfaf6);
+      border: 1px solid var(--border, #e2e5e8);
+      background: var(--bg-surface-subtle, #f8fafc);
       color: var(--text-muted, #64748b);
       font-size: 9px;
       cursor: pointer;
       transition: all 0.15s ease;
     }
     .bool-clear-btn:hover {
-      background: #e2e8e2;
-      color: var(--text-primary, #0f172a);
+      background: #e4f0fa;
+      color: var(--text-primary, #0a2342);
     }
     .bool-unset-label {
       font-size: 9px;

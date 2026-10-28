@@ -76,7 +76,7 @@ import { CampaignAudienceImportComponent } from '../campaign-audience-import/cam
     .crm-modal-footer { padding: 10px 18px 14px; }
     .mode { display: inline-flex; gap: 2px; padding: 3px; margin-bottom: 10px; background: var(--bg-body, #f1f5f9); border-radius: 8px; }
     .mode button { border: 0; background: transparent; padding: 5px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; color: var(--text-muted, #64748b); cursor: pointer; }
-    .mode .mode--on { background: #fff; color: var(--text-primary, #0f172a); box-shadow: 0 1px 2px rgba(15, 23, 42, .12); }
+    .mode .mode--on { background: #fff; color: var(--text-primary, #0a2342); box-shadow: 0 1px 2px rgba(15, 23, 42, .12); }
     .picker-list { margin-top: 8px; border: 1px solid var(--border, #e2e8f0); border-radius: 4px; max-height: 320px; overflow-y: auto; }
     .picker-row { display: flex; align-items: center; gap: 8px; padding: 6px 10px; cursor: pointer; border-bottom: 1px solid var(--border-light, #f1f5f9); font-size: 11px; }
     .picker-row:hover { background: var(--bg-body, #f8fafc); }

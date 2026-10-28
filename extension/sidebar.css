@@ -1,27 +1,27 @@
 /* ── Econz CRM Gmail Extension - Unified Sidebar & Modal Styles ── */
-/* Design Language: Econz CRM Enterprise Green Monochromatic Palette */
+/* Design Language: Econz CRM Enterprise Navy & Blue Palette */
 
 :root {
-  --crm-primary: #1e593a;
-  --crm-primary-hover: #153c27;
-  --crm-primary-light: #edf6f0;
-  --crm-primary-subtle: #f5f9f6;
-  --crm-success: #1b7a43;
-  --crm-success-light: #eaf5ee;
+  --crm-primary: #0b3a6b;
+  --crm-primary-hover: #0b3a6b;
+  --crm-primary-light: #edf6fb;
+  --crm-primary-subtle: #f5f7f9;
+  --crm-success: #114d80;
+  --crm-success-light: #ebf4fa;
   --crm-warning: #925d07;
   --crm-warning-light: #fdf7eb;
   --crm-danger: #b91c1c;
   --crm-danger-light: #fbeeed;
-  --crm-team: #153c27;
-  --crm-team-light: #d6eee0;
+  --crm-team: #0b3a6b;
+  --crm-team-light: #deedf7;
   --crm-bg: #ffffff;
-  --crm-bg-subtle: #f7f6f0;
-  --crm-border: #e2e8e2;
-  --crm-border-dark: #cad5cc;
+  --crm-bg-subtle: #f4f8fb;
+  --crm-border: #e2e5e8;
+  --crm-border-dark: #c9cfd6;
   --crm-text: #0f172a;
   --crm-text-secondary: #334155;
   --crm-text-muted: #64748b;
-  --crm-shadow: 0 10px 25px -5px rgba(18, 38, 26, 0.15), 0 8px 10px -6px rgba(18, 38, 26, 0.10);
+  --crm-shadow: 0 10px 25px -5px rgba(0, 31, 62, 0.15), 0 8px 10px -6px rgba(0, 31, 62, 0.10);
   --crm-radius: 8px;
 }
 
@@ -31,11 +31,11 @@
   right: 0;
   top: 50%;
   transform: translateY(-50%);
-  background: linear-gradient(135deg, #153c27 0%, #1e593a 100%);
+  background: linear-gradient(135deg, #0b3a6b 0%, #0b3a6b 100%);
   color: #ffffff;
   padding: 10px 14px;
   border-radius: 24px 0 0 24px;
-  box-shadow: -3px 4px 16px rgba(21, 60, 39, 0.35);
+  box-shadow: -3px 4px 16px rgba(9, 53, 99, 0.35);
   cursor: pointer;
   z-index: 999998;
   display: flex;
@@ -47,14 +47,14 @@
   letter-spacing: 0.2px;
   transition: padding-left 0.25s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1), background 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   user-select: none;
-  border: 1px solid rgba(214, 238, 224, 0.25);
+  border: 1px solid rgba(222, 237, 247, 0.25);
   border-right: none;
 }
 
 #econz-crm-floating-btn:hover {
   padding-left: 18px;
-  box-shadow: -4px 6px 20px rgba(21, 60, 39, 0.45);
-  background: linear-gradient(135deg, #112e1e 0%, #153c27 100%);
+  box-shadow: -4px 6px 20px rgba(9, 53, 99, 0.45);
+  background: linear-gradient(135deg, #001f3e 0%, #0b3a6b 100%);
 }
 
 #econz-crm-floating-btn .crm-logo-icon {
@@ -95,7 +95,7 @@
 /* Sidebar Header */
 .crm-header {
   padding: 14px 18px;
-  background: linear-gradient(135deg, #112e1e 0%, #153c27 100%);
+  background: linear-gradient(135deg, #001f3e 0%, #0b3a6b 100%);
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -171,11 +171,11 @@
   background: transparent;
 }
 .crm-body::-webkit-scrollbar-thumb {
-  background: rgba(30, 89, 58, 0.25);
+  background: rgba(11, 58, 107, 0.25);
   border-radius: 4px;
 }
 .crm-body::-webkit-scrollbar-thumb:hover {
-  background: rgba(30, 89, 58, 0.45);
+  background: rgba(11, 58, 107, 0.45);
 }
 
 /* Overview / Email Details Card */
@@ -185,7 +185,7 @@
   border: 1px solid var(--crm-border);
   border-radius: var(--crm-radius);
   padding: 14px 16px;
-  box-shadow: 0 1px 3px rgba(18, 38, 26, 0.04);
+  box-shadow: 0 1px 3px rgba(0, 31, 62, 0.04);
 }
 
 .econz-cal-card-title,
@@ -230,9 +230,9 @@
 }
 
 .econz-cal-status-synced {
-  background: #edf6f0;
-  color: #1e593a;
-  border: 1px solid #c3e5cf;
+  background: #edf6fb;
+  color: #0b3a6b;
+  border: 1px solid #cce4f3;
 }
 
 .econz-cal-status-draft {
@@ -242,29 +242,29 @@
 }
 
 .econz-cal-status-new {
-  background: #f5f9f6;
-  color: #1e593a;
-  border: 1px solid #d4e8db;
+  background: #f5f7f9;
+  color: #0b3a6b;
+  border: 1px solid #d9eaf6;
 }
 
 .econz-btn-open-crm {
   font-size: 12px;
-  color: #1e593a;
+  color: #0b3a6b;
   text-decoration: none;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  background: #edf6f0;
-  border: 1px solid #cad5cc;
+  background: #edf6fb;
+  border: 1px solid #c9cfd6;
   padding: 4px 10px;
   border-radius: 6px;
   transition: background 0.15s, border-color 0.15s;
 }
 
 .econz-btn-open-crm:hover {
-  background: #e0ece3;
-  border-color: #1e593a;
+  background: #dfe6ed;
+  border-color: #0b3a6b;
 }
 
 /* Sender / Organizer Box */
@@ -276,22 +276,22 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  box-shadow: 0 1px 2px rgba(18, 38, 26, 0.03);
+  box-shadow: 0 1px 2px rgba(0, 31, 62, 0.03);
 }
 
 .econz-organizer-avatar {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: #edf6f0;
-  color: #1e593a;
+  background: #edf6fb;
+  color: #0b3a6b;
   font-weight: 700;
   font-size: 13px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  border: 1px solid #c3e5cf;
+  border: 1px solid #cce4f3;
 }
 
 .econz-organizer-info {
@@ -322,22 +322,22 @@
   border: 1px solid var(--crm-border);
   border-radius: var(--crm-radius);
   padding: 12px 14px;
-  box-shadow: 0 1px 3px rgba(18, 38, 26, 0.04);
+  box-shadow: 0 1px 3px rgba(0, 31, 62, 0.04);
 }
 
 .econz-category-external {
   border-color: #f6e1b3;
-  background: #fdfcf9;
+  background: #f4f8fb;
 }
 
 .econz-category-contact {
-  border-color: #c3e5cf;
-  background: #f7faf8;
+  border-color: #cce4f3;
+  background: #f7f8fa;
 }
 
 .econz-category-team {
-  border-color: #cad5cc;
-  background: #f5f8f6;
+  border-color: #c9cfd6;
+  background: #f5f6f8;
 }
 
 .econz-category-header {
@@ -366,8 +366,8 @@
 }
 
 .econz-dot-external { background: #925d07; }
-.econz-dot-contact { background: #1e593a; }
-.econz-dot-team { background: #153c27; }
+.econz-dot-contact { background: #0b3a6b; }
+.econz-dot-team { background: #0b3a6b; }
 
 .econz-cat-count {
   font-size: 11px;
@@ -377,8 +377,8 @@
 }
 
 .econz-count-external { background: #fdf7eb; color: #925d07; }
-.econz-count-contact { background: #edf6f0; color: #1e593a; }
-.econz-count-team { background: #d6eee0; color: #0a1f13; }
+.econz-count-contact { background: #edf6fb; color: #0b3a6b; }
+.econz-count-team { background: #deedf7; color: #001b35; }
 
 .econz-category-subtitle {
   font-size: 11.5px;
@@ -422,8 +422,8 @@
 }
 
 .econz-avatar-external { background: #fdf7eb; color: #925d07; border: 1px solid #f6e1b3; }
-.econz-avatar-contact { background: #edf6f0; color: #1e593a; border: 1px solid #c3e5cf; }
-.econz-avatar-team { background: #153c27; color: #d6eee0; }
+.econz-avatar-contact { background: #edf6fb; color: #0b3a6b; border: 1px solid #cce4f3; }
+.econz-avatar-team { background: #0b3a6b; color: #deedf7; }
 
 .econz-attendee-info {
   display: flex;
@@ -450,7 +450,7 @@
 }
 
 .econz-btn-add-contact {
-  background: linear-gradient(135deg, #1e593a, #256f48);
+  background: linear-gradient(135deg, #0b3a6b, #104c7f);
   color: #fff;
   border: none;
   padding: 5px 10px;
@@ -462,14 +462,14 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  box-shadow: 0 1px 2px rgba(18, 48, 30, 0.2);
+  box-shadow: 0 1px 2px rgba(4, 40, 77, 0.2);
   transition: transform 0.15s, box-shadow 0.15s;
 }
 
 .econz-btn-add-contact:hover {
   transform: translateY(-1px);
-  box-shadow: 0 2px 6px rgba(18, 48, 30, 0.35);
-  background: linear-gradient(135deg, #153c27, #1e593a);
+  box-shadow: 0 2px 6px rgba(4, 40, 77, 0.35);
+  background: linear-gradient(135deg, #0b3a6b, #0b3a6b);
 }
 
 .econz-attendee-tag {
@@ -480,8 +480,8 @@
   white-space: nowrap;
 }
 
-.econz-badge-contact { background: #edf6f0; color: #1e593a; border: 1px solid #c3e5cf; }
-.econz-badge-team { background: #d6eee0; color: #0a1f13; border: 1px solid #a9dcbf; }
+.econz-badge-contact { background: #edf6fb; color: #0b3a6b; border: 1px solid #cce4f3; }
+.econz-badge-team { background: #deedf7; color: #001b35; border: 1px solid #b5d8ee; }
 .econz-badge-external { background: #fdf7eb; color: #925d07; border: 1px solid #f6e1b3; }
 
 /* Notice Banners */
@@ -503,14 +503,14 @@
 
 .crm-banner-info {
   background: var(--crm-primary-light);
-  border: 1px solid #c3e5cf;
-  color: #1e593a;
+  border: 1px solid #cce4f3;
+  color: #0b3a6b;
 }
 
 .crm-banner-success {
   background: var(--crm-success-light);
-  border: 1px solid #c3e5cf;
-  color: #1b7a43;
+  border: 1px solid #cce4f3;
+  color: #114d80;
 }
 
 /* Modal Overlay for Quick Add Contact */
@@ -520,7 +520,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(10, 31, 19, 0.5);
+  background: rgba(0, 27, 53, 0.5);
   backdrop-filter: blur(3px);
   display: flex;
   align-items: center;
@@ -533,7 +533,7 @@
   border-radius: 12px;
   width: 90%;
   max-width: 420px;
-  box-shadow: 0 20px 25px -5px rgba(18, 38, 26, 0.2), 0 10px 10px -5px rgba(18, 38, 26, 0.1);
+  box-shadow: 0 20px 25px -5px rgba(0, 31, 62, 0.2), 0 10px 10px -5px rgba(0, 31, 62, 0.1);
   overflow: hidden;
   animation: modalPop 0.18s cubic-bezier(0.16, 1, 0.3, 1);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -548,7 +548,7 @@
 
 .econz-modal-header {
   padding: 14px 18px;
-  background: #fbfaf6;
+  background: #f4f8fb;
   border-bottom: 1px solid var(--crm-border);
   display: flex;
   justify-content: space-between;
@@ -577,7 +577,7 @@
 .econz-form-input {
   height: 34px;
   padding: 0 10px;
-  border: 1px solid #d4dcd6;
+  border: 1px solid #d4d8dc;
   border-radius: 6px;
   font-size: 12.5px;
   color: var(--crm-text);
@@ -589,7 +589,7 @@
 
 .econz-form-input:focus {
   border-color: var(--crm-primary);
-  box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.14);
+  box-shadow: 0 0 0 2px rgba(11, 58, 107, 0.14);
 }
 
 .econz-form-input.econz-input-invalid {
@@ -610,7 +610,7 @@
 
 .econz-modal-footer {
   padding: 12px 18px;
-  background: #fbfaf6;
+  background: #f4f8fb;
   border-top: 1px solid var(--crm-border);
   display: flex;
   justify-content: flex-end;
@@ -630,12 +630,12 @@
 }
 
 .econz-btn-modal-cancel:hover {
-  background: #edf6f0;
+  background: #edf6fb;
   color: var(--crm-primary);
 }
 
 .econz-btn-modal-save {
-  background: linear-gradient(135deg, #153c27, #1e593a);
+  background: linear-gradient(135deg, #0b3a6b, #0b3a6b);
   color: #fff;
   border: none;
   padding: 6px 16px;
@@ -643,13 +643,13 @@
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 1px 3px rgba(18, 48, 30, 0.3);
+  box-shadow: 0 1px 3px rgba(4, 40, 77, 0.3);
   transition: all 0.15s;
 }
 
 .econz-btn-modal-save:hover {
-  background: linear-gradient(135deg, #112e1e, #153c27);
-  box-shadow: 0 2px 6px rgba(18, 48, 30, 0.4);
+  background: linear-gradient(135deg, #001f3e, #0b3a6b);
+  box-shadow: 0 2px 6px rgba(4, 40, 77, 0.4);
 }
 
 .econz-suggested-company-pill {
@@ -658,16 +658,16 @@
   justify-content: space-between;
   gap: 8px;
   padding: 5px 8px;
-  background: #edf6f0;
-  border: 1px solid #c3e5cf;
+  background: #edf6fb;
+  border: 1px solid #cce4f3;
   border-radius: 6px;
   font-size: 11.5px;
-  color: #1e593a;
+  color: #0b3a6b;
   margin-top: 4px;
 }
 
 .econz-btn-use-company {
-  background: #1e593a;
+  background: #0b3a6b;
   color: #fff;
   border: none;
   border-radius: 4px;
@@ -678,19 +678,19 @@
 }
 
 .econz-btn-use-company:hover {
-  background: #153c27;
+  background: #0b3a6b;
 }
 
 .econz-company-create-opt {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #edf6f0 !important;
-  border-top: 1px solid #c3e5cf !important;
+  background: #edf6fb !important;
+  border-top: 1px solid #cce4f3 !important;
 }
 
 .econz-company-create-opt:hover {
-  background: #e0ece3 !important;
+  background: #dfe6ed !important;
 }
 
 /* Loading & Empty States */
@@ -708,7 +708,7 @@
 .crm-spinner {
   width: 28px;
   height: 28px;
-  border: 3px solid rgba(30, 89, 58, 0.16);
+  border: 3px solid rgba(11, 58, 107, 0.16);
   border-top-color: var(--crm-primary);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
@@ -749,7 +749,7 @@
 .crm-btn-primary {
   background: var(--crm-primary);
   color: #ffffff;
-  box-shadow: 0 1px 3px rgba(18, 48, 30, 0.25);
+  box-shadow: 0 1px 3px rgba(4, 40, 77, 0.25);
 }
 
 .crm-btn-primary:hover {
@@ -788,7 +788,7 @@
   border-radius: 8px;
   font-size: 13px;
   font-weight: 500;
-  box-shadow: 0 10px 25px rgba(18, 38, 26, 0.25);
+  box-shadow: 0 10px 25px rgba(0, 31, 62, 0.25);
   z-index: 1000001;
   opacity: 0;
   transform: translateY(12px);
@@ -814,4 +814,4 @@
   color: #475569;
   vertical-align: middle;
 }
-.econz-who-tag.econz-who-you { background: #d6eee0; color: #153c27; }
+.econz-who-tag.econz-who-you { background: #deedf7; color: #0b3a6b; }

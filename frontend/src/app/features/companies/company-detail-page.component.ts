@@ -270,7 +270,7 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
       <div class="crm-modal-container" style="max-width: 580px; max-height: 90vh; display: flex; flex-direction: column;" (click)="$event.stopPropagation()">
         <div class="crm-modal-header">
           <div class="crm-header-left">
-            <div class="crm-type-badge-icon" style="background: #f0fdf4; color: #15803d;">
+            <div class="crm-type-badge-icon" style="background: #f0f7fb; color: #114f83;">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect><line x1="9" y1="22" x2="9" y2="22.01"></line><line x1="15" y1="22" x2="15" y2="22.01"></line><line x1="9" y1="18" x2="9" y2="18.01"></line><line x1="15" y1="18" x2="15" y2="18.01"></line><line x1="9" y1="14" x2="9" y2="14.01"></line><line x1="15" y1="14" x2="15" y2="14.01"></line><line x1="9" y1="10" x2="9" y2="10.01"></line><line x1="15" y1="10" x2="15" y2="10.01"></line><line x1="9" y1="6" x2="9" y2="6.01"></line><line x1="15" y1="6" x2="15" y2="6.01"></line></svg>
             </div>
             <div class="crm-header-text-block">
@@ -364,13 +364,13 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
       flex-shrink: 0;
       font-weight: 700;
       font-size: 11px;
-      background: #e2ede4;
-      color: #143523;
-      border: 1px solid #c7dcd0;
+      background: #e1e7ee;
+      color: #062e57;
+      border: 1px solid #c6d1dd;
     }
     .avatar-company {
-      background: #e2ede4;
-      color: #143523;
+      background: #e1e7ee;
+      color: #062e57;
       border-radius: 6px;
     }
     .profile-menu-wrap {

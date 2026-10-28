@@ -120,13 +120,13 @@ const TYPE_LABELS: Record<TreeNode['type'], string> = {
     .head:hover .grip { opacity: 0.9; }
     .ico {
       width: 26px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;
-      background: #fff; box-shadow: 0 1px 2px rgba(15, 42, 27, 0.12); flex-shrink: 0;
+      background: #fff; box-shadow: 0 1px 2px rgba(0, 32, 63, 0.12); flex-shrink: 0;
     }
     .type { font-size: 11px; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; }
     .spacer { flex: 1; }
     .reach {
       font-size: 11px; font-weight: 600; color: var(--accent); background: #fff; border-radius: 999px; padding: 2px 8px;
-      white-space: nowrap; box-shadow: 0 1px 2px rgba(15, 42, 27, 0.1);
+      white-space: nowrap; box-shadow: 0 1px 2px rgba(0, 32, 63, 0.1);
     }
     .reach b { font-weight: 800; }
     .live { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--c-send); margin-right: 3px; vertical-align: 1px; animation: cmpPulse 1.8s ease-out infinite; }

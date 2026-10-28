@@ -37,7 +37,7 @@ type Filter = BugStatus | 'ALL';
         <button type="button" class="tile cmp-card" [class.tile--on]="filter() === 'OPEN'" style="--tone: #b45309" (click)="setFilter('OPEN')">
           <span class="t-l">Open</span><span class="t-n">{{ summary()?.open ?? '–' }}</span><span class="t-s">waiting for a fix</span>
         </button>
-        <button type="button" class="tile cmp-card" [class.tile--on]="filter() === 'COMPLETED'" style="--tone: #0f7a4b" (click)="setFilter('COMPLETED')">
+        <button type="button" class="tile cmp-card" [class.tile--on]="filter() === 'COMPLETED'" style="--tone: #104d80" (click)="setFilter('COMPLETED')">
           <span class="t-l">Completed</span><span class="t-n">{{ summary()?.completed ?? '–' }}</span><span class="t-s">solved</span>
         </button>
         <button type="button" class="tile cmp-card" [class.tile--on]="filter() === 'ALL'" style="--tone: #64748b" (click)="setFilter('ALL')">
@@ -150,7 +150,7 @@ type Filter = BugStatus | 'ALL';
     .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
     .seg { display: inline-flex; padding: 3px; border-radius: 99px; background: var(--c-line-2); }
     .seg-btn { border: 0; background: transparent; font: inherit; font-size: 12.5px; font-weight: 700; color: var(--c-muted); padding: 6px 16px; border-radius: 99px; cursor: pointer; transition: all 0.2s var(--c-ease); }
-    .seg-btn.on { background: #fff; color: var(--c-brand); box-shadow: 0 1px 3px rgba(15, 42, 27, 0.15); }
+    .seg-btn.on { background: #fff; color: var(--c-brand); box-shadow: 0 1px 3px rgba(0, 32, 63, 0.15); }
     .search { width: 100%; max-width: 340px; padding: 8px 12px; border: 1px solid var(--c-line); border-radius: 10px; font: inherit; font-size: 13px; background: #fff; }
     .search:focus { outline: none; border-color: var(--c-brand-3); box-shadow: 0 0 0 3px var(--c-brand-ring); }
 
@@ -172,7 +172,7 @@ type Filter = BugStatus | 'ALL';
     .fact { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px; background: var(--c-surface-2); border: 1px solid var(--c-line-2); font: inherit; font-size: 12px; color: var(--c-ink-2); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .fact--link { cursor: pointer; color: var(--c-brand); font-weight: 600; transition: background 0.15s; }
     .fact--link:hover:not(:disabled) { background: var(--c-brand-soft); }
-    .resolved { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; padding: 9px 12px; border-radius: 10px; background: var(--c-send-soft); color: #0b5d39; font-size: 12.5px; }
+    .resolved { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; padding: 9px 12px; border-radius: 10px; background: var(--c-send-soft); color: #0b3a6b; font-size: 12.5px; }
     .resolved svg { flex-shrink: 0; margin-top: 2px; }
     .note { margin-top: 12px; }
     .note textarea { width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid var(--c-line); border-radius: 10px; font: inherit; font-size: 13px; resize: vertical; }
@@ -180,7 +180,7 @@ type Filter = BugStatus | 'ALL';
     .note-actions, .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
     .empty { margin-top: 4px; }
 
-    .lightbox { position: fixed; inset: 0; z-index: 3100; display: flex; align-items: center; justify-content: center; padding: 28px; background: rgba(10, 20, 14, 0.82); animation: cmpFade 0.2s both; }
+    .lightbox { position: fixed; inset: 0; z-index: 3100; display: flex; align-items: center; justify-content: center; padding: 28px; background: rgba(0, 18, 37, 0.82); animation: cmpFade 0.2s both; }
     .lightbox img { max-width: 100%; max-height: 100%; border-radius: 12px; background: #fff; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5); }
     .lb-x { position: absolute; top: 18px; right: 22px; width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.16); color: #fff; font-size: 16px; cursor: pointer; }
     .lb-x:hover { background: rgba(255, 255, 255, 0.28); }

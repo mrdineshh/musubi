@@ -163,8 +163,8 @@ interface RecordCandidate {
       width: 32px;
       height: 32px;
       border-radius: 8px;
-      background: #f0fdf4;
-      color: #15803d;
+      background: #f0f7fb;
+      color: #114f83;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -173,7 +173,7 @@ interface RecordCandidate {
     .assoc-modal-title {
       font-size: 14px;
       font-weight: 700;
-      color: #090d16;
+      color: #001f3e;
       margin: 0;
       letter-spacing: -0.01em;
     }
@@ -198,7 +198,7 @@ interface RecordCandidate {
     }
     .btn-close-assoc:hover {
       background: #f1f5f9;
-      color: #0f172a;
+      color: #0a2342;
     }
     .assoc-modal-body {
       padding: 14px 18px;
@@ -218,7 +218,7 @@ interface RecordCandidate {
       justify-content: center;
       gap: 5px;
       padding: 0 10px;
-      border: 1px solid var(--border-dark, #d4dcd6);
+      border: 1px solid var(--border-dark, #d4d8dc);
       border-radius: 6px;
       background: #ffffff;
       color: var(--text-secondary, #334155);
@@ -228,14 +228,14 @@ interface RecordCandidate {
       transition: all var(--transition, 0.15s ease);
     }
     .type-pill:hover {
-      border-color: #9cb2a3;
-      color: var(--primary, #1e593a);
-      background: var(--green-50, #edf6f0);
+      border-color: #9ba6b3;
+      color: var(--primary, #104b7f);
+      background: var(--green-50, #eef6fb);
     }
     .type-pill.active {
-      border-color: var(--primary, #1e593a);
-      background: var(--green-100, #d6eee0);
-      color: var(--primary, #1e593a);
+      border-color: var(--primary, #104b7f);
+      background: var(--green-100, #e4f1f9);
+      color: var(--primary, #104b7f);
     }
     .search-input-wrap {
       position: relative;
@@ -252,22 +252,22 @@ interface RecordCandidate {
       height: 28px;
       padding-left: 28px;
       border-radius: 6px;
-      border: 1px solid var(--border-dark, #d4dcd6);
+      border: 1px solid var(--border-dark, #d4d8dc);
       font-size: 10.5px;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       transition: border-color var(--transition, 0.15s ease), box-shadow var(--transition, 0.15s ease);
     }
     .search-field:hover {
-      border-color: #9cb2a3;
+      border-color: #9ba6b3;
     }
     .search-field:focus {
-      border-color: var(--primary, #1e593a);
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.14);
+      border-color: var(--primary, #104b7f);
+      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.14);
     }
     .candidates-container {
       max-height: 140px;
       overflow-y: auto;
-      border: 1px solid var(--border-dark, #d4dcd6);
+      border: 1px solid var(--border-dark, #d4d8dc);
       border-radius: 6px;
       background: #ffffff;
     }
@@ -284,10 +284,10 @@ interface RecordCandidate {
       border-bottom: none;
     }
     .candidate-row:hover {
-      background: var(--green-50, #edf6f0);
+      background: var(--green-50, #eef6fb);
     }
     .candidate-row.selected {
-      background: var(--green-100, #d6eee0);
+      background: var(--green-100, #e4f1f9);
     }
     .candidate-info {
       flex: 1;
@@ -295,7 +295,7 @@ interface RecordCandidate {
     .candidate-name {
       font-size: 11px;
       font-weight: 600;
-      color: #0f172a;
+      color: #0a2342;
     }
     .candidate-sub {
       font-size: 9.5px;
@@ -323,12 +323,12 @@ interface RecordCandidate {
       font-weight: 600;
     }
     .assoc-modal-footer .btn-primary {
-      background: #1e593a;
-      border: 1px solid #1e593a;
+      background: #104b7f;
+      border: 1px solid #104b7f;
       color: #ffffff;
     }
     .assoc-modal-footer .btn-primary:hover:not(:disabled) {
-      background: #153c27;
+      background: #0b3a6b;
     }
   `]
 })

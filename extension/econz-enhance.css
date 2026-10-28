@@ -2,10 +2,10 @@
 
 :root {
   --econz-ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --econz-green-900: #0f2a1b;
-  --econz-green-800: #153c27;
-  --econz-green-700: #1e593a;
-  --econz-green-100: #edf6f0;
+  --econz-green-900: #001f3e;
+  --econz-green-800: #0b3a6b;
+  --econz-green-700: #0b3a6b;
+  --econz-green-100: #edf6fb;
 }
 
 /* ── Launcher tab: draggable, idle pulse, grip ───────────────────────────── */
@@ -36,13 +36,13 @@
   inset: -1px;
   border-radius: inherit;
   pointer-events: none;
-  box-shadow: 0 0 0 0 rgba(46, 125, 82, 0.55);
+  box-shadow: 0 0 0 0 rgba(24, 102, 157, 0.55);
   animation: econzPulse 3.6s ease-out infinite;
 }
 @keyframes econzPulse {
-  0%, 70% { box-shadow: 0 0 0 0 rgba(46, 125, 82, 0); }
-  75% { box-shadow: 0 0 0 0 rgba(46, 125, 82, 0.5); }
-  100% { box-shadow: 0 0 0 12px rgba(46, 125, 82, 0); }
+  0%, 70% { box-shadow: 0 0 0 0 rgba(24, 102, 157, 0); }
+  75% { box-shadow: 0 0 0 0 rgba(24, 102, 157, 0.5); }
+  100% { box-shadow: 0 0 0 12px rgba(24, 102, 157, 0); }
 }
 #econz-crm-floating-btn:hover::after,
 #econz-cal-floating-launcher:hover::after,
@@ -53,7 +53,7 @@
 .econz-dragging {
   padding-left: 20px !important;
   transition: none !important;
-  box-shadow: -6px 10px 28px rgba(21, 60, 39, 0.5) !important;
+  box-shadow: -6px 10px 28px rgba(9, 53, 99, 0.5) !important;
 }
 
 /* ── Panel: resizable width, smoother slide ──────────────────────────────── */
@@ -61,14 +61,14 @@
 #econz-calendar-sidebar {
   width: var(--econz-w, 410px);
   right: calc(var(--econz-w, 410px) * -1 - 24px);
-  background: #f7f6f0;
+  background: #f4f8fb;
   transition: right 0.42s var(--econz-ease), box-shadow 0.42s var(--econz-ease);
   box-shadow: none;
 }
 #econz-crm-sidebar-container.open,
 #econz-calendar-sidebar.open {
   right: 0;
-  box-shadow: -18px 0 48px -12px rgba(15, 42, 27, 0.28), -2px 0 8px rgba(15, 42, 27, 0.08);
+  box-shadow: -18px 0 48px -12px rgba(0, 32, 63, 0.28), -2px 0 8px rgba(0, 32, 63, 0.08);
 }
 #econz-crm-sidebar-container.econz-resizing,
 #econz-calendar-sidebar.econz-resizing { transition: none; user-select: none; }
@@ -92,21 +92,21 @@
   height: 44px;
   margin-top: -22px;
   border-radius: 3px;
-  background: rgba(30, 89, 58, 0.25);
+  background: rgba(11, 58, 107, 0.25);
   opacity: 0;
   transition: opacity 0.2s, background 0.2s;
 }
 .econz-resize-handle:hover::after,
-.econz-resizing .econz-resize-handle::after { opacity: 1; background: rgba(30, 89, 58, 0.55); }
+.econz-resizing .econz-resize-handle::after { opacity: 1; background: rgba(11, 58, 107, 0.55); }
 
 /* ── Header ──────────────────────────────────────────────────────────────── */
 .crm-header,
 .econz-cal-header {
   position: relative;
   background:
-    radial-gradient(120% 160% at 100% 0%, rgba(80, 170, 120, 0.28) 0%, transparent 55%),
-    linear-gradient(135deg, #0f2a1b 0%, #153c27 55%, #1e593a 100%);
-  box-shadow: 0 2px 10px rgba(15, 42, 27, 0.25);
+    radial-gradient(120% 160% at 100% 0%, rgba(67, 157, 209, 0.28) 0%, transparent 55%),
+    linear-gradient(135deg, #001f3e 0%, #0b3a6b 55%, #0b3a6b 100%);
+  box-shadow: 0 2px 10px rgba(0, 32, 63, 0.25);
   z-index: 2;
 }
 .crm-header-title svg,
@@ -135,7 +135,7 @@
 .econz-cal-icon-btn:disabled { cursor: progress; }
 @keyframes econzSpin { to { transform: rotate(360deg); } }
 
-.econz-done { background: rgba(120, 220, 160, 0.45) !important; animation: econzPop 0.5s var(--econz-ease); }
+.econz-done { background: rgba(137, 194, 228, 0.45) !important; animation: econzPop 0.5s var(--econz-ease); }
 @keyframes econzPop { 0% { transform: scale(0.8); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
 
 /* ── Body ────────────────────────────────────────────────────────────────── */
@@ -146,20 +146,20 @@
   scroll-behavior: auto;
   overscroll-behavior: contain;
   background:
-    radial-gradient(90% 40% at 100% 0%, rgba(30, 89, 58, 0.06), transparent 70%),
-    #f7f6f0;
+    radial-gradient(90% 40% at 100% 0%, rgba(11, 58, 107, 0.06), transparent 70%),
+    #f4f8fb;
 }
 .crm-body::-webkit-scrollbar,
 .econz-cal-body::-webkit-scrollbar { width: 8px; }
 .crm-body::-webkit-scrollbar-thumb,
 .econz-cal-body::-webkit-scrollbar-thumb {
-  background: rgba(30, 89, 58, 0.28);
+  background: rgba(11, 58, 107, 0.28);
   border-radius: 8px;
   border: 2px solid transparent;
   background-clip: content-box;
 }
 .crm-body::-webkit-scrollbar-thumb:hover,
-.econz-cal-body::-webkit-scrollbar-thumb:hover { background-color: rgba(30, 89, 58, 0.5); background-clip: content-box; }
+.econz-cal-body::-webkit-scrollbar-thumb:hover { background-color: rgba(11, 58, 107, 0.5); background-clip: content-box; }
 
 /* Children of the scrolling column keep their natural height; the body scrolls instead of squashing them. */
 .crm-body > *,
@@ -188,8 +188,8 @@
 .econz-category-card,
 .econz-organizer-box {
   border-radius: 12px;
-  border-color: rgba(30, 89, 58, 0.14);
-  box-shadow: 0 1px 2px rgba(15, 42, 27, 0.04), 0 6px 16px -8px rgba(15, 42, 27, 0.12);
+  border-color: rgba(11, 58, 107, 0.14);
+  box-shadow: 0 1px 2px rgba(0, 32, 63, 0.04), 0 6px 16px -8px rgba(0, 32, 63, 0.12);
   transition: transform 0.3s var(--econz-ease), box-shadow 0.3s var(--econz-ease), border-color 0.2s;
 }
 .econz-cal-card:hover,
@@ -197,12 +197,12 @@
 .econz-category-card:hover,
 .econz-organizer-box:hover {
   transform: translateY(-1px);
-  box-shadow: 0 2px 4px rgba(15, 42, 27, 0.05), 0 12px 24px -10px rgba(15, 42, 27, 0.2);
+  box-shadow: 0 2px 4px rgba(0, 32, 63, 0.05), 0 12px 24px -10px rgba(0, 32, 63, 0.2);
 }
 .econz-cal-card:first-child { border-top: 3px solid var(--econz-green-700); }
 .econz-category-card { position: relative; border-left-width: 4px; }
 .econz-category-external { border-left-color: #d9a441; }
-.econz-category-contact { border-left-color: #2e8b57; }
+.econz-category-contact { border-left-color: #1d76af; }
 .econz-category-team { border-left-color: var(--econz-green-800); }
 
 .econz-cal-meeting-title,
@@ -214,12 +214,12 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #2e8b57;
+  background: #1d76af;
   animation: econzDot 2s ease-in-out infinite;
 }
 @keyframes econzDot {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(46, 139, 87, 0.5); }
-  50% { box-shadow: 0 0 0 4px rgba(46, 139, 87, 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(29, 118, 175, 0.5); }
+  50% { box-shadow: 0 0 0 4px rgba(29, 118, 175, 0); }
 }
 
 /* Counters pop in */
@@ -233,9 +233,9 @@
 }
 .econz-attendee-card:hover {
   transform: translateX(3px);
-  border-color: rgba(30, 89, 58, 0.35);
-  background: #fbfdfb;
-  box-shadow: 0 4px 12px -6px rgba(15, 42, 27, 0.25);
+  border-color: rgba(11, 58, 107, 0.35);
+  background: #f4f9fd;
+  box-shadow: 0 4px 12px -6px rgba(0, 32, 63, 0.25);
 }
 .econz-attendee-list > .econz-attendee-card { animation: econzRise 0.45s var(--econz-ease) both; }
 .econz-attendee-list > .econz-attendee-card:nth-child(2) { animation-delay: 0.06s; }
@@ -244,9 +244,9 @@
 .econz-attendee-list > .econz-attendee-card:nth-child(n+5) { animation-delay: 0.24s; }
 
 .econz-card-avatar { transition: transform 0.3s var(--econz-ease), box-shadow 0.3s; }
-.econz-attendee-card:hover .econz-card-avatar { transform: scale(1.1); box-shadow: 0 0 0 3px rgba(30, 89, 58, 0.12); }
-.econz-avatar-team { background: linear-gradient(135deg, #153c27, #1e593a); }
-.econz-avatar-contact { background: linear-gradient(135deg, #edf6f0, #d6eee0); }
+.econz-attendee-card:hover .econz-card-avatar { transform: scale(1.1); box-shadow: 0 0 0 3px rgba(11, 58, 107, 0.12); }
+.econz-avatar-team { background: linear-gradient(135deg, #0b3a6b, #0b3a6b); }
+.econz-avatar-contact { background: linear-gradient(135deg, #edf6fb, #deedf7); }
 .econz-avatar-external { background: linear-gradient(135deg, #fdf7eb, #f9e8c2); }
 
 /* ── Buttons ─────────────────────────────────────────────────────────────── */
@@ -266,7 +266,7 @@
 .econz-btn-modal-cancel:active,
 .crm-btn:active { transform: scale(0.96); }
 .econz-btn-open-crm:hover,
-.econz-meet-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 10px -4px rgba(30, 89, 58, 0.4); }
+.econz-meet-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 10px -4px rgba(11, 58, 107, 0.4); }
 .econz-btn-add-contact { position: relative; overflow: hidden; }
 .econz-btn-add-contact::after {
   content: '';
@@ -287,7 +287,7 @@
 #econz-calendar-sidebar a:focus-visible,
 #econz-quick-add-modal button:focus-visible,
 .econz-form-input:focus-visible {
-  outline: 2px solid #2e8b57;
+  outline: 2px solid #1d76af;
   outline-offset: 2px;
 }
 
@@ -299,7 +299,7 @@
   from { opacity: 0; transform: translateY(18px) scale(0.96); }
   to { opacity: 1; transform: none; }
 }
-.econz-modal-header { background: linear-gradient(180deg, #fbfaf6, #f4f6f2); }
+.econz-modal-header { background: linear-gradient(180deg, #f4f8fb, #f4f6f2); }
 .econz-form-input { transition: border-color 0.2s, box-shadow 0.2s, background 0.2s; }
 .econz-input-invalid { animation: econzShake 0.35s; }
 @keyframes econzShake {
@@ -318,7 +318,7 @@
 .econz-skel-status { display: flex; align-items: center; gap: 10px; padding: 2px 4px 0; }
 .econz-skel-dot {
   width: 14px; height: 14px; border-radius: 50%;
-  border: 2.5px solid rgba(30, 89, 58, 0.18);
+  border: 2.5px solid rgba(11, 58, 107, 0.18);
   border-top-color: var(--econz-green-700);
   animation: econzSpin 0.8s linear infinite;
   flex-shrink: 0;
@@ -326,13 +326,13 @@
 .econz-skel-status-title { font-size: 13px; font-weight: 600; color: #0f172a; }
 .econz-skel-status-sub { font-size: 11.5px; color: #64748b; margin-top: 1px; word-break: break-word; }
 .econz-skel-card {
-  background: #fff; border: 1px solid rgba(30, 89, 58, 0.12); border-radius: 12px;
+  background: #fff; border: 1px solid rgba(11, 58, 107, 0.12); border-radius: 12px;
   padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
 }
 .econz-skel-row { display: flex; align-items: center; gap: 10px; }
 .econz-skel-col { flex: 1; display: flex; flex-direction: column; gap: 7px; }
 .econz-skel {
-  background: linear-gradient(90deg, #e9efe9 25%, #f6f9f6 45%, #e9efe9 65%);
+  background: linear-gradient(90deg, #e9ecef 25%, #f6f7f9 45%, #e9ecef 65%);
   background-size: 250% 100%;
   animation: econzShimmer 1.4s ease-in-out infinite;
   border-radius: 6px;
@@ -345,7 +345,7 @@
 /* ── Toast ───────────────────────────────────────────────────────────────── */
 #econz-crm-toast {
   border-radius: 12px;
-  background: linear-gradient(135deg, #0f2a1b, #1e593a);
+  background: linear-gradient(135deg, #001f3e, #0b3a6b);
   transform: translateY(16px) scale(0.96);
   transition: opacity 0.3s ease, transform 0.4s var(--econz-ease);
 }

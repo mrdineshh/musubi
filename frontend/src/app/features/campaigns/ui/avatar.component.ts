@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 
 const PALETTE: [string, string][] = [
-  ['#e7f6ee', '#0f7a4b'], ['#eceeff', '#4f46e5'], ['#fff3df', '#b45309'], ['#eff6ff', '#2563eb'],
-  ['#fdecf3', '#be185d'], ['#e6f7f9', '#0e7490'], ['#f3ecff', '#7c3aed'], ['#fef2f2', '#b91c1c']
+  ['#ecf5fb', '#104d80'], ['#eceeff', '#4f46e5'], ['#fff3df', '#b45309'], ['#eff6ff', '#2563eb'],
+  ['#fdecf3', '#be185d'], ['#ebf4fa', '#13568b'], ['#f3ecff', '#7c3aed'], ['#fef2f2', '#b91c1c']
 ];
 
 /** Round initials badge; the colour comes from the name so a person always looks the same. */

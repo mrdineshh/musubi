@@ -1,5 +1,5 @@
 Add-Type -AssemblyName System.Drawing
-# Econz CRM extension icons - green brand theme (#153c27 -> #1e593a), white envelope, mint accent.
+# Econz CRM extension icons - navy brand theme (#001f3e -> #0b3a6b -> #238cc8), white envelope, mint accent.
 $dir = Join-Path $PSScriptRoot "icons"
 if (!(Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
 
@@ -21,11 +21,11 @@ $g = [System.Drawing.Graphics]::FromImage($big)
 $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
 $g.Clear([System.Drawing.Color]::Transparent)
 
-# Rounded-square green gradient tile
+# Rounded-square navy-to-blue gradient tile
 $tile = New-RoundedRect 8 8 ($S - 16) ($S - 16) 112
 $grad = New-Object System.Drawing.Drawing2D.LinearGradientBrush (
     (New-Object System.Drawing.Point 0, 0), (New-Object System.Drawing.Point $S, $S),
-    [System.Drawing.Color]::FromArgb(15, 42, 27), [System.Drawing.Color]::FromArgb(36, 110, 72))
+    [System.Drawing.Color]::FromArgb(0, 31, 62), [System.Drawing.Color]::FromArgb(35, 140, 200))
 $g.FillPath($grad, $tile)
 
 # Soft highlight on the top edge
@@ -41,8 +41,8 @@ $ex = 96; $ey = 150; $ew = 320; $eh = 220
 $env = New-RoundedRect $ex $ey $ew $eh 28
 $g.FillPath([System.Drawing.Brushes]::White, $env)
 
-# Envelope flap (green V) drawn as a thick rounded line
-$flap = New-Object System.Drawing.Pen ([System.Drawing.Color]::FromArgb(30, 89, 58)), 26
+# Envelope flap (navy V) drawn as a thick rounded line
+$flap = New-Object System.Drawing.Pen ([System.Drawing.Color]::FromArgb(11, 58, 107)), 26
 $flap.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
 $flap.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
 $flap.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
@@ -53,10 +53,10 @@ $pts = @(
 )
 $g.DrawLines($flap, $pts)
 
-# Mint "synced" dot with white ring at the bottom-right corner
+# Teal "synced" dot with white ring at the bottom-right corner
 $cx = 388; $cy = 372; $cr = 62
 $g.FillEllipse([System.Drawing.Brushes]::White, ($cx - $cr - 10), ($cy - $cr - 10), (($cr + 10) * 2), (($cr + 10) * 2))
-$mint = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(74, 190, 125))
+$mint = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(29, 164, 151))
 $g.FillEllipse($mint, ($cx - $cr), ($cy - $cr), ($cr * 2), ($cr * 2))
 $tick = New-Object System.Drawing.Pen ([System.Drawing.Color]::White), 18
 $tick.StartCap = [System.Drawing.Drawing2D.LineCap]::Round

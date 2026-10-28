@@ -65,7 +65,7 @@ import { AvatarComponent } from './ui/avatar.component';
             <span class="kpi-sub">Across every status</span>
           </div>
         </article>
-        <article class="kpi cmp-card cmp-card--hover fade-up" style="--i: 2; --tone: #0f7a4b; --tone-soft: #e7f6ee">
+        <article class="kpi cmp-card cmp-card--hover fade-up" style="--i: 2; --tone: #104d80; --tone-soft: #ecf5fb">
           <span class="kpi-ico">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z" fill="currentColor"/></svg>
           </span>
@@ -173,10 +173,10 @@ import { AvatarComponent } from './ui/avatar.component';
         <div *ngIf="!loading() && campaigns().length === 0" class="cmp-card empty">
           <div class="cmp-empty">
             <svg width="84" height="84" viewBox="0 0 84 84" fill="none" aria-hidden="true">
-              <circle cx="42" cy="42" r="40" fill="#edf6f0"/>
-              <rect x="20" y="26" width="44" height="32" rx="6" fill="#fff" stroke="#9ccdb2" stroke-width="2"/>
-              <path d="m22 30 20 14 20-14" stroke="#33875a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="62" cy="24" r="8" fill="#33875a"/><path d="M62 20v8M58 24h8" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+              <circle cx="42" cy="42" r="40" fill="#eef6fb"/>
+              <rect x="20" y="26" width="44" height="32" rx="6" fill="#fff" stroke="#b3d7ee" stroke-width="2"/>
+              <path d="m22 30 20 14 20-14" stroke="#1a6fa7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="62" cy="24" r="8" fill="#1a6fa7"/><path d="M62 20v8M58 24h8" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
             </svg>
             <h3 class="cmp-empty-title">{{ loadError() ? 'Could not load campaigns' : (hasActiveFilters() ? 'No campaigns match' : 'Start your first campaign') }}</h3>
             <p class="cmp-empty-text">
@@ -237,8 +237,8 @@ import { AvatarComponent } from './ui/avatar.component';
   styles: [`
     .page { padding: 4px 4px 28px; zoom: 0.8; }
     .r-prog { display: flex; align-items: center; gap: 10px; margin-top: 10px; max-width: 360px; }
-    .r-prog-bar { flex: 1; height: 6px; border-radius: 99px; background: #e8efe9; overflow: hidden; }
-    .r-prog-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #34b97a, #0f7a4b); transition: width 0.9s var(--c-ease); position: relative; overflow: hidden; }
+    .r-prog-bar { flex: 1; height: 6px; border-radius: 99px; background: #e8ebef; overflow: hidden; }
+    .r-prog-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #3f9bd0, #104d80); transition: width 0.9s var(--c-ease); position: relative; overflow: hidden; }
     .r-prog[data-live='true'] .r-prog-bar i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.55) 50%, transparent 80%); transform: translateX(-100%); animation: rpShine 2.2s ease-in-out infinite; }
     @keyframes rpShine { to { transform: translateX(100%); } }
     @media (prefers-reduced-motion: reduce) { .r-prog[data-live='true'] .r-prog-bar i::after { animation: none; } }
@@ -263,26 +263,26 @@ import { AvatarComponent } from './ui/avatar.component';
     .search-input { width: 100%; height: 38px; padding: 0 34px 0 36px; border: 1px solid var(--c-line); border-radius: 12px; background: #fff; font: inherit; font-size: 13px; color: var(--c-ink); transition: border-color 0.18s, box-shadow 0.18s, width 0.25s var(--c-ease); }
     .search-input:focus { outline: none; border-color: var(--c-brand-3); box-shadow: 0 0 0 3px var(--c-brand-ring); }
     .search-input::placeholder { color: var(--c-faint); }
-    .search-clear { position: absolute; right: 8px; width: 22px; height: 22px; border: 0; border-radius: 50%; background: #eef3ef; color: var(--c-muted); font-size: 10px; cursor: pointer; }
-    .search-clear:hover { background: #dfe8e2; }
+    .search-clear { position: absolute; right: 8px; width: 22px; height: 22px; border: 0; border-radius: 50%; background: #eef0f3; color: var(--c-muted); font-size: 10px; cursor: pointer; }
+    .search-clear:hover { background: #e4f0fa; }
 
     .chips { display: flex; gap: 6px; flex-wrap: wrap; }
     .fchip { height: 32px; padding: 0 13px; border: 1px solid var(--c-line); border-radius: 999px; background: #fff; color: var(--c-ink-2); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 0.18s var(--c-ease); }
-    .fchip:hover { border-color: #b9d2c3; background: var(--c-brand-soft); transform: translateY(-1px); }
-    .fchip--on { background: linear-gradient(135deg, var(--c-brand) 0%, var(--c-brand-2) 100%); border-color: transparent; color: #fff; box-shadow: 0 6px 14px -8px rgba(30, 89, 58, 0.8); }
-    .fchip--on:hover { background: linear-gradient(135deg, #153c27 0%, var(--c-brand) 100%); }
+    .fchip:hover { border-color: #b8c5d3; background: var(--c-brand-soft); transform: translateY(-1px); }
+    .fchip--on { background: linear-gradient(135deg, var(--c-brand) 0%, var(--c-brand-2) 100%); border-color: transparent; color: #fff; box-shadow: 0 6px 14px -8px rgba(16, 75, 127, 0.8); }
+    .fchip--on:hover { background: linear-gradient(135deg, #0b3a6b 0%, var(--c-brand) 100%); }
     .owner { height: 38px; min-width: 150px; margin-left: auto; }
 
     .list { display: flex; flex-direction: column; gap: 10px; }
     .row { position: relative; display: grid; grid-template-columns: minmax(240px, 1.3fr) minmax(300px, 1.7fr) auto 18px; align-items: center; gap: 18px; padding: 16px 18px 16px 24px; text-decoration: none; color: inherit; overflow: hidden; cursor: pointer; }
     .sk-row { display: block; padding: 20px 24px; }
-    .rail { position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--rail, #cbd5d0); transition: width 0.25s var(--c-ease); }
+    .rail { position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--rail, #cbd0d6); transition: width 0.25s var(--c-ease); }
     .row:hover .rail { width: 8px; }
-    .row[data-status='ACTIVE'] { --rail: linear-gradient(180deg, #34b97a, #0f7a4b); }
+    .row[data-status='ACTIVE'] { --rail: linear-gradient(180deg, #3f9bd0, #104d80); }
     .row[data-status='SCHEDULED'] { --rail: linear-gradient(180deg, #60a5fa, #2563eb); }
     .row[data-status='PAUSED'] { --rail: linear-gradient(180deg, #fbbf24, #d97706); }
     .row[data-status='COMPLETED'] { --rail: linear-gradient(180deg, #818cf8, #4f46e5); }
-    .row[data-status='ARCHIVED'] { --rail: #d3dad6; }
+    .row[data-status='ARCHIVED'] { --rail: #d3d6da; }
 
     .r-main { min-width: 0; }
     .r-name { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -295,8 +295,8 @@ import { AvatarComponent } from './ui/avatar.component';
     .stat { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
     .stat-n { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
     .stat-l { font-size: 11px; font-weight: 600; color: var(--c-faint); text-transform: uppercase; letter-spacing: 0.04em; }
-    .meter { height: 5px; border-radius: 99px; background: #edf1ee; overflow: hidden; }
-    .meter i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #34b97a, #0f7a4b); transform-origin: left; animation: grow 0.9s var(--c-ease) both; animation-delay: 0.25s; }
+    .meter { height: 5px; border-radius: 99px; background: #edeff1; overflow: hidden; }
+    .meter i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #3f9bd0, #104d80); transform-origin: left; animation: grow 0.9s var(--c-ease) both; animation-delay: 0.25s; }
     .meter--blue i { background: linear-gradient(90deg, #60a5fa, #2563eb); }
     .meter--empty i { width: 0 !important; }
     @keyframes grow { from { transform: scaleX(0); } }

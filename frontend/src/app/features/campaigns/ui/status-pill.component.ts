@@ -15,16 +15,16 @@ import { CAMPAIGN_STATUS_LABELS, CampaignStatus } from '../models/campaign.model
       background: #f1f5f9; color: #475569; transition: background 0.25s, color 0.25s;
     }
     .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
-    .pill[data-status='ACTIVE'] { background: #e7f6ee; color: #0f7a4b; }
+    .pill[data-status='ACTIVE'] { background: #ecf5fb; color: #104d80; }
     .pill[data-status='ACTIVE'] .dot { animation: pulse 1.8s ease-out infinite; }
     .pill[data-status='SCHEDULED'] { background: #eff6ff; color: #2563eb; }
     .pill[data-status='PAUSED'] { background: #fff3df; color: #b45309; }
     .pill[data-status='COMPLETED'] { background: #eceeff; color: #4f46e5; }
     .pill[data-status='ARCHIVED'] { background: #f1f5f9; color: #94a3b8; }
     @keyframes pulse {
-      0% { box-shadow: 0 0 0 0 rgba(15, 122, 75, 0.45); }
-      70% { box-shadow: 0 0 0 6px rgba(15, 122, 75, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(15, 122, 75, 0); }
+      0% { box-shadow: 0 0 0 0 rgba(16, 77, 128, 0.45); }
+      70% { box-shadow: 0 0 0 6px rgba(16, 77, 128, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 77, 128, 0); }
     }
     @media (prefers-reduced-motion: reduce) { .pill[data-status='ACTIVE'] .dot { animation: none; } }
   `]

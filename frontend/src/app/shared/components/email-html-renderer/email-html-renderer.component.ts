@@ -88,7 +88,7 @@ export interface EmailAttachmentItem {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       font-size: 10px;
       line-height: 1.4;
-      color: #1e293b;
+      color: #14304f;
       word-break: break-word;
       overflow-x: auto;
     }
@@ -109,12 +109,12 @@ export interface EmailAttachmentItem {
     }
 
     .email-html-body ::ng-deep a {
-      color: var(--color-brand-primary, #1e593a);
+      color: var(--color-brand-primary, #104b7f);
       text-decoration: underline;
     }
 
     .email-html-body ::ng-deep a:hover {
-      color: var(--color-brand-header, #153c27);
+      color: var(--color-brand-header, #0b3a6b);
     }
 
     .email-html-body ::ng-deep table {
@@ -170,15 +170,15 @@ export interface EmailAttachmentItem {
     }
 
     .email-html-body ::ng-deep .mention-tag-link.mention-at {
-      background: var(--color-brand-mint, #e2ede4);
-      color: var(--color-brand-text, #143523) !important;
-      border: 1px solid var(--color-brand-border, #c8ddce);
+      background: var(--color-brand-mint, #e1e7ee);
+      color: var(--color-brand-text, #062e57) !important;
+      border: 1px solid var(--color-brand-border, #c7d2de);
     }
 
     .email-html-body ::ng-deep .mention-tag-link.mention-plus {
-      background: #f0fdf4;
-      color: #16a34a !important;
-      border: 1px solid #bbf7d0;
+      background: #f0f7fb;
+      color: #1a6ca4 !important;
+      border: 1px solid #ddecf7;
     }
 
     /* Attachments Area */
@@ -243,8 +243,8 @@ export interface EmailAttachmentItem {
     }
 
     .attachment-icon--image {
-      background: #ccfbf1;
-      color: #0d9488;
+      background: #e5f1f9;
+      color: #14598e;
     }
 
     .attachment-icon--doc {
@@ -262,7 +262,7 @@ export interface EmailAttachmentItem {
     .attachment-name {
       font-size: 9.5px;
       font-weight: 500;
-      color: #1e293b;
+      color: #14304f;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -286,7 +286,7 @@ export interface EmailAttachmentItem {
     }
 
     .attachment-download-btn:hover {
-      color: var(--color-brand-primary, #1e593a);
+      color: var(--color-brand-primary, #104b7f);
       background: var(--bg-surface-hover, #f1f5f9);
     }
 
@@ -294,7 +294,7 @@ export interface EmailAttachmentItem {
       width: 10px;
       height: 10px;
       border: 2px solid #cbd5e1;
-      border-top-color: var(--color-brand-primary, #1e593a);
+      border-top-color: var(--color-brand-primary, #104b7f);
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
     }
@@ -418,7 +418,7 @@ export class EmailHtmlRendererComponent implements OnInit, OnChanges, AfterViewI
 
     this.activeFetches.add(att.id);
 
-    try {
+    try {
       const url = `/communications/email/attachments/${this.gmailMessageId}/${att.id}`;
 
       this.api.getBlob(url).subscribe({
@@ -472,7 +472,7 @@ export class EmailHtmlRendererComponent implements OnInit, OnChanges, AfterViewI
       if (cached) {
         img.src = cached;
       } else {
-        // Fetch on demand
+        // Fetch on demand
         const url = `/communications/email/attachments/${this.gmailMessageId}/${matchedAtt.id}`;
         this.api.getBlob(url).subscribe({
           next: (blob) => {
@@ -533,7 +533,7 @@ export class EmailHtmlRendererComponent implements OnInit, OnChanges, AfterViewI
     if (!this.gmailMessageId || !att.id || this.downloadingId()) return;
 
     this.downloadingId.set(att.id);
-
+
     const url = `/communications/email/attachments/${this.gmailMessageId}/${att.id}`;
 
     // Trigger download via ApiClient blob fetch

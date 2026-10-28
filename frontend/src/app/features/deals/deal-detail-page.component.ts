@@ -280,7 +280,7 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
       <div class="crm-modal-container" style="max-width: 580px; max-height: 90vh; display: flex; flex-direction: column;" (click)="$event.stopPropagation()">
         <div class="crm-modal-header">
           <div class="crm-header-left">
-            <div class="crm-type-badge-icon" style="background: #f0fdf4; color: #15803d;">
+            <div class="crm-type-badge-icon" style="background: #f0f7fb; color: #114f83;">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
             </div>
             <div class="crm-header-text-block">
@@ -374,13 +374,13 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
       flex-shrink: 0;
       font-weight: 700;
       font-size: 11px;
-      background: #e2ede4;
-      color: #143523;
-      border: 1px solid #c7dcd0;
+      background: #e1e7ee;
+      color: #062e57;
+      border: 1px solid #c6d1dd;
     }
     .avatar-deal {
-      background: #e2ede4;
-      color: #143523;
+      background: #e1e7ee;
+      color: #062e57;
       border-radius: 6px;
     }
     .link-muted {

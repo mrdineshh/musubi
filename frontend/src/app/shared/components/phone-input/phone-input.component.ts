@@ -59,7 +59,7 @@ import { COMMON_COUNTRIES, CountryCallingCode, parsePhoneNumber } from '../../ut
       width: 100%;
       height: 28px;
       background: #ffffff;
-      border: 1px solid var(--border-dark, #d4dcd6);
+      border: 1px solid var(--border-dark, #d4d8dc);
       border-radius: 6px;
       transition: border-color var(--transition, 0.15s ease), box-shadow var(--transition, 0.15s ease), background-color var(--transition, 0.15s ease);
       position: relative;
@@ -68,12 +68,12 @@ import { COMMON_COUNTRIES, CountryCallingCode, parsePhoneNumber } from '../../ut
     }
 
     .phone-input-group:hover:not(.is-disabled) {
-      border-color: #9cb2a3;
+      border-color: #9ba6b3;
     }
 
     .phone-input-group:focus-within {
-      border-color: var(--primary, #1e593a);
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.14);
+      border-color: var(--primary, #104b7f);
+      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.14);
       background: #ffffff;
     }
 
@@ -83,8 +83,8 @@ import { COMMON_COUNTRIES, CountryCallingCode, parsePhoneNumber } from '../../ut
     }
 
     .phone-input-group.is-disabled {
-      background: var(--bg-surface-subtle, #fbfaf6);
-      border-color: #e2e8e2;
+      background: var(--bg-surface-subtle, #f8fafc);
+      border-color: #e2e5e8;
       cursor: not-allowed;
       opacity: 0.85;
     }
@@ -93,17 +93,17 @@ import { COMMON_COUNTRIES, CountryCallingCode, parsePhoneNumber } from '../../ut
       position: relative;
       flex-shrink: 0;
       height: 100%;
-      border-right: 1px solid #d4dcd6;
+      border-right: 1px solid #d4d8dc;
       display: flex;
       align-items: center;
-      background: #f8faf8;
+      background: #f8f9fa;
       border-top-left-radius: 5px;
       border-bottom-left-radius: 5px;
       transition: background-color var(--transition, 0.15s ease);
     }
 
     .country-select-wrapper:hover {
-      background: #f0f5f1;
+      background: #e4f0fa;
     }
 
     .country-select {
@@ -123,7 +123,7 @@ import { COMMON_COUNTRIES, CountryCallingCode, parsePhoneNumber } from '../../ut
       padding: 0 6px 0 7px;
       font-size: 10px;
       font-weight: 550;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       pointer-events: none;
       white-space: nowrap;
     }
@@ -153,7 +153,7 @@ import { COMMON_COUNTRIES, CountryCallingCode, parsePhoneNumber } from '../../ut
       padding: 0 9px;
       font-size: 10.5px;
       font-weight: 450;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       outline: none;
       font-family: inherit;
       min-width: 0;
