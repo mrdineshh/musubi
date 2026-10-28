@@ -654,10 +654,18 @@ export class ReportBuilderComponent implements OnInit {
     this.startBlank(this.def.object);
   }
 
+  /** Switching what the report is on keeps the report type and the title, and re-runs when a result was on screen. */
   onObjectChange(key: string): void {
     const title = this.def.title;
+    const wasSummary = this.mode() === 'summary';
+    const hadResult = !!this.result();
     this.startBlank(key);
     this.def.title = title;
+    if (wasSummary) {
+      this.mode.set('summary');
+      this.def.metrics = [{ field: null, agg: 'COUNT' }];
+    }
+    if (hadResult) this.run(true);
   }
 
   applyTemplate(t: ReportTemplate): void {
@@ -717,11 +725,14 @@ export class ReportBuilderComponent implements OnInit {
 
   setMode(m: Mode): void {
     if (this.mode() === m) return;
+    const hadResult = !!this.result();
     this.mode.set(m);
     this.def.sortKey = undefined;
     if (m === 'summary' && this.def.metrics.length === 0) this.def.metrics = [{ field: null, agg: 'COUNT' }];
     if (m === 'list' && this.def.columns.length === 0) this.def.columns = [...this.obj().defaultColumns];
-    this.result.set(null);
+    // Show the report in the new type right away instead of dropping back to the "Build your report" screen.
+    if (hadResult) this.run(true);
+    else this.result.set(null);
   }
 
   fieldLabel(key: string): string {

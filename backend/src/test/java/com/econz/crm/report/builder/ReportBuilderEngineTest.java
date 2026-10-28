@@ -228,6 +228,24 @@ class ReportBuilderEngineTest {
         assertEquals(0, new BigDecimal("25.0").compareTo((BigDecimal) launch.get("replyRate")));
         assertNull(r.rows().get(1).get("openRate"), "no emails sent: the rate is empty, not 0%");
         assertEquals("campaign", launch.get("_kind"));
+        assertEquals(0, new BigDecimal("8").compareTo((BigDecimal) r.totals().get("sent")));
+        assertNull(r.totals().get("openRate"), "percentages are not added up in the total row");
+    }
+
+    @Test
+    void campaignSummaryProducesAChart() {
+        when(rbac.hasPermission(any(), eq("campaign.view"))).thenReturn(true);
+        when(campaignReports.rows(any())).thenReturn(List.of(campaignRow("Launch", 8, 4, 2), campaignRow("Promo", 5, 1, 0)));
+        ReportDefinition d = new ReportDefinition();
+        d.setObject("CAMPAIGNS");
+        d.setGroupBy(List.of(group("name", null)));
+        d.setMetrics(List.of(metric("sent", "SUM"), metric("opened", "SUM")));
+
+        BuilderResult r = engine.run(d, admin);
+
+        assertNotNull(r.chart());
+        assertEquals(List.of("Launch", "Promo"), r.chart().labels());
+        assertEquals(2, r.chart().series().size());
     }
 
     @Test

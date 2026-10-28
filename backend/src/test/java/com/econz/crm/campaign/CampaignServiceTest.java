@@ -62,7 +62,7 @@ class CampaignServiceTest {
         props = new CampaignProperties();
         sends = mock(CampaignSendRepository.class);
         suppressions = mock(EmailSuppressionRepository.class);
-        service = new CampaignService(campaigns, links, emails, contacts, mock(com.econz.crm.company.CompanyRepository.class), users, access, rbac, sanitizer, props, sends, suppressions,
+        service = new CampaignService(campaigns, links, emails, contacts, users, access, rbac, sanitizer, props, sends, suppressions,
                 mock(CampaignEngagementService.class), mock(CampaignJourneyService.class), new MarketingHtmlSanitizer(),
                 mock(com.econz.crm.access.VisibilityScopeHelper.class));
     }

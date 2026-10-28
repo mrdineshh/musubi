@@ -42,6 +42,7 @@ public class ReportBuilderEngine {
     private static final int CHART_MAX_LABELS = 40;
     private static final int CHART_MAX_SERIES = 10;
     private static final String EMPTY_LABEL = "(Empty)";
+    private static final Set<String> RATE_FIELDS = Set.of("openRate", "clickRate", "replyRate");
     private static final String ME_SENTINEL = "__ME__";
     private static final ZoneId ZONE = ZoneId.of("Asia/Kolkata");
 
@@ -370,6 +371,7 @@ public class ReportBuilderEngine {
         for (String key : plan.columns()) {
             FieldDef f = plan.fields().get(key);
             if (!f.type().isNumeric()) continue;
+            if (plan.object() == ReportObject.CAMPAIGNS && RATE_FIELDS.contains(key)) continue; // percentages do not add up
             BigDecimal sum = BigDecimal.ZERO;
             boolean any = false;
             for (ReportRecord r : records) {

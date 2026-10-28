@@ -287,12 +287,16 @@ export const REPORT_TEMPLATES: ReportTemplate[] = [
   },
   {
     name: 'Campaign results',
-    description: 'Sent, opens, clicks and replies for each campaign',
+    description: 'Sent, opened, clicked and replied for each campaign, as a chart',
     build: () => ({
       object: 'CAMPAIGNS',
-      columns: ['name', 'status', 'owner', 'audience', 'sent', 'openRate', 'clickRate', 'replyRate', 'unsubscribed'],
-      sortKey: 'sent',
-      sortDirection: 'desc'
+      groupBy: [{ field: 'name' }],
+      metrics: [
+        { field: 'sent', agg: 'SUM' },
+        { field: 'opened', agg: 'SUM' },
+        { field: 'clicked', agg: 'SUM' },
+        { field: 'replied', agg: 'SUM' }
+      ]
     })
   },
   {

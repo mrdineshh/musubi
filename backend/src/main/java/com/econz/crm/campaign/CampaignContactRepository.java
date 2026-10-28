@@ -43,10 +43,6 @@ public interface CampaignContactRepository extends JpaRepository<CampaignContact
     @EntityGraph(attributePaths = "campaign")
     List<CampaignContact> findByContactIdOrderByAddedAtDesc(UUID contactId);
 
-    /** The campaigns that have any contact of the company in their audience. */
-    @Query("SELECT DISTINCT cc.campaign FROM CampaignContact cc WHERE cc.contact.company.id = :companyId")
-    List<Campaign> findCampaignsOfCompany(@Param("companyId") UUID companyId);
-
     long countByCampaignId(UUID campaignId);
 
     @EntityGraph(attributePaths = {"campaign", "contact"})

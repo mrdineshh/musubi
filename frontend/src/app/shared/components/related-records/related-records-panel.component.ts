@@ -271,8 +271,8 @@ import { CrmCurrencyPipe } from '../../pipes/crm-currency.pipe';
         </div>
       </div>
 
-      <!-- ─── 6. CAMPAIGNS SECTION (contacts, and companies through their contacts; deals have none) ─── -->
-      <div class="related-section-card" *ngIf="currentType !== 'DEAL'">
+      <!-- ─── 6. CAMPAIGNS SECTION (contacts only) ─── -->
+      <div class="related-section-card" *ngIf="currentType === 'CONTACT'">
         <div class="related-card-header">
           <div class="related-card-title-group">
             <svg class="section-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
@@ -534,12 +534,9 @@ export class RelatedRecordsPanelComponent implements OnInit {
       }
     });
 
-    // Campaigns are linked through their audience: a contact is in them, a company through its contacts.
-    if ((this.currentType === 'CONTACT' || this.currentType === 'COMPANY') && this.rbac.can('campaign.view')) {
-      const campaigns$ = this.currentType === 'CONTACT'
-        ? this.campaignApi.byContact(this.currentId)
-        : this.campaignApi.byCompany(this.currentId);
-      campaigns$.subscribe({
+    // Campaigns are linked through their audience, so only a contact has any.
+    if (this.currentType === 'CONTACT' && this.rbac.can('campaign.view')) {
+      this.campaignApi.byContact(this.currentId).subscribe({
         next: res => (this.relatedCampaigns = res.data),
         error: () => (this.relatedCampaigns = [])
       });

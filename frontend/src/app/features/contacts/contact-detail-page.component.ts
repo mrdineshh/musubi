@@ -126,10 +126,6 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
                 <a [href]="'mailto:' + contact()?.email" class="link-email">
                   {{ contact()?.email }}
                 </a>
-                <span class="status-badge badge-amber" style="margin-left: 8px;" *ngIf="contact()?.unsubscribedFromCampaigns"
-                      title="This person used the unsubscribe link. Campaigns will not email them; one-to-one email is not affected.">
-                  Unsubscribed from campaigns
-                </span>
               </span>
             </div>
 
