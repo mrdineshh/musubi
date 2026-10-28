@@ -731,7 +731,7 @@ export interface FormGroup {
     /* ── Tab Strip ── */
     .view-tabs-strip {
       display: flex; align-items: center; gap: 4px; padding: 0 4px;
-      border-bottom: 2px solid var(--border-light, #edf2ed);
+      border-bottom: 2px solid var(--border-light, #edeff2);
       overflow-x: auto; scrollbar-width: none;
       position: relative;
     }
@@ -739,8 +739,8 @@ export interface FormGroup {
 
     .view-tab-spinner {
       width: 12px; height: 12px;
-      border: 2px solid rgba(30, 89, 58, 0.2);
-      border-top-color: var(--primary, #1e593a);
+      border: 2px solid rgba(16, 75, 127, 0.2);
+      border-top-color: var(--primary, #104b7f);
       border-radius: 50%;
       display: inline-block;
       animation: tabSpin 0.7s linear infinite;
@@ -751,12 +751,12 @@ export interface FormGroup {
     .view-tabs-progress-bar {
       position: absolute;
       bottom: -2px; left: 0; right: 0; height: 2px;
-      background: rgba(30, 89, 58, 0.12);
+      background: rgba(16, 75, 127, 0.12);
       overflow: hidden; z-index: 2;
     }
     .view-tabs-progress-indicator {
       width: 35%; height: 100%;
-      background: var(--primary, #1e593a);
+      background: var(--primary, #104b7f);
       border-radius: 2px;
       animation: tabsProgressIndeterminate 1.1s infinite ease-in-out;
     }
@@ -768,55 +768,55 @@ export interface FormGroup {
     .view-tab {
       display: inline-flex; align-items: center; gap: 4px;
       padding: 3px 7px; font-size: 9.5px; font-weight: 500;
-      color: var(--text-secondary, #485c50); background: transparent;
+      color: var(--text-secondary, #47515d); background: transparent;
       border: none; border-bottom: 2px solid transparent; margin-bottom: -2px;
       cursor: pointer; transition: color .2s ease, background .25s ease, border-color .25s ease, transform .25s cubic-bezier(.16,1,.3,1);
       white-space: nowrap; border-radius: var(--radius-sm, 3px) var(--radius-sm, 3px) 0 0;
     }
     .view-tab:hover {
-      color: var(--primary, #1e593a);
-      background: var(--green-50, #edf6f0);
+      color: var(--primary, #104b7f);
+      background: var(--green-50, #eef6fb);
       transform: translateY(-1px);
     }
     .view-tab:active { transform: scale(.97); }
     .view-tab--active {
-      color: var(--green-900, #112e1e);
+      color: var(--green-900, #001f3e);
       font-weight: 600;
-      border-bottom-color: var(--primary, #1e593a);
-      background: linear-gradient(180deg, rgba(237, 246, 240, 0.4) 0%, var(--green-50, #edf6f0) 100%);
+      border-bottom-color: var(--primary, #104b7f);
+      background: linear-gradient(180deg, rgba(238, 246, 251, 0.4) 0%, var(--green-50, #eef6fb) 100%);
     }
     .view-tab--add, .view-tab--manage {
-      color: var(--text-muted, #788d81);
+      color: var(--text-muted, #77828e);
       font-size: 9px;
       border-radius: var(--radius-sm, 3px);
       margin-bottom: 0;
     }
     .view-tab--add:hover, .view-tab--manage:hover {
-      color: var(--primary, #1e593a);
-      background: var(--green-50, #edf6f0);
+      color: var(--primary, #104b7f);
+      background: var(--green-50, #eef6fb);
     }
     .view-tab-name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
 
     .view-tab-badge {
       font-size: 8px; padding: 1px 4px; border-radius: 999px; font-weight: 600;
     }
-    .view-tab-badge--system { background: #f0f4f1; color: #2c4435; border: 1px solid #d2ded5; }
-    .view-tab-badge--shared { background: #d6eee0; color: #112e1e; border: 1px solid #a3d9bc; }
+    .view-tab-badge--system { background: #f0f2f4; color: #2b3745; border: 1px solid #d1d8df; }
+    .view-tab-badge--shared { background: #e4f1f9; color: #001f3e; border: 1px solid #bfddf0; }
     .view-tab-badge--private { background: #f3f4f6; color: #4b5563; border: 1px solid #e5e7eb; }
 
     .view-tab-actions { display: flex; gap: 1.5px; margin-left: 2px; }
     .view-tab-action-btn {
       display: flex; align-items: center; justify-content: center;
       padding: 1.5px; border: none; background: transparent;
-      color: var(--text-muted, #788d81); cursor: pointer; border-radius: 2px;
+      color: var(--text-muted, #77828e); cursor: pointer; border-radius: 2px;
     }
-    .view-tab-action-btn:hover { color: var(--primary, #1e593a); background: var(--green-100, #d6eee0); }
+    .view-tab-action-btn:hover { color: var(--primary, #104b7f); background: var(--green-100, #e4f1f9); }
     .view-tab-action-btn--danger:hover { color: #dc2626; background: #fee2e2; }
 
     /* ── Centered Modal Windows ── */
     .modal-overlay {
       position: fixed; inset: 0;
-      background: rgba(14, 28, 19, 0.45);
+      background: rgba(0, 24, 48, 0.45);
       backdrop-filter: blur(3px);
       z-index: 9999;
       display: flex; align-items: center; justify-content: center;
@@ -831,7 +831,7 @@ export interface FormGroup {
     .pop-modal {
       background: var(--bg-surface, #ffffff);
       border-radius: var(--radius-sm, 4px);
-      box-shadow: 0 12px 24px -5px rgba(18, 38, 26, 0.18), 0 0 0 1px rgba(18, 38, 26, 0.05);
+      box-shadow: 0 12px 24px -5px rgba(0, 31, 62, 0.18), 0 0 0 1px rgba(0, 31, 62, 0.05);
       display: flex; flex-direction: column;
       max-height: 88vh;
       overflow: hidden;
@@ -847,14 +847,14 @@ export interface FormGroup {
     .pop-modal-header {
       display: flex; align-items: center; justify-content: space-between;
       padding: 7px 11px;
-      border-bottom: 1px solid var(--border-light, #edf2ed);
+      border-bottom: 1px solid var(--border-light, #edeff2);
     }
     .pop-modal-title-wrap { display: flex; align-items: center; gap: 6px; }
     .pop-modal-icon-badge {
       width: 22px; height: 22px; border-radius: var(--radius-sm, 3px);
-      background: #e2ede4;
-      color: #143523;
-      border: 1px solid #c7dcd0;
+      background: #e1e7ee;
+      color: #062e57;
+      border: 1px solid #c6d1dd;
       display: flex; align-items: center; justify-content: center;
       flex-shrink: 0;
     }
@@ -880,7 +880,7 @@ export interface FormGroup {
     .pop-modal-footer {
       display: flex; align-items: center; justify-content: flex-end; gap: 6px;
       padding: 6px 11px;
-      border-top: 1px solid var(--border-light, #edf2ed);
+      border-top: 1px solid var(--border-light, #edeff2);
       background: #fafaf8;
     }
 
@@ -896,18 +896,18 @@ export interface FormGroup {
 
     .form-input, .form-select {
       width: 100%; padding: 0 8px; font-size: 10px;
-      border: 1px solid var(--border-dark, #d4dcd6); border-radius: 5px;
+      border: 1px solid var(--border-dark, #d4d8dc); border-radius: 5px;
       background: #ffffff; color: var(--text-primary);
       outline: none; transition: border-color .15s ease, box-shadow .15s ease;
       box-sizing: border-box;
       height: 26px;
     }
     .form-input:hover, .form-select:hover {
-      border-color: #9cb2a3;
+      border-color: #9ba6b3;
     }
     .form-input:focus, .form-select:focus {
-      border-color: var(--primary, #1e593a);
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.14);
+      border-color: var(--primary, #104b7f);
+      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.14);
       background: #ffffff;
     }
 
@@ -915,7 +915,7 @@ export interface FormGroup {
     .filter-section-header {
       display: flex; align-items: baseline; justify-content: space-between;
       margin-bottom: 7px; padding-bottom: 4px;
-      border-bottom: 1px solid var(--border-light, #edf2ed);
+      border-bottom: 1px solid var(--border-light, #edeff2);
     }
     .filter-section-title {
       display: flex; align-items: center; gap: 6px;
@@ -923,13 +923,13 @@ export interface FormGroup {
     }
     .filter-count-pill {
       font-size: 8.5px; font-weight: 600; padding: 1px 5px; border-radius: 999px;
-      background: #d6eee0; color: #112e1e;
+      background: #e4f1f9; color: #001f3e;
     }
     .filter-help-text { font-size: 9.5px; color: var(--text-muted); }
 
     .filter-groups-list { display: flex; flex-direction: column; gap: 8px; }
     .filter-group-card {
-      border: 1px solid var(--border, #e2e8e2); border-radius: var(--radius-md, 5px);
+      border: 1px solid var(--border, #e2e5e8); border-radius: var(--radius-md, 5px);
       background: #fafaf8; padding: 8px 10px;
     }
     .filter-group-card-header {
@@ -948,36 +948,36 @@ export interface FormGroup {
     .condition-row {
       display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
       background: #ffffff; padding: 5px 8px; border-radius: 5px;
-      border: 1px solid var(--border, #e2e8e2);
+      border: 1px solid var(--border, #e2e5e8);
     }
     .condition-prefix { width: 40px; flex-shrink: 0; text-align: center; }
     .prefix-where { font-size: 8.5px; font-weight: 700; color: var(--text-muted); letter-spacing: 0.04em; }
-    .prefix-and   { font-size: 8.5px; font-weight: 800; color: var(--primary, #1e593a); letter-spacing: 0.04em; }
+    .prefix-and   { font-size: 8.5px; font-weight: 800; color: var(--primary, #104b7f); letter-spacing: 0.04em; }
 
     /* Property picker */
     .prop-selector-wrap { position: relative; }
     .prop-picker-btn {
       display: inline-flex; align-items: center; gap: 5px;
-      padding: 0 8px; border: 1px solid var(--border-dark, #d4dcd6); border-radius: 5px;
+      padding: 0 8px; border: 1px solid var(--border-dark, #d4d8dc); border-radius: 5px;
       background: #ffffff; font-size: 10px; cursor: pointer;
       color: var(--text-secondary); min-width: 150px; max-width: 240px;
       transition: all .15s ease;
       height: 26px; box-sizing: border-box;
     }
     .prop-picker-btn--selected { color: var(--text-primary); font-weight: 600; }
-    .prop-picker-btn:hover { border-color: #9cb2a3; background: var(--green-50); color: var(--text-primary); }
+    .prop-picker-btn:hover { border-color: #9ba6b3; background: var(--green-50); color: var(--text-primary); }
     .prop-picker-label { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .custom-badge-mini { font-size: 8px; padding: 0.5px 3px; border-radius: 2px; background: #e2ede4; color: #143523; }
+    .custom-badge-mini { font-size: 8px; padding: 0.5px 3px; border-radius: 2px; background: #e1e7ee; color: #062e57; }
 
     .prop-dropdown-menu {
       position: absolute; top: calc(100% + 3px); left: 0; z-index: 10000;
-      background: #ffffff; border: 1px solid var(--border-dark, #cad5cc); border-radius: 6px;
-      box-shadow: 0 10px 25px -4px rgba(18, 38, 26, 0.14), 0 4px 10px -2px rgba(18, 38, 26, 0.06);
+      background: #ffffff; border: 1px solid var(--border-dark, #c9cfd6); border-radius: 6px;
+      box-shadow: 0 10px 25px -4px rgba(0, 31, 62, 0.14), 0 4px 10px -2px rgba(0, 31, 62, 0.06);
       width: 300px; overflow: hidden;
     }
     .prop-search-box {
       display: flex; align-items: center; gap: 5px; padding: 5px 8px;
-      border-bottom: 1px solid var(--border-light, #edf2ed); background: #fafaf8;
+      border-bottom: 1px solid var(--border-light, #edeff2); background: #fafaf8;
     }
     .prop-search-ctrl {
       flex: 1; border: none; outline: none; font-size: 10px; background: transparent;
@@ -991,9 +991,9 @@ export interface FormGroup {
       cursor: pointer; text-align: left; color: var(--text-primary); transition: background .12s ease;
     }
     .prop-option-row:hover { background: var(--green-50); }
-    .prop-option-row--active { background: #d6eee0; color: #112e1e; font-weight: 600; }
+    .prop-option-row--active { background: #e4f1f9; color: #001f3e; font-weight: 600; }
     .prop-name { flex: 1; }
-    .custom-pill { font-size: 8px; padding: 0.5px 4px; border-radius: 999px; background: #e2ede4; color: #143523; }
+    .custom-pill { font-size: 8px; padding: 0.5px 4px; border-radius: 999px; background: #e1e7ee; color: #062e57; }
     .prop-type-tag { font-size: 8.5px; color: var(--text-muted); }
 
     .operator-select {
@@ -1025,7 +1025,7 @@ export interface FormGroup {
     .btn-add-condition {
       display: inline-flex; align-items: center; gap: 4px;
       margin-top: 6px; padding: 3px 8px; font-size: 9.5px; font-weight: 600;
-      color: var(--primary, #1e593a); background: transparent; border: 1px dashed rgba(30, 89, 58, 0.4);
+      color: var(--primary, #104b7f); background: transparent; border: 1px dashed rgba(16, 75, 127, 0.4);
       border-radius: var(--radius-sm, 4px); cursor: pointer; transition: all .15s ease;
     }
     .btn-add-condition:hover { background: var(--green-50); border-color: var(--primary); }
@@ -1061,7 +1061,7 @@ export interface FormGroup {
     }
     .manage-filter-chip:hover { border-color: var(--primary); color: var(--primary); }
     .manage-filter-chip--active {
-      background: var(--primary, #1e593a); color: #ffffff; border-color: var(--primary, #1e593a);
+      background: var(--primary, #104b7f); color: #ffffff; border-color: var(--primary, #104b7f);
     }
 
     .manage-list-container { display: flex; flex-direction: column; gap: 6px; }
@@ -1080,9 +1080,9 @@ export interface FormGroup {
     .manage-card-actions { display: flex; align-items: center; gap: 6px; }
 
     .btn-pin-active {
-      background: #d6eee0; color: #112e1e; border: 1px solid #a3d9bc;
+      background: #e4f1f9; color: #001f3e; border: 1px solid #bfddf0;
     }
-    .btn-pin-active:hover { background: #c3e6d1; }
+    .btn-pin-active:hover { background: #d8eaf6; }
     .system-view-badge {
       font-size: 8.5px; font-weight: 600; color: var(--text-muted); padding: 1.5px 5px;
     }
@@ -1102,11 +1102,11 @@ export interface FormGroup {
       border: none; text-decoration: none; box-sizing: border-box;
     }
     .btn-sm { padding: 1.5px 6px; font-size: 9.5px; height: 21px; border-radius: var(--radius-sm, 3px); gap: 4px; }
-    .btn-primary { background: var(--primary, #1e593a); color: #ffffff; }
-    .btn-primary:hover { background: var(--primary-hover, #153c27); }
+    .btn-primary { background: var(--primary, #104b7f); color: #ffffff; }
+    .btn-primary:hover { background: var(--primary-hover, #0b3a6b); }
     .btn-primary:disabled { background: #cbd5e1; cursor: not-allowed; }
     .btn-secondary { background: #ffffff; color: var(--text-primary); border: 1px solid var(--border); }
-    .btn-secondary:hover { background: #f8faf8; border-color: var(--border-dark); }
+    .btn-secondary:hover { background: #e4f0fa; border-color: var(--border-dark); }
     .btn-danger { background: #dc2626; color: #ffffff; }
     .btn-danger:hover { background: #b91c1c; }
     .btn-danger-ghost { background: transparent; color: var(--text-muted); border: 1px solid var(--border); }

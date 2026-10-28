@@ -1289,7 +1289,7 @@
               <div class="econz-attendee-name">
                 ${cId ? `
                   <a href="${escapeHtml(getCrmWebUrl('/contacts/' + cId))}" target="_blank" style="color:inherit;text-decoration:none;font-weight:600;" title="View contact in CRM">
-                    ${escapeHtml(c.displayName || c.email)} <span style="font-size:11px;color:#1e593a;">↗</span>
+                    ${escapeHtml(c.displayName || c.email)} <span style="font-size:11px;color:#0b3a6b;">↗</span>
                   </a>` : `<span>${escapeHtml(c.displayName || c.email)}</span>`}
               </div>
               <div class="econz-attendee-email">${escapeHtml(c.email)}${subInfo ? ` · <span style="color:#0284c7;">${escapeHtml(subInfo)}</span>` : ''}</div>
@@ -1484,7 +1484,7 @@
       compInput.value = c.companyName;
       hideDomainField();
       compResults.style.display = 'none';
-      compHint.innerHTML = `<span style="color:#16a34a;font-weight:600;">✓ Linked to CRM company: ${escapeHtml(c.companyName)}</span>`;
+      compHint.innerHTML = `<span style="color:#1d76af;font-weight:600;">✓ Linked to CRM company: ${escapeHtml(c.companyName)}</span>`;
     }
 
     compInput?.addEventListener('input', () => {
@@ -1515,7 +1515,7 @@
         // "+ Create '<q>' as new Company" option
         resultsHtml += `
           <div class="econz-company-opt econz-company-create-opt" data-create-name="${escapeHtml(q)}"
-               style="padding:8px 10px;font-size:12.5px;cursor:pointer;background:#edf6f0;color:var(--crm-cal-primary,#1e593a);font-weight:600;">
+               style="padding:8px 10px;font-size:12.5px;cursor:pointer;background:#edf6fb;color:var(--crm-cal-primary,#0b3a6b);font-weight:600;">
             <span>+ Create "<strong>${escapeHtml(q)}</strong>" as new Company</span>
           </div>`;
 
@@ -1541,7 +1541,7 @@
           isCreatingNewCompany = true;
           showDomainField();
           compResults.style.display = 'none';
-          compHint.innerHTML = `<span style="color:#1e593a;font-weight:600;">+ Creating new company: <strong>${escapeHtml(createName)}</strong></span>`;
+          compHint.innerHTML = `<span style="color:#0b3a6b;font-weight:600;">+ Creating new company: <strong>${escapeHtml(createName)}</strong></span>`;
         });
       }, 250);
     });
@@ -1706,7 +1706,7 @@
       const el = document.createElement('div');
       el.textContent = message;
       el.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:420px;z-index:2147483647;' +
-        'background:#153c27;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.25);';
+        'background:#0b3a6b;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.25);';
       document.body.appendChild(el);
       setTimeout(() => el.remove(), 6000);
     } catch (e) { /* cosmetic only */ }

@@ -988,7 +988,7 @@
           ${isTracked ? `
             <a href="${escapeHtml(threadCrmUrl)}" target="_blank" class="econz-btn-open-crm">🔗 Open Thread in CRM</a>` : ''}
           ${contactId ? `
-            <a href="${escapeHtml(getCrmWebUrl('/contacts/' + contactId))}" target="_blank" class="econz-btn-open-crm" style="background:#f0fdf4; border-color:#bbf7d0; color:#15803d;">
+            <a href="${escapeHtml(getCrmWebUrl('/contacts/' + contactId))}" target="_blank" class="econz-btn-open-crm" style="background:#f1f7fc; border-color:#d2e7f5; color:#114d80;">
               👤 View Contact (${escapeHtml(contactName || 'Lead')})
             </a>` : ''}
         </div>
@@ -1001,17 +1001,17 @@
       const sub = [p.jobTitle, p.companyName].filter(Boolean).join(' · ');
       const title = p.name
         ? (p.kind === 'contact' && cId
-            ? `<a href="${escapeHtml(getCrmWebUrl('/contacts/' + cId))}" target="_blank" style="color:inherit;text-decoration:none;font-weight:600;" title="Open contact in CRM">${escapeHtml(p.name)} <span style="font-size:11px;color:#1e593a;">↗</span></a>`
+            ? `<a href="${escapeHtml(getCrmWebUrl('/contacts/' + cId))}" target="_blank" style="color:inherit;text-decoration:none;font-weight:600;" title="Open contact in CRM">${escapeHtml(p.name)} <span style="font-size:11px;color:#0b3a6b;">↗</span></a>`
             : escapeHtml(p.name))
         : (p.kind === 'contact' && cId
-            ? `<a href="${escapeHtml(getCrmWebUrl('/contacts/' + cId))}" target="_blank" style="color:inherit;text-decoration:none;font-weight:600;">${escapeHtml(p.email)} <span style="font-size:11px;color:#1e593a;">↗</span></a>`
+            ? `<a href="${escapeHtml(getCrmWebUrl('/contacts/' + cId))}" target="_blank" style="color:inherit;text-decoration:none;font-weight:600;">${escapeHtml(p.email)} <span style="font-size:11px;color:#0b3a6b;">↗</span></a>`
             : escapeHtml(p.email));
       return `
         <div class="econz-attendee-card ${p.kind === 'external' ? 'econz-attendee-card-external' : ''}">
           <div class="econz-card-avatar ${avatarClass}">${escapeHtml(initial)}</div>
           <div class="econz-attendee-info">
             <div class="econz-attendee-name">${title} ${tagsOf(p)}</div>
-            ${p.name || sub ? `<div class="econz-attendee-email">${escapeHtml(p.name ? p.email : '')}${sub ? `${p.name ? ' · ' : ''}<span style="color:#1e593a;">${escapeHtml(sub)}</span>` : ''}</div>` : ''}
+            ${p.name || sub ? `<div class="econz-attendee-email">${escapeHtml(p.name ? p.email : '')}${sub ? `${p.name ? ' · ' : ''}<span style="color:#0b3a6b;">${escapeHtml(sub)}</span>` : ''}</div>` : ''}
           </div>
           ${right}
         </div>`;
@@ -1159,7 +1159,7 @@
       compInput.value = c.companyName;
       hideDomainField();
       compResults.style.display = 'none';
-      compHint.innerHTML = `<span style="color:#16a34a;font-weight:600;">✓ Linked to CRM company: ${escapeHtml(c.companyName)}</span>`;
+      compHint.innerHTML = `<span style="color:#1d76af;font-weight:600;">✓ Linked to CRM company: ${escapeHtml(c.companyName)}</span>`;
     }
 
     compInput?.addEventListener('input', () => {
@@ -1190,7 +1190,7 @@
         // "+ Create '<q>' as new Company" option
         resultsHtml += `
           <div class="econz-company-opt econz-company-create-opt" data-create-name="${escapeHtml(q)}"
-               style="padding:8px 10px;font-size:12.5px;cursor:pointer;background:#edf6f0;color:var(--crm-primary,#1e593a);font-weight:600;">
+               style="padding:8px 10px;font-size:12.5px;cursor:pointer;background:#edf6fb;color:var(--crm-primary,#0b3a6b);font-weight:600;">
             <span>+ Create "<strong>${escapeHtml(q)}</strong>" as new Company</span>
           </div>`;
 
@@ -1216,7 +1216,7 @@
           isCreatingNewCompany = true;
           showDomainField();
           compResults.style.display = 'none';
-          compHint.innerHTML = `<span style="color:#1e593a;font-weight:600;">+ Creating new company: <strong>${escapeHtml(createName)}</strong></span>`;
+          compHint.innerHTML = `<span style="color:#0b3a6b;font-weight:600;">+ Creating new company: <strong>${escapeHtml(createName)}</strong></span>`;
         });
       }, 250);
     });

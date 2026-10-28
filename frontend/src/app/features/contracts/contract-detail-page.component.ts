@@ -374,7 +374,7 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
       <div class="crm-modal-container" style="max-width: 580px; max-height: 90vh; display: flex; flex-direction: column;" (click)="$event.stopPropagation()">
         <div class="crm-modal-header">
           <div class="crm-header-left">
-            <div class="crm-type-badge-icon" style="background: #f0fdf4; color: #15803d;">
+            <div class="crm-type-badge-icon" style="background: #f0f7fb; color: #114f83;">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect><line x1="9" y1="6" x2="15" y2="6"></line></svg>
             </div>
             <div class="crm-header-text-block">
@@ -442,8 +442,8 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
       width: 32px;
       height: 32px;
       border-radius: 6px;
-      background: #f0fdf4;
-      color: #15803d;
+      background: #f0f7fb;
+      color: #114f83;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -452,7 +452,7 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
     .profile-name {
       font-size: 13px;
       font-weight: 700;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       margin: 0;
       line-height: 1.2;
     }
@@ -467,12 +467,12 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
     .contract-code-pill {
       font-family: monospace;
       font-weight: 600;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
     }
     .font-mono { font-family: monospace; }
     .font-bold { font-weight: 700; }
     .font-medium { font-weight: 600; }
-    .text-green { color: #15803d; }
+    .text-green { color: #114f83; }
     .text-amber { color: #b45309; }
     .commitment-card, .timeline-card {
       background: var(--bg-surface, #ffffff);
@@ -512,7 +512,7 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
     .c-stat-val {
       font-size: 14px;
       font-weight: 700;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
     }
     .c-stat-sub {
       font-size: 8.5px;
@@ -553,7 +553,7 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
       justify-content: center;
       flex-shrink: 0;
     }
-    .timeline-icon-wrap.act-activated { background: #f0fdf4; color: #16a34a; }
+    .timeline-icon-wrap.act-activated { background: #f0f7fb; color: #1a6ca4; }
     .timeline-icon-wrap.act-approval { background: #eff6ff; color: #2563eb; }
     .timeline-icon-wrap.act-renewal { background: #fffbeb; color: #b45309; }
     .timeline-content {
@@ -568,11 +568,11 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
     }
     .timeline-author {
       font-weight: 600;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
     }
     .timeline-title {
       font-weight: 600;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       margin-top: 1px;
     }
     .timeline-detail {
@@ -582,7 +582,7 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
     }
     .deal-won-pill {
       font-weight: 600;
-      color: #16a34a;
+      color: #1a6ca4;
     }
     .btn-remove-assoc {
       background: none;
@@ -595,14 +595,14 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
     .btn-remove-assoc:hover {
       color: #ef4444;
     }
-    .badge-active { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+    .badge-active { background: #f0f7fb; color: #114f83; border: 1px solid #ddecf7; }
     .badge-pending { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
     .badge-expiring { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
     .badge-expired { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
     .badge-draft { background: #f8fafc; color: #64748b; border: 1px solid #e2e8f0; }
     .badge-terminated { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
     .badge-gray { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
-    .btn-primary:hover { background: #153c27; }
+    .btn-primary:hover { background: #0b3a6b; }
     .btn-secondary:hover { background: #f8fafc; }
   `],
   styleUrls: ['../../shared/styles/workitem-detail-workspace.css']

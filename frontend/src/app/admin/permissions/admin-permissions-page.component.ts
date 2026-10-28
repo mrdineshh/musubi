@@ -390,7 +390,7 @@ interface GroupedPermissions {
     .page-title {
       font-size: 14px;
       font-weight: 700;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       margin: 0 0 2px;
       letter-spacing: -0.015em;
     }
@@ -403,10 +403,10 @@ interface GroupedPermissions {
 
     .tab-pill-group {
       display: flex;
-      background: #edf2ed;
+      background: #edeff2;
       padding: 2px;
       border-radius: var(--radius-sm, 4px);
-      border: 1px solid var(--border, #e2e8e2);
+      border: 1px solid var(--border, #e2e5e8);
       gap: 2px;
     }
 
@@ -425,14 +425,14 @@ interface GroupedPermissions {
 
     .tab-pill.active {
       background: #ffffff;
-      color: var(--primary, #1e593a);
+      color: var(--primary, #104b7f);
       font-weight: 650;
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
     }
 
     .card {
       background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e8e2);
+      border: 1px solid var(--border, #e2e5e8);
       border-radius: var(--radius-md, 5px);
       box-shadow: var(--shadow-sm);
       margin-bottom: 8px;
@@ -461,7 +461,7 @@ interface GroupedPermissions {
     .role-label {
       font-weight: 650;
       font-size: 10.5px;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
     }
 
     .role-btn-group {
@@ -480,7 +480,7 @@ interface GroupedPermissions {
     .super-admin-note {
       margin-top: 8px;
       padding-top: 6px;
-      border-top: 1px solid var(--border-light, #edf2ed);
+      border-top: 1px solid var(--border-light, #edeff2);
       font-size: 10px;
       color: var(--text-muted, #64748b);
     }
@@ -511,17 +511,17 @@ interface GroupedPermissions {
       width: 100%;
       height: 28px;
       font-size: 10.5px;
-      border: 1px solid var(--border-dark, #d4dcd6);
+      border: 1px solid var(--border-dark, #d4d8dc);
       border-radius: var(--radius-sm, 6px);
       transition: border-color 0.16s ease, box-shadow 0.16s ease;
     }
     .user-select-control:hover {
-      border-color: #9cb2a3;
+      border-color: #9ba6b3;
     }
     .user-select-control:focus {
       outline: none;
-      border-color: #1e593a;
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.14);
+      border-color: #104b7f;
+      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.14);
     }
 
     .user-selector-action {
@@ -531,8 +531,8 @@ interface GroupedPermissions {
     /* User Summary Bar */
     .user-summary-card {
       padding: 8px 12px;
-      background: #fafbf9;
-      border-color: #cad5cc;
+      background: #f8fafc;
+      border-color: #c9cfd6;
     }
 
     .user-summary-inner {
@@ -554,9 +554,9 @@ interface GroupedPermissions {
       width: 26px;
       height: 26px;
       border-radius: 50%;
-      background: #e2ede4;
-      color: #143523;
-      border: 1px solid #c7dcd0;
+      background: #e1e7ee;
+      color: #062e57;
+      border: 1px solid #c6d1dd;
       font-size: 10px;
       font-weight: 700;
       display: flex;
@@ -582,7 +582,7 @@ interface GroupedPermissions {
     .user-name {
       font-size: 12px;
       font-weight: 700;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
     }
 
     .user-email {
@@ -603,7 +603,7 @@ interface GroupedPermissions {
       gap: 6px;
       padding: 3px 8px;
       background: #ffffff;
-      border: 1px solid var(--border, #e2e8e2);
+      border: 1px solid var(--border, #e2e5e8);
       border-radius: var(--radius-sm, 4px);
     }
 
@@ -616,11 +616,11 @@ interface GroupedPermissions {
     .metric-value {
       font-size: 11px;
       font-weight: 700;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
     }
 
     .metric-highlight {
-      color: var(--primary, #1e593a);
+      color: var(--primary, #104b7f);
     }
 
     /* Section Card */
@@ -631,14 +631,14 @@ interface GroupedPermissions {
 
     .section-card-header {
       padding: 8px 12px;
-      border-bottom: 1px solid var(--border-light, #edf2ed);
-      background: #fafbf9;
+      border-bottom: 1px solid var(--border-light, #edeff2);
+      background: #f8fafc;
     }
 
     .section-title {
       font-size: 11.5px;
       font-weight: 700;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       margin: 0;
     }
 
@@ -656,9 +656,9 @@ interface GroupedPermissions {
       width: 32px;
       height: 32px;
       border-radius: 50%;
-      background: #e2ede4;
-      color: #143523;
-      border: 1px solid #c7dcd0;
+      background: #e1e7ee;
+      color: #062e57;
+      border: 1px solid #c6d1dd;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -690,19 +690,19 @@ interface GroupedPermissions {
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: var(--text-muted, #64748b);
-      background: #f9fbf9;
-      border-bottom: 1px solid var(--border-light, #edf2ed);
+      background: #f9fafb;
+      border-bottom: 1px solid var(--border-light, #edeff2);
     }
 
     .data-table td {
       padding: 6px 10px;
-      border-bottom: 1px solid var(--border-light, #edf2ed);
-      color: var(--text-primary, #0f172a);
+      border-bottom: 1px solid var(--border-light, #edeff2);
+      color: var(--text-primary, #0a2342);
       vertical-align: middle;
     }
 
     .data-table tr:hover td {
-      background: #f7faf7;
+      background: #e4f0fa;
     }
 
     .perm-table-cell {
@@ -730,9 +730,9 @@ interface GroupedPermissions {
     }
 
     .badge-grant {
-      background: #dcfce7;
-      color: #15803d;
-      border: 1px solid #bbf7d0;
+      background: #ebf4fa;
+      color: #114f83;
+      border: 1px solid #ddecf7;
     }
 
     .badge-deny {
@@ -759,8 +759,8 @@ interface GroupedPermissions {
 
     .catalog-card-header {
       padding: 8px 14px;
-      border-bottom: 1px solid var(--border-light, #edf2ed);
-      background: #fafbf9;
+      border-bottom: 1px solid var(--border-light, #edeff2);
+      background: #f8fafc;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -770,7 +770,7 @@ interface GroupedPermissions {
     .card-header-title {
       font-size: 12px;
       font-weight: 700;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       margin: 0;
     }
 
@@ -783,7 +783,7 @@ interface GroupedPermissions {
     .catalog-columns {
       column-count: 4;
       column-gap: 14px;
-      column-rule: 1px solid #edf2ed;
+      column-rule: 1px solid #edeff2;
       padding: 10px 14px;
     }
 
@@ -812,7 +812,7 @@ interface GroupedPermissions {
       width: 100%;
       margin-bottom: 12px;
       padding-bottom: 8px;
-      border-bottom: 1px solid #f0f4f1;
+      border-bottom: 1px solid #f0f2f4;
     }
 
     .category-header {
@@ -821,13 +821,13 @@ interface GroupedPermissions {
       align-items: center;
       padding-bottom: 4px;
       margin-bottom: 4px;
-      border-bottom: 1.5px solid #dbe5de;
+      border-bottom: 1.5px solid #dbe0e6;
     }
 
     .category-title {
       font-size: 11px;
       font-weight: 750;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       text-transform: uppercase;
       letter-spacing: 0.04em;
       margin: 0;
@@ -837,8 +837,8 @@ interface GroupedPermissions {
       font-size: 8.5px;
       font-weight: 600;
       padding: 1px 5px;
-      background: #eef3ef;
-      color: #2e4438;
+      background: #eef0f3;
+      color: #2d3845;
       border-radius: 3px;
     }
 
@@ -859,7 +859,7 @@ interface GroupedPermissions {
     }
 
     .permission-row:hover {
-      background: #f4f8f5;
+      background: #e4f0fa;
     }
 
     .role-perm-item {
@@ -873,7 +873,7 @@ interface GroupedPermissions {
     }
 
     .role-perm-item:hover {
-      background: #f4f8f5;
+      background: #e4f0fa;
     }
 
     .role-perm-item.disabled {
@@ -884,7 +884,7 @@ interface GroupedPermissions {
     .role-perm-item input[type="checkbox"] {
       margin-top: 2px;
       cursor: pointer;
-      accent-color: var(--primary, #1e593a);
+      accent-color: var(--primary, #104b7f);
       flex-shrink: 0;
     }
 
@@ -899,7 +899,7 @@ interface GroupedPermissions {
     .perm-key {
       font-size: 10px;
       font-weight: 600;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       letter-spacing: -0.01em;
       word-break: break-word;
@@ -928,22 +928,22 @@ interface GroupedPermissions {
     }
 
     .status-inherited {
-      background: #e2ede4;
-      color: #143523;
-      border: 1px solid #c7dcd0;
+      background: #e1e7ee;
+      color: #062e57;
+      border: 1px solid #c6d1dd;
     }
 
     .status-not-granted {
-      background: #f1f4f2;
+      background: #f1f2f4;
       color: #64748b;
-      border: 1px solid #e2e8e2;
+      border: 1px solid #e2e5e8;
       font-weight: 500;
     }
 
     .status-grant {
-      background: #dcfce7;
-      color: #15803d;
-      border: 1px solid #bbf7d0;
+      background: #ebf4fa;
+      color: #114f83;
+      border: 1px solid #ddecf7;
     }
 
     .status-deny {
@@ -961,15 +961,15 @@ interface GroupedPermissions {
     }
 
     .badge-role {
-      background: #f2f5f3;
-      color: #2e4438;
-      border: 1px solid #dce4de;
+      background: #f2f3f5;
+      color: #2d3845;
+      border: 1px solid #dce0e4;
     }
 
     .badge-subtle {
-      background: #f4f6f4;
-      color: #4b5d52;
-      border: 1px solid #dbe3dc;
+      background: #f4f5f6;
+      color: #4a535e;
+      border: 1px solid #dbdfe3;
     }
 
     .loading-state, .empty-state {
@@ -982,8 +982,8 @@ interface GroupedPermissions {
     .spinner {
       width: 20px;
       height: 20px;
-      border: 2px solid rgba(30, 89, 58, 0.15);
-      border-top-color: var(--primary, #1e593a);
+      border: 2px solid rgba(16, 75, 127, 0.15);
+      border-top-color: var(--primary, #104b7f);
       border-radius: 50%;
       animation: spin 0.7s linear infinite;
       margin: 0 auto 8px;
@@ -1002,7 +1002,7 @@ interface GroupedPermissions {
     .modal-backdrop {
       position: fixed;
       top: 0; left: 0; right: 0; bottom: 0;
-      background: rgba(14, 28, 19, 0.45);
+      background: rgba(0, 24, 48, 0.45);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1019,7 +1019,7 @@ interface GroupedPermissions {
 
     .modal-dialog {
       background: #ffffff;
-      border: 1px solid var(--border, #e2e8e2);
+      border: 1px solid var(--border, #e2e5e8);
       border-radius: var(--radius-md, 6px);
       box-shadow: 0 20px 48px -12px rgba(15, 23, 42, 0.16);
       width: 100%;
@@ -1029,11 +1029,11 @@ interface GroupedPermissions {
 
     .modal-header {
       padding: 10px 14px;
-      border-bottom: 1px solid var(--border-light, #edf2ed);
+      border-bottom: 1px solid var(--border-light, #edeff2);
       display: flex;
       justify-content: space-between;
       align-items: center;
-      background: #fafbf9;
+      background: #f8fafc;
     }
 
     .modal-header-left {
@@ -1046,9 +1046,9 @@ interface GroupedPermissions {
       width: 28px;
       height: 28px;
       border-radius: var(--radius-sm, 4px);
-      background: #e2ede4;
-      color: #143523;
-      border: 1px solid #c7dcd0;
+      background: #e1e7ee;
+      color: #062e57;
+      border: 1px solid #c6d1dd;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1058,7 +1058,7 @@ interface GroupedPermissions {
     .modal-title {
       font-size: 12.5px;
       font-weight: 700;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       margin: 0;
     }
 
@@ -1080,8 +1080,8 @@ interface GroupedPermissions {
     }
 
     .btn-close:hover {
-      background: var(--green-50, #edf6f0);
-      color: var(--text-primary, #0f172a);
+      background: var(--green-50, #eef6fb);
+      color: var(--text-primary, #0a2342);
     }
 
     .modal-body {
@@ -1100,7 +1100,7 @@ interface GroupedPermissions {
     .form-label {
       font-size: 10px;
       font-weight: 600;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
     }
 
     .required {
@@ -1123,11 +1123,11 @@ interface GroupedPermissions {
     }
 
     .policy-grant span {
-      color: #15803d;
+      color: #114f83;
     }
 
     .policy-grant input[type="radio"] {
-      accent-color: #1e593a;
+      accent-color: #104b7f;
     }
 
     .policy-deny span {
@@ -1147,7 +1147,7 @@ interface GroupedPermissions {
 
     .modal-footer {
       padding: 10px 16px;
-      border-top: 1px solid var(--border-light, #edf2ed);
+      border-top: 1px solid var(--border-light, #edeff2);
       background: #fafaf8;
       display: flex;
       justify-content: flex-end;

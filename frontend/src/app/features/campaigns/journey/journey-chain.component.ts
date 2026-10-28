@@ -80,7 +80,7 @@ import { NodeType, TreeNode } from './journey-tree';
     </ng-template>
   `,
   styles: [`
-    :host { display: block; --line: #bfd3c6; }
+    :host { display: block; --line: #bec8d4; }
     .chain { display: flex; flex-direction: column; align-items: center; }
     .node { display: flex; flex-direction: column; align-items: center; transition: opacity 0.2s; }
     .node--source { opacity: 0.45; }
@@ -94,12 +94,12 @@ import { NodeType, TreeNode } from './journey-tree';
     .arrow { position: absolute; bottom: 0; left: 50%; margin-left: -6px; }
     .drop-pill {
       position: relative; z-index: 1; display: none; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 999px;
-      border: 2px dashed #8dc3a4; color: var(--c-brand-2); background: #f3faf5; font-size: 11.5px; font-weight: 700; white-space: nowrap;
+      border: 2px dashed #9dcce8; color: var(--c-brand-2); background: #f0f7fb; font-size: 11.5px; font-weight: 700; white-space: nowrap;
     }
     .slot--armed { height: 64px; }
     .slot--armed .drop-pill { display: inline-flex; animation: cmpPop 0.25s var(--c-spring) both; }
     .slot--armed .add, .slot--armed .add-label { display: none; }
-    .slot--over .drop-pill { border-style: solid; border-color: var(--c-brand-3); background: #dff1e6; color: var(--c-brand); transform: scale(1.06); }
+    .slot--over .drop-pill { border-style: solid; border-color: var(--c-brand-3); background: #e8f3fa; color: var(--c-brand); transform: scale(1.06); }
     .slot--over .line { background: var(--c-brand-3); }
 
     .add {
@@ -110,12 +110,12 @@ import { NodeType, TreeNode } from './journey-tree';
     .slot:hover .add, .add:focus-visible, .slot--empty .add { opacity: 1; transform: scale(1); }
     .add:hover { background: var(--c-brand); border-color: var(--c-brand); color: #fff; }
     .slot--empty { height: 64px; }
-    .slot--empty .add { width: 30px; height: 30px; border-color: #8dc3a4; }
-    .add-label { position: relative; z-index: 1; margin-top: 4px; font-size: 11.5px; font-weight: 600; color: var(--c-muted); background: #f7f6f0; padding: 0 6px; }
+    .slot--empty .add { width: 30px; height: 30px; border-color: #9dcce8; }
+    .add-label { position: relative; z-index: 1; margin-top: 4px; font-size: 11.5px; font-weight: 600; color: var(--c-muted); background: #e9f3f6; padding: 0 6px; }
 
     .menu {
       position: absolute; z-index: 20; top: 50%; left: calc(50% + 22px); margin-top: -8px; width: 228px; padding: 6px; background: #fff;
-      border: 1px solid var(--c-line); border-radius: 12px; box-shadow: var(--c-shadow-hover), 0 0 0 4px rgba(15, 42, 27, 0.03);
+      border: 1px solid var(--c-line); border-radius: 12px; box-shadow: var(--c-shadow-hover), 0 0 0 4px rgba(0, 32, 63, 0.03);
       animation: cmpPop 0.2s var(--c-ease) both; transform-origin: left top; text-align: left;
     }
     .menu-item {

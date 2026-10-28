@@ -301,9 +301,9 @@ export interface ReplyContext {
       color: #fff;
     }
     .node-email {
-      background: #e2ede4;
-      color: #1b5938;
-      border: 1px solid #d4e8db;
+      background: #e1e7ee;
+      color: #0c4b6d;
+      border: 1px solid #e1eff8;
     }
 
     /* Card Container */
@@ -311,15 +311,15 @@ export interface ReplyContext {
       flex: 1;
       min-width: 0;
       background: #ffffff;
-      border: 1px solid var(--border, #e2e8e2);
+      border: 1px solid var(--border, #e2e5e8);
       border-radius: var(--radius-sm, 4px);
       padding: 6px 9px 8px;
-      box-shadow: var(--shadow-sm, 0 1px 2px rgba(18, 38, 26, 0.04));
+      box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 31, 62, 0.04));
       transition: all var(--transition, 0.16s ease);
     }
     .email-card-body:hover {
-      border-color: var(--border-dark, #cad5cc);
-      box-shadow: var(--shadow-md, 0 3px 8px -2px rgba(18, 38, 26, 0.06));
+      border-color: var(--border-dark, #c9cfd6);
+      box-shadow: var(--shadow-md, 0 3px 8px -2px rgba(0, 31, 62, 0.06));
     }
 
     /* Header Row */
@@ -341,9 +341,9 @@ export interface ReplyContext {
     .email-icon-badge {
       width: 16px;
       height: 16px;
-      background: #edf6f0;
-      color: #1e593a;
-      border: 1px solid #d4e8db;
+      background: #eef6fb;
+      color: #104b7f;
+      border: 1px solid #e1eff8;
       border-radius: 3px;
       display: flex;
       align-items: center;
@@ -354,7 +354,7 @@ export interface ReplyContext {
       margin: 0;
       font-size: 10.5px;
       font-weight: 650;
-      color: var(--text-primary, #14251a);
+      color: var(--text-primary, #001f3e);
       line-height: 1.3;
       white-space: nowrap;
       overflow: hidden;
@@ -363,9 +363,9 @@ export interface ReplyContext {
     .thread-count-pill {
       font-size: 8.5px;
       font-weight: 600;
-      background: #edf6f0;
-      color: #1e593a;
-      border: 1px solid #d4e8db;
+      background: #eef6fb;
+      color: #104b7f;
+      border: 1px solid #e1eff8;
       padding: 0.5px 5px;
       border-radius: 8px;
       cursor: pointer;
@@ -374,9 +374,9 @@ export interface ReplyContext {
       transition: all 0.15s ease;
     }
     .thread-count-pill:hover {
-      background: #e2ede4;
-      color: #143523;
-      border-color: #c0d8c8;
+      background: #e4f0fa;
+      color: #062e57;
+      border-color: #bfcbd9;
     }
 
     .email-header-right {
@@ -395,9 +395,9 @@ export interface ReplyContext {
       white-space: nowrap;
     }
     .direction-sent {
-      background: #eaf5ee;
-      color: #1b6338;
-      border: 1px solid #cce7d5;
+      background: #edf5fb;
+      color: #0f4679;
+      border: 1px solid #ddecf7;
     }
     .direction-received {
       background: #edf5fa;
@@ -411,23 +411,23 @@ export interface ReplyContext {
       gap: 2px;
       font-size: 8.5px;
       font-weight: 600;
-      color: #3b5745;
-      background: #edf6f0;
-      border: 1px solid #d4e8db;
+      color: #3a4858;
+      background: #eef6fb;
+      border: 1px solid #e1eff8;
       padding: 0.5px 4.5px;
       border-radius: 4px;
       cursor: pointer;
       transition: all 0.15s ease;
     }
     .gmail-badge:hover {
-      background: #e2ede4;
-      border-color: #c0d8c8;
-      color: #143523;
+      background: #e4f0fa;
+      border-color: #bfcbd9;
+      color: #062e57;
     }
 
     .email-time-text {
       font-size: 9px;
-      color: var(--text-muted, #788d81);
+      color: var(--text-muted, #77828e);
       white-space: nowrap;
     }
 
@@ -438,7 +438,7 @@ export interface ReplyContext {
     .btn-menu-trigger {
       background: none;
       border: none;
-      color: var(--text-muted, #788d81);
+      color: var(--text-muted, #77828e);
       cursor: pointer;
       font-size: 9px;
       letter-spacing: 1px;
@@ -447,17 +447,17 @@ export interface ReplyContext {
       line-height: 1;
     }
     .btn-menu-trigger:hover {
-      background: #edf6f0;
-      color: var(--text-primary, #14251a);
+      background: #eef6fb;
+      color: var(--text-primary, #001f3e);
     }
     .email-dropdown-menu {
       position: absolute;
       right: 0;
       top: 100%;
       background: #ffffff;
-      border: 1px solid var(--border, #e2e8e2);
+      border: 1px solid var(--border, #e2e5e8);
       border-radius: 4px;
-      box-shadow: 0 4px 12px rgba(18, 38, 26, 0.08);
+      box-shadow: 0 4px 12px rgba(0, 31, 62, 0.08);
       z-index: 20;
       min-width: 110px;
       padding: 2px;
@@ -473,14 +473,14 @@ export interface ReplyContext {
       border: none;
       background: none;
       font-size: 9.5px;
-      color: var(--text-secondary, #485c50);
+      color: var(--text-secondary, #47515d);
       border-radius: 3px;
       cursor: pointer;
       text-align: left;
     }
     .menu-action-item:hover:not(:disabled) {
-      background: #edf6f0;
-      color: #143523;
+      background: #eef6fb;
+      color: #062e57;
     }
     .menu-action-item:disabled {
       opacity: 0.6;
@@ -505,7 +505,7 @@ export interface ReplyContext {
     }
     .thread-divider {
       height: 1px;
-      background: #e6eee8;
+      background: #e6eaee;
       margin: 6px 0 3px;
     }
 
@@ -515,16 +515,16 @@ export interface ReplyContext {
       align-items: center;
       justify-content: space-between;
       padding: 4px 7px;
-      background: #fbfdfc;
-      border: 1px solid #e4ede7;
+      background: #f2f8fc;
+      border: 1px solid #e4e8ed;
       border-radius: 3px;
       cursor: pointer;
       user-select: none;
       transition: background 0.15s ease, border-color 0.15s ease;
     }
     .earlier-msg-collapsed-bar:hover {
-      background: #f3f8f5;
-      border-color: #c8ddce;
+      background: #eff7fb;
+      border-color: #c7d2de;
     }
     .earlier-msg-left {
       display: flex;
@@ -537,9 +537,9 @@ export interface ReplyContext {
       width: 15px;
       height: 15px;
       border-radius: 50%;
-      background: #edf6f0;
-      color: #1e593a;
-      border: 1px solid #d4e8db;
+      background: #eef6fb;
+      color: #104b7f;
+      border: 1px solid #e1eff8;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -550,12 +550,12 @@ export interface ReplyContext {
     .earlier-sender-name {
       font-size: 9.5px;
       font-weight: 600;
-      color: var(--text-primary, #14251a);
+      color: var(--text-primary, #001f3e);
       white-space: nowrap;
     }
     .earlier-snippet {
       font-size: 9px;
-      color: var(--text-muted, #788d81);
+      color: var(--text-muted, #77828e);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -569,11 +569,11 @@ export interface ReplyContext {
     }
     .earlier-date {
       font-size: 8.5px;
-      color: var(--text-muted, #788d81);
+      color: var(--text-muted, #77828e);
     }
     .earlier-expand-btn {
       font-size: 8px;
-      color: var(--text-secondary, #485c50);
+      color: var(--text-secondary, #47515d);
     }
 
     /* Full message view */
@@ -601,30 +601,30 @@ export interface ReplyContext {
     .sender-name-bold {
       font-size: 10px;
       font-weight: 600;
-      color: var(--text-primary, #14251a);
+      color: var(--text-primary, #001f3e);
     }
     .message-date-sub {
       font-size: 8.5px;
-      color: var(--text-muted, #788d81);
+      color: var(--text-muted, #77828e);
     }
     .btn-collapse-msg {
       background: none;
       border: none;
-      color: var(--text-muted, #788d81);
+      color: var(--text-muted, #77828e);
       cursor: pointer;
       font-size: 8px;
       padding: 1px 3px;
       border-radius: 2px;
     }
     .btn-collapse-msg:hover {
-      background: #edf6f0;
-      color: #143523;
+      background: #eef6fb;
+      color: #062e57;
     }
 
     /* Meta block (From, To, Cc) */
     .email-meta-block {
-      background: #f9fbf9;
-      border: 1px solid #e6eee8;
+      background: #f9fafb;
+      border: 1px solid #e6eaee;
       border-radius: 3px;
       padding: 3px 6px;
       margin-bottom: 4px;
@@ -642,11 +642,11 @@ export interface ReplyContext {
     }
     .meta-label {
       font-weight: 600;
-      color: var(--text-muted, #788d81);
+      color: var(--text-muted, #77828e);
       min-width: 26px;
     }
     .meta-value {
-      color: var(--text-primary, #14251a);
+      color: var(--text-primary, #001f3e);
       font-weight: 500;
     }
 
@@ -662,17 +662,17 @@ export interface ReplyContext {
       gap: 4px;
       margin-top: 4px;
       padding-top: 4px;
-      border-top: 1px dashed var(--border, #e2e8e2);
+      border-top: 1px dashed var(--border, #e2e5e8);
       flex-wrap: wrap;
     }
     .btn-email-action {
       background: #ffffff;
-      border: 1px solid #d4e8db;
+      border: 1px solid #e1eff8;
       padding: 2px 6px;
       border-radius: 3px;
       font-size: 9px;
       font-weight: 550;
-      color: #1e593a;
+      color: #104b7f;
       cursor: pointer;
       transition: all 0.15s ease;
       display: inline-flex;
@@ -680,22 +680,22 @@ export interface ReplyContext {
       gap: 3px;
     }
     .btn-email-action:hover {
-      background: #edf6f0;
-      color: #143523;
-      border-color: #1e593a;
+      background: #eef6fb;
+      color: #062e57;
+      border-color: #104b7f;
     }
     .btn-email-view-details {
       background: transparent;
       border: none;
       font-size: 9px;
-      color: #1e593a;
+      color: #104b7f;
       font-weight: 550;
       cursor: pointer;
       margin-left: auto;
       padding: 2px 4px;
     }
     .btn-email-view-details:hover {
-      color: #143523;
+      color: #062e57;
       text-decoration: underline;
     }
 
@@ -706,12 +706,12 @@ export interface ReplyContext {
       gap: 8px;
       margin-top: 8px;
       padding-top: 8px;
-      border-top: 1px solid var(--border, #e2e8e2);
+      border-top: 1px solid var(--border, #e2e5e8);
       flex-wrap: wrap;
     }
     .assoc-footer-label {
       font-size: 10.5px;
-      color: var(--text-muted, #788d81);
+      color: var(--text-muted, #77828e);
       font-weight: 600;
       letter-spacing: 0.02em;
     }
@@ -752,17 +752,17 @@ export interface ReplyContext {
     }
     .assoc-remove:hover { opacity: 1; background: rgba(185, 28, 28, 0.12); color: #b91c1c; }
     .assoc-add-btn {
-      border: 1px dashed var(--border, #c9d6cd); background: transparent; color: var(--text-muted, #5f7568);
+      border: 1px dashed var(--border, #c8cfd7); background: transparent; color: var(--text-muted, #5e6976);
       font-size: 10.5px; font-weight: 600; border-radius: 999px; padding: 3px 10px; cursor: pointer;
       transition: all 0.15s ease;
     }
-    .assoc-add-btn:hover { background: #edf6f0; color: #1b6338; border-color: #1b6338; }
+    .assoc-add-btn:hover { background: #eef6fb; color: #0f4679; border-color: #0f4679; }
     .assoc-chip-wrap:has(.assoc-tag--company) { background: #edf5fa; color: #1d658f; border-color: #c8e1f0; }
     .assoc-chip-wrap:has(.assoc-tag--contact) { background: #fef3eb; color: #b45309; border-color: #fed7aa; }
-    .assoc-chip-wrap:has(.assoc-tag--deal) { background: #edf6f0; color: #1b6338; border-color: #cce7d5; }
+    .assoc-chip-wrap:has(.assoc-tag--deal) { background: #eef6fb; color: #0f4679; border-color: #ddecf7; }
     .assoc-tag--company { color: #1d658f; }
     .assoc-tag--contact { color: #b45309; }
-    .assoc-tag--deal { color: #1b6338; }
+    .assoc-tag--deal { color: #0f4679; }
   `]
 })
 export class EmailThreadComponent {

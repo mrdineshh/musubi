@@ -436,13 +436,13 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     }
 
     .back-link:hover {
-      color: var(--primary, #1e593a);
-      background: var(--green-50, #edf6f0);
+      color: var(--primary, #104b7f);
+      background: var(--green-50, #eef6fb);
     }
 
     .card {
       background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e8e2);
+      border: 1px solid var(--border, #e2e5e8);
       border-radius: var(--radius-md, 5px);
       box-shadow: var(--shadow-sm);
       margin-bottom: 10px;
@@ -473,9 +473,9 @@ import { TeamFormModalComponent } from './team-form-modal.component';
       width: 34px;
       height: 34px;
       border-radius: var(--radius-sm, 4px);
-      background: #e2ede4;
-      color: #143523;
-      border: 1px solid #c7dcd0;
+      background: #e1e7ee;
+      color: #062e57;
+      border: 1px solid #c6d1dd;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -499,7 +499,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     .team-title {
       font-size: 14px;
       font-weight: 700;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       margin: 0;
       letter-spacing: -0.015em;
     }
@@ -525,7 +525,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
       gap: 12px;
       padding-top: 10px;
-      border-top: 1px solid var(--border-light, #edf2ed);
+      border-top: 1px solid var(--border-light, #edeff2);
     }
 
     .info-box {
@@ -545,7 +545,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     .info-value {
       font-size: 11px;
       font-weight: 600;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
     }
 
     .manager-display {
@@ -561,9 +561,9 @@ import { TeamFormModalComponent } from './team-form-modal.component';
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #143523;
-      background: #e2ede4 !important;
-      border: 1px solid #c7dcd0;
+      color: #062e57;
+      background: #e1e7ee !important;
+      border: 1px solid #c6d1dd;
       font-size: 9px;
       font-weight: 700;
       flex-shrink: 0;
@@ -578,7 +578,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     .manager-name {
       font-size: 10.5px;
       font-weight: 600;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -595,7 +595,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     .tabs-nav {
       display: flex;
       gap: 8px;
-      border-bottom: 2px solid var(--border-light, #edf2ed);
+      border-bottom: 2px solid var(--border-light, #edeff2);
       margin-bottom: 10px;
     }
 
@@ -615,42 +615,42 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     }
 
     .tab-btn:hover {
-      color: var(--primary, #1e593a);
+      color: var(--primary, #104b7f);
     }
 
     .tab-btn.active {
-      color: var(--green-900, #112e1e);
-      border-bottom-color: var(--primary, #1e593a);
+      color: var(--green-900, #001f3e);
+      border-bottom-color: var(--primary, #104b7f);
     }
 
     .card-header {
       padding: 8px 12px;
-      border-bottom: 1px solid var(--border-light, #edf2ed);
+      border-bottom: 1px solid var(--border-light, #edeff2);
       display: flex;
       justify-content: space-between;
       align-items: center;
-      background: #fafbf9;
+      background: #f8fafc;
     }
 
     .card-title {
       font-size: 12px;
       font-weight: 700;
       margin: 0;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
     }
 
     .record-subtabs {
       display: flex;
       gap: 5px;
       padding: 6px 10px;
-      border-bottom: 1px solid var(--border-light, #edf2ed);
+      border-bottom: 1px solid var(--border-light, #edeff2);
       background: #fafaf7;
     }
 
     .subtab-btn {
       padding: 3px 10px;
       border-radius: var(--radius-sm, 4px);
-      border: 1px solid var(--border, #e2e8e2);
+      border: 1px solid var(--border, #e2e5e8);
       background: #ffffff;
       font-size: 10px;
       font-weight: 550;
@@ -661,15 +661,15 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     }
 
     .subtab-btn:hover {
-      background: var(--green-50, #edf6f0);
-      color: var(--primary, #1e593a);
-      border-color: #cad5cc;
+      background: var(--green-50, #eef6fb);
+      color: var(--primary, #104b7f);
+      border-color: #c9cfd6;
     }
 
     .subtab-btn.active {
-      background: #d6eee0;
-      color: #112e1e;
-      border-color: #a3d9bc;
+      background: #e4f1f9;
+      color: #001f3e;
+      border-color: #bfddf0;
       font-weight: 650;
     }
 
@@ -686,7 +686,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
 
     .member-name {
       font-weight: 600;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
       font-size: 10.5px;
     }
 
@@ -710,9 +710,9 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     }
 
     .badge-role {
-      background: #f2f5f3;
-      color: #2e4438;
-      border: 1px solid #dce4de;
+      background: #f2f3f5;
+      color: #2d3845;
+      border: 1px solid #dce0e4;
     }
 
     .badge-manager {
@@ -722,15 +722,15 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     }
 
     .badge-primary-team {
-      background: #d6eee0;
-      color: #112e1e;
-      border: 1px solid #a3d9bc;
+      background: #e4f1f9;
+      color: #001f3e;
+      border: 1px solid #bfddf0;
     }
 
     .badge-subtle {
-      background: #f4f6f4;
-      color: #4b5d52;
-      border: 1px solid #dbe3dc;
+      background: #f4f5f6;
+      color: #4a535e;
+      border: 1px solid #dbdfe3;
     }
 
     .action-buttons {
@@ -747,7 +747,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
       width: 24px;
       height: 24px;
       border-radius: var(--radius-sm, 4px);
-      border: 1px solid var(--border, #cad5cc);
+      border: 1px solid var(--border, #c9cfd6);
       background: #ffffff;
       color: var(--text-secondary, #334155);
       cursor: pointer;
@@ -763,7 +763,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     }
 
     .record-link {
-      color: var(--primary, #1e593a);
+      color: var(--primary, #104b7f);
       font-weight: 600;
       text-decoration: none;
     }
@@ -787,8 +787,8 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     .spinner {
       width: 20px;
       height: 20px;
-      border: 2px solid rgba(30, 89, 58, 0.15);
-      border-top-color: var(--primary, #1e593a);
+      border: 2px solid rgba(16, 75, 127, 0.15);
+      border-top-color: var(--primary, #104b7f);
       border-radius: 50%;
       animation: spin 0.7s linear infinite;
       margin: 0 auto;
@@ -805,7 +805,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
       left: 0;
       width: 100vw;
       height: 100vh;
-      background: rgba(14, 28, 19, 0.45);
+      background: rgba(0, 24, 48, 0.45);
       backdrop-filter: blur(4px);
       display: flex;
       align-items: center;
@@ -816,27 +816,27 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     .modal-dialog {
       background: #ffffff;
       border-radius: var(--radius-md, 6px);
-      box-shadow: 0 16px 32px -4px rgba(18, 38, 26, 0.18);
+      box-shadow: 0 16px 32px -4px rgba(0, 31, 62, 0.18);
       width: 100%;
       max-width: 440px;
       overflow: hidden;
-      border: 1px solid var(--border, #e2e8e2);
+      border: 1px solid var(--border, #e2e5e8);
     }
 
     .modal-header {
       padding: 10px 14px;
-      border-bottom: 1px solid var(--border-light, #edf2ed);
+      border-bottom: 1px solid var(--border-light, #edeff2);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: #fafbf9;
+      background: #f8fafc;
     }
 
     .modal-title {
       font-size: 12.5px;
       font-weight: 700;
       margin: 0;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
     }
 
     .btn-close {
@@ -851,8 +851,8 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     }
 
     .btn-close:hover {
-      background: var(--green-50, #edf6f0);
-      color: var(--text-primary, #0f172a);
+      background: var(--green-50, #eef6fb);
+      color: var(--text-primary, #0a2342);
     }
 
     .modal-body {
@@ -868,25 +868,25 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     .form-label {
       font-size: 10.5px;
       font-weight: 600;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
     }
 
     .form-control {
       width: 100%;
       height: 28px;
       padding: 4px 8px;
-      border: 1px solid var(--border-dark, #cad5cc);
+      border: 1px solid var(--border-dark, #c9cfd6);
       border-radius: var(--radius-sm, 4px);
       font-size: 11px;
       outline: none;
       transition: border-color 0.15s;
       background: #ffffff;
-      color: var(--text-primary, #0f172a);
+      color: var(--text-primary, #0a2342);
     }
 
     .form-control:focus {
-      border-color: var(--primary, #1e593a);
-      box-shadow: 0 0 0 2px rgba(30, 89, 58, 0.15);
+      border-color: var(--primary, #104b7f);
+      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.15);
     }
 
     .field-error {
@@ -897,7 +897,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
 
     .modal-footer {
       padding: 10px 14px;
-      border-top: 1px solid var(--border-light, #edf2ed);
+      border-top: 1px solid var(--border-light, #edeff2);
       background: #fafaf8;
       display: flex;
       justify-content: flex-end;
@@ -1122,7 +1122,7 @@ export class TeamDetailPageComponent implements OnInit {
   }
 
   getAvatarColor(name: string): string {
-    const colors = ['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#ec4899', '#06b6d4'];
+    const colors = ['#3b82f6', '#1e7cb5', '#8b5cf6', '#f59e0b', '#ec4899', '#2080bb'];
     let hash = 0;
     for (let i = 0; i < (name || '').length; i++) hash += name.charCodeAt(i);
     return colors[Math.abs(hash) % colors.length];

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Econz CRM",
-  "version": "3.4.0",
+  "version": "3.4.1",
   "description": "Connect your Gmail and Google Calendar to Econz CRM. Automatically log emails, store threads, manage contacts, and sync meetings without leaving Google.",
   "permissions": [
     "storage",

@@ -66,7 +66,7 @@ import { CommonModule } from '@angular/common';
       font-size: 9px;
       border-radius: 999px;
     }
-    .btn.btn-primary { box-shadow: 0 3px 8px -3px rgba(21, 60, 39, 0.5); }
+    .btn.btn-primary { box-shadow: 0 3px 8px -3px rgba(9, 53, 99, 0.5); }
   `]
 })
 export class PaginationComponent {

@@ -146,7 +146,7 @@ type ViewState = 'list' | 'create' | 'edit';
         <div class="crm-modal-container" style="max-width: 580px; max-height: 90vh; display: flex; flex-direction: column;">
           <div class="crm-modal-header">
             <div class="crm-header-left">
-              <div class="crm-type-badge-icon" style="background: #f0fdf4; color: #15803d;">
+              <div class="crm-type-badge-icon" style="background: #f0f7fb; color: #114f83;">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
               </div>
               <div class="crm-header-text-block">
@@ -170,7 +170,7 @@ type ViewState = 'list' | 'create' | 'edit';
         <div class="crm-modal-container" style="max-width: 580px; max-height: 90vh; display: flex; flex-direction: column;">
           <div class="crm-modal-header">
             <div class="crm-header-left">
-              <div class="crm-type-badge-icon" style="background: #f0fdf4; color: #15803d;">
+              <div class="crm-type-badge-icon" style="background: #f0f7fb; color: #114f83;">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
               </div>
               <div class="crm-header-text-block">

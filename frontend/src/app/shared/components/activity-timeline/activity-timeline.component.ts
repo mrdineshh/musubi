@@ -357,7 +357,7 @@ type TimelineItem =
       display: flex;
       align-items: center;
       justify-content: space-between;
-      border-bottom: 1.5px solid var(--border, #e2e8e2);
+      border-bottom: 1.5px solid var(--border, #e2e5e8);
       padding-bottom: 0;
       margin-bottom: 5px;
       gap: 4px;
@@ -388,7 +388,7 @@ type TimelineItem =
       background: none;
       font-size: 10px;
       font-weight: 550;
-      color: var(--text-secondary, #485c50);
+      color: var(--text-secondary, #47515d);
       cursor: pointer;
       border-bottom: 2px solid transparent;
       margin-bottom: -1.5px;
@@ -398,14 +398,14 @@ type TimelineItem =
     }
 
     .activity-tab-btn:hover {
-      color: var(--green-900, #112e1e);
-      background: var(--green-50, #edf6f0);
+      color: var(--green-900, #001f3e);
+      background: var(--green-50, #eef6fb);
     }
 
     .activity-tab-btn.active {
-      color: var(--green-900, #112e1e);
+      color: var(--green-900, #001f3e);
       font-weight: 650;
-      border-bottom-color: var(--green-700, #1e593a);
+      border-bottom-color: var(--green-700, #104b7f);
     }
 
     .tab-icon {
@@ -417,13 +417,13 @@ type TimelineItem =
     }
 
     .tab-badge-count {
-      background: #edf6f0;
-      color: #1e593a;
+      background: #eef6fb;
+      color: #104b7f;
       font-size: 8.5px;
       font-weight: 650;
       padding: 0 3px;
       border-radius: 9999px;
-      border: 1px solid #d4e8db;
+      border: 1px solid #e1eff8;
     }
 
     /* ─── Top Activity Creation Bar (5 Buttons) ────────────────────────── */
@@ -443,31 +443,31 @@ type TimelineItem =
       height: 27px;
       padding: 0 8px;
       background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e8e2);
+      border: 1px solid var(--border, #e2e5e8);
       border-radius: var(--radius-sm, 4px);
       font-size: 10.5px;
       font-weight: 600;
-      color: var(--text-primary, #14251a);
+      color: var(--text-primary, #001f3e);
       cursor: pointer;
-      box-shadow: 0 1px 2px rgba(18, 38, 26, 0.03);
+      box-shadow: 0 1px 2px rgba(0, 31, 62, 0.03);
       transition: all var(--transition, 0.16s ease);
       white-space: nowrap;
       user-select: none;
     }
 
     .btn-activity-create:hover {
-      background: var(--green-50, #edf6f0);
-      border-color: var(--green-700, #1e593a);
-      color: var(--green-900, #112e1e);
-      box-shadow: 0 1px 3px rgba(30, 89, 58, 0.08);
+      background: var(--green-50, #eef6fb);
+      border-color: var(--green-700, #104b7f);
+      color: var(--green-900, #001f3e);
+      box-shadow: 0 1px 3px rgba(16, 75, 127, 0.08);
       transform: translateY(-0.5px);
     }
 
-    .btn-activity-create--note:hover { background: #edf6f0; border-color: #1e593a; color: #112e1e; }
-    .btn-activity-create--call:hover { background: #e6f6f3; border-color: #0f766e; color: #0b3c37; }
-    .btn-activity-create--task:hover { background: #f0f7ea; border-color: #4d7c0f; color: #284407; }
-    .btn-activity-create--meeting:hover { background: #edf5ed; border-color: #15803d; color: #0d381b; }
-    .btn-activity-create--email:hover { background: #ebf5f8; border-color: #0369a1; color: #0c354f; }
+    .btn-activity-create--note:hover { background: #eef6fb; border-color: #104b7f; color: #001f3e; }
+    .btn-activity-create--call:hover { background: #ecf5fb; border-color: #0e4577; color: #032649; }
+    .btn-activity-create--task:hover { background: #ecf5fa; border-color: #104b7f; color: #0b3a6b; }
+    .btn-activity-create--meeting:hover { background: #eef6fb; border-color: #114f83; color: #052a51; }
+    .btn-activity-create--email:hover { background: #edf6fb; border-color: #0369a1; color: #0c354f; }
 
     .btn-activity-create:active {
       transform: translateY(0.5px);
@@ -475,19 +475,19 @@ type TimelineItem =
     }
 
     .btn-activity-create:focus-visible {
-      outline: 2px solid var(--green-700, #1e593a);
+      outline: 2px solid var(--green-700, #104b7f);
       outline-offset: 1px;
     }
 
     .btn-activity-create .create-icon {
-      color: var(--green-700, #1e593a);
+      color: var(--green-700, #104b7f);
       flex-shrink: 0;
       transition: color var(--transition, 0.16s ease);
     }
 
-    .btn-activity-create--call .create-icon { color: #0f766e; }
-    .btn-activity-create--task .create-icon { color: #4d7c0f; }
-    .btn-activity-create--meeting .create-icon { color: #15803d; }
+    .btn-activity-create--call .create-icon { color: #0e4577; }
+    .btn-activity-create--task .create-icon { color: #104b7f; }
+    .btn-activity-create--meeting .create-icon { color: #114f83; }
     .btn-activity-create--email .create-icon { color: #0369a1; }
 
     .btn-activity-create .create-label {
