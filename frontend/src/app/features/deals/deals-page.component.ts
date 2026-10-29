@@ -149,6 +149,8 @@ type ViewState = 'list' | 'create' | 'edit';
         </ng-container>
       </ng-container>
 
+      </ng-container>
+
       <crm-board-view *ngIf="viewMode() === 'board'"
         [allColumns]="boardColumns"
         [visibleColumns]="boardVisibleColumns()"
@@ -171,7 +173,6 @@ type ViewState = 'list' | 'create' | 'edit';
           <div class="bc-line bc-muted">{{ r.owner?.name || r.dealOwnerName || 'Unassigned' }}<ng-container *ngIf="r.assignedTeam"> · {{ r.assignedTeam.name }}</ng-container></div>
         </ng-template>
       </crm-board-view>
-      </ng-container>
 
       <!-- Create/Edit View -->
       <div *ngSwitchCase="'create'" class="modal-backdrop">
@@ -427,7 +428,7 @@ export class DealsPageComponent implements OnInit {
   }
 
   // Board view: same list endpoint, filters and saved view as the table, one query per column
-  viewMode = signal<ViewMode>('table');
+  viewMode = signal<ViewMode>(this.savedMode());
   boardReload = signal(0);
   private board = viewChild(BoardViewComponent);
   readonly boardColumns = [...STANDARD_DEAL_STAGES].map(v => ({ value: v as string, label: v as string }));
@@ -454,8 +455,14 @@ export class DealsPageComponent implements OnInit {
     return names.length > 2 ? `${names[0]}, ${names[1]} +${names.length - 2}` : names.join(', ');
   }
 
+  private readonly modeKey = 'crm.viewMode.DEAL';
+  private savedMode(): ViewMode {
+    try { return localStorage.getItem('crm.viewMode.DEAL') === 'board' ? 'board' : 'table'; } catch { return 'table'; }
+  }
+
   onViewMode(mode: ViewMode) {
     this.viewMode.set(mode);
+    try { localStorage.setItem(this.modeKey, mode); } catch { /* storage unavailable */ }
     if (mode === 'table') this.loadData();
   }
 

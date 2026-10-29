@@ -30,6 +30,9 @@ import { BoardViewComponent } from '../../shared/components/board-view/board-vie
 import { ViewModeToggleComponent, ViewMode } from '../../shared/components/board-view/view-mode-toggle.component';
 import { LIFECYCLE_STAGES } from '../../shared/constants/lifecycle-stage-options';
 
+/** Matches the backend filter for records with no lifecycle stage. */
+const NO_STAGE = '__none__';
+
 type ViewState = 'list' | 'create' | 'edit';
 
 function getLifecycleBadgeClass(stage?: string): string {
@@ -163,10 +166,13 @@ function getLifecycleBadgeClass(stage?: string): string {
         </ng-container>
       </ng-container>
 
+      </ng-container>
+
       <crm-board-view *ngIf="viewMode() === 'board'"
         [allColumns]="boardColumns"
         [visibleColumns]="boardVisibleColumns()"
         groupKey="lifecycleStage"
+        emptyValue="__none__"
         [params]="boardParams()"
         [reloadKey]="boardReload()"
         [fetchPage]="fetchBoardPage"
@@ -184,7 +190,6 @@ function getLifecycleBadgeClass(stage?: string): string {
           <div class="bc-line bc-muted">{{ r.owner?.name || 'Unassigned' }}<ng-container *ngIf="r.assignedTeam"> · {{ r.assignedTeam.name }}</ng-container></div>
         </ng-template>
       </crm-board-view>
-      </ng-container>
 
       <!-- Create/Edit View (Rendered as inline or pseudo-modal) -->
       <div *ngSwitchCase="'create'" class="modal-backdrop">
@@ -444,10 +449,11 @@ export class CompaniesPageComponent implements OnInit {
   }
 
   // Board view: same list endpoint, filters and saved view as the table, one query per column
-  viewMode = signal<ViewMode>('table');
+  viewMode = signal<ViewMode>(this.savedMode());
   boardReload = signal(0);
   private board = viewChild(BoardViewComponent);
-  readonly boardColumns = [...LIFECYCLE_STAGES].map(v => ({ value: v as string, label: v as string }));
+  readonly boardColumns = [...LIFECYCLE_STAGES].map(v => ({ value: v as string, label: v as string }))
+    .concat([{ value: NO_STAGE, label: 'No stage' }]);
   boardVisibleColumns = computed(() => {
     const only = this.filterValues()['lifecycleStage'];
     return only ? this.boardColumns.filter(c => c.value === only) : this.boardColumns;
@@ -463,10 +469,16 @@ export class CompaniesPageComponent implements OnInit {
   });
   fetchBoardPage = (p: Record<string, string | number>) => this.api.list(p as any);
   fetchBoardOne = (id: string) => this.api.get(id);
-  moveBoardCard = (card: any, to: string) => this.api.update(card.id, { lifecycleStage: to });
+  moveBoardCard = (card: any, to: string) => this.api.update(card.id, { lifecycleStage: to === NO_STAGE ? '' : to });
+
+  private readonly modeKey = 'crm.viewMode.COMPANY';
+  private savedMode(): ViewMode {
+    try { return localStorage.getItem('crm.viewMode.COMPANY') === 'board' ? 'board' : 'table'; } catch { return 'table'; }
+  }
 
   onViewMode(mode: ViewMode) {
     this.viewMode.set(mode);
+    try { localStorage.setItem(this.modeKey, mode); } catch { /* storage unavailable */ }
     if (mode === 'table') this.loadData();
   }
 

@@ -165,6 +165,8 @@ export class BoardViewComponent implements OnChanges {
   @Input({ required: true }) moveCard!: (card: any, toValue: string) => Observable<{ data: any }>;
   /** Whether the grouping property can be edited at all (e.g. RBAC edit permission). */
   @Input() movable = true;
+  /** Column value that stands for records whose grouping property is empty. */
+  @Input() emptyValue?: string;
 
   @Output() open = new EventEmitter<any>();
   @Output() edit = new EventEmitter<any>();
@@ -240,7 +242,7 @@ export class BoardViewComponent implements OnChanges {
     this.fetchOne(id).subscribe({
       next: res => {
         const rec = res.data;
-        const stage = (rec?.[this.groupKey] ?? '') as string;
+        const stage = ((rec?.[this.groupKey] || this.emptyValue) ?? '') as string;
         const current = this.columns().find(c => c.cards.some(x => x.id === id));
         if (current && current.value === stage) {
           this.patch(current.value, c => ({ ...c, cards: c.cards.map(x => (x.id === id ? rec : x)) }));
@@ -295,7 +297,7 @@ export class BoardViewComponent implements OnChanges {
     const index = this.columns().find(c => c.value === from)?.cards.findIndex(x => x.id === card.id) ?? 0;
     this.patch(from, c => ({ ...c, cards: c.cards.filter(x => x.id !== card.id), total: Math.max(0, c.total - 1) }));
     // A target column hidden by a filter has nowhere to show the card; the patch is then a no-op.
-    this.patch(to, c => ({ ...c, cards: [{ ...card, [this.groupKey]: to }, ...c.cards], total: c.total + 1 }));
+    this.patch(to, c => ({ ...c, cards: [{ ...card, [this.groupKey]: to === this.emptyValue ? '' : to }, ...c.cards], total: c.total + 1 }));
 
     this.moveCard(card, to).subscribe({
       next: res => {

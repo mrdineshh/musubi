@@ -244,7 +244,9 @@ public class CompanyService {
             }
             if (industry != null)     preds.add(cb.equal(root.get("industry"), industry));
             if (companyType != null)  preds.add(cb.equal(root.get("companyType"), companyType));
-            if (lifecycleStage != null) preds.add(cb.equal(root.get("lifecycleStage"), lifecycleStage));
+            if (lifecycleStage != null) preds.add("__none__".equals(lifecycleStage)
+                ? cb.or(cb.isNull(root.get("lifecycleStage")), cb.equal(root.get("lifecycleStage"), ""))
+                : cb.equal(root.get("lifecycleStage"), lifecycleStage));
             if (filterUnassigned)     preds.add(cb.isNull(root.get("owner")));
             else if (ownerUuid != null) preds.add(cb.equal(root.get("owner").get("id"), ownerUuid));
             if (filterUnassignedTeam) preds.add(cb.isNull(root.get("assignedTeam")));

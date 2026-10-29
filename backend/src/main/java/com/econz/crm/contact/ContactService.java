@@ -236,7 +236,9 @@ public class ContactService {
                                 cb.like(cb.lower(root.get("email")), p)));
             }
             if (companyId != null)     preds.add(cb.equal(root.get("company").get("id"), companyId));
-            if (lifecycleStage != null) preds.add(cb.equal(root.get("lifecycleStage"), lifecycleStage));
+            if (lifecycleStage != null) preds.add("__none__".equals(lifecycleStage)
+                ? cb.or(cb.isNull(root.get("lifecycleStage")), cb.equal(root.get("lifecycleStage"), ""))
+                : cb.equal(root.get("lifecycleStage"), lifecycleStage));
             if (leadStatus != null)    preds.add(cb.equal(root.get("leadStatus"), leadStatus));
             if (filterUnassigned)      preds.add(cb.isNull(root.get("owner")));
             else if (ownerUuid != null) preds.add(cb.equal(root.get("owner").get("id"), ownerUuid));
@@ -329,7 +331,9 @@ public class ContactService {
                                 cb.like(cb.lower(root.get("email")), p)));
             }
             if (companyId != null)     preds.add(cb.equal(root.get("company").get("id"), companyId));
-            if (lifecycleStage != null) preds.add(cb.equal(root.get("lifecycleStage"), lifecycleStage));
+            if (lifecycleStage != null) preds.add("__none__".equals(lifecycleStage)
+                ? cb.or(cb.isNull(root.get("lifecycleStage")), cb.equal(root.get("lifecycleStage"), ""))
+                : cb.equal(root.get("lifecycleStage"), lifecycleStage));
             if (leadStatus != null)    preds.add(cb.equal(root.get("leadStatus"), leadStatus));
             if (filterUnassigned)      preds.add(cb.isNull(root.get("owner")));
             else if (ownerUuid != null) preds.add(cb.equal(root.get("owner").get("id"), ownerUuid));
