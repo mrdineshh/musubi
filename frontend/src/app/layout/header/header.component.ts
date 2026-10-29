@@ -1,4 +1,4 @@
-import { Component, inject, ChangeDetectionStrategy, Input, Output, EventEmitter, HostListener, ElementRef } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy, Input, Output, EventEmitter, HostListener, ElementRef, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
@@ -169,7 +169,7 @@ import { NotificationCenterComponent } from './notification-center.component';
     }
   `]
 })
-export class HeaderComponent {
+export class HeaderComponent implements OnDestroy {
   @Input() showMenuBtn = true;
   @Output() menuClick = new EventEmitter<void>();
   
@@ -178,6 +178,14 @@ export class HeaderComponent {
   notifService = inject(NotificationService);
   private router = inject(Router);
   private elementRef = inject(ElementRef);
+
+  constructor() {
+    this.notifService.start();
+  }
+
+  ngOnDestroy(): void {
+    this.notifService.stop();
+  }
 
   open = false;
   notifOpen = false;
@@ -196,6 +204,7 @@ export class HeaderComponent {
     this.notifOpen = !this.notifOpen;
     if (this.notifOpen) {
       this.open = false;
+      this.notifService.refresh();
     }
   }
 

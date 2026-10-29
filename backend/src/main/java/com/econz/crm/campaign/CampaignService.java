@@ -40,6 +40,7 @@ public class CampaignService {
     private static final int MAX_BODY_CHARS = 500_000;
 
     private final CampaignRepository campaignRepository;
+    private final com.econz.crm.notification.NotificationService notificationService;
     private final CampaignContactRepository contactLinkRepository;
     private final CampaignEmailRepository emailRepository;
     private final ContactRepository contactRepository;
@@ -132,6 +133,14 @@ public class CampaignService {
         c.setStatus(target);
         Campaign saved = campaignRepository.save(c);
         if (target == CampaignStatus.ACTIVE) journeyService.enroll(c);
+        if (target == CampaignStatus.ACTIVE || target == CampaignStatus.PAUSED || target == CampaignStatus.COMPLETED) {
+            boolean launched = target == CampaignStatus.ACTIVE;
+            notificationService.notify(saved.getOwner(), user, com.econz.crm.notification.NotificationService.Draft.of(
+                    launched ? com.econz.crm.notification.NotificationType.CAMPAIGN_LAUNCHED : com.econz.crm.notification.NotificationType.CAMPAIGN_UPDATED, "CAMPAIGN",
+                    launched ? "Campaign launched" : "Campaign " + label(target).toLowerCase(),
+                    user.getDisplayName() + " set campaign \"" + saved.getName() + "\" to " + label(target).toLowerCase() + ".",
+                    saved.getId(), saved.getName(), com.econz.crm.notification.NotificationService.linkFor("CAMPAIGN", saved.getId())));
+        }
         return toView(saved, contactLinkRepository.countByCampaignId(id), emailRepository.countByCampaignId(id), user);
     }
 

@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -13,6 +14,15 @@ import java.util.UUID;
 public interface MeetingRepository extends JpaRepository<Meeting, UUID> {
 
     Optional<Meeting> findByActivityId(UUID activityId);
+
+    /** Live meetings that start inside the window; drives the reminder notifications. */
+    @Query("""
+        SELECT m FROM Meeting m
+        WHERE m.deletedAt IS NULL
+          AND m.status <> com.econz.crm.meeting.MeetingStatus.CANCELLED
+          AND m.startTime > :from AND m.startTime <= :to
+        """)
+    List<Meeting> findStartingBetween(@Param("from") Instant from, @Param("to") Instant to);
 
     /**
      * Primary idempotency lookup: find an existing CRM Meeting for a

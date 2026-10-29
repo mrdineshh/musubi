@@ -76,6 +76,7 @@ public class MeetingService {
     private final MeetingEventRefRepository eventRefRepository;
     private final TransactionTemplate tx;
     private final JdbcTemplate jdbcTemplate;
+    private final MeetingNotifier meetingNotifier;
 
     // ─── Create Meeting from CRM ──────────────────────────────────────────────
 
@@ -442,6 +443,7 @@ public class MeetingService {
         auditLogService.log(currentUser, "MEETING_UPDATED", "MEETING", meetingId,
                 "Meeting updated from CRM", null, Map.of("meetingId", meetingId.toString()), null);
 
+        meetingNotifier.changed(meetingId, currentUser, false);
         MeetingResponse response = buildResponse(meeting, currentUser);
         response.setCalendarSyncStatus(calendarSync);
         return response;
@@ -499,6 +501,7 @@ public class MeetingService {
             auditLogService.log(currentUser, "MEETING_CANCELLED", "MEETING", meetingId,
                     "Meeting cancelled from CRM", null, Map.of("meetingId", meetingId.toString()), null);
         });
+        meetingNotifier.changed(meetingId, currentUser, true);
         log.info("[MeetingService] Meeting {} cancelled from CRM (calendarSync={})", meetingId, calendarSync);
         return calendarSync;
     }

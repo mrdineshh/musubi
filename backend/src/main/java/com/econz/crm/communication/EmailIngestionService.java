@@ -100,6 +100,7 @@ public class EmailIngestionService {
     private final OutboxService outboxService;
     private final JdbcTemplate jdbcTemplate;
     private final ApplicationEventPublisher eventPublisher;
+    private final com.econz.crm.notification.NotificationService notificationService;
 
     // ─── Relevance (cheap check on headers before fetching the full message) ──────────────────────────────
 
@@ -199,6 +200,18 @@ public class EmailIngestionService {
 
         if ("RECEIVED".equals(message.getDirection())) {
             eventPublisher.publishEvent(new InboundEmailIngested(thread.getGmailThreadId(), p.from()));
+        }
+
+        // Only fresh mail: a mailbox back-fill must not flood the bell.
+        if ("RECEIVED".equals(message.getDirection()) && !contacts.isEmpty()
+                && message.getSentAt() != null && message.getSentAt().isAfter(LocalDateTime.now(ZoneOffset.UTC).minusHours(1))) {
+            Contact first = contacts.get(0);
+            String who = (first.getFirstName() + " " + first.getLastName()).trim();
+            notificationService.notify(owner, null, com.econz.crm.notification.NotificationService.Draft.of(
+                    com.econz.crm.notification.NotificationType.EMAIL_RECEIVED, "EMAIL", "Email from " + who,
+                    nonBlank(p.subject(), "(No Subject)"), first.getId(), who,
+                    com.econz.crm.notification.NotificationService.linkFor("CONTACT", first.getId()))
+                    .withDedupe("email:" + p.gmailMessageId()));
         }
 
         log.info("[EmailIngestion] Logged email rfcMessageId={} threadId={} activityId={} mailboxOwner={}",

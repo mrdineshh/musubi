@@ -44,6 +44,7 @@ public class OwnershipService {
     private final RecordOwnerHistoryRepository ownerHistoryRepository;
     private final RbacService rbacService;
     private final AuditLogService auditLogService;
+    private final com.econz.crm.notification.NotificationService notificationService;
 
     // ─── Assign / Reassign Owner ──────────────────────────────────────────────
 
@@ -128,6 +129,8 @@ public class OwnershipService {
                 previousOwner != null ? java.util.Map.of("ownerId", previousOwner.getId().toString(), "ownerEmail", previousOwner.getEmail()) : null,
                 newOwner != null ? java.util.Map.of("ownerId", newOwner.getId().toString(), "ownerEmail", newOwner.getEmail()) : null,
                 null);
+
+        notifyOwnerChange(type, recordId, previousOwner, newOwner, actor);
 
         return newOwner != null
                 ? new OwnerSummary(newOwner.getId(), newOwner.getDisplayName(), newOwner.getEmail())
@@ -410,6 +413,29 @@ public class OwnershipService {
     }
 
     // ─── Get Current Owner ────────────────────────────────────────────────────
+
+    /** Tell the new owner they have the record, and the previous owner it has moved on. */
+    private void notifyOwnerChange(String type, UUID recordId, User previousOwner, User newOwner, User actor) {
+        if (newOwner == null || (previousOwner != null && previousOwner.getId().equals(newOwner.getId()))) return;
+        String label = notificationService.labelFor(type, recordId);
+        String kind = type.toLowerCase();
+        String link = com.econz.crm.notification.NotificationService.linkFor(type, recordId);
+        String by = actor != null ? actor.getDisplayName() : "Someone";
+        boolean reassigned = previousOwner != null;
+        notificationService.notify(newOwner, actor, com.econz.crm.notification.NotificationService.Draft.of(
+                reassigned ? com.econz.crm.notification.NotificationType.RECORD_REASSIGNED
+                           : com.econz.crm.notification.NotificationType.RECORD_ASSIGNED,
+                type, "You now own this " + kind,
+                by + " made you the owner of " + kind + " \"" + label + "\".", recordId, label, link));
+        if (previousOwner != null) {
+            notificationService.notify(previousOwner, actor, com.econz.crm.notification.NotificationService.Draft.of(
+                    com.econz.crm.notification.NotificationType.RECORD_REASSIGNED,
+                    type, "A " + kind + " was reassigned",
+                    by + " reassigned " + kind + " \"" + label + "\" to " + newOwner.getDisplayName() + ".",
+                    recordId, label, null));
+        }
+    }
+
 
     @Transactional(readOnly = true)
     public OwnerSummary getOwner(String objectType, UUID recordId) {

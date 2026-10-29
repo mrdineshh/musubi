@@ -27,6 +27,9 @@ public class InProcessScheduler {
     @Scheduled(fixedDelay = 30_000, initialDelay = 75_000)
     void campaignJourney() { run("campaign-journey-tick"); }
 
+    @Scheduled(fixedDelay = 60_000, initialDelay = 90_000)
+    void meetingReminders() { run("meeting-reminders"); }
+
     @Scheduled(fixedDelay = 30_000, initialDelay = 60_000)
     void campaignSend() { run("campaign-send"); }
 

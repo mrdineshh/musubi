@@ -39,6 +39,7 @@ public class RecordSharingService {
     private final RbacService rbacService;
     private final RecordAccessService recordAccessService;
     private final AuditLogService auditLogService;
+    private final com.econz.crm.notification.NotificationService notificationService;
 
     // ─── Read ─────────────────────────────────────────────────────────────────
 
@@ -204,6 +205,13 @@ public class RecordSharingService {
                         "canEdit", String.valueOf(req.canEdit()),
                         "canActivity", String.valueOf(req.canActivity())),
                 null);
+        String label = notificationService.labelFor(type, recordId);
+        notificationService.notify(targetUser, actor, com.econz.crm.notification.NotificationService.Draft.of(
+                com.econz.crm.notification.NotificationType.RECORD_SHARED, type,
+                "A " + type.toLowerCase() + " was shared with you",
+                actor.getDisplayName() + " shared " + type.toLowerCase() + " \"" + label + "\" with you"
+                        + (req.canEdit() ? " (can edit)." : " (view only)."),
+                recordId, label, com.econz.crm.notification.NotificationService.linkFor(type, recordId)));
         return toUserSummary(saved);
     }
 

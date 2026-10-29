@@ -43,6 +43,7 @@ import java.util.*;
 public class DealService {
 
     private final DealRepository dealRepository;
+    private final com.econz.crm.notification.NotificationService notificationService;
     private final CompanyService companyService;
     private final ContactRepository contactRepository;
     private final TeamRepository teamRepository;
@@ -98,6 +99,10 @@ public class DealService {
 
         Deal saved = dealRepository.save(deal); // cascade saves deal_contacts
         ownershipService.recordInitialOwnership("DEAL", saved.getId(), dealOwner, actor);
+        notificationService.notify(dealOwner, actor, com.econz.crm.notification.NotificationService.Draft.of(
+                com.econz.crm.notification.NotificationType.NEW_DEAL, "DEAL", "New deal assigned to you",
+                actor.getDisplayName() + " created deal \"" + saved.getDealName() + "\" with you as the owner.",
+                saved.getId(), saved.getDealName(), com.econz.crm.notification.NotificationService.linkFor("DEAL", saved.getId())));
         DealResponse response = DealResponse.from(saved);
         outboxService.appendEvent(
                 CrmEventType.DEAL_CREATED, "DEAL", response.getId(),
@@ -332,6 +337,8 @@ public class DealService {
     @Transactional
     public DealResponse update(UUID id, DealUpdateRequest req, User actor) {
         Deal deal = findOrThrow(id);
+        final String previousStage = deal.getDealStage();
+        final User previousOwner = deal.getDealOwner();
 
         // Enforce edit access
         if (!rbacService.isAdmin(actor) && !recordAccessService.canEditDeal(actor, deal)) {
@@ -407,6 +414,7 @@ public class DealService {
         deal.setUpdatedBy(actor);
 
         Deal updatedDeal = dealRepository.save(deal);
+        notifyDealChanges(updatedDeal, previousStage, previousOwner, actor);
         DealResponse response = DealResponse.from(updatedDeal);
         outboxService.appendEvent(
                 CrmEventType.DEAL_UPDATED, "DEAL", response.getId(),
@@ -437,6 +445,35 @@ public class DealService {
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────────────
+
+    /** Stage moves go to the owner and the creator; a new owner is told they have the deal. */
+    private void notifyDealChanges(Deal deal, String previousStage, User previousOwner, User actor) {
+        String link = com.econz.crm.notification.NotificationService.linkFor("DEAL", deal.getId());
+        String stage = deal.getDealStage();
+        if (stage != null && !stage.equals(previousStage)) {
+            boolean won = "Closed Won".equalsIgnoreCase(stage);
+            boolean lost = "Closed Lost".equalsIgnoreCase(stage);
+            com.econz.crm.notification.NotificationService.Draft draft = com.econz.crm.notification.NotificationService.Draft.of(
+                    won ? com.econz.crm.notification.NotificationType.DEAL_WON : com.econz.crm.notification.NotificationType.DEAL_UPDATED, "DEAL",
+                    won ? "Deal won" : "Deal moved to " + stage,
+                    actor.getDisplayName() + " moved \"" + deal.getDealName() + "\" from "
+                            + (previousStage != null ? previousStage : "no stage") + " to " + stage + ".",
+                    deal.getId(), deal.getDealName(), link);
+            if (won || lost) draft = draft.withPriority("HIGH");
+            notificationService.notify(deal.getDealOwner(), actor, draft);
+            if (deal.getCreatedBy() != null && (deal.getDealOwner() == null
+                    || !deal.getCreatedBy().getId().equals(deal.getDealOwner().getId()))) {
+                notificationService.notify(deal.getCreatedBy(), actor, draft);
+            }
+        }
+        User owner = deal.getDealOwner();
+        if (owner != null && (previousOwner == null || !previousOwner.getId().equals(owner.getId()))) {
+            notificationService.notify(owner, actor, com.econz.crm.notification.NotificationService.Draft.of(
+                    com.econz.crm.notification.NotificationType.RECORD_REASSIGNED, "DEAL", "You now own this deal",
+                    actor.getDisplayName() + " made you the owner of deal \"" + deal.getDealName() + "\".",
+                    deal.getId(), deal.getDealName(), link));
+        }
+    }
 
     public Deal findOrThrow(UUID id) {
         return dealRepository.findById(id)

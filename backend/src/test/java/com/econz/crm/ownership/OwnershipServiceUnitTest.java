@@ -32,6 +32,8 @@ public class OwnershipServiceUnitTest {
     @Mock
     private CompanyRepository companyRepository;
     @Mock
+    private com.econz.crm.notification.NotificationService notificationService;
+    @Mock
     private ContactRepository contactRepository;
     @Mock
     private DealRepository dealRepository;

@@ -52,6 +52,8 @@ public class MeetingServiceUnitTest {
     @Mock
     private MeetingRepository meetingRepository;
     @Mock
+    private MeetingNotifier meetingNotifier;
+    @Mock
     private MeetingAttendeeRepository attendeeRepository;
     @Mock
     private ActivityRepository activityRepository;
