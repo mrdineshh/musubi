@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { CommonModule, CurrencyPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -28,6 +28,10 @@ import { FilterPanelComponent, FilterConfig } from '../../shared/components/filt
 import { DealFormComponent } from './components/deal-form/deal-form.component';
 import { STANDARD_DEAL_STAGES, getDealStageBadgeClass } from '../../shared/constants/deal-stage-options';
 
+import { BoardViewComponent } from '../../shared/components/board-view/board-view.component';
+import { ViewModeToggleComponent, ViewMode } from '../../shared/components/board-view/view-mode-toggle.component';
+import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
+
 type ViewState = 'list' | 'create' | 'edit';
 
 @Component({
@@ -38,7 +42,8 @@ type ViewState = 'list' | 'create' | 'edit';
     FormsModule,
     DataTableComponent, SearchBarComponent, PaginationComponent, ConfirmationDialogComponent,
     LoadingStateComponent, EmptyStateComponent, ErrorStateComponent, FilterPanelComponent,
-    DealFormComponent, ViewTabsComponent
+    DealFormComponent, ViewTabsComponent,
+    BoardViewComponent, ViewModeToggleComponent, CrmDatePipe
   ],
   providers: [CurrencyPipe],
   template: `
@@ -81,6 +86,8 @@ type ViewState = 'list' | 'create' | 'edit';
           Filters
         </button>
 
+        <crm-view-mode-toggle [mode]="viewMode()" (modeChange)="onViewMode($event)"></crm-view-mode-toggle>
+
         <div style="margin-left: auto; display: flex; align-items: center; gap: 6px;">
           <span style="font-size: 11px; color: var(--text-secondary); font-weight: 500;">Sort by:</span>
           <select class="filter-select" style="min-width: 140px;" [ngModel]="sortColumn() + ',' + sortDirection()" (ngModelChange)="onSortChange($event)">
@@ -106,6 +113,7 @@ type ViewState = 'list' | 'create' | 'edit';
       
       <!-- List View -->
       <ng-container *ngSwitchCase="'list'">
+      <ng-container *ngIf="viewMode() === 'table'">
         <crm-loading-state *ngIf="loading()" message="Loading deals..."></crm-loading-state>
         
         <crm-error-state *ngIf="!loading() && error()" [message]="error()!" (retry)="loadData()"></crm-error-state>
@@ -139,6 +147,30 @@ type ViewState = 'list' | 'create' | 'edit';
             (pageChange)="onPageChange($event)">
           </crm-pagination>
         </ng-container>
+      </ng-container>
+
+      <crm-board-view *ngIf="viewMode() === 'board'"
+        [allColumns]="boardColumns"
+        [visibleColumns]="boardVisibleColumns()"
+        groupKey="dealStage"
+        [params]="boardParams()"
+        [reloadKey]="boardReload()"
+        [fetchPage]="fetchBoardPage"
+        [fetchOne]="fetchBoardOne"
+        [moveCard]="moveBoardCard"
+        [movable]="rbac.can('deal.edit')"
+        (open)="openDetails($event)"
+        (edit)="openEdit($event)"
+        (remove)="confirmDelete($event)">
+        <ng-template #card let-r>
+          <div class="bc-title">{{ r.dealName }}</div>
+          <div class="bc-amount" *ngIf="r.amount != null">{{ money(r.amount, r.currency) }}</div>
+          <div class="bc-line" *ngIf="r.companyName || r.company?.companyName">{{ r.companyName || r.company?.companyName }}</div>
+          <div class="bc-line bc-muted" *ngIf="r.closeDate">Close {{ r.closeDate | crmDate }}</div>
+          <div class="bc-line bc-muted" *ngIf="r.contacts?.length">{{ contactLabel(r) }}</div>
+          <div class="bc-line bc-muted">{{ r.owner?.name || r.dealOwnerName || 'Unassigned' }}<ng-container *ngIf="r.assignedTeam"> · {{ r.assignedTeam.name }}</ng-container></div>
+        </ng-template>
+      </crm-board-view>
       </ng-container>
 
       <!-- Create/Edit View -->
@@ -394,7 +426,51 @@ export class DealsPageComponent implements OnInit {
     }
   }
 
+  // Board view: same list endpoint, filters and saved view as the table, one query per column
+  viewMode = signal<ViewMode>('table');
+  boardReload = signal(0);
+  private board = viewChild(BoardViewComponent);
+  readonly boardColumns = [...STANDARD_DEAL_STAGES].map(v => ({ value: v as string, label: v as string }));
+  boardVisibleColumns = computed(() => {
+    const only = this.filterValues()['dealStage'];
+    return only ? this.boardColumns.filter(c => c.value === only) : this.boardColumns;
+  });
+  boardParams = computed(() => {
+    const { dealStage: _grouped, ...filters } = this.filterValues();
+    return {
+      search: this.search(),
+      sort: this.sortColumn() + ',' + this.sortDirection(),
+      ...(this.activeViewId() ? { viewId: this.activeViewId()! } : {}),
+      ...filters
+    };
+  });
+  fetchBoardPage = (p: Record<string, string | number>) => this.api.list(p as any);
+  fetchBoardOne = (id: string) => this.api.get(id);
+  moveBoardCard = (card: any, to: string) => this.api.update(card.id, { dealStage: to });
+
+  money(amount: number, currency?: string) { return formatCrmCurrency(amount, currency || 'INR'); }
+  contactLabel(r: any) {
+    const names = (r.contacts || []).map((c: any) => `${c.firstName} ${c.lastName}`);
+    return names.length > 2 ? `${names[0]}, ${names[1]} +${names.length - 2}` : names.join(', ');
+  }
+
+  onViewMode(mode: ViewMode) {
+    this.viewMode.set(mode);
+    if (mode === 'table') this.loadData();
+  }
+
+  /** After an edit or delete: patch just that card on the board, otherwise reload the table. */
+  private refreshAfter(id: string, deleted = false) {
+    const board = this.viewMode() === 'board' ? this.board() : undefined;
+    if (!board) { this.loadData(); return; }
+    if (deleted) board.removeCard(id); else board.refreshCard(id);
+  }
+
   loadData() {
+    if (this.viewMode() === 'board') {
+      this.boardReload.update(n => n + 1);
+      return;
+    }
     this.loading.set(true);
     this.error.set(null);
 
@@ -557,20 +633,20 @@ export class DealsPageComponent implements OnInit {
               this.toast.success('Deal updated successfully');
               this.submitting.set(false);
               this.closeModals();
-              this.loadData();
+              this.refreshAfter(deal.id);
             },
             error: () => {
               this.toast.success('Deal updated, but custom properties could not be saved');
               this.submitting.set(false);
               this.closeModals();
-              this.loadData();
+              this.refreshAfter(deal.id);
             }
           });
         } else {
           this.toast.success('Deal updated successfully');
           this.submitting.set(false);
           this.closeModals();
-          this.loadData();
+          this.refreshAfter(deal.id);
         }
       },
       error: (err: HttpErrorResponse) => {
@@ -600,6 +676,7 @@ export class DealsPageComponent implements OnInit {
     if (!this.dealToDelete) return;
     
     this.submitting.set(true);
+    const deletedId = this.dealToDelete.id;
     this.api.delete(this.dealToDelete.id).subscribe({
       next: () => {
         this.toast.success('Deal deleted successfully');
@@ -610,7 +687,7 @@ export class DealsPageComponent implements OnInit {
         if (this.viewState() === 'edit') {
           this.closeModals();
         }
-        this.loadData();
+        this.refreshAfter(deletedId, true);
       },
       error: (err: HttpErrorResponse) => {
         this.submitting.set(false);

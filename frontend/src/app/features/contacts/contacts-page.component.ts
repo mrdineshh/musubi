@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -26,6 +26,10 @@ import { LoadingStateComponent, EmptyStateComponent, ErrorStateComponent } from 
 import { FilterPanelComponent, FilterConfig } from '../../shared/components/filter-panel/filter-panel.component';
 
 import { ContactFormComponent } from './components/contact-form/contact-form.component';
+
+import { BoardViewComponent } from '../../shared/components/board-view/board-view.component';
+import { ViewModeToggleComponent, ViewMode } from '../../shared/components/board-view/view-mode-toggle.component';
+import { LIFECYCLE_STAGES } from '../../shared/constants/lifecycle-stage-options';
 
 type ViewState = 'list' | 'create' | 'edit';
 
@@ -75,7 +79,8 @@ function getLeadStatusBadgeClass(status?: string): string {
     FormsModule,
     DataTableComponent, SearchBarComponent, PaginationComponent, ConfirmationDialogComponent,
     LoadingStateComponent, EmptyStateComponent, ErrorStateComponent, FilterPanelComponent,
-    ContactFormComponent, ViewTabsComponent
+    ContactFormComponent, ViewTabsComponent,
+    BoardViewComponent, ViewModeToggleComponent
   ],
   template: `
 
@@ -117,6 +122,8 @@ function getLeadStatusBadgeClass(status?: string): string {
           Filters
         </button>
 
+        <crm-view-mode-toggle [mode]="viewMode()" (modeChange)="onViewMode($event)"></crm-view-mode-toggle>
+
         <div style="margin-left: auto; display: flex; align-items: center; gap: 6px;">
           <span style="font-size: 11px; color: var(--text-secondary); font-weight: 500;">Sort by:</span>
           <select class="filter-select" style="min-width: 140px;" [ngModel]="sortColumn() + ',' + sortDirection()" (ngModelChange)="onSortChange($event)">
@@ -142,6 +149,7 @@ function getLeadStatusBadgeClass(status?: string): string {
       
       <!-- List View -->
       <ng-container *ngSwitchCase="'list'">
+      <ng-container *ngIf="viewMode() === 'table'">
         <crm-loading-state *ngIf="loading()" message="Loading contacts..."></crm-loading-state>
         
         <crm-error-state *ngIf="!loading() && error()" [message]="error()!" (retry)="loadData()"></crm-error-state>
@@ -175,6 +183,30 @@ function getLeadStatusBadgeClass(status?: string): string {
             (pageChange)="onPageChange($event)">
           </crm-pagination>
         </ng-container>
+      </ng-container>
+
+      <crm-board-view *ngIf="viewMode() === 'board'"
+        [allColumns]="boardColumns"
+        [visibleColumns]="boardVisibleColumns()"
+        groupKey="lifecycleStage"
+        [params]="boardParams()"
+        [reloadKey]="boardReload()"
+        [fetchPage]="fetchBoardPage"
+        [fetchOne]="fetchBoardOne"
+        [moveCard]="moveBoardCard"
+        [movable]="rbac.can('contact.edit')"
+        (open)="openDetails($event)"
+        (edit)="openEdit($event)"
+        (remove)="confirmDelete($event)">
+        <ng-template #card let-r>
+          <div class="bc-title">{{ r.firstName }} {{ r.lastName }}</div>
+          <div class="bc-line" *ngIf="r.jobTitle">{{ r.jobTitle }}</div>
+          <div class="bc-line" *ngIf="r.companyName || r.company?.companyName">{{ r.companyName || r.company?.companyName }}</div>
+          <div class="bc-line bc-muted" *ngIf="r.email">{{ r.email }}</div>
+          <div class="bc-line bc-muted" *ngIf="r.leadStatus">Lead: {{ r.leadStatus }}</div>
+          <div class="bc-line bc-muted">{{ r.owner?.name || 'Unassigned' }}<ng-container *ngIf="r.assignedTeam"> · {{ r.assignedTeam.name }}</ng-container></div>
+        </ng-template>
+      </crm-board-view>
       </ng-container>
 
       <!-- Create/Edit View -->
@@ -465,7 +497,45 @@ export class ContactsPageComponent implements OnInit {
     }
   }
 
+  // Board view: same list endpoint, filters and saved view as the table, one query per column
+  viewMode = signal<ViewMode>('table');
+  boardReload = signal(0);
+  private board = viewChild(BoardViewComponent);
+  readonly boardColumns = [...LIFECYCLE_STAGES].map(v => ({ value: v as string, label: v as string }));
+  boardVisibleColumns = computed(() => {
+    const only = this.filterValues()['lifecycleStage'];
+    return only ? this.boardColumns.filter(c => c.value === only) : this.boardColumns;
+  });
+  boardParams = computed(() => {
+    const { lifecycleStage: _grouped, ...filters } = this.filterValues();
+    return {
+      search: this.search(),
+      sort: this.sortColumn() + ',' + this.sortDirection(),
+      ...(this.activeViewId() ? { viewId: this.activeViewId()! } : {}),
+      ...filters
+    };
+  });
+  fetchBoardPage = (p: Record<string, string | number>) => this.api.list(p as any);
+  fetchBoardOne = (id: string) => this.api.get(id);
+  moveBoardCard = (card: any, to: string) => this.api.update(card.id, { lifecycleStage: to });
+
+  onViewMode(mode: ViewMode) {
+    this.viewMode.set(mode);
+    if (mode === 'table') this.loadData();
+  }
+
+  /** After an edit or delete: patch just that card on the board, otherwise reload the table. */
+  private refreshAfter(id: string, deleted = false) {
+    const board = this.viewMode() === 'board' ? this.board() : undefined;
+    if (!board) { this.loadData(); return; }
+    if (deleted) board.removeCard(id); else board.refreshCard(id);
+  }
+
   loadData() {
+    if (this.viewMode() === 'board') {
+      this.boardReload.update(n => n + 1);
+      return;
+    }
     this.loading.set(true);
     this.error.set(null);
 
@@ -624,20 +694,20 @@ export class ContactsPageComponent implements OnInit {
               this.toast.success('Contact updated successfully');
               this.submitting.set(false);
               this.closeModals();
-              this.loadData();
+              this.refreshAfter(contact.id);
             },
             error: () => {
               this.toast.success('Contact updated, but custom properties could not be saved');
               this.submitting.set(false);
               this.closeModals();
-              this.loadData();
+              this.refreshAfter(contact.id);
             }
           });
         } else {
           this.toast.success('Contact updated successfully');
           this.submitting.set(false);
           this.closeModals();
-          this.loadData();
+          this.refreshAfter(contact.id);
         }
       },
       error: (err: HttpErrorResponse) => {
@@ -673,6 +743,7 @@ export class ContactsPageComponent implements OnInit {
     if (!this.contactToDelete) return;
     
     this.submitting.set(true);
+    const deletedId = this.contactToDelete.id;
     this.api.delete(this.contactToDelete.id).subscribe({
       next: () => {
         this.toast.success('Contact deleted successfully');
@@ -683,7 +754,7 @@ export class ContactsPageComponent implements OnInit {
         if (this.viewState() === 'edit') {
           this.closeModals();
         }
-        this.loadData();
+        this.refreshAfter(deletedId, true);
       },
       error: (err: HttpErrorResponse) => {
         this.submitting.set(false);
