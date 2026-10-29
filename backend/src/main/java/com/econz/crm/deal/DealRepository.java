@@ -30,7 +30,8 @@ public interface DealRepository extends JpaRepository<Deal, UUID>, JpaSpecificat
     @Query("""
         SELECT DISTINCT d FROM Deal d
         LEFT JOIN d.dealContacts dc
-        WHERE (CAST(:search AS string) IS NULL OR LOWER(d.dealName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
+        WHERE (CAST(:search AS string) IS NULL OR LOWER(d.dealName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+               OR LOWER(d.company.companyName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
         AND (CAST(:companyId AS uuid) IS NULL OR d.company.id = :companyId)
         AND (CAST(:contactId AS uuid) IS NULL OR dc.contact.id = :contactId)
         AND (CAST(:pipeline AS string) IS NULL OR d.pipeline = :pipeline)
@@ -76,7 +77,8 @@ public interface DealRepository extends JpaRepository<Deal, UUID>, JpaSpecificat
                   AND tm.user.id = :actorId AND rta.team.isActive = TRUE
             ))
         )
-        AND (CAST(:search AS string) IS NULL OR LOWER(d.dealName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
+        AND (CAST(:search AS string) IS NULL OR LOWER(d.dealName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+               OR LOWER(d.company.companyName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
         AND (CAST(:companyId AS uuid) IS NULL OR d.company.id = :companyId)
         AND (CAST(:contactId AS uuid) IS NULL OR dc.contact.id = :contactId)
         AND (CAST(:pipeline AS string) IS NULL OR d.pipeline = :pipeline)
@@ -108,7 +110,8 @@ public interface DealRepository extends JpaRepository<Deal, UUID>, JpaSpecificat
     @Query("""
         SELECT DISTINCT d FROM Deal d
         LEFT JOIN d.dealContacts dc
-        WHERE (CAST(:search AS string) IS NULL OR LOWER(d.dealName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
+        WHERE (CAST(:search AS string) IS NULL OR LOWER(d.dealName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+               OR LOWER(d.company.companyName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
         AND (CAST(:companyId AS uuid) IS NULL OR d.company.id = :companyId)
         AND (CAST(:contactId AS uuid) IS NULL OR dc.contact.id = :contactId)
         AND (CAST(:pipeline AS string) IS NULL OR d.pipeline = :pipeline)

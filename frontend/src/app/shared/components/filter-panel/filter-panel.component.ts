@@ -31,6 +31,7 @@ export interface FilterConfig {
               style="width: 140px;"
               [id]="'filter-' + filter.key"
               [(ngModel)]="pendingValues[filter.key]"
+              (keydown.enter)="applyFilters()"
               [placeholder]="'Enter ' + filter.label + '...'" />
           </ng-container>
           <ng-template #selectTpl>
@@ -39,7 +40,7 @@ export interface FilterConfig {
               style="width: 140px;"
               [id]="'filter-' + filter.key"
               [(ngModel)]="pendingValues[filter.key]">
-              <option value="">All {{ filter.label }}s</option>
+              <option value="">All</option>
               <option *ngFor="let opt of filter.options" [value]="opt.value">{{ opt.label }}</option>
             </select>
           </ng-template>

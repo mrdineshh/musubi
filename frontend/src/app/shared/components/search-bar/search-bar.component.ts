@@ -20,6 +20,8 @@ import { CommonModule } from '@angular/common';
         [(ngModel)]="value"
         (ngModelChange)="onValueChange($event)"
         [attr.aria-label]="placeholder"
+        (keydown.enter)="flush()"
+        (search)="$event.stopPropagation(); flush()"
         id="search-input"
       />
       <button *ngIf="value" class="search-clear" (click)="clear()" aria-label="Clear search">
@@ -50,7 +52,13 @@ export class SearchBarComponent {
   onValueChange(val: string): void {
     this.valueChange.emit(val);
     clearTimeout(this.debounceTimer);
-    this.debounceTimer = setTimeout(() => this.search.emit(val), 400);
+    this.debounceTimer = setTimeout(() => this.search.emit((val || '').trim()), 400);
+  }
+
+  /** Search now instead of waiting for the debounce (Enter). */
+  flush(): void {
+    clearTimeout(this.debounceTimer);
+    this.search.emit((this.value || '').trim());
   }
 
   clear(): void {

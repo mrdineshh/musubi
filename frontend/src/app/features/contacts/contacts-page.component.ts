@@ -7,6 +7,7 @@ import { firstValueFrom, forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { ContactApiService, Contact, ContactCampaignImpact, ContactCreateRequest } from '../../core/services/api/contact-api.service';
 import { deleteContactMessage } from '../../shared/utils/contact-delete.utils';
+import { UserApiService } from '../../core/services/api/user-api.service';
 import { TeamApiService } from '../../core/services/api/team-api.service';
 import { ToastService } from '../../core/services/toast.service';
 import { RbacService } from '../../core/auth/rbac.service';
@@ -123,6 +124,7 @@ function getLeadStatusBadgeClass(status?: string): string {
         <button class="btn btn-ghost" (click)="showFilters.set(!showFilters())">
           <svg class="btn-icon-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
           Filters
+          <span class="filter-count-badge" *ngIf="filterCount() > 0">{{ filterCount() }}</span>
         </button>
 
         <crm-view-mode-toggle [mode]="viewMode()" (modeChange)="onViewMode($event)"></crm-view-mode-toggle>
@@ -282,6 +284,7 @@ export class ContactsPageComponent implements OnInit {
   private api = inject(ContactApiService);
   private companyApi = inject(CompanyApiService);
   private teamApi = inject(TeamApiService);
+  private userApi = inject(UserApiService);
   private toast = inject(ToastService);
   private router = inject(Router);
   private auth = inject(AuthService);
@@ -321,6 +324,7 @@ export class ContactsPageComponent implements OnInit {
   // Filter State
   showFilters = signal(false);
   filterValues = signal<Record<string, string>>({});
+  filterCount = computed(() => Object.keys(this.filterValues()).length);
   
   get activeFilterCount(): number {
     return Object.keys(this.filterValues()).length;
@@ -416,7 +420,24 @@ export class ContactsPageComponent implements OnInit {
 
   columns: TableColumn[] = [...this.baseColumns];
 
+  private loadOwnerOptions() {
+    this.userApi.listActive().subscribe({
+      next: (res) => {
+        const owners = (res.data || []).map(u => ({ label: u.name || u.email, value: u.id }))
+          .sort((a, b) => a.label.localeCompare(b.label));
+        if (owners.length > 0 && !this.filterConfigs.some(f => f.key === 'ownerId')) {
+          this.filterConfigs = [
+            ...this.filterConfigs,
+            { key: 'ownerId', label: 'Owner', type: 'select', options: [{ label: 'Unassigned', value: 'unassigned' }, ...owners] }
+          ];
+        }
+      },
+      error: () => {}
+    });
+  }
+
   ngOnInit() {
+    this.loadOwnerOptions();
     this.loadCustomPropertyDefs();
     this.loadFiltersData();
     this.loadData();
@@ -585,6 +606,8 @@ export class ContactsPageComponent implements OnInit {
   }
 
   onSearch(term: string) {
+    term = typeof term === 'string' ? term.trim() : '';
+    if (term === this.search()) return;
     this.search.set(term);
     this.page.set(0);
     this.loadData();

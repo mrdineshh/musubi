@@ -203,7 +203,9 @@ public class DealService {
         Specification<Deal> urlSpec = (root, query, cb) -> {
             var preds = new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
             if (search != null && !search.isBlank())
-                preds.add(cb.like(cb.lower(root.get("dealName")), "%" + search.toLowerCase() + "%"));
+                preds.add(cb.or(
+                    cb.like(cb.lower(root.get("dealName")), "%" + search.toLowerCase() + "%"),
+                    cb.like(cb.lower(root.get("company").get("companyName")), "%" + search.toLowerCase() + "%")));
             if (companyId != null)  preds.add(cb.equal(root.get("company").get("id"), companyId));
             if (pipeline != null)   preds.add(cb.equal(root.get("pipeline"), pipeline));
             if (dealStage != null)  preds.add(cb.equal(root.get("dealStage"), dealStage));
@@ -276,7 +278,9 @@ public class DealService {
         Specification<Deal> urlSpec = (root, query, cb) -> {
             var preds = new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
             if (search != null && !search.isBlank())
-                preds.add(cb.like(cb.lower(root.get("dealName")), "%" + search.toLowerCase() + "%"));
+                preds.add(cb.or(
+                    cb.like(cb.lower(root.get("dealName")), "%" + search.toLowerCase() + "%"),
+                    cb.like(cb.lower(root.get("company").get("companyName")), "%" + search.toLowerCase() + "%")));
             if (companyId != null)  preds.add(cb.equal(root.get("company").get("id"), companyId));
             if (contactId != null) {
                 var sub = query.subquery(com.econz.crm.deal.DealContact.class);

@@ -233,7 +233,8 @@ public class ContactService {
                 String p = "%" + search.toLowerCase() + "%";
                 preds.add(cb.or(cb.like(cb.lower(root.get("firstName")), p),
                                 cb.like(cb.lower(root.get("lastName")), p),
-                                cb.like(cb.lower(root.get("email")), p)));
+                                cb.like(cb.lower(root.get("email")), p),
+                                cb.like(cb.lower(cb.concat(cb.concat(root.get("firstName"), " "), root.get("lastName"))), p)));
             }
             if (companyId != null)     preds.add(cb.equal(root.get("company").get("id"), companyId));
             if (lifecycleStage != null) preds.add("__none__".equals(lifecycleStage)
@@ -328,7 +329,8 @@ public class ContactService {
                 String p = "%" + search.toLowerCase() + "%";
                 preds.add(cb.or(cb.like(cb.lower(root.get("firstName")), p),
                                 cb.like(cb.lower(root.get("lastName")), p),
-                                cb.like(cb.lower(root.get("email")), p)));
+                                cb.like(cb.lower(root.get("email")), p),
+                                cb.like(cb.lower(cb.concat(cb.concat(root.get("firstName"), " "), root.get("lastName"))), p)));
             }
             if (companyId != null)     preds.add(cb.equal(root.get("company").get("id"), companyId));
             if (lifecycleStage != null) preds.add("__none__".equals(lifecycleStage)
