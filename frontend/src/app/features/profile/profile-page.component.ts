@@ -12,6 +12,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { GoogleConnectionService } from '../../core/services/google-connection.service';
 import { RbacService } from '../../core/auth/rbac.service';
 import { ToastService } from '../../core/services/toast.service';
+import { NotificationService } from '../../core/services/notification.service';
 import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
 import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
 import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
@@ -195,6 +196,18 @@ interface VisibilityDimension {
               </svg>
               Email Signatures
               <span class="tab-badge" *ngIf="signatures().length">{{ signatures().length }}</span>
+            </button>
+
+            <button
+              class="tab-btn"
+              [class.active]="activeTab() === 'notifications'"
+              (click)="activeTab.set('notifications')"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+              </svg>
+              Notifications
             </button>
 
             <button
@@ -857,6 +870,40 @@ interface VisibilityDimension {
             </ng-template>
           </div>
         </div>
+
+        <!-- ── TAB: NOTIFICATIONS ───────────────────────────────────────────── -->
+        <div class="tab-pane" *ngIf="activeTab() === 'notifications'">
+          <div class="section-card">
+            <div class="section-header">
+              <div>
+                <h3 class="section-title">Notification preferences</h3>
+                <p class="section-subtitle">Choose which notifications you receive, and whether they also pop up on your desktop.</p>
+              </div>
+            </div>
+
+            <div class="notif-pref-group" *ngIf="notifService.desktopSupported">
+              <h4 class="notif-pref-heading">Desktop notifications</h4>
+              <label class="notif-pref-row">
+                <span>
+                  Show a desktop alert for new notifications
+                  <small class="notif-pref-hint">Applies to this browser. Alerts appear while the CRM is open in a background tab or window.</small>
+                  <small class="notif-pref-hint notif-pref-warn" *ngIf="notifService.permission() === 'denied'">Blocked in your browser settings. Allow notifications for this site to turn this on.</small>
+                </span>
+                <input type="checkbox" [checked]="notifService.desktopActive()" [disabled]="notifService.permission() === 'denied'"
+                       (change)="notifService.setDesktopEnabled($any($event.target).checked)" />
+              </label>
+            </div>
+            <p class="notif-pref-hint" *ngIf="!notifService.desktopSupported">This browser does not support desktop notifications.</p>
+
+            <div class="notif-pref-group">
+              <h4 class="notif-pref-heading">Notify me about</h4>
+              <label class="notif-pref-row" *ngFor="let p of notifService.preferences()">
+                <span>{{ p.label }}</span>
+                <input type="checkbox" [checked]="p.enabled" (change)="notifService.setPreference(p.type, $any($event.target).checked)" />
+              </label>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- ── EDIT PROFILE MODAL ─────────────────────────────────────────────── -->
@@ -1330,6 +1377,12 @@ interface VisibilityDimension {
     }
 
     /* ── Section Cards ──────────────────────────────────────────────────── */
+    .notif-pref-group { margin-top: 14px; }
+    .notif-pref-heading { margin: 0 0 4px; font-size: 11px; font-weight: 700; color: var(--text-primary, #0a2342); }
+    .notif-pref-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 2px; font-size: 12px; border-bottom: 1px solid var(--border-light, #edeff2); cursor: pointer; }
+    .notif-pref-hint { display: block; font-size: 10px; color: var(--text-muted, #77828e); margin-top: 2px; }
+    .notif-pref-warn { color: #9c2727; }
+
     .section-card {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e5e8);
@@ -2407,7 +2460,8 @@ export class ProfilePageComponent implements OnInit {
   saving = signal(false);
   settingPrimary = signal(false);
   showEditModal = signal(false);
-  activeTab = signal<'teams' | 'visibility' | 'integrations' | 'details' | 'signatures'>('teams');
+  notifService = inject(NotificationService);
+  activeTab = signal<'teams' | 'visibility' | 'integrations' | 'details' | 'signatures' | 'notifications'>('teams');
 
   profile = signal<UserProfileDto | null>(null);
   calendarStatus = signal<CalendarStatusResponse | null>(null);
@@ -2518,6 +2572,7 @@ export class ProfilePageComponent implements OnInit {
     this.loadProfile();
     this.loadCalendarStatus();
     this.loadSignatures();
+    this.notifService.loadPreferences();
     this.google.load();
 
     // Returning from Google's consent screen: show the result and open the Integrations tab.

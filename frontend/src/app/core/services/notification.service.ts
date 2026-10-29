@@ -39,9 +39,18 @@ export class NotificationService {
   private _total = signal(0);
   private _loading = signal(false);
   private _preferences = signal<NotificationPreference[]>([]);
+  private _desktopEnabled = signal(readDesktopPref());
+  private _permission = signal<NotificationPermission | 'unsupported'>(currentPermission());
+  /** Ids already seen, so a desktop alert fires once per notification. Null until the first load. */
+  private seen: Set<string> | null = null;
   private page = 0;
   private timer?: ReturnType<typeof setInterval>;
   private onVisible = () => { if (document.visibilityState === 'visible') this.refresh(); };
+
+  readonly desktopSupported = currentPermission() !== 'unsupported';
+  readonly permission = this._permission.asReadonly();
+  /** On, and the browser allows it. */
+  readonly desktopActive = computed(() => this._desktopEnabled() && this._permission() === 'granted');
 
   readonly notifications = this._notifications.asReadonly();
   readonly unreadCount = this._unread.asReadonly();
@@ -80,8 +89,41 @@ export class NotificationService {
     if (this.timer) return;
     try { LEGACY_STORAGE_KEYS.forEach(k => localStorage.removeItem(k)); } catch { /* storage unavailable */ }
     this.refresh();
-    this.timer = setInterval(() => { if (document.visibilityState === 'visible') this.refresh(); }, POLL_MS);
+    // Keep polling in a background tab too, so desktop alerts still arrive.
+    this.timer = setInterval(() => this.refresh(), POLL_MS);
     document.addEventListener('visibilitychange', this.onVisible);
+  }
+
+  /** Turn desktop alerts on or off for this browser; turning on asks the browser for permission. */
+  async setDesktopEnabled(on: boolean): Promise<void> {
+    if (!this.desktopSupported) return;
+    if (on && Notification.permission === 'default') {
+      try { await Notification.requestPermission(); } catch { /* ignore */ }
+    }
+    this._permission.set(currentPermission());
+    const effective = on && this._permission() === 'granted';
+    this._desktopEnabled.set(effective);
+    try { localStorage.setItem(DESKTOP_KEY, effective ? '1' : '0'); } catch { /* storage unavailable */ }
+  }
+
+  private alertDesktop(fresh: NotificationDto[]): void {
+    if (!this.desktopActive() || fresh.length === 0) return;
+    // The bell is enough while the user is looking at the app.
+    if (document.visibilityState === 'visible' && document.hasFocus()) return;
+    try {
+      const shown = fresh.slice(0, 3);
+      for (const d of shown) {
+        const n = new Notification(d.title, { body: d.message, tag: d.id });
+        n.onclick = () => {
+          window.focus();
+          if (d.linkUrl) window.location.assign(d.linkUrl);
+          n.close();
+        };
+      }
+      if (fresh.length > shown.length) {
+        new Notification('Econz CRM', { body: `${fresh.length - shown.length} more notifications`, tag: 'crm-more' });
+      }
+    } catch { /* the browser refused; the bell still has it */ }
   }
 
   stop(): void {
@@ -92,6 +134,7 @@ export class NotificationService {
     this._unread.set(0);
     this._total.set(0);
     this.page = 0;
+    this.seen = null;
   }
 
   /** Reload the newest page and the unread count. */
@@ -107,6 +150,9 @@ export class NotificationService {
         this._notifications.set(res.data.content.map(toModel));
         this._total.set(res.data.totalElements);
         this._loading.set(false);
+        const had = this.seen;
+        this.seen = new Set([...(had ?? []), ...res.data.content.map(d => d.id)]);
+        if (had) this.alertDesktop(res.data.content.filter(d => !d.read && !had.has(d.id)));
       },
       error: () => this._loading.set(false)
     });
@@ -175,6 +221,16 @@ export class NotificationService {
         error: () => this._preferences.set(before)
       });
   }
+}
+
+const DESKTOP_KEY = 'econz_crm_desktop_notifications';
+
+function currentPermission(): NotificationPermission | 'unsupported' {
+  return typeof Notification === 'undefined' ? 'unsupported' : Notification.permission;
+}
+
+function readDesktopPref(): boolean {
+  try { return localStorage.getItem(DESKTOP_KEY) === '1'; } catch { return false; }
 }
 
 function toModel(d: NotificationDto): CrmNotification {

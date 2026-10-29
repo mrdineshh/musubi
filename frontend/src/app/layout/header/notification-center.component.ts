@@ -50,16 +50,11 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
             </svg>
             Mark all read
           </button>
-
-          <button type="button" class="btn-mark-all" (click)="toggleSettings()" [title]="showSettings() ? 'Back to notifications' : 'Notification settings'">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-            {{ showSettings() ? 'Back' : 'Settings' }}
-          </button>
         </div>
       </div>
 
       <!-- Notification List (Scrollable) -->
-      <div class="notif-scroll-body" *ngIf="!showSettings()">
+      <div class="notif-scroll-body">
         <!-- Empty State -->
         <div *ngIf="displayedNotifications().length === 0" class="notif-empty-state">
           <div class="empty-bell-icon">
@@ -213,17 +208,8 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
         </ng-container>
       </div>
 
-      <!-- Settings: which notifications this user receives -->
-      <div class="notif-scroll-body notif-settings" *ngIf="showSettings()">
-        <p class="settings-intro">Choose which notifications you receive.</p>
-        <label class="settings-row" *ngFor="let p of notifService.preferences()">
-          <span>{{ p.label }}</span>
-          <input type="checkbox" [checked]="p.enabled" (change)="notifService.setPreference(p.type, $any($event.target).checked)" />
-        </label>
-      </div>
-
       <!-- Popover Footer -->
-      <div class="notif-footer" *ngIf="!showSettings() && notifService.notifications().length > 0">
+      <div class="notif-footer" *ngIf="notifService.notifications().length > 0">
         <span class="footer-total-text">{{ notifService.notifications().length }} shown</span>
         <button *ngIf="notifService.hasMore()" type="button" class="btn-footer-link" [disabled]="notifService.loading()" (click)="notifService.loadMore()">Load more</button>
         <button type="button" class="btn-footer-link" (click)="notifService.clearAll()">Clear all</button>
@@ -639,10 +625,6 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
       color: var(--text-muted, #77828e);
     }
 
-    .settings-intro { font-size: 11px; color: var(--text-muted, #77828e); margin: 8px 12px 4px; }
-    .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 12px; font-size: 12px; color: var(--text-primary, #0a2342); border-bottom: 1px solid var(--border-light, #edeff2); cursor: pointer; }
-    .settings-row:hover { background: var(--bg-surface-hover, #e4f0fa); }
-
     @keyframes popoverFadeIn {
       from { opacity: 0; transform: translateY(-4px); }
       to { opacity: 1; transform: translateY(0); }
@@ -656,12 +638,6 @@ export class NotificationCenterComponent {
   @Output() close = new EventEmitter<void>();
 
   filterMode = signal<'ALL' | 'UNREAD'>('ALL');
-  showSettings = signal(false);
-
-  toggleSettings(): void {
-    this.showSettings.update(v => !v);
-    if (this.showSettings()) this.notifService.loadPreferences();
-  }
 
   displayedNotifications = computed(() => {
     const list = this.notifService.notifications();
