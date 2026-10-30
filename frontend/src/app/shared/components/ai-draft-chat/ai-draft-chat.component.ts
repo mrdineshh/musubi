@@ -110,7 +110,7 @@ const FOLLOW_UPS: Record<DraftPurpose, string[]> = {
   styles: [`
     :host { display: contents; }
     .bubble {
-      width: min(400px, calc(100vw - 32px)); height: min(500px, calc(100vh - 140px)); min-height: 280px;
+      width: var(--ai-bubble-w, min(400px, calc(100vw - 32px))); height: var(--ai-bubble-h, min(500px, calc(100vh - 140px))); min-height: 240px; max-height: 100%;
       display: flex; flex-direction: column; overflow: hidden; background: #fff; color: #0f172a;
       border: 1px solid #dbe3ec; border-radius: 16px; box-shadow: 0 24px 60px -16px rgba(15, 23, 42, .38), 0 4px 14px rgba(15, 23, 42, .08);
       transform-origin: bottom left; animation: aiPop .28s cubic-bezier(.2, .9, .3, 1.2) both;

@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, OnInit, OnChanges, AfterViewInit, SimpleChanges, inject, signal, computed, ViewChild, ElementRef } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, OnChanges, OnDestroy, AfterViewInit, SimpleChanges, HostListener, inject, signal, computed, ViewChild, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -65,6 +65,43 @@ export interface ComposerAttachment {
   dataBase64: string;
 }
 
+/** Where the email window is and how big it is, in pixels. */
+interface WindowBox { left: number; top: number; width: number; height: number; }
+
+const BOX_KEY = 'econz.emailComposer.box';
+const MIN_WIDTH = 520;
+const MIN_HEIGHT = 380;
+
+/** Keeps the window a usable size and its title bar on screen, however the browser window changes. */
+function clampBox(b: WindowBox): WindowBox {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const width = Math.max(Math.min(MIN_WIDTH, vw), Math.min(b.width, vw));
+  const height = Math.max(Math.min(MIN_HEIGHT, vh), Math.min(b.height, vh));
+  return {
+    width,
+    height,
+    left: Math.min(Math.max(b.left, 120 - width), vw - 120),
+    top: Math.min(Math.max(b.top, 0), vh - 40)
+  };
+}
+
+/** The window as the user left it last time, or a large one in the middle of the page. */
+function loadBox(): WindowBox {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const width = Math.min(980, vw - 48);
+  const height = Math.min(700, vh - 48);
+  const centred = { width, height, left: Math.max(8, Math.round((vw - width) / 2)), top: Math.max(8, Math.round((vh - height) / 2)) };
+  try {
+    const saved = JSON.parse(localStorage.getItem(BOX_KEY) ?? 'null');
+    if (saved && [saved.left, saved.top, saved.width, saved.height].every(n => typeof n === 'number' && isFinite(n))) {
+      return clampBox(saved);
+    }
+  } catch { /* private window or blocked storage: start centred */ }
+  return centred;
+}
+
 @Component({
   selector: 'crm-activity-composer',
   standalone: true,
@@ -75,12 +112,18 @@ export interface ComposerAttachment {
     <!-- ════════════════════════════════════════════════════════════════════════ -->
     <div
       *ngIf="isDockedMode || activeType() === 'EMAIL'"
+      #dockCard
       class="gmail-docked-container"
       [class.is-minimized]="dockState() === 'MINIMIZED'"
-      [class.is-expanded]="dockState() === 'EXPANDED'">
+      [class.is-expanded]="dockState() === 'EXPANDED'"
+      [style.left.px]="floatBox()?.left"
+      [style.top.px]="floatBox()?.top"
+      [style.width.px]="floatBox()?.width"
+      [style.height.px]="floatBox()?.height">
 
       <!-- DOCKED HEADER BAR -->
-      <div class="docked-header" (click)="onHeaderClick($event)">
+      <div class="docked-header" (click)="onHeaderClick($event)" (pointerdown)="startDrag($event)"
+           [title]="dockState() === 'FLOATING' ? 'Drag to move. Drag the corner to resize.' : ''">
         <div class="docked-header-left">
           <div class="docked-email-icon">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
@@ -107,7 +150,7 @@ export interface ComposerAttachment {
             type="button"
             class="win-btn"
             (click)="$event.stopPropagation(); toggleExpand()"
-            [title]="dockState() === 'EXPANDED' ? 'Dock' : 'Expand'">
+            [title]="dockState() === 'EXPANDED' ? 'Restore size' : 'Fill the screen'">
             <svg *ngIf="dockState() !== 'EXPANDED'" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
             <svg *ngIf="dockState() === 'EXPANDED'" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 14 10 14 10 20"></polyline><polyline points="20 10 14 10 14 4"></polyline><line x1="14" y1="10" x2="21" y2="3"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
           </button>
@@ -252,7 +295,7 @@ export interface ComposerAttachment {
                 name="dockedEmailHtmlBody"
                 placeholder="Write your email here..."
                 toolbarPosition="bottom"
-                [minHeight]="dockState() === 'EXPANDED' ? 420 : 260">
+                [minHeight]="200">
               </crm-rich-text-editor>
             </div>
 
@@ -576,16 +619,16 @@ export interface ComposerAttachment {
 
         </div>
       </form>
-    </div>
 
-    <!-- Gemini writing help: outside the docked window, because that window hides anything that overflows it. -->
-    <div *ngIf="isDockedMode || activeType() === 'EMAIL'" class="ai-compose-fixed" [class.ai-compose-fixed--expanded]="dockState() === 'EXPANDED'">
-      <crm-ai-draft-chat purpose="CRM_EMAIL" title="Compose with Gemini"
+      <!-- Gemini writing help: inside the window, so it moves and resizes with it. -->
+      <div class="ai-compose-dock">
+        <crm-ai-draft-chat purpose="CRM_EMAIL" title="Compose with Gemini"
         [open]="showAiCompose() && dockState() !== 'MINIMIZED'" [getDraft]="aiDraft"
         [recipients]="aiRecipients()" [senderName]="currentUserName()" [signatureAdded]="aiSignatureAdded()"
         intro="Tell me what the email should say. I will write it for you, and you can ask me to change the tone, the length or anything else."
         placeholder="e.g. Thank Asha for today's call and propose Thursday for the demo"
         (apply)="applyAi($event)" (close)="showAiCompose.set(false)"></crm-ai-draft-chat>
+      </div>
     </div>
 
     <!-- ════════════════════════════════════════════════════════════════════════ -->
@@ -1310,47 +1353,74 @@ export interface ComposerAttachment {
     /* ════════════════════════════════════════════════════════════════════════ */
     /* DOCKED FLOATING WINDOW STYLES (GMAIL / HUBSPOT STYLE)                    */
     /* ════════════════════════════════════════════════════════════════════════ */
+    /* A floating window: large to begin with, moved by its title bar, resized by its bottom-right corner. Its
+       position and size are set inline from the saved box; these are the starting values. */
     .gmail-docked-container {
       position: fixed;
-      bottom: 0;
-      right: 16px;
-      width: 500px;
-      max-width: calc(100vw - 20px);
-      height: 360px;
-      max-height: calc(100vh - 24px);
+      top: 24px;
+      left: 24px;
+      width: 980px;
+      height: 700px;
+      min-width: min(520px, 100vw);
+      min-height: min(380px, 100vh);
+      max-width: 100vw;
+      max-height: 100vh;
+      resize: both;
       background: #ffffff;
-      border-radius: 5px 5px 0 0;
-      box-shadow: 0 8px 24px rgba(0, 31, 62, 0.16), 0 2px 8px rgba(0, 31, 62, 0.08);
+      border-radius: 10px;
+      box-shadow: 0 18px 50px rgba(0, 31, 62, 0.3), 0 3px 10px rgba(0, 31, 62, 0.12);
       border: 1px solid var(--border-dark, #c9cfd6);
-      border-bottom: none;
       display: flex;
       flex-direction: column;
       z-index: 1050;
       overflow: hidden;
-      transition: width 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-                  height 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-                  transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-                  border-radius 0.2s ease;
       font-family: inherit;
     }
 
     .gmail-docked-container.is-minimized {
+      top: auto !important;
+      left: auto !important;
+      right: 16px;
+      bottom: 0;
       height: 25px !important;
       width: 220px !important;
-      border-radius: 4px 4px 0 0;
+      min-width: 0;
+      min-height: 0;
+      resize: none;
+      border-radius: 5px 5px 0 0;
+      border-bottom: none;
       cursor: pointer;
       box-shadow: 0 4px 12px rgba(0, 31, 62, 0.12);
     }
 
     .gmail-docked-container.is-expanded {
-      width: 720px !important;
-      max-width: calc(100vw - 20px) !important;
+      top: 12px !important;
+      left: 12px !important;
+      width: calc(100vw - 24px) !important;
       height: calc(100vh - 24px) !important;
-      right: 50% !important;
-      transform: translateX(50%) !important;
-      border-radius: 6px 6px 0 0 !important;
-      box-shadow: 0 16px 40px rgba(0, 31, 62, 0.24);
+      resize: none;
     }
+
+    .gmail-docked-container .docked-header { cursor: move; }
+    .gmail-docked-container.is-minimized .docked-header { cursor: pointer; }
+    .gmail-docked-container.is-expanded .docked-header { cursor: default; }
+    /* Room for the resize grip in the bottom-right corner. */
+    .gmail-docked-container .docked-footer-bar { padding-right: 20px; }
+
+    .ai-compose-dock {
+      position: absolute;
+      left: 12px;
+      bottom: 40px;
+      z-index: 20;
+      width: min(400px, calc(100% - 24px));
+      height: min(500px, calc(100% - 96px));
+      display: flex;
+      align-items: flex-end;
+      pointer-events: none;
+      --ai-bubble-h: 100%;
+      --ai-bubble-w: 100%;
+    }
+    .ai-compose-dock > * { pointer-events: auto; }
 
     .docked-header {
       height: 25px;
@@ -1625,6 +1695,13 @@ export interface ComposerAttachment {
       flex-direction: column;
       overflow-y: auto;
     }
+    /* The editor's own element must stretch too, or in a tall window the typing area stops short and the rest is dead space. */
+    .docked-editor-canvas crm-rich-text-editor {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+    }
     .docked-editor-canvas ::ng-deep .rich-editor-wrapper {
       border: none !important;
       border-radius: 0 !important;
@@ -1635,8 +1712,8 @@ export interface ComposerAttachment {
     .docked-editor-canvas ::ng-deep .rich-editor-content {
       flex: 1;
       min-height: 150px !important;
-      padding: 8px 12px;
-      font-size: 11px;
+      padding: 12px 16px;
+      font-size: 13px;
     }
 
     /* Docked Attachment Tray */
@@ -1868,12 +1945,6 @@ export interface ComposerAttachment {
     }
     .footer-ai-btn:hover { filter: brightness(1.08); }
     .footer-ai-btn.active { box-shadow: 0 0 0 2px rgba(124, 77, 255, 0.3); }
-    .ai-compose-fixed { position: fixed; bottom: 16px; right: 528px; z-index: 1060; }
-    .ai-compose-fixed--expanded { right: auto; left: calc(50% - 350px); bottom: 44px; }
-    @media (max-width: 1000px) {
-      .ai-compose-fixed { right: 16px; bottom: 376px; }
-      .ai-compose-fixed--expanded { left: 16px; right: auto; bottom: 44px; }
-    }
     .footer-popover-wrap { position: relative; }
     .footer-emoji-dropdown {
       position: absolute;
@@ -2015,7 +2086,7 @@ export interface ComposerAttachment {
 
     /* Right Sidebar */
     .docked-crm-sidebar {
-      width: 210px;
+      width: 240px;
       flex-shrink: 0;
       background: #fafafb;
       border-left: 1px solid var(--border, #e2e5e8);
@@ -3697,7 +3768,7 @@ export interface ComposerAttachment {
     }
   `]
 })
-export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewInit {
+export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewInit, OnDestroy {
   @Input({ required: true }) entityType!: ObjectType;
   @Input({ required: true }) entityId!: string;
   @Input() entityDisplayName?: string;
@@ -3732,7 +3803,8 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
   submitting = signal(false);
 
   // Docked window state
-  dockState = signal<'DOCKED' | 'MINIMIZED' | 'EXPANDED'>('DOCKED');
+  /** FLOATING: a free window the user moves and resizes. MINIMIZED: a small tab at the bottom. EXPANDED: fills the screen. */
+  dockState = signal<'FLOATING' | 'MINIMIZED' | 'EXPANDED'>('FLOATING');
   showCc = signal(false);
   showBcc = signal(false);
   showSignatureMenu = signal(false);
@@ -4429,16 +4501,86 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
 
   onHeaderClick(event: MouseEvent) {
     if (this.dockState() === 'MINIMIZED') {
-      this.dockState.set('DOCKED');
+      this.dockState.set('FLOATING');
     }
   }
 
   toggleMinimize() {
-    this.dockState.update(current => current === 'MINIMIZED' ? 'DOCKED' : 'MINIMIZED');
+    this.dockState.update(current => current === 'MINIMIZED' ? 'FLOATING' : 'MINIMIZED');
   }
 
   toggleExpand() {
-    this.dockState.update(current => current === 'EXPANDED' ? 'DOCKED' : 'EXPANDED');
+    this.dockState.update(current => current === 'EXPANDED' ? 'FLOATING' : 'EXPANDED');
+  }
+
+  // ─── The floating window ───────────────────────────────────────────────────
+
+  /** Where the window is and how big it is. Remembered, so it opens where the user left it. */
+  readonly box = signal<WindowBox>(loadBox());
+  /** Applied inline only while it is a free window: minimized and full-screen sizes come from the stylesheet. */
+  readonly floatBox = computed(() => this.dockState() === 'FLOATING' ? this.box() : null);
+  private sizeWatcher?: ResizeObserver;
+  private dragging = false;
+
+  /** The window element, once it exists: its size is watched, because the browser resizes it by the corner grip. */
+  @ViewChild('dockCard') set dockCardRef(ref: ElementRef<HTMLElement> | undefined) {
+    this.sizeWatcher?.disconnect();
+    this.sizeWatcher = undefined;
+    if (!ref || typeof ResizeObserver === 'undefined') return;
+    this.sizeWatcher = new ResizeObserver(() => {
+      if (this.dockState() !== 'FLOATING' || this.dragging) return;
+      const width = Math.round(ref.nativeElement.offsetWidth);
+      const height = Math.round(ref.nativeElement.offsetHeight);
+      const b = this.box();
+      if (width >= Math.min(MIN_WIDTH, window.innerWidth) && height >= Math.min(MIN_HEIGHT, window.innerHeight)
+          && (width !== b.width || height !== b.height)) {
+        this.setBox({ ...b, width, height });
+      }
+    });
+    this.sizeWatcher.observe(ref.nativeElement);
+  }
+
+  /** Moves the window by its title bar. A click without moving still just focuses it. */
+  startDrag(event: PointerEvent) {
+    if (this.dockState() !== 'FLOATING' || event.button !== 0) return;
+    if ((event.target as HTMLElement).closest('.docked-header-controls')) return;
+    const start = this.box();
+    const fromX = event.clientX;
+    const fromY = event.clientY;
+    this.dragging = true;
+    const move = (e: PointerEvent) =>
+      this.box.set(clampBox({ ...start, left: start.left + e.clientX - fromX, top: start.top + e.clientY - fromY }));
+    const stop = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', stop);
+      window.removeEventListener('pointercancel', stop);
+      this.dragging = false;
+      this.rememberBox();
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', stop);
+    window.addEventListener('pointercancel', stop);
+    event.preventDefault();
+  }
+
+  private setBox(b: WindowBox) {
+    this.box.set(clampBox(b));
+    this.rememberBox();
+  }
+
+  private rememberBox() {
+    try {
+      localStorage.setItem(BOX_KEY, JSON.stringify(this.box()));
+    } catch { /* storage unavailable: the window just opens centred next time */ }
+  }
+
+  @HostListener('window:resize')
+  onBrowserResize() {
+    this.box.update(clampBox);
+  }
+
+  ngOnDestroy() {
+    this.sizeWatcher?.disconnect();
   }
 
   loadAssociatedRecordsAndCandidates() {

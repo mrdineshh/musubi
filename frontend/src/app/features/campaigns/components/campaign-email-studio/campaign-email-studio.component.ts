@@ -239,7 +239,10 @@ interface AttachedRow {
   styles: [`
     :host { display: contents; }
     .overlay { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0, 23, 47, 0.5); backdrop-filter: blur(5px); animation: cmpFade 0.25s both; }
-    .panel { width: min(1320px, 100%); height: min(900px, 100%); background: #fff; border-radius: 20px; box-shadow: 0 30px 80px -20px rgba(0, 23, 47, 0.6); display: flex; flex-direction: column; overflow: hidden; animation: cmpPop 0.4s var(--c-ease) both; }
+    /* 20% smaller than before: zoom shrinks the text and spacing too. Percentages are measured in the zoomed element's
+       own units, so 100% still means "the whole window": the editor is at most 1056 x 720 on screen and never taller
+       or wider than the window. */
+    .panel { zoom: 0.8; width: min(1320px, 100%); height: min(900px, 100%); background: #fff; border-radius: 20px; box-shadow: 0 30px 80px -20px rgba(0, 23, 47, 0.6); display: flex; flex-direction: column; overflow: hidden; animation: cmpPop 0.4s var(--c-ease) both; }
 
     .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 24px 10px; }
     .title { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
@@ -266,7 +269,10 @@ interface AttachedRow {
     .pane--edit { padding: 14px 16px 14px 24px; gap: 10px; overflow: auto; border-right: 1px solid var(--c-line-2); }
     .pane--preview { background: #f4f5f7; }
 
-    .ai-dock { position: absolute; left: 24px; bottom: 14px; z-index: 6; }
+    /* The bubble takes the room there is: at most 500px, and never taller than the editing area, so a short window
+       does not cut its top off. */
+    .ai-dock { position: absolute; left: 24px; bottom: 14px; z-index: 6; height: min(500px, calc(100% - 28px)); display: flex; align-items: flex-end; --ai-bubble-h: 100%; pointer-events: none; }
+    .ai-dock > * { pointer-events: auto; }
     .ai-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .ai-hint { font-size: 12px; color: var(--c-muted); }
     .ai-btn { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 14px; border: 0; border-radius: 999px; color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
@@ -322,7 +328,7 @@ interface AttachedRow {
       .work { grid-template-columns: 1fr; grid-auto-rows: minmax(360px, auto); overflow: auto; }
       .pane--edit { border-right: 0; border-bottom: 1px solid var(--c-line-2); }
       .meta { grid-template-columns: 1fr; }
-      .panel { border-radius: 0; }
+      .panel { border-radius: 0; zoom: 1; width: 100%; height: 100%; }
       .overlay { padding: 0; }
     }
   `]
