@@ -207,7 +207,7 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
                 <!-- Source User -->
                 <div class="form-group">
                   <label class="form-label" for="transfer-source-user">Offboarding User <span class="required">*</span></label>
-                  <select id="transfer-source-user" class="filter-select" [(ngModel)]="transferSourceUserId">
+                  <select id="transfer-source-user" class="filter-select" [(ngModel)]="transferSourceUserId" (ngModelChange)="transferTargetUserId = ''; transferRecordsUserId = ''">
                     <option value="">— Select User —</option>
                     <option *ngFor="let u of users()" [value]="u.id">{{ u.name }} ({{ u.email }})</option>
                   </select>
@@ -218,8 +218,21 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
                   <label class="form-label" for="transfer-target-user">Successor (Recipient) <span class="required">*</span></label>
                   <select id="transfer-target-user" class="filter-select" [(ngModel)]="transferTargetUserId">
                     <option value="">— Select Successor —</option>
-                    <option *ngFor="let u of activeUsers()" [value]="u.id">👤 {{ u.name }} ({{ u.email }})</option>
+                    <option *ngFor="let u of successorUsers()" [value]="u.id">👤 {{ u.name }} ({{ u.email }})</option>
                   </select>
+                  <span class="form-hint" *ngIf="transferSourceIsMarketing()">
+                    Campaigns can only go to another Marketing user or an admin.
+                  </span>
+                </div>
+
+                <!-- A Marketing user's companies, contacts and deals cannot go to Marketing -->
+                <div class="form-group" *ngIf="transferSourceIsMarketing()">
+                  <label class="form-label" for="transfer-records-user">Companies, Contacts &amp; Deals go to</label>
+                  <select id="transfer-records-user" class="filter-select" [(ngModel)]="transferRecordsUserId">
+                    <option value="">— Same as successor (admins only) —</option>
+                    <option *ngFor="let u of salesOwners()" [value]="u.id">👤 {{ u.name }} ({{ u.email }})</option>
+                  </select>
+                  <span class="form-hint">Marketing users cannot own companies, contacts or deals: choose a sales user or an admin.</span>
                 </div>
 
                 <!-- Reason (Full Width) -->
@@ -647,6 +660,10 @@ export class AdminBulkOwnershipPageComponent implements OnInit {
   salesOwners = signal<UserDto[]>([]);
   /** Who can receive campaigns: admins and Marketing. */
   campaignOwners = signal<UserDto[]>([]);
+  transferSourceIsMarketing = () => this.users().find(u => u.id === this.transferSourceUserId)?.roleName === 'MARKETING';
+  /** A Marketing user's campaigns go to admins and Marketing users; anyone else's records go to everyone but Marketing. */
+  successorUsers = () => (this.transferSourceIsMarketing() ? this.campaignOwners() : this.salesOwners())
+    .filter(u => u.id !== this.transferSourceUserId);
   destinationUsers = () => this.bulkObjectType === 'CAMPAIGN' ? this.campaignOwners() : this.salesOwners();
 
   // Bulk tab
@@ -661,6 +678,7 @@ export class AdminBulkOwnershipPageComponent implements OnInit {
   // Transfer tab
   transferSourceUserId = '';
   transferTargetUserId = '';
+  transferRecordsUserId = '';
   transferReason = 'User offboarding handoff';
   isTransferring = signal(false);
   transferResult = signal<BulkReassignResponse | null>(null);
@@ -761,7 +779,8 @@ export class AdminBulkOwnershipPageComponent implements OnInit {
     this.isTransferring.set(true);
     const req: OwnershipTransferRequest = {
       targetOwnerId: this.transferTargetUserId,
-      changeReason: this.transferReason
+      changeReason: this.transferReason,
+      recordsOwnerId: this.transferSourceIsMarketing() && this.transferRecordsUserId ? this.transferRecordsUserId : null
     };
 
     this.ownershipApi.transferUserOwnership(this.transferSourceUserId, req).subscribe({

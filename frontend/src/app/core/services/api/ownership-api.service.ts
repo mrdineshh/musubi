@@ -50,6 +50,8 @@ export interface BulkReassignResponse {
 export interface OwnershipTransferRequest {
   targetOwnerId?: string | null;
   changeReason?: string;
+  /** Who gets the companies, contacts and deals when they cannot go to the successor (e.g. a Marketing user). */
+  recordsOwnerId?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })

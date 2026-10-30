@@ -316,22 +316,30 @@ public class OwnershipService {
             }
         }
 
+        // Campaigns go to the target; companies, contacts and deals go to recordsOwnerId when given, else to the target.
+        User recordsTarget = targetUser;
+        if (req.recordsOwnerId() != null) {
+            recordsTarget = userRepository.findById(req.recordsOwnerId())
+                    .orElseThrow(() -> new ResourceNotFoundException("User not found: " + req.recordsOwnerId()));
+            if (!recordsTarget.isActive()) {
+                throw new IllegalStateException("Cannot transfer ownership to an inactive user: " + recordsTarget.getEmail());
+            }
+        }
+
         String reason = req.changeReason() != null && !req.changeReason().isBlank()
                 ? req.changeReason()
                 : "Ownership transfer upon user deactivation (" + sourceUser.getEmail() + ")";
-        if (targetUser != null) {
-            // Check everything first so a transfer never moves half of someone's records.
-            int sales = companyRepository.findByOwnerId(sourceUserId).size() + contactRepository.findByOwnerId(sourceUserId).size()
-                    + dealRepository.findByDealOwnerId(sourceUserId).size();
-            if (sales > 0 && rbacService.isMarketing(targetUser)) {
-                throw new IllegalArgumentException(sourceUser.getDisplayName() + " owns " + sales
-                        + " compan" + (sales == 1 ? "y, contact or deal" : "ies, contacts or deals")
-                        + ", which Marketing users cannot own. Choose a sales user or an admin.");
-            }
-            if (!rbacService.canRunCampaigns(targetUser) && !campaignRepository.findByOwnerId(sourceUserId).isEmpty()) {
-                throw new IllegalArgumentException(sourceUser.getDisplayName()
-                        + " owns campaigns, which only admins and Marketing users can own. Choose an admin or a Marketing user.");
-            }
+        // Check everything first so a transfer never moves half of someone's records.
+        int sales = companyRepository.findByOwnerId(sourceUserId).size() + contactRepository.findByOwnerId(sourceUserId).size()
+                + dealRepository.findByDealOwnerId(sourceUserId).size();
+        if (sales > 0 && recordsTarget != null && rbacService.isMarketing(recordsTarget)) {
+            throw new IllegalArgumentException(sourceUser.getDisplayName() + " owns " + sales
+                    + " compan" + (sales == 1 ? "y, contact or deal" : "ies, contacts or deals")
+                    + ", which Marketing users cannot own. Choose a sales user or an admin for them.");
+        }
+        if (targetUser != null && !rbacService.canRunCampaigns(targetUser) && !campaignRepository.findByOwnerId(sourceUserId).isEmpty()) {
+            throw new IllegalArgumentException(sourceUser.getDisplayName()
+                    + " owns campaigns, which only admins and Marketing users can own. Choose an admin or a Marketing user.");
         }
 
         List<String> summaries = new ArrayList<>();
@@ -341,14 +349,14 @@ public class OwnershipService {
         // 1. Companies
         List<Company> companies = companyRepository.findByOwnerId(sourceUserId);
         for (Company c : companies) {
-            c.setOwner(targetUser);
+            c.setOwner(recordsTarget);
             c.setUpdatedBy(actor);
             companyRepository.save(c);
             ownerHistoryRepository.save(RecordOwnerHistory.builder()
                     .objectType("COMPANY")
                     .recordId(c.getId())
                     .previousOwner(sourceUser)
-                    .newOwner(targetUser)
+                    .newOwner(recordsTarget)
                     .changedBy(actor)
                     .changeReason(reason)
                     .build());
@@ -360,14 +368,14 @@ public class OwnershipService {
         // 2. Contacts
         List<Contact> contacts = contactRepository.findByOwnerId(sourceUserId);
         for (Contact ct : contacts) {
-            ct.setOwner(targetUser);
+            ct.setOwner(recordsTarget);
             ct.setUpdatedBy(actor);
             contactRepository.save(ct);
             ownerHistoryRepository.save(RecordOwnerHistory.builder()
                     .objectType("CONTACT")
                     .recordId(ct.getId())
                     .previousOwner(sourceUser)
-                    .newOwner(targetUser)
+                    .newOwner(recordsTarget)
                     .changedBy(actor)
                     .changeReason(reason)
                     .build());
@@ -379,14 +387,14 @@ public class OwnershipService {
         // 3. Deals
         List<Deal> deals = dealRepository.findByDealOwnerId(sourceUserId);
         for (Deal d : deals) {
-            d.setDealOwner(targetUser);
+            d.setDealOwner(recordsTarget);
             d.setUpdatedBy(actor);
             dealRepository.save(d);
             ownerHistoryRepository.save(RecordOwnerHistory.builder()
                     .objectType("DEAL")
                     .recordId(d.getId())
                     .previousOwner(sourceUser)
-                    .newOwner(targetUser)
+                    .newOwner(recordsTarget)
                     .changedBy(actor)
                     .changeReason(reason)
                     .build());

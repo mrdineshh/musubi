@@ -39,6 +39,7 @@ public class AdminService {
     private final UserVisibilityService userVisibilityService;
     private final AuditLogService auditLogService;
     private final com.econz.crm.campaign.CampaignOffboardingService campaignOffboardingService;
+    private final com.econz.crm.campaign.CampaignRepository campaignRepository;
 
     // ─── Users ────────────────────────────────────────────────────────────────
 
@@ -119,6 +120,7 @@ public class AdminService {
                         "Cannot deactivate '" + user.getDisplayName() + "' because they are currently managing one or more active teams. " +
                         "Please reassign the team(s) to another manager first.");
             }
+            if (Boolean.FALSE.equals(req.isActive())) requireNoCampaigns(user, "deactivate");
             boolean wasActive = user.isActive();
             user.setActive(req.isActive());
             if (wasActive && Boolean.FALSE.equals(req.isActive())) {
@@ -148,6 +150,13 @@ public class AdminService {
                         "Please reassign those teams to another manager before changing this user's role.");
             }
 
+            boolean newRoleRunsCampaigns = "MARKETING".equalsIgnoreCase(role.getName())
+                    || "ADMIN".equalsIgnoreCase(role.getName()) || "SUPER_ADMIN".equalsIgnoreCase(role.getName());
+            if (!newRoleRunsCampaigns && !campaignRepository.findByOwnerId(user.getId()).isEmpty()) {
+                throw new IllegalArgumentException(
+                        "Cannot change the role of '" + user.getDisplayName() + "' because they own campaigns, and only admins and Marketing users can. " +
+                        "Please reassign their campaigns to another Marketing user or an admin first.");
+            }
             if ("MARKETING".equalsIgnoreCase(role.getName()) && !teamMemberRepository.findByUserId(user.getId()).isEmpty()) {
                 throw new IllegalArgumentException(
                         "Cannot make '" + user.getDisplayName() + "' a Marketing user because they are in a team. " +
@@ -200,6 +209,8 @@ public class AdminService {
                     "Please reassign those teams to another manager before deleting this user.");
         }
 
+        requireNoCampaigns(user, "delete");
+
         // Find fallback primary administrator
         UUID fallbackAdminId = userRepository.findByEmailIgnoreCase("pardhesh.m@econz.net")
                 .map(User::getId)
@@ -250,6 +261,16 @@ public class AdminService {
                 "User deleted: " + deletedName + " (" + deletedEmail + ")",
                 java.util.Map.of("id", userId.toString(), "name", deletedName, "email", deletedEmail),
                 null, null);
+    }
+
+    /** Like a team manager, someone who owns campaigns cannot be removed until the campaigns are handed on. */
+    private void requireNoCampaigns(User user, String what) {
+        long owned = campaignRepository.findByOwnerId(user.getId()).size();
+        if (owned > 0) {
+            throw new IllegalArgumentException(
+                    "Cannot " + what + " '" + user.getDisplayName() + "' because they own " + owned + " campaign" + (owned == 1 ? "" : "s") + ". " +
+                    "Please reassign their campaigns to another Marketing user or an admin first (Reassignment).");
+        }
     }
 
     // ─── Roles ────────────────────────────────────────────────────────────────

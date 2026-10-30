@@ -148,7 +148,7 @@ public class UserController {
                 ? userRepository.findByIsActiveTrueOrderByNameAsc()
                 : userRepository.findAll();
         List<UserDto> users = list.stream()
-                .map(u -> new UserDto(u.getId().toString(), u.getDisplayName(), u.getEmail(), u.isActive()))
+                .map(u -> new UserDto(u.getId().toString(), u.getDisplayName(), u.getEmail(), u.isActive(), u.getRole() != null ? u.getRole().getName() : null))
                 .toList();
         return ApiResponse.of(users);
     }
@@ -159,7 +159,7 @@ public class UserController {
         rbacService.requirePermission(currentUser, "campaign.view");
         List<UserDto> users = userRepository.findByIsActiveTrueOrderByNameAsc().stream()
                 .filter(rbacService::canRunCampaigns)
-                .map(u -> new UserDto(u.getId().toString(), u.getDisplayName(), u.getEmail(), u.isActive()))
+                .map(u -> new UserDto(u.getId().toString(), u.getDisplayName(), u.getEmail(), u.isActive(), u.getRole() != null ? u.getRole().getName() : null))
                 .toList();
         return ApiResponse.of(users);
     }
@@ -178,7 +178,7 @@ public class UserController {
         // Marketing users do not own companies, contacts or deals, so they are not offered as owners.
         List<UserDto> users = userRepository.findByIsActiveTrueOrderByNameAsc().stream()
                 .filter(u -> !rbacService.isMarketing(u))
-                .map(u -> new UserDto(u.getId().toString(), u.getDisplayName(), u.getEmail(), u.isActive()))
+                .map(u -> new UserDto(u.getId().toString(), u.getDisplayName(), u.getEmail(), u.isActive(), u.getRole() != null ? u.getRole().getName() : null))
                 .toList();
         return ApiResponse.of(users);
     }
@@ -198,9 +198,9 @@ public class UserController {
         return ApiResponse.of(null);
     }
 
-    public record UserDto(String id, String name, String email, boolean isActive) {
+    public record UserDto(String id, String name, String email, boolean isActive, String roleName) {
         public UserDto(String id, String name, String email) {
-            this(id, name, email, true);
+            this(id, name, email, true, null);
         }
     }
 

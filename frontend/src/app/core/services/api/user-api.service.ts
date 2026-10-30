@@ -7,6 +7,7 @@ export interface UserDto {
   id: string;
   name: string;
   email: string;
+  roleName?: string | null;
 }
 
 export interface UserAdminDto {
