@@ -1,5 +1,5 @@
 -- =============================================================================
--- V44: Files attached to a campaign email
+-- V46: Files attached to a campaign email
 --
 -- Every send of the email carries its files. The bytes live in this table (a campaign email is attached a handful of
 -- files, each capped by the application), and lists read only the columns before `data`, so showing an email never
