@@ -9,6 +9,7 @@ import { ToastService } from '../../../../core/services/toast.service';
 import { UserDto } from '../../../../core/services/api/user-api.service';
 import { CampaignEmail, CampaignEmailRequest, EmailContentType } from '../../models/campaign.model';
 import { RichTextEditorComponent } from '../../../../shared/components/rich-text-editor/rich-text-editor.component';
+import { AiDraftChatComponent } from '../../../../shared/components/ai-draft-chat/ai-draft-chat.component';
 import { EmailFrameComponent } from '../../ui/email-frame.component';
 import { buildPreviewDoc, MERGE_FIELDS, stripCodeFence } from '../../ui/email-preview';
 import { HtmlReport, checkHtml, formatSize } from '../../ui/html-check';
@@ -27,7 +28,7 @@ const MAX_FILE_BYTES = 1024 * 1024;
 @Component({
   selector: 'crm-campaign-email-studio',
   standalone: true,
-  imports: [CommonModule, FormsModule, RichTextEditorComponent, EmailFrameComponent],
+  imports: [CommonModule, FormsModule, RichTextEditorComponent, EmailFrameComponent, AiDraftChatComponent],
   styleUrls: ['../../ui/campaign-theme.css'],
   template: `
     <div class="overlay" (mousedown)="onBackdrop($event)">
@@ -79,11 +80,22 @@ const MAX_FILE_BYTES = 1024 * 1024;
         <section class="work">
           <div class="pane pane--edit">
             <ng-container *ngIf="mode() === 'RICH_TEXT'">
+              <div class="ai-row">
+                <button type="button" class="ai-btn" [class.ai-btn--on]="aiText()" (click)="aiText.set(!aiText())" title="Describe the email and Gemini writes it">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c.4 4.9 2.6 7.6 8 8-5.4.4-7.6 3.1-8 8-.4-4.9-2.6-7.6-8-8 5.4-.4 7.6-3.1 8-8z"/></svg>
+                  Write with Gemini
+                </button>
+                <span class="ai-hint">Describe the email and Gemini fills it in. Ask again to change it.</span>
+              </div>
               <crm-rich-text-editor [ngModel]="richBody()" (ngModelChange)="richBody.set($event); touch()" placeholder="Write the email…" [minHeight]="340"></crm-rich-text-editor>
             </ng-container>
 
             <ng-container *ngIf="mode() === 'HTML'">
               <div class="code-tools">
+                <button type="button" class="ai-btn ai-btn--sm" [class.ai-btn--on]="aiHtml()" (click)="aiHtml.set(!aiHtml())" title="Tell Gemini the content, colours and style and it designs the email">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c.4 4.9 2.6 7.6 8 8-5.4.4-7.6 3.1-8 8-.4-4.9-2.6-7.6-8-8 5.4-.4 7.6-3.1 8-8z"/></svg>
+                  Design with Gemini
+                </button>
                 <button type="button" class="cmp-btn cmp-btn--sm" (click)="pasteFromClipboard()">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
                   Paste from clipboard
@@ -110,6 +122,15 @@ const MAX_FILE_BYTES = 1024 * 1024;
                 <div class="drop-note" *ngIf="dropHot()">Drop the .html file here</div>
               </div>
             </ng-container>
+          </div>
+
+          <div class="ai-dock">
+            <crm-ai-draft-chat purpose="CAMPAIGN_TEXT" title="Write with Gemini" [open]="aiText() && mode() === 'RICH_TEXT'"
+              [getDraft]="textDraft" [senderName]="ownerName" (apply)="applyText($event)" (close)="aiText.set(false)"
+              [intro]="textIntro" placeholder="e.g. Invite our customers to the 12 Nov webinar on onboarding"></crm-ai-draft-chat>
+            <crm-ai-draft-chat purpose="CAMPAIGN_HTML" title="Design with Gemini" [open]="aiHtml() && mode() === 'HTML'"
+              [getDraft]="htmlDraft" [senderName]="ownerName" (apply)="applyHtml($event)" (close)="aiHtml.set(false)"
+              [intro]="htmlIntro" placeholder="e.g. Spring sale, navy and gold, a big Shop now button linking to https://…"></crm-ai-draft-chat>
           </div>
 
           <div class="pane pane--preview">
@@ -205,11 +226,19 @@ const MAX_FILE_BYTES = 1024 * 1024;
     .seg--sm .seg-btn { min-width: 92px; height: 28px; font-size: 12px; padding: 0 10px; }
     .mode-hint { margin: 0; font-size: 12.5px; color: var(--c-muted); }
 
-    .work { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; border-top: 1px solid var(--c-line-2); }
+    .work { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; border-top: 1px solid var(--c-line-2); }
     .pane { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
     .pane--edit { padding: 14px 16px 14px 24px; gap: 10px; overflow: auto; border-right: 1px solid var(--c-line-2); }
     .pane--preview { background: #f4f5f7; }
 
+    .ai-dock { position: absolute; left: 24px; bottom: 14px; z-index: 6; }
+    .ai-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .ai-hint { font-size: 12px; color: var(--c-muted); }
+    .ai-btn { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 14px; border: 0; border-radius: 999px; color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+              background: linear-gradient(135deg, #2f6fed, #7c4dff 60%, #19b6a6); box-shadow: 0 6px 16px -8px rgba(76, 90, 240, .8); transition: transform .15s, box-shadow .15s, filter .15s; }
+    .ai-btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    .ai-btn--on { box-shadow: 0 0 0 3px rgba(124, 77, 255, .28); }
+    .ai-btn--sm { height: 28px; padding: 0 12px; font-size: 12px; }
     .code-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .spacer { flex: 1; }
     .size { font-size: 12px; font-weight: 700; color: var(--c-muted); font-variant-numeric: tabular-nums; }
@@ -371,6 +400,30 @@ export class CampaignEmailStudioComponent implements OnInit, OnDestroy {
       this.toast.info('Your browser blocked clipboard access. Click in the box and press Ctrl+V instead.');
       this.codeBox?.nativeElement.focus();
     }
+  }
+
+  // ─── Gemini ────────────────────────────────────────────────────────────
+
+  /** The bubbles are open or closed independently; each keeps its own conversation while this editor is open. */
+  readonly textIntro = 'Tell me what this campaign email is about and who it is for. I will write it with merge fields like {{firstName}}, and you can ask me to change anything.';
+  readonly htmlIntro = 'Tell me what to put in the email and how it should look: the content, colours, graphics and links. I will design it and it appears in the preview. Then ask for fixes, like a darker header or a link in the button.';
+  readonly aiText = signal(false);
+  readonly aiHtml = signal(false);
+
+  /** What Gemini is given when asked for a change: the draft and subject exactly as they are now. */
+  readonly textDraft = () => ({ body: this.richBody(), subject: this.subject });
+  readonly htmlDraft = () => ({ body: this.htmlBody(), subject: this.subject });
+
+  applyText(r: { body?: string; subject?: string }): void {
+    if (r.body !== undefined) this.richBody.set(r.body);
+    if (r.subject !== undefined) this.subject = r.subject;
+    this.touch();
+  }
+
+  applyHtml(r: { body?: string; subject?: string }): void {
+    if (r.subject !== undefined) this.subject = r.subject;
+    if (r.body !== undefined) this.onCode(r.body);
+    else this.touch();
   }
 
   clearHtml(): void {

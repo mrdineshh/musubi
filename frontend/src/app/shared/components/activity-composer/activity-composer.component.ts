@@ -16,6 +16,7 @@ import { RichTextEditorComponent } from '../rich-text-editor/rich-text-editor.co
 import { AuthService } from '../../../core/auth/auth.service';
 import { GoogleConnectionService } from '../../../core/services/google-connection.service';
 import { RbacService } from '../../../core/auth/rbac.service';
+import { AiDraftChatComponent } from '../ai-draft-chat/ai-draft-chat.component';
 import { ToastService } from '../../../core/services/toast.service';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
 
@@ -67,7 +68,7 @@ export interface ComposerAttachment {
 @Component({
   selector: 'crm-activity-composer',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, RichTextEditorComponent],
+  imports: [CommonModule, FormsModule, RouterModule, RichTextEditorComponent, AiDraftChatComponent],
   template: `
     <!-- ════════════════════════════════════════════════════════════════════════ -->
     <!-- MODE 1: DOCKED FLOATING EMAIL COMPOSER (GMAIL / HUBSPOT STYLE)           -->
@@ -368,6 +369,17 @@ export interface ComposerAttachment {
                     </div>
                   </div>
 
+                  <!-- Compose with Gemini -->
+                  <button
+                    type="button"
+                    class="footer-ai-btn"
+                    [class.active]="showAiCompose()"
+                    (click)="showAiCompose.update(v => !v)"
+                    title="Describe the email and Gemini writes it">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c.4 4.9 2.6 7.6 8 8-5.4.4-7.6 3.1-8 8-.4-4.9-2.6-7.6-8-8 5.4-.4 7.6-3.1 8-8z"/></svg>
+                    <span>Gemini</span>
+                  </button>
+
                   <!-- Signature Sidebar Toggle -->
                   <button
                     type="button"
@@ -564,6 +576,16 @@ export interface ComposerAttachment {
 
         </div>
       </form>
+    </div>
+
+    <!-- Gemini writing help: outside the docked window, because that window hides anything that overflows it. -->
+    <div *ngIf="isDockedMode || activeType() === 'EMAIL'" class="ai-compose-fixed" [class.ai-compose-fixed--expanded]="dockState() === 'EXPANDED'">
+      <crm-ai-draft-chat purpose="CRM_EMAIL" title="Compose with Gemini"
+        [open]="showAiCompose() && dockState() !== 'MINIMIZED'" [getDraft]="aiDraft"
+        [recipients]="aiRecipients()" [senderName]="currentUserName()" [signatureAdded]="aiSignatureAdded()"
+        intro="Tell me what the email should say. I will write it for you, and you can ask me to change the tone, the length or anything else."
+        placeholder="e.g. Thank Asha for today's call and propose Thursday for the demo"
+        (apply)="applyAi($event)" (close)="showAiCompose.set(false)"></crm-ai-draft-chat>
     </div>
 
     <!-- ════════════════════════════════════════════════════════════════════════ -->
@@ -1838,6 +1860,20 @@ export interface ComposerAttachment {
       border-color: #c7d2de;
     }
 
+    .footer-ai-btn {
+      display: inline-flex; align-items: center; gap: 4px; height: 19px; padding: 0 8px; margin: 0 2px;
+      border: 0; border-radius: 999px; color: #fff; font: inherit; font-size: 10px; font-weight: 700; cursor: pointer;
+      background: linear-gradient(135deg, #2f6fed, #7c4dff 60%, #19b6a6);
+      transition: filter 0.12s ease, box-shadow 0.12s ease;
+    }
+    .footer-ai-btn:hover { filter: brightness(1.08); }
+    .footer-ai-btn.active { box-shadow: 0 0 0 2px rgba(124, 77, 255, 0.3); }
+    .ai-compose-fixed { position: fixed; bottom: 16px; right: 528px; z-index: 1060; }
+    .ai-compose-fixed--expanded { right: auto; left: calc(50% - 350px); bottom: 44px; }
+    @media (max-width: 1000px) {
+      .ai-compose-fixed { right: 16px; bottom: 376px; }
+      .ai-compose-fixed--expanded { left: 16px; right: auto; bottom: 44px; }
+    }
     .footer-popover-wrap { position: relative; }
     .footer-emoji-dropdown {
       position: absolute;
@@ -5435,6 +5471,44 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
   onEmailHtmlChange(val: string) {
     this.emailHtmlBody.set(val || '');
     this.body = this.convertHtmlToPlainText(val || '');
+  }
+
+  // ─── Compose with Gemini ───────────────────────────────────────────────────
+
+  showAiCompose = signal(false);
+
+  /**
+   * Where what the user typed ends. The signature block and the quoted reply that follow it belong to the composer,
+   * not to the draft, so Gemini neither sees them nor replaces them.
+   */
+  private typedEnd(html: string): number {
+    const at = ['<div class="crm-signature"', '<div class="gmail_quote"', '<blockquote']
+      .map(mark => html.indexOf(mark)).filter(i => i >= 0);
+    return at.length ? Math.min(...at) : html.length;
+  }
+
+  /** The email as Gemini should see it: only what the user typed, and the subject. */
+  readonly aiDraft = () => {
+    const html = this.emailHtmlBody() || '';
+    const typed = html.slice(0, this.typedEnd(html)).trim();
+    return { body: typed === '<p><br></p>' || typed === '<br>' ? '' : typed, subject: this.subject };
+  };
+
+  /** Puts Gemini's answer where the user types, leaving the signature and the quoted reply as they are. */
+  applyAi(r: { body?: string; subject?: string }): void {
+    if (r.subject !== undefined) this.subject = r.subject;
+    if (r.body !== undefined) {
+      const html = this.emailHtmlBody() || '';
+      this.onEmailHtmlChange(`${r.body}${html.slice(this.typedEnd(html))}`);
+    }
+  }
+
+  aiRecipients(): string {
+    return this.toRecipients().map(r => (r.name && r.name !== r.email ? r.name : r.email)).join(', ');
+  }
+
+  aiSignatureAdded(): boolean {
+    return (this.emailHtmlBody() || '').includes('class="crm-signature"');
   }
 
   convertHtmlToPlainText(html: string): string {

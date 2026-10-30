@@ -58,7 +58,19 @@ public class GeminiClient {
         return props.gemini().model();
     }
 
+    /**
+     * Limits for one call that differ from the configured defaults, e.g. a designed HTML email needs far more output
+     * (and time) than a chat answer. A null field keeps the configured value.
+     */
+    public record Options(Integer maxOutputTokens, Integer timeoutSeconds) {
+        public static final Options DEFAULTS = new Options(null, null);
+    }
+
     public Result generate(String systemPrompt, List<ObjectNode> contents, ArrayNode functionDeclarations) {
+        return generate(systemPrompt, contents, functionDeclarations, Options.DEFAULTS);
+    }
+
+    public Result generate(String systemPrompt, List<ObjectNode> contents, ArrayNode functionDeclarations, Options options) {
         ObjectNode body = mapper.createObjectNode();
 
         body.putObject("systemInstruction").putArray("parts").addObject().put("text", systemPrompt);
@@ -72,22 +84,23 @@ public class GeminiClient {
 
         ObjectNode gen = body.putObject("generationConfig");
         gen.put("temperature", props.gemini().temperature());
-        gen.put("maxOutputTokens", props.gemini().maxOutputTokens());
+        gen.put("maxOutputTokens", options.maxOutputTokens() != null ? options.maxOutputTokens() : props.gemini().maxOutputTokens());
         String level = props.gemini().thinkingLevel();
         if (thinkingEnabled && level != null && !level.isBlank()) {
             gen.putObject("thinkingConfig").put("thinkingLevel", level.trim().toUpperCase());
         }
 
         long start = System.currentTimeMillis();
+        int timeout = options.timeoutSeconds() != null ? options.timeoutSeconds() : props.gemini().timeoutSeconds();
         JsonNode response;
         try {
-            response = post(body);
+            response = post(body, timeout);
         } catch (ThinkingLevelRejected e) {
             // This model does not accept the setting: stop sending it and retry once without.
             log.warn("[Assistant] Model rejected thinkingLevel '{}'; continuing without it. Set ASSISTANT_GEMINI_THINKING_LEVEL to blank to silence this.", level);
             thinkingEnabled = false;
             ((ObjectNode) body.get("generationConfig")).remove("thinkingConfig");
-            response = post(body);
+            response = post(body, timeout);
         }
         Result result = parse(response);
         log.info("[Assistant] gemini call {}ms prompt={} out={} thinking={} toolCalls={}",
@@ -106,7 +119,7 @@ public class GeminiClient {
 
     // ─── HTTP ────────────────────────────────────────────────────────────────
 
-    private JsonNode post(ObjectNode body) {
+    private JsonNode post(ObjectNode body, int timeoutSeconds) {
         String payload;
         try {
             payload = mapper.writeValueAsString(body);
@@ -115,7 +128,7 @@ public class GeminiClient {
         }
 
         HttpRequest request = HttpRequest.newBuilder(URI.create(endpoint()))
-                .timeout(Duration.ofSeconds(props.gemini().timeoutSeconds()))
+                .timeout(Duration.ofSeconds(timeoutSeconds))
                 .header("Authorization", "Bearer " + accessToken())
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(payload))
