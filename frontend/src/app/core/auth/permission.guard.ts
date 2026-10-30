@@ -8,3 +8,10 @@ export const permissionGuard = (permission: string): CanActivateFn => () => {
   const router = inject(Router);
   return rbac.can(permission) ? true : router.createUrlTree(['/dashboard']);
 };
+
+/** Marketing works on companies, contacts and campaigns only: no Contracts, Support or Teams pages. */
+export const notMarketingGuard: CanActivateFn = () => {
+  const rbac = inject(RbacService);
+  const router = inject(Router);
+  return rbac.isMarketing() ? router.createUrlTree(['/dashboard']) : true;
+};

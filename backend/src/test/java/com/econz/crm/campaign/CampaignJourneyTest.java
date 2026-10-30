@@ -383,6 +383,7 @@ class CampaignJourneyTest {
     void theJourneyCanOnlyBeEditedWhileTheCampaignIsADraft() {
         withEmails();
         RbacService rbac = mock(RbacService.class);
+        when(rbac.canRunCampaigns(any())).thenReturn(true);
         CampaignJourneyService svc = service(rbac, mock(GoogleTokenService.class));
 
         campaign.setStatus(CampaignStatus.PAUSED);
@@ -399,6 +400,7 @@ class CampaignJourneyTest {
         reminder.setSender(other);
         journey(send(welcome), waitMinutes(60), send(reminder));
         RbacService rbac = mock(RbacService.class);
+        when(rbac.canRunCampaigns(any())).thenReturn(true);
         when(rbac.hasPermission(any(), any())).thenReturn(true);
         GoogleTokenService tokens = mock(GoogleTokenService.class);
         when(tokens.hasServerConnection(any())).thenReturn(true);
@@ -423,6 +425,7 @@ class CampaignJourneyTest {
         withEmails();
         journey(send(welcome));
         RbacService rbac = mock(RbacService.class);
+        when(rbac.canRunCampaigns(any())).thenReturn(true);
         when(rbac.hasPermission(any(), any())).thenReturn(true);
         GoogleTokenService tokens = mock(GoogleTokenService.class);
         when(tokens.hasServerConnection(any())).thenReturn(false);
@@ -435,6 +438,7 @@ class CampaignJourneyTest {
         withEmails();
         journey(send(welcome));
         RbacService rbac = mock(RbacService.class);
+        when(rbac.canRunCampaigns(any())).thenReturn(true);
         when(rbac.hasPermission(any(), any())).thenReturn(true);
         GoogleTokenService tokens = mock(GoogleTokenService.class);
         when(tokens.hasServerConnection(any())).thenReturn(true);

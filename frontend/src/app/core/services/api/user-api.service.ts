@@ -109,6 +109,11 @@ export class UserApiService {
     return this.api.get<ApiResponse<UserDto[]>>('/users', params);
   }
 
+  /** Active users who may own a campaign or send its emails: admins and Marketing */
+  listCampaignSenders(): Observable<ApiResponse<UserDto[]>> {
+    return this.api.get<ApiResponse<UserDto[]>>('/users/campaign-senders');
+  }
+
   /** List active users only (for owner assignment and user selection) */
   listActive(): Observable<ApiResponse<UserDto[]>> {
     return this.list(true);

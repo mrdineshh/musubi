@@ -237,6 +237,22 @@ public class TeamServiceTest {
     }
 
     @Test
+    @DisplayName("addMember - a Marketing user cannot be put in a team")
+    void addMember_marketingUser_isRefused() {
+        UUID teamId = UUID.randomUUID();
+        User marketing = User.builder().id(UUID.randomUUID()).name("Marketer").isActive(true)
+                .role(Role.builder().id(UUID.randomUUID()).name("MARKETING").build()).build();
+        Team team = Team.builder().id(teamId).name("Team").manager(managerUser).isActive(true).build();
+        when(teamRepository.findByIdWithManager(teamId)).thenReturn(Optional.of(team));
+        when(userRepository.findById(marketing.getId())).thenReturn(Optional.of(marketing));
+        when(rbacService.isMarketing(marketing)).thenReturn(true);
+
+        IllegalStateException e = assertThrows(IllegalStateException.class, () ->
+                teamService.addMember(teamId, new AddTeamMemberRequest(marketing.getId()), adminActor));
+        assertTrue(e.getMessage().contains("Marketing users cannot be in a team"));
+    }
+
+    @Test
     @DisplayName("deleteTeam - Admin deletes team, cleans up records, memberships, and shares")
     void deleteTeam_admin_success() {
         UUID teamId = UUID.randomUUID();

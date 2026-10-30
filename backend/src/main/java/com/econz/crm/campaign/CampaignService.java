@@ -445,6 +445,9 @@ public class CampaignService {
         User owner = wanted.equals(user.getId()) ? user
                 : userRepository.findById(wanted).orElseThrow(() -> ResourceNotFoundException.of("User", "id", wanted));
         if (!owner.isActive()) throw new IllegalArgumentException("The selected owner is deactivated.");
+        if (!rbacService.canRunCampaigns(owner)) {
+            throw new IllegalArgumentException(owner.getDisplayName() + " cannot own a campaign: only admins and Marketing can.");
+        }
         return owner;
     }
 
@@ -471,6 +474,9 @@ public class CampaignService {
             sender = userRepository.findById(req.senderUserId())
                     .orElseThrow(() -> ResourceNotFoundException.of("User", "id", req.senderUserId()));
             if (!sender.isActive()) throw new IllegalArgumentException("The selected sender is deactivated.");
+            if (!rbacService.canRunCampaigns(sender)) {
+                throw new IllegalArgumentException(sender.getDisplayName() + " cannot send campaign emails: only admins and Marketing can.");
+            }
         }
 
         e.setName(req.name().trim());

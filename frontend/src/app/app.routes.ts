@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
 import { adminGuard } from './core/auth/admin.guard';
-import { permissionGuard } from './core/auth/permission.guard';
+import { permissionGuard, notMarketingGuard } from './core/auth/permission.guard';
 
 export const routes: Routes = [
   {
@@ -58,15 +58,18 @@ export const routes: Routes = [
       // ─── Sales / Contracts Showcase ──────────────────────────────────
       {
         path: 'contracts',
+        canActivate: [notMarketingGuard],
         loadComponent: () => import('./features/contracts/contracts-page.component').then(m => m.ContractsPageComponent)
       },
       {
         path: 'contracts/:id',
+        canActivate: [notMarketingGuard],
         loadComponent: () => import('./features/contracts/contract-detail-page.component').then(m => m.ContractDetailPageComponent)
       },
       // ─── Service / Support Showcase ──────────────────────────────────
       {
         path: 'support',
+        canActivate: [notMarketingGuard],
         children: [
           { path: '', redirectTo: 'tickets', pathMatch: 'full' },
           {
@@ -85,10 +88,12 @@ export const routes: Routes = [
       },
       {
         path: 'teams',
+        canActivate: [notMarketingGuard],
         loadComponent: () => import('./features/teams/teams-page.component').then(m => m.TeamsPageComponent)
       },
       {
         path: 'teams/:id',
+        canActivate: [notMarketingGuard],
         loadComponent: () => import('./features/teams/team-detail-page.component').then(m => m.TeamDetailPageComponent)
       },
       {

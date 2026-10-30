@@ -153,6 +153,17 @@ public class UserController {
         return ApiResponse.of(users);
     }
 
+    /** GET /api/v1/users/campaign-senders — the active users who may own a campaign or send its emails: admins and Marketing. */
+    @GetMapping("/campaign-senders")
+    public ApiResponse<List<UserDto>> getCampaignSenders(@CurrentUser User currentUser) {
+        rbacService.requirePermission(currentUser, "campaign.view");
+        List<UserDto> users = userRepository.findByIsActiveTrueOrderByNameAsc().stream()
+                .filter(rbacService::canRunCampaigns)
+                .map(u -> new UserDto(u.getId().toString(), u.getDisplayName(), u.getEmail(), u.isActive()))
+                .toList();
+        return ApiResponse.of(users);
+    }
+
     /**
      * GET /api/v1/users/assignable — returns users eligible for record ownership assignment,
      * scoped by the current user's role:

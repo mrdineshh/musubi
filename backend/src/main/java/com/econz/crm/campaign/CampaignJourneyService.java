@@ -161,7 +161,7 @@ public class CampaignJourneyService {
     }
 
     private void requireCanSend(User sender) {
-        if (!sender.isActive() || !rbacService.hasPermission(sender, "campaign.create")) {
+        if (!sender.isActive() || !rbacService.canRunCampaigns(sender)) {
             throw new IllegalArgumentException(sender.getDisplayName() + " may not send email from the CRM.");
         }
         // Ask Google now: a stored connection can look fine and still be dead (e.g. after a password change).

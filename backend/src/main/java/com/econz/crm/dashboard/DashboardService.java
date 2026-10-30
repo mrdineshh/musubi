@@ -186,10 +186,9 @@ public class DashboardService {
             }
 
             case "MARKETING" -> {
-                // Contacts and companies only: what they created, their lifecycle and industry, and activity.
+                // Contacts and companies only (what they created, lifecycle, industry); the rest of their page is campaigns.
                 compCreatedByMe = queryService.computeCompaniesCreatedByMeOverTime(effectiveFrom, effectiveTo, currentUser);
                 contCreatedByMe = queryService.computeContactsCreatedByMeOverTime(effectiveFrom, effectiveTo, currentUser);
-                actByType = queryService.computeActivitiesByType(effectiveFrom, effectiveTo, currentUser);
                 contactsByLifecycleStage = queryService.computeContactsByLifecycleStage(effectiveFrom, effectiveTo, currentUser);
                 companiesByIndustry = queryService.computeCompaniesByIndustry(effectiveFrom, effectiveTo, currentUser);
             }
@@ -262,8 +261,16 @@ public class DashboardService {
         long clicked = rows.stream().mapToLong(CampaignReportService.Row::clicked).sum();
         long replied = rows.stream().mapToLong(CampaignReportService.Row::replied).sum();
         long unsubscribed = rows.stream().mapToLong(CampaignReportService.Row::unsubscribed).sum();
+        List<CampaignStatsDto.Item> top = rows.stream()
+                .filter(r -> r.sent() > 0)
+                .sorted(java.util.Comparator.comparingLong(CampaignReportService.Row::sent).reversed())
+                .limit(6)
+                .map(r -> new CampaignStatsDto.Item(r.campaign().getId().toString(), r.campaign().getName(),
+                        r.campaign().getStatus().name(), r.sent(), r.opened(), r.replied(),
+                        r.sent() == 0 ? null : (double) r.opened() / r.sent()))
+                .toList();
         return new CampaignStatsDto(rows.size(), active, sent, opened, clicked, replied, unsubscribed,
-                sent == 0 ? null : (double) opened / sent, sent == 0 ? null : (double) replied / sent);
+                sent == 0 ? null : (double) opened / sent, sent == 0 ? null : (double) replied / sent, top);
     }
 
     private String buildScopeNotice(String roleName) {

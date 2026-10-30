@@ -68,8 +68,10 @@ function applyBrandPalette(node: unknown): void {
       <!-- ─── HEADER & CONTROLS ────────────────────────────────────── -->
       <header class="dashboard-header">
         <div class="header-titles">
-          <h1 class="page-title">CRM Dashboard</h1>
-          <p class="page-subtitle">Role-aware overview of your sales pipeline, activities and CRM analytics.</p>
+          <h1 class="page-title">{{ data()?.userRole === 'MARKETING' ? 'Marketing Dashboard' : 'CRM Dashboard' }}</h1>
+          <p class="page-subtitle">{{ data()?.userRole === 'MARKETING'
+            ? 'How your campaigns are performing, and the companies and contacts you can reach.'
+            : 'Role-aware overview of your sales pipeline, activities and CRM analytics.' }}</p>
         </div>
 
         <div class="header-actions">
@@ -362,10 +364,33 @@ function applyBrandPalette(node: unknown): void {
           </div>
         </section>
 
+        <!-- Campaign performance: the campaigns with the most emails sent -->
+        <section class="section-block" *ngIf="d.userRole === 'MARKETING' && d.campaigns?.topCampaigns?.length">
+          <div class="section-title-wrap">
+            <h3 class="section-heading">Campaign Performance</h3>
+            <span class="section-subheading">The campaigns with the most emails sent, all time</span>
+          </div>
+          <div class="chart-card">
+            <table class="cp-table">
+              <thead><tr><th>Campaign</th><th>Status</th><th>Sent</th><th>Opened</th><th>Open rate</th><th>Replies</th></tr></thead>
+              <tbody>
+                <tr *ngFor="let t of d.campaigns!.topCampaigns">
+                  <td><a [routerLink]="['/campaigns', t.id]" class="view-report-link">{{ t.name }}</a></td>
+                  <td>{{ t.status | titlecase }}</td>
+                  <td>{{ t.sent | crmNumber }}</td>
+                  <td>{{ t.opened | crmNumber }}</td>
+                  <td>{{ t.openRate === null ? '—' : (t.openRate | percent:'1.0-1') }}</td>
+                  <td>{{ t.replied | crmNumber }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
         <!-- ═══════════════════════════════════════════════════════════════ -->
         <!-- 2. PIPELINE: DEALS BY STAGE & DEAL VALUE BY STAGE               -->
         <!-- ═══════════════════════════════════════════════════════════════ -->
-        <section [ngClass]="(d.activitiesByType ? 1 : 0) + (rbac.can('deal.view') ? 2 : 0) === 3 ? 'charts-3col' : 'charts-2col'">
+        <section *ngIf="d.userRole !== 'MARKETING'" [ngClass]="(d.activitiesByType ? 1 : 0) + (rbac.can('deal.view') ? 2 : 0) === 3 ? 'charts-3col' : 'charts-2col'">
           <!-- Deals by Stage -->
           <div *ngIf="rbac.can('deal.view')" class="chart-card fixed-height-card">
             <div class="chart-card-header">
@@ -653,7 +678,7 @@ function applyBrandPalette(node: unknown): void {
         <!-- ═══════════════════════════════════════════════════════════════ -->
         <!-- 4. ACTIVITIES OVER TIME (ALL ROLES)                             -->
         <!-- ═══════════════════════════════════════════════════════════════ -->
-        <section class="section-block">
+        <section class="section-block" *ngIf="d.userRole !== 'MARKETING'">
           <div class="chart-card">
             <div class="chart-card-header">
               <div class="card-title-group">
@@ -1609,6 +1634,10 @@ function applyBrandPalette(node: unknown): void {
       gap: 8px;
     }
 
+    .cp-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .cp-table th { text-align: left; font-weight: 600; color: var(--text-secondary, #64748b); padding: 8px 10px; border-bottom: 1px solid var(--border-color, #e2e8f0); }
+    .cp-table td { padding: 9px 10px; border-bottom: 1px solid var(--border-color, #f1f5f9); }
+    .cp-table th:nth-child(n+3), .cp-table td:nth-child(n+3) { text-align: right; }
     .section-block {
       display: flex;
       flex-direction: column;

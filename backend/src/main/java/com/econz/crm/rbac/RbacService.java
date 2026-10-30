@@ -160,6 +160,16 @@ public class RbacService {
         return user != null && user.getRole() != null && "VIEWER".equalsIgnoreCase(user.getRole().getName());
     }
 
+    /** Convenience: checks whether the user holds the MARKETING role. */
+    public boolean isMarketing(User user) {
+        return user != null && user.getRole() != null && "MARKETING".equalsIgnoreCase(user.getRole().getName());
+    }
+
+    /** Only admins and Marketing may own a campaign or send its emails, whatever else they were granted. */
+    public boolean canRunCampaigns(User user) {
+        return isAdmin(user) || isMarketing(user);
+    }
+
     // ─── Helpers ──────────────────────────────────────────────────────────────
 
     private String getRoleName(User user) {

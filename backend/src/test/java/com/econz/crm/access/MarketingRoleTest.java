@@ -118,6 +118,18 @@ class MarketingRoleTest {
     }
 
     @Test
+    @DisplayName("Only admins and Marketing can own a campaign or send its emails")
+    void onlyAdminsAndMarketingRunCampaigns() {
+        RbacService real = new RbacService(null, null);
+        assertTrue(real.canRunCampaigns(marketing));
+        assertTrue(real.canRunCampaigns(user("ADMIN")));
+        assertTrue(real.canRunCampaigns(user("SUPER_ADMIN")));
+        assertFalse(real.canRunCampaigns(rep));
+        assertFalse(real.canRunCampaigns(user("SALES_MANAGER")));
+        assertFalse(real.canRunCampaigns(user("VIEWER")));
+    }
+
+    @Test
     @DisplayName("Deal reports are refused without deal.view, and so is the default report")
     void dealReportsAreRefused() {
         ReportQueryService reports = new ReportQueryService(mock(EntityManager.class), mock(VisibilityScopeHelper.class), rbac);

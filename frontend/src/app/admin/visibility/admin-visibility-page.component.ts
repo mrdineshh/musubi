@@ -128,7 +128,7 @@ interface VisibilityOption {
                   <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
                   <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
                 </svg>
-                <span>Full System Access</span>
+                <span>{{ selectedUser()?.roleName === 'MARKETING' ? 'Sees All Companies & Contacts' : 'Full System Access' }}</span>
               </div>
             </div>
 
@@ -147,11 +147,20 @@ interface VisibilityOption {
                   </svg>
                 </div>
                 <div class="notice-text">
-                  <h4>Administrative Unrestricted Access</h4>
-                  <p>
-                    Administrators and Super Administrators permanently have visibility into all records across the CRM.
-                    Their visibility settings cannot be restricted.
-                  </p>
+                  <ng-container *ngIf="selectedUser()?.roleName === 'MARKETING'; else adminNotice">
+                    <h4>Marketing sees every company and contact</h4>
+                    <p>
+                      Marketing users always have visibility into all companies and contacts, so they can build campaign audiences
+                      from the whole CRM. They have no access to deals, and their visibility settings cannot be restricted.
+                    </p>
+                  </ng-container>
+                  <ng-template #adminNotice>
+                    <h4>Administrative Unrestricted Access</h4>
+                    <p>
+                      Administrators and Super Administrators permanently have visibility into all records across the CRM.
+                      Their visibility settings cannot be restricted.
+                    </p>
+                  </ng-template>
                 </div>
               </div>
 

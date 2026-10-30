@@ -14,4 +14,9 @@ public record CampaignStatsDto(
         long replied,
         long unsubscribed,
         Double openRate,
-        Double replyRate) {}
+        Double replyRate,
+        java.util.List<Item> topCampaigns) {
+
+    /** One campaign's results, for the campaigns with the most emails sent. */
+    public record Item(String id, String name, String status, long sent, long opened, long replied, Double openRate) {}
+}

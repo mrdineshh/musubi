@@ -1554,7 +1554,7 @@ export class CampaignDetailPageComponent implements OnInit {
     this.editingEmail.set(email);
     this.emailStartMode.set(mode);
     if (this.users().length === 0) {
-      this.userApi.listActive().subscribe({ next: res => this.users.set(res.data), error: () => {} });
+      this.userApi.listCampaignSenders().subscribe({ next: res => this.users.set(res.data), error: () => {} });
     }
     this.showEmailModal.set(true);
   }

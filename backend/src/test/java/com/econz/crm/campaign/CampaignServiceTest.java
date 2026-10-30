@@ -52,6 +52,7 @@ class CampaignServiceTest {
         users = mock(UserRepository.class);
         access = mock(RecordAccessService.class);
         rbac = mock(RbacService.class);
+        when(rbac.canRunCampaigns(any())).thenReturn(true);
         sanitizer = mock(HtmlSanitizerService.class);
         when(sanitizer.sanitize(any())).thenAnswer(i -> i.getArgument(0));
         when(campaigns.save(any(Campaign.class))).thenAnswer(i -> {

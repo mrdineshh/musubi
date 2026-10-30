@@ -151,7 +151,7 @@ export class CampaignFormComponent implements OnInit {
       this.formData.ownerId = this.rbac.profile()?.id ?? null;
     }
     if (this.canAssignOwner) {
-      this.userApi.listActive().subscribe({ next: res => this.users.set(res.data) });
+      this.userApi.listCampaignSenders().subscribe({ next: res => this.users.set(res.data) });
     }
   }
 

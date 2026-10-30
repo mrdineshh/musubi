@@ -88,7 +88,7 @@ class CampaignSendFlowTest {
         email.setBodyHtml("<p>Hello {{firstName}} from {{companyName}}</p>");
         when(emails.findByIdAndCampaignId(email.getId(), campaign.getId())).thenReturn(Optional.of(email));
 
-        when(rbac.hasPermission(any(), eq("campaign.create"))).thenReturn(true);
+        when(rbac.canRunCampaigns(any())).thenReturn(true);
         when(tokens.hasServerConnection(any())).thenReturn(true);
         when(access.canViewContact(any(), any())).thenReturn(true);
         when(sends.findByCampaignEmailId(email.getId())).thenReturn(List.of());

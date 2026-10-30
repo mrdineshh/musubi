@@ -148,6 +148,12 @@ public class AdminService {
                         "Please reassign those teams to another manager before changing this user's role.");
             }
 
+            if ("MARKETING".equalsIgnoreCase(role.getName()) && !teamMemberRepository.findByUserId(user.getId()).isEmpty()) {
+                throw new IllegalArgumentException(
+                        "Cannot make '" + user.getDisplayName() + "' a Marketing user because they are in a team. " +
+                        "Marketing users cannot be in teams: remove them from their teams first.");
+            }
+
             user.setRole(role);
         } else if (Boolean.TRUE.equals(req.unassignRole())) {
             if (isBootstrapAdmin) {

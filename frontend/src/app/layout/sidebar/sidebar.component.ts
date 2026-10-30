@@ -78,6 +78,7 @@ import { BugReportUiService } from '../../core/services/bug-report-ui.service';
           <span *ngIf="!collapsed">Campaigns</span>
         </a>
 
+        <ng-container *ngIf="!rbac.isMarketing()">
         <!-- Sales Section -->
         <div class="nav-section-title" *ngIf="!collapsed">
           Sales
@@ -104,6 +105,8 @@ import { BugReportUiService } from '../../core/services/bug-report-ui.service';
           </svg>
           <span *ngIf="!collapsed">Support</span>
         </a>
+
+        </ng-container>
 
         <!-- Analytics Section -->
         <div class="nav-section-title" *ngIf="!collapsed">

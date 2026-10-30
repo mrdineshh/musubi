@@ -97,6 +97,8 @@ export interface CampaignStats {
   unsubscribed: number;
   openRate: number | null;
   replyRate: number | null;
+  /** The campaigns with the most emails sent. */
+  topCampaigns?: { id: string; name: string; status: string; sent: number; opened: number; replied: number; openRate: number | null }[];
 }
 
 export interface DashboardResponse {

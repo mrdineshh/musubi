@@ -131,7 +131,7 @@ interface VisibilityDimension {
 
             <!-- Right Summary Stat Pills -->
             <div class="hero-stats">
-              <div class="stat-box">
+              <div class="stat-box" *ngIf="user.role !== 'MARKETING'">
                 <span class="stat-value">{{ user.teams.length }}</span>
                 <span class="stat-label">Teams</span>
               </div>
@@ -141,6 +141,7 @@ interface VisibilityDimension {
           <!-- Navigation Tabs Bar -->
           <div class="profile-tabs">
             <button
+              *ngIf="user.role !== 'MARKETING'"
               class="tab-btn"
               [class.active]="activeTab() === 'teams'"
               (click)="activeTab.set('teams')"
@@ -346,7 +347,9 @@ interface VisibilityDimension {
               <div>
                 <h3 class="section-title">Record Access &amp; Visibility</h3>
                 <p class="section-subtitle">
-                  Control how records are visible to your account across CRM modules (Deals, Companies, and Contacts).
+                  {{ user.role === 'MARKETING'
+                    ? 'How companies and contacts are visible to your account.'
+                    : 'Control how records are visible to your account across CRM modules (Deals, Companies, and Contacts).' }}
                 </p>
               </div>
               <div class="admin-locked-tag" *ngIf="user.visibility.isAdminLocked">
@@ -354,7 +357,7 @@ interface VisibilityDimension {
                   <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
                   <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
                 </svg>
-                Admin Policy Override Active
+                {{ user.role === 'MARKETING' ? 'Marketing Access' : 'Admin Policy Override Active' }}
               </div>
             </div>
 
@@ -366,8 +369,11 @@ interface VisibilityDimension {
                 </svg>
               </div>
               <div class="admin-notice-text">
-                <div class="admin-notice-title">Unrestricted Organization Visibility</div>
-                <p>
+                <div class="admin-notice-title">{{ user.role === 'MARKETING' ? 'All Companies and Contacts' : 'Unrestricted Organization Visibility' }}</div>
+                <p *ngIf="user.role === 'MARKETING'">
+                  Because your role is <strong>{{ formatRole(user.role) }}</strong>, you see every company and contact in the CRM, whoever owns them, so you can build campaign audiences from all of them. Deals are not part of your access.
+                </p>
+                <p *ngIf="user.role !== 'MARKETING'">
                   Because your role is <strong>{{ formatRole(user.role) }}</strong>, you automatically receive full visibility into all records across the CRM regardless of assignment or ownership.
                 </p>
               </div>
@@ -2524,7 +2530,8 @@ export class ProfilePageComponent implements OnInit {
     const vis = this.profile()?.visibility;
     if (!vis) return [];
 
-    return [
+    const marketing = this.profile()?.role === 'MARKETING';
+    const all: VisibilityDimension[] = [
       {
         key: 'canSeeCreated',
         name: 'Created Records',
@@ -2559,13 +2566,17 @@ export class ProfilePageComponent implements OnInit {
       },
       {
         key: 'canSeeAll',
-        name: 'All Organization Records',
-        description: 'Enterprise global access: view all active records across the entire CRM organization.',
+        name: marketing ? 'All Companies & Contacts' : 'All Organization Records',
+        description: marketing
+          ? 'View all companies and contacts across the CRM.'
+          : 'Enterprise global access: view all active records across the entire CRM organization.',
         granted: vis.canSeeAll,
         icon: 'all',
         badgeText: vis.canSeeAll ? 'Full Access' : 'Restricted'
       }
     ];
+    // Marketing is not in teams, so team records do not apply to them.
+    return marketing ? all.filter(d => d.key !== 'canSeeTeam') : all;
   });
 
   ngOnInit(): void {
@@ -2722,6 +2733,7 @@ export class ProfilePageComponent implements OnInit {
     this.userApi.getMyProfile().subscribe({
       next: (res) => {
         this.profile.set(res.data);
+        if (res.data.role === 'MARKETING' && this.activeTab() === 'teams') this.activeTab.set('visibility');
         this.loading.set(false);
       },
       error: (err) => {
