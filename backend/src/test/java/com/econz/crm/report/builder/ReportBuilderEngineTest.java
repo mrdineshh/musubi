@@ -45,6 +45,7 @@ class ReportBuilderEngineTest {
                 deal("Delta", null, null, LocalDateTime.of(2026, 3, 1, 9, 0))));
         campaignReports = mock(CampaignReportService.class);
         rbac = mock(RbacService.class);
+        when(rbac.hasPermission(any(), eq("deal.view"))).thenReturn(true);
         engine = new ReportBuilderEngine(query, new ReportFieldCatalog(cpRepo), cpRepo, mock(CustomPropertyValueRepository.class),
                 campaignReports, rbac);
     }

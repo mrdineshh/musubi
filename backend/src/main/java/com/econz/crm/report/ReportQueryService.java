@@ -39,6 +39,7 @@ public class ReportQueryService {
     private final EntityManager em;
 
     private final VisibilityScopeHelper visibilityScopeHelper;
+    private final com.econz.crm.rbac.RbacService rbacService;
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter DATETIME_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
@@ -48,9 +49,27 @@ public class ReportQueryService {
     // Predefined Report Execution
     // ─────────────────────────────────────────────────────────────────────────
 
+    private static boolean isDealReport(String key) {
+        return switch (key) {
+            case "deal-pipeline", "deals-by-stage", "deal-value-by-stage", "deals-by-owner", "open-vs-closed-deals",
+                 "deals-created-over-time", "deal-value-over-time" -> true;
+            case "companies-by-industry", "companies-by-lifecycle-stage", "companies-by-company-type",
+                 "companies-by-industry-lifecycle", "companies-created-over-time", "companies-by-owner",
+                 "contacts-by-lifecycle-stage", "contacts-by-lead-status", "contacts-by-company",
+                 "contacts-created-over-time", "contacts-by-owner", "activities-by-type", "activities-by-user",
+                 "activities-over-time", "tasks-by-status", "calls-over-time", "emails-over-time",
+                 "sent-vs-received-emails", "email-activity-over-time", "email-activity-by-user", "email-threads",
+                 "email-activity-by-crm-record" -> false;
+            default -> true; // an unknown key falls back to the deal pipeline report
+        };
+    }
+
     @Transactional(readOnly = true)
     public ReportResponse executePredefinedReport(ReportFilterRequest req, User currentUser) {
         String key = req.getReportKey() != null ? req.getReportKey().trim().toLowerCase() : "deal-pipeline";
+        if (isDealReport(key) && !rbacService.hasPermission(currentUser, "deal.view")) {
+            throw new com.econz.crm.common.exception.ForbiddenException("You do not have permission to report on deals.");
+        }
 
         return switch (key) {
             // Companies

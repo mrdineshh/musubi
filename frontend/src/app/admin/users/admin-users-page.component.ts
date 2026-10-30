@@ -977,6 +977,7 @@ export class AdminUsersPageComponent implements OnInit {
       case 'ADMIN': return 'Admin';
       case 'SALES_MANAGER': return 'Sales Manager';
       case 'SALES_REPRESENTATIVE': return 'Sales Representative';
+      case 'MARKETING': return 'Marketing';
       case 'VIEWER': return 'Viewer';
       default: return roleName ? roleName.replace(/_/g, ' ') : '';
     }

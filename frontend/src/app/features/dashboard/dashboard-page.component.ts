@@ -209,7 +209,7 @@ function applyBrandPalette(node: unknown): void {
           </div>
 
           <!-- 3. Total Deals -->
-          <div class="kpi-card">
+          <div *ngIf="rbac.can('deal.view')" class="kpi-card">
             <div class="kpi-card-header">
               <span class="kpi-label">Total Deals</span>
               <div class="kpi-icon-badge bg-emerald">
@@ -226,7 +226,7 @@ function applyBrandPalette(node: unknown): void {
           </div>
 
           <!-- 4. Total Top Line -->
-          <div class="kpi-card">
+          <div *ngIf="rbac.can('deal.view')" class="kpi-card">
             <div class="kpi-card-header">
               <span class="kpi-label">Total Top Line</span>
               <div class="kpi-icon-badge bg-teal">
@@ -243,7 +243,7 @@ function applyBrandPalette(node: unknown): void {
           </div>
 
           <!-- 5. Total Bottom Line -->
-          <div class="kpi-card">
+          <div *ngIf="rbac.can('deal.view')" class="kpi-card">
             <div class="kpi-card-header">
               <span class="kpi-label">Total Bottom Line</span>
               <div class="kpi-icon-badge bg-rose">
@@ -260,7 +260,7 @@ function applyBrandPalette(node: unknown): void {
           </div>
 
           <!-- 6. Total Open Deals -->
-          <div class="kpi-card">
+          <div *ngIf="rbac.can('deal.view')" class="kpi-card">
             <div class="kpi-card-header">
               <span class="kpi-label">Total Open Deals</span>
               <div class="kpi-icon-badge bg-amber">
@@ -277,7 +277,7 @@ function applyBrandPalette(node: unknown): void {
           </div>
 
           <!-- 7. Deal Win Rate -->
-          <div class="kpi-card">
+          <div *ngIf="rbac.can('deal.view')" class="kpi-card">
             <div class="kpi-card-header">
               <span class="kpi-label">Deal Win Rate</span>
               <div class="kpi-icon-badge bg-purple">
@@ -293,7 +293,7 @@ function applyBrandPalette(node: unknown): void {
           </div>
 
           <!-- 8. Average Deal Value -->
-          <div class="kpi-card">
+          <div *ngIf="rbac.can('deal.view')" class="kpi-card">
             <div class="kpi-card-header">
               <span class="kpi-label">Average Deal Value</span>
               <div class="kpi-icon-badge bg-cyan">
@@ -365,9 +365,9 @@ function applyBrandPalette(node: unknown): void {
         <!-- ═══════════════════════════════════════════════════════════════ -->
         <!-- 2. PIPELINE: DEALS BY STAGE & DEAL VALUE BY STAGE               -->
         <!-- ═══════════════════════════════════════════════════════════════ -->
-        <section [ngClass]="d.activitiesByType ? 'charts-3col' : 'charts-2col'">
+        <section [ngClass]="(d.activitiesByType ? 1 : 0) + (rbac.can('deal.view') ? 2 : 0) === 3 ? 'charts-3col' : 'charts-2col'">
           <!-- Deals by Stage -->
-          <div class="chart-card fixed-height-card">
+          <div *ngIf="rbac.can('deal.view')" class="chart-card fixed-height-card">
             <div class="chart-card-header">
               <div class="card-title-group">
                 <h3 class="card-title">Deals by Stage</h3>
@@ -405,7 +405,7 @@ function applyBrandPalette(node: unknown): void {
           </div>
 
           <!-- Deal Value by Stage -->
-          <div class="chart-card fixed-height-card">
+          <div *ngIf="rbac.can('deal.view')" class="chart-card fixed-height-card">
             <div class="chart-card-header">
               <div class="card-title-group">
                 <h3 class="card-title">Deal Value by Stage</h3>
@@ -500,7 +500,7 @@ function applyBrandPalette(node: unknown): void {
         <!-- ═══════════════════════════════════════════════════════════════ -->
         <!-- 3. PERSONAL "CREATED BY ME" (SALES REP & SALES MANAGER)         -->
         <!-- ═══════════════════════════════════════════════════════════════ -->
-        <section class="section-block" *ngIf="d.companiesCreatedByMeOverTime || d.contactsCreatedByMeOverTime || d.dealsCreatedByMeOverTime">
+        <section class="section-block" *ngIf="d.companiesCreatedByMeOverTime || d.contactsCreatedByMeOverTime || (rbac.can('deal.view') && d.dealsCreatedByMeOverTime)">
           <div class="section-title-wrap">
             <h3 class="section-heading">My Creation Analytics</h3>
             <span class="section-subheading">Records created by you dynamically across the selected timeframe</span>
@@ -602,7 +602,7 @@ function applyBrandPalette(node: unknown): void {
             </div>
 
             <!-- Deals Created by Me Over Time -->
-            <div class="chart-card">
+            <div class="chart-card" *ngIf="rbac.can('deal.view')">
               <div class="chart-card-header">
                 <div class="card-title-group">
                   <h3 class="card-title">Deals Created by Me</h3>
@@ -711,7 +711,7 @@ function applyBrandPalette(node: unknown): void {
         <!-- ═══════════════════════════════════════════════════════════════ -->
         <!-- 5. VIEWER SPECIFIC VISUALIZATIONS                               -->
         <!-- ═══════════════════════════════════════════════════════════════ -->
-        <section class="charts-2col" *ngIf="d.userRole === 'VIEWER'">
+        <section class="charts-2col" *ngIf="d.userRole === 'VIEWER' || d.userRole === 'MARKETING'">
           <!-- Contacts by Lifecycle Stage -->
           <div class="chart-card" *ngIf="d.contactsByLifecycleStage">
             <div class="chart-card-header">

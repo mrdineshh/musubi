@@ -34,6 +34,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -89,6 +90,11 @@ public class RecordAccessServiceTest {
 
         activeTeam = Team.builder().id(UUID.randomUUID()).name("Active Team").isActive(true).build();
         inactiveTeam = Team.builder().id(UUID.randomUUID()).name("Inactive Team").isActive(false).build();
+
+        when(visibilityService.effectiveConfig(any())).thenAnswer(i -> {
+            User u = i.getArgument(0);
+            return visibilityConfigRepo.findByUserId(u.getId()).orElseGet(() -> visibilityService.buildDefaultConfig(u));
+        });
 
         defaultConfig = UserVisibilityConfig.builder()
                 .userId(regularUser.getId())

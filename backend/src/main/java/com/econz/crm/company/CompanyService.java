@@ -141,8 +141,7 @@ public class CompanyService {
             canSeeAll = true; canSeeOwned = true; canSeeCreated = true;
             canSeeShared = true; canSeeTeam = true;
         } else {
-            UserVisibilityConfig cfg = visibilityConfigRepository.findByUserId(actor.getId())
-                    .orElse(visibilityService.buildDefaultConfig(actor));
+            UserVisibilityConfig cfg = visibilityService.effectiveConfig(actor);
             canSeeAll = cfg.isCanSeeAll();
             canSeeOwned = cfg.isCanSeeOwned();
             canSeeCreated = cfg.isCanSeeCreated();
@@ -270,8 +269,7 @@ public class CompanyService {
             canSeeAll = true; canSeeOwned = true; canSeeCreated = true;
             canSeeShared = true; canSeeTeam = true;
         } else {
-            UserVisibilityConfig cfg = visibilityConfigRepository.findByUserId(actor.getId())
-                    .orElse(visibilityService.buildDefaultConfig(actor));
+            UserVisibilityConfig cfg = visibilityService.effectiveConfig(actor);
             canSeeAll = cfg.isCanSeeAll();
             canSeeOwned = cfg.isCanSeeOwned();
             canSeeCreated = cfg.isCanSeeCreated();

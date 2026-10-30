@@ -69,6 +69,7 @@ public class ReportBuilderEngine {
         List<BuilderMetadata.ObjectInfo> objects = new ArrayList<>();
         for (ReportObject obj : ReportObject.values()) {
             if (obj == ReportObject.CAMPAIGNS && !rbacService.hasPermission(user, "campaign.view")) continue;
+            if (obj == ReportObject.DEALS && !rbacService.hasPermission(user, "deal.view")) continue;
             List<BuilderMetadata.FieldInfo> fields = catalog.fields(obj).values().stream()
                     .map(f -> new BuilderMetadata.FieldInfo(
                             f.key(), f.label(), f.group(), f.type().name(),
@@ -652,8 +653,13 @@ public class ReportBuilderEngine {
                     .map(c -> new ReportRecord(c, c.getId())).collect(Collectors.toList());
             case CONTACTS -> queryService.queryContacts(all, user).stream()
                     .map(c -> new ReportRecord(c, c.getId())).collect(Collectors.toList());
-            case DEALS -> queryService.queryDeals(all, user).stream()
-                    .map(d -> new ReportRecord(d, d.getId())).collect(Collectors.toList());
+            case DEALS -> {
+                if (!rbacService.hasPermission(user, "deal.view")) {
+                    throw new ForbiddenException("You do not have permission to report on deals.");
+                }
+                yield queryService.queryDeals(all, user).stream()
+                        .map(d -> new ReportRecord(d, d.getId())).collect(Collectors.toList());
+            }
             case ACTIVITIES -> queryService.queryActivities(all, user, null).stream()
                     .map(a -> new ReportRecord(a, a.getId())).collect(Collectors.toList());
             case CAMPAIGNS -> {

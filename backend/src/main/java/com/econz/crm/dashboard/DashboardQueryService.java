@@ -1243,6 +1243,7 @@ public class DashboardQueryService {
             case "ADMIN" -> "Admin";
             case "SALES_MANAGER" -> "Sales Manager";
             case "SALES_REPRESENTATIVE" -> "Sales Representative";
+            case "MARKETING" -> "Marketing";
             case "VIEWER" -> "Viewer";
             default -> roleName;
         };

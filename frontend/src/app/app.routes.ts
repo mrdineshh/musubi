@@ -28,6 +28,7 @@ export const routes: Routes = [
       },
       {
         path: 'deals',
+        canActivate: [permissionGuard('deal.view')],
         loadComponent: () => import('./features/deals/deals-page.component').then(m => m.DealsPageComponent)
       },
       {
@@ -40,15 +41,18 @@ export const routes: Routes = [
       },
       {
         path: 'deals/:id',
+        canActivate: [permissionGuard('deal.view')],
         loadComponent: () => import('./features/deals/deal-detail-page.component').then(m => m.DealDetailPageComponent)
       },
       // ─── Marketing ───────────────────────────────────────────────────
       {
         path: 'campaigns',
+        canActivate: [permissionGuard('campaign.view')],
         loadComponent: () => import('./features/campaigns/campaigns-page.component').then(m => m.CampaignsPageComponent)
       },
       {
         path: 'campaigns/:id',
+        canActivate: [permissionGuard('campaign.view')],
         loadComponent: () => import('./features/campaigns/campaign-detail-page.component').then(m => m.CampaignDetailPageComponent)
       },
       // ─── Sales / Contracts Showcase ──────────────────────────────────

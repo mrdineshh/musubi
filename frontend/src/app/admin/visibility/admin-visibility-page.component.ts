@@ -1081,6 +1081,7 @@ export class AdminVisibilityPageComponent implements OnInit {
       case 'ADMIN': return 'Admin';
       case 'SALES_MANAGER': return 'Sales Manager';
       case 'SALES_REPRESENTATIVE': return 'Sales Rep';
+      case 'MARKETING': return 'Marketing';
       case 'VIEWER': return 'Viewer';
       default: return roleName;
     }

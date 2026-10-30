@@ -321,6 +321,7 @@ public class DealService {
     @Transactional(readOnly = true)
     public List<DealResponse> getByCompanyId(UUID companyId, User actor) {
         companyService.findOrThrow(companyId);
+        if (actor != null && !rbacService.hasPermission(actor, "deal.view")) return List.of();
         return dealRepository.findByCompanyId(companyId).stream()
                 .map(d -> DealResponse.from(d, actor, recordAccessService, rbacService)).toList();
     }
@@ -332,6 +333,7 @@ public class DealService {
 
     @Transactional(readOnly = true)
     public List<DealResponse> getByContactId(UUID contactId, User actor) {
+        if (actor != null && !rbacService.hasPermission(actor, "deal.view")) return List.of();
         return dealRepository.findByContactId(contactId).stream()
                 .map(d -> DealResponse.from(d, actor, recordAccessService, rbacService)).toList();
     }

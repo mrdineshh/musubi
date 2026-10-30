@@ -80,8 +80,7 @@ public class VisibilityScopeHelper {
             UUID id = (user != null) ? user.getId() : null;
             return new VisibilityFlags(id, true, true, true, true, true);
         }
-        UserVisibilityConfig cfg = visibilityConfigRepository.findByUserId(user.getId())
-                .orElse(visibilityService.buildDefaultConfig(user));
+        UserVisibilityConfig cfg = visibilityService.effectiveConfig(user);
         return new VisibilityFlags(
                 user.getId(),
                 cfg.isCanSeeAll(),

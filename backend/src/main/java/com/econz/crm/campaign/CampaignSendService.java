@@ -89,7 +89,7 @@ public class CampaignSendService {
             throw new ForbiddenException("This email sends from " + sender.getDisplayName()
                     + "'s Gmail, so only they can start the send.");
         }
-        if (!sender.isActive() || !rbacService.hasPermission(sender, "activity.create")) {
+        if (!sender.isActive() || !rbacService.hasPermission(sender, "campaign.create")) {
             throw new ForbiddenException("The sender may not send email from the CRM.");
         }
         tokenService.verify(sender, true);

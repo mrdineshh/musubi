@@ -1507,16 +1507,25 @@ export class ReportsPageComponent implements OnInit {
   readonly dealStageOptions = STANDARD_DEAL_STAGES;
 
   // Categories definition
-  readonly categories = [
+  private readonly allCategories = [
     { id: 'COMPANIES', label: 'COMPANIES' },
     { id: 'CONTACTS', label: 'CONTACTS' },
     { id: 'DEALS', label: 'DEALS' },
     { id: 'ACTIVITIES', label: 'ACTIVITIES' }
   ];
+  /** Deal reports are only for people who may see deals. */
+  get categories() {
+    return this.allCategories.filter(c => c.id !== 'DEALS' || this.rbac.can('deal.view'));
+  }
+  private reportAllowed(r: ReportDefinition): boolean {
+    return r.category !== 'DEALS' || this.rbac.can('deal.view');
+  }
 
   // State signals
   activeTab = signal<'catalog' | 'builder'>('catalog');
-  selectedReport = signal<ReportDefinition | null>(REPORT_CATALOG.find(r => r.key === 'deal-pipeline') || REPORT_CATALOG[0]);
+  selectedReport = signal<ReportDefinition | null>(
+    (this.rbac.can('deal.view') ? REPORT_CATALOG.find(r => r.key === 'deal-pipeline') : undefined)
+    || REPORT_CATALOG.find(r => this.reportAllowed(r)) || REPORT_CATALOG[0]);
   reportData = signal<ReportResponse | null>(null);
   loading = signal<boolean>(false);
   error = signal<string | null>(null);
@@ -1577,7 +1586,7 @@ export class ReportsPageComponent implements OnInit {
     const reportKey = this.route.snapshot.queryParams['report'];
     if (reportKey) {
       const match = REPORT_CATALOG.find(r => r.key === reportKey);
-      if (match) {
+      if (match && this.reportAllowed(match)) {
         this.selectedReport.set(match);
         this.openCategories.update(set => {
           const next = new Set(set);
@@ -1630,7 +1639,7 @@ export class ReportsPageComponent implements OnInit {
 
   getCategoryReports(catId: string): ReportDefinition[] {
     return REPORT_CATALOG.filter(r => {
-      if (r.category !== catId) return false;
+      if (r.category !== catId || !this.reportAllowed(r)) return false;
       if (!this.searchQuery.trim()) return true;
       const q = this.searchQuery.toLowerCase();
       return r.name.toLowerCase().includes(q) || r.description.toLowerCase().includes(q);

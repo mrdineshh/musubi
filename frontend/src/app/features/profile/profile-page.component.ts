@@ -2925,6 +2925,7 @@ export class ProfilePageComponent implements OnInit {
       case 'ADMIN': return 'Administrator';
       case 'SALES_MANAGER': return 'Sales Manager';
       case 'SALES_REPRESENTATIVE': return 'Sales Representative';
+      case 'MARKETING': return 'Marketing';
       case 'VIEWER': return 'Viewer';
       default: return role.replace(/_/g, ' ');
     }

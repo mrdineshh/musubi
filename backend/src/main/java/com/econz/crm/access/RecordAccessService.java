@@ -239,10 +239,11 @@ public class RecordAccessService {
             case ACTIVITY -> "activity.view";
         };
         if (!rbacService.hasPermission(actor, corePerm)) return false;
+        // Activities on a deal are part of the deal: someone who cannot see deals does not see them through activities.
+        if (action == Action.ACTIVITY && "DEAL".equals(type) && !rbacService.hasPermission(actor, "deal.view")) return false;
 
         // STEP 3 + 4 + 5 — Visibility paths
-        UserVisibilityConfig cfg = visibilityConfigRepo.findByUserId(actor.getId())
-                .orElse(visibilityService.buildDefaultConfig(actor));
+        UserVisibilityConfig cfg = visibilityService.effectiveConfig(actor);
 
         // a. OWNED path — no extra restriction, core perm already satisfied
         if (cfg.isCanSeeOwned() && isOwner(actor, owner)) return true;

@@ -49,10 +49,21 @@ public class DashboardService {
                 currentUser.getEmail(), userRole, effectiveFrom, effectiveTo);
 
         // ── 1. Common KPIs (All 5 Roles, Visibility-Scoped) ───────────────────
+        // Deal figures are only for people who may see deals; a Marketing user gets companies and contacts only.
+        boolean seesDeals = rbacService.hasPermission(currentUser, "deal.view");
         DashboardKpisDto kpis = queryService.computeKpis(currentUser);
+        if (!seesDeals) {
+            kpis = DashboardKpisDto.builder()
+                    .totalCompanies(kpis.getTotalCompanies())
+                    .totalContacts(kpis.getTotalContacts())
+                    .totalDealValue(java.math.BigDecimal.ZERO).totalTopLine(java.math.BigDecimal.ZERO)
+                    .totalBottomLine(java.math.BigDecimal.ZERO).averageDealValue(java.math.BigDecimal.ZERO)
+                    .build();
+        }
 
         // ── 2. Common Pipeline Charts ─────────────────────────────────────────
-        List<StageMetricDto> stageMetrics = queryService.computeDealsByStage(effectiveFrom, effectiveTo, currentUser);
+        List<StageMetricDto> stageMetrics = seesDeals
+                ? queryService.computeDealsByStage(effectiveFrom, effectiveTo, currentUser) : List.of();
 
         // ── 3. Common Activity Over Time ──────────────────────────────────────
         List<TimeSeriesPointDto> actOverTime = queryService.computeActivitiesOverTime(effectiveFrom, effectiveTo, currentUser);
@@ -174,6 +185,15 @@ public class DashboardService {
                 dealsCreatedByMe = queryService.computeDealsCreatedByMeOverTime(effectiveFrom, effectiveTo, currentUser);
             }
 
+            case "MARKETING" -> {
+                // Contacts and companies only: what they created, their lifecycle and industry, and activity.
+                compCreatedByMe = queryService.computeCompaniesCreatedByMeOverTime(effectiveFrom, effectiveTo, currentUser);
+                contCreatedByMe = queryService.computeContactsCreatedByMeOverTime(effectiveFrom, effectiveTo, currentUser);
+                actByType = queryService.computeActivitiesByType(effectiveFrom, effectiveTo, currentUser);
+                contactsByLifecycleStage = queryService.computeContactsByLifecycleStage(effectiveFrom, effectiveTo, currentUser);
+                companiesByIndustry = queryService.computeCompaniesByIndustry(effectiveFrom, effectiveTo, currentUser);
+            }
+
             case "VIEWER" -> {
                 // Viewer General Visualizations
                 actByType = queryService.computeActivitiesByType(effectiveFrom, effectiveTo, currentUser);
@@ -257,6 +277,8 @@ public class DashboardService {
                 "Manager Dashboard. Metrics reflect records within your visibility scope and active managed teams.";
             case "SALES_REPRESENTATIVE" ->
                 "Sales Representative Dashboard. Metrics and personal creation analytics reflect your assigned pipeline and activity.";
+            case "MARKETING" ->
+                "Marketing Dashboard. Metrics reflect all companies and contacts, and campaign results.";
             case "VIEWER" ->
                 "Viewer Dashboard. Metrics and distribution analytics reflect read-only records within your visibility scope.";
             default ->

@@ -136,7 +136,7 @@ import { CrmCurrencyPipe } from '../../pipes/crm-currency.pipe';
       </div>
 
       <!-- ─── 3. DEALS SECTION (for Company & Contact) ──────────────────────── -->
-      <div class="related-section-card" *ngIf="currentType !== 'DEAL'">
+      <div class="related-section-card" *ngIf="currentType !== 'DEAL' && rbac.can('deal.view')">
         <div class="related-card-header">
           <div class="related-card-title-group">
             <svg class="section-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
@@ -486,7 +486,7 @@ export class RelatedRecordsPanelComponent implements OnInit {
   private contractService = inject(ContractMockService);
   private ticketService = inject(TicketMockService);
   private campaignApi = inject(CampaignApiService);
-  private rbac = inject(RbacService);
+  readonly rbac = inject(RbacService);
   readonly campaignStatusLabels = CAMPAIGN_STATUS_LABELS;
 
   @Input({ required: true }) currentType!: ObjectType;

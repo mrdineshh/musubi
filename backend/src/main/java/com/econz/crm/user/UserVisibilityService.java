@@ -35,10 +35,9 @@ public class UserVisibilityService {
             throw new ForbiddenException("You can only view your own visibility configuration.");
         }
 
-        UserVisibilityConfig cfg = visibilityConfigRepository.findByUserId(targetUserId)
-                .orElse(buildDefaultConfig(target));
+        UserVisibilityConfig cfg = effectiveConfig(target);
 
-        boolean adminLocked = rbacService.isAdmin(target);
+        boolean adminLocked = rbacService.isAdmin(target) || isMarketing(target);
         return toResponse(cfg, adminLocked);
     }
 
@@ -61,6 +60,10 @@ public class UserVisibilityService {
         if (rbacService.isAdmin(target)) {
             throw new ForbiddenException(
                     "Admin and Super Admin visibility cannot be modified. They always have access to all records.");
+        }
+        if (isMarketing(target)) {
+            throw new ForbiddenException(
+                    "Marketing visibility cannot be modified. Marketing always has access to all companies and contacts.");
         }
 
         UserVisibilityConfig cfg = visibilityConfigRepository.findByUserId(targetUserId)
@@ -103,6 +106,16 @@ public class UserVisibilityService {
 
     // ─── Helpers ──────────────────────────────────────────────────────────────
 
+    /** Marketing sees everything, so whatever is stored for them (e.g. from an earlier role) does not narrow it. */
+    public UserVisibilityConfig effectiveConfig(User user) {
+        if (isMarketing(user)) return buildDefaultConfig(user);
+        return visibilityConfigRepository.findByUserId(user.getId()).orElseGet(() -> buildDefaultConfig(user));
+    }
+
+    private static boolean isMarketing(User user) {
+        return user.getRole() != null && "MARKETING".equalsIgnoreCase(user.getRole().getName());
+    }
+
     /**
      * Builds a transient (unsaved) default UserVisibilityConfig based on the user's role.
      * Used both for seeding and as a fallback when no row exists yet.
@@ -110,6 +123,11 @@ public class UserVisibilityService {
     public UserVisibilityConfig buildDefaultConfig(User user) {
         String roleName = user.getRole() != null ? user.getRole().getName() : "";
         boolean isAdmin    = "SUPER_ADMIN".equalsIgnoreCase(roleName) || "ADMIN".equalsIgnoreCase(roleName);
+        if (isMarketing(user)) {
+            // Marketing works on every company and contact: no restriction on what they see.
+            return UserVisibilityConfig.builder().userId(user.getId())
+                    .canSeeCreated(true).canSeeOwned(true).canSeeShared(true).canSeeTeam(true).canSeeAll(true).build();
+        }
         boolean isManager  = "SALES_MANAGER".equalsIgnoreCase(roleName);
         boolean isRep      = "SALES_REPRESENTATIVE".equalsIgnoreCase(roleName);
 
