@@ -1,4 +1,4 @@
-import { EmailRecipient, ExportSegment } from '../models/campaign.model';
+import { EmailRecipient, EmailSegmentName } from '../models/campaign.model';
 
 /** The groups of people the analysis of one email can be narrowed to. */
 export type EmailSegment = 'all' | 'opened' | 'clicked' | 'replied' | 'notOpened' | 'unsubscribed' | 'notSent';
@@ -13,8 +13,8 @@ export const EMAIL_SEGMENTS: { key: EmailSegment; label: string }[] = [
   { key: 'notSent', label: 'Not sent' }
 ];
 
-/** What the server calls each group when exporting. */
-export const SEGMENT_TO_API: Record<EmailSegment, ExportSegment> = {
+/** What the server calls each group. */
+export const SEGMENT_TO_API: Record<EmailSegment, EmailSegmentName> = {
   all: 'EVERYONE',
   opened: 'OPENED',
   clicked: 'CLICKED',
@@ -24,7 +24,7 @@ export const SEGMENT_TO_API: Record<EmailSegment, ExportSegment> = {
   notSent: 'NOT_SENT'
 };
 
-/** Whether a recipient belongs to a group. The same rule is applied by the server when exporting. */
+/** Whether a recipient belongs to a group. The server applies the same rule when it makes a campaign from a group. */
 export function inEmailSegment(r: EmailRecipient, key: EmailSegment): boolean {
   switch (key) {
     case 'opened': return r.opened || r.replied;

@@ -157,22 +157,38 @@ export interface ImportResult {
   skipped: number;
 }
 
-// ─── Exporting an email's analytics ──────────────────────────────────────────
+// ─── New campaigns made from existing ones ───────────────────────────────────
 
-export type ExportSegment = 'EVERYONE' | 'OPENED' | 'CLICKED' | 'REPLIED' | 'NOT_OPENED' | 'UNSUBSCRIBED' | 'NOT_SENT';
+/** The groups of people of an email's results, as the server names them. */
+export type EmailSegmentName = 'EVERYONE' | 'OPENED' | 'CLICKED' | 'REPLIED' | 'NOT_OPENED' | 'UNSUBSCRIBED' | 'NOT_SENT';
 
-export type ExportColumn =
-  | 'NAME' | 'EMAIL' | 'COMPANY' | 'WHAT_HAPPENED' | 'DELIVERY' | 'SENT_AT' | 'FIRST_OPENED' | 'OPENED' | 'CLICKED'
-  | 'REPLIED' | 'UNSUBSCRIBED' | 'CLICKED_LINKS' | 'ERROR';
-
-export interface EmailExportRequest {
-  title: string;
-  segment: ExportSegment;
-  columns: ExportColumn[];
-  includeSummary: boolean;
-  /** Addresses the user unticked. */
+/** Make a campaign of the people of one group of an email's results, minus the ones the user unticked. */
+export interface CreateFromEmailRequest {
+  name: string;
+  segment: EmailSegmentName;
   excludeEmails: string[];
-  timeZone: string;
+}
+
+export interface CreatedCampaignResult {
+  campaignId: string;
+  name: string;
+  added: number;
+  skippedUnsubscribed: number;
+  skippedNoAccess: number;
+}
+
+export interface CloneRequest {
+  name: string;
+  copyAudience: boolean;
+  copyEmails: boolean;
+}
+
+export interface CloneResult {
+  campaignId: string;
+  name: string;
+  emails: number;
+  audience: number;
+  skippedNoAccess: number;
 }
 
 export type EmailContentType = 'RICH_TEXT' | 'HTML';

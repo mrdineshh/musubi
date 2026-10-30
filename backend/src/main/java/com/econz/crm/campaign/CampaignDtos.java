@@ -262,6 +262,19 @@ public final class CampaignDtos {
             /** Files every send of this email carries. */
             List<AttachmentView> attachments) {}
 
+    // ─── New campaigns made from existing ones ──────────────────────────────────
+
+    /** Make a campaign of the people of one group of one email's results (minus the ones the user unticked). */
+    public record CreateFromEmailRequest(String name, String segment, List<String> excludeEmails) {}
+
+    /** The new campaign, how many people it starts with, and who was left out and why. */
+    public record CreatedCampaignResult(UUID campaignId, String name, int added, int skippedUnsubscribed, int skippedNoAccess) {}
+
+    /** Copy a campaign. A copy of the emails is what a copy of the journey needs, so the journey follows them. */
+    public record CloneRequest(String name, Boolean copyAudience, Boolean copyEmails) {}
+
+    public record CloneResult(UUID campaignId, String name, int emails, int audience, int skippedNoAccess) {}
+
     /** A file attached to a campaign email, without its bytes. */
     public record AttachmentView(UUID id, String fileName, String contentType, long sizeBytes) {}
 

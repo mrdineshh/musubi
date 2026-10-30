@@ -17,7 +17,10 @@ import {
   CampaignStatus,
   CampaignSummary,
   ContactCampaign,
-  EmailExportRequest,
+  CloneRequest,
+  CloneResult,
+  CreateFromEmailRequest,
+  CreatedCampaignResult,
   ImportPreview,
   ImportResult,
   ImportRow,
@@ -135,10 +138,14 @@ export class CampaignApiService {
     return this.api.get<ApiResponse<EmailAnalysis>>(`${this.base}/${id}/emails/${emailId}/analysis`);
   }
 
-  /** Exports one email's analytics to a new Google Sheet in the user's Drive; resolves to the sheet's URL. */
-  exportEmail(id: string, emailId: string, googleToken: string, body: EmailExportRequest): Observable<ApiResponse<string>> {
-    return this.api.postWithHeaders<ApiResponse<string>>(
-      `${this.base}/${id}/emails/${emailId}/export/google-sheets`, body, { 'Google-Access-Token': googleToken });
+  /** A new draft campaign of the people of one group of an email's results. The list stays in the CRM. */
+  createFromEmail(id: string, emailId: string, body: CreateFromEmailRequest): Observable<ApiResponse<CreatedCampaignResult>> {
+    return this.api.post<ApiResponse<CreatedCampaignResult>>(`${this.base}/${id}/emails/${emailId}/create-campaign`, body);
+  }
+
+  /** Duplicates a campaign (audience, emails with files, journey) into a new draft owned by the caller. */
+  clone(id: string, body: CloneRequest): Observable<ApiResponse<CloneResult>> {
+    return this.api.post<ApiResponse<CloneResult>>(`${this.base}/${id}/clone`, body);
   }
 
   /** Sends the email as it is in the editor to the user's own address. Nothing has to be saved first. */

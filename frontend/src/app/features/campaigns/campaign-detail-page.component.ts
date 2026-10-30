@@ -11,6 +11,8 @@ import {
   AddContactsResult,
   AddMatchingRequest,
   AudienceMember,
+  CloneResult,
+  CreatedCampaignResult,
   CAMPAIGN_STATUS_LABELS,
   Campaign,
   CampaignAnalytics,
@@ -35,7 +37,8 @@ import { CampaignEmailPreviewComponent } from './components/campaign-email-previ
 import { EmailFrameComponent } from './ui/email-frame.component';
 import { buildPreviewDoc } from './ui/email-preview';
 import { CampaignAudiencePickerComponent } from './components/campaign-audience-picker/campaign-audience-picker.component';
-import { CampaignEmailExportComponent } from './components/campaign-email-export/campaign-email-export.component';
+import { CampaignEmailFollowUpComponent } from './components/campaign-email-followup/campaign-email-followup.component';
+import { CampaignCloneDialogComponent } from './components/campaign-clone-dialog/campaign-clone-dialog.component';
 import { EMAIL_SEGMENTS, EmailSegment, inEmailSegment } from './ui/email-segments';
 import { JourneyBuilderComponent } from './journey/journey-builder.component';
 import { ToastService } from '../../core/services/toast.service';
@@ -67,7 +70,8 @@ interface FunnelRow {
     CampaignEmailPreviewComponent,
     EmailFrameComponent,
     CampaignAudiencePickerComponent,
-    CampaignEmailExportComponent,
+    CampaignEmailFollowUpComponent,
+    CampaignCloneDialogComponent,
     JourneyBuilderComponent,
     ConfirmationDialogComponent,
     PaginationComponent,
@@ -99,6 +103,10 @@ interface FunnelRow {
           <button class="cmp-btn" *ngIf="c.canEdit && (c.status === 'ACTIVE' || c.status === 'PAUSED')" (click)="setStatus('COMPLETED')">Mark completed</button>
           <button class="cmp-btn" *ngIf="c.canEdit && canMoveTo(c, 'ARCHIVED')" (click)="setStatus('ARCHIVED')">Archive</button>
           <button class="cmp-btn" *ngIf="c.canEdit && c.status === 'ARCHIVED'" (click)="setStatus('DRAFT')">Restore to draft</button>
+          <button class="cmp-btn" *ngIf="rbac.can('campaign.create')" (click)="showClone.set(true)" title="Make a copy of this campaign (audience, emails and journey) to edit">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+            Duplicate
+          </button>
           <button class="cmp-btn" *ngIf="c.canEdit && editable(c)" (click)="showEditModal.set(true)">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
             Edit
@@ -537,9 +545,10 @@ interface FunnelRow {
               <ng-container *ngIf="emailAnalysis() as m">
                 <div class="esub-row">
                   <p class="esub">Subject: <b>{{ m.subject }}</b></p>
-                  <button type="button" class="cmp-btn cmp-btn--sm" *ngIf="rbac.can('campaign.export')" (click)="showExport.set(true)" title="Create a Google Sheet from this email's analytics">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-                    Export to Sheets
+                  <button type="button" class="cmp-btn cmp-btn--sm" *ngIf="rbac.can('campaign.create')" (click)="showFollowUp.set(true)"
+                          title="Make a new campaign of the people of a group of this email's results">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    Create campaign from these people
                   </button>
                 </div>
                 <div class="mtiles">
@@ -636,9 +645,12 @@ interface FunnelRow {
       (confirm)="addContacts($event)" (addMatching)="addMatching($event)"
       (imported)="onImported($event)" (cancel)="showPicker.set(false)"></crm-campaign-audience-picker>
 
-    <crm-campaign-email-export *ngIf="showExport() && emailAnalysis() && campaign() as c"
+    <crm-campaign-email-followup *ngIf="showFollowUp() && emailAnalysis() && campaign() as c"
       [campaignId]="c.id" [campaignName]="c.name" [analysis]="emailAnalysis()!" [startSegment]="emailSegment()"
-      (cancel)="showExport.set(false)" (exported)="showExport.set(false)"></crm-campaign-email-export>
+      (cancel)="showFollowUp.set(false)" (created)="onFollowUpCreated($event)"></crm-campaign-email-followup>
+
+    <crm-campaign-clone-dialog *ngIf="showClone() && campaign() as c" [campaign]="c"
+      (cancel)="showClone.set(false)" (cloned)="onCloned($event)"></crm-campaign-clone-dialog>
 
     <crm-confirmation-dialog
       *ngIf="showDeleteConfirm()"
@@ -976,7 +988,8 @@ export class CampaignDetailPageComponent implements OnInit {
   showPicker = signal(false);
   /** An add-people request is running: the dialog's buttons wait, so a second click cannot repeat it. */
   pickerBusy = signal(false);
-  showExport = signal(false);
+  showFollowUp = signal(false);
+  showClone = signal(false);
 
   audience = signal<AudienceMember[]>([]);
   audiencePage = signal(0);
@@ -1017,7 +1030,9 @@ export class CampaignDetailPageComponent implements OnInit {
     this.loadSendingStatus();
     this.route.paramMap.subscribe(params => {
       const id = params.get('id');
-      if (id) this.loadCampaign(id);
+      if (!id) return;
+      if (this.campaign() && this.campaign()!.id !== id) this.forgetCampaign();
+      this.loadCampaign(id);
     });
     // While a campaign is running, keep its progress and numbers current.
     const timer = setInterval(() => {
@@ -1037,6 +1052,43 @@ export class CampaignDetailPageComponent implements OnInit {
 
   journeyPct(c: Campaign): number {
     return c.contactCount ? Math.min(100, (c.journeyFinished / c.contactCount) * 100) : 0;
+  }
+
+  /** Moving to another campaign (after a copy, say): nothing of the previous one may stay on screen. */
+  private forgetCampaign(): void {
+    this.campaign.set(undefined);
+    this.emails.set([]);
+    this.audience.set([]);
+    this.audienceTotal.set(0);
+    this.audienceTotalPages.set(0);
+    this.audiencePage.set(0);
+    this.analytics.set(null);
+    this.journeyView.set(null);
+    this.selectedEmailId.set(null);
+    this.emailAnalysis.set(null);
+    this.emailSegment.set('all');
+    this.emailPage.set(0);
+    this.showPicker.set(false);
+    this.showEmailModal.set(false);
+    this.showFollowUp.set(false);
+    this.showClone.set(false);
+  }
+
+  /** A campaign was made from the people of a group: go to it. */
+  onFollowUpCreated(r: CreatedCampaignResult): void {
+    this.showFollowUp.set(false);
+    const left = [r.skippedUnsubscribed ? `${r.skippedUnsubscribed} unsubscribed` : '', r.skippedNoAccess ? `${r.skippedNoAccess} you cannot access` : '']
+      .filter(Boolean).join(' and ');
+    this.toast.success(`Created "${r.name}" with ${r.added} ${r.added === 1 ? 'person' : 'people'}${left ? ` (${left} left out)` : ''}`);
+    void this.router.navigate(['/campaigns', r.campaignId]);
+  }
+
+  /** The campaign was duplicated: go to the copy, which is a draft ready to edit. */
+  onCloned(r: CloneResult): void {
+    this.showClone.set(false);
+    const parts = [`${r.emails} ${r.emails === 1 ? 'email' : 'emails'}`, `${r.audience} ${r.audience === 1 ? 'person' : 'people'}`];
+    this.toast.success(`Created "${r.name}" (${parts.join(', ')}). Edit it, then activate it when ready.${r.skippedNoAccess ? ` ${r.skippedNoAccess} contacts you cannot access were not copied.` : ''}`);
+    void this.router.navigate(['/campaigns', r.campaignId]);
   }
 
   loadCampaign(id: string, keepTab = false): void {
