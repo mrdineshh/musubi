@@ -65,6 +65,62 @@ class CampaignRepositoriesTest {
         assertNotNull(factory.getRepository(CampaignStepEntryRepository.class));
     }
 
+    /**
+     * The campaign conditions of a Contacts view become subqueries over the audience and suppression tables. Built
+     * against Hibernate's real model, a wrong attribute name or a bad subquery fails here, not on a user's Contacts page.
+     */
+    @Test
+    void campaignConditionsOfAContactsViewBuildValidQueries() {
+        String campaignId = java.util.UUID.randomUUID().toString();
+        String[][] conditions = {
+                {"__campaign__", "is_in", campaignId}, {"__campaign__", "is_not_in", campaignId},
+                {"__campaign_any__", "in_any", null}, {"__campaign_any__", "in_none", null},
+                {"__campaign_unsub__", "unsubscribed", null}, {"__campaign_unsub__", "subscribed", null}};
+        for (String[] c : conditions) {
+            com.econz.crm.view.SavedViewFilter filter = com.econz.crm.view.SavedViewFilter.builder()
+                    .propertyKey(c[0]).operator(c[1]).value(c[2]).build();
+            com.econz.crm.view.SavedViewFilterGroup group = com.econz.crm.view.SavedViewFilterGroup.builder()
+                    .filters(new java.util.ArrayList<>(java.util.List.of(filter))).build();
+            com.econz.crm.view.SavedView view = com.econz.crm.view.SavedView.builder()
+                    .filterGroups(new java.util.ArrayList<>(java.util.List.of(group))).build();
+            com.econz.crm.view.ViewFilterExecutor executor = new com.econz.crm.view.ViewFilterExecutor(
+                    null, new com.fasterxml.jackson.databind.ObjectMapper());
+
+            org.springframework.data.jpa.domain.Specification<com.econz.crm.contact.Contact> spec =
+                    executor.buildSpec(view, "CONTACT", java.util.UUID.randomUUID());
+            jakarta.persistence.criteria.CriteriaBuilder cb = em.getCriteriaBuilder();
+            jakarta.persistence.criteria.CriteriaQuery<com.econz.crm.contact.Contact> cq = cb.createQuery(com.econz.crm.contact.Contact.class);
+            jakarta.persistence.criteria.Root<com.econz.crm.contact.Contact> root = cq.from(com.econz.crm.contact.Contact.class);
+            cq.select(root).where(spec.toPredicate(root, cq, cb));
+
+            assertNotNull(em.createQuery(cq), c[0] + " " + c[1]);
+            org.junit.jupiter.api.Assertions.assertTrue(executor.getInvalidFilters().isEmpty(),
+                    c[0] + " " + c[1] + " was rejected: " + executor.getInvalidFilters());
+        }
+    }
+
+    @Test
+    void campaignConditionsAreIgnoredOutsideContacts() {
+        com.econz.crm.view.SavedViewFilter filter = com.econz.crm.view.SavedViewFilter.builder()
+                .propertyKey("__campaign_any__").operator("in_any").build();
+        com.econz.crm.view.SavedViewFilterGroup group = com.econz.crm.view.SavedViewFilterGroup.builder()
+                .filters(new java.util.ArrayList<>(java.util.List.of(filter))).build();
+        com.econz.crm.view.SavedView view = com.econz.crm.view.SavedView.builder()
+                .filterGroups(new java.util.ArrayList<>(java.util.List.of(group))).build();
+        com.econz.crm.view.ViewFilterExecutor executor = new com.econz.crm.view.ViewFilterExecutor(
+                null, new com.fasterxml.jackson.databind.ObjectMapper());
+
+        org.springframework.data.jpa.domain.Specification<com.econz.crm.company.Company> spec =
+                executor.buildSpec(view, "COMPANY", java.util.UUID.randomUUID());
+        jakarta.persistence.criteria.CriteriaBuilder cb = em.getCriteriaBuilder();
+        jakarta.persistence.criteria.CriteriaQuery<com.econz.crm.company.Company> cq = cb.createQuery(com.econz.crm.company.Company.class);
+        jakarta.persistence.criteria.Root<com.econz.crm.company.Company> root = cq.from(com.econz.crm.company.Company.class);
+        cq.select(root).where(spec.toPredicate(root, cq, cb));
+
+        assertNotNull(em.createQuery(cq));
+        org.junit.jupiter.api.Assertions.assertTrue(executor.getInvalidFilters().isEmpty());
+    }
+
     @Test
     void bugReportRepositoriesAreValid() {
         JpaRepositoryFactory factory = new JpaRepositoryFactory(em);

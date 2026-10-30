@@ -7,6 +7,8 @@ import { GoogleConnectionService } from '../../core/services/google-connection.s
 import { UserApiService, UserDto } from '../../core/services/api/user-api.service';
 import { RbacService } from '../../core/auth/rbac.service';
 import {
+  AddContactsResult,
+  AddMatchingRequest,
   AudienceMember,
   CAMPAIGN_STATUS_LABELS,
   Campaign,
@@ -624,7 +626,8 @@ interface FunnelRow {
       [email]="p" [campaignId]="campaign()!.id" [ownerName]="campaign()!.ownerName" [canTest]="!!campaign()?.canEdit"
       (close)="previewEmail.set(null)"></crm-campaign-email-preview>
 
-    <crm-campaign-audience-picker *ngIf="showPicker()" [campaignId]="campaign()?.id ?? null" (confirm)="addContacts($event)"
+    <crm-campaign-audience-picker *ngIf="showPicker()" [campaignId]="campaign()?.id ?? null" [busy]="pickerBusy()"
+      (confirm)="addContacts($event)" (addMatching)="addMatching($event)"
       (imported)="onImported($event)" (cancel)="showPicker.set(false)"></crm-campaign-audience-picker>
 
     <crm-campaign-email-export *ngIf="showExport() && emailAnalysis() && campaign() as c"
@@ -964,6 +967,8 @@ export class CampaignDetailPageComponent implements OnInit {
   showEditModal = signal(false);
   showDeleteConfirm = signal(false);
   showPicker = signal(false);
+  /** An add-people request is running: the dialog's buttons wait, so a second click cannot repeat it. */
+  pickerBusy = signal(false);
   showExport = signal(false);
 
   audience = signal<AudienceMember[]>([]);
@@ -1386,20 +1391,40 @@ export class CampaignDetailPageComponent implements OnInit {
 
   addContacts(contactIds: string[]): void {
     const c = this.campaign();
-    if (!c) return;
+    if (!c || this.pickerBusy()) return;
+    this.pickerBusy.set(true);
     this.api.addContacts(c.id, contactIds).subscribe({
-      next: res => {
-        const r = res.data;
-        this.showPicker.set(false);
-        const parts = [`${r.added} added`];
-        if (r.alreadyInCampaign) parts.push(`${r.alreadyInCampaign} already in the campaign`);
-        if (r.skipped) parts.push(`${r.skipped} skipped (no email or no access)`);
-        this.toast.success(parts.join(', '));
-        this.loadAudience(0);
-        this.refresh();
-      },
-      error: (err: HttpErrorResponse) => this.toast.error(this.errorMessage(err, 'Could not add contacts'))
+      next: res => this.addedContacts(res.data),
+      error: (err: HttpErrorResponse) => {
+        this.pickerBusy.set(false);
+        this.toast.error(this.errorMessage(err, 'Could not add contacts'));
+      }
     });
+  }
+
+  /** Adds everyone the picker's current view, search and filters show. */
+  addMatching(request: AddMatchingRequest): void {
+    const c = this.campaign();
+    if (!c || this.pickerBusy()) return;
+    this.pickerBusy.set(true);
+    this.api.addMatching(c.id, request).subscribe({
+      next: res => this.addedContacts(res.data),
+      error: (err: HttpErrorResponse) => {
+        this.pickerBusy.set(false);
+        this.toast.error(this.errorMessage(err, 'Could not add these contacts'));
+      }
+    });
+  }
+
+  private addedContacts(r: AddContactsResult): void {
+    this.pickerBusy.set(false);
+    this.showPicker.set(false);
+    const parts = [`${r.added} added`];
+    if (r.alreadyInCampaign) parts.push(`${r.alreadyInCampaign} already in the campaign`);
+    if (r.skipped) parts.push(`${r.skipped} skipped (no email or no access)`);
+    this.toast.success(parts.join(', '));
+    this.loadAudience(0);
+    this.refresh();
   }
 
   /** People were added from an uploaded CSV. */

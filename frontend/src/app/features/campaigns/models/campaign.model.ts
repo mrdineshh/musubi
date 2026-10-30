@@ -93,6 +93,17 @@ export interface AddContactsResult {
   skipped: number;
 }
 
+/** "Add everyone this list shows": the Contacts list's own search, filters and saved view. The server finds the people. */
+export interface AddMatchingRequest {
+  search?: string;
+  companyId?: string;
+  lifecycleStage?: string;
+  leadStatus?: string;
+  ownerId?: string;
+  teamId?: string;
+  viewId?: string;
+}
+
 // ─── Audience from an uploaded list ──────────────────────────────────────────
 
 export type ImportRowStatus =

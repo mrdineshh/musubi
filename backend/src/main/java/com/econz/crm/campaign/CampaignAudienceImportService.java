@@ -4,6 +4,7 @@ import com.econz.crm.access.RecordAccessService;
 import com.econz.crm.campaign.CampaignDtos.*;
 import com.econz.crm.contact.Contact;
 import com.econz.crm.contact.ContactRepository;
+import com.econz.crm.contact.ContactService;
 import com.econz.crm.user.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -35,6 +36,7 @@ public class CampaignAudienceImportService {
     private final EmailAddressChecker checker;
     private final DomainLookup domains;
     private final PlatformTransactionManager txManager;
+    private final ContactService contactService;
 
     // ─── Check ─────────────────────────────────────────────────────────────────
 
@@ -196,6 +198,53 @@ public class CampaignAudienceImportService {
             added++;
         }
         return new ImportResult(added, matched, already, skipped);
+    }
+
+    // ─── Add everyone a list shows ─────────────────────────────────────────────
+
+    /**
+     * Adds every contact the user's Contacts list would show for this search, these filters and this saved view.
+     * The query is the Contacts page's own (visibility included), so a contact the user cannot see is never added.
+     * Contacts without an email address, and people already in the audience, are counted and left out.
+     */
+    @Transactional
+    public AddContactsResult addMatching(UUID campaignId, AddMatchingRequest req, User user) {
+        Campaign campaign = campaigns.findForEdit(campaignId, user);
+        AddMatchingRequest r = req == null ? new AddMatchingRequest(null, null, null, null, null, null, null) : req;
+        List<Contact> matches = contactService.getForExport(blankToNull(r.search()), r.companyId(),
+                blankToNull(r.lifecycleStage()), blankToNull(r.leadStatus()), blankToNull(r.ownerId()),
+                blankToNull(r.teamId()), r.viewId(), "createdAt", "desc", user);
+        if (matches.size() > AudienceCsvParser.MAX_ROWS) {
+            throw new IllegalArgumentException(matches.size() + " contacts match. Narrow the filters to at most "
+                    + AudienceCsvParser.MAX_ROWS + " and try again.");
+        }
+
+        Set<String> inAudience = audienceAddresses(campaign.getId());
+        Set<UUID> memberIds = matches.isEmpty() ? Set.of()
+                : new HashSet<>(memberRepository.findExistingContactIds(campaign.getId(), matches.stream().map(Contact::getId).toList()));
+        boolean startJourney = campaign.getStatus() == CampaignStatus.ACTIVE && CampaignJourneyService.hasJourney(campaign);
+        int added = 0, already = 0, skipped = 0;
+        for (Contact c : matches) {
+            String address = CampaignSendService.normalize(c.getEmail());
+            if (address == null) { skipped++; continue; }
+            if (memberIds.contains(c.getId()) || inAudience.contains(address)) { already++; continue; }
+            CampaignContact member = new CampaignContact();
+            member.setCampaign(campaign);
+            member.setAddedBy(user);
+            member.setContact(c);
+            if (startJourney) {
+                member.setJourneyStatus(CampaignContact.JourneyStatus.ACTIVE);
+                member.setNextRunAt(LocalDateTime.now(ZoneOffset.UTC));
+            }
+            memberRepository.save(member);
+            inAudience.add(address);
+            added++;
+        }
+        return new AddContactsResult(added, already, skipped);
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
     }
 
     // ─── Helpers ───────────────────────────────────────────────────────────────

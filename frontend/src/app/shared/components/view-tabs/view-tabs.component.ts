@@ -9,6 +9,8 @@ import { ToastService } from '../../../core/services/toast.service';
 import { CustomPropertyApiService } from '../../../core/services/api/custom-property-api.service';
 import { UserApiService, UserDto } from '../../../core/services/api/user-api.service';
 import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-api.service';
+import { CampaignApiService } from '../../../core/services/api/campaign-api.service';
+import { RbacService } from '../../../core/auth/rbac.service';
 
 import { STANDARD_DEAL_STAGES } from '../../constants/deal-stage-options';
 import { STANDARD_INDUSTRY_OPTIONS } from '../../constants/industry-options';
@@ -16,7 +18,8 @@ import { CrmDatePipe } from '../../pipes/crm-date.pipe';
 
 // ─── Property definition (what the user sees in the dropdown) ──────────────
 
-export type PropDataType = 'TEXT' | 'NUMBER' | 'DATE' | 'DATETIME' | 'BOOLEAN' | 'ENUM' | 'USER' | 'TEAM' | 'LIFECYCLE';
+export type PropDataType = 'TEXT' | 'NUMBER' | 'DATE' | 'DATETIME' | 'BOOLEAN' | 'ENUM' | 'USER' | 'TEAM' | 'LIFECYCLE'
+  | 'CAMPAIGN' | 'CAMPAIGN_ANY' | 'CAMPAIGN_UNSUB';
 
 export interface PropertyDef {
   key: string;
@@ -81,6 +84,13 @@ const CONTACT_STANDARD_PROPS: PropertyDef[] = [
   { key: 'updatedBy',      label: 'Modified By',        dataType: 'USER' },
   { key: 'createdAt',      label: 'Create Date',        dataType: 'DATETIME' },
   { key: 'updatedAt',      label: 'Last Modified Date',  dataType: 'DATETIME' },
+];
+
+/** Conditions on campaigns, offered for contacts to people who can see campaigns. The server answers them with the audience and unsubscribe lists. */
+const CONTACT_CAMPAIGN_PROPS: PropertyDef[] = [
+  { key: '__campaign__',       label: 'Campaign membership',         dataType: 'CAMPAIGN' },
+  { key: '__campaign_any__',   label: 'In any campaign',             dataType: 'CAMPAIGN_ANY' },
+  { key: '__campaign_unsub__', label: 'Unsubscribed from campaigns', dataType: 'CAMPAIGN_UNSUB' },
 ];
 
 const DEAL_STANDARD_PROPS: PropertyDef[] = [
@@ -179,8 +189,26 @@ const TEAM_OPS: OperatorDef[] = [
   { value: 'is_unknown', label: 'is unassigned (no team)', noValue: true },
 ];
 
+const CAMPAIGN_OPS: OperatorDef[] = [
+  { value: 'is_in',     label: 'is a member of' },
+  { value: 'is_not_in', label: 'is not a member of' },
+];
+
+const CAMPAIGN_ANY_OPS: OperatorDef[] = [
+  { value: 'in_any',  label: 'is in at least one campaign', noValue: true },
+  { value: 'in_none', label: 'is in no campaign',           noValue: true },
+];
+
+const CAMPAIGN_UNSUB_OPS: OperatorDef[] = [
+  { value: 'unsubscribed', label: 'has unsubscribed',        noValue: true },
+  { value: 'subscribed',   label: 'has not unsubscribed',    noValue: true },
+];
+
 function getOpsForType(dt: PropDataType): OperatorDef[] {
   switch (dt) {
+    case 'CAMPAIGN':        return CAMPAIGN_OPS;
+    case 'CAMPAIGN_ANY':    return CAMPAIGN_ANY_OPS;
+    case 'CAMPAIGN_UNSUB':  return CAMPAIGN_UNSUB_OPS;
     case 'NUMBER':    return NUMBER_OPS;
     case 'DATE':
     case 'DATETIME':  return DATE_OPS;
@@ -240,7 +268,7 @@ export interface FormGroup {
             @if (view.isSystem) {
               <span class="view-tab-badge view-tab-badge--system">System</span>
             }
-            @if (!view.isSystem && activeViewId() === view.id) {
+            @if (!readonly && !view.isSystem && activeViewId() === view.id) {
               <span class="view-tab-actions">
                 <button class="view-tab-action-btn" title="Edit view"
                   (click)="$event.stopPropagation(); openEditModal(view)">
@@ -262,6 +290,7 @@ export interface FormGroup {
           </button>
         }
 
+        @if (!readonly) {
         <button class="view-tab view-tab--add" (click)="openAddModal()">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
@@ -280,6 +309,7 @@ export interface FormGroup {
           </svg>
           <span>Manage</span>
         </button>
+        }
 
         @if (loading) {
           <div class="view-tabs-progress-bar">
@@ -447,6 +477,13 @@ export interface FormGroup {
                                   <option value="__UNASSIGNED__">Unassigned (No Team)</option>
                                   @for (t of availableTeams(); track t.id) {
                                     <option [value]="t.id">{{ t.name }}</option>
+                                  }
+                                </select>
+                              } @else if (cond._propDef.dataType === 'CAMPAIGN') {
+                                <select class="form-select value-input" [(ngModel)]="cond.value">
+                                  <option value="">— Choose a campaign —</option>
+                                  @for (c of availableCampaigns(); track c.id) {
+                                    <option [value]="c.id">{{ c.name }}</option>
                                   }
                                 </select>
                               } @else if (cond._propDef.dataType === 'ENUM' || cond._propDef.dataType === 'LIFECYCLE') {
@@ -1116,6 +1153,8 @@ export interface FormGroup {
 export class ViewTabsComponent implements OnInit, OnChanges {
   @Input() objectType!: 'COMPANY' | 'CONTACT' | 'DEAL';
   @Input() loading: boolean = false;
+  /** Only choose a view: no edit, delete, add or manage controls (for pickers that borrow the CRM's views). */
+  @Input() readonly: boolean = false;
   @Output() viewSelected = new EventEmitter<string | null>();
 
   private viewApi  = inject(SavedViewApiService);
@@ -1124,6 +1163,8 @@ export class ViewTabsComponent implements OnInit, OnChanges {
   private userApi  = inject(UserApiService);
   private teamApi  = inject(TeamApiService);
   private cdr      = inject(ChangeDetectorRef);
+  private campaignApi = inject(CampaignApiService);
+  private rbac     = inject(RbacService);
 
   allViews     = signal<SavedView[]>([]);
   pinnedViews  = signal<SavedView[]>([]);
@@ -1141,6 +1182,8 @@ export class ViewTabsComponent implements OnInit, OnChanges {
   availableProps: PropertyDef[] = [];
   availableUsers = signal<UserDto[]>([]);
   availableTeams = signal<TeamSummaryDto[]>([]);
+  /** Campaigns to choose from in a campaign condition; empty for people who cannot see campaigns. */
+  availableCampaigns = signal<{ id: string; name: string }[]>([]);
 
   formName = '';
   formSharingLevel: 'PRIVATE' | 'EVERYONE' = 'PRIVATE';
@@ -1178,6 +1221,7 @@ export class ViewTabsComponent implements OnInit, OnChanges {
     this.loadViews();
     this.loadUsers();
     this.loadTeams();
+    this.loadCampaigns();
   }
 
   ngOnChanges(changes: SimpleChanges) {
@@ -1211,6 +1255,16 @@ export class ViewTabsComponent implements OnInit, OnChanges {
   loadUsers() {
     this.userApi.listActive().subscribe({
       next: (res) => this.availableUsers.set(res.data ?? []),
+      error: () => {}
+    });
+  }
+
+  /** Only contact views have campaign conditions, and only for people allowed to see campaigns. */
+  private loadCampaigns() {
+    if (this.objectType !== 'CONTACT' || !this.rbac.can('campaign.view')) return;
+    this.campaignApi.list({ page: 0, size: 100 }).subscribe({
+      next: (res) => this.availableCampaigns.set(
+        (res.data?.content ?? []).map(c => ({ id: c.id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name))),
       error: () => {}
     });
   }
@@ -1252,7 +1306,8 @@ export class ViewTabsComponent implements OnInit, OnChanges {
   private getStandardProps(): PropertyDef[] {
     switch (this.objectType) {
       case 'COMPANY': return COMPANY_STANDARD_PROPS;
-      case 'CONTACT': return CONTACT_STANDARD_PROPS;
+      case 'CONTACT': return this.rbac.can('campaign.view')
+        ? [...CONTACT_STANDARD_PROPS, ...CONTACT_CAMPAIGN_PROPS] : CONTACT_STANDARD_PROPS;
       case 'DEAL':    return DEAL_STANDARD_PROPS;
       default:        return [];
     }
@@ -1292,7 +1347,8 @@ export class ViewTabsComponent implements OnInit, OnChanges {
 
   isNoValueOp(op: string): boolean {
     return ['is_known','is_unknown','is_true','is_false',
-            'today','yesterday','this_week','this_month','this_year'].includes(op);
+            'today','yesterday','this_week','this_month','this_year',
+            'in_any','in_none','unsubscribed','subscribed'].includes(op);
   }
 
   friendlyDataType(dt: PropDataType): string {
@@ -1305,6 +1361,7 @@ export class ViewTabsComponent implements OnInit, OnChanges {
       case 'ENUM':
       case 'LIFECYCLE': return 'Option';
       case 'USER':     return 'User';
+      case 'CAMPAIGN': return 'Campaign';
       default:         return '';
     }
   }

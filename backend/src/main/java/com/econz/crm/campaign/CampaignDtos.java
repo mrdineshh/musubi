@@ -182,6 +182,13 @@ public final class CampaignDtos {
 
     public record AddContactsResult(int added, int alreadyInCampaign, int skipped) {}
 
+    /**
+     * "Add everyone this list shows": the same search, filters and saved view the Contacts list takes, so the server
+     * finds the people itself (visibility applies) instead of the browser sending thousands of ids.
+     */
+    public record AddMatchingRequest(String search, UUID companyId, String lifecycleStage, String leadStatus,
+                                     String ownerId, String teamId, UUID viewId) {}
+
     // ─── Audience from an uploaded list ─────────────────────────────────────────
 
     public record ImportPreviewRequest(String csv) {}

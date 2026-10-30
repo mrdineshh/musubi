@@ -18,6 +18,7 @@ import java.util.UUID;
  * <ul>
  *   <li>POST /{id}/audience/import/preview - check an uploaded file, change nothing</li>
  *   <li>POST /{id}/audience/import - add the people the user kept</li>
+ *   <li>POST /{id}/audience/add-matching - add every contact a search, filters and saved view find</li>
  *   <li>DELETE /{id}/audience/{memberId} - remove one member (a contact or an uploaded person)</li>
  * </ul>
  * Needs campaign.edit; the service then checks ownership (or campaign.manage) and that the campaign is editable.
@@ -49,6 +50,18 @@ public class CampaignAudienceImportController {
         ImportResult result = importService.commit(id, req == null ? null : req.rows(), user);
         auditLog.log(user, "CAMPAIGN_AUDIENCE_IMPORTED", "CAMPAIGN", id,
                 "Added " + result.added() + " people from an uploaded list to the audience", null, null, null);
+        return ResponseEntity.ok(ApiResponse.of(result));
+    }
+
+    @PostMapping("/{id}/audience/add-matching")
+    public ResponseEntity<ApiResponse<AddContactsResult>> addMatching(
+            @CurrentUser User user, @PathVariable UUID id, @RequestBody(required = false) AddMatchingRequest req) {
+        rbacService.requirePermission(user, "campaign.edit");
+        rbacService.requirePermission(user, "contact.view");
+        guard.requireView(user, id);
+        AddContactsResult result = importService.addMatching(id, req, user);
+        auditLog.log(user, "CAMPAIGN_AUDIENCE_ADDED", "CAMPAIGN", id,
+                "Added " + result.added() + " contact(s) to the audience from a filtered list", null, null, null);
         return ResponseEntity.ok(ApiResponse.of(result));
     }
 

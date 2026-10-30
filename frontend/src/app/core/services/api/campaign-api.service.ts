@@ -3,6 +3,7 @@ import { Observable } from 'rxjs';
 import { ApiClientService, ApiResponse, PagedApiResponse } from './api-client.service';
 import {
   AddContactsResult,
+  AddMatchingRequest,
   AudienceMember,
   Campaign,
   CampaignAnalytics,
@@ -70,6 +71,11 @@ export class CampaignApiService {
 
   addContacts(id: string, contactIds: string[]): Observable<ApiResponse<AddContactsResult>> {
     return this.api.post<ApiResponse<AddContactsResult>>(`${this.base}/${id}/contacts`, { contactIds });
+  }
+
+  /** Adds every contact the given search, filters and saved view find (visibility applies on the server). */
+  addMatching(id: string, body: AddMatchingRequest): Observable<ApiResponse<AddContactsResult>> {
+    return this.api.post<ApiResponse<AddContactsResult>>(`${this.base}/${id}/audience/add-matching`, body);
   }
 
   removeContact(id: string, contactId: string): Observable<void> {
