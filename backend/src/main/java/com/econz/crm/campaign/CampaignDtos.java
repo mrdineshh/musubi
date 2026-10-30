@@ -182,6 +182,13 @@ public final class CampaignDtos {
 
     public record AddContactsResult(int added, int alreadyInCampaign, int skipped) {}
 
+    /**
+     * "Add everyone this list shows": the same search, filters and saved view the Contacts list takes, so the server
+     * finds the people itself (visibility applies) instead of the browser sending thousands of ids.
+     */
+    public record AddMatchingRequest(String search, UUID companyId, String lifecycleStage, String leadStatus,
+                                     String ownerId, String teamId, UUID viewId) {}
+
     // ─── Audience from an uploaded list ─────────────────────────────────────────
 
     public record ImportPreviewRequest(String csv) {}
@@ -251,5 +258,13 @@ public final class CampaignDtos {
             int queued,
             int sent,
             int failed,
-            int skipped) {}
+            int skipped,
+            /** Files every send of this email carries. */
+            List<AttachmentView> attachments) {}
+
+    /** A file attached to a campaign email, without its bytes. */
+    public record AttachmentView(UUID id, String fileName, String contentType, long sizeBytes) {}
+
+    /** A file to attach: its bytes as base64 (a data: URL prefix is tolerated), the way the CRM composer sends files. */
+    public record AttachmentUpload(String fileName, String contentType, String dataBase64) {}
 }

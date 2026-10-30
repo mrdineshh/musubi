@@ -37,6 +37,7 @@ class CampaignServiceTest {
     private CampaignProperties props;
     private CampaignSendRepository sends;
     private EmailSuppressionRepository suppressions;
+    private CampaignEmailAttachmentRepository attachmentRepository;
     private CampaignService service;
 
     private final User owner = User.builder().id(UUID.randomUUID()).name("Owner").email("o@x.com").build();
@@ -62,9 +63,11 @@ class CampaignServiceTest {
         props = new CampaignProperties();
         sends = mock(CampaignSendRepository.class);
         suppressions = mock(EmailSuppressionRepository.class);
+        attachmentRepository = mock(CampaignEmailAttachmentRepository.class);
+        when(attachmentRepository.infoByEmailIds(any())).thenReturn(List.of());
         service = new CampaignService(campaigns, mock(com.econz.crm.notification.NotificationService.class), links, emails, contacts, users, access, rbac, sanitizer, props, sends, suppressions,
                 mock(CampaignEngagementService.class), mock(CampaignJourneyService.class), new MarketingHtmlSanitizer(),
-                mock(com.econz.crm.access.VisibilityScopeHelper.class));
+                mock(com.econz.crm.access.VisibilityScopeHelper.class), attachmentRepository);
     }
 
     private Campaign campaign(CampaignStatus status) {

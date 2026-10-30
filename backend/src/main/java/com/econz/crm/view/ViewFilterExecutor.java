@@ -1,5 +1,7 @@
 package com.econz.crm.view;
 
+import com.econz.crm.campaign.CampaignContact;
+import com.econz.crm.campaign.EmailSuppression;
 import com.econz.crm.company.Company;
 import com.econz.crm.property.CustomProperty;
 import com.econz.crm.property.CustomPropertyRepository;
@@ -41,6 +43,11 @@ import java.util.*;
  *   __CURRENT_USER_OWNER__ → owner.id = actorId
  *   __UNASSIGNED_OWNER__   → owner IS NULL
  *   __UNASSIGNED_TEAM__    → assignedTeam IS NULL
+ *
+ * Campaign conditions (contacts only, each an EXISTS subquery so rows never multiply):
+ *   __campaign__        is_in / is_not_in  value = campaign id: member (or not) of that campaign
+ *   __campaign_any__    in_any / in_none:  member of at least one campaign, or of none
+ *   __campaign_unsub__  unsubscribed / subscribed: the contact's address has opted out of campaign email, or not
  */
 @Component
 @RequiredArgsConstructor
@@ -136,6 +143,12 @@ public class ViewFilterExecutor {
             return cb.isNull(root.get("assignedTeam"));
         }
 
+        // ── Campaign conditions ──
+        if (key.startsWith("__campaign")) {
+            if (!"CONTACT".equalsIgnoreCase(objectType)) return null;
+            return buildCampaignPredicate(key, op, filter.getValue(), root, query, cb);
+        }
+
         // ── Custom property (starts with __cp_) ──
         if (key.startsWith("__cp_")) {
             String internalName = key.substring(5);
@@ -146,6 +159,53 @@ public class ViewFilterExecutor {
         // ── Standard entity field ──
         String normalizedField = normalizeFieldName(objectType, key);
         return buildStandardPredicate(normalizedField, op, filter.getValue(), root, cb, objectType, actorId);
+    }
+
+    // ─── Campaign conditions (contacts) ────────────────────────────────────────
+
+    private <T> Predicate buildCampaignPredicate(String key, String op, String rawValue,
+                                                 Root<T> root, CriteriaQuery<?> query, CriteriaBuilder cb) {
+        switch (key) {
+            case "__campaign__" -> {
+                UUID campaignId = UUID.fromString(clean(rawValue));
+                Predicate member = cb.exists(memberOf(root, query, cb, campaignId));
+                return switch (op) {
+                    case "is_in", "is", "equals" -> member;
+                    case "is_not_in", "is_not", "not_equals" -> cb.not(member);
+                    default -> throw new IllegalArgumentException("Unsupported campaign operator: " + op);
+                };
+            }
+            case "__campaign_any__" -> {
+                Predicate member = cb.exists(memberOf(root, query, cb, null));
+                return switch (op) {
+                    case "in_any" -> member;
+                    case "in_none" -> cb.not(member);
+                    default -> throw new IllegalArgumentException("Unsupported campaign operator: " + op);
+                };
+            }
+            case "__campaign_unsub__" -> {
+                Subquery<String> sub = query.subquery(String.class);
+                Root<EmailSuppression> s = sub.from(EmailSuppression.class);
+                sub.select(s.<String>get("email")).where(cb.equal(s.<String>get("email"), cb.lower(root.<String>get("email"))));
+                Predicate gone = cb.exists(sub);
+                return switch (op) {
+                    case "unsubscribed" -> gone;
+                    case "subscribed" -> cb.not(gone);
+                    default -> throw new IllegalArgumentException("Unsupported campaign operator: " + op);
+                };
+            }
+            default -> throw new IllegalArgumentException("Unknown campaign condition: " + key);
+        }
+    }
+
+    /** The audience rows of this contact, in one campaign when an id is given, in any campaign otherwise. */
+    private <T> Subquery<UUID> memberOf(Root<T> root, CriteriaQuery<?> query, CriteriaBuilder cb, UUID campaignId) {
+        Subquery<UUID> sub = query.subquery(UUID.class);
+        Root<CampaignContact> cc = sub.from(CampaignContact.class);
+        Predicate sameContact = cb.equal(cc.get("contact").get("id"), root.get("id"));
+        sub.select(cc.<UUID>get("id")).where(campaignId == null ? sameContact
+                : cb.and(sameContact, cb.equal(cc.get("campaign").get("id"), campaignId)));
+        return sub;
     }
 
     // ─── Field Normalization ───────────────────────────────────────────────────

@@ -3,6 +3,9 @@ import { Observable } from 'rxjs';
 import { ApiClientService, ApiResponse, PagedApiResponse } from './api-client.service';
 import {
   AddContactsResult,
+  AttachmentUpload,
+  EmailAttachment,
+  AddMatchingRequest,
   AudienceMember,
   Campaign,
   CampaignAnalytics,
@@ -70,6 +73,11 @@ export class CampaignApiService {
 
   addContacts(id: string, contactIds: string[]): Observable<ApiResponse<AddContactsResult>> {
     return this.api.post<ApiResponse<AddContactsResult>>(`${this.base}/${id}/contacts`, { contactIds });
+  }
+
+  /** Adds every contact the given search, filters and saved view find (visibility applies on the server). */
+  addMatching(id: string, body: AddMatchingRequest): Observable<ApiResponse<AddContactsResult>> {
+    return this.api.post<ApiResponse<AddContactsResult>>(`${this.base}/${id}/audience/add-matching`, body);
   }
 
   removeContact(id: string, contactId: string): Observable<void> {
@@ -145,6 +153,15 @@ export class CampaignApiService {
   /** Queues the email for the whole audience; it is delivered shortly after by the send job. */
   sendEmail(id: string, emailId: string): Observable<ApiResponse<QueueResult>> {
     return this.api.post<ApiResponse<QueueResult>>(`${this.base}/${id}/emails/${emailId}/send`, {});
+  }
+
+  /** Attaches a file to an email: every send of the email carries it. */
+  addAttachment(id: string, emailId: string, body: AttachmentUpload): Observable<ApiResponse<EmailAttachment>> {
+    return this.api.post<ApiResponse<EmailAttachment>>(`${this.base}/${id}/emails/${emailId}/attachments`, body);
+  }
+
+  removeAttachment(id: string, emailId: string, attachmentId: string): Observable<void> {
+    return this.api.delete<void>(`${this.base}/${id}/emails/${emailId}/attachments/${attachmentId}`);
   }
 
   deleteEmail(id: string, emailId: string): Observable<void> {

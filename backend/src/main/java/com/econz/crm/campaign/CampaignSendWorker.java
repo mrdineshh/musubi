@@ -4,6 +4,7 @@ import com.econz.crm.association.ObjectType;
 import com.econz.crm.association.dto.AssociationRef;
 import com.econz.crm.common.service.HtmlSanitizerService;
 import com.econz.crm.communication.GmailService;
+import com.econz.crm.communication.dto.EmailAttachmentDto;
 import com.econz.crm.communication.dto.SendEmailRequest;
 import com.econz.crm.googleauth.GoogleReauthRequiredException;
 import com.econz.crm.communication.dto.SendEmailResponse;
@@ -45,6 +46,7 @@ public class CampaignSendWorker {
     private final HtmlSanitizerService htmlSanitizer;
     private final GmailService gmailService;
     private final PlatformTransactionManager txManager;
+    private final CampaignAttachmentService attachmentService;
 
     public void processQueue() {
         if (!props.isSendingEnabled()) return;
@@ -60,19 +62,22 @@ public class CampaignSendWorker {
 
         long deadline = System.currentTimeMillis() + props.getMaxRunSeconds() * 1000;
         Set<UUID> cappedSenders = new HashSet<>();
+        // The files of an email are read once per run, however many people this run sends it to.
+        Map<UUID, List<EmailAttachmentDto>> files = new HashMap<>();
         int sent = 0;
         for (UUID id : claimed) {
             if (System.currentTimeMillis() > deadline) {
                 release(tx, id);
                 continue;
             }
-            if (processOne(tx, id, cappedSenders)) sent++;
+            if (processOne(tx, id, cappedSenders, files)) sent++;
         }
         log.info("[CampaignSend] Run finished: claimed={} sent={}", claimed.size(), sent);
     }
 
     /** @return true when the message was sent. */
-    private boolean processOne(TransactionTemplate tx, UUID id, Set<UUID> cappedSenders) {
+    private boolean processOne(TransactionTemplate tx, UUID id, Set<UUID> cappedSenders,
+                               Map<UUID, List<EmailAttachmentDto>> files) {
         CampaignSend send = sends.findDetailedById(id).orElse(null);
         if (send == null || send.getStatus() != CampaignSend.Status.SENDING) return false;
 
@@ -108,11 +113,11 @@ public class CampaignSendWorker {
             if (send.isImportedRecipient()) {
                 // Not a CRM contact: nothing to log the email against, so it is sent without a CRM record. The
                 // conversation id is kept so the person's reply can still be noticed.
-                GmailService.UnloggedSend sent = gmailService.sendUnloggedWithThread(buildRequest(send), send.getSender());
+                GmailService.UnloggedSend sent = gmailService.sendUnloggedWithThread(buildRequest(send, files), send.getSender());
                 finish(tx, id, CampaignSend.Status.SENT, null, sent.messageId(), null, sent.threadId(), true);
                 return true;
             }
-            SendEmailResponse response = gmailService.sendEmail(buildRequest(send), send.getSender());
+            SendEmailResponse response = gmailService.sendEmail(buildRequest(send, files), send.getSender());
             UUID activityId = response.getActivity() == null ? null : response.getActivity().getId();
             String threadId = response.getActivity() == null ? null : response.getActivity().getGmailThreadId();
             finish(tx, id, CampaignSend.Status.SENT, null, response.getGmailMessageId(), activityId, threadId, true);
@@ -131,7 +136,7 @@ public class CampaignSendWorker {
         }
     }
 
-    private SendEmailRequest buildRequest(CampaignSend send) {
+    private SendEmailRequest buildRequest(CampaignSend send, Map<UUID, List<EmailAttachmentDto>> files) {
         CampaignEmail email = send.getCampaignEmail();
         String token = send.getUnsubscribeToken();
         String url = publicUrl("unsubscribe/" + token);
@@ -153,6 +158,7 @@ public class CampaignSendWorker {
                 .body(r.text())
                 .bodyHtml(r.html())
                 .preformattedHtml(email.getContentType() == CampaignEmail.ContentType.HTML)
+                .attachments(files.computeIfAbsent(email.getId(), attachmentService::forSending))
                 .campaignId(send.getCampaign().getId())
                 .associations(send.getContact() == null ? List.of() : List.of(AssociationRef.builder()
                         .objectType(ObjectType.CONTACT)

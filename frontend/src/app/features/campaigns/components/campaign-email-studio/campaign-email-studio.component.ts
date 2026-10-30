@@ -7,13 +7,32 @@ import { GoogleConnectionService } from '../../../../core/services/google-connec
 import { RbacService } from '../../../../core/auth/rbac.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { UserDto } from '../../../../core/services/api/user-api.service';
-import { CampaignEmail, CampaignEmailRequest, EmailContentType } from '../../models/campaign.model';
+import { CampaignEmail, CampaignEmailRequest, EmailAttachment, EmailContentType } from '../../models/campaign.model';
 import { RichTextEditorComponent } from '../../../../shared/components/rich-text-editor/rich-text-editor.component';
+import { AiDraftChatComponent } from '../../../../shared/components/ai-draft-chat/ai-draft-chat.component';
+import { ATTACH_MAX_FILES, ATTACH_MAX_FILE_BYTES, ATTACH_MAX_TOTAL_BYTES, checkNewFiles } from '../../ui/attachment-rules';
 import { EmailFrameComponent } from '../../ui/email-frame.component';
 import { buildPreviewDoc, MERGE_FIELDS, stripCodeFence } from '../../ui/email-preview';
 import { HtmlReport, checkHtml, formatSize } from '../../ui/html-check';
 
 const MAX_FILE_BYTES = 1024 * 1024;
+
+/** What the studio hands back on Save: the email, the files to upload, and the saved files to remove. */
+export interface EmailStudioSave {
+  request: CampaignEmailRequest;
+  files: File[];
+  removedAttachmentIds: string[];
+}
+
+/** One line of the attachments row: a file the email already carries, or one chosen and waiting for Save. */
+interface AttachedRow {
+  key: string;
+  name: string;
+  bytes: number;
+  pending: boolean;
+  id: string | null;
+  file: File | null;
+}
 
 /**
  * Full-screen place to make a campaign email. Two ways in:
@@ -27,7 +46,7 @@ const MAX_FILE_BYTES = 1024 * 1024;
 @Component({
   selector: 'crm-campaign-email-studio',
   standalone: true,
-  imports: [CommonModule, FormsModule, RichTextEditorComponent, EmailFrameComponent],
+  imports: [CommonModule, FormsModule, RichTextEditorComponent, EmailFrameComponent, AiDraftChatComponent],
   styleUrls: ['../../ui/campaign-theme.css'],
   template: `
     <div class="overlay" (mousedown)="onBackdrop($event)">
@@ -79,11 +98,22 @@ const MAX_FILE_BYTES = 1024 * 1024;
         <section class="work">
           <div class="pane pane--edit">
             <ng-container *ngIf="mode() === 'RICH_TEXT'">
+              <div class="ai-row">
+                <button type="button" class="ai-btn" [class.ai-btn--on]="aiText()" (click)="aiText.set(!aiText())" title="Describe the email and Gemini writes it">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c.4 4.9 2.6 7.6 8 8-5.4.4-7.6 3.1-8 8-.4-4.9-2.6-7.6-8-8 5.4-.4 7.6-3.1 8-8z"/></svg>
+                  Write with Gemini
+                </button>
+                <span class="ai-hint">Describe the email and Gemini fills it in. Ask again to change it.</span>
+              </div>
               <crm-rich-text-editor [ngModel]="richBody()" (ngModelChange)="richBody.set($event); touch()" placeholder="Write the email…" [minHeight]="340"></crm-rich-text-editor>
             </ng-container>
 
             <ng-container *ngIf="mode() === 'HTML'">
               <div class="code-tools">
+                <button type="button" class="ai-btn ai-btn--sm" [class.ai-btn--on]="aiHtml()" (click)="aiHtml.set(!aiHtml())" title="Tell Gemini the content, colours and style and it designs the email">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c.4 4.9 2.6 7.6 8 8-5.4.4-7.6 3.1-8 8-.4-4.9-2.6-7.6-8-8 5.4-.4 7.6-3.1 8-8z"/></svg>
+                  Design with Gemini
+                </button>
                 <button type="button" class="cmp-btn cmp-btn--sm" (click)="pasteFromClipboard()">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
                   Paste from clipboard
@@ -112,6 +142,15 @@ const MAX_FILE_BYTES = 1024 * 1024;
             </ng-container>
           </div>
 
+          <div class="ai-dock">
+            <crm-ai-draft-chat purpose="CAMPAIGN_TEXT" title="Write with Gemini" [open]="aiText() && mode() === 'RICH_TEXT'"
+              [getDraft]="textDraft" [senderName]="ownerName" (apply)="applyText($event)" (close)="aiText.set(false)"
+              [intro]="textIntro" placeholder="e.g. Invite our customers to the 12 Nov webinar on onboarding"></crm-ai-draft-chat>
+            <crm-ai-draft-chat purpose="CAMPAIGN_HTML" title="Design with Gemini" [open]="aiHtml() && mode() === 'HTML'"
+              [getDraft]="htmlDraft" [senderName]="ownerName" (apply)="applyHtml($event)" (close)="aiHtml.set(false)"
+              [intro]="htmlIntro" placeholder="e.g. Spring sale, navy and gold, a big Shop now button linking to https://…"></crm-ai-draft-chat>
+          </div>
+
           <div class="pane pane--preview">
             <div class="pv-bar">
               <span class="pv-title">Preview</span>
@@ -138,6 +177,23 @@ const MAX_FILE_BYTES = 1024 * 1024;
               </div>
             </div>
           </div>
+        </section>
+
+        <section class="attach" aria-label="Attachments">
+          <button type="button" class="cmp-btn cmp-btn--sm" (click)="fileBox.click()" title="Attach files that every recipient receives">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+            Attach files
+          </button>
+          <input #fileBox type="file" multiple hidden (change)="onAttach($event)" />
+          <span class="achip" *ngFor="let f of files()" [class.achip--new]="f.pending" [title]="f.name">
+            <span class="achip-n">{{ f.name }}</span>
+            <small>{{ size(f.bytes) }}<ng-container *ngIf="f.pending"> · added on save</ng-container></small>
+            <button type="button" (click)="removeFile(f)" [attr.aria-label]="'Remove ' + f.name">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </span>
+          <span class="attach-note" *ngIf="!files().length">Every recipient gets these files. Up to {{ maxFiles }} files, {{ size(maxFile) }} each, {{ size(maxTotal) }} in all. Test emails do not include them.</span>
+          <span class="attach-note" *ngIf="files().length">{{ files().length }} of {{ maxFiles }} files · {{ size(filesBytes()) }} of {{ size(maxTotal) }}</span>
         </section>
 
         <section class="checks" *ngIf="mode() === 'HTML' && report() as r" aria-live="polite">
@@ -205,11 +261,19 @@ const MAX_FILE_BYTES = 1024 * 1024;
     .seg--sm .seg-btn { min-width: 92px; height: 28px; font-size: 12px; padding: 0 10px; }
     .mode-hint { margin: 0; font-size: 12.5px; color: var(--c-muted); }
 
-    .work { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; border-top: 1px solid var(--c-line-2); }
+    .work { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; border-top: 1px solid var(--c-line-2); }
     .pane { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
     .pane--edit { padding: 14px 16px 14px 24px; gap: 10px; overflow: auto; border-right: 1px solid var(--c-line-2); }
     .pane--preview { background: #f4f5f7; }
 
+    .ai-dock { position: absolute; left: 24px; bottom: 14px; z-index: 6; }
+    .ai-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .ai-hint { font-size: 12px; color: var(--c-muted); }
+    .ai-btn { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 14px; border: 0; border-radius: 999px; color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+              background: linear-gradient(135deg, #2f6fed, #7c4dff 60%, #19b6a6); box-shadow: 0 6px 16px -8px rgba(76, 90, 240, .8); transition: transform .15s, box-shadow .15s, filter .15s; }
+    .ai-btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    .ai-btn--on { box-shadow: 0 0 0 3px rgba(124, 77, 255, .28); }
+    .ai-btn--sm { height: 28px; padding: 0 12px; font-size: 12px; }
     .code-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .spacer { flex: 1; }
     .size { font-size: 12px; font-weight: 700; color: var(--c-muted); font-variant-numeric: tabular-nums; }
@@ -233,6 +297,14 @@ const MAX_FILE_BYTES = 1024 * 1024;
     .pv-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: #f4f5f7; text-align: center; font-size: 12.5px; color: var(--c-muted); animation: cmpFade 0.3s both; }
     .pv-empty b { color: var(--c-ink); font-size: 14px; margin-top: 6px; }
 
+    .attach { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 24px; border-top: 1px solid var(--c-line-2); background: #fff; }
+    .attach-note { font-size: 12px; color: var(--c-muted); }
+    .achip { display: inline-flex; align-items: center; gap: 8px; max-width: 320px; height: 30px; padding: 0 6px 0 12px; border-radius: 999px; background: #f1f5f9; border: 1px solid #e2e8f0; font-size: 12.5px; animation: cmpFade 0.25s both; }
+    .achip--new { background: #eef6ff; border-color: #cfe1fb; }
+    .achip-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--c-ink-2); }
+    .achip small { color: var(--c-muted); white-space: nowrap; font-size: 11.5px; }
+    .achip button { width: 20px; height: 20px; border: 0; border-radius: 50%; background: transparent; color: var(--c-muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .achip button:hover { background: var(--c-danger-soft); color: var(--c-danger); }
     .checks { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 24px; border-top: 1px solid var(--c-line-2); background: #fbfbfc; max-height: 96px; overflow: auto; }
     .chk { font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #eef0f2; color: var(--c-ink-2); animation: cmpFade 0.3s both; }
     .chk--ok { background: var(--c-send-soft); color: var(--c-send); }
@@ -269,7 +341,8 @@ export class CampaignEmailStudioComponent implements OnInit, OnDestroy {
   /** Which way in to start with for a new email. */
   @Input() startMode: EmailContentType = 'RICH_TEXT';
 
-  @Output() save = new EventEmitter<CampaignEmailRequest>();
+  /** The email, plus what changed about its files: new ones to upload and existing ones to remove. */
+  @Output() save = new EventEmitter<EmailStudioSave>();
   @Output() cancel = new EventEmitter<void>();
 
   @ViewChild('codeBox') codeBox?: ElementRef<HTMLTextAreaElement>;
@@ -298,8 +371,48 @@ export class CampaignEmailStudioComponent implements OnInit, OnDestroy {
 
   readonly myEmail = computed(() => this.rbac.profile()?.email ?? '');
 
+  // ─── Attachments ───────────────────────────────────────────────────────
+
+  readonly maxFiles = ATTACH_MAX_FILES;
+  readonly maxFile = ATTACH_MAX_FILE_BYTES;
+  readonly maxTotal = ATTACH_MAX_TOTAL_BYTES;
+
+  /** Files the email already carries, as saved. Removing one only marks it; nothing changes until Save. */
+  private readonly savedFiles = signal<EmailAttachment[]>([]);
+  private readonly removedIds = signal<Set<string>>(new Set());
+  /** Files chosen now, uploaded after the email is saved. */
+  private readonly chosenFiles = signal<File[]>([]);
+
+  /** What the email will carry: saved files not marked for removal, then the newly chosen ones. */
+  readonly files = computed<AttachedRow[]>(() => [
+    ...this.savedFiles().filter(f => !this.removedIds().has(f.id))
+      .map(f => ({ key: f.id, name: f.fileName, bytes: f.sizeBytes, pending: false, id: f.id, file: null })),
+    ...this.chosenFiles().map((f, i) => ({ key: 'new-' + i, name: f.name, bytes: f.size, pending: true, id: null, file: f }))
+  ]);
+  readonly filesBytes = computed(() => this.files().reduce((sum, f) => sum + f.bytes, 0));
+
+  onAttach(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const chosen = Array.from(input.files ?? []);
+    input.value = '';
+    if (!chosen.length) return;
+    const check = checkNewFiles(this.files().length, this.filesBytes(), chosen);
+    if (check.accepted.length) {
+      this.chosenFiles.update(list => [...list, ...check.accepted]);
+      this.touch();
+    }
+    check.problems.forEach(p => this.toast.error(p));
+  }
+
+  removeFile(row: AttachedRow): void {
+    if (row.file) this.chosenFiles.update(list => list.filter(f => f !== row.file));
+    else if (row.id) this.removedIds.update(s => new Set(s).add(row.id!));
+    this.touch();
+  }
+
   ngOnInit(): void {
     const e = this.initialData;
+    this.savedFiles.set(e?.attachments ?? []);
     if (e) {
       this.name = e.name;
       this.subject = e.subject;
@@ -371,6 +484,30 @@ export class CampaignEmailStudioComponent implements OnInit, OnDestroy {
       this.toast.info('Your browser blocked clipboard access. Click in the box and press Ctrl+V instead.');
       this.codeBox?.nativeElement.focus();
     }
+  }
+
+  // ─── Gemini ────────────────────────────────────────────────────────────
+
+  /** The bubbles are open or closed independently; each keeps its own conversation while this editor is open. */
+  readonly textIntro = 'Tell me what this campaign email is about and who it is for. I will write it with merge fields like {{firstName}}, and you can ask me to change anything.';
+  readonly htmlIntro = 'Tell me what to put in the email and how it should look: the content, colours, graphics and links. I will design it and it appears in the preview. Then ask for fixes, like a darker header or a link in the button.';
+  readonly aiText = signal(false);
+  readonly aiHtml = signal(false);
+
+  /** What Gemini is given when asked for a change: the draft and subject exactly as they are now. */
+  readonly textDraft = () => ({ body: this.richBody(), subject: this.subject });
+  readonly htmlDraft = () => ({ body: this.htmlBody(), subject: this.subject });
+
+  applyText(r: { body?: string; subject?: string }): void {
+    if (r.body !== undefined) this.richBody.set(r.body);
+    if (r.subject !== undefined) this.subject = r.subject;
+    this.touch();
+  }
+
+  applyHtml(r: { body?: string; subject?: string }): void {
+    if (r.subject !== undefined) this.subject = r.subject;
+    if (r.body !== undefined) this.onCode(r.body);
+    else this.touch();
   }
 
   clearHtml(): void {
@@ -495,11 +632,14 @@ export class CampaignEmailStudioComponent implements OnInit, OnDestroy {
   }
 
   submit(): void {
-    if (this.canSave() && !this.submitting) this.save.emit(this.request());
+    if (this.canSave() && !this.submitting) {
+      this.save.emit({ request: this.request(), files: [...this.chosenFiles()], removedAttachmentIds: [...this.removedIds()] });
+    }
   }
 
   private snapshot(): string {
-    return JSON.stringify([this.name, this.subject, this.senderUserId, this.mode(), this.richBody(), this.htmlBody()]);
+    return JSON.stringify([this.name, this.subject, this.senderUserId, this.mode(), this.richBody(), this.htmlBody(),
+      this.chosenFiles().length, [...this.removedIds()]]);
   }
 
   requestClose(): void {

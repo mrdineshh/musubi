@@ -5,6 +5,7 @@ import com.econz.crm.campaign.CampaignDtos.*;
 import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.contact.Contact;
 import com.econz.crm.contact.ContactRepository;
+import com.econz.crm.contact.ContactService;
 import com.econz.crm.user.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -145,6 +146,7 @@ class AudienceImportTest {
     private EmailSuppressionRepository suppressions;
     private RecordAccessService access;
     private DomainLookup domains;
+    private ContactService contactService;
     private CampaignAudienceImportService service;
     private Campaign campaign;
     private final User owner = User.builder().id(UUID.randomUUID()).name("Owner").email("owner@econz.net").build();
@@ -157,10 +159,11 @@ class AudienceImportTest {
         suppressions = mock(EmailSuppressionRepository.class);
         access = mock(RecordAccessService.class);
         domains = mock(DomainLookup.class);
+        contactService = mock(ContactService.class);
         PlatformTransactionManager tm = mock(PlatformTransactionManager.class);
         when(tm.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
         service = new CampaignAudienceImportService(campaigns, members, contactRepository, suppressions, access,
-                checker, domains, tm);
+                checker, domains, tm, contactService);
 
         campaign = new Campaign();
         campaign.setId(UUID.randomUUID());
@@ -360,6 +363,85 @@ class AudienceImportTest {
         verify(members).save(saved.capture());
         assertEquals(CampaignContact.JourneyStatus.ACTIVE, saved.getValue().getJourneyStatus());
         assertNotNull(saved.getValue().getNextRunAt());
+    }
+
+    // ─── Add everyone a list shows ─────────────────────────────────────────────
+
+    private Contact crmContact(String email) {
+        Contact c = new Contact();
+        c.setId(UUID.randomUUID());
+        c.setEmail(email);
+        return c;
+    }
+
+    private void listShows(Contact... found) {
+        when(contactService.getForExport(any(), any(), any(), any(), any(), any(), any(), anyString(), anyString(), any()))
+                .thenReturn(List.of(found));
+    }
+
+    @Test
+    void addMatchingAddsWhatTheListShowsAndCountsTheRest() {
+        Contact fresh = crmContact("fresh@example.com");
+        Contact already = crmContact("already@example.com");
+        Contact sameAddress = crmContact("Uploaded@Example.com");
+        Contact noEmail = crmContact(" ");
+        listShows(fresh, already, sameAddress, noEmail);
+        when(members.findExistingContactIds(eq(campaign.getId()), any())).thenReturn(List.of(already.getId()));
+        when(members.findImportedEmails(campaign.getId())).thenReturn(List.of("uploaded@example.com"));
+
+        AddContactsResult r = service.addMatching(campaign.getId(),
+                new AddMatchingRequest(" ash ", null, "Customer", "", null, null, UUID.randomUUID()), owner);
+
+        assertEquals(1, r.added());
+        assertEquals(2, r.alreadyInCampaign(), "a contact already in, and one whose address an uploaded person already has");
+        assertEquals(1, r.skipped(), "no email address");
+        ArgumentCaptor<CampaignContact> saved = ArgumentCaptor.forClass(CampaignContact.class);
+        verify(members).save(saved.capture());
+        assertEquals(fresh, saved.getValue().getContact());
+        assertEquals(owner, saved.getValue().getAddedBy());
+    }
+
+    @Test
+    void addMatchingPassesTheSearchFiltersAndViewToTheContactsQuery() {
+        listShows();
+        UUID view = UUID.randomUUID();
+
+        service.addMatching(campaign.getId(), new AddMatchingRequest(" ash ", null, "Customer", " ", "unassigned", null, view), owner);
+
+        verify(contactService).getForExport(eq("ash"), isNull(), eq("Customer"), isNull(), eq("unassigned"), isNull(),
+                eq(view), anyString(), anyString(), eq(owner));
+    }
+
+    @Test
+    void addMatchingRefusesAnAudienceTooBigToAddAtOnce() {
+        Contact[] many = new Contact[AudienceCsvParser.MAX_ROWS + 1];
+        for (int i = 0; i < many.length; i++) many[i] = crmContact("p" + i + "@example.com");
+        listShows(many);
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> service.addMatching(campaign.getId(), new AddMatchingRequest(null, null, null, null, null, null, null), owner));
+        assertTrue(e.getMessage().contains("Narrow the filters"));
+        verify(members, never()).save(any());
+    }
+
+    @Test
+    void addMatchingStartsRunningJourneysAndNeedsAnEditableCampaign() {
+        campaign.setStatus(CampaignStatus.ACTIVE);
+        JourneyDefinition j = new JourneyDefinition();
+        JourneyDefinition.Step end = new JourneyDefinition.Step();
+        end.setType(JourneyDefinition.StepType.END);
+        j.setSteps(new ArrayList<>(List.of(end)));
+        campaign.setJourney(j);
+        listShows(crmContact("a@example.com"));
+
+        service.addMatching(campaign.getId(), null, owner);
+
+        ArgumentCaptor<CampaignContact> saved = ArgumentCaptor.forClass(CampaignContact.class);
+        verify(members).save(saved.capture());
+        assertEquals(CampaignContact.JourneyStatus.ACTIVE, saved.getValue().getJourneyStatus());
+
+        when(campaigns.findForEdit(campaign.getId(), owner)).thenThrow(new ForbiddenException("Only the owner."));
+        assertThrows(ForbiddenException.class, () -> service.addMatching(campaign.getId(), null, owner));
     }
 
     @Test
