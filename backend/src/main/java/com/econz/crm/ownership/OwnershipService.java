@@ -74,6 +74,7 @@ public class OwnershipService {
             if (!newOwner.isActive()) {
                 throw new IllegalStateException("Cannot assign an inactive user as owner: " + newOwner.getEmail());
             }
+            requireCanOwn(type, newOwner);
         }
 
         // Apply ownership change
@@ -151,6 +152,7 @@ public class OwnershipService {
             if (!newOwner.isActive()) {
                 throw new IllegalStateException("Cannot assign an inactive user: " + newOwner.getEmail());
             }
+            requireCanOwn(type, newOwner);
         }
 
         List<String> summaries = new ArrayList<>();
@@ -317,6 +319,20 @@ public class OwnershipService {
         String reason = req.changeReason() != null && !req.changeReason().isBlank()
                 ? req.changeReason()
                 : "Ownership transfer upon user deactivation (" + sourceUser.getEmail() + ")";
+        if (targetUser != null) {
+            // Check everything first so a transfer never moves half of someone's records.
+            int sales = companyRepository.findByOwnerId(sourceUserId).size() + contactRepository.findByOwnerId(sourceUserId).size()
+                    + dealRepository.findByDealOwnerId(sourceUserId).size();
+            if (sales > 0 && rbacService.isMarketing(targetUser)) {
+                throw new IllegalArgumentException(sourceUser.getDisplayName() + " owns " + sales
+                        + " compan" + (sales == 1 ? "y, contact or deal" : "ies, contacts or deals")
+                        + ", which Marketing users cannot own. Choose a sales user or an admin.");
+            }
+            if (!rbacService.canRunCampaigns(targetUser) && !campaignRepository.findByOwnerId(sourceUserId).isEmpty()) {
+                throw new IllegalArgumentException(sourceUser.getDisplayName()
+                        + " owns campaigns, which only admins and Marketing users can own. Choose an admin or a Marketing user.");
+            }
+        }
 
         List<String> summaries = new ArrayList<>();
         int matched = 0;
@@ -492,6 +508,17 @@ public class OwnershipService {
                     "Unsupported object type: '" + objectType + "'. Valid types: company, contact, deal, campaign.");
         }
         return upper;
+    }
+
+    /** Campaigns go to admins and Marketing only; companies, contacts and deals never go to Marketing. */
+    private void requireCanOwn(String type, User owner) {
+        if ("CAMPAIGN".equals(type)) {
+            if (!rbacService.canRunCampaigns(owner)) {
+                throw new IllegalArgumentException(owner.getDisplayName() + " cannot own a campaign: only admins and Marketing users can.");
+            }
+        } else if (rbacService.isMarketing(owner)) {
+            throw new IllegalArgumentException("Marketing users cannot own " + type.toLowerCase() + "s: " + owner.getDisplayName() + " works on campaigns.");
+        }
     }
 
     private static void requireOwnerForCampaign(String type, boolean hasOwner) {

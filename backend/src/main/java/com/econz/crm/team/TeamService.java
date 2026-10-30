@@ -256,7 +256,7 @@ public class TeamService {
             throw new IllegalStateException("Cannot add an inactive user as a team member: " + targetUser.getEmail());
         }
         if (rbacService.isMarketing(targetUser)) {
-            throw new IllegalStateException("Marketing users cannot be in a team: " + targetUser.getEmail());
+            throw new IllegalArgumentException("Marketing users cannot be in a team: " + targetUser.getEmail());
         }
         if (teamMemberRepository.existsByTeamIdAndUserId(teamId, req.userId())) {
             throw new IllegalStateException("User " + targetUser.getEmail() + " is already a member of this team.");

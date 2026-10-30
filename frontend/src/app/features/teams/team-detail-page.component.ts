@@ -1043,7 +1043,7 @@ export class TeamDetailPageComponent implements OnInit {
 
   openAddMemberModal(): void {
     this.selectedAddUserId = '';
-    this.userApi.listActive().subscribe({
+    this.userApi.listAssignable().subscribe({
       next: (res) => {
         this.allUsers = res.data || [];
         const existingMemberIds = new Set((this.team?.members || []).map((m) => m.userId));

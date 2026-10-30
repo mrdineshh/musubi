@@ -175,7 +175,9 @@ public class UserController {
     @GetMapping("/assignable")
     public ApiResponse<List<UserDto>> getAssignableUsers(@CurrentUser User currentUser) {
         rbacService.requirePermission(currentUser, "company.view");
+        // Marketing users do not own companies, contacts or deals, so they are not offered as owners.
         List<UserDto> users = userRepository.findByIsActiveTrueOrderByNameAsc().stream()
+                .filter(u -> !rbacService.isMarketing(u))
                 .map(u -> new UserDto(u.getId().toString(), u.getDisplayName(), u.getEmail(), u.isActive()))
                 .toList();
         return ApiResponse.of(users);

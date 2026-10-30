@@ -75,7 +75,7 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
                 <!-- Row 1: Object Type (50%) -->
                 <div class="form-group">
                   <label class="form-label" for="bulk-obj-type">Object Type <span class="required">*</span></label>
-                  <select id="bulk-obj-type" class="filter-select" [(ngModel)]="bulkObjectType">
+                  <select id="bulk-obj-type" class="filter-select" [(ngModel)]="bulkObjectType" (ngModelChange)="bulkTargetOwnerId = ''">
                     <option value="COMPANY">Companies</option>
                     <option value="CONTACT">Contacts</option>
                     <option value="DEAL">Deals</option>
@@ -97,12 +97,15 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
                   <label class="form-label" for="bulk-target-owner">New Owner (Destination)</label>
                   <select id="bulk-target-owner" class="filter-select" [(ngModel)]="bulkTargetOwnerId">
                     <option value="">— Unassign (Remove Owner) —</option>
-                    <option *ngFor="let u of activeUsers()" [value]="u.id">
+                    <option *ngFor="let u of destinationUsers()" [value]="u.id">
                       👤 {{ u.name }} ({{ u.email }})
                     </option>
                   </select>
-                  <span class="form-hint">
-                    Leave unselected to clear the owner field across matched records.
+                  <span class="form-hint" *ngIf="bulkObjectType === 'CAMPAIGN'">
+                    Campaigns can only go to admins and Marketing users, and always need an owner.
+                  </span>
+                  <span class="form-hint" *ngIf="bulkObjectType !== 'CAMPAIGN'">
+                    Leave unselected to clear the owner field across matched records. Marketing users cannot own companies, contacts or deals.
                   </span>
                 </div>
 
@@ -640,6 +643,11 @@ export class AdminBulkOwnershipPageComponent implements OnInit {
 
   users = signal<UserDto[]>([]);
   activeUsers = signal<UserDto[]>([]);
+  /** Who can receive companies, contacts and deals: everyone but Marketing. */
+  salesOwners = signal<UserDto[]>([]);
+  /** Who can receive campaigns: admins and Marketing. */
+  campaignOwners = signal<UserDto[]>([]);
+  destinationUsers = () => this.bulkObjectType === 'CAMPAIGN' ? this.campaignOwners() : this.salesOwners();
 
   // Bulk tab
   bulkObjectType = 'COMPANY';
@@ -658,6 +666,8 @@ export class AdminBulkOwnershipPageComponent implements OnInit {
   transferResult = signal<BulkReassignResponse | null>(null);
 
   ngOnInit(): void {
+    this.userApi.listAssignable().subscribe({ next: res => this.salesOwners.set(res.data || []), error: () => {} });
+    this.userApi.listCampaignSenders().subscribe({ next: res => this.campaignOwners.set(res.data || []), error: () => {} });
     this.userApi.list().subscribe({
       next: (res) => {
         const all = res.data || [];

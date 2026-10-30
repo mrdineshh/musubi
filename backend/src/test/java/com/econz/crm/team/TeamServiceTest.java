@@ -247,7 +247,7 @@ public class TeamServiceTest {
         when(userRepository.findById(marketing.getId())).thenReturn(Optional.of(marketing));
         when(rbacService.isMarketing(marketing)).thenReturn(true);
 
-        IllegalStateException e = assertThrows(IllegalStateException.class, () ->
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () ->
                 teamService.addMember(teamId, new AddTeamMemberRequest(marketing.getId()), adminActor));
         assertTrue(e.getMessage().contains("Marketing users cannot be in a team"));
     }

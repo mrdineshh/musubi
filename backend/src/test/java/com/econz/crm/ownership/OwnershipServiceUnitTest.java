@@ -78,6 +78,24 @@ public class OwnershipServiceUnitTest {
     }
 
     @Test
+    @DisplayName("Marketing users cannot be given companies, contacts or deals, but campaigns go only to admins and Marketing")
+    void testMarketingOwnershipRules() {
+        when(userRepository.findById(newOwner.getId())).thenReturn(Optional.of(newOwner));
+
+        when(rbacService.isMarketing(newOwner)).thenReturn(true);
+        for (String type : new String[] {"COMPANY", "CONTACT", "DEAL"}) {
+            IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> ownershipService.bulkReassign(
+                    new BulkReassignRequest(type, null, actor.getId(), newOwner.getId(), "x", true), actor));
+            assertTrue(e.getMessage().contains("Marketing users cannot own"), e.getMessage());
+        }
+
+        when(rbacService.canRunCampaigns(newOwner)).thenReturn(false);
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> ownershipService.bulkReassign(
+                new BulkReassignRequest("CAMPAIGN", null, actor.getId(), newOwner.getId(), "x", true), actor));
+        assertTrue(e.getMessage().contains("only admins and Marketing"), e.getMessage());
+    }
+
+    @Test
     @DisplayName("validateObjectType accepts company, contact, deal and plural forms")
     void testValidateObjectType() {
         assertEquals("COMPANY", OwnershipService.validateObjectType("company"));
