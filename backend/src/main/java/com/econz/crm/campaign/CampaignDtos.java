@@ -258,5 +258,13 @@ public final class CampaignDtos {
             int queued,
             int sent,
             int failed,
-            int skipped) {}
+            int skipped,
+            /** Files every send of this email carries. */
+            List<AttachmentView> attachments) {}
+
+    /** A file attached to a campaign email, without its bytes. */
+    public record AttachmentView(UUID id, String fileName, String contentType, long sizeBytes) {}
+
+    /** A file to attach: its bytes as base64 (a data: URL prefix is tolerated), the way the CRM composer sends files. */
+    public record AttachmentUpload(String fileName, String contentType, String dataBase64) {}
 }

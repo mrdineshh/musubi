@@ -37,6 +37,7 @@ class CampaignSendFlowTest {
     private GoogleTokenService tokens;
     private GmailService gmail;
     private CampaignLinkService linkService;
+    private CampaignAttachmentService attachmentService;
     private CampaignSendPolicy policy;
     private CampaignSendService service;
     private CampaignSendWorker worker;
@@ -61,6 +62,8 @@ class CampaignSendFlowTest {
         tokens = mock(GoogleTokenService.class);
         gmail = mock(GmailService.class);
         linkService = mock(CampaignLinkService.class);
+        attachmentService = mock(CampaignAttachmentService.class);
+        when(attachmentService.forSending(any())).thenReturn(List.of());
         when(linkService.idFor(any(), any())).thenReturn(UUID.fromString("00000000-0000-0000-0000-0000000000aa"));
         policy = new CampaignSendPolicy(props, sends);
         service = new CampaignSendService(props, campaigns, emails, links, sends, suppressions, policy, access, rbac, tokens);
@@ -68,7 +71,7 @@ class CampaignSendFlowTest {
         PlatformTransactionManager tm = mock(PlatformTransactionManager.class);
         when(tm.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
         worker = new CampaignSendWorker(props, sends, suppressions, policy, new CampaignEmailRenderer(),
-                linkService, new HtmlSanitizerService(), gmail, tm);
+                linkService, new HtmlSanitizerService(), gmail, tm, attachmentService);
 
         campaign = new Campaign();
         campaign.setId(UUID.randomUUID());
@@ -387,6 +390,51 @@ class CampaignSendFlowTest {
         assertEquals("Quota exceeded", s.getError());
         assertEquals(1, s.getAttempts());
         verify(gmail, times(1)).sendEmail(any(), any());
+    }
+
+    // ─── Files attached to the email ───────────────────────────────────────────
+
+    @Test
+    void everySendCarriesTheFilesOfItsEmailAndTheyAreReadOnlyOncePerRun() {
+        com.econz.crm.communication.dto.EmailAttachmentDto file = com.econz.crm.communication.dto.EmailAttachmentDto.builder()
+                .filename("offer.pdf").contentType("application/pdf").dataBase64("AAAA").size(3L).build();
+        when(attachmentService.forSending(email.getId())).thenReturn(List.of(file));
+        CampaignSend first = queued("a@example.com");
+        CampaignSend second = queued("b@example.com");
+        claim(first, second);
+        when(sends.countSentSince(any(), any())).thenReturn(0L);
+        when(gmail.sendEmail(any(), eq(owner))).thenReturn(sentResponse());
+
+        worker.processQueue();
+
+        ArgumentCaptor<SendEmailRequest> req = ArgumentCaptor.forClass(SendEmailRequest.class);
+        verify(gmail, times(2)).sendEmail(req.capture(), eq(owner));
+        for (SendEmailRequest r : req.getAllValues()) {
+            assertEquals(1, r.getAttachments().size());
+            assertEquals("offer.pdf", r.getAttachments().get(0).getFilename());
+        }
+        verify(attachmentService, times(1)).forSending(email.getId());
+    }
+
+    @Test
+    void anUploadedPersonGetsTheFilesToo() {
+        com.econz.crm.communication.dto.EmailAttachmentDto file = com.econz.crm.communication.dto.EmailAttachmentDto.builder()
+                .filename("offer.pdf").contentType("application/pdf").dataBase64("AAAA").size(3L).build();
+        when(attachmentService.forSending(email.getId())).thenReturn(List.of(file));
+        CampaignSend s = row("guest@example.com", CampaignSend.Status.SENDING);
+        s.setImportedRecipient(true);
+        s.setId(UUID.randomUUID());
+        when(sends.findDetailedById(s.getId())).thenReturn(Optional.of(s));
+        when(sends.findById(s.getId())).thenReturn(Optional.of(s));
+        claim(s);
+        when(sends.countSentSince(any(), any())).thenReturn(0L);
+        when(gmail.sendUnloggedWithThread(any(), eq(owner))).thenReturn(new GmailService.UnloggedSend("g", "t"));
+
+        worker.processQueue();
+
+        ArgumentCaptor<SendEmailRequest> req = ArgumentCaptor.forClass(SendEmailRequest.class);
+        verify(gmail).sendUnloggedWithThread(req.capture(), eq(owner));
+        assertEquals(1, req.getValue().getAttachments().size());
     }
 
     // ─── People from an uploaded list ──────────────────────────────────────────

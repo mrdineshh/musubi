@@ -177,6 +177,21 @@ export interface EmailExportRequest {
 
 export type EmailContentType = 'RICH_TEXT' | 'HTML';
 
+/** A file attached to a campaign email: every send of the email carries it. */
+export interface EmailAttachment {
+  id: string;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+}
+
+export interface AttachmentUpload {
+  fileName: string;
+  contentType: string;
+  /** The file's bytes as base64, without a data: prefix. */
+  dataBase64: string;
+}
+
 export interface CampaignEmail {
   id: string;
   campaignId: string;
@@ -195,6 +210,8 @@ export interface CampaignEmail {
   sent: number;
   failed: number;
   skipped: number;
+  /** The files every send of this email carries. */
+  attachments: EmailAttachment[];
 }
 
 export interface SendingStatus {

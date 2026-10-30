@@ -55,6 +55,7 @@ public class CampaignService {
     private final CampaignJourneyService journeyService;
     private final MarketingHtmlSanitizer marketingSanitizer;
     private final VisibilityScopeHelper visibilityScope;
+    private final CampaignEmailAttachmentRepository attachmentRepository;
 
     // ─── Campaigns ─────────────────────────────────────────────────────────────
 
@@ -364,13 +365,14 @@ public class CampaignService {
         List<CampaignEmail> list = emailRepository.findByCampaignIdOrderByPositionAscCreatedAtAsc(campaignId);
         Map<UUID, Map<CampaignSend.Status, Long>> counts = list.isEmpty() ? Map.of()
                 : sendCounts(list.stream().map(CampaignEmail::getId).toList());
-        return list.stream().map(e -> toEmailView(e, counts.get(e.getId()))).toList();
+        Map<UUID, List<AttachmentView>> files = filesOf(list.stream().map(CampaignEmail::getId).toList());
+        return list.stream().map(e -> toEmailView(e, counts.get(e.getId()), files.get(e.getId()))).toList();
     }
 
     @Transactional(readOnly = true)
     public EmailView email(UUID campaignId, UUID emailId) {
         CampaignEmail e = findEmail(campaignId, emailId);
-        return toEmailView(e, sendCounts(List.of(e.getId())).get(e.getId()));
+        return toEmailView(e, sendCounts(List.of(e.getId())).get(e.getId()), filesOf(List.of(e.getId())).get(e.getId()));
     }
 
     @Transactional
@@ -382,7 +384,7 @@ public class CampaignService {
         e.setCampaign(c);
         e.setPosition(emailRepository.maxPosition(campaignId) + 1);
         applyEmail(e, req);
-        return toEmailView(emailRepository.save(e), null);
+        return toEmailView(emailRepository.save(e), null, null);
     }
 
     @Transactional
@@ -393,7 +395,8 @@ public class CampaignService {
         CampaignEmail e = findEmail(campaignId, emailId);
         applyEmail(e, req);
         journeyService.requireSenderStillApproved(c, e);
-        return toEmailView(emailRepository.save(e), sendCounts(List.of(e.getId())).get(e.getId()));
+        return toEmailView(emailRepository.save(e), sendCounts(List.of(e.getId())).get(e.getId()),
+                filesOf(List.of(e.getId())).get(e.getId()));
     }
 
     @Transactional
@@ -569,7 +572,17 @@ public class CampaignService {
         return out;
     }
 
-    private EmailView toEmailView(CampaignEmail e, Map<CampaignSend.Status, Long> counts) {
+    /** The files of these emails (no bytes), grouped by email. */
+    private Map<UUID, List<AttachmentView>> filesOf(Collection<UUID> emailIds) {
+        Map<UUID, List<AttachmentView>> out = new HashMap<>();
+        for (Object[] r : attachmentRepository.infoByEmailIds(emailIds)) {
+            out.computeIfAbsent((UUID) r[0], k -> new ArrayList<>())
+                    .add(new AttachmentView((UUID) r[1], (String) r[2], (String) r[3], (Long) r[4]));
+        }
+        return out;
+    }
+
+    private EmailView toEmailView(CampaignEmail e, Map<CampaignSend.Status, Long> counts, List<AttachmentView> files) {
         User sender = e.getSender();
         Map<CampaignSend.Status, Long> c = counts == null ? Map.of() : counts;
         return new EmailView(
@@ -579,7 +592,8 @@ public class CampaignService {
                 c.getOrDefault(CampaignSend.Status.QUEUED, 0L).intValue() + c.getOrDefault(CampaignSend.Status.SENDING, 0L).intValue(),
                 c.getOrDefault(CampaignSend.Status.SENT, 0L).intValue(),
                 c.getOrDefault(CampaignSend.Status.FAILED, 0L).intValue(),
-                c.getOrDefault(CampaignSend.Status.SKIPPED, 0L).intValue());
+                c.getOrDefault(CampaignSend.Status.SKIPPED, 0L).intValue(),
+                files == null ? List.of() : files);
     }
 
     private static Map<UUID, Long> toCountMap(List<Object[]> rows) {

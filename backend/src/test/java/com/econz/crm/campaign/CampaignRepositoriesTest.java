@@ -63,6 +63,7 @@ class CampaignRepositoriesTest {
         assertNotNull(factory.getRepository(EmailSuppressionRepository.class));
         assertNotNull(factory.getRepository(CampaignSenderApprovalRepository.class));
         assertNotNull(factory.getRepository(CampaignStepEntryRepository.class));
+        assertNotNull(factory.getRepository(CampaignEmailAttachmentRepository.class));
     }
 
     /**

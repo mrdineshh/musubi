@@ -2,6 +2,7 @@ import { Component, DestroyRef, ElementRef, HostListener, OnInit, ViewChild, inj
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
 import { CampaignApiService } from '../../core/services/api/campaign-api.service';
 import { GoogleConnectionService } from '../../core/services/google-connection.service';
 import { UserApiService, UserDto } from '../../core/services/api/user-api.service';
@@ -28,7 +29,8 @@ import {
   SendingStatus
 } from './models/campaign.model';
 import { CampaignFormComponent } from './components/campaign-form/campaign-form.component';
-import { CampaignEmailStudioComponent } from './components/campaign-email-studio/campaign-email-studio.component';
+import { CampaignEmailStudioComponent, EmailStudioSave } from './components/campaign-email-studio/campaign-email-studio.component';
+import { readBase64 } from './ui/attachment-rules';
 import { CampaignEmailPreviewComponent } from './components/campaign-email-preview/campaign-email-preview.component';
 import { EmailFrameComponent } from './ui/email-frame.component';
 import { buildPreviewDoc } from './ui/email-preview';
@@ -360,6 +362,10 @@ interface FunnelRow {
                 <span class="ethumb-hint">Preview</span>
               </button>
               <div class="esender"><cmp-avatar [name]="e.senderName || c.ownerName" [size]="20" /> From {{ e.senderName || c.ownerName }}</div>
+              <div class="eattach" *ngIf="e.attachments.length" [title]="attachmentNames(e)">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                {{ e.attachments.length }} {{ e.attachments.length === 1 ? 'file' : 'files' }} attached
+              </div>
 
               <div class="estats" *ngIf="e.sent + e.queued + e.failed + e.skipped > 0">
                 <span class="estat estat--green"><b>{{ e.sent | number }}</b> sent</span>
@@ -878,6 +884,7 @@ interface FunnelRow {
     .echip-n { width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--c-surface-2); font-size: 11px; font-weight: 800; }
     .echip.on { background: var(--c-brand); color: #fff; border-color: var(--c-brand); }
     .echip.on .echip-n { background: rgba(255, 255, 255, 0.22); }
+    .eattach { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--c-muted); }
     .esub-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     .esub { margin: 12px 2px 0; font-size: 13px; color: var(--c-muted); }
     .esub b { color: var(--c-ink); }
@@ -1500,17 +1507,24 @@ export class CampaignDetailPageComponent implements OnInit {
     this.showEmailModal.set(true);
   }
 
-  saveEmail(body: CampaignEmailRequest): void {
+  saveEmail(save: EmailStudioSave): void {
     const c = this.campaign();
-    if (!c) return;
+    if (!c || this.submitting()) return;
     const editing = this.editingEmail();
     this.submitting.set(true);
-    const request = editing ? this.api.updateEmail(c.id, editing.id, body) : this.api.createEmail(c.id, body);
+    const request = editing ? this.api.updateEmail(c.id, editing.id, save.request) : this.api.createEmail(c.id, save.request);
     request.subscribe({
-      next: () => {
+      next: async res => {
+        // The email is saved, so the editor closes whatever happens to its files: staying open would let a second
+        // Save create the email again. Files that could not be added are reported, and the email can be edited again.
+        const problems = await this.syncAttachments(c.id, res.data.id, save);
         this.submitting.set(false);
         this.showEmailModal.set(false);
-        this.toast.success(editing ? 'Email updated' : 'Email added');
+        if (problems.length) {
+          this.toast.error(`${editing ? 'Email updated' : 'Email added'}, but ${problems.length === 1 ? 'a file' : problems.length + ' files'} could not be attached: ${problems.join(' ')}`);
+        } else {
+          this.toast.success(editing ? 'Email updated' : 'Email added');
+        }
         this.loadEmails();
         this.refresh();
       },
@@ -1519,6 +1533,31 @@ export class CampaignDetailPageComponent implements OnInit {
         this.toast.error(this.errorMessage(err, 'Could not save the email'));
       }
     });
+  }
+
+  /** Removes the files taken off the email and uploads the new ones, one at a time. Returns what went wrong, if anything. */
+  private async syncAttachments(campaignId: string, emailId: string, save: EmailStudioSave): Promise<string[]> {
+    const problems: string[] = [];
+    for (const id of save.removedAttachmentIds) {
+      try {
+        await firstValueFrom(this.api.removeAttachment(campaignId, emailId, id));
+      } catch (e) {
+        problems.push('A file that was removed could not be taken off the email.');
+      }
+    }
+    for (const file of save.files) {
+      try {
+        const dataBase64 = await readBase64(file);
+        await firstValueFrom(this.api.addAttachment(campaignId, emailId, { fileName: file.name, contentType: file.type, dataBase64 }));
+      } catch (e) {
+        problems.push(`"${file.name}": ${this.errorMessage(e as HttpErrorResponse, 'upload failed')}.`);
+      }
+    }
+    return problems;
+  }
+
+  attachmentNames(email: CampaignEmail): string {
+    return email.attachments.map(a => a.fileName).join(', ');
   }
 
   sendMessage(email: CampaignEmail): string {
