@@ -26,14 +26,6 @@ export class ReportBuilderApiService {
     return this.api.post<ApiResponse<BuilderResult>>(`${this.base}/run`, definition);
   }
 
-  exportToSheets(googleToken: string, definition: ReportDefinition): Observable<ApiResponse<string>> {
-    return this.api.postWithHeaders<ApiResponse<string>>(
-      `${this.base}/export/google-sheets`,
-      definition,
-      { 'Google-Access-Token': googleToken }
-    );
-  }
-
   listSaved(): Observable<ApiResponse<SavedReport[]>> {
     return this.api.get<ApiResponse<SavedReport[]>>(`${this.base}/saved`);
   }

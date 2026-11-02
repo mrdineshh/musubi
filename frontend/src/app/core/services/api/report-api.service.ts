@@ -89,27 +89,10 @@ export class ReportApiService {
     );
   }
 
-  exportPredefinedToSheets(googleToken: string, params: ReportFilterParams): Observable<ApiResponse<string>> {
-    return this.api.postWithHeaders<ApiResponse<string>>(
-      '/reports/export/google-sheets',
-      {},
-      { 'Google-Access-Token': googleToken },
-      params as unknown as QueryParams
-    );
-  }
-
   // ── Universal Drill-Down Endpoints ───────────────────────────────────────────
 
   executeDrilldown(payload: DrilldownRequest): Observable<ApiResponse<ReportResponse>> {
     return this.api.post<ApiResponse<ReportResponse>>('/reports/drilldown', payload);
-  }
-
-  exportDrilldownToSheets(googleToken: string, payload: DrilldownRequest): Observable<ApiResponse<string>> {
-    return this.api.postWithHeaders<ApiResponse<string>>(
-      '/reports/drilldown/export/google-sheets',
-      payload,
-      { 'Google-Access-Token': googleToken }
-    );
   }
 
   // ── Backward Compatible View Endpoints ───────────────────────────────────
@@ -130,29 +113,5 @@ export class ReportApiService {
     return this.api.get<ApiResponse<ReportResponse>>('/reports/companies', filters);
   }
 
-  // ── Backward Compatible Export Endpoints ──────────────────────────────────
 
-  exportDealsToSheets(googleToken: string, filters?: QueryParams): Observable<ApiResponse<string>> {
-    return this.api.postWithHeaders<ApiResponse<string>>(
-      '/reports/deals/export/google-sheets', {}, { 'Google-Access-Token': googleToken }, filters
-    );
-  }
-
-  exportActivitiesToSheets(googleToken: string, filters?: QueryParams): Observable<ApiResponse<string>> {
-    return this.api.postWithHeaders<ApiResponse<string>>(
-      '/reports/activities/export/google-sheets', {}, { 'Google-Access-Token': googleToken }, filters
-    );
-  }
-
-  exportContactsToSheets(googleToken: string, filters?: QueryParams): Observable<ApiResponse<string>> {
-    return this.api.postWithHeaders<ApiResponse<string>>(
-      '/reports/contacts/export/google-sheets', {}, { 'Google-Access-Token': googleToken }, filters
-    );
-  }
-
-  exportCompaniesToSheets(googleToken: string, filters?: QueryParams): Observable<ApiResponse<string>> {
-    return this.api.postWithHeaders<ApiResponse<string>>(
-      '/reports/companies/export/google-sheets', {}, { 'Google-Access-Token': googleToken }, filters
-    );
-  }
 }

@@ -15,8 +15,8 @@ Login is by invitation: an email that is not in the user list is rejected.
 | Role | Use for |
 | --- | --- |
 | `VIEWER` | Read-only: records, dashboards, reports. |
-| `SALES_REPRESENTATIVE` | Daily work: create/edit records, activities, send email. No delete/export/assign owner. |
-| `SALES_MANAGER` | Everything a rep does plus export, owner assignment, team data, all email threads. |
+| `SALES_REPRESENTATIVE` | Daily work: create/edit records, activities, send email. No delete/assign owner. |
+| `SALES_MANAGER` | Everything a rep does plus owner assignment, team data, all email threads. |
 | `ADMIN` | Operational admin: manages users (not Super Admins), custom properties, visibility. |
 | `SUPER_ADMIN` | Platform owner: roles, permissions, settings. Keep to one or two people. |
 

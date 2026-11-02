@@ -23,9 +23,6 @@ Open the record from its list (Deals, Companies or Contacts). The record page ha
 ## Search, filter and saved views
 List pages (Companies, Contacts, Deals) have a search box and view tabs above the table. A view is a saved set of filter rules and columns. Use the view tabs to switch views, and create a new view to save your own filters (filter rules can be grouped, with OR between groups). Custom views can be edited, cloned or deleted from the views manager. System views can be cloned to make an editable copy. A view only changes what you see, it never grants access to extra records.
 
-## Export to Google Sheets
-On the Deals, Contacts and Companies list pages there is an "Export to Sheets" button. It exports the current list to a new Google Sheet and asks you to sign in with Google if needed. Reports pages also offer an export. Export needs the export permission for that record type.
-
 ## Activities (notes, calls, emails, tasks, meetings)
 Open a deal, company or contact. The page has an activity timeline where you can log notes, calls, tasks, emails and meetings against that record. Whether you can add or edit activities depends on your access to the record.
 
@@ -57,7 +54,7 @@ Every user can report a problem: click "Report a bug" at the bottom of the left 
 Teams (/teams) group users. A team has a manager and members. Open a team to see its details and add members. Teams can be given access to records through the sharing panel.
 
 ## Reports
-Reports (/reports) has a catalogue of predefined reports grouped by Companies, Contacts, Deals, Activities and Emails. Pick a report, set filters such as date range, industry, lifecycle stage, then view the table and export it. The Report Builder tab exists but is currently disabled.
+Reports (/reports) has a catalogue of predefined reports grouped by Companies, Contacts, Deals, Activities and Emails. Pick a report, set filters such as date range, industry, lifecycle stage, then view the table. The Report Builder tab exists but is currently disabled.
 
 ## Connect Google (Gmail and Calendar)
 Open your profile (/profile) and go to the Google Integrations tab. Connect your Google account once. After that Gmail threads with your contacts and your calendar meetings sync in the background. If the connection expires, the same tab asks you to reconnect. If it says Google sign-in is not configured, an administrator needs to set it up on the server.

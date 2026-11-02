@@ -39,8 +39,8 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
         configuration.setAllowedMethods(List.of("GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"));
 
-        // Google-Access-Token is required for the Google Sheets export feature.
-        // Authorization carries the Firebase ID token for all other API calls.
+        // Authorization carries the Firebase ID token. Google-Access-Token is the optional legacy browser-supplied
+        // Google token used by the meeting/calendar endpoints.
         configuration.setAllowedHeaders(List.of(
                 "Authorization",
                 "Content-Type",

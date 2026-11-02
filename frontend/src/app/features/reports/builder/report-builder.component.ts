@@ -7,7 +7,6 @@ import { ReportBuilderApiService } from '../../../core/services/api/report-build
 import { AuthService } from '../../../core/auth/auth.service';
 import { RbacService } from '../../../core/auth/rbac.service';
 import { ToastService } from '../../../core/services/toast.service';
-import { exportErrorMessage, googleAuthErrorMessage, openExportedSheet } from '../../../shared/utils/sheets-export.utils';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
 import { formatCrmCurrency, formatIndianNumber } from '../../../shared/utils/currency.utils';
 import { formatCrmDate, formatCrmDateTime } from '../../../shared/utils/date.utils';
@@ -109,11 +108,6 @@ type Mode = 'list' | 'summary';
 
           <button class="btn btn-ghost btn-sm" (click)="newReport()" title="Start a blank report">New</button>
           <button class="btn btn-ghost btn-sm" (click)="openSaveDialog()">Save</button>
-          @if (rbac.can('report.export')) {
-            <button class="btn btn-ghost btn-sm" (click)="exportToSheets()" [disabled]="exporting() || !result()">
-              {{ exporting() ? 'Exporting…' : 'Export to Sheets' }}
-            </button>
-          }
           <button class="btn btn-primary btn-sm rb-run" (click)="run(true)" [disabled]="loading()">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
             {{ loading() ? 'Running…' : 'Run report' }}
@@ -577,7 +571,6 @@ export class ReportBuilderComponent implements OnInit {
   result = signal<BuilderResult | null>(null);
   loading = signal(false);
   error = signal<string | null>(null);
-  exporting = signal(false);
 
   chartKind = signal<ChartKind>('column');
   userPickedChart = false;
@@ -996,34 +989,6 @@ export class ReportBuilderComponent implements OnInit {
       error: err => {
         this.saving.set(false);
         this.toast.error(err, 'Could not save the report.');
-      }
-    });
-  }
-
-  async exportToSheets(): Promise<void> {
-    if (this.exporting()) return;
-    this.exporting.set(true);
-    let token: string;
-    try {
-      token = await this.auth.getGoogleDriveAccessToken();
-    } catch (e) {
-      this.exporting.set(false);
-      this.toast.show(googleAuthErrorMessage(e), 'error');
-      return;
-    }
-    const payload = this.buildPayload();
-    if (!payload.title) payload.title = `${this.objectLabel(payload.object)} report`;
-    this.api.exportToSheets(token, payload).subscribe({
-      next: res => {
-        this.exporting.set(false);
-        if (res.data) {
-          openExportedSheet(res.data, this.toast, 'Report exported to Google Sheets.');
-        }
-      },
-      error: (err: HttpErrorResponse) => {
-        this.exporting.set(false);
-        if (err.status === 409) this.auth.clearGoogleDriveToken();
-        this.toast.show(exportErrorMessage(err), 'error');
       }
     });
   }

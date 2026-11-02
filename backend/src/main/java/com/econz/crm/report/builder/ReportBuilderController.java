@@ -1,10 +1,8 @@
 package com.econz.crm.report.builder;
 
 import com.econz.crm.auth.CurrentUser;
-import com.econz.crm.common.export.GoogleSheetsExportService;
 import com.econz.crm.common.response.ApiResponse;
 import com.econz.crm.rbac.RbacService;
-import com.econz.crm.report.dto.ReportExportData;
 import com.econz.crm.user.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -20,10 +18,9 @@ import java.util.UUID;
  *   <li>GET  /metadata        - objects, fields, operators and calculations the builder can offer</li>
  *   <li>GET  /options         - distinct values of a field, for filter pickers</li>
  *   <li>POST /run             - execute a report definition</li>
- *   <li>POST /export/google-sheets - export the complete result</li>
  *   <li>/saved                - save, list, open, update and delete report definitions</li>
  * </ul>
- * Viewing requires report.view, exporting requires report.export.
+ * Viewing requires report.view.
  */
 @RestController
 @RequestMapping("/api/v1/report-builder")
@@ -32,7 +29,6 @@ public class ReportBuilderController {
 
     private final ReportBuilderEngine engine;
     private final SavedReportService savedReportService;
-    private final GoogleSheetsExportService googleSheetsExportService;
     private final RbacService rbacService;
 
     @GetMapping("/metadata")
@@ -56,17 +52,6 @@ public class ReportBuilderController {
             @RequestBody ReportDefinition definition) {
         rbacService.requirePermission(user, "report.view");
         return ResponseEntity.ok(ApiResponse.of(engine.run(definition, user)));
-    }
-
-    @PostMapping("/export/google-sheets")
-    public ResponseEntity<ApiResponse<String>> exportToSheets(
-            @CurrentUser User user,
-            @RequestHeader("Google-Access-Token") String googleToken,
-            @RequestBody ReportDefinition definition) {
-        rbacService.requirePermission(user, "report.export");
-        ReportExportData data = engine.export(definition, user);
-        String url = googleSheetsExportService.exportToSheets(googleToken, data.getTitle(), data.getHeaders(), data.getData());
-        return ResponseEntity.ok(ApiResponse.of(url));
     }
 
     // ─── Saved reports ─────────────────────────────────────────────────────────

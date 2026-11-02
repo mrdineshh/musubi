@@ -76,7 +76,7 @@ public class UserServiceUnitTest {
     }
 
     @Test
-    @DisplayName("Returning user with matching firebase_uid is authenticated")
+    @DisplayName("Returning user is authenticated and keeps the name stored in the CRM, not the identity provider's")
     void testReturningUserLogin() {
         String email = "john.doe@econz.net";
         String firebaseUid = "fb-uid-12345";
@@ -95,7 +95,7 @@ public class UserServiceUnitTest {
         User authenticated = userService.authenticateOAuthUser(firebaseUid, email, "John Doe Updated", null);
 
         assertNotNull(authenticated);
-        assertEquals("John Doe Updated", authenticated.getName());
+        assertEquals("John Doe", authenticated.getName());
         verify(userRepository).save(existing);
     }
 

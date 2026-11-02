@@ -11,7 +11,6 @@ import { UserApiService } from '../../core/services/api/user-api.service';
 import { TeamApiService } from '../../core/services/api/team-api.service';
 import { ToastService } from '../../core/services/toast.service';
 import { RbacService } from '../../core/auth/rbac.service';
-import { exportErrorMessage, googleAuthErrorMessage, openExportedSheet } from '../../shared/utils/sheets-export.utils';
 import { CompanyApiService } from '../../core/services/api/company-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { CustomPropertyApiService, CustomPropertyDef } from '../../core/services/api/custom-property-api.service';
@@ -101,14 +100,6 @@ function getLeadStatusBadgeClass(status?: string): string {
         <p class="page-subtitle">Manage the people you do business with</p>
       </div>
       <div class="page-actions">
-        <div class="export-dropdown" style="display: flex; gap: 6px;">
-
-          <button *ngIf="rbac.can('contact.export')" class="btn btn-ghost" (click)="exportToGoogleSheets()" [disabled]="exportingSheets()">
-            <svg class="btn-icon-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="16" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
-            <span *ngIf="!exportingSheets()">Export to Sheets</span>
-            <span *ngIf="exportingSheets()">Exporting...</span>
-          </button>
-        </div>
         <button class="btn btn-primary" (click)="openCreate()">
           <svg class="btn-icon-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
           New Contact
@@ -309,7 +300,6 @@ export class ContactsPageComponent implements OnInit {
   loading = signal(false);
   error = signal<string | null>(null);
   submitting = signal(false);
-  exportingSheets = signal(false);
   viewState = signal<ViewState>('list');
   selectedContact = signal<Contact | undefined>(undefined);
   
@@ -800,37 +790,6 @@ export class ContactsPageComponent implements OnInit {
           const errMsg = err.error?.error?.message || err.error?.message || 'Failed to delete contact';
           this.toast.error(errMsg);
         }
-      }
-    });
-  }
-
-
-
-  async exportToGoogleSheets() {
-    if (this.exportingSheets()) return;
-    this.exportingSheets.set(true);
-    let token: string;
-    try {
-      token = await this.auth.getGoogleDriveAccessToken();
-    } catch (e) {
-      this.toast.error(googleAuthErrorMessage(e));
-      this.exportingSheets.set(false);
-      return;
-    }
-    this.api.exportToGoogleSheets(token, {
-      search: this.search(),
-      sort: this.sortColumn() + ',' + this.sortDirection(),
-      ...(this.activeViewId() ? { viewId: this.activeViewId()! } : {}),
-      ...this.filterValues()
-    }).subscribe({
-      next: (res) => {
-        this.exportingSheets.set(false);
-        openExportedSheet(res.data, this.toast, 'Exported to Google Sheets.');
-      },
-      error: (err: HttpErrorResponse) => {
-        if (err.status === 409) this.auth.clearGoogleDriveToken();
-        this.toast.error(exportErrorMessage(err));
-        this.exportingSheets.set(false);
       }
     });
   }

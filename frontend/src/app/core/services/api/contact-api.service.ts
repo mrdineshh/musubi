@@ -114,12 +114,4 @@ export class ContactApiService {
 
 
 
-  exportToGoogleSheets(googleToken: string, params?: ContactFilters): Observable<ApiResponse<string>> {
-    return this.api.postWithHeaders<ApiResponse<string>>(
-      '/contacts/export/google-sheets',
-      {},
-      { 'Google-Access-Token': googleToken },
-      params
-    );
-  }
 }

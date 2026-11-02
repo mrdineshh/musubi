@@ -45,6 +45,8 @@ listed further down; they are repeated here so the whole go-live set is in one p
 backup restore, the Cloud Build trigger, enforcing the Content-Security-Policy, the unrestricted "API key 1", and the
 tester-guide feedback destination.
 
+**After the Export to Sheets removal (2026-11-02):** in the Google Cloud console remove any Sheets / Drive scope (`drive.file`, `spreadsheets`) from the OAuth consent screen, and disable the Google Sheets API and Google Drive API for the project if nothing else uses them. The app no longer asks for them.
+
 **Know and tell users:** the app asks for `gmail.readonly` and `gmail.send` (whole mailbox, send as the user), so anyone
 who can run the backend or read the database and key can reach connected mailboxes. Tell pilot users plainly.
 

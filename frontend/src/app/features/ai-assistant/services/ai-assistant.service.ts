@@ -54,8 +54,7 @@ const MODULE_PROMPTS: Partial<Record<NonNullable<AiContext['moduleName']>, AiSug
   reports: [
     { label: 'Which report shows deals by owner?', query: 'Which report shows deals by owner, and can you run it?' },
     { label: 'Activities by type (chart)', query: 'Show activities by type as a chart.' },
-    { label: 'Emails sent vs received', query: 'Compare sent and received emails.' },
-    { label: 'How do I export a report?', query: 'How do I export a report to Google Sheets?' }
+    { label: 'Emails sent vs received', query: 'Compare sent and received emails.' }
   ],
   admin: [
     { label: 'What does Visibility control?', query: 'What does the Visibility admin page control?' },

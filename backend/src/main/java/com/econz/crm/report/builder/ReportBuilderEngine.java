@@ -7,7 +7,6 @@ import com.econz.crm.property.CustomPropertyRepository;
 import com.econz.crm.property.CustomPropertyValue;
 import com.econz.crm.property.CustomPropertyValueRepository;
 import com.econz.crm.report.ReportQueryService;
-import com.econz.crm.report.dto.ReportExportData;
 import com.econz.crm.report.dto.ReportFilterRequest;
 import com.econz.crm.rbac.RbacService;
 import com.econz.crm.user.User;
@@ -119,34 +118,6 @@ public class ReportBuilderEngine {
         List<Map<String, Object>> pageRows = c.rows.subList(from, to).stream().map(this::toJsonRow).toList();
         return new BuilderResult(c.mode, c.columns, pageRows, toJsonRow(c.totals), c.recordCount,
                 page, size, totalRows, totalPages, c.chart);
-    }
-
-    @Transactional(readOnly = true)
-    public ReportExportData export(ReportDefinition def, User user) {
-        Computed c = compute(def, user);
-        List<String> headers = c.columns.stream().map(BuilderResult.Column::label).toList();
-        List<List<Object>> data = new ArrayList<>();
-        for (Map<String, Object> row : c.rows) {
-            data.add(c.columns.stream().map(col -> formatForExport(row.get(col.key()), col.type())).toList());
-        }
-        if (!c.totals.isEmpty()) {
-            List<Object> totalRow = new ArrayList<>();
-            boolean first = true;
-            for (BuilderResult.Column col : c.columns) {
-                Object v = c.totals.get(col.key());
-                if (v != null) {
-                    totalRow.add(formatForExport(v, col.type()));
-                } else {
-                    totalRow.add(first ? "Total" : "");
-                }
-                first = false;
-            }
-            data.add(totalRow);
-        }
-        String title = def.getTitle() != null && !def.getTitle().isBlank()
-                ? def.getTitle().trim()
-                : ReportObject.parse(def.getObject()).label() + " Report";
-        return new ReportExportData(title, headers, data);
     }
 
     /** Throws IllegalArgumentException when the definition references anything unknown or unsupported. */
@@ -882,19 +853,5 @@ public class ReportBuilderEngine {
             out.put(e.getKey(), v);
         }
         return out;
-    }
-
-    private static Object formatForExport(Object v, String type) {
-        if (v == null) return "";
-        if (v instanceof LocalDate d) return d.format(DATE_FMT);
-        if (v instanceof LocalDateTime dt) return dt.format(DATETIME_FMT);
-        if (v instanceof Boolean b) return b ? "Yes" : "No";
-        if (v instanceof BigDecimal n) {
-            if ("CURRENCY".equals(type)) {
-                return NumberFormat.getCurrencyInstance(new Locale("en", "IN")).format(n);
-            }
-            return n.stripTrailingZeros().toPlainString();
-        }
-        return v;
     }
 }

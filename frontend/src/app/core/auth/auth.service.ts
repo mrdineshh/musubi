@@ -5,7 +5,6 @@ import {
   User,
   onAuthStateChanged,
   onIdTokenChanged,
-  reauthenticateWithPopup,
   signInWithPopup,
   signOut,
 } from '@angular/fire/auth';
@@ -141,8 +140,6 @@ export class AuthService {
 
   async signOut(): Promise<void> {
     this.clearGmailTokenCache();
-    this.driveToken = null;
-    this.driveTokenExpiresAt = 0;
     await signOut(this.auth);
   }
 
@@ -151,51 +148,6 @@ export class AuthService {
     const currentUser = this._user();
     if (!currentUser) return null;
     return currentUser.getIdToken();
-  }
-
-  // ── Google Drive token (Sheets export), kept in memory only ───────────────
-  private driveToken: string | null = null;
-  private driveTokenExpiresAt = 0;
-  private inFlightDriveToken: Promise<string> | null = null;
-
-  /**
-   * Returns a Google access token with the drive.file scope, used to create the exported spreadsheet.
-   * Cached for ~50 minutes so repeat exports do not open the Google popup again. The popup re-authenticates the
-   * signed-in CRM user, so choosing a different Google account fails instead of switching the CRM session.
-   */
-  async getGoogleDriveAccessToken(): Promise<string> {
-    if (this.driveToken && Date.now() < this.driveTokenExpiresAt) {
-      return this.driveToken;
-    }
-    if (this.inFlightDriveToken) {
-      return this.inFlightDriveToken;
-    }
-
-    this.inFlightDriveToken = (async () => {
-      const provider = new GoogleAuthProvider();
-      provider.addScope('https://www.googleapis.com/auth/drive.file');
-      const current = this.auth.currentUser;
-      const result = current
-        ? await reauthenticateWithPopup(current, provider)
-        : await signInWithPopup(this.auth, provider);
-      const credential = GoogleAuthProvider.credentialFromResult(result);
-      if (!credential || !credential.accessToken) {
-        throw new Error('Could not retrieve Google Access Token for Drive.');
-      }
-      this.driveToken = credential.accessToken;
-      this.driveTokenExpiresAt = Date.now() + 50 * 60 * 1000;
-      return credential.accessToken;
-    })().finally(() => {
-      this.inFlightDriveToken = null;
-    });
-
-    return this.inFlightDriveToken;
-  }
-
-  /** Forget the cached Drive token, e.g. after Google rejected it. */
-  clearGoogleDriveToken(): void {
-    this.driveToken = null;
-    this.driveTokenExpiresAt = 0;
   }
 
   /**

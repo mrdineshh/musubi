@@ -100,12 +100,4 @@ export class CompanyApiService {
     return this.api.get<ApiResponse<any[]>>(`/companies/${id}/deals`);
   }
 
-  exportToGoogleSheets(googleToken: string, params?: CompanyFilters): Observable<ApiResponse<string>> {
-    return this.api.postWithHeaders<ApiResponse<string>>(
-      '/companies/export/google-sheets',
-      {},
-      { 'Google-Access-Token': googleToken },
-      params
-    );
-  }
 }

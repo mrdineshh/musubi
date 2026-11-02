@@ -8,7 +8,6 @@ import com.econz.crm.deal.Deal;
 import com.econz.crm.property.CustomPropertyRepository;
 import com.econz.crm.property.CustomPropertyValueRepository;
 import com.econz.crm.report.ReportQueryService;
-import com.econz.crm.report.dto.ReportExportData;
 import com.econz.crm.rbac.RbacService;
 import com.econz.crm.user.User;
 import org.junit.jupiter.api.BeforeEach;
@@ -183,20 +182,6 @@ class ReportBuilderEngineTest {
         ReportDefinition badOp = def();
         badOp.setFilters(List.of(filter("amount", "CONTAINS", "1")));
         assertThrows(IllegalArgumentException.class, () -> engine.run(badOp, admin));
-    }
-
-    @Test
-    void exportFormatsValuesAndAppendsTotalsRow() {
-        ReportDefinition d = def();
-        d.setGroupBy(List.of(group("dealStage", null)));
-        d.setMetrics(List.of(metric("amount", "SUM")));
-
-        ReportExportData out = engine.export(d, admin);
-
-        assertEquals(List.of("Deal Stage", "Total Amount"), out.getHeaders());
-        List<Object> totals = out.getData().get(out.getData().size() - 1);
-        assertEquals("Total", totals.get(0));
-        assertTrue(String.valueOf(totals.get(1)).contains("1,000"));
     }
 
     // ─── Campaigns ─────────────────────────────────────────────────────────────

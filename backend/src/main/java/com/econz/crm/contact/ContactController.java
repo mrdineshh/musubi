@@ -27,7 +27,6 @@ import java.util.UUID;
 public class ContactController {
 
     private final ContactService contactService;
-    private final ContactExportService exportService;
     private final DealService dealService;
     private final RbacService rbacService;
     private final com.econz.crm.access.RecordAccessService recordAccessService;
@@ -53,28 +52,6 @@ public class ContactController {
         return ResponseEntity.ok(
             PagedApiResponse.of(contactService.getAll(search, companyId, lifecycleStage, leadStatus, ownerId, teamId, viewId, user, pageable))
         );
-    }
-
-    // ─── POST /api/v1/contacts/export/google-sheets ──────────────────────────
-    @PostMapping("/export/google-sheets")
-    public ResponseEntity<ApiResponse<String>> exportToGoogleSheets(
-            @CurrentUser User user,
-            @RequestHeader("Google-Access-Token") String googleToken,
-            @RequestParam(required = false) String search,
-            @RequestParam(required = false) String sort,
-            @RequestParam(defaultValue = "desc") String direction,
-            @RequestParam(required = false) UUID companyId,
-            @RequestParam(required = false) String lifecycleStage,
-            @RequestParam(required = false) String leadStatus,
-            @RequestParam(required = false) String ownerId,
-            @RequestParam(required = false) String teamId,
-            @RequestParam(required = false) UUID viewId) {
-
-        rbacService.requirePermission(user, "contact.export");
-        String url = exportService.exportToGoogleSheets(
-            search, sort, direction, companyId, lifecycleStage, leadStatus, ownerId, teamId, viewId, googleToken, user
-        );
-        return ResponseEntity.ok(ApiResponse.of(url));
     }
 
     // ─── GET /api/v1/contacts/{id} ────────────────────────────────────────────

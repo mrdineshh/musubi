@@ -1,7 +1,6 @@
 package com.econz.crm.report;
 
 import com.econz.crm.auth.CurrentUser;
-import com.econz.crm.common.export.GoogleSheetsExportService;
 import com.econz.crm.common.pagination.PageableUtils;
 import com.econz.crm.common.response.ApiResponse;
 import com.econz.crm.rbac.RbacService;
@@ -21,14 +20,12 @@ import java.util.UUID;
  * Phase 8 — Reports Controller.
  *
  * Provides REST endpoints for:
- * 1. 27 Predefined CRM Reports (/execute, /{reportKey})
- * 2. Full Dataset Export to Google Sheets (/export/google-sheets)
+ * Predefined CRM Reports (/execute, /{reportKey}) and the drill-down
  *
  * The Report Builder lives in {@link com.econz.crm.report.builder.ReportBuilderController}.
  *
  * Security:
  * - All view endpoints require: report.view
- * - All export endpoints require: report.export
  */
 @RestController
 @RequestMapping("/api/v1/reports")
@@ -36,7 +33,6 @@ import java.util.UUID;
 public class ReportController {
 
     private final ReportService reportService;
-    private final GoogleSheetsExportService googleSheetsExportService;
     private final RbacService rbacService;
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -65,19 +61,6 @@ public class ReportController {
         return ResponseEntity.ok(ApiResponse.of(response));
     }
 
-    @PostMapping("/export/google-sheets")
-    public ResponseEntity<ApiResponse<String>> exportPredefinedToSheets(
-            @CurrentUser User user,
-            @RequestHeader("Google-Access-Token") String googleToken,
-            @ModelAttribute ReportFilterRequest filterRequest) {
-
-        rbacService.requirePermission(user, "report.export");
-        ReportExportData exportData = reportService.getPredefinedExportData(filterRequest, user);
-        String url = googleSheetsExportService.exportToSheets(
-                googleToken, exportData.getTitle(), exportData.getHeaders(), exportData.getData());
-        return ResponseEntity.ok(ApiResponse.of(url));
-    }
-
     // ─────────────────────────────────────────────────────────────────────────
     // Universal Drill-Down Endpoints
     // ─────────────────────────────────────────────────────────────────────────
@@ -94,19 +77,6 @@ public class ReportController {
         rbacService.requirePermission(user, "report.view");
         ReportResponse response = reportService.getDrilldownReport(drilldownRequest, user);
         return ResponseEntity.ok(ApiResponse.of(response));
-    }
-
-    @PostMapping("/drilldown/export/google-sheets")
-    public ResponseEntity<ApiResponse<String>> exportDrilldownToSheets(
-            @CurrentUser User user,
-            @RequestHeader("Google-Access-Token") String googleToken,
-            @RequestBody DrilldownRequestDto drilldownRequest) {
-
-        rbacService.requirePermission(user, "report.export");
-        ReportExportData exportData = reportService.getDrilldownExportData(drilldownRequest, user);
-        String url = googleSheetsExportService.exportToSheets(
-                googleToken, exportData.getTitle(), exportData.getHeaders(), exportData.getData());
-        return ResponseEntity.ok(ApiResponse.of(url));
     }
 
 
@@ -133,26 +103,6 @@ public class ReportController {
         return ResponseEntity.ok(ApiResponse.of(report));
     }
 
-    @PostMapping("/deals/export/google-sheets")
-    public ResponseEntity<ApiResponse<String>> exportDealPipelineToSheets(
-            @CurrentUser User user,
-            @RequestHeader("Google-Access-Token") String googleToken,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFrom,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateTo,
-            @RequestParam(required = false) String pipeline,
-            @RequestParam(required = false) String dealStage,
-            @RequestParam(required = false) String dealType,
-            @RequestParam(required = false) UUID ownerId,
-            @RequestParam(required = false) UUID companyId) {
-
-        rbacService.requirePermission(user, "report.export");
-        ReportExportData exportData = reportService.getDealPipelineExportData(
-                dateFrom, dateTo, pipeline, dealStage, dealType, ownerId, companyId, user);
-        String url = googleSheetsExportService.exportToSheets(
-                googleToken, exportData.getTitle(), exportData.getHeaders(), exportData.getData());
-        return ResponseEntity.ok(ApiResponse.of(url));
-    }
-
     @GetMapping("/activities")
     public ResponseEntity<ApiResponse<ReportResponse>> getActivitySummaryReport(
             @CurrentUser User user,
@@ -170,23 +120,6 @@ public class ReportController {
         return ResponseEntity.ok(ApiResponse.of(report));
     }
 
-    @PostMapping("/activities/export/google-sheets")
-    public ResponseEntity<ApiResponse<String>> exportActivitySummaryToSheets(
-            @CurrentUser User user,
-            @RequestHeader("Google-Access-Token") String googleToken,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFrom,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateTo,
-            @RequestParam(required = false) String activityType,
-            @RequestParam(required = false) UUID ownerId) {
-
-        rbacService.requirePermission(user, "report.export");
-        ReportExportData exportData = reportService.getActivitySummaryExportData(
-                dateFrom, dateTo, activityType, ownerId, user);
-        String url = googleSheetsExportService.exportToSheets(
-                googleToken, exportData.getTitle(), exportData.getHeaders(), exportData.getData());
-        return ResponseEntity.ok(ApiResponse.of(url));
-    }
-
     @GetMapping("/contacts")
     public ResponseEntity<ApiResponse<ReportResponse>> getContactLifecycleReport(
             @CurrentUser User user,
@@ -200,20 +133,6 @@ public class ReportController {
         ReportResponse report = reportService.getContactLifecycleReport(
                 lifecycleStage, companyId, pageable, user);
         return ResponseEntity.ok(ApiResponse.of(report));
-    }
-
-    @PostMapping("/contacts/export/google-sheets")
-    public ResponseEntity<ApiResponse<String>> exportContactLifecycleToSheets(
-            @CurrentUser User user,
-            @RequestHeader("Google-Access-Token") String googleToken,
-            @RequestParam(required = false) String lifecycleStage,
-            @RequestParam(required = false) UUID companyId) {
-
-        rbacService.requirePermission(user, "report.export");
-        ReportExportData exportData = reportService.getContactLifecycleExportData(lifecycleStage, companyId, user);
-        String url = googleSheetsExportService.exportToSheets(
-                googleToken, exportData.getTitle(), exportData.getHeaders(), exportData.getData());
-        return ResponseEntity.ok(ApiResponse.of(url));
     }
 
     @GetMapping("/companies")
@@ -230,17 +149,4 @@ public class ReportController {
         return ResponseEntity.ok(ApiResponse.of(report));
     }
 
-    @PostMapping("/companies/export/google-sheets")
-    public ResponseEntity<ApiResponse<String>> exportCompanyOverviewToSheets(
-            @CurrentUser User user,
-            @RequestHeader("Google-Access-Token") String googleToken,
-            @RequestParam(required = false) String industry,
-            @RequestParam(required = false) String lifecycleStage) {
-
-        rbacService.requirePermission(user, "report.export");
-        ReportExportData exportData = reportService.getCompanyOverviewExportData(industry, lifecycleStage, user);
-        String url = googleSheetsExportService.exportToSheets(
-                googleToken, exportData.getTitle(), exportData.getHeaders(), exportData.getData());
-        return ResponseEntity.ok(ApiResponse.of(url));
-    }
 }

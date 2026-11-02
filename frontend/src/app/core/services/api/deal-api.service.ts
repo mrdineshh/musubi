@@ -100,12 +100,4 @@ export class DealApiService {
 
 
 
-  exportToGoogleSheets(googleToken: string, params?: DealFilters): Observable<ApiResponse<string>> {
-    return this.api.postWithHeaders<ApiResponse<string>>(
-      '/deals/export/google-sheets',
-      {},
-      { 'Google-Access-Token': googleToken },
-      params
-    );
-  }
 }

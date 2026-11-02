@@ -15,7 +15,6 @@ import { UserApiService, UserDto } from '../../core/services/api/user-api.servic
 import { AuthService } from '../../core/auth/auth.service';
 import { RbacService } from '../../core/auth/rbac.service';
 import { ToastService } from '../../core/services/toast.service';
-import { exportErrorMessage, googleAuthErrorMessage, openExportedSheet } from '../../shared/utils/sheets-export.utils';
 import { STANDARD_INDUSTRY_OPTIONS } from '../../shared/constants/industry-options';
 import { STANDARD_DEAL_STAGES } from '../../shared/constants/deal-stage-options';
 import { formatIndianNumber, formatCrmCurrency } from '../../shared/utils/currency.utils';
@@ -192,7 +191,7 @@ export const REPORT_CATALOG: ReportDefinition[] = [
       <div class="page-header">
         <div>
           <h1 class="page-title">Reports</h1>
-          <p class="page-subtitle">Detailed CRM reports, analytics, and custom data export</p>
+          <p class="page-subtitle">Detailed CRM reports and analytics</p>
         </div>
         <div class="page-actions" style="display: flex; gap: 12px; align-items: center;">
           <!-- Tab Switcher -->
@@ -211,20 +210,6 @@ export const REPORT_CATALOG: ReportDefinition[] = [
             </button>
           </div>
 
-          <!-- Google Sheets Export Button -->
-          <button
-            *ngIf="activeTab() === 'catalog'"
-            class="btn btn-ghost export-btn-top"
-            (click)="openExportModal()"
-            [disabled]="exporting() || loading() || !reportData() || reportData()?.rows?.length === 0">
-            <svg class="btn-icon-svg sheets-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-              <polyline points="14 2 14 8 20 8"></polyline>
-              <line x1="8" y1="13" x2="16" y2="13"></line>
-              <line x1="8" y1="17" x2="16" y2="17"></line>
-            </svg>
-            <span>Export to Sheets</span>
-          </button>
         </div>
       </div>
 
@@ -546,71 +531,6 @@ export const REPORT_CATALOG: ReportDefinition[] = [
         </main>
       </div>
 
-      <!-- ─── GOOGLE SHEETS EXPORT MODAL POPUP ────────────────────────── -->
-      <div class="modal-backdrop" *ngIf="showExportModal()">
-        <div class="modal-box export-modal">
-          <div class="modal-header">
-            <div class="modal-title-wrap">
-              <div class="modal-icon-badge">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1a6ca4" stroke-width="2">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                  <polyline points="14 2 14 8 20 8"></polyline>
-                  <line x1="8" y1="13" x2="16" y2="13"></line>
-                  <line x1="8" y1="17" x2="16" y2="17"></line>
-                  <line x1="10" y1="9" x2="8" y2="9"></line>
-                </svg>
-              </div>
-              <div>
-                <h3 class="modal-title">Export to Google Sheets</h3>
-                <p class="modal-subtitle">Create a live Google Spreadsheet with complete filtered report data</p>
-              </div>
-            </div>
-            <button class="modal-close-btn" (click)="closeExportModal()" [disabled]="exporting()">✕</button>
-          </div>
-
-          <div class="modal-body">
-            <!-- Spreadsheet Name Input -->
-            <div class="form-group">
-              <label class="form-label" for="exportTitle">Spreadsheet Name *</label>
-              <input
-                id="exportTitle"
-                type="text"
-                class="input"
-                [(ngModel)]="exportModalData.title"
-                placeholder="e.g. Deal Pipeline Report" />
-            </div>
-
-            <!-- Export Summary Info Box -->
-            <div class="export-summary-box">
-              <div class="summary-row">
-                <span class="summary-key">Report:</span>
-                <span class="summary-val">{{ exportModalData.reportName }}</span>
-              </div>
-              <div class="summary-row">
-                <span class="summary-key">Total Dataset Rows:</span>
-                <span class="summary-val font-bold">{{ reportData()?.totalElements || 0 }} records (Complete Filtered Dataset)</span>
-              </div>
-              <div class="summary-row" *ngIf="exportModalData.filterSummary">
-                <span class="summary-key">Applied Filters:</span>
-                <span class="summary-val">{{ exportModalData.filterSummary }}</span>
-              </div>
-            </div>
-
-            <p class="export-hint">
-              Export creates a brand new Google Spreadsheet in your Google Drive and opens it in a new tab.
-            </p>
-          </div>
-
-          <div class="modal-footer">
-            <button class="btn btn-ghost" (click)="closeExportModal()" [disabled]="exporting()">Cancel</button>
-            <button class="btn btn-primary" (click)="confirmAndExport()" [disabled]="exporting() || !exportModalData.title.trim()">
-              <span *ngIf="!exporting()">Export to Google Sheets</span>
-              <span *ngIf="exporting()">Creating Spreadsheet...</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
       <!-- ─── DRILL-DOWN MODAL ──────────────────────────────────────────── -->
       <div class="modal-backdrop" *ngIf="showDrilldownModal()" (click)="closeDrilldownModal($event)">
         <div class="modal-box drilldown-modal" (click)="$event.stopPropagation()">
@@ -705,10 +625,6 @@ export const REPORT_CATALOG: ReportDefinition[] = [
             </div>
 
             <div style="display: flex; gap: 8px;">
-              <button class="btn btn-ghost" (click)="exportDrilldownToSheets()" [disabled]="drilldownExporting() || drilldownLoading()">
-                <span *ngIf="!drilldownExporting()">Export to Sheets</span>
-                <span *ngIf="drilldownExporting()">Exporting...</span>
-              </button>
               <button class="btn btn-ghost" (click)="closeDrilldownModal(null)">Close</button>
             </div>
           </div>
@@ -784,26 +700,7 @@ export const REPORT_CATALOG: ReportDefinition[] = [
       font-weight: 600;
     }
 
-    .export-btn-top {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      height: 24px;
-      padding: 0 8px;
-      font-size: 10px;
-      border-radius: var(--radius-sm, 4px);
-      border: 1px solid var(--border, #e2e5e8);
-      background: #ffffff;
-      color: var(--color-brand-primary, #104b7f);
-      font-weight: 500;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
 
-    .export-btn-top:hover:not(:disabled) {
-      background: var(--color-brand-mint, #e1e7ee);
-      border-color: #c7d2de;
-    }
 
     .reports-layout {
       display: grid;
@@ -1303,16 +1200,6 @@ export const REPORT_CATALOG: ReportDefinition[] = [
       padding: 10px;
     }
 
-    .export-modal {
-      background: #ffffff;
-      border: 1px solid var(--border, #e2e5e8);
-      border-radius: var(--radius-md, 8px);
-      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
-      width: 100%;
-      max-width: 380px;
-      overflow: hidden;
-      animation: modalPop 0.18s ease-out;
-    }
 
     @keyframes modalPop {
       from { opacity: 0; transform: scale(0.96); }
@@ -1379,43 +1266,18 @@ export const REPORT_CATALOG: ReportDefinition[] = [
       gap: 8px;
     }
 
-    .export-summary-box {
-      background: #f8f9fa;
-      border: 1px solid var(--border, #e2e5e8);
-      border-radius: var(--radius-sm, 4px);
-      padding: 6px 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
 
-    .summary-row {
-      display: flex;
-      justify-content: space-between;
-      font-size: 10px;
-      gap: 8px;
-    }
 
     .summary-key {
       color: var(--text-secondary, #5e6976);
       font-weight: 500;
     }
 
-    .summary-val {
-      color: var(--text-primary, #001f3e);
-      font-weight: 600;
-      text-align: right;
-    }
 
     .font-bold {
       font-weight: 700;
     }
 
-    .export-hint {
-      font-size: 9px;
-      color: var(--text-muted, #8d99a7);
-      line-height: 1.4;
-    }
 
     .modal-footer {
       display: flex;
@@ -1530,22 +1392,12 @@ export class ReportsPageComponent implements OnInit {
   reportData = signal<ReportResponse | null>(null);
   loading = signal<boolean>(false);
   error = signal<string | null>(null);
-  exporting = signal<boolean>(false);
-
-  // Export Modal state
-  showExportModal = signal<boolean>(false);
-  exportModalData = {
-    title: '',
-    reportName: '',
-    filterSummary: ''
-  };
 
   // ─── Drill-Down state ────────────────────────────────────────────────────────
   showDrilldownModal = signal<boolean>(false);
   drilldownData = signal<ReportResponse | null>(null);
   drilldownLoading = signal<boolean>(false);
   drilldownError = signal<string | null>(null);
-  drilldownExporting = signal<boolean>(false);
   drilldownPageIndex = signal<number>(0);
   drilldownPageSize = 25;
   /** Human-readable description of what the user clicked, shown in the modal subtitle. */
@@ -1766,98 +1618,6 @@ export class ReportsPageComponent implements OnInit {
     return 'badge badge-gray';
   }
 
-  // ─── Google Sheets Export Modal & Execution ─────────────────────────────────
-
-  openExportModal(): void {
-    const dateStr = formatCrmDate(new Date());
-    let defaultTitle = '';
-    let repName = '';
-    let filterItems: string[] = [];
-
-    if (this.activeTab() === 'catalog') {
-      const rep = this.selectedReport();
-      repName = rep ? rep.name : 'CRM Report';
-      defaultTitle = `${repName} - ${dateStr}`;
-
-      if (this.filters.dateFrom || this.filters.dateTo) {
-        filterItems.push(`Date: ${this.filters.dateFrom || 'Any'} to ${this.filters.dateTo || 'Now'}`);
-      }
-      if (this.filters.stage) filterItems.push(`Stage: ${this.filters.stage}`);
-      if (this.filters.industry) filterItems.push(`Industry: ${this.filters.industry}`);
-      if (this.filters.lifecycleStage) filterItems.push(`Lifecycle: ${this.filters.lifecycleStage}`);
-      if (this.filters.leadStatus) filterItems.push(`Lead Status: ${this.filters.leadStatus}`);
-      if (this.filters.activityType) filterItems.push(`Type: ${this.filters.activityType}`);
-      if (this.filters.status) filterItems.push(`Status: ${this.filters.status}`);
-      if (this.filters.direction) filterItems.push(`Direction: ${this.filters.direction}`);
-      if (this.filters.ownerId) {
-        const u = this.users().find(x => x.id === this.filters.ownerId);
-        if (u) filterItems.push(`Owner: ${u.name || u.email}`);
-      }
-    }
-
-    this.exportModalData = {
-      title: defaultTitle,
-      reportName: repName,
-      filterSummary: filterItems.length > 0 ? filterItems.join(' • ') : 'None (All Records)'
-    };
-
-    this.showExportModal.set(true);
-  }
-
-  closeExportModal(): void {
-    if (!this.exporting()) {
-      this.showExportModal.set(false);
-    }
-  }
-
-  async confirmAndExport(): Promise<void> {
-    const rep = this.selectedReport();
-    if (this.exporting() || this.activeTab() !== 'catalog' || !rep) return;
-
-    this.exporting.set(true);
-    let token: string;
-    try {
-      token = await this.auth.getGoogleDriveAccessToken();
-    } catch (e) {
-      this.exporting.set(false);
-      this.toast.show(googleAuthErrorMessage(e), 'error');
-      return;
-    }
-
-    const params: ReportFilterParams = {
-      reportKey: rep.key,
-      title: this.exportModalData.title.trim() || undefined,
-      dateFrom: this.filters.dateFrom || undefined,
-      dateTo: this.filters.dateTo || undefined,
-      stage: this.filters.stage || undefined,
-      dealStage: this.filters.stage || undefined,
-      ownerId: this.filters.ownerId || undefined,
-      industry: this.filters.industry || undefined,
-      lifecycleStage: this.filters.lifecycleStage || undefined,
-      leadStatus: this.filters.leadStatus || undefined,
-      companyType: this.filters.companyType || undefined,
-      activityType: this.filters.activityType || undefined,
-      status: this.filters.status || undefined,
-      direction: this.filters.direction || undefined,
-      recordType: this.filters.recordType || undefined
-    };
-
-    this.reportApi.exportPredefinedToSheets(token, params).subscribe({
-      next: res => {
-        this.exporting.set(false);
-        this.showExportModal.set(false);
-        if (res.data) {
-          openExportedSheet(res.data, this.toast, 'Report exported to Google Sheets.');
-        }
-      },
-      error: (err: HttpErrorResponse) => {
-        this.exporting.set(false);
-        if (err.status === 409) this.auth.clearGoogleDriveToken();
-        this.toast.show(exportErrorMessage(err), 'error');
-      }
-    });
-  }
-
   // ─── Drill-Down Logic ────────────────────────────────────────────────────────
 
   /**
@@ -1958,33 +1718,6 @@ export class ReportsPageComponent implements OnInit {
       error: () => {
         this.drilldownLoading.set(false);
         this.drilldownError.set('Failed to load page. Please try again.');
-      }
-    });
-  }
-
-  async exportDrilldownToSheets(): Promise<void> {
-    if (!this._lastDrilldownReq || this.drilldownExporting()) return;
-    this.drilldownExporting.set(true);
-    let token: string;
-    try {
-      token = await this.auth.getGoogleDriveAccessToken();
-    } catch (e) {
-      this.drilldownExporting.set(false);
-      this.toast.show(googleAuthErrorMessage(e), 'error');
-      return;
-    }
-    const payload: DrilldownRequest = { ...this._lastDrilldownReq, page: 0, size: 10000 };
-    this.reportApi.exportDrilldownToSheets(token, payload).subscribe({
-      next: res => {
-        this.drilldownExporting.set(false);
-        if (res.data) {
-          openExportedSheet(res.data, this.toast, 'Drill-down data exported to Google Sheets.');
-        }
-      },
-      error: (err: HttpErrorResponse) => {
-        this.drilldownExporting.set(false);
-        if (err.status === 409) this.auth.clearGoogleDriveToken();
-        this.toast.show(exportErrorMessage(err), 'error');
       }
     });
   }

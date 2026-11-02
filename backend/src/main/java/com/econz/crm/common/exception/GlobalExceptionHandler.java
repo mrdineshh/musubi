@@ -52,14 +52,6 @@ public class GlobalExceptionHandler {
                 .body(ErrorResponse.of("GOOGLE_UNAVAILABLE", "Google is temporarily unavailable. Please try again shortly."));
     }
 
-    // ─── Google Sheets export (never 401, which the web app treats as a CRM sign-out) ───
-    @ExceptionHandler(com.econz.crm.common.export.SheetsExportException.class)
-    public ResponseEntity<ErrorResponse> handleSheetsExport(com.econz.crm.common.export.SheetsExportException ex) {
-        log.warn("Sheets export failed [{}]: {}", ex.getCode(), ex.getCause() != null ? ex.getCause().getMessage() : ex.getMessage());
-        return ResponseEntity.status(ex.getStatus())
-                .body(ErrorResponse.of(ex.getCode(), ex.getMessage()));
-    }
-
     // ─── 401 ──────────────────────────────────────────────────────────────────
     @ExceptionHandler(UnauthorizedException.class)
     public ResponseEntity<ErrorResponse> handleUnauthorized(UnauthorizedException ex) {

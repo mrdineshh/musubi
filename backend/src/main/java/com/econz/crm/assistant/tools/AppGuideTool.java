@@ -47,7 +47,7 @@ public class AppGuideTool implements AssistantTool {
     @Override
     public String description() {
         return "Look up how to use the CRM itself: where features live, step-by-step how-tos (create a deal, share a "
-                + "record, connect Google, export, saved views, permissions, ...). Use for any 'how do I', 'where is', or "
+                + "record, connect Google, saved views, permissions, ...). Use for any 'how do I', 'where is', or "
                 + "'what does this page do' question. Pass a short topic, or leave it empty to list all topics. "
                 + "Base how-to answers only on this guide and never invent buttons or pages.";
     }

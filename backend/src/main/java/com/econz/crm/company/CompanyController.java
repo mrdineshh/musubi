@@ -28,7 +28,6 @@ import java.util.UUID;
 public class CompanyController {
 
     private final CompanyService companyService;
-    private final CompanyExportService exportService;
     private final ContactService contactService;
     private final DealService dealService;
     private final RbacService rbacService;
@@ -54,28 +53,6 @@ public class CompanyController {
         return ResponseEntity.ok(
             PagedApiResponse.of(companyService.getAll(search, industry, companyType, lifecycleStage, ownerId, teamId, viewId, user, pageable))
         );
-    }
-
-    // ─── POST /api/v1/companies/export/google-sheets ─────────────────────────
-    @PostMapping("/export/google-sheets")
-    public ResponseEntity<ApiResponse<String>> exportToGoogleSheets(
-            @CurrentUser User user,
-            @RequestHeader("Google-Access-Token") String googleToken,
-            @RequestParam(required = false) String search,
-            @RequestParam(required = false) String sort,
-            @RequestParam(defaultValue = "desc") String direction,
-            @RequestParam(required = false) String industry,
-            @RequestParam(required = false) String companyType,
-            @RequestParam(required = false) String lifecycleStage,
-            @RequestParam(required = false) String ownerId,
-            @RequestParam(required = false) String teamId,
-            @RequestParam(required = false) UUID viewId) {
-
-        rbacService.requirePermission(user, "company.export");
-        String url = exportService.exportToGoogleSheets(
-            search, sort, direction, industry, companyType, lifecycleStage, ownerId, teamId, viewId, googleToken, user
-        );
-        return ResponseEntity.ok(ApiResponse.of(url));
     }
 
     // ─── GET /api/v1/companies/{id} ───────────────────────────────────────────
