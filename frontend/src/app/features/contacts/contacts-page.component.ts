@@ -429,7 +429,6 @@ export class ContactsPageComponent implements OnInit {
   ngOnInit() {
     this.loadOwnerOptions();
     this.loadCustomPropertyDefs();
-    this.loadFiltersData();
     // The list loads once the saved views have told us which one is the default: loading first and then again
     // for the view made the board empty itself and reload. The timer only covers the views never answering.
     setTimeout(() => this.firstLoad(), 4000);
@@ -440,6 +439,9 @@ export class ContactsPageComponent implements OnInit {
     if (this.firstLoadDone) return;
     this.firstLoadDone = true;
     this.loadData();
+    // The company list for the filters walks every page of companies: do it after the records are on screen,
+    // not alongside the first requests.
+    setTimeout(() => this.loadFiltersData(), 1500);
   }
   onViewsLoaded() { this.firstLoad(); }
 
@@ -614,7 +616,10 @@ export class ContactsPageComponent implements OnInit {
   onViewSelected(viewId: string | null) {
     this.activeViewId.set(viewId);
     this.page.set(0);
-    this.firstLoadDone = true;
+    if (!this.firstLoadDone) {
+      this.firstLoadDone = true;
+      setTimeout(() => this.loadFiltersData(), 1500);
+    }
     this.loadData();
   }
 

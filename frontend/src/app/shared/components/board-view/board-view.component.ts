@@ -5,6 +5,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { Observable } from 'rxjs';
+import { finalize } from 'rxjs/operators';
 import { ToastService } from '../../../core/services/toast.service';
 
 export interface BoardColumnDef {
@@ -196,17 +197,46 @@ export class BoardViewComponent implements OnChanges {
 
   private reloadAll() {
     this.generation++;
-    this.columns.set(this.visibleColumns.map(c => ({
-      ...c, cards: [], total: 0, page: 0, loading: true, loadingMore: false, error: false,
-      collapsed: this.collapsed.has(c.value)
-    })));
+    this.queue = [];
+    // Cards already on the board stay until the new ones arrive, so a reload never blanks the columns.
+    const previous = new Map(this.columns().map(c => [c.value, c]));
+    this.columns.set(this.visibleColumns.map(c => {
+      const old = previous.get(c.value);
+      return {
+        ...c, cards: old?.cards ?? [], total: old?.total ?? 0, page: 0, loading: true, loadingMore: false, error: false,
+        collapsed: this.collapsed.has(c.value)
+      };
+    }));
     this.visibleColumns.forEach(c => this.loadColumn(c.value, 0));
+  }
+
+  // The columns are fetched a few at a time: eleven list queries at once made the server (one small instance) slow
+  // and start extra cold instances, and the columns then popped in at random.
+  private queue: Array<() => void> = [];
+  private inFlight = 0;
+  private static readonly MAX_PARALLEL = 3;
+
+  private enqueue(task: () => void) {
+    this.queue.push(task);
+    this.pump();
+  }
+
+  private pump() {
+    while (this.inFlight < BoardViewComponent.MAX_PARALLEL && this.queue.length) {
+      this.inFlight++;
+      this.queue.shift()!();
+    }
+  }
+
+  private finished() {
+    this.inFlight = Math.max(0, this.inFlight - 1);
+    this.pump();
   }
 
   loadColumn(value: string, page: number) {
     const gen = this.generation;
     this.patch(value, c => ({ ...c, error: false, loading: page === 0, loadingMore: page > 0 }));
-    this.fetchPage({ ...this.params, [this.groupKey]: value, page, size: PAGE_SIZE }).subscribe({
+    this.enqueue(() => this.fetchPage({ ...this.params, [this.groupKey]: value, page, size: PAGE_SIZE }).pipe(finalize(() => this.finished())).subscribe({
       next: res => {
         if (gen !== this.generation) return;
         this.patch(value, c => {
@@ -222,7 +252,7 @@ export class BoardViewComponent implements OnChanges {
         if (gen !== this.generation) return;
         this.patch(value, c => ({ ...c, loading: false, loadingMore: false, error: true }));
       }
-    });
+    }));
   }
 
   loadMore(col: ColumnState) {
