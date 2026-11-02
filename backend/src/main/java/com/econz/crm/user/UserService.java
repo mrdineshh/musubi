@@ -49,7 +49,9 @@ public class UserService {
                     if (email != null && !email.equalsIgnoreCase(user.getEmail())) {
                         user.setEmail(email);
                     }
-                    if (name != null && !name.equals(user.getName())) {
+                    // The CRM owns the name (set at creation, editable by the user/admin); the identity
+                    // provider's name is only a fallback for a user who has none.
+                    if (name != null && (user.getName() == null || user.getName().isBlank())) {
                         user.setName(name);
                     }
                     if (photo != null && !photo.equals(user.getProfilePicture())) {
@@ -72,7 +74,9 @@ public class UserService {
 
                     if (preCreated != null) {
                         preCreated.setFirebaseUid(firebaseUid);
-                        if (name != null) preCreated.setName(name);
+                        if (name != null && (preCreated.getName() == null || preCreated.getName().isBlank())) {
+                            preCreated.setName(name);
+                        }
                         if (photo != null) preCreated.setProfilePicture(photo);
 
                         if (isBootstrapAdmin || isBootstrapAdminEmail(preCreated.getEmail())) {
