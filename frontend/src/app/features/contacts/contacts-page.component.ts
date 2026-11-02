@@ -3,8 +3,7 @@ import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
-import { firstValueFrom, forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { firstValueFrom } from 'rxjs';
 import { ContactApiService, Contact, ContactCampaignImpact, ContactCreateRequest } from '../../core/services/api/contact-api.service';
 import { deleteContactMessage } from '../../shared/utils/contact-delete.utils';
 import { UserApiService } from '../../core/services/api/user-api.service';
@@ -462,13 +461,10 @@ export class ContactsPageComponent implements OnInit {
 
   private loadCustomPropertyValues(rows: any[]) {
     if (!rows.length || !this.customPropDefs().length) return;
-    const calls = rows.map(r =>
-      this.propApi.getValues('CONTACT', r.id).pipe(catchError(() => of({ data: [] })))
-    );
-    forkJoin(calls).subscribe(results => {
-      const updated = rows.map((r, i) => {
+    this.propApi.getValuesBatch('CONTACT', rows.map(r => r.id)).subscribe(byId => {
+      const updated = rows.map(r => {
         const map: Record<string, unknown> = {};
-        (results[i].data as any[]).forEach((v: any) => { map[v.internalName] = v.value; });
+        (byId[r.id] ?? []).forEach((v: any) => { map[v.internalName] = v.value; });
         return { ...r, __customProps: map };
       });
       this.tableData.set(updated);

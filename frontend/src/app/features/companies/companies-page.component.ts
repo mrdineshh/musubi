@@ -3,8 +3,6 @@ import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
-import { forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
 import { CompanyApiService, Company, CompanyCreateRequest } from '../../core/services/api/company-api.service';
 import { UserApiService } from '../../core/services/api/user-api.service';
 import { TeamApiService } from '../../core/services/api/team-api.service';
@@ -435,25 +433,16 @@ export class CompaniesPageComponent implements OnInit {
 
   /**
    * After the companies list loads, fetch custom-property values for each company
-   * in parallel and merge them into each row as `__customProps`.
-   * Uses catchError so a single failure never breaks the whole table.
+   * in one batch request and merge them into each row as `__customProps`.
+   * A failed request leaves the table as it is.
    */
   private loadCustomPropertyValues(companies: any[]) {
     if (!companies.length || !this.customPropDefs().length) return;
-
-    const calls = companies.map(c =>
-      this.propApi.getValues('COMPANY', c.id).pipe(
-        catchError(() => of({ data: [] }))
-      )
-    );
-
-    forkJoin(calls).subscribe(results => {
-      const updated = companies.map((c, i) => {
+    this.propApi.getValuesBatch('COMPANY', companies.map(r => r.id)).subscribe(byId => {
+      const updated = companies.map(r => {
         const map: Record<string, unknown> = {};
-        (results[i].data as any[]).forEach((v: any) => {
-          map[v.internalName] = v.value;
-        });
-        return { ...c, __customProps: map };
+        (byId[r.id] ?? []).forEach((v: any) => { map[v.internalName] = v.value; });
+        return { ...r, __customProps: map };
       });
       this.companies.set(updated as Company[]);
     });

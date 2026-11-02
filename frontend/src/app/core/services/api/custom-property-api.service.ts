@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, forkJoin, of } from 'rxjs';
+import { catchError, map } from 'rxjs/operators';
 import { ApiClientService, ApiResponse } from './api-client.service';
 
 export type EntityType = 'COMPANY' | 'CONTACT' | 'DEAL';
@@ -77,6 +78,21 @@ export class CustomPropertyApiService {
 
   getValues(entityType: EntityType, entityId: string): Observable<ApiResponse<CustomPropertyValue[]>> {
     return this.api.get<ApiResponse<CustomPropertyValue[]>>(this.getEntityPath(entityType, entityId));
+  }
+
+  /**
+   * The custom property values of many records in one request per 200 records (the server's limit), instead of one
+   * request per record. Records the user may not view are simply absent from the result; a failed chunk is skipped so
+   * a list never breaks because of its custom columns.
+   */
+  getValuesBatch(entityType: EntityType, ids: string[]): Observable<Record<string, CustomPropertyValue[]>> {
+    const chunks: string[][] = [];
+    for (let i = 0; i < ids.length; i += 200) chunks.push(ids.slice(i, i + 200));
+    if (!chunks.length) return of({});
+    return forkJoin(chunks.map(chunk =>
+      this.api.post<ApiResponse<Record<string, CustomPropertyValue[]>>>('/properties/values/batch', { entityType, ids: chunk })
+        .pipe(map(res => res.data ?? {}), catchError(() => of({} as Record<string, CustomPropertyValue[]>)))
+    )).pipe(map(parts => Object.assign({}, ...parts)));
   }
 
   setValues(

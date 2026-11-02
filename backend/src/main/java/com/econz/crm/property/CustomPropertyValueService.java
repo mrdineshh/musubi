@@ -54,6 +54,28 @@ public class CustomPropertyValueService {
     }
 
     /**
+     * The same as {@link #getValues} for several records at once: two queries however many records there are.
+     * Every id gets an entry (all active properties, null where unset). The caller decides which ids may be read.
+     */
+    public Map<UUID, List<CustomPropertyValueResponse>> getValuesBatch(EntityType entityType, Collection<UUID> entityIds) {
+        Map<UUID, List<CustomPropertyValueResponse>> out = new LinkedHashMap<>();
+        if (entityIds == null || entityIds.isEmpty()) return out;
+
+        List<CustomProperty> activeProps =
+                propertyRepository.findByEntityTypeAndIsActiveTrueOrderByCreatedAtAsc(entityType);
+
+        Map<UUID, Map<UUID, CustomPropertyValue>> byEntity = new HashMap<>();
+        for (CustomPropertyValue v : valueRepository.findByEntityTypeAndEntityIdIn(entityType, entityIds)) {
+            byEntity.computeIfAbsent(v.getEntityId(), k -> new HashMap<>()).put(v.getProperty().getId(), v);
+        }
+        for (UUID id : entityIds) {
+            Map<UUID, CustomPropertyValue> existing = byEntity.getOrDefault(id, Map.of());
+            out.put(id, activeProps.stream().map(p -> toValueResponse(p, existing.get(p.getId()))).toList());
+        }
+        return out;
+    }
+
+    /**
      * Batch upsert: saves all provided values for an entity record.
      * - Unknown internalNames are silently skipped (graceful degradation).
      * - null value for a required property throws ForbiddenException.

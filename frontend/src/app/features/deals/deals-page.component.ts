@@ -3,8 +3,7 @@ import { Router } from '@angular/router';
 import { CommonModule, CurrencyPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
-import { firstValueFrom, forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { firstValueFrom } from 'rxjs';
 import { DealApiService, Deal, DealCreateRequest } from '../../core/services/api/deal-api.service';
 import { UserApiService } from '../../core/services/api/user-api.service';
 import { TeamApiService } from '../../core/services/api/team-api.service';
@@ -387,13 +386,10 @@ export class DealsPageComponent implements OnInit {
 
   private loadCustomPropertyValues(rows: any[]) {
     if (!rows.length || !this.customPropDefs().length) return;
-    const calls = rows.map(r =>
-      this.propApi.getValues('DEAL', r.id).pipe(catchError(() => of({ data: [] })))
-    );
-    forkJoin(calls).subscribe(results => {
-      const updated = rows.map((r, i) => {
+    this.propApi.getValuesBatch('DEAL', rows.map(r => r.id)).subscribe(byId => {
+      const updated = rows.map(r => {
         const map: Record<string, unknown> = {};
-        (results[i].data as any[]).forEach((v: any) => { map[v.internalName] = v.value; });
+        (byId[r.id] ?? []).forEach((v: any) => { map[v.internalName] = v.value; });
         return { ...r, __customProps: map };
       });
       this.tableData.set(updated);
