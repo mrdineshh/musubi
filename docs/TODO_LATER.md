@@ -1,6 +1,52 @@
 # Deferred items ("see later")
 
-Last updated 2026-10-23. Tick items off or delete them as they are done.
+Last updated 2026-11-02. Tick items off or delete them as they are done.
+
+## Production go-live checklist (do these together)
+Found in the 2026-11-02 log and security review (logs healthy, no leak found). Items marked "see below" are already
+listed further down; they are repeated here so the whole go-live set is in one place.
+
+**Blockers**
+- [ ] **Separate the development database from production.** Today local runs and the live app share `econz-crm`. A local
+      backend without `GOOGLE_TOKEN_ENC_KEY` writes users' Google tokens in plaintext into that shared database, and
+      runs the background Gmail/Calendar sync with real users' tokens. Give development its own database (clone, see
+      `deploy/README.md`).
+- [ ] **Make token encryption fail closed.** `TokenCrypto` (`backend/.../googleauth/TokenCrypto.java`) falls back to
+      plaintext with only a warning when no key is set. Refuse to start without a key unless an explicit dev flag is set.
+- [ ] **Verify no plaintext tokens exist.** Run against the database (expect 0):
+      `SELECT count(*) FROM user_oauth_tokens WHERE access_token NOT LIKE 'enc1:%' OR refresh_token NOT LIKE 'enc1:%';`
+- [ ] **Pin the Chrome extension ID** (`CORS_ALLOWED_EXTENSION_IDS`) once the extension is published (see Security below).
+
+**Soon after**
+- [ ] **Dedicated Cloud Run service account.** The backend runs as the default compute service account, which has
+      project-wide Editor. Create one that can only reach Cloud SQL, the three secrets (`GOOGLE_TOKEN_ENC_KEY`,
+      `GOOGLE_OAUTH_STATE_SECRET`, DB password) and Pub/Sub; deploy with `--service-account`.
+- [ ] **Fix the 403 on `GET /api/v1/admin/properties`.** Custom-property fields on contact/company pages call an
+      admin-only endpoint (`property.view`), so roles without it probably get no custom fields. Use a view endpoint
+      that every role with `contact.view` / `company.view` can read, or grant the permission.
+- [ ] **Second project owner.** Only `pardhesh.m@econz.net` is owner, so the secrets cannot be recovered if that account
+      is lost.
+- [ ] **Remove the legacy browser-supplied Google token path** (`GoogleTokenService.resolveForRequest` /
+      `rememberClientToken`) once everyone has connected on the server (see Product below).
+- [ ] Look at the one rejected `PATCH /api/v1/admin/users/{id}` (400) on 2026-11-02 09:04 UTC to confirm it was a
+      legitimate validation, not a UI bug.
+
+**Domain and extension rollout**
+- [ ] Custom domain (waiting for approval). Add it next to the old one, then cut over: DNS / Cloud Run mapping or load
+      balancer, Firebase authorized domains, Google OAuth origins and redirect URI, `CORS_ALLOWED_ORIGINS`,
+      `environment.prod.ts` `apiBaseUrl`, `FRONTEND_URL`, Gmail push and Calendar webhook URLs. Users sign in again after.
+- [ ] Extension: put the new domain in `host_permissions` and the `crm-bridge.js` match **before** publishing (adding
+      hosts later forces users to re-approve), set it in `extension/config.js`, drop the old `xeuhfncoxa` host.
+- [ ] Publish the extension to the Chrome Web Store as **Private** (trusted testers = the pilot users) first, later
+      "private to domain" or Workspace admin force-install by group. Needs a privacy policy, permission justifications
+      and screenshots. Optional: a server-side switch so only approved users see the sidebar.
+
+**Also for go-live (already listed below):** alert email + `ops-setup.sh monitoring`, `ops-setup.sh sql`, a tested
+backup restore, the Cloud Build trigger, enforcing the Content-Security-Policy, the unrestricted "API key 1", and the
+tester-guide feedback destination.
+
+**Know and tell users:** the app asks for `gmail.readonly` and `gmail.send` (whole mailbox, send as the user), so anyone
+who can run the backend or read the database and key can reach connected mailboxes. Tell pilot users plainly.
 
 ## Monitoring and operations
 - [ ] **Alert email address.** `deploy/ops-setup.sh monitoring` needs `ALERT_EMAIL` (uptime check + alerts for 5xx, slow
