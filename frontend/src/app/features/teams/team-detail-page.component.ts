@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { formatCrmDate } from '../../shared/utils/date.utils';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule, Router } from '@angular/router';
 import { TeamApiService, TeamDetailDto, TeamMemberDto } from '../../core/services/api/team-api.service';
@@ -1130,8 +1131,7 @@ export class TeamDetailPageComponent implements OnInit {
 
   formatDate(dateStr: string): string {
     if (!dateStr) return '';
-    const d = new Date(dateStr);
-    return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+    return formatCrmDate(dateStr);
   }
 
   formatRole(role: string | null): string {

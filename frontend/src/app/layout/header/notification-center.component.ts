@@ -1,5 +1,6 @@
 import { Component, ChangeDetectionStrategy, inject, signal, computed, Output, EventEmitter, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { formatCrmDate } from '../../shared/utils/date.utils';
 import { Router, RouterModule } from '@angular/router';
 import { NotificationService } from '../../core/services/notification.service';
 import { CrmNotification, NotificationModule, NotificationType } from '../../core/models/notification.model';
@@ -713,7 +714,7 @@ export class NotificationCenterComponent {
       if (diffHours < 24) return `${diffHours}h ago`;
       if (diffDays === 1) return 'Yesterday';
       if (diffDays < 7) return `${diffDays}d ago`;
-      return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      return formatCrmDate(date);
     } catch {
       return '';
     }

@@ -129,7 +129,7 @@ function escapeForHtml(s: string): string {
             <ng-container *ngIf="renamingId() !== c.id; else renameForm">
               <button type="button" class="ai-history-open" (click)="aiService.openConversation(c.id)">
                 <span class="ai-history-title">{{ c.title }}</span>
-                <span class="ai-history-time">{{ c.updatedAt | date:'MMM d, h:mm a' }}</span>
+                <span class="ai-history-time">{{ c.updatedAt | date:'dd/MM/yyyy HH:mm' }}</span>
               </button>
               <button type="button" class="ai-history-act" title="Rename" (click)="startRename(c.id, c.title)">✎</button>
               <button type="button" class="ai-history-act danger" title="Delete" (click)="confirmDelete(c.id, c.title)">🗑</button>

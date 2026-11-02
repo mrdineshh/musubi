@@ -1768,7 +1768,7 @@ export class ReportsPageComponent implements OnInit {
   // ─── Google Sheets Export Modal & Execution ─────────────────────────────────
 
   openExportModal(): void {
-    const dateStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    const dateStr = formatCrmDate(new Date());
     let defaultTitle = '';
     let repName = '';
     let filterItems: string[] = [];

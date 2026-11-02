@@ -9,7 +9,7 @@ import { ConfirmDialogService } from '../../../core/services/confirm-dialog.serv
 import { AuthService } from '../../../core/auth/auth.service';
 import { pickReplyAddress } from '../../utils/email.utils';
 import { RbacService } from '../../../core/auth/rbac.service';
-import { parseUtcDate } from '../../utils/date.utils';
+import { formatCrmDate, formatCrmDateTime, parseUtcDate } from '../../utils/date.utils';
 import { Observable, of } from 'rxjs';
 import { catchError, shareReplay, switchMap } from 'rxjs/operators';
 import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-renderer.component';
@@ -1029,7 +1029,7 @@ export class ActivityItemComponent implements OnInit {
     if (!dateVal) return null;
     const d = parseUtcDate(dateVal);
     if (!d) return null;
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    return formatCrmDate(d);
   }
 
   isTaskCompleted(): boolean {
@@ -1179,7 +1179,7 @@ export class ActivityItemComponent implements OnInit {
     }));
 
     const dateStr = (this.activity.activityDate || this.activity.createdAt)
-      ? new Date(this.activity.activityDate || this.activity.createdAt).toLocaleString()
+      ? formatCrmDateTime(this.activity.activityDate || this.activity.createdAt)
       : '';
     const fromStr = this.activity.emailFrom || '';
     const content = this.activity.bodyHtml || (this.activity.body ? this.activity.body.replace(/\n/g, '<br>') : '');
@@ -1270,12 +1270,7 @@ export class ActivityItemComponent implements OnInit {
 
   formatActivityDate(dateStr?: string): string {
     if (!dateStr) return '';
-    const date = parseUtcDate(dateStr);
-    if (!date) return '';
-    return date.toLocaleString('en-US', {
-      month: 'short', day: 'numeric',
-      hour: 'numeric', minute: '2-digit', hour12: true
-    });
+    return formatCrmDateTime(dateStr, '');
   }
 
   getAssocLink(assoc: { toObjectType: string; toRecordId: string }): string[] {

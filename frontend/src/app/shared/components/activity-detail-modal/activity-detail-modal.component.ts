@@ -2,7 +2,7 @@ import { Component, Input, Output, EventEmitter, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { ActivityResponse, ActivityType } from '../../../core/services/api/activity-api.service';
-import { parseUtcDate } from '../../utils/date.utils';
+import { formatCrmDate, formatCrmDateTime, parseUtcDate } from '../../utils/date.utils';
 import { ToastService } from '../../../core/services/toast.service';
 import { RbacService } from '../../../core/auth/rbac.service';
 import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-renderer.component';
@@ -786,17 +786,7 @@ export class ActivityDetailModalComponent {
 
   formatFullDate(dateStr?: string): string {
     if (!dateStr) return '';
-    const date = parseUtcDate(dateStr);
-    if (!date) return '';
-    return date.toLocaleDateString([], {
-      weekday: 'short',
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-      hour12: true
-    });
+    return formatCrmDateTime(dateStr, '');
   }
 
   formatDuration(seconds: number): string {
@@ -813,7 +803,7 @@ export class ActivityDetailModalComponent {
     if (!d) return 'None';
     const parsed = parseUtcDate(d);
     if (!parsed) return d;
-    return parsed.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    return formatCrmDate(parsed);
   }
 
   formatMeetingTime(startTime?: string, endTime?: string): string {

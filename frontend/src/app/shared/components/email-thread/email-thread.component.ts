@@ -8,7 +8,7 @@ import { CommunicationApiService } from '../../../core/services/api/communicatio
 import { AuthService } from '../../../core/auth/auth.service';
 import { pickReplyAddress } from '../../utils/email.utils';
 import { ToastService } from '../../../core/services/toast.service';
-import { parseUtcDate } from '../../utils/date.utils';
+import { formatCrmDateTime, parseUtcDate } from '../../utils/date.utils';
 import { AddAssociationDialogComponent } from '../associations/add-association-dialog.component';
 import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-renderer.component';
 
@@ -1005,7 +1005,7 @@ export class EmailThreadComponent {
 
     let bodyQuote = '';
     const dateStr = (targetMsg.activityDate || targetMsg.createdAt)
-      ? new Date(targetMsg.activityDate || targetMsg.createdAt).toLocaleString()
+      ? formatCrmDateTime(targetMsg.activityDate || targetMsg.createdAt)
       : '';
     const fromStr = targetMsg.emailFrom || '';
     const content = targetMsg.bodyHtml || (targetMsg.body ? targetMsg.body.replace(/\n/g, '<br>') : '');
@@ -1083,12 +1083,7 @@ export class EmailThreadComponent {
 
   formatDate(dateStr?: string): string {
     if (!dateStr) return '';
-    const d = parseUtcDate(dateStr);
-    if (!d) return '';
-    return d.toLocaleString('en-US', {
-      month: 'short', day: 'numeric',
-      hour: 'numeric', minute: '2-digit', hour12: true
-    });
+    return formatCrmDateTime(dateStr, '');
   }
 
   getAssocLink(assoc: { toObjectType: string; toRecordId: string }): string[] {
