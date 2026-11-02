@@ -22,7 +22,7 @@ import { BugReportUiService } from '../../core/services/bug-report-ui.service';
         </a>
 
         <!-- CRM Section -->
-        <div class="nav-section-title" *ngIf="!collapsed">
+        <div class="nav-section-title" aria-hidden="true">
           CRM
         </div>
 
@@ -67,7 +67,7 @@ import { BugReportUiService } from '../../core/services/bug-report-ui.service';
         </a>
 
         <!-- Marketing Section -->
-        <div class="nav-section-title" *ngIf="!collapsed">
+        <div class="nav-section-title" aria-hidden="true">
           Marketing
         </div>
 
@@ -80,7 +80,7 @@ import { BugReportUiService } from '../../core/services/bug-report-ui.service';
 
         <ng-container *ngIf="!rbac.isMarketing()">
         <!-- Sales Section -->
-        <div class="nav-section-title" *ngIf="!collapsed">
+        <div class="nav-section-title" aria-hidden="true">
           Sales
         </div>
 
@@ -95,7 +95,7 @@ import { BugReportUiService } from '../../core/services/bug-report-ui.service';
         </a>
 
         <!-- Service Section -->
-        <div class="nav-section-title" *ngIf="!collapsed">
+        <div class="nav-section-title" aria-hidden="true">
           Service
         </div>
 
@@ -109,7 +109,7 @@ import { BugReportUiService } from '../../core/services/bug-report-ui.service';
         </ng-container>
 
         <!-- Analytics Section -->
-        <div class="nav-section-title" *ngIf="!collapsed">
+        <div class="nav-section-title" aria-hidden="true">
           Analytics
         </div>
 
@@ -124,7 +124,7 @@ import { BugReportUiService } from '../../core/services/bug-report-ui.service';
 
         <!-- Administration Section -->
         <ng-container *ngIf="rbac.isAdmin() || rbac.can('user.view') || rbac.can('property.view') || rbac.can('audit.view')">
-          <div class="nav-section-title" *ngIf="!collapsed">
+          <div class="nav-section-title" aria-hidden="true">
             Administration
           </div>
           

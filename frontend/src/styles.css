@@ -1036,9 +1036,19 @@ input[type="search"]::-webkit-search-results-decoration {
 }
 
 .sidebar.collapsed .nav-item span,
-.sidebar.collapsed .nav-section-title,
 .sidebar.collapsed .sidebar-toggle-text {
   display: none;
+}
+
+/* Collapsed: the section names are hidden and each section is separated by a thin line instead */
+.sidebar.collapsed .nav-section-title {
+  height: 1px;
+  margin: 6px 10px 4px;
+  padding: 0;
+  overflow: hidden;
+  font-size: 0;
+  line-height: 0;
+  background: var(--border);
 }
 
 .sidebar.collapsed .nav-item {
