@@ -961,7 +961,7 @@ interface VisibilityDimension {
                   type="text"
                   name="editJobRole"
                   class="crm-form-input"
-                  placeholder="e.g. Cloud Tech Intern"
+                  placeholder="e.g. GCP Sales"
                   [(ngModel)]="editJobRole"
                   maxlength="255"
                 />
