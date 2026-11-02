@@ -119,7 +119,10 @@
 }
 .nav-icon { transition: transform var(--dur-base) var(--ease-spring), color var(--dur-fast); }
 .nav-item:hover .nav-icon { transform: scale(1.15); }
-.nav-item.active .nav-icon { color: var(--green-700); }
+.nav-item.active .nav-icon { color: var(--green-500); }
+/* Collapsed: only icons show, so the selected one gets a stronger pill and a brighter icon */
+.sidebar.collapsed .nav-item.active { background: var(--green-200); }
+.sidebar.collapsed .nav-item.active .nav-icon { color: var(--green-600); }
 .nav-section-title { transition: opacity var(--dur-base); animation: econz-fade-in var(--dur-slow) var(--ease-out) backwards; }
 
 /* Mobile drawer + backdrop */
