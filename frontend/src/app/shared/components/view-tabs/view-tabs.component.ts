@@ -1157,6 +1157,8 @@ export class ViewTabsComponent implements OnInit, OnChanges {
   /** Only choose a view: no edit, delete, add or manage controls (for pickers that borrow the CRM's views). */
   @Input() readonly: boolean = false;
   @Output() viewSelected = new EventEmitter<string | null>();
+  /** Emitted once after the first load of the saved views (and the default one, if any, was selected). */
+  @Output() viewsLoaded = new EventEmitter<void>();
 
   private viewApi  = inject(SavedViewApiService);
   private toast    = inject(ToastService);
@@ -1248,8 +1250,9 @@ export class ViewTabsComponent implements OnInit, OnChanges {
             this.viewSelected.emit(def.id);
           }
         }
+        this.viewsLoaded.emit();
       },
-      error: () => {}
+      error: () => this.viewsLoaded.emit()
     });
   }
 

@@ -51,7 +51,8 @@ type ViewState = 'list' | 'create' | 'edit';
     <crm-view-tabs
       objectType="DEAL"
       [loading]="loading()"
-      (viewSelected)="onViewSelected($event)">
+      (viewSelected)="onViewSelected($event)"
+      (viewsLoaded)="onViewsLoaded()">
     </crm-view-tabs>
 
     <div class="page-header">
@@ -353,8 +354,19 @@ export class DealsPageComponent implements OnInit {
     this.loadOwnerOptions();
     this.loadCustomPropertyDefs();
     this.loadFiltersData();
+    // The list loads once the saved views have told us which one is the default: loading first and then again
+    // for the view made the board empty itself and reload. The timer only covers the views never answering.
+    setTimeout(() => this.firstLoad(), 4000);
+  }
+
+  private firstLoadDone = false;
+  private firstLoad() {
+    if (this.firstLoadDone) return;
+    this.firstLoadDone = true;
     this.loadData();
   }
+  onViewsLoaded() { this.firstLoad(); }
+
 
   private propApi = inject(CustomPropertyApiService);
   customPropDefs = signal<CustomPropertyDef[]>([]);
@@ -535,6 +547,7 @@ export class DealsPageComponent implements OnInit {
   onViewSelected(viewId: string | null) {
     this.activeViewId.set(viewId);
     this.page.set(0);
+    this.firstLoadDone = true;
     this.loadData();
   }
 

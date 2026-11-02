@@ -67,7 +67,8 @@ function getLifecycleBadgeClass(stage?: string): string {
     <crm-view-tabs
       objectType="COMPANY"
       [loading]="loading()"
-      (viewSelected)="onViewSelected($event)">
+      (viewSelected)="onViewSelected($event)"
+      (viewsLoaded)="onViewsLoaded()">
     </crm-view-tabs>
 
     <div class="page-header">
@@ -387,8 +388,19 @@ export class CompaniesPageComponent implements OnInit {
     this.loadOwnerOptions();
     this.loadCustomPropertyDefs();
     this.loadTeamOptions();
+    // The list loads once the saved views have told us which one is the default: loading first and then again
+    // for the view made the board empty itself and reload. The timer only covers the views never answering.
+    setTimeout(() => this.firstLoad(), 4000);
+  }
+
+  private firstLoadDone = false;
+  private firstLoad() {
+    if (this.firstLoadDone) return;
+    this.firstLoadDone = true;
     this.loadData();
   }
+  onViewsLoaded() { this.firstLoad(); }
+
 
   private loadTeamOptions() {
     this.teamApi.getActiveTeamSummaries().subscribe({
@@ -537,6 +549,7 @@ export class CompaniesPageComponent implements OnInit {
   onViewSelected(viewId: string | null) {
     this.activeViewId.set(viewId);
     this.page.set(0);
+    this.firstLoadDone = true;
     this.loadData();
   }
 
