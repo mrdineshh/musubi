@@ -9,6 +9,7 @@ import {
   OPERATOR_LABELS,
   VALUELESS_OPERATORS
 } from './report-builder.models';
+import { DateInputComponent } from '../../../shared/components/date-input/date-input.component';
 
 interface FieldGroup { name: string; fields: BuilderFieldInfo[]; }
 
@@ -19,7 +20,7 @@ interface FieldGroup { name: string; fields: BuilderFieldInfo[]; }
 @Component({
   selector: 'crm-report-filter-editor',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [DateInputComponent, CommonModule, FormsModule],
   changeDetection: ChangeDetectionStrategy.Default,
   template: `
     <div class="fe-empty" *ngIf="groups.length === 0">
@@ -86,10 +87,10 @@ interface FieldGroup { name: string; fields: BuilderFieldInfo[]; }
                 </ng-container>
 
                 <ng-container *ngSwitchCase="'date'">
-                  <input class="fe-input" type="date" [ngModel]="c.value" (ngModelChange)="c.value = $event; changed.emit()"/>
+                  <crm-date-input class="fe-input" [ngModel]="c.value" (ngModelChange)="c.value = $event; changed.emit()"></crm-date-input>
                   <ng-container *ngIf="c.op === 'BETWEEN'">
                     <span class="fe-and">and</span>
-                    <input class="fe-input" type="date" [ngModel]="c.value2" (ngModelChange)="c.value2 = $event; changed.emit()"/>
+                    <crm-date-input class="fe-input" [ngModel]="c.value2" (ngModelChange)="c.value2 = $event; changed.emit()"></crm-date-input>
                   </ng-container>
                 </ng-container>
 

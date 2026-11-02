@@ -19,6 +19,7 @@ import { RbacService } from '../../../core/auth/rbac.service';
 import { AiDraftChatComponent } from '../ai-draft-chat/ai-draft-chat.component';
 import { ToastService } from '../../../core/services/toast.service';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
+import { DateInputComponent } from '../date-input/date-input.component';
 
 export interface MentionCandidate {
   id: string;
@@ -105,7 +106,7 @@ function loadBox(): WindowBox {
 @Component({
   selector: 'crm-activity-composer',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, RichTextEditorComponent, AiDraftChatComponent],
+  imports: [DateInputComponent, CommonModule, FormsModule, RouterModule, RichTextEditorComponent, AiDraftChatComponent],
   template: `
     <!-- ════════════════════════════════════════════════════════════════════════ -->
     <!-- MODE 1: DOCKED FLOATING EMAIL COMPOSER (GMAIL / HUBSPOT STYLE)           -->
@@ -721,13 +722,12 @@ function loadBox(): WindowBox {
               <label class="crm-field-label">Start Date & Time <span class="crm-req-star">*</span></label>
               <div class="crm-dt-pill-box">
                 <svg class="crm-dt-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                <input
-                  type="date"
+                <crm-date-input
                   class="crm-dt-date-input"
                   [(ngModel)]="meetingStartDate"
                   (ngModelChange)="onMeetingStartDateChange()"
                   name="meetingStartDate"
-                  required />
+                  required></crm-date-input>
                 <div class="crm-dt-divider"></div>
                 <select
                   class="crm-dt-time-select"
@@ -749,13 +749,12 @@ function loadBox(): WindowBox {
               <label class="crm-field-label">End Date & Time <span class="crm-req-star">*</span></label>
               <div class="crm-dt-pill-box">
                 <svg class="crm-dt-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                <input
-                  type="date"
+                <crm-date-input
                   class="crm-dt-date-input"
                   [(ngModel)]="meetingEndDate"
                   (ngModelChange)="onMeetingEndDateChange()"
                   name="meetingEndDate"
-                  required />
+                  required></crm-date-input>
                 <div class="crm-dt-divider"></div>
                 <select
                   class="crm-dt-time-select"
@@ -790,7 +789,7 @@ function loadBox(): WindowBox {
             <div class="crm-form-group" style="margin:0;">
               <label class="crm-field-label">Call Date & Time <span class="crm-req-star">*</span></label>
               <div class="crm-dt-pill-box">
-                <input type="date" class="crm-dt-date-input" [(ngModel)]="callDate" name="callDate" required />
+                <crm-date-input class="crm-dt-date-input" [(ngModel)]="callDate" name="callDate" required></crm-date-input>
                 <div class="crm-dt-divider"></div>
                 <select class="crm-dt-time-select" [(ngModel)]="callTime" name="callTime">
                   <option *ngFor="let t of timeOptions" [value]="t.value">{{ t.label }}</option>
@@ -849,7 +848,7 @@ function loadBox(): WindowBox {
             <div class="crm-form-group" style="margin:0;">
               <label class="crm-field-label">Due Date & Time</label>
               <div class="crm-dt-pill-box">
-                <input type="date" class="crm-dt-date-input" [(ngModel)]="taskDueDate" name="taskDueDate" />
+                <crm-date-input class="crm-dt-date-input" [(ngModel)]="taskDueDate" name="taskDueDate"></crm-date-input>
                 <div class="crm-dt-divider"></div>
                 <select class="crm-dt-time-select" [(ngModel)]="taskDueTime" name="taskDueTime">
                   <option *ngFor="let t of timeOptions" [value]="t.value">{{ t.label }}</option>

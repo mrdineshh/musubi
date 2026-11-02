@@ -36,6 +36,7 @@ import {
   cloneDefinition,
   emptyDefinition
 } from './report-builder.models';
+import { DateInputComponent } from '../../../shared/components/date-input/date-input.component';
 
 type Mode = 'list' | 'summary';
 
@@ -47,7 +48,7 @@ type Mode = 'list' | 'summary';
 @Component({
   selector: 'crm-report-builder',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, ReportChartComponent, ReportFilterEditorComponent],
+  imports: [DateInputComponent, CommonModule, FormsModule, RouterLink, ReportChartComponent, ReportFilterEditorComponent],
   template: `
     @if (metaError()) {
       <div class="rb-state error">
@@ -239,9 +240,9 @@ type Mode = 'list' | 'summary';
             </select>
             @if (def.datePreset === 'CUSTOM') {
               <div class="rb-row">
-                <input class="rb-input" type="date" [(ngModel)]="def.dateFrom" aria-label="From date"/>
+                <crm-date-input class="rb-input" [(ngModel)]="def.dateFrom" ariaLabel="From date"></crm-date-input>
                 <span class="rb-muted">to</span>
-                <input class="rb-input" type="date" [(ngModel)]="def.dateTo" aria-label="To date"/>
+                <crm-date-input class="rb-input" [(ngModel)]="def.dateTo" ariaLabel="To date"></crm-date-input>
               </div>
             }
           </section>

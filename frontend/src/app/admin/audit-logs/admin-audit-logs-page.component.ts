@@ -5,11 +5,12 @@ import { AuditLogsApiService, AuditLogDto, AuditLogSearchParams } from '../../co
 import { UserApiService, UserDto } from '../../core/services/api/user-api.service';
 import { ToastService } from '../../core/services/toast.service';
 import { formatIstDateTime, formatUtcDateTime, istDayToUtcParam } from '../../shared/utils/date.utils';
+import { DateInputComponent } from '../../shared/components/date-input/date-input.component';
 
 @Component({
   selector: 'crm-admin-audit-logs-page',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [DateInputComponent, CommonModule, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page-container">
@@ -186,11 +187,11 @@ import { formatIstDateTime, formatUtcDateTime, istDayToUtcParam } from '../../sh
           <!-- Date range (IST days) -->
           <div class="form-group">
             <label class="form-label">From (IST)</label>
-            <input class="input" type="date" [(ngModel)]="filterFrom" [max]="filterTo || ''" (change)="applyFilters()">
+            <crm-date-input class="input" [(ngModel)]="filterFrom" [max]="filterTo || ''" (ngModelChange)="applyFilters()"></crm-date-input>
           </div>
           <div class="form-group">
             <label class="form-label">To (IST)</label>
-            <input class="input" type="date" [(ngModel)]="filterTo" [min]="filterFrom || ''" (change)="applyFilters()">
+            <crm-date-input class="input" [(ngModel)]="filterTo" [min]="filterFrom || ''" (ngModelChange)="applyFilters()"></crm-date-input>
           </div>
 
           <!-- Buttons -->

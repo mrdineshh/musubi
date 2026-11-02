@@ -21,6 +21,7 @@ import { CrmNumberPipe } from '../../shared/pipes/crm-number.pipe';
 import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
 import { CountUpDirective } from '../../shared/directives/count-up.directive';
 import { formatCrmDate } from '../../shared/utils/date.utils';
+import { DateInputComponent } from '../../shared/components/date-input/date-input.component';
 
 const STAGE_COLORS: Record<string, string> = {
   'Lead': '#8da2bb',
@@ -61,7 +62,7 @@ function applyBrandPalette(node: unknown): void {
 @Component({
   selector: 'crm-dashboard-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, CrmCurrencyPipe, CrmNumberPipe, CountUpDirective],
+  imports: [DateInputComponent, CommonModule, FormsModule, RouterLink, CrmCurrencyPipe, CrmNumberPipe, CountUpDirective],
   template: `
     <div class="dashboard-container">
       
@@ -99,9 +100,9 @@ function applyBrandPalette(node: unknown): void {
 
           <!-- Custom Date Range Inputs (when Custom is selected) -->
           <div class="custom-range-inputs" *ngIf="selectedPreset() === 'custom'">
-            <input type="date" class="date-input" [(ngModel)]="customFrom" />
+            <crm-date-input class="date-input" [(ngModel)]="customFrom"></crm-date-input>
             <span class="range-sep">to</span>
-            <input type="date" class="date-input" [(ngModel)]="customTo" />
+            <crm-date-input class="date-input" [(ngModel)]="customTo"></crm-date-input>
             <button class="btn-apply" (click)="applyCustomRange()">Apply</button>
           </div>
 

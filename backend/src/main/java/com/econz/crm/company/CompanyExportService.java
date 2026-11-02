@@ -72,7 +72,7 @@ public class CompanyExportService {
             } catch (Exception ignored) {}
         }
 
-        String title = "Econz CRM - Companies" + viewSuffix + " - " + LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE);
+        String title = "Econz CRM - Companies" + viewSuffix + " - " + LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
         return googleSheetsExportService.exportToSheets(googleToken, title, Arrays.asList(HEADERS), data);
     }
 }

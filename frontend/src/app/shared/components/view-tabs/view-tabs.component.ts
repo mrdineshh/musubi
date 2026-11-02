@@ -15,6 +15,7 @@ import { RbacService } from '../../../core/auth/rbac.service';
 import { STANDARD_DEAL_STAGES } from '../../constants/deal-stage-options';
 import { STANDARD_INDUSTRY_OPTIONS } from '../../constants/industry-options';
 import { CrmDatePipe } from '../../pipes/crm-date.pipe';
+import { DateInputComponent } from '../date-input/date-input.component';
 
 // ─── Property definition (what the user sees in the dropdown) ──────────────
 
@@ -239,7 +240,7 @@ export interface FormGroup {
 @Component({
   selector: 'crm-view-tabs',
   standalone: true,
-  imports: [CommonModule, FormsModule, CrmDatePipe],
+  imports: [DateInputComponent, CommonModule, FormsModule, CrmDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="view-tabs-container">
@@ -494,7 +495,7 @@ export interface FormGroup {
                                   }
                                 </select>
                               } @else if (cond._propDef.dataType === 'DATE' || cond._propDef.dataType === 'DATETIME') {
-                                <input type="date" class="form-input value-input" [(ngModel)]="cond.value"/>
+                                <crm-date-input class="form-input value-input" [(ngModel)]="cond.value"></crm-date-input>
                               } @else if (cond._propDef.dataType === 'NUMBER') {
                                 <input type="number" class="form-input value-input"
                                   [(ngModel)]="cond.value" placeholder="Enter number"/>

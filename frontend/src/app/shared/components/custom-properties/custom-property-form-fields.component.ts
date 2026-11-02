@@ -8,6 +8,7 @@ import {
   EntityType,
   DataType
 } from '../../../core/services/api/custom-property-api.service';
+import { DateInputComponent } from '../date-input/date-input.component';
 
 export interface FormPropertyField {
   propertyId: string;
@@ -23,7 +24,7 @@ export interface FormPropertyField {
 @Component({
   selector: 'crm-custom-property-form-fields',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [DateInputComponent, CommonModule, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div *ngIf="fields().length > 0" class="custom-fields-section crm-form-section">
@@ -88,16 +89,14 @@ export interface FormPropertyField {
           </div>
 
           <!-- DATE -->
-          <input *ngIf="field.dataType === 'DATE'"
-                 type="date" class="input crm-form-input"
-                 [id]="'form-cp-' + field.internalName"
-                 [(ngModel)]="fieldValues[field.internalName]">
+          <crm-date-input *ngIf="field.dataType === 'DATE'" class="input crm-form-input"
+                 [inputId]="'form-cp-' + field.internalName"
+                 [(ngModel)]="fieldValues[field.internalName]"></crm-date-input>
 
           <!-- DATETIME -->
-          <input *ngIf="field.dataType === 'DATETIME'"
-                 type="datetime-local" class="input crm-form-input"
-                 [id]="'form-cp-' + field.internalName"
-                 [(ngModel)]="fieldValues[field.internalName]">
+          <crm-date-input *ngIf="field.dataType === 'DATETIME'" class="input crm-form-input"
+                 [inputId]="'form-cp-' + field.internalName"
+                 [(ngModel)]="fieldValues[field.internalName]" datetime></crm-date-input>
 
           <!-- ENUM -->
           <select *ngIf="field.dataType === 'ENUM'"

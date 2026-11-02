@@ -2,11 +2,12 @@ import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Contract, ContractType, ContractStatus } from '../../models/contract.model';
+import { DateInputComponent } from '../../../../shared/components/date-input/date-input.component';
 
 @Component({
   selector: 'crm-contract-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [DateInputComponent, CommonModule, ReactiveFormsModule],
   template: `
     <form [formGroup]="contractForm" (ngSubmit)="onSubmit()" class="crm-compact-form">
       
@@ -73,17 +74,17 @@ import { Contract, ContractType, ContractStatus } from '../../models/contract.mo
           
           <div class="crm-form-field">
             <label class="crm-form-label">Start Date</label>
-            <input type="date" formControlName="startDate" class="crm-compact-input" />
+            <crm-date-input formControlName="startDate" class="crm-compact-input"></crm-date-input>
           </div>
 
           <div class="crm-form-field">
             <label class="crm-form-label">End Date</label>
-            <input type="date" formControlName="endDate" class="crm-compact-input" />
+            <crm-date-input formControlName="endDate" class="crm-compact-input"></crm-date-input>
           </div>
 
           <div class="crm-form-field">
             <label class="crm-form-label">Renewal Reminder Date</label>
-            <input type="date" formControlName="renewalDate" class="crm-compact-input" />
+            <crm-date-input formControlName="renewalDate" class="crm-compact-input"></crm-date-input>
           </div>
 
           <div class="crm-form-field">

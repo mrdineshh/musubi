@@ -12,6 +12,7 @@ import { CustomPropertyFormFieldsComponent } from '../../../../shared/components
 import { STANDARD_DEAL_STAGES } from '../../../../shared/constants/deal-stage-options';
 import { OwnerPickerComponent } from '../../../../shared/components/owner-picker/owner-picker.component';
 import { TeamPickerComponent } from '../../../../shared/components/team-picker/team-picker.component';
+import { DateInputComponent } from '../../../../shared/components/date-input/date-input.component';
 
 export interface DealFormPayload extends DealCreateRequest {
   customProperties?: Record<string, unknown>;
@@ -20,7 +21,7 @@ export interface DealFormPayload extends DealCreateRequest {
 @Component({
   selector: 'crm-deal-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, CompanyFormComponent, ContactFormComponent, CustomPropertyFormFieldsComponent, OwnerPickerComponent, TeamPickerComponent],
+  imports: [DateInputComponent, CommonModule, ReactiveFormsModule, CompanyFormComponent, ContactFormComponent, CustomPropertyFormFieldsComponent, OwnerPickerComponent, TeamPickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form [formGroup]="form" (ngSubmit)="onSubmit()" class="crm-form" *ngIf="!showCompanyForm() && !showContactForm()">
@@ -70,7 +71,7 @@ export interface DealFormPayload extends DealCreateRequest {
 
           <div class="form-group">
             <label class="form-label" for="closeDate">Close Date <span class="required-star">*</span></label>
-            <input id="closeDate" type="date" formControlName="closeDate" class="input" />
+            <crm-date-input inputId="closeDate" formControlName="closeDate" class="input"></crm-date-input>
             <div *ngIf="form.get('closeDate')?.invalid && form.get('closeDate')?.touched" class="form-error">
               Close date is required.
             </div>

@@ -4,11 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { Campaign, CampaignRequest } from '../../models/campaign.model';
 import { RbacService } from '../../../../core/auth/rbac.service';
 import { UserApiService, UserDto } from '../../../../core/services/api/user-api.service';
+import { DateInputComponent } from '../../../../shared/components/date-input/date-input.component';
 
 @Component({
   selector: 'crm-campaign-form',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [DateInputComponent, CommonModule, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form (ngSubmit)="handleSubmit()" class="crm-form" novalidate>
@@ -75,14 +76,14 @@ import { UserApiService, UserDto } from '../../../../core/services/api/user-api.
         <div class="crm-form-grid">
           <div class="crm-form-group">
             <label class="crm-form-label" for="cmp-start-date">Start Date</label>
-            <input id="cmp-start-date" type="date" class="crm-form-input"
-                   [(ngModel)]="formData.startDate" name="startDate" />
+            <crm-date-input inputId="cmp-start-date" class="crm-form-input"
+                   [(ngModel)]="formData.startDate" name="startDate"></crm-date-input>
           </div>
 
           <div class="crm-form-group">
             <label class="crm-form-label" for="cmp-end-date">End Date</label>
-            <input id="cmp-end-date" type="date" class="crm-form-input"
-                   [(ngModel)]="formData.endDate" name="endDate" />
+            <crm-date-input inputId="cmp-end-date" class="crm-form-input"
+                   [(ngModel)]="formData.endDate" name="endDate"></crm-date-input>
             <div class="crm-form-error" *ngIf="datesInvalid()">
               The end date cannot be before the start date
             </div>

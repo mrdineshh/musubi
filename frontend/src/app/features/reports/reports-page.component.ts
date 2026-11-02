@@ -20,6 +20,7 @@ import { STANDARD_INDUSTRY_OPTIONS } from '../../shared/constants/industry-optio
 import { STANDARD_DEAL_STAGES } from '../../shared/constants/deal-stage-options';
 import { formatIndianNumber, formatCrmCurrency } from '../../shared/utils/currency.utils';
 import { formatCrmDate, formatCrmDateTime } from '../../shared/utils/date.utils';
+import { DateInputComponent } from '../../shared/components/date-input/date-input.component';
 
 // ─── Predefined Report Definition Interface ───────────────────────────────────
 
@@ -184,7 +185,7 @@ export const REPORT_CATALOG: ReportDefinition[] = [
 @Component({
   selector: 'crm-reports-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReportBuilderComponent],
+  imports: [DateInputComponent, CommonModule, FormsModule, ReportBuilderComponent],
   template: `
     <div class="reports-container">
       <!-- ─── TOP HEADER ────────────────────────────────────────────────── -->
@@ -292,13 +293,13 @@ export const REPORT_CATALOG: ReportDefinition[] = [
                 <!-- Date Range From -->
                 <div class="filter-field" *ngIf="hasFilter('dateRange')">
                   <label class="filter-label">From</label>
-                  <input type="date" class="input filter-input" [(ngModel)]="filters.dateFrom" />
+                  <crm-date-input class="input filter-input" [(ngModel)]="filters.dateFrom"></crm-date-input>
                 </div>
 
                 <!-- Date Range To -->
                 <div class="filter-field" *ngIf="hasFilter('dateRange')">
                   <label class="filter-label">To</label>
-                  <input type="date" class="input filter-input" [(ngModel)]="filters.dateTo" />
+                  <crm-date-input class="input filter-input" [(ngModel)]="filters.dateTo"></crm-date-input>
                 </div>
 
                 <!-- Deal Stage Filter -->

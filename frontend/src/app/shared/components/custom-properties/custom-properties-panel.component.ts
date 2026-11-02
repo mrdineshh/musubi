@@ -7,11 +7,12 @@ import {
 } from '../../../core/services/api/custom-property-api.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { RbacService } from '../../../core/auth/rbac.service';
+import { DateInputComponent } from '../date-input/date-input.component';
 
 @Component({
   selector: 'crm-custom-properties-panel',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [DateInputComponent, CommonModule, FormsModule, RouterModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="custom-props-card">
@@ -110,20 +111,18 @@ import { RbacService } from '../../../core/auth/rbac.service';
             </div>
 
             <!-- DATE -->
-            <input *ngIf="prop.dataType === 'DATE'"
-                   type="date" class="prop-field-input"
-                   [id]="'prop-' + prop.internalName"
-                   [value]="localValues[prop.internalName] ?? ''"
-                   (input)="onInput(prop.internalName, $event)"
-                   [readonly]="!canEdit">
+            <crm-date-input *ngIf="prop.dataType === 'DATE'" class="prop-field-input"
+                   [inputId]="'prop-' + prop.internalName"
+                   [ngModel]="localValues[prop.internalName] ?? ''"
+                   (ngModelChange)="localValues[prop.internalName] = $event; checkChanges()"
+                   [readonly]="!canEdit"></crm-date-input>
 
             <!-- DATETIME -->
-            <input *ngIf="prop.dataType === 'DATETIME'"
-                   type="datetime-local" class="prop-field-input"
-                   [id]="'prop-' + prop.internalName"
-                   [value]="localValues[prop.internalName] ?? ''"
-                   (input)="onInput(prop.internalName, $event)"
-                   [readonly]="!canEdit">
+            <crm-date-input *ngIf="prop.dataType === 'DATETIME'" class="prop-field-input"
+                   [inputId]="'prop-' + prop.internalName"
+                   [ngModel]="localValues[prop.internalName] ?? ''"
+                   (ngModelChange)="localValues[prop.internalName] = $event; checkChanges()"
+                   [readonly]="!canEdit" datetime></crm-date-input>
 
             <!-- ENUM -->
             <select *ngIf="prop.dataType === 'ENUM'"
