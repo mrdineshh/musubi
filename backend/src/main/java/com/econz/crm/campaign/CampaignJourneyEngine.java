@@ -148,7 +148,8 @@ public class CampaignJourneyEngine {
     private boolean sendStep(CampaignContact link, Campaign campaign, Step step, String address, LocalDateTime now) {
         CampaignEmail email = emails.findById(step.getEmailId()).orElse(null);
         if (email == null) { exit(link, "EMAIL_DELETED"); return false; }
-        User sender = email.getSender() != null ? email.getSender() : campaign.getOwner();
+        // The campaign owner sends every email of the journey, from their own Gmail, and must have approved it.
+        User sender = campaign.getOwner();
         if (!approvals.existsByCampaignIdAndUserId(campaign.getId(), sender.getId())) {
             exit(link, "SENDER_NOT_APPROVED");
             return false;

@@ -6,7 +6,6 @@ import { CampaignApiService } from '../../../../core/services/api/campaign-api.s
 import { GoogleConnectionService } from '../../../../core/services/google-connection.service';
 import { RbacService } from '../../../../core/auth/rbac.service';
 import { ToastService } from '../../../../core/services/toast.service';
-import { UserDto } from '../../../../core/services/api/user-api.service';
 import { CampaignEmail, CampaignEmailRequest, EmailAttachment, EmailContentType } from '../../models/campaign.model';
 import { RichTextEditorComponent } from '../../../../shared/components/rich-text-editor/rich-text-editor.component';
 import { AiDraftChatComponent } from '../../../../shared/components/ai-draft-chat/ai-draft-chat.component';
@@ -70,13 +69,12 @@ interface AttachedRow {
             <span>Subject <i>*</i></span>
             <input class="cmp-input" type="text" maxlength="500" [placeholder]="subjectHint" [(ngModel)]="subject" (ngModelChange)="touch()" />
           </label>
-          <label class="f f--sender">
-            <span>Sender</span>
-            <select class="cmp-select" [(ngModel)]="senderUserId" (ngModelChange)="touch()">
-              <option [ngValue]="null">Campaign owner</option>
-              <option *ngFor="let u of users" [ngValue]="u.id">{{ u.name }}</option>
-            </select>
-          </label>
+          <div class="f f--sender">
+            <span>Sent from</span>
+            <div class="cmp-input" style="display:flex;align-items:center;min-height:38px;color:var(--c-muted)" title="Every email of a campaign is sent from the campaign owner's own Gmail, and replies come back to it.">
+              {{ ownerName || 'The campaign owner' }}'s Gmail
+            </div>
+          </div>
         </section>
 
         <section class="modes">
@@ -340,7 +338,6 @@ export class CampaignEmailStudioComponent implements OnInit, OnDestroy {
   readonly google = inject(GoogleConnectionService);
 
   @Input() initialData?: CampaignEmail;
-  @Input() users: UserDto[] = [];
   @Input({ required: true }) campaignId!: string;
   @Input() ownerName = '';
   @Input() submitting = false;
@@ -360,7 +357,6 @@ export class CampaignEmailStudioComponent implements OnInit, OnDestroy {
 
   name = '';
   subject = '';
-  senderUserId: string | null = null;
 
   readonly mode = signal<EmailContentType>('RICH_TEXT');
   readonly device = signal<'desktop' | 'mobile'>('desktop');
@@ -422,7 +418,6 @@ export class CampaignEmailStudioComponent implements OnInit, OnDestroy {
     if (e) {
       this.name = e.name;
       this.subject = e.subject;
-      this.senderUserId = e.senderId;
       this.mode.set(e.contentType ?? 'RICH_TEXT');
       (e.contentType === 'HTML' ? this.htmlBody : this.richBody).set(e.bodyHtml);
     } else {
@@ -631,7 +626,6 @@ export class CampaignEmailStudioComponent implements OnInit, OnDestroy {
     return {
       name: this.name.trim(),
       subject: this.subject.trim(),
-      senderUserId: this.senderUserId,
       bodyHtml: this.currentBody(),
       contentType: this.mode()
     };
@@ -644,7 +638,7 @@ export class CampaignEmailStudioComponent implements OnInit, OnDestroy {
   }
 
   private snapshot(): string {
-    return JSON.stringify([this.name, this.subject, this.senderUserId, this.mode(), this.richBody(), this.htmlBody(),
+    return JSON.stringify([this.name, this.subject, this.mode(), this.richBody(), this.htmlBody(),
       this.chosenFiles().length, [...this.removedIds()]]);
   }
 

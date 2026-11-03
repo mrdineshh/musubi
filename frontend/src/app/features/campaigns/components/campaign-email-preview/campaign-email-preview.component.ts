@@ -110,7 +110,6 @@ export class CampaignEmailPreviewComponent implements OnInit {
     this.api.testEmail(this.campaignId, {
       name: this.email.name,
       subject: this.email.subject,
-      senderUserId: this.email.senderId,
       bodyHtml: this.email.bodyHtml,
       contentType: this.email.contentType
     }).subscribe({

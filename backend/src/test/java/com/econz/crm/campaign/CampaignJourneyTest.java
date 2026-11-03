@@ -314,7 +314,19 @@ class CampaignJourneyTest {
     }
 
     @Test
-    void aSenderWhoHasNotApprovedNeverSends() {
+    void theJourneyEmailIsQueuedFromTheCampaignOwnerEvenIfTheEmailNamesAnotherSender() {
+        welcome.setSender(other);
+        JourneyDefinition j = journey(send(welcome));
+
+        engine.advance(link, campaign, j, NOW);
+
+        org.mockito.ArgumentCaptor<CampaignSend> saved = org.mockito.ArgumentCaptor.forClass(CampaignSend.class);
+        verify(sends).save(saved.capture());
+        assertEquals(owner, saved.getValue().getSender());
+    }
+
+    @Test
+    void anOwnerWhoHasNotApprovedNeverSends() {
         JourneyDefinition j = journey(send(welcome));
         when(approvals.existsByCampaignIdAndUserId(campaign.getId(), owner.getId())).thenReturn(false);
 
@@ -395,9 +407,29 @@ class CampaignJourneyTest {
     }
 
     @Test
-    void activationApprovesTheActivatorAndWaitsForOtherSenders() {
+    void activationApprovesTheOwnerWhenTheOwnerActivates() {
         withEmails();
-        reminder.setSender(other);
+        journey(send(welcome), waitMinutes(60), send(reminder));
+        RbacService rbac = mock(RbacService.class);
+        when(rbac.canRunCampaigns(any())).thenReturn(true);
+        GoogleTokenService tokens = mock(GoogleTokenService.class);
+        when(tokens.hasServerConnection(any())).thenReturn(true);
+        List<CampaignSenderApproval> stored = new ArrayList<>();
+        when(approvals.existsByCampaignIdAndUserId(campaign.getId(), owner.getId())).thenAnswer(i -> !stored.isEmpty());
+        when(approvals.findByCampaignId(campaign.getId())).thenAnswer(i -> List.copyOf(stored));
+        when(approvals.save(any(CampaignSenderApproval.class))).thenAnswer(i -> {
+            stored.add(i.getArgument(0));
+            return i.getArgument(0);
+        });
+
+        assertDoesNotThrow(() -> service(rbac, tokens).prepareActivation(campaign, owner));
+
+        verify(approvals).save(argThat(a -> a.getUserId().equals(owner.getId())));
+    }
+
+    @Test
+    void activationByAManagerWaitsForTheOwnersApproval() {
+        withEmails();
         journey(send(welcome), waitMinutes(60), send(reminder));
         RbacService rbac = mock(RbacService.class);
         when(rbac.canRunCampaigns(any())).thenReturn(true);
@@ -413,11 +445,11 @@ class CampaignJourneyTest {
         });
         CampaignJourneyService svc = service(rbac, tokens);
 
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> svc.prepareActivation(campaign, owner));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> svc.prepareActivation(campaign, other));
 
-        assertTrue(e.getMessage().contains("Other"));
-        assertFalse(e.getMessage().contains("Owner"), "the activator is approved automatically");
-        verify(approvals).save(argThat(a -> a.getUserId().equals(owner.getId())));
+        assertTrue(e.getMessage().contains("Owner"), "the owner is who must approve");
+        assertFalse(e.getMessage().contains("Other"), "a manager is not asked to approve");
+        verify(approvals, never()).save(any(CampaignSenderApproval.class));
     }
 
     @Test
@@ -451,18 +483,18 @@ class CampaignJourneyTest {
     }
 
     @Test
-    void changingTheSenderOfARunningJourneyEmailNeedsTheirApproval() {
+    void aRunningJourneyEmailNeedsTheOwnersApproval() {
         journey(send(welcome));
-        welcome.setSender(other);
         CampaignJourneyService svc = service(mock(RbacService.class), mock(GoogleTokenService.class));
+        when(approvals.existsByCampaignIdAndUserId(campaign.getId(), owner.getId())).thenReturn(false);
 
         assertThrows(IllegalArgumentException.class, () -> svc.requireSenderStillApproved(campaign, welcome));
 
-        when(approvals.existsByCampaignIdAndUserId(campaign.getId(), other.getId())).thenReturn(true);
+        when(approvals.existsByCampaignIdAndUserId(campaign.getId(), owner.getId())).thenReturn(true);
         assertDoesNotThrow(() -> svc.requireSenderStillApproved(campaign, welcome));
 
         campaign.setStatus(CampaignStatus.DRAFT);
-        when(approvals.existsByCampaignIdAndUserId(campaign.getId(), other.getId())).thenReturn(false);
+        when(approvals.existsByCampaignIdAndUserId(campaign.getId(), owner.getId())).thenReturn(false);
         assertDoesNotThrow(() -> svc.requireSenderStillApproved(campaign, welcome), "drafts are not running");
     }
 

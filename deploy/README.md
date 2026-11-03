@@ -66,7 +66,9 @@ Campaigns can be built without any of this; **nothing is sent until sending is s
    A third job, `POST <backend>/api/v1/internal/jobs/google-connection-check` every 10 minutes (`crm-google-connection-check`), asks
    Google whether each user's saved connection still works, so a dead one is flagged for reconnect within minutes.
    Both campaign jobs are needed for campaigns with a journey; manual "Send to audience" only needs `campaign-send`.
-3. Per-sender daily cap is Gmail's own: 500 recipients per rolling 24 h for @gmail.com/@googlemail.com senders, 2000 for any other (Workspace) domain.
+3. Every email of a campaign is sent from the **campaign owner's own Gmail** (an email no longer has a sender of its own), and
+   replies come back to that same Gmail. Only the owner starts a send or approves a journey, and the owner must have connected Google.
+   Per-sender daily cap is Gmail's own: 500 recipients per rolling 24 h for @gmail.com/@googlemail.com senders, 2000 for any other (Workspace) domain.
    Only campaign sends are counted; the sender's normal Gmail use shares the same Google quota.
 
 4. Open/click tracking and the unsubscribe page use public URLs under `<backend>/api/v1/public/campaign/` (no login). They

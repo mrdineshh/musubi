@@ -20,8 +20,8 @@ import java.util.stream.Collectors;
  * Building a campaign's journey, and the one-time sender approvals it needs before it can run.
  *
  * The journey can only be edited while the campaign is a draft, because contacts already on it are tracked by step
- * number. Every email of the journey sends from its sender's own Gmail without anyone pressing Send, so each
- * sender approves that once per campaign. Whoever activates the campaign approves for themselves.
+ * number. Every email of the journey sends from the campaign owner's own Gmail without anyone pressing Send, so the
+ * owner approves that once per campaign. When the owner activates the campaign they approve for themselves.
  */
 @Service
 @RequiredArgsConstructor
@@ -58,7 +58,7 @@ public class CampaignJourneyService {
         return view(campaignRepository.save(c), user);
     }
 
-    /** The sender confirms that the journey may send from their Gmail. */
+    /** The campaign owner confirms that the journey may send from their Gmail. */
     @Transactional
     public JourneyView approve(UUID campaignId, User user) {
         Campaign c = find(campaignId);
@@ -66,7 +66,7 @@ public class CampaignJourneyService {
             throw new IllegalArgumentException("This campaign is finished.");
         }
         if (!senders(c).containsKey(user.getId())) {
-            throw new ForbiddenException("You are not a sender of this journey.");
+            throw new ForbiddenException("Only the campaign owner approves sending for this journey.");
         }
         requireCanSend(user);
         if (!approvalRepository.existsByCampaignIdAndUserId(campaignId, user.getId())) {
@@ -104,16 +104,16 @@ public class CampaignJourneyService {
         if (hasJourney(c)) contactRepository.enroll(c.getId(), LocalDateTime.now(ZoneOffset.UTC));
     }
 
-    /** A running journey must never send from someone who has not approved it (e.g. after a sender change). */
+    /** A running journey must never send for an owner who has not approved it (e.g. after the owner changed). */
     void requireSenderStillApproved(Campaign c, CampaignEmail email) {
         if (!hasJourney(c) || (c.getStatus() != CampaignStatus.ACTIVE && c.getStatus() != CampaignStatus.PAUSED)) return;
         boolean used = c.getJourney().getSteps().stream()
                 .anyMatch(s -> s.getType() == StepType.SEND_EMAIL && email.getId().equals(s.getEmailId()));
         if (!used) return;
-        User sender = email.getSender() != null ? email.getSender() : c.getOwner();
-        if (!approvalRepository.existsByCampaignIdAndUserId(c.getId(), sender.getId())) {
-            throw new IllegalArgumentException(sender.getDisplayName()
-                    + " has not approved sending for this running campaign. Ask them to approve it first, or keep the sender.");
+        User owner = c.getOwner();
+        if (!approvalRepository.existsByCampaignIdAndUserId(c.getId(), owner.getId())) {
+            throw new IllegalArgumentException(owner.getDisplayName()
+                    + " has not approved sending for this running campaign. Ask them to approve it first.");
         }
     }
 
@@ -139,19 +139,12 @@ public class CampaignJourneyService {
         return new JourneyView(c.getJourney(), editable, list);
     }
 
-    /** The people the journey sends as: each SEND_EMAIL step's sender, or the owner when none is set. */
+    /** Who sends the journey: the campaign owner, when the journey sends any email. */
     private Map<UUID, User> senders(Campaign c) {
         Map<UUID, User> out = new LinkedHashMap<>();
         if (!hasJourney(c)) return out;
-        Map<UUID, CampaignEmail> byId = emailRepository.findByCampaignIdOrderByPositionAscCreatedAtAsc(c.getId()).stream()
-                .collect(Collectors.toMap(CampaignEmail::getId, e -> e));
-        for (Step s : c.getJourney().getSteps()) {
-            if (s.getType() != StepType.SEND_EMAIL) continue;
-            CampaignEmail e = byId.get(s.getEmailId());
-            if (e == null) continue;
-            User sender = e.getSender() != null ? e.getSender() : c.getOwner();
-            out.putIfAbsent(sender.getId(), sender);
-        }
+        boolean sendsEmail = c.getJourney().getSteps().stream().anyMatch(s -> s.getType() == StepType.SEND_EMAIL);
+        if (sendsEmail) out.put(c.getOwner().getId(), c.getOwner());
         return out;
     }
 

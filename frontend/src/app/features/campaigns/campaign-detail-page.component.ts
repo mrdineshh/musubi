@@ -5,7 +5,6 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { CampaignApiService } from '../../core/services/api/campaign-api.service';
 import { GoogleConnectionService } from '../../core/services/google-connection.service';
-import { UserApiService, UserDto } from '../../core/services/api/user-api.service';
 import { RbacService } from '../../core/auth/rbac.service';
 import {
   AddContactsResult,
@@ -369,7 +368,7 @@ interface FunnelRow {
                 <cmp-email-frame [thumb]="true" [doc]="thumbDoc(e)"></cmp-email-frame>
                 <span class="ethumb-hint">Preview</span>
               </button>
-              <div class="esender"><cmp-avatar [name]="e.senderName || c.ownerName" [size]="20" /> From {{ e.senderName || c.ownerName }}</div>
+              <div class="esender"><cmp-avatar [name]="c.ownerName" [size]="20" /> From {{ c.ownerName }}</div>
               <div class="eattach" *ngIf="e.attachments.length" [title]="attachmentNames(e)">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
                 {{ e.attachments.length }} {{ e.attachments.length === 1 ? 'file' : 'files' }} attached
@@ -429,7 +428,7 @@ interface FunnelRow {
           <article class="cmp-card pad approval" *ngIf="journeyView()?.senders?.length">
             <div class="ap-head">
               <span class="ap-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
-              <div><h3 class="cmp-card-title">Sending approval</h3><p class="cmp-card-sub">The journey emails from each sender's own Gmail without anyone pressing Send, so every sender approves once.</p></div>
+              <div><h3 class="cmp-card-title">Sending approval</h3><p class="cmp-card-sub">The journey emails from the owner's own Gmail without anyone pressing Send, so the owner approves once.</p></div>
             </div>
             <div class="ap-rows">
               <div *ngFor="let s of journeyView()!.senders" class="ap-row">
@@ -632,7 +631,7 @@ interface FunnelRow {
 
     <!-- Email studio -->
     <crm-campaign-email-studio *ngIf="showEmailModal() && campaign() as c"
-      [initialData]="editingEmail() || undefined" [users]="users()" [campaignId]="c.id" [ownerName]="c.ownerName"
+      [initialData]="editingEmail() || undefined" [campaignId]="c.id" [ownerName]="c.ownerName"
       [startMode]="emailStartMode()" [submitting]="submitting()"
       (save)="saveEmail($event)" (cancel)="showEmailModal.set(false)"></crm-campaign-email-studio>
 
@@ -963,7 +962,6 @@ export class CampaignDetailPageComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private api = inject(CampaignApiService);
-  private userApi = inject(UserApiService);
   private toast = inject(ToastService);
   readonly google = inject(GoogleConnectionService);
   readonly rbac = inject(RbacService);
@@ -1016,7 +1014,6 @@ export class CampaignDetailPageComponent implements OnInit {
   readonly recipientPageSize = 10;
   readonly emailSegments = EMAIL_SEGMENTS;
   private destroyRef = inject(DestroyRef);
-  users = signal<UserDto[]>([]);
 
   @ViewChild('tabBar') tabBar?: ElementRef<HTMLElement>;
   inkX = signal(0);
@@ -1553,9 +1550,6 @@ export class CampaignDetailPageComponent implements OnInit {
   openEmailForm(email: CampaignEmail | null, mode: EmailContentType = 'RICH_TEXT'): void {
     this.editingEmail.set(email);
     this.emailStartMode.set(mode);
-    if (this.users().length === 0) {
-      this.userApi.listCampaignSenders().subscribe({ next: res => this.users.set(res.data), error: () => {} });
-    }
     this.showEmailModal.set(true);
   }
 
@@ -1615,7 +1609,7 @@ export class CampaignDetailPageComponent implements OnInit {
   sendMessage(email: CampaignEmail): string {
     const c = this.campaign();
     const s = this.sendingStatus();
-    const who = email.senderName || c?.ownerName || 'the sender';
+    const who = c?.ownerName || 'the sender';
     const room = s ? ` ${s.remaining.toLocaleString()} of ${s.dailyLimit.toLocaleString()} sends remain in the last 24 hours;` +
       ' anything beyond that waits and goes out automatically as the allowance frees up.' : '';
     return `Send "${email.name}" to the ${c?.contactCount ?? 0} contact(s) in this campaign from ${who}'s Gmail? ` +

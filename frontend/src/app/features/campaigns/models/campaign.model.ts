@@ -251,7 +251,6 @@ export interface QueueResult {
 export interface CampaignEmailRequest {
   name: string;
   subject: string;
-  senderUserId?: string | null;
   bodyHtml: string;
   contentType?: EmailContentType;
 }

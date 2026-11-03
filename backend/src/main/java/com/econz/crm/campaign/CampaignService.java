@@ -469,19 +469,10 @@ public class CampaignService {
             throw new IllegalArgumentException("The email content is too large.");
         }
 
-        User sender = null;
-        if (req.senderUserId() != null) {
-            sender = userRepository.findById(req.senderUserId())
-                    .orElseThrow(() -> ResourceNotFoundException.of("User", "id", req.senderUserId()));
-            if (!sender.isActive()) throw new IllegalArgumentException("The selected sender is deactivated.");
-            if (!rbacService.canRunCampaigns(sender)) {
-                throw new IllegalArgumentException(sender.getDisplayName() + " cannot send campaign emails: only admins and Marketing can.");
-            }
-        }
-
         e.setName(req.name().trim());
         e.setSubject(req.subject().trim());
-        e.setSender(sender);
+        // Every campaign email goes from the shared sender account, so an email no longer has a sender of its own.
+        e.setSender(null);
         CampaignEmail.ContentType type = req.contentType() == null ? CampaignEmail.ContentType.RICH_TEXT : req.contentType();
         e.setContentType(type);
         if (type == CampaignEmail.ContentType.HTML) {
@@ -589,11 +580,10 @@ public class CampaignService {
     }
 
     private EmailView toEmailView(CampaignEmail e, Map<CampaignSend.Status, Long> counts, List<AttachmentView> files) {
-        User sender = e.getSender();
         Map<CampaignSend.Status, Long> c = counts == null ? Map.of() : counts;
         return new EmailView(
                 e.getId(), e.getCampaign().getId(), e.getName(), e.getSubject(),
-                sender == null ? null : sender.getId(), sender == null ? null : sender.getDisplayName(),
+                null, null,
                 e.getBodyHtml(), e.getContentType(), e.getPosition(), e.getCreatedAt(), e.getUpdatedAt(),
                 c.getOrDefault(CampaignSend.Status.QUEUED, 0L).intValue() + c.getOrDefault(CampaignSend.Status.SENDING, 0L).intValue(),
                 c.getOrDefault(CampaignSend.Status.SENT, 0L).intValue(),

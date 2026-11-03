@@ -20,8 +20,8 @@ import java.util.stream.Collectors;
 /**
  * Queues a campaign email for its audience. The send job ({@link CampaignSendWorker}) does the actual sending.
  *
- * A message goes out through the sender's own Gmail, so only that person can start the send: the effective sender
- * is the email's sender, or the campaign owner when none is set, and must be the user pressing the button.
+ * Every message of a campaign goes out through the campaign owner's own Gmail, and replies come back to it. Whatever
+ * sender an email may have been given before, the owner is the only sender, so only the owner can start a send.
  */
 @Service
 @RequiredArgsConstructor
@@ -84,9 +84,10 @@ public class CampaignSendService {
             throw new IllegalArgumentException("The email needs a subject and content before it can be sent.");
         }
 
-        User sender = email.getSender() != null ? email.getSender() : campaign.getOwner();
+        // The campaign owner is the sender of every email in the campaign, so only they can start the send.
+        User sender = campaign.getOwner();
         if (!sender.getId().equals(user.getId())) {
-            throw new ForbiddenException("This email sends from " + sender.getDisplayName()
+            throw new ForbiddenException("This campaign sends from " + sender.getDisplayName()
                     + "'s Gmail, so only they can start the send.");
         }
         if (!sender.isActive() || !rbacService.canRunCampaigns(sender)) {

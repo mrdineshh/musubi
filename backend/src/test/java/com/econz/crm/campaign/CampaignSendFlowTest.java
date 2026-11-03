@@ -144,13 +144,24 @@ class CampaignSendFlowTest {
     }
 
     @Test
-    void onlyTheSenderCanStartTheSend() {
+    void onlyTheCampaignOwnerCanStartTheSend() {
         when(rbac.hasPermission(other, "campaign.manage")).thenReturn(true);
-        // A manager may run the campaign, but the email sends from the owner's Gmail.
+        // A manager may open the campaign, but the email sends from the owner's Gmail.
         assertThrows(ForbiddenException.class, () -> service.queue(campaign.getId(), email.getId(), other));
+    }
 
+    @Test
+    void anEmailsOwnSenderNoLongerChangesWhoSends() {
+        // An email used to have a sender of its own; now the campaign owner sends every email of the campaign.
         email.setSender(other);
-        assertThrows(ForbiddenException.class, () -> service.queue(campaign.getId(), email.getId(), owner));
+        audience(contact("Asha", "asha@example.com"));
+
+        service.queue(campaign.getId(), email.getId(), owner);
+
+        ArgumentCaptor<CampaignSend> saved = ArgumentCaptor.forClass(CampaignSend.class);
+        verify(sends).save(saved.capture());
+        assertEquals(owner, saved.getValue().getSender());
+        assertThrows(ForbiddenException.class, () -> service.queue(campaign.getId(), email.getId(), other));
     }
 
     @Test
