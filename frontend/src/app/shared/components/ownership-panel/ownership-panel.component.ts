@@ -753,7 +753,7 @@ export interface UnifiedTeamItem {
       align-items: flex-start;
       gap: 5px;
       padding: 3px 5px;
-      background: var(--bg-surface-hover, #f8fafc);
+      background: var(--bg-surface-subtle, #f8fafc);
       border: 1px solid var(--border, #e2e8f0);
       border-radius: var(--radius-sm, 4px);
       transition: border-color 0.15s ease;
@@ -815,8 +815,8 @@ export interface UnifiedTeamItem {
     }
 
     .primary-row {
-      border-color: #c7d2de;
-      background: rgba(225, 231, 238, 0.6);
+      border-color: var(--green-200, #c4e0f2);
+      background: var(--green-50, #eef6fb);
     }
 
     .primary-toggle-row {

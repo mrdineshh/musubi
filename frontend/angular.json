@@ -52,7 +52,10 @@
             ],
             "styles": [
               "src/styles.css",
-              "src/styles/modern.css"
+              "src/styles/modern.css",
+              "src/styles/dark.css",
+              "src/styles/dark.generated.css",
+              "src/styles/dark.overrides.css"
             ],
             "polyfills": [
               "zone.js"

@@ -90,14 +90,26 @@
 .dropdown-item:hover { padding-left: 9px; }
 
 /* ── Sidebar ─────────────────────────────────────────────────────────────── */
+/* Deep ocean-navy rail: darker and slightly teal next to the header's blue. Solid colours only (no glass / glow). */
 .sidebar {
-  background:
-    linear-gradient(180deg, rgba(238, 246, 251, 0.55) 0%, rgba(247, 246, 240, 0) 38%),
-    var(--bg-base);
+  --sb-text: #b9cadb;
+  --sb-text-strong: #ffffff;
+  --sb-muted: #7f9db8;
+  --sb-line: #1b4466;
+  --sb-hover: #12406a;
+  --sb-press: #17508a;
+  --sb-active: #14507c;
+  --sb-accent: #5cc8f0;
+  background: linear-gradient(180deg, #0a3153 0%, #072543 55%, #061d36 100%);
+  border-right: 1px solid #051a30;
   transition: width 0.34s var(--ease-out), box-shadow 0.34s var(--ease-out), transform 0.34s var(--ease-out);
 }
 .sidebar::-webkit-scrollbar { width: 0; }
-.nav-item { position: relative; transition: background var(--dur-fast), color var(--dur-fast), transform var(--dur-base) var(--ease-out), padding-left var(--dur-base) var(--ease-out); }
+.nav-item {
+  position: relative;
+  color: var(--sb-text);
+  transition: background var(--dur-fast), color var(--dur-fast), transform var(--dur-base) var(--ease-out);
+}
 .nav-item::before {
   content: '';
   position: absolute;
@@ -106,24 +118,26 @@
   width: 3px;
   height: 0;
   border-radius: 0 3px 3px 0;
-  background: var(--gradient-primary);
+  background: var(--sb-accent);
   transform: translateY(-50%);
   transition: height var(--dur-base) var(--ease-spring);
 }
-.nav-item.active::before { height: 60%; }
-.nav-item:hover { transform: translateX(2px); }
+.nav-item.active::before { height: 62%; }
+.nav-item:hover { background: var(--sb-hover); color: var(--sb-text-strong); transform: translateX(2px); }
+.nav-item:active { background: var(--sb-press); transform: translateX(2px) scale(0.98); }
+.nav-item:focus-visible { outline: 2px solid var(--sb-accent); outline-offset: -2px; }
 .sidebar.collapsed .nav-item:hover { transform: none; }
-.nav-item.active {
-  background: linear-gradient(90deg, var(--green-100) 0%, rgba(228, 241, 249, 0.55) 100%);
-  box-shadow: 0 1px 2px rgba(0, 32, 63, 0.06);
-}
+.nav-item.active { background: var(--sb-active); color: var(--sb-text-strong); }
 .nav-icon { transition: transform var(--dur-base) var(--ease-spring), color var(--dur-fast); }
-.nav-item:hover .nav-icon { transform: scale(1.15); }
-.nav-item.active .nav-icon { color: var(--green-500); }
-/* Collapsed: only icons show, so the selected one gets a stronger pill and a brighter icon */
-.sidebar.collapsed .nav-item.active { background: var(--green-200); }
-.sidebar.collapsed .nav-item.active .nav-icon { color: var(--green-600); }
-.nav-section-title { transition: opacity var(--dur-base); animation: econz-fade-in var(--dur-slow) var(--ease-out) backwards; }
+.nav-item:hover .nav-icon { transform: scale(1.15); color: var(--sb-accent); }
+.nav-item.active .nav-icon { color: var(--sb-accent); }
+.sidebar.collapsed .nav-item.active { background: var(--sb-active); }
+.sidebar.collapsed .nav-item.active .nav-icon { color: var(--sb-accent); }
+.nav-section-title { color: var(--sb-muted); transition: opacity var(--dur-base); animation: econz-fade-in var(--dur-slow) var(--ease-out) backwards; }
+.sidebar.collapsed .nav-section-title { background: var(--sb-line); }
+.sidebar-footer { border-top-color: var(--sb-line); }
+.sidebar-toggle-control-btn { color: var(--sb-text); }
+.sidebar-toggle-control-btn:hover { background: var(--sb-hover); color: #fff; border-color: var(--sb-line); }
 
 /* Mobile drawer + backdrop */
 .sidebar-backdrop { transition: opacity var(--dur-base) var(--ease-in-out), visibility var(--dur-base); }

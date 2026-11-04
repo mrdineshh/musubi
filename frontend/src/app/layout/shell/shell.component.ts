@@ -9,6 +9,7 @@ import { RbacService } from '../../core/auth/rbac.service';
 import { AiAssistantDrawerComponent } from '../../features/ai-assistant/ai-assistant-drawer.component';
 import { GoogleConnectionService } from '../../core/services/google-connection.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ThemeService } from '../../core/services/theme.service';
 import { BugReportUiService } from '../../core/services/bug-report-ui.service';
 import { BugReportModalComponent } from '../../shared/components/bug-report-modal/bug-report-modal.component';
 
@@ -131,6 +132,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   readonly google = inject(GoogleConnectionService);
   readonly bugReport = inject(BugReportUiService);
   private toast = inject(ToastService);
+  private theme = inject(ThemeService);
   private router = inject(Router);
 
   // True while a route (and its lazy chunk) is loading - drives the thin top progress bar.
@@ -164,6 +166,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.theme.activate();
     // Load RBAC profile once the shell mounts (user is authenticated at this point)
     if (!this.rbac.isLoaded()) {
       this.rbac.loadProfile();
@@ -176,6 +179,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.theme.deactivate();
     this.google.stopWatching();
   }
 

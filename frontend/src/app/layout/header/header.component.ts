@@ -5,6 +5,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { RbacService } from '../../core/auth/rbac.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { NotificationCenterComponent } from './notification-center.component';
+import { ThemeService } from '../../core/services/theme.service';
 
 @Component({
   selector: 'crm-header',
@@ -38,6 +39,18 @@ import { NotificationCenterComponent } from './notification-center.component';
 
       <!-- Right: Theme, Notifications, User Avatar Pill -->
       <div class="header-actions">
+
+        <!-- Light / dark switch (follows the OS until the user picks one) -->
+        <button type="button" class="theme-switch" id="header-theme-switch" role="switch"
+                [attr.aria-checked]="theme.resolved() === 'dark'"
+                [attr.aria-label]="theme.resolved() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+                [title]="theme.resolved() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+                (click)="theme.toggle()">
+          <span class="theme-switch__knob">
+            <svg *ngIf="theme.resolved() !== 'dark'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+            <svg *ngIf="theme.resolved() === 'dark'" width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+          </span>
+        </button>
 
         <!-- Notification Bell Icon & Dropdown Popover -->
         <div class="notification-menu-wrapper" id="header-notification-wrapper">
@@ -176,6 +189,7 @@ export class HeaderComponent implements OnDestroy {
   auth = inject(AuthService);
   rbac = inject(RbacService);
   notifService = inject(NotificationService);
+  readonly theme = inject(ThemeService);
   private router = inject(Router);
   private elementRef = inject(ElementRef);
 
