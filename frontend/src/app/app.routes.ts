@@ -58,12 +58,27 @@ export const routes: Routes = [
       // ─── Sales / Contracts Showcase ──────────────────────────────────
       {
         path: 'contracts',
-        canActivate: [notMarketingGuard],
+        canActivate: [permissionGuard('contract.view')],
         loadComponent: () => import('./features/contracts/contracts-page.component').then(m => m.ContractsPageComponent)
       },
       {
+        path: 'contracts/settings',
+        canActivate: [permissionGuard('contract.manage')],
+        loadComponent: () => import('./features/contracts/contract-settings-page.component').then(m => m.ContractSettingsPageComponent)
+      },
+      {
+        path: 'contracts/new',
+        canActivate: [permissionGuard('contract.create')],
+        loadComponent: () => import('./features/contracts/contract-form-page.component').then(m => m.ContractFormPageComponent)
+      },
+      {
+        path: 'contracts/:id/edit',
+        canActivate: [permissionGuard('contract.edit')],
+        loadComponent: () => import('./features/contracts/contract-form-page.component').then(m => m.ContractFormPageComponent)
+      },
+      {
         path: 'contracts/:id',
-        canActivate: [notMarketingGuard],
+        canActivate: [permissionGuard('contract.view')],
         loadComponent: () => import('./features/contracts/contract-detail-page.component').then(m => m.ContractDetailPageComponent)
       },
       // ─── Service / Support Showcase ──────────────────────────────────

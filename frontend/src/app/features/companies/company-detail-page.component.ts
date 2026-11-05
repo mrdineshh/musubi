@@ -9,6 +9,8 @@ import { ConfirmationDialogComponent } from '../../shared/components/confirmatio
 import { LoadingStateComponent, ErrorStateComponent } from '../../shared/components/states/states.component';
 import { Contact } from '../../core/services/api/contact-api.service';
 import { Deal } from '../../core/services/api/deal-api.service';
+import { RbacService } from '../../core/auth/rbac.service';
+import { AccountProfilePanelComponent } from '../../shared/components/account-profile-panel/account-profile-panel.component';
 import { CustomPropertiesPanelComponent } from '../../shared/components/custom-properties/custom-properties-panel.component';
 import { CustomPropertyApiService } from '../../core/services/api/custom-property-api.service';
 import { ActivityTimelineComponent } from '../../shared/components/activity-timeline/activity-timeline.component';
@@ -26,7 +28,7 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
   imports: [
     CommonModule, RouterModule, CrmDatePipe, CrmCurrencyPipe, CrmPhonePipe,
     CompanyFormComponent, ConfirmationDialogComponent,
-    LoadingStateComponent, ErrorStateComponent, CustomPropertiesPanelComponent,
+    LoadingStateComponent, ErrorStateComponent, CustomPropertiesPanelComponent, AccountProfilePanelComponent,
     ActivityTimelineComponent, RelatedRecordsPanelComponent, OwnershipPanelComponent
   ],
   template: `
@@ -212,6 +214,9 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
           [entityId]="companyId">
         </crm-custom-properties-panel>
 
+        <!-- Account team and legal details (used to fill contracts) -->
+        <crm-account-profile-panel *ngIf="rbac.can('contract.view')" [companyId]="companyId"></crm-account-profile-panel>
+
         <!-- System Information -->
         <div class="info-card">
           <div class="info-card-header">
@@ -391,6 +396,7 @@ export class CompanyDetailPageComponent implements OnInit {
   private api = inject(CompanyApiService);
   private propApi = inject(CustomPropertyApiService);
   private toast = inject(ToastService);
+  readonly rbac = inject(RbacService);
 
   companyId = '';
   company = signal<Company | undefined>(undefined);

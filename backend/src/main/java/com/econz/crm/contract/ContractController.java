@@ -1,0 +1,141 @@
+package com.econz.crm.contract;
+
+import com.econz.crm.auth.CurrentUser;
+import com.econz.crm.common.pagination.PageableUtils;
+import com.econz.crm.common.response.ApiResponse;
+import com.econz.crm.common.response.PagedApiResponse;
+import com.econz.crm.contract.dto.ContractDtos.*;
+import com.econz.crm.user.User;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Contracts API. Permissions and record visibility are checked in {@link ContractService}.
+ *
+ * <ul>
+ *   <li>GET / (list), GET /overview, GET /by-company/{companyId}, GET /catalog</li>
+ *   <li>GET|PUT|DELETE /{id}, POST /</li>
+ *   <li>POST /{id}/submit, /approve, /reject, /reopen, /cancel</li>
+ *   <li>PUT /catalog/deal-types/{code}, POST /catalog/products, PUT /catalog/products/{id}</li>
+ * </ul>
+ */
+@RestController
+@RequestMapping("/api/v1/contracts")
+@RequiredArgsConstructor
+public class ContractController {
+
+    private final ContractService service;
+    private final ContractCatalogService catalog;
+
+    @GetMapping
+    public ResponseEntity<PagedApiResponse<ContractSummary>> list(
+            @CurrentUser User user,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "25") int size,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) String sort,
+            @RequestParam(defaultValue = "desc") String direction,
+            @RequestParam(required = false) ContractKind kind,
+            @RequestParam(required = false) ContractStatus status,
+            @RequestParam(required = false) ContractRegion region,
+            @RequestParam(required = false) UUID companyId,
+            @RequestParam(required = false) UUID ownerId) {
+        Pageable pageable = PageableUtils.build(page, size, sort, direction);
+        return ResponseEntity.ok(PagedApiResponse.of(
+                service.list(search, kind, status, region, companyId, ownerId, pageable, user)));
+    }
+
+    @GetMapping("/overview")
+    public ResponseEntity<ApiResponse<Overview>> overview(@CurrentUser User user) {
+        return ResponseEntity.ok(ApiResponse.of(service.overview(user)));
+    }
+
+    @GetMapping("/by-company/{companyId}")
+    public ResponseEntity<ApiResponse<List<ContractSummary>>> byCompany(@PathVariable UUID companyId, @CurrentUser User user) {
+        return ResponseEntity.ok(ApiResponse.of(service.forCompany(companyId, user)));
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<ApiResponse<ContractView>> get(@PathVariable UUID id, @CurrentUser User user) {
+        return ResponseEntity.ok(ApiResponse.of(service.get(id, user)));
+    }
+
+    @PostMapping
+    public ResponseEntity<ApiResponse<ContractView>> create(@RequestBody @Valid ContractRequest req, @CurrentUser User user) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.of(service.create(req, user)));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<ApiResponse<ContractView>> update(@PathVariable UUID id, @RequestBody @Valid ContractRequest req,
+                                                            @CurrentUser User user) {
+        return ResponseEntity.ok(ApiResponse.of(service.update(id, req, user)));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable UUID id, @CurrentUser User user) {
+        service.delete(id, user);
+        return ResponseEntity.noContent().build();
+    }
+
+    // ─── Workflow ──────────────────────────────────────────────────────────────
+
+    @PostMapping("/{id}/submit")
+    public ResponseEntity<ApiResponse<ContractView>> submit(@PathVariable UUID id, @CurrentUser User user) {
+        return ResponseEntity.ok(ApiResponse.of(service.submit(id, user)));
+    }
+
+    @PostMapping("/{id}/approve")
+    public ResponseEntity<ApiResponse<ContractView>> approve(@PathVariable UUID id, @CurrentUser User user) {
+        return ResponseEntity.ok(ApiResponse.of(service.approve(id, user)));
+    }
+
+    @PostMapping("/{id}/reject")
+    public ResponseEntity<ApiResponse<ContractView>> reject(@PathVariable UUID id, @RequestBody @Valid RejectRequest req,
+                                                            @CurrentUser User user) {
+        return ResponseEntity.ok(ApiResponse.of(service.reject(id, req.reason(), user)));
+    }
+
+    @PostMapping("/{id}/reopen")
+    public ResponseEntity<ApiResponse<ContractView>> reopen(@PathVariable UUID id, @CurrentUser User user) {
+        return ResponseEntity.ok(ApiResponse.of(service.reopen(id, user)));
+    }
+
+    @PostMapping("/{id}/cancel")
+    public ResponseEntity<ApiResponse<ContractView>> cancel(@PathVariable UUID id,
+                                                            @RequestBody(required = false) @Valid NoteRequest req,
+                                                            @CurrentUser User user) {
+        return ResponseEntity.ok(ApiResponse.of(service.cancel(id, req == null ? null : req.note(), user)));
+    }
+
+    // ─── Catalogue ─────────────────────────────────────────────────────────────
+
+    @GetMapping("/catalog")
+    public ResponseEntity<ApiResponse<Catalog>> catalog(@CurrentUser User user) {
+        return ResponseEntity.ok(ApiResponse.of(catalog.catalog(user)));
+    }
+
+    @PutMapping("/catalog/deal-types/{code}")
+    public ResponseEntity<ApiResponse<DealTypeView>> updateDealType(@PathVariable String code,
+                                                                    @RequestBody @Valid DealTypeRequest req,
+                                                                    @CurrentUser User user) {
+        return ResponseEntity.ok(ApiResponse.of(catalog.updateDealType(code, req, user)));
+    }
+
+    @PostMapping("/catalog/products")
+    public ResponseEntity<ApiResponse<ProductView>> createProduct(@RequestBody @Valid ProductRequest req, @CurrentUser User user) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.of(catalog.createProduct(req, user)));
+    }
+
+    @PutMapping("/catalog/products/{id}")
+    public ResponseEntity<ApiResponse<ProductView>> updateProduct(@PathVariable UUID id, @RequestBody @Valid ProductRequest req,
+                                                                  @CurrentUser User user) {
+        return ResponseEntity.ok(ApiResponse.of(catalog.updateProduct(id, req, user)));
+    }
+}

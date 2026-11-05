@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, inject } from '@angular/core';
+import { Component, Input, OnChanges, OnInit, SimpleChanges, inject } from '@angular/core';
 import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { ObjectType } from '../../../core/services/api/association-api.service';
@@ -8,10 +8,10 @@ import { Deal } from '../../../core/services/api/deal-api.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { RbacService } from '../../../core/auth/rbac.service';
 import { getDealStageBadgeClass } from '../../constants/deal-stage-options';
-import { ContractMockService } from '../../../features/contracts/services/contract-mock.service';
+import { ContractApiService } from '../../../core/services/api/contract-api.service';
 import { TicketMockService } from '../../../features/support/services/ticket-mock.service';
 import { CampaignApiService } from '../../../core/services/api/campaign-api.service';
-import { Contract } from '../../../features/contracts/models/contract.model';
+import { ContractSummary, CONTRACT_STATUS_LABELS } from '../../../features/contracts/models/contract.model';
 import { Ticket } from '../../../features/support/models/ticket.model';
 import { ContactCampaign, CAMPAIGN_STATUS_LABELS } from '../../../features/campaigns/models/campaign.model';
 
@@ -204,7 +204,7 @@ import { CrmCurrencyPipe } from '../../pipes/crm-currency.pipe';
             </svg>
             <span class="related-card-heading">Contracts ({{ relatedContracts.length }})</span>
           </div>
-          <a routerLink="/contracts" class="view-all-link" style="font-size: 8.5px;">Browse →</a>
+          <a routerLink="/contracts" *ngIf="rbac.can('contract.view')" class="view-all-link" style="font-size: 8.5px;">Browse →</a>
         </div>
 
         <div *ngIf="relatedContracts.length > 0" class="related-items-list">
@@ -216,10 +216,10 @@ import { CrmCurrencyPipe } from '../../pipes/crm-currency.pipe';
               <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect><line x1="9" y1="6" x2="15" y2="6"></line></svg>
             </div>
             <div class="record-mini-info">
-              <div class="record-mini-name">{{ c.name }}</div>
+              <div class="record-mini-name">{{ c.contractNumber }} · {{ c.title }}</div>
               <div class="record-deal-meta">
-                <span class="deal-amount">{{ c.value ? (c.value | crmCurrency:'INR') : '—' }}</span>
-                <span class="status-badge badge-active" style="font-size: 7.5px; padding: 0 4px;">{{ c.status }}</span>
+                <span class="deal-amount">{{ c.totalValue ? (c.totalValue | crmCurrency:c.currency) : c.kind }}</span>
+                <span class="status-badge badge-active" style="font-size: 7.5px; padding: 0 4px;">{{ contractStatusLabels[c.status] }}</span>
               </div>
             </div>
             <svg class="chevron-right" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -480,14 +480,16 @@ import { CrmCurrencyPipe } from '../../pipes/crm-currency.pipe';
     .badge-gray { background: #f1f5f9; color: #475569; }
   `]
 })
-export class RelatedRecordsPanelComponent implements OnInit {
+export class RelatedRecordsPanelComponent implements OnInit, OnChanges {
   private router = inject(Router);
   private toast = inject(ToastService);
-  private contractService = inject(ContractMockService);
+  private contractApi = inject(ContractApiService);
   private ticketService = inject(TicketMockService);
   private campaignApi = inject(CampaignApiService);
   readonly rbac = inject(RbacService);
   readonly campaignStatusLabels = CAMPAIGN_STATUS_LABELS;
+  readonly contractStatusLabels = CONTRACT_STATUS_LABELS;
+  private contractsFor: string | null = null;
 
   @Input({ required: true }) currentType!: ObjectType;
   @Input({ required: true }) currentId!: string;
@@ -497,7 +499,7 @@ export class RelatedRecordsPanelComponent implements OnInit {
   @Input() contacts: Contact[] = [];
   @Input() deals: Deal[] = [];
 
-  relatedContracts: Contract[] = [];
+  relatedContracts: ContractSummary[] = [];
   relatedTickets: Ticket[] = [];
   relatedCampaigns: ContactCampaign[] = [];
 
@@ -505,21 +507,26 @@ export class RelatedRecordsPanelComponent implements OnInit {
     this.loadShowcaseAssociations();
   }
 
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['company'] && !changes['company'].firstChange) this.loadContracts();
+  }
+
+  /** A company's contracts; a contact or deal shows the contracts of its company. */
+  private loadContracts(): void {
+    if (!this.rbac.can('contract.view')) return;
+    const companyId = this.currentType === 'COMPANY' ? this.currentId : this.company?.id;
+    if (!companyId || companyId === this.contractsFor) return;
+    this.contractsFor = companyId;
+    this.contractApi.byCompany(companyId).subscribe({
+      next: r => (this.relatedContracts = r.data),
+      error: () => (this.relatedContracts = [])
+    });
+  }
+
   loadShowcaseAssociations(): void {
     const term = (this.currentDisplayName || '').toLowerCase().trim();
 
-    this.contractService.getContracts().subscribe(contracts => {
-      if (term) {
-        this.relatedContracts = contracts.filter(c =>
-          c.companyName.toLowerCase().includes(term) ||
-          c.name.toLowerCase().includes(term) ||
-          (c.associatedDealName && c.associatedDealName.toLowerCase().includes(term))
-        );
-      }
-      if (this.relatedContracts.length === 0) {
-        this.relatedContracts = contracts.slice(0, 2);
-      }
-    });
+    this.loadContracts();
 
     this.ticketService.getTickets().subscribe(tickets => {
       if (term) {

@@ -84,7 +84,7 @@ import { BugReportUiService } from '../../core/services/bug-report-ui.service';
           Sales
         </div>
 
-        <a routerLink="/contracts" routerLinkActive="active" class="nav-item" id="nav-contracts" title="Contracts" (click)="onNavigate()">
+        <a *ngIf="rbac.can('contract.view')" routerLink="/contracts" routerLinkActive="active" class="nav-item" id="nav-contracts" title="Contracts" (click)="onNavigate()">
           <svg class="nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect>
             <line x1="9" y1="6" x2="15" y2="6"></line>

@@ -1,74 +1,242 @@
+export type ContractKind = 'ORDER' | 'NDA';
+
 export type ContractStatus =
-  | 'Draft'
-  | 'Pending Approval'
-  | 'Active'
-  | 'Expiring Soon'
-  | 'Expired'
-  | 'Terminated';
+  | 'DRAFT'
+  | 'PENDING_APPROVAL'
+  | 'APPROVED'
+  | 'INTERNAL_SIGNED'
+  | 'SENT_FOR_SIGNATURE'
+  | 'CUSTOMER_SIGNED'
+  | 'COMPLETED'
+  | 'REJECTED'
+  | 'CANCELLED';
 
-export type ContractType =
-  | 'Service Agreement'
-  | 'Subscription'
-  | 'SLA'
-  | 'Master Service Agreement'
-  | 'NDA'
-  | 'Partnership'
-  | 'Other';
+export type ContractRegion = 'IND' | 'US' | 'UAE' | 'UK';
+export type ContractCurrency = 'INR' | 'USD' | 'AED' | 'GBP';
+export type AccountTeamRole = 'ACCOUNT_MANAGER' | 'TECHNICAL_MANAGER' | 'RENEWAL_MANAGER';
 
-export interface ContractActivity {
-  id: string;
-  date: string;
-  title: string;
-  author: string;
-  type: 'CREATED' | 'APPROVAL' | 'ACTIVATED' | 'RENEWAL' | 'NOTE' | 'STATUS_CHANGE';
-  detail?: string;
-}
+export const CONTRACT_STATUSES: ContractStatus[] = [
+  'DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'INTERNAL_SIGNED', 'SENT_FOR_SIGNATURE',
+  'CUSTOMER_SIGNED', 'COMPLETED', 'REJECTED', 'CANCELLED'
+];
 
-export interface ContractContactRef {
+export const CONTRACT_STATUS_LABELS: Record<ContractStatus, string> = {
+  DRAFT: 'Draft',
+  PENDING_APPROVAL: 'Pending approval',
+  APPROVED: 'Approved',
+  INTERNAL_SIGNED: 'Signed by Econz',
+  SENT_FOR_SIGNATURE: 'Sent for signature',
+  CUSTOMER_SIGNED: 'Customer signed',
+  COMPLETED: 'Completed',
+  REJECTED: 'Rejected',
+  CANCELLED: 'Cancelled'
+};
+
+export const CONTRACT_KIND_LABELS: Record<ContractKind, string> = { ORDER: 'Order', NDA: 'NDA' };
+export const CONTRACT_KIND_PLURALS: Record<ContractKind, string> = { ORDER: 'Orders', NDA: 'NDAs' };
+
+export const REGIONS: { value: ContractRegion; label: string }[] = [
+  { value: 'IND', label: 'India' },
+  { value: 'US', label: 'United States' },
+  { value: 'UAE', label: 'UAE' },
+  { value: 'UK', label: 'United Kingdom' }
+];
+
+export const CURRENCIES: ContractCurrency[] = ['INR', 'USD', 'AED', 'GBP'];
+
+export const ACCOUNT_TEAM_ROLES: { value: AccountTeamRole; label: string }[] = [
+  { value: 'ACCOUNT_MANAGER', label: 'Account manager' },
+  { value: 'TECHNICAL_MANAGER', label: 'Technical manager' },
+  { value: 'RENEWAL_MANAGER', label: 'Renewal manager' }
+];
+
+/** Statuses a board shows as columns, left to right. Rejected and cancelled are at the end. */
+export const BOARD_STATUSES: ContractStatus[] = [
+  'DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'INTERNAL_SIGNED', 'SENT_FOR_SIGNATURE', 'CUSTOMER_SIGNED', 'COMPLETED', 'REJECTED'
+];
+
+export interface PersonRef {
   id: string;
   name: string;
   email: string;
-  role?: string;
+}
+
+export interface ContractSummary {
+  id: string;
+  contractNumber: string;
+  kind: ContractKind;
+  title: string;
+  status: ContractStatus;
+  statusLabel: string;
+  companyId: string;
+  companyName: string;
+  customerName: string;
+  region: ContractRegion;
+  dealType: string | null;
+  currency: ContractCurrency;
+  totalValue: number | null;
+  startDate: string | null;
+  endDate: string | null;
+  owner: PersonRef | null;
+  signatoryName: string | null;
+  createdAt: string;
+  updatedAt: string;
+  lifecycle: 'ACTIVE' | 'EXPIRING_SOON' | 'EXPIRED' | null;
+}
+
+export interface LineItem {
+  id?: string;
+  productId: string | null;
+  productName: string;
+  percentage: number;
+  amount?: number | null;
+}
+
+export interface ContractEvent {
+  id: string;
+  eventType: string;
+  fromStatus: ContractStatus | null;
+  toStatus: ContractStatus | null;
+  actorName: string | null;
+  detail: string | null;
+  createdAt: string;
 }
 
 export interface Contract {
-  id: string;
-  contractNumber: string;
-  name: string;
+  summary: ContractSummary;
+  dealId: string | null;
+  dealName: string | null;
+  incentiveRate: number | null;
+  incentiveAmount: number | null;
+  fxRateToInr: number | null;
+  termMonths: number | null;
+  customerIndustry: string | null;
+  customerAddress: string | null;
+  customerTaxId: string | null;
+  vatPercent: number | null;
+  signatoryContactId: string | null;
+  signatoryEmail: string | null;
+  signatoryPhone: string | null;
+  signatoryDesignation: string | null;
+  signatoryAddress: string | null;
+  ndaMutual: boolean | null;
+  ndaConfidentialityYears: number | null;
+  ndaGoverningLaw: string | null;
+  ndaPurpose: string | null;
+  description: string | null;
+  rejectionReason: string | null;
+  sentAt: string | null;
+  completedAt: string | null;
+  lineItems: LineItem[];
+  events: ContractEvent[];
+  nextStatuses: ContractStatus[];
+  canEdit: boolean;
+  canApprove: boolean;
+  canDelete: boolean;
+}
+
+export interface ContractRequest {
+  kind: ContractKind;
+  title: string;
   companyId: string;
-  companyName: string;
-  type: ContractType;
-  status: ContractStatus;
-  value: number;
-  currency: string;
-  startDate: string;
-  endDate: string;
-  renewalDate?: string;
-  ownerName: string;
-  ownerEmail: string;
-  description?: string;
-  associatedDealId?: string;
-  associatedDealName?: string;
-  associatedDealAmount?: number;
-  associatedContacts: ContractContactRef[];
-  activities: ContractActivity[];
-  createdAt: string;
-  updatedAt: string;
+  dealId: string | null;
+  ownerId: string | null;
+  region: ContractRegion;
+  dealType: string | null;
+  currency: ContractCurrency;
+  totalValue: number | null;
+  startDate: string | null;
+  endDate: string | null;
+  termMonths: number | null;
+  customerName: string | null;
+  customerIndustry: string | null;
+  customerAddress: string | null;
+  customerTaxId: string | null;
+  vatPercent: number | null;
+  signatoryContactId: string | null;
+  signatoryName: string | null;
+  signatoryEmail: string | null;
+  signatoryPhone: string | null;
+  signatoryDesignation: string | null;
+  signatoryAddress: string | null;
+  ndaMutual: boolean | null;
+  ndaConfidentialityYears: number | null;
+  ndaGoverningLaw: string | null;
+  ndaPurpose: string | null;
+  description: string | null;
+  lineItems: { productId: string | null; productName: string; percentage: number }[];
 }
 
 export interface ContractFilter {
+  page?: number;
+  size?: number;
   search?: string;
-  status?: string;
-  type?: string;
-  owner?: string;
-  company?: string;
-  startDate?: string;
-  endDate?: string;
+  kind?: ContractKind;
+  status?: ContractStatus | '';
+  region?: ContractRegion | '';
+  ownerId?: string;
+  companyId?: string;
+  [key: string]: string | number | undefined;
 }
 
-export interface ContractSummaryMetrics {
-  totalContracts: number;
-  activeContracts: number;
-  expiringSoon: number;
-  totalContractValue: number;
+export interface StatusCount {
+  status: ContractStatus;
+  label: string;
+  count: number;
+}
+
+export interface ContractOverview {
+  byKind: Record<ContractKind, StatusCount[]>;
+}
+
+export interface DealType {
+  code: string;
+  label: string;
+  incentiveRate: number;
+  active: boolean;
+}
+
+export interface ContractProduct {
+  id: string;
+  name: string;
+  active: boolean;
+}
+
+export interface ContractCatalog {
+  dealTypes: DealType[];
+  products: ContractProduct[];
+}
+
+export interface AccountTeamEntry {
+  role: AccountTeamRole;
+  user: PersonRef;
+}
+
+export interface AccountProfile {
+  companyId: string;
+  legalName: string | null;
+  gstNumber: string | null;
+  vatNumber: string | null;
+  panNumber: string | null;
+  taxNotes: string | null;
+  legalAddress: string | null;
+  industry: string | null;
+  region: ContractRegion | null;
+  defaultCurrency: ContractCurrency | null;
+  defaultVatPercent: number | null;
+  updatedAt: string | null;
+  team: AccountTeamEntry[];
+  canEdit: boolean;
+}
+
+export type AccountProfileRequest = Omit<AccountProfile, 'companyId' | 'updatedAt' | 'team' | 'canEdit'>;
+
+export function formatMoney(value: number | null | undefined, currency: string): string {
+  if (value === null || value === undefined) return '—';
+  const locale = currency === 'INR' ? 'en-IN' : 'en-US';
+  try {
+    return new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: 0 }).format(value);
+  } catch {
+    return `${currency} ${value}`;
+  }
 }

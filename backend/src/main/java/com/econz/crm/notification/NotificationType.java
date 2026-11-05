@@ -13,7 +13,9 @@ public enum NotificationType {
     CAMPAIGN_UPDATED("Campaign paused or ended", "CAMPAIGN"),
     MEETING_REMINDER("Meeting reminder", "MEETING"),
     MEETING_UPDATED("Meeting updated", "MEETING"),
-    MEETING_CANCELLED("Meeting cancelled", "MEETING");
+    MEETING_CANCELLED("Meeting cancelled", "MEETING"),
+    CONTRACT_SUBMITTED("Contract waiting for your approval", "CONTRACT"),
+    CONTRACT_UPDATED("Contract status changed", "CONTRACT");
 
     private final String label;
     private final String defaultModule;
