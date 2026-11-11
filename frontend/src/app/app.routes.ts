@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
 import { adminGuard } from './core/auth/admin.guard';
-import { permissionGuard, notMarketingGuard } from './core/auth/permission.guard';
+import { permissionGuard, notMarketingGuard, supportGuard } from './core/auth/permission.guard';
 
 export const routes: Routes = [
   {
@@ -84,7 +84,7 @@ export const routes: Routes = [
       // ─── Service / Support Showcase ──────────────────────────────────
       {
         path: 'support',
-        canActivate: [notMarketingGuard],
+        canActivate: [supportGuard],
         children: [
           { path: '', redirectTo: 'tickets', pathMatch: 'full' },
           {

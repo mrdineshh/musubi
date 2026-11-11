@@ -128,7 +128,7 @@ interface VisibilityOption {
                   <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
                   <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
                 </svg>
-                <span>{{ selectedUser()?.roleName === 'MARKETING' ? 'Sees All Companies & Contacts' : 'Full System Access' }}</span>
+                <span>{{ selectedUser()?.roleName === 'MARKETING' ? 'Sees All Companies & Contacts' : (isRevOps(selectedUser()?.roleName) ? 'Sees All Records' : 'Full System Access') }}</span>
               </div>
             </div>
 
@@ -147,6 +147,13 @@ interface VisibilityOption {
                   </svg>
                 </div>
                 <div class="notice-text">
+                  <ng-container *ngIf="isRevOps(selectedUser()?.roleName)">
+                    <h4>RevOps sees every company, contact and deal</h4>
+                    <p>
+                      RevOps and RevOps Admin users always have visibility into all companies, contacts, deals and contracts, so they can
+                      prepare and approve contracts for any customer. Their visibility settings cannot be restricted.
+                    </p>
+                  </ng-container>
                   <ng-container *ngIf="selectedUser()?.roleName === 'MARKETING'; else adminNotice">
                     <h4>Marketing sees every company and contact</h4>
                     <p>
@@ -155,11 +162,13 @@ interface VisibilityOption {
                     </p>
                   </ng-container>
                   <ng-template #adminNotice>
+                    <ng-container *ngIf="!isRevOps(selectedUser()?.roleName)">
                     <h4>Administrative Unrestricted Access</h4>
                     <p>
                       Administrators and Super Administrators permanently have visibility into all records across the CRM.
                       Their visibility settings cannot be restricted.
                     </p>
+                    </ng-container>
                   </ng-template>
                 </div>
               </div>
@@ -903,6 +912,8 @@ interface VisibilityOption {
   `]
 })
 export class AdminVisibilityPageComponent implements OnInit {
+  isRevOps = (role?: string | null) => role === 'REVOPS' || role === 'REVOPS_ADMIN';
+
   private userApi = inject(UserApiService);
   private visApi = inject(VisibilityApiService);
   private route = inject(ActivatedRoute);
@@ -1091,6 +1102,8 @@ export class AdminVisibilityPageComponent implements OnInit {
       case 'SALES_MANAGER': return 'Sales Manager';
       case 'SALES_REPRESENTATIVE': return 'Sales Rep';
       case 'MARKETING': return 'Marketing';
+      case 'REVOPS': return 'RevOps';
+      case 'REVOPS_ADMIN': return 'RevOps Admin';
       case 'VIEWER': return 'Viewer';
       default: return roleName;
     }

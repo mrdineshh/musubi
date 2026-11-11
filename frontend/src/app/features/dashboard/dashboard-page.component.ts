@@ -69,7 +69,7 @@ function applyBrandPalette(node: unknown): void {
       <!-- ─── HEADER & CONTROLS ────────────────────────────────────── -->
       <header class="dashboard-header">
         <div class="header-titles">
-          <h1 class="page-title">{{ data()?.userRole === 'MARKETING' ? 'Marketing Dashboard' : 'CRM Dashboard' }}</h1>
+          <h1 class="page-title">{{ data()?.userRole === 'MARKETING' ? 'Marketing Dashboard' : (data()?.userRole === 'REVOPS' || data()?.userRole === 'REVOPS_ADMIN' ? 'RevOps Dashboard' : 'CRM Dashboard') }}</h1>
           <p class="page-subtitle">{{ data()?.userRole === 'MARKETING'
             ? 'How your campaigns are performing, and the companies and contacts you can reach.'
             : 'Role-aware overview of your sales pipeline, activities and CRM analytics.' }}</p>

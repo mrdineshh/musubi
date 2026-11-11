@@ -94,6 +94,7 @@ import { BugReportUiService } from '../../core/services/bug-report-ui.service';
           <span *ngIf="!collapsed">Contracts</span>
         </a>
 
+        <ng-container *ngIf="!rbac.isRevOps()">
         <!-- Service Section -->
         <div class="nav-section-title" aria-hidden="true">
           Service
@@ -105,6 +106,7 @@ import { BugReportUiService } from '../../core/services/bug-report-ui.service';
           </svg>
           <span *ngIf="!collapsed">Support</span>
         </a>
+        </ng-container>
 
         </ng-container>
 

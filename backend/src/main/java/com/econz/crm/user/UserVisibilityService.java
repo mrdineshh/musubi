@@ -37,7 +37,7 @@ public class UserVisibilityService {
 
         UserVisibilityConfig cfg = effectiveConfig(target);
 
-        boolean adminLocked = rbacService.isAdmin(target) || isMarketing(target);
+        boolean adminLocked = rbacService.isAdmin(target) || seesEverything(target);
         return toResponse(cfg, adminLocked);
     }
 
@@ -61,9 +61,9 @@ public class UserVisibilityService {
             throw new ForbiddenException(
                     "Admin and Super Admin visibility cannot be modified. They always have access to all records.");
         }
-        if (isMarketing(target)) {
+        if (seesEverything(target)) {
             throw new ForbiddenException(
-                    "Marketing visibility cannot be modified. Marketing always has access to all companies and contacts.");
+                    "Visibility of Marketing, RevOps and RevOps Admin users cannot be modified: they always see all records they have access to.");
         }
 
         UserVisibilityConfig cfg = visibilityConfigRepository.findByUserId(targetUserId)
@@ -106,14 +106,16 @@ public class UserVisibilityService {
 
     // ─── Helpers ──────────────────────────────────────────────────────────────
 
-    /** Marketing sees everything, so whatever is stored for them (e.g. from an earlier role) does not narrow it. */
+    /** Marketing and RevOps see everything, so whatever is stored for them (e.g. from an earlier role) does not narrow it. */
     public UserVisibilityConfig effectiveConfig(User user) {
-        if (isMarketing(user)) return buildDefaultConfig(user);
+        if (seesEverything(user)) return buildDefaultConfig(user);
         return visibilityConfigRepository.findByUserId(user.getId()).orElseGet(() -> buildDefaultConfig(user));
     }
 
-    private static boolean isMarketing(User user) {
-        return user.getRole() != null && "MARKETING".equalsIgnoreCase(user.getRole().getName());
+    private static boolean seesEverything(User user) {
+        if (user.getRole() == null) return false;
+        String role = user.getRole().getName();
+        return "MARKETING".equalsIgnoreCase(role) || "REVOPS".equalsIgnoreCase(role) || "REVOPS_ADMIN".equalsIgnoreCase(role);
     }
 
     /**
@@ -123,8 +125,8 @@ public class UserVisibilityService {
     public UserVisibilityConfig buildDefaultConfig(User user) {
         String roleName = user.getRole() != null ? user.getRole().getName() : "";
         boolean isAdmin    = "SUPER_ADMIN".equalsIgnoreCase(roleName) || "ADMIN".equalsIgnoreCase(roleName);
-        if (isMarketing(user)) {
-            // Marketing works on every company and contact: no restriction on what they see.
+        if (seesEverything(user)) {
+            // Marketing and RevOps work on every company and contact: no restriction on what they see.
             return UserVisibilityConfig.builder().userId(user.getId())
                     .canSeeCreated(true).canSeeOwned(true).canSeeShared(true).canSeeTeam(true).canSeeAll(true).build();
         }
