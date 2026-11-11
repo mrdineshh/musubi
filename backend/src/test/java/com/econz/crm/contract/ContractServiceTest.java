@@ -39,6 +39,7 @@ class ContractServiceTest {
     private ContractSupportRepositories.Profiles profiles;
     private ContractCatalogService catalog;
     private ContractRenewalService renewals;
+    private ContractDocumentService documentService;
     private CompanyRepository companies;
     private UserRepository users;
     private RbacService rbac;
@@ -66,6 +67,7 @@ class ContractServiceTest {
         profiles = mock(ContractSupportRepositories.Profiles.class);
         catalog = mock(ContractCatalogService.class);
         renewals = mock(ContractRenewalService.class);
+        documentService = mock(ContractDocumentService.class);
         when(renewals.createRenewal(any(), any())).thenReturn(new ContractRenewalService.Result(null, false, null));
         companies = mock(CompanyRepository.class);
         users = mock(UserRepository.class);
@@ -117,7 +119,7 @@ class ContractServiceTest {
         when(access.canEditContract(any(), any())).thenReturn(true);
         when(access.canViewCompany(any(), any())).thenReturn(true);
 
-        service = new ContractService(contracts, events, dealTypes, skus, domains, catalog, renewals, profiles, companies,
+        service = new ContractService(contracts, events, dealTypes, skus, domains, catalog, renewals, documentService, profiles, companies,
                 mock(ContactRepository.class), mock(DealRepository.class), users, rbac, access,
                 mock(VisibilityScopeHelper.class), mock(AuditLogService.class), notifications, jdbc);
     }

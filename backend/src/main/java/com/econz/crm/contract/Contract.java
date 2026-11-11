@@ -66,6 +66,11 @@ public class Contract {
     @Column(name = "renewal_deal_id")
     private UUID renewalDealId;
 
+    /** Whose Gmail sent the contract to the customer; the signing code and reminders go out the same way. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "signing_sender_id")
+    private User signingSender;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "owner_id", nullable = false)
     private User owner;

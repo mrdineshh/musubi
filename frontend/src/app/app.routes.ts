@@ -9,6 +9,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/login/login-page.component').then(m => m.LoginPageComponent)
   },
   {
+    // The customer's signing page, opened from an emailed link: no CRM sign-in
+    path: 'sign/:token',
+    loadComponent: () => import('./pages/sign/sign-page.component').then(m => m.SignPageComponent)
+  },
+  {
     path: '',
     canActivate: [authGuard],
     loadComponent: () => import('./layout/shell/shell.component').then(m => m.ShellComponent),

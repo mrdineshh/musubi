@@ -62,5 +62,9 @@ class ContractRepositoriesTest {
         assertNotNull(factory.getRepository(ContractSupportRepositories.Events.class));
         assertNotNull(factory.getRepository(ContractSupportRepositories.Profiles.class));
         assertNotNull(factory.getRepository(ContractSupportRepositories.AccountTeam.class));
+        assertNotNull(factory.getRepository(ContractSupportRepositories.Documents.class));
+        assertNotNull(factory.getRepository(ContractSupportRepositories.DocumentData.class));
+        assertNotNull(factory.getRepository(ContractSupportRepositories.Signers.class));
+        assertNotNull(factory.getRepository(ContractDocumentRepository.class));
     }
 }

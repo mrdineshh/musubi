@@ -107,7 +107,24 @@ public final class ContractDtos {
             String description, String rejectionReason, LocalDateTime sentAt, LocalDateTime completedAt,
             List<LineItemView> lineItems, List<EventView> events,
             List<ContractStatus> nextStatuses, boolean canEdit, boolean canApprove, boolean canDelete,
-            boolean canCompleteOffline) {}
+            boolean canCompleteOffline, List<SignerView> signers, List<DocumentView> documents,
+            boolean canSignInternal, boolean canSend, boolean canRemind) {}
+
+    // ─── Documents and signing ─────────────────────────────────────────────────
+
+    public record DocumentView(UUID id, String label, ContractStatus stage, int sizeBytes, LocalDateTime createdAt) {}
+
+    /** One row of the Documents page. */
+    public record DocumentRow(UUID id, UUID contractId, String contractNumber, String title, String customerName,
+                              ContractKind kind, String label, ContractStatus stage, int sizeBytes, LocalDateTime createdAt) {}
+
+    public record SignerView(ContractSigner.Role role, String name, String email, String designation,
+                             ContractSigner.Status status, LocalDateTime signedAt, int remindersSent,
+                             LocalDateTime lastReminderAt, LocalDateTime lastViewedAt) {}
+
+    /** A signature: drawn (a PNG as base64, with or without the data: prefix) or the typed name. */
+    public record SignatureRequest(@NotNull ContractSigner.SignatureType type, @Size(max = 120) String typedName,
+                                   @Size(max = 450000) String pngBase64) {}
 
     public record StatusCount(ContractStatus status, String label, long count) {}
 

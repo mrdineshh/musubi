@@ -58,6 +58,7 @@ public class ContractService {
     private final ContractSupportRepositories.Domains domains;
     private final ContractCatalogService catalog;
     private final ContractRenewalService renewals;
+    private final ContractDocumentService documentService;
     private final ContractSupportRepositories.Profiles profiles;
     private final CompanyRepository companyRepository;
     private final ContactRepository contactRepository;
@@ -180,6 +181,7 @@ public class ContractService {
         validateReadyToSubmit(c);
         changeStatus(c, ContractStatus.PENDING_APPROVAL, actor, "Submitted for approval");
         c.setRejectionReason(null);
+        documentService.generate(c, actor, "Submitted for approval");
         for (User approver : userRepository.findByIsActiveTrue()) {
             if (rbac.hasPermission(approver, "contract.approve")) {
                 notifications.notify(approver, actor, NotificationService.Draft.of(NotificationType.CONTRACT_SUBMITTED, "CONTRACT",
@@ -236,7 +238,7 @@ public class ContractService {
             throw new IllegalArgumentException("A contract the customer has signed in the system completes on its own.");
         }
         if (blank(note)) throw new IllegalArgumentException("Say how it was signed, for example \"Signed on paper on 12 March\".");
-        c.setCompletedAt(java.time.LocalDateTime.now());
+        c.setCompletedAt(java.time.LocalDateTime.now(java.time.ZoneOffset.UTC));
         changeStatus(c, ContractStatus.COMPLETED, actor, "Completed outside the system: " + note.trim());
         afterCompleted(c, actor);
         notifyOwner(c, actor, "Contract completed", c.getContractNumber() + " was recorded as signed.");
@@ -244,7 +246,7 @@ public class ContractService {
     }
 
     /** Everything that follows a completed contract. Called whenever a contract reaches COMPLETED. */
-    private void afterCompleted(Contract c, User actor) {
+    void afterCompleted(Contract c, User actor) {
         ContractRenewalService.Result r = renewals.createRenewal(c, actor);
         if (r.deal() != null) {
             event(c, "RENEWAL_DEAL_CREATED", c.getStatus(), c.getStatus(), actor,
@@ -266,68 +268,77 @@ public class ContractService {
 
     // ─── Access ────────────────────────────────────────────────────────────────
 
-    private boolean canApprove(User actor) {
+    boolean canApprove(User actor) {
         return rbac.hasPermission(actor, "contract.approve");
     }
 
-    private boolean canView(User actor, Contract c) {
+    boolean canView(User actor, Contract c) {
         if (!rbac.hasPermission(actor, "contract.view")) return false;
         return rbac.isAdmin(actor) || canApprove(actor) || access.canViewContract(actor, c);
     }
 
-    private boolean canEdit(User actor, Contract c) {
+    boolean canEdit(User actor, Contract c) {
         if (!rbac.hasPermission(actor, "contract.edit")) return false;
         return rbac.isAdmin(actor) || rbac.hasPermission(actor, "contract.manage") || access.canEditContract(actor, c);
     }
 
     /** A contract the user may not see answers "not found", so its existence is not revealed. */
-    private Contract requireView(UUID id, User actor) {
+    Contract requireView(UUID id, User actor) {
         rbac.requirePermission(actor, "contract.view");
         Contract c = contracts.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Contract", "id", id));
         if (!canView(actor, c)) throw ResourceNotFoundException.of("Contract", "id", id);
         return c;
     }
 
-    private void requireCanEdit(Contract c, User actor) {
+    void requireCanEdit(Contract c, User actor) {
         if (!canEdit(actor, c)) throw new ForbiddenException("You do not have permission to change this contract.");
     }
 
-    private void requireApprover(User actor) {
+    void requireApprover(User actor) {
         if (!canApprove(actor)) throw new ForbiddenException("Only the Head of RevOps can approve or reject contracts.");
     }
 
     // ─── Workflow helpers ──────────────────────────────────────────────────────
 
-    private void requireTransition(Contract c, ContractStatus target) {
+    void requireTransition(Contract c, ContractStatus target) {
         if (!c.getStatus().allowedNext().contains(target)) {
             throw new IllegalArgumentException("A contract that is " + c.getStatus().label().toLowerCase()
                     + " cannot move to " + target.label().toLowerCase() + ".");
         }
     }
 
-    private void changeStatus(Contract c, ContractStatus target, User actor, String detail) {
+    void changeStatus(Contract c, ContractStatus target, User actor, String detail) {
+        changeStatus(c, target, actor, actor == null ? null : actor.getDisplayName(), detail);
+    }
+
+    /** actorName is written on the timeline; it differs from the user for someone who signs without a CRM account. */
+    void changeStatus(Contract c, ContractStatus target, User actor, String actorName, String detail) {
         ContractStatus from = c.getStatus();
         c.setStatus(target);
-        c.setUpdatedBy(actor);
-        event(c, "STATUS_CHANGED", from, target, actor, detail);
+        if (actor != null) c.setUpdatedBy(actor);
+        event(c, "STATUS_CHANGED", from, target, actor, actorName, detail);
         audit.log(actor, "CONTRACT_STATUS_CHANGED", "CONTRACT", c.getId(),
                 c.getContractNumber() + ": " + from.label() + " -> " + target.label(), null,
                 Map.of("from", from.name(), "to", target.name()), null);
     }
 
-    private void event(Contract c, String type, ContractStatus from, ContractStatus to, User actor, String detail) {
+    void event(Contract c, String type, ContractStatus from, ContractStatus to, User actor, String detail) {
+        event(c, type, from, to, actor, actor == null ? null : actor.getDisplayName(), detail);
+    }
+
+    void event(Contract c, String type, ContractStatus from, ContractStatus to, User actor, String actorName, String detail) {
         ContractEvent e = new ContractEvent();
         e.setContractId(c.getId());
         e.setEventType(type);
         e.setFromStatus(from);
         e.setToStatus(to);
         e.setActorId(actor != null ? actor.getId() : null);
-        e.setActorName(actor != null ? actor.getDisplayName() : null);
+        e.setActorName(actorName);
         e.setDetail(detail);
         events.save(e);
     }
 
-    private void notifyOwner(Contract c, User actor, String title, String message) {
+    void notifyOwner(Contract c, User actor, String title, String message) {
         notifications.notify(c.getOwner(), actor, NotificationService.Draft.of(NotificationType.CONTRACT_UPDATED, "CONTRACT",
                 title, message, c.getId(), c.getContractNumber(), NotificationService.linkFor("CONTRACT", c.getId())));
     }
@@ -563,7 +574,7 @@ public class ContractService {
                 person(c.getOwner()), c.getSignatoryName(), c.getCreatedAt(), c.getUpdatedAt(), lifecycle(c));
     }
 
-    private ContractView toView(Contract c, User actor) {
+    ContractView toView(Contract c, User actor) {
         BigDecimal incentive = c.getIncentiveRate() != null && c.getTotalValue() != null
                 ? c.getTotalValue().multiply(c.getIncentiveRate()).divide(HUNDRED, 2, RoundingMode.HALF_UP) : null;
         boolean costs = catalog.canSeeCosts(actor);
@@ -597,7 +608,17 @@ public class ContractService {
                 lines, timeline, List.copyOf(c.getStatus().allowedNext()),
                 editable, canApprove(actor) && c.getStatus() == ContractStatus.PENDING_APPROVAL, deletable,
                 canApprove(actor) && (c.getStatus() == ContractStatus.APPROVED || c.getStatus() == ContractStatus.INTERNAL_SIGNED
-                        || c.getStatus() == ContractStatus.SENT_FOR_SIGNATURE));
+                        || c.getStatus() == ContractStatus.SENT_FOR_SIGNATURE),
+                documentService.signersOf(c.getId()), documentService.forContract(c.getId()),
+                canApprove(actor) && c.getStatus() == ContractStatus.APPROVED,
+                c.getStatus() == ContractStatus.INTERNAL_SIGNED && canSendOrRemind(actor, c),
+                c.getStatus() == ContractStatus.SENT_FOR_SIGNATURE && canSendOrRemind(actor, c));
+    }
+
+    /** Sending a contract to the customer and nudging them: contract.send plus a hand in the contract. */
+    boolean canSendOrRemind(User actor, Contract c) {
+        return rbac.hasPermission(actor, "contract.send")
+                && (canEdit(actor, c) || canApprove(actor) || rbac.hasPermission(actor, "contract.manage") || rbac.isAdmin(actor));
     }
 
     private static PersonRef person(User u) {

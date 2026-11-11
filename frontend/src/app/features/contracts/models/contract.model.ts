@@ -119,6 +119,43 @@ export interface ContractEvent {
   createdAt: string;
 }
 
+export type SignatureType = 'DRAWN' | 'TYPED';
+
+/** What the signature pad produces and the API takes. */
+export interface SignatureValue {
+  type: SignatureType;
+  typedName: string | null;
+  pngBase64: string | null;
+}
+
+export interface SignerView {
+  role: 'INTERNAL' | 'CUSTOMER';
+  name: string;
+  email: string;
+  designation: string | null;
+  status: 'PENDING' | 'SIGNED';
+  signedAt: string | null;
+  remindersSent: number;
+  lastReminderAt: string | null;
+  lastViewedAt: string | null;
+}
+
+export interface DocumentView {
+  id: string;
+  label: string;
+  stage: ContractStatus;
+  sizeBytes: number;
+  createdAt: string;
+}
+
+export interface DocumentRow extends DocumentView {
+  contractId: string;
+  contractNumber: string;
+  title: string;
+  customerName: string;
+  kind: ContractKind;
+}
+
 export interface Contract {
   summary: ContractSummary;
   domainId: string | null;
@@ -159,6 +196,11 @@ export interface Contract {
   canApprove: boolean;
   canDelete: boolean;
   canCompleteOffline: boolean;
+  signers: SignerView[];
+  documents: DocumentView[];
+  canSignInternal: boolean;
+  canSend: boolean;
+  canRemind: boolean;
 }
 
 export interface ContractRequest {

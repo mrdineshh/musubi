@@ -35,7 +35,7 @@ public class JobRegistry {
             "outbox-publish", "email-sync-retry", "calendar-stale-reaper",
             "gmail-watch-renewal", "gmail-reconciliation",
             "calendar-watch-renewal", "calendar-reconciliation", "campaign-send", "campaign-journey-tick", "google-connection-check",
-            "meeting-reminders");
+            "meeting-reminders", "contract-reminders");
 
     public enum Result { RAN, DISABLED, UNKNOWN }
 
@@ -46,6 +46,7 @@ public class JobRegistry {
     private final CampaignJourneyEngine campaignJourneyEngine;
     private final GoogleConnectionChecker googleConnectionChecker;
     private final com.econz.crm.meeting.MeetingNotifier meetingNotifier;
+    private final com.econz.crm.contract.ContractSigningService contractSigning;
     // These exist only when their feature flag is on
     private final ObjectProvider<EmailSyncRetryScheduler> emailSyncRetry;
     private final ObjectProvider<GmailWatchRenewalScheduler> gmailWatchRenewal;
@@ -61,6 +62,7 @@ public class JobRegistry {
             case "google-connection-check" -> { googleConnectionChecker.checkAll(); yield Result.RAN; }
             case "campaign-journey-tick" -> { campaignJourneyEngine.tick(); yield Result.RAN; }
             case "meeting-reminders" -> { meetingNotifier.sendReminders(); yield Result.RAN; }
+            case "contract-reminders" -> { contractSigning.sendDueReminders(); yield Result.RAN; }
             case "campaign-send" -> { campaignSendWorker.processQueue(); yield Result.RAN; }
             case "calendar-watch-renewal" -> { calendarWatchRenewal.renewExpiringChannels(); yield Result.RAN; }
             case "email-sync-retry" -> {

@@ -6,6 +6,7 @@ import com.econz.crm.common.response.ApiResponse;
 import com.econz.crm.common.response.PagedApiResponse;
 import com.econz.crm.contract.dto.ContractDtos.*;
 import com.econz.crm.user.User;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -23,6 +24,7 @@ import java.util.UUID;
  *   <li>GET / (list), GET /overview, GET /by-company/{companyId}, GET /catalog</li>
  *   <li>GET|PUT|DELETE /{id}, POST /</li>
  *   <li>POST /{id}/submit, /approve, /reject, /reopen, /cancel, /complete-offline</li>
+ *   <li>POST /{id}/sign (Econz), /send, /remind, /documents; GET /{id}/documents/{documentId}/download, GET /documents</li>
  *   <li>PUT /catalog/deal-types/{code}; POST|PUT /catalog/categories, /catalog/families, /catalog/skus</li>
  * </ul>
  */
@@ -33,6 +35,8 @@ public class ContractController {
 
     private final ContractService service;
     private final ContractCatalogService catalog;
+    private final ContractSigningService signing;
+    private final ContractDocumentService documentService;
 
     @GetMapping
     public ResponseEntity<PagedApiResponse<ContractSummary>> list(
@@ -109,6 +113,54 @@ public class ContractController {
         return ResponseEntity.ok(ApiResponse.of(service.completeOffline(id, req.note(), user)));
     }
 
+    // ─── Signing, sending and documents ────────────────────────────────────────
+
+    /** The Head of RevOps signs for Econz. */
+    @PostMapping("/{id}/sign")
+    public ResponseEntity<ApiResponse<ContractView>> sign(@PathVariable UUID id, @RequestBody @Valid SignatureRequest req,
+                                                          @CurrentUser User user, HttpServletRequest http) {
+        return ResponseEntity.ok(ApiResponse.of(signing.signInternal(id, req, user, clientIp(http), http.getHeader("User-Agent"))));
+    }
+
+    /** Sends the signed-by-Econz contract to the customer for signature. */
+    @PostMapping("/{id}/send")
+    public ResponseEntity<ApiResponse<ContractView>> send(@PathVariable UUID id, @CurrentUser User user) {
+        return ResponseEntity.ok(ApiResponse.of(signing.send(id, user)));
+    }
+
+    @PostMapping("/{id}/remind")
+    public ResponseEntity<ApiResponse<ContractView>> remind(@PathVariable UUID id, @CurrentUser User user) {
+        return ResponseEntity.ok(ApiResponse.of(signing.remind(id, user)));
+    }
+
+    @PostMapping("/{id}/documents")
+    public ResponseEntity<ApiResponse<DocumentView>> preview(@PathVariable UUID id, @CurrentUser User user) {
+        ContractDocument d = signing.preview(id, user);
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.of(
+                new DocumentView(d.getId(), d.getLabel(), d.getStage(), d.getSizeBytes(), d.getCreatedAt())));
+    }
+
+    @GetMapping("/{id}/documents/{documentId}/download")
+    public ResponseEntity<byte[]> download(@PathVariable UUID id, @PathVariable UUID documentId, @CurrentUser User user) {
+        ContractSigningService.Download d = signing.download(id, documentId, user);
+        return ResponseEntity.ok()
+                .contentType(org.springframework.http.MediaType.APPLICATION_PDF)
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + d.fileName() + "\"")
+                .body(d.data());
+    }
+
+    /** Documents of all contracts the user can see (the Documents page). */
+    @GetMapping("/documents")
+    public ResponseEntity<PagedApiResponse<DocumentRow>> documents(
+            @CurrentUser User user,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "25") int size,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) ContractKind kind) {
+        Pageable pageable = PageableUtils.build(page, size, "createdAt", "desc");
+        return ResponseEntity.ok(PagedApiResponse.of(documentService.search(search, kind, pageable, user)));
+    }
+
     @PostMapping("/{id}/reopen")
     public ResponseEntity<ApiResponse<ContractView>> reopen(@PathVariable UUID id, @CurrentUser User user) {
         return ResponseEntity.ok(ApiResponse.of(service.reopen(id, user)));
@@ -119,6 +171,12 @@ public class ContractController {
                                                             @RequestBody(required = false) @Valid NoteRequest req,
                                                             @CurrentUser User user) {
         return ResponseEntity.ok(ApiResponse.of(service.cancel(id, req == null ? null : req.note(), user)));
+    }
+
+    private static String clientIp(HttpServletRequest http) {
+        String forwarded = http.getHeader("X-Forwarded-For");
+        if (forwarded != null && !forwarded.isBlank()) return forwarded.split(",")[0].trim();
+        return http.getRemoteAddr();
     }
 
     // ─── Catalogue ─────────────────────────────────────────────────────────────

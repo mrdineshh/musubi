@@ -11,7 +11,9 @@
 --   contracts                - one table for both kinds (ORDER, NDA); customer and signatory are copied onto the contract
 --   contract_line_items      - the SKUs of an order: quantity, price, discount (product mix is derived from the amounts)
 --   contract_number_counters - running number per kind / region / year (ORD-IN-2026-0001)
---   contract_events          - the contract's timeline (status changes, edits, later sends and signatures)
+--   contract_events          - the contract's timeline (status changes, edits, sends and signatures)
+--   contract_documents / contract_document_data - generated documents (the file bytes live in their own table so lists stay light)
+--   contract_signers         - who has to sign (Econz, then the customer), with the signing link, code and audit details
 --
 -- Additive only: no existing table is touched. Document generation, approval, signing and reminders arrive in later
 -- migrations. Permissions are seeded at the end.
@@ -152,6 +154,8 @@ CREATE TABLE IF NOT EXISTS contracts (
     domain_id        UUID          REFERENCES company_domains(id) ON DELETE SET NULL,
     -- the Deal created for the next term when the order was completed (one per order, so it is never made twice)
     renewal_deal_id  UUID          REFERENCES deals(id) ON DELETE SET NULL,
+    -- whose Gmail sent the contract to the customer; the signing code and reminders go out the same way
+    signing_sender_id UUID         REFERENCES users(id) ON DELETE SET NULL,
     owner_id         UUID          NOT NULL REFERENCES users(id),
 
     -- deal settings
@@ -240,6 +244,60 @@ CREATE TABLE IF NOT EXISTS contract_events (
 );
 
 CREATE INDEX IF NOT EXISTS idx_contract_events_contract ON contract_events (contract_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS contract_documents (
+    id           UUID         PRIMARY KEY DEFAULT uuid_generate_v4(),
+    contract_id  UUID         NOT NULL REFERENCES contracts(id) ON DELETE CASCADE,
+    label        VARCHAR(120) NOT NULL,
+    stage        VARCHAR(30)  NOT NULL,
+    file_name    VARCHAR(255) NOT NULL,
+    content_type VARCHAR(80)  NOT NULL DEFAULT 'application/pdf',
+    size_bytes   INT          NOT NULL,
+    sha256       CHAR(64)     NOT NULL,
+    created_by   UUID         REFERENCES users(id) ON DELETE SET NULL,
+    created_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_contract_documents_contract ON contract_documents (contract_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS contract_document_data (
+    document_id  UUID  PRIMARY KEY REFERENCES contract_documents(id) ON DELETE CASCADE,
+    data         BYTEA NOT NULL
+);
+
+-- One INTERNAL signer (the Head of RevOps) and one CUSTOMER signer per contract. Only a hash of the signing link, the
+-- emailed code and the signing session is stored, never the values themselves.
+CREATE TABLE IF NOT EXISTS contract_signers (
+    id                  UUID         PRIMARY KEY DEFAULT uuid_generate_v4(),
+    contract_id         UUID         NOT NULL REFERENCES contracts(id) ON DELETE CASCADE,
+    role                VARCHAR(10)  NOT NULL CHECK (role IN ('INTERNAL', 'CUSTOMER')),
+    user_id             UUID         REFERENCES users(id) ON DELETE SET NULL,
+    name                VARCHAR(255) NOT NULL,
+    email               VARCHAR(255) NOT NULL,
+    designation         VARCHAR(255),
+    status              VARCHAR(10)  NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'SIGNED')),
+    token_hash          CHAR(64),
+    token_expires_at    TIMESTAMP,
+    otp_hash            CHAR(64),
+    otp_expires_at      TIMESTAMP,
+    otp_attempts        INT          NOT NULL DEFAULT 0,
+    session_hash        CHAR(64),
+    session_expires_at  TIMESTAMP,
+    signature_type      VARCHAR(10)  CHECK (signature_type IS NULL OR signature_type IN ('DRAWN', 'TYPED')),
+    signature_text      VARCHAR(255),
+    signature_png       BYTEA,
+    signed_at           TIMESTAMP,
+    signed_ip           VARCHAR(64),
+    signed_user_agent   VARCHAR(500),
+    document_sha256     CHAR(64),
+    last_viewed_at      TIMESTAMP,
+    reminders_sent      INT          NOT NULL DEFAULT 0,
+    last_reminder_at    TIMESTAMP,
+    created_at          TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_contract_signer_role UNIQUE (contract_id, role)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_contract_signer_token ON contract_signers (token_hash) WHERE token_hash IS NOT NULL;
 
 -- ─── Permissions ─────────────────────────────────────────────────────────────
 

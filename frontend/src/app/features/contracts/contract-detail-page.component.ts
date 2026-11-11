@@ -11,11 +11,15 @@ import { ToastService } from '../../core/services/toast.service';
 import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
 import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
 import { ContractStatusPillComponent } from './components/contract-status-pill.component';
+import { ContractsSubnavComponent } from './components/contracts-subnav.component';
+import { SignaturePadComponent } from '../../shared/components/signature-pad/signature-pad.component';
 import {
   CONTRACT_KIND_LABELS,
   CONTRACT_STATUS_LABELS,
   Contract,
   ContractStatus,
+  DocumentView,
+  SignatureValue,
   REGIONS,
   formatMoney
 } from './models/contract.model';
@@ -28,11 +32,12 @@ const FLOW: ContractStatus[] = [
 @Component({
   selector: 'crm-contract-detail-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, CrmDatePipe, ContractStatusPillComponent],
+  imports: [CommonModule, FormsModule, RouterModule, CrmDatePipe, ContractStatusPillComponent, ContractsSubnavComponent, SignaturePadComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../campaigns/ui/campaign-theme.css'],
   template: `
     <div class="page" *ngIf="contract() as c; else loadingTpl">
+      <ctr-subnav />
       <a class="back" [routerLink]="['/contracts', c.summary.kind === 'ORDER' ? 'orders' : 'ndas']">← {{ kindPlural(c) }}</a>
 
       <header class="head">
@@ -51,6 +56,9 @@ const FLOW: ContractStatus[] = [
           <button *ngIf="c.canEdit && c.summary.status === 'DRAFT'" class="cmp-btn cmp-btn--primary" [disabled]="busy()" (click)="run(api.submit(c.summary.id), 'Submitted for approval')" id="btn-submit-contract">Submit for approval</button>
           <button *ngIf="c.summary.status === 'REJECTED' && c.canEdit" class="cmp-btn cmp-btn--primary" [disabled]="busy()" (click)="run(api.reopen(c.summary.id), 'Reopened for changes')">Reopen for changes</button>
           <button *ngIf="c.canApprove" class="cmp-btn cmp-btn--primary" [disabled]="busy()" (click)="run(api.approve(c.summary.id), 'Contract approved')" id="btn-approve-contract">Approve</button>
+          <button *ngIf="c.canSignInternal" class="cmp-btn cmp-btn--primary" [disabled]="busy()" (click)="signingOpen.set(true)" id="btn-sign-econz">Sign for Econz</button>
+          <button *ngIf="c.canSend" class="cmp-btn cmp-btn--primary" [disabled]="busy()" (click)="sendToCustomer(c)" id="btn-send-customer">Send to customer</button>
+          <button *ngIf="c.canRemind" class="cmp-btn" [disabled]="busy()" (click)="run(api.remind(c.summary.id), 'Reminder sent')" id="btn-remind">Send reminder</button>
           <button *ngIf="c.canApprove" class="cmp-btn" [disabled]="busy()" (click)="rejecting.set(true)" id="btn-reject-contract">Reject</button>
           <button *ngIf="c.canCompleteOffline" class="cmp-btn" [disabled]="busy()" (click)="completing.set(true)" id="btn-complete-offline">Signed outside the system</button>
           <button *ngIf="canPullBack(c)" class="cmp-btn" [disabled]="busy()" (click)="run(api.reopen(c.summary.id), 'Returned to draft')">Return to draft</button>
@@ -65,6 +73,15 @@ const FLOW: ContractStatus[] = [
         <div class="reject-actions">
           <button class="cmp-btn" (click)="rejecting.set(false)">Back</button>
           <button class="cmp-btn cmp-btn--primary" [disabled]="busy() || !rejectReason.trim()" (click)="reject(c)" id="btn-confirm-reject">Reject contract</button>
+        </div>
+      </div>
+
+      <div class="reject cmp-card" *ngIf="signingOpen()">
+        <label class="lbl">Sign for Econz as {{ rbac.profile()?.name }}. Your signature, the time and your IP address are recorded. After this the contract can be sent to the customer.</label>
+        <crm-signature-pad [defaultName]="rbac.profile()?.name || ''" (changed)="signature.set($event)"></crm-signature-pad>
+        <div class="reject-actions">
+          <button class="cmp-btn" (click)="signingOpen.set(false)">Back</button>
+          <button class="cmp-btn cmp-btn--primary" [disabled]="busy() || !signature()" (click)="signForEconz(c)" id="btn-confirm-sign">Sign contract</button>
         </div>
       </div>
 
@@ -202,6 +219,31 @@ const FLOW: ContractStatus[] = [
         </div>
 
         <aside class="col-side">
+          <section class="cmp-card block" *ngIf="c.signers.length || c.summary.status === 'APPROVED'">
+            <h2 class="sec">Signatures</h2>
+            <div class="sg" *ngFor="let s of c.signers">
+              <div class="sg-top"><strong>{{ s.role === 'INTERNAL' ? 'Econz' : 'Customer' }}</strong>
+                <span class="sg-pill" [class.sg-pill--ok]="s.status === 'SIGNED'">{{ s.status === 'SIGNED' ? 'Signed' : 'Waiting' }}</span></div>
+              <div class="sg-sub">{{ s.name }}<ng-container *ngIf="s.designation"> · {{ s.designation }}</ng-container></div>
+              <div class="sg-sub" *ngIf="s.signedAt">Signed {{ s.signedAt | crmDate: 'datetime' }}</div>
+              <div class="sg-sub" *ngIf="s.status === 'PENDING' && s.lastViewedAt">Opened the link {{ s.lastViewedAt | crmDate: 'datetime' }}</div>
+              <div class="sg-sub" *ngIf="s.status === 'PENDING' && s.remindersSent">{{ s.remindersSent }} reminder{{ s.remindersSent === 1 ? '' : 's' }} sent</div>
+            </div>
+            <p class="muted small" *ngIf="!c.signers.length">Econz signs first, then the contract goes to the customer.</p>
+          </section>
+
+          <section class="cmp-card block">
+            <h2 class="sec">Documents</h2>
+            <div class="dc" *ngFor="let d of c.documents">
+              <div class="dc-main"><span class="dc-label">{{ d.label }}</span>
+                <span class="dc-sub">{{ d.createdAt | crmDate: 'datetime' }} · {{ sizeText(d) }}</span></div>
+              <button class="cmp-btn cmp-btn--sm" (click)="openDocument(c, d)">View</button>
+              <button class="cmp-btn cmp-btn--sm" (click)="downloadDocument(c, d)">Download</button>
+            </div>
+            <p class="muted small" *ngIf="!c.documents.length">No document yet. One is made when the contract is submitted for approval.</p>
+            <button class="cmp-btn cmp-btn--sm gen" (click)="generatePreview(c)" [disabled]="busy()" id="btn-generate-preview">Generate preview</button>
+          </section>
+
           <section class="cmp-card block">
             <h2 class="sec">Timeline</h2>
             <ol class="tl">
@@ -257,6 +299,12 @@ const FLOW: ContractStatus[] = [
     .r { text-align: right; }
     .p-name { font-weight: 600; } .p-sub { font-size: 11px; color: var(--c-muted); }
     td.strong { font-weight: 800; } .small { font-size: 11.5px; margin: 10px 0 0; }
+    .sg { padding: 8px 0; border-top: 1px solid var(--c-line-2); } .sg:first-of-type { border-top: 0; padding-top: 0; }
+    .sg-top { display: flex; justify-content: space-between; align-items: center; } .sg-sub { font-size: 12px; color: var(--c-muted); }
+    .sg-pill { font-size: 11px; font-weight: 800; padding: 1px 8px; border-radius: 999px; background: var(--c-warn-soft); color: var(--c-warn); } .sg-pill--ok { background: #e7f6ec; color: #15803d; }
+    .dc { display: flex; align-items: center; gap: 6px; padding: 7px 0; border-top: 1px solid var(--c-line-2); } .dc:first-of-type { border-top: 0; }
+    .dc-main { flex: 1; min-width: 0; display: flex; flex-direction: column; } .dc-label { font-weight: 700; font-size: 12.5px; } .dc-sub { font-size: 11px; color: var(--c-muted); }
+    .gen { margin-top: 10px; }
     .lose { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
     .margin--bad { border-color: #fbcfd0; background: var(--c-danger-soft); }
     .muted { color: var(--c-muted); } .notes { margin: 0; white-space: pre-wrap; }
@@ -283,6 +331,8 @@ export class ContractDetailPageComponent implements OnInit {
   readonly busy = signal(false);
   readonly rejecting = signal(false);
   readonly completing = signal(false);
+  readonly signingOpen = signal(false);
+  readonly signature = signal<SignatureValue | null>(null);
   readonly losing = signal(false);
   rejectReason = '';
   completeNote = '';
@@ -334,6 +384,61 @@ export class ContractDetailPageComponent implements OnInit {
     call.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: r => { this.busy.set(false); this.rejecting.set(false); this.contract.set(r.data); this.toast.success(message); },
       error: err => { this.busy.set(false); this.toast.error(err, 'That did not work'); }
+    });
+  }
+
+  signForEconz(c: Contract): void {
+    const sig = this.signature();
+    if (!sig) return;
+    this.run(this.api.signInternal(c.summary.id, sig), 'Signed for Econz');
+    this.signingOpen.set(false);
+    this.signature.set(null);
+  }
+
+  async sendToCustomer(c: Contract): Promise<void> {
+    const ok = await this.confirm.confirm({
+      title: 'Send to the customer?',
+      message: `${c.summary.signatoryName} (${c.signatoryEmail}) will get an email with a link to review and sign ${c.summary.contractNumber}. ` +
+        'The account or renewal manager gets a copy.',
+      confirmText: 'Send', confirmTheme: 'primary'
+    });
+    if (ok) this.run(this.api.send(c.summary.id), 'Sent to the customer for signature');
+  }
+
+  sizeText(d: DocumentView): string {
+    return d.sizeBytes < 1024 * 1024 ? Math.max(1, Math.round(d.sizeBytes / 1024)) + ' KB' : (d.sizeBytes / 1048576).toFixed(1) + ' MB';
+  }
+
+  openDocument(c: Contract, d: DocumentView): void {
+    this.api.documentBlob(c.summary.id, d.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: blob => {
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank');
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      },
+      error: err => this.toast.error(err, 'Could not open the document')
+    });
+  }
+
+  downloadDocument(c: Contract, d: DocumentView): void {
+    this.api.documentBlob(c.summary.id, d.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: blob => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${c.summary.contractNumber}-${d.stage.toLowerCase().replace(/_/g, '-')}.pdf`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      },
+      error: err => this.toast.error(err, 'Could not download the document')
+    });
+  }
+
+  generatePreview(c: Contract): void {
+    this.busy.set(true);
+    this.api.previewDocument(c.summary.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => { this.busy.set(false); this.load(c.summary.id); this.toast.success('Preview made'); },
+      error: err => { this.busy.set(false); this.toast.error(err, 'Could not make the preview'); }
     });
   }
 

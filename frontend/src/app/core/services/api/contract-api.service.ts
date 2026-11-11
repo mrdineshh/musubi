@@ -15,7 +15,10 @@ import {
   SkuRequest,
   ContractRequest,
   ContractSummary,
-  DealType
+  DealType,
+  DocumentRow,
+  DocumentView,
+  SignatureValue
 } from '../../../features/contracts/models/contract.model';
 
 @Injectable({ providedIn: 'root' })
@@ -66,6 +69,34 @@ export class ContractApiService {
   /** The Head of RevOps records a contract signed outside the system; completes it and starts the renewal. */
   completeOffline(id: string, note: string): Observable<ApiResponse<Contract>> {
     return this.api.post<ApiResponse<Contract>>(`${this.base}/${id}/complete-offline`, { note });
+  }
+
+  // ─── Signing, sending and documents ────────────────────────────────────────
+
+  /** The Head of RevOps signs for Econz. */
+  signInternal(id: string, signature: SignatureValue): Observable<ApiResponse<Contract>> {
+    return this.api.post<ApiResponse<Contract>>(`${this.base}/${id}/sign`, { type: signature.type, typedName: signature.typedName, pngBase64: signature.pngBase64 });
+  }
+
+  send(id: string): Observable<ApiResponse<Contract>> {
+    return this.api.post<ApiResponse<Contract>>(`${this.base}/${id}/send`, {});
+  }
+
+  remind(id: string): Observable<ApiResponse<Contract>> {
+    return this.api.post<ApiResponse<Contract>>(`${this.base}/${id}/remind`, {});
+  }
+
+  previewDocument(id: string): Observable<ApiResponse<DocumentView>> {
+    return this.api.post<ApiResponse<DocumentView>>(`${this.base}/${id}/documents`, {});
+  }
+
+  /** The PDF itself (the request carries the sign-in, so it is fetched rather than linked). */
+  documentBlob(contractId: string, documentId: string): Observable<Blob> {
+    return this.api.getBlob(`${this.base}/${contractId}/documents/${documentId}/download`);
+  }
+
+  documents(filter?: { page?: number; size?: number; search?: string; kind?: string }): Observable<PagedApiResponse<DocumentRow>> {
+    return this.api.get<PagedApiResponse<DocumentRow>>(`${this.base}/documents`, { ...filter });
   }
 
   reopen(id: string): Observable<ApiResponse<Contract>> {

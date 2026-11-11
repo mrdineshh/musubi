@@ -47,7 +47,9 @@ public class WebMvcConfig implements WebMvcConfigurer {
                 "Accept",
                 "Origin",
                 "X-Requested-With",
-                "Google-Access-Token"
+                "Google-Access-Token",
+                // the customer's signing session, sent by the public signing page
+                "X-Signing-Session"
         ));
 
         configuration.setAllowCredentials(true);

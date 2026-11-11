@@ -49,6 +49,32 @@ public final class ContractSupportRepositories {
     }
 
     @Repository
+    public interface Documents extends JpaRepository<ContractDocument, UUID> {
+        List<ContractDocument> findByContractIdOrderByCreatedAtDesc(UUID contractId);
+
+        java.util.Optional<ContractDocument> findFirstByContractIdAndStageOrderByCreatedAtDesc(UUID contractId, ContractStatus stage);
+    }
+
+    @Repository
+    public interface DocumentData extends JpaRepository<ContractDocumentData, UUID> {
+    }
+
+    @Repository
+    public interface Signers extends JpaRepository<ContractSigner, UUID> {
+        List<ContractSigner> findByContractId(UUID contractId);
+
+        java.util.Optional<ContractSigner> findByContractIdAndRole(UUID contractId, ContractSigner.Role role);
+
+        java.util.Optional<ContractSigner> findByTokenHash(String tokenHash);
+
+        /** Customers who were sent a contract and have not signed it yet. */
+        @Query("SELECT s FROM ContractSigner s WHERE s.role = com.econz.crm.contract.ContractSigner.Role.CUSTOMER "
+                + "AND s.status = com.econz.crm.contract.ContractSigner.Status.PENDING AND s.contractId IN "
+                + "(SELECT c.id FROM Contract c WHERE c.status = com.econz.crm.contract.ContractStatus.SENT_FOR_SIGNATURE)")
+        List<ContractSigner> awaitingCustomer();
+    }
+
+    @Repository
     public interface Profiles extends JpaRepository<CompanyAccountProfile, UUID> {
     }
 
