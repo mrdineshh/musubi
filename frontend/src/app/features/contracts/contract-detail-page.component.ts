@@ -33,7 +33,7 @@ const FLOW: ContractStatus[] = [
   styleUrls: ['../campaigns/ui/campaign-theme.css'],
   template: `
     <div class="page" *ngIf="contract() as c; else loadingTpl">
-      <a class="back" [routerLink]="['/contracts']" [queryParams]="{ kind: c.summary.kind }">← {{ kindPlural(c) }}</a>
+      <a class="back" [routerLink]="['/contracts', c.summary.kind === 'ORDER' ? 'orders' : 'ndas']">← {{ kindPlural(c) }}</a>
 
       <header class="head">
         <div>
@@ -324,7 +324,7 @@ export class ContractDetailPageComponent implements OnInit {
     if (!ok) return;
     this.busy.set(true);
     this.api.delete(c.summary.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => { this.toast.success('Contract deleted'); this.router.navigate(['/contracts'], { queryParams: { kind: c.summary.kind } }); },
+      next: () => { this.toast.success('Contract deleted'); this.router.navigate(['/contracts', c.summary.kind === 'ORDER' ? 'orders' : 'ndas']); },
       error: err => { this.busy.set(false); this.toast.error(err, 'Could not delete the contract'); }
     });
   }

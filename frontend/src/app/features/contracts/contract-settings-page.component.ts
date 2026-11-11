@@ -5,6 +5,7 @@ import { RouterModule } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ContractApiService } from '../../core/services/api/contract-api.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ContractsSubnavComponent } from './components/contracts-subnav.component';
 import { CURRENCIES, ContractCurrency, DealType, ProductCategory, ProductFamily, Sku } from './models/contract.model';
 
 interface PriceDraft { price: number | null; cost: number | null; }
@@ -23,14 +24,14 @@ interface SkuDraft {
 @Component({
   selector: 'crm-contract-settings-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, ContractsSubnavComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../campaigns/ui/campaign-theme.css'],
   template: `
     <div class="page">
-      <a class="back" routerLink="/contracts">← Contracts</a>
       <h1 class="title">Products &amp; incentive rates</h1>
       <p class="subtitle">Changing a rate or a price applies to contracts made or edited afterwards. Contracts already out keep the values they were made with.</p>
+      <ctr-subnav />
 
       <section class="cmp-card block">
         <h2 class="sec">Deal types and sales incentive</h2>

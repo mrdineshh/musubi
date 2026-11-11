@@ -59,7 +59,30 @@ export const routes: Routes = [
       {
         path: 'contracts',
         canActivate: [permissionGuard('contract.view')],
+        loadComponent: () => import('./features/contracts/contracts-overview-page.component').then(m => m.ContractsOverviewPageComponent)
+      },
+      {
+        path: 'contracts/orders',
+        canActivate: [permissionGuard('contract.view')],
+        data: { kind: 'ORDER', view: 'list' },
         loadComponent: () => import('./features/contracts/contracts-page.component').then(m => m.ContractsPageComponent)
+      },
+      {
+        path: 'contracts/ndas',
+        canActivate: [permissionGuard('contract.view')],
+        data: { kind: 'NDA', view: 'list' },
+        loadComponent: () => import('./features/contracts/contracts-page.component').then(m => m.ContractsPageComponent)
+      },
+      {
+        path: 'contracts/board',
+        canActivate: [permissionGuard('contract.view')],
+        data: { view: 'board' },
+        loadComponent: () => import('./features/contracts/contracts-page.component').then(m => m.ContractsPageComponent)
+      },
+      {
+        path: 'contracts/documents',
+        canActivate: [permissionGuard('contract.view')],
+        loadComponent: () => import('./features/contracts/contract-documents-page.component').then(m => m.ContractDocumentsPageComponent)
       },
       {
         path: 'contracts/settings',

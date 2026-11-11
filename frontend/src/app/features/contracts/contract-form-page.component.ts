@@ -71,16 +71,24 @@ interface FormState {
     <div class="page">
       <header class="head">
         <div>
-          <a class="back" [routerLink]="editingId ? ['/contracts', editingId] : ['/contracts']" [queryParams]="editingId ? null : { kind: f.kind }">← Back</a>
+          <a class="back" [routerLink]="editingId ? ['/contracts', editingId] : ['/contracts', f.kind === 'ORDER' ? 'orders' : 'ndas']">← Back</a>
           <h1 class="title">{{ editingId ? 'Edit ' + kindLabel().toLowerCase() : 'New ' + kindLabel().toLowerCase() }}</h1>
           <p class="subtitle">Saved as a draft. Submit it for approval from the contract page.</p>
         </div>
       </header>
 
+      <ol class="stepper" *ngIf="!loading()" aria-label="Steps">
+        <li *ngFor="let st of steps(); let i = index" [class.on]="step() === i + 1" [class.done]="step() > i + 1">
+          <button type="button" class="st-btn" (click)="goTo(i + 1)" [disabled]="i + 1 > step() && !canSave()" [id]="'step-' + (i + 1)">
+            <span class="st-dot">{{ step() > i + 1 ? '✓' : i + 1 }}</span><span class="st-label">{{ st }}</span>
+          </button>
+        </li>
+      </ol>
+
       <div *ngIf="loading()" class="cmp-card block"><div class="cmp-skeleton" style="height:16px;width:30%"></div></div>
 
       <form *ngIf="!loading()" (ngSubmit)="save()" #form="ngForm" novalidate>
-        <section class="cmp-card block">
+        <section class="cmp-card block" [hidden]="step() !== 1">
           <h2 class="sec">Basics</h2>
           <div class="grid">
             <label class="fld span2"><span class="lbl">Title *</span>
@@ -93,6 +101,24 @@ interface FormState {
               <ul class="menu cmp-card" *ngIf="companyMatches().length && showCompanyMenu()">
                 <li *ngFor="let c of companyMatches()" (mousedown)="pickCompany(c)">{{ c.companyName }}<small *ngIf="c.domain"> · {{ c.domain }}</small></li>
               </ul>
+              <ul class="menu cmp-card" *ngIf="!companyMatches().length && showCompanyMenu() && canOfferNewCustomer()">
+                <li class="menu-new" (mousedown)="openNewCustomer()">+ Create new customer "{{ f.companyName.trim() }}"</li>
+              </ul>
+              <button type="button" class="newlink" *ngIf="!editingId && !f.companyId && !newCustomerOpen() && rbac.can('company.create')" (click)="openNewCustomer()" id="ctr-new-customer">+ New customer</button>
+            </div>
+
+            <div class="span2 newcust cmp-card" *ngIf="newCustomerOpen()">
+              <strong>New customer</strong>
+              <div class="newcust-row">
+                <input class="cmp-input" name="ncName" [(ngModel)]="ncName" placeholder="Company name" maxlength="255" id="ctr-nc-name" />
+                <input class="cmp-input" name="ncDomain" [(ngModel)]="ncDomain" placeholder="Main domain, e.g. acme.com" maxlength="255" id="ctr-nc-domain" />
+              </div>
+              <div class="newcust-actions">
+                <button type="button" class="cmp-btn cmp-btn--sm" (click)="newCustomerOpen.set(false)">Cancel</button>
+                <button type="button" class="cmp-btn cmp-btn--sm cmp-btn--primary" (click)="createCustomer()" [disabled]="creatingCustomer() || !ncName.trim() || !ncDomain.trim()" id="ctr-nc-create">
+                  {{ creatingCustomer() ? 'Creating…' : 'Create customer' }}
+                </button>
+              </div>
             </div>
 
             <div class="fld" *ngIf="f.kind === 'ORDER'"><span class="lbl">Customer domain *</span>
@@ -121,7 +147,7 @@ interface FormState {
           </div>
         </section>
 
-        <section class="cmp-card block">
+        <section class="cmp-card block" [hidden]="step() !== 1">
           <h2 class="sec">Deal settings</h2>
           <div class="grid">
             <label class="fld"><span class="lbl">Econz region *</span>
@@ -149,7 +175,7 @@ interface FormState {
           </div>
         </section>
 
-        <section class="cmp-card block">
+        <section class="cmp-card block" [hidden]="step() !== 1">
           <h2 class="sec">Customer</h2>
           <p class="hint" *ngIf="!f.companyId">Choose a company and these fill in from its legal profile.</p>
           <div class="grid">
@@ -171,7 +197,7 @@ interface FormState {
           </div>
         </section>
 
-        <section class="cmp-card block">
+        <section class="cmp-card block" [hidden]="step() !== 1">
           <h2 class="sec">Customer signing authority</h2>
           <div class="grid">
             <label class="fld span2"><span class="lbl">Pick from the company's contacts</span>
@@ -198,8 +224,8 @@ interface FormState {
           </div>
         </section>
 
-        <section class="cmp-card block" *ngIf="f.kind === 'ORDER'">
-          <h2 class="sec">Products</h2>
+        <section class="cmp-card block" *ngIf="f.kind === 'ORDER'" [hidden]="step() !== 2">
+          <h2 class="sec">Products and commercials</h2>
           <p class="hint" *ngIf="!skuCount()">The catalogue has no SKUs yet. Someone with contract settings access needs to add them first.</p>
           <div class="lines" *ngIf="skuCount()">
             <div class="line line--head"><span>SKU</span><span>Qty</span><span>Discount %</span><span class="r">Unit price</span><span class="r">Total</span><span></span></div>
@@ -230,7 +256,7 @@ interface FormState {
           <p class="hint" *ngIf="skuCount()">Prices come from the catalogue in {{ f.currency }}. Final totals are worked out when you save.</p>
         </section>
 
-        <section class="cmp-card block" *ngIf="f.kind === 'NDA'">
+        <section class="cmp-card block" *ngIf="f.kind === 'NDA'" [hidden]="step() !== 2">
           <h2 class="sec">NDA terms</h2>
           <div class="grid">
             <label class="fld"><span class="lbl">Type *</span>
@@ -251,14 +277,48 @@ interface FormState {
           </div>
         </section>
 
-        <section class="cmp-card block">
+        <section class="cmp-card block" [hidden]="step() !== 3">
+          <h2 class="sec">Review</h2>
+          <dl class="rv">
+            <div><dt>Kind</dt><dd>{{ kindLabel() }}</dd></div>
+            <div><dt>Title</dt><dd>{{ f.title || '—' }}</dd></div>
+            <div><dt>Company</dt><dd>{{ f.companyName || '—' }}</dd></div>
+            <div *ngIf="f.kind === 'ORDER'"><dt>Domain</dt><dd>{{ domainName() }}</dd></div>
+            <div><dt>Region · currency</dt><dd>{{ f.region }} · {{ f.currency }}</dd></div>
+            <div *ngIf="f.kind === 'ORDER'"><dt>Type of deal</dt><dd>{{ dealTypeLabel() }}</dd></div>
+            <div><dt>Term</dt><dd>{{ f.startDate || '—' }} to {{ f.endDate || '—' }}</dd></div>
+            <div><dt>Customer</dt><dd>{{ f.customerName || '—' }}</dd></div>
+            <div><dt>Signing authority</dt><dd>{{ f.signatoryName || '—' }}<ng-container *ngIf="f.signatoryEmail"> · {{ f.signatoryEmail }}</ng-container></dd></div>
+            <div *ngIf="f.kind === 'ORDER'"><dt>Contract value</dt><dd><strong>{{ money(totalValue()) }}</strong> · ACV {{ money(acv()) }}</dd></div>
+            <div *ngIf="f.kind === 'ORDER'"><dt>Products</dt><dd>{{ filledLines() }} line{{ filledLines() === 1 ? '' : 's' }}</dd></div>
+            <div *ngIf="f.kind === 'NDA'"><dt>NDA</dt><dd>{{ f.ndaMutual ? 'Mutual' : 'One-way' }}, {{ f.ndaConfidentialityYears || '—' }} years</dd></div>
+          </dl>
+          <div class="todo" *ngIf="missing().length">
+            <strong>Needed before this can be submitted for approval:</strong>
+            <ul><li *ngFor="let m of missing()">{{ m }}</li></ul>
+            <span class="hint">You can save as a draft now and finish later.</span>
+          </div>
+          <div class="ok" *ngIf="!missing().length">Everything needed for approval is filled in.</div>
+        </section>
+
+        <section class="cmp-card block" [hidden]="step() !== 3">
+          <h2 class="sec">Agreement template</h2>
+          <select class="cmp-select" disabled aria-label="Agreement template"><option>Standard {{ kindLabel() }} agreement</option></select>
+          <p class="hint">The document is generated from the agreement template and previewed here. Templates are added by RevOps Admin; until then the contract is saved without a document.</p>
+        </section>
+
+        <section class="cmp-card block" [hidden]="step() !== 3">
           <h2 class="sec">Internal notes</h2>
           <textarea class="cmp-input area" rows="3" name="description" [(ngModel)]="f.description" placeholder="Anything the approver should know. Not printed on the contract."></textarea>
         </section>
 
         <div class="actions">
-          <a class="cmp-btn" [routerLink]="editingId ? ['/contracts', editingId] : ['/contracts']" [queryParams]="editingId ? null : { kind: f.kind }">Cancel</a>
-          <button type="submit" class="cmp-btn cmp-btn--primary" [disabled]="saving() || !canSave()" id="btn-save-contract">
+          <a class="cmp-btn" [routerLink]="editingId ? ['/contracts', editingId] : ['/contracts', f.kind === 'ORDER' ? 'orders' : 'ndas']">Cancel</a>
+          <span class="grow"></span>
+          <button type="button" class="cmp-btn" *ngIf="step() > 1" (click)="goTo(step() - 1)" id="btn-step-back">Back</button>
+          <button type="button" class="cmp-btn" *ngIf="step() < 3" (click)="save()" [disabled]="saving() || !canSave()" id="btn-save-draft-early">Save draft</button>
+          <button type="button" class="cmp-btn cmp-btn--primary" *ngIf="step() < 3" (click)="goTo(step() + 1)" [disabled]="!canSave()" id="btn-step-next">Next</button>
+          <button type="submit" class="cmp-btn cmp-btn--primary" *ngIf="step() === 3" [disabled]="saving() || !canSave()" id="btn-save-contract">
             {{ saving() ? 'Saving…' : (editingId ? 'Save changes' : 'Save draft') }}
           </button>
         </div>
@@ -294,8 +354,27 @@ interface FormState {
     .totals { display: flex; flex-direction: column; gap: 4px; min-width: 260px; }
     .totals div { display: flex; justify-content: space-between; gap: 18px; font-size: 12.5px; color: var(--c-muted); }
     .totals strong { color: var(--c-ink); font-size: 13.5px; }
-    .actions { display: flex; justify-content: flex-end; gap: 10px; }
-    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } .span2 { grid-column: auto; } .line { grid-template-columns: 1fr 70px 70px 34px; } .line--head, .amt { display: none; } }
+    .actions { display: flex; align-items: center; gap: 10px; }
+    .grow { flex: 1; }
+    .stepper { display: flex; list-style: none; margin: 0 0 16px; padding: 0; gap: 8px; }
+    .stepper li { flex: 1; }
+    .st-btn { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid var(--c-line); border-radius: 12px; background: var(--c-surface); cursor: pointer; font: inherit; color: var(--c-muted); font-weight: 700; text-align: left; }
+    .st-btn:disabled { opacity: .55; cursor: not-allowed; }
+    .st-dot { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--c-line-2); font-size: 12px; flex: none; }
+    .stepper .on .st-btn { border-color: var(--c-brand-3); color: var(--c-brand); box-shadow: 0 0 0 3px var(--c-brand-ring); }
+    .stepper .on .st-dot { background: var(--c-brand-3); color: #fff; }
+    .stepper .done .st-dot { background: #e7f6ec; color: #15803d; }
+    .rv { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 18px; margin: 0; }
+    .rv dt { font-size: 11.5px; color: var(--c-muted); font-weight: 600; } .rv dd { margin: 0; font-size: 13.5px; }
+    .todo { margin-top: 14px; padding: 10px 14px; border-radius: 10px; background: var(--c-warn-soft); color: #92400e; font-size: 12.5px; }
+    .todo ul { margin: 6px 0; padding-left: 18px; }
+    .ok { margin-top: 14px; padding: 10px 14px; border-radius: 10px; background: #e7f6ec; color: #166534; font-size: 12.5px; font-weight: 600; }
+    .menu-new { font-weight: 700; color: var(--c-brand); }
+    .newlink { align-self: flex-start; border: 0; background: none; padding: 2px 0; font: inherit; font-size: 12px; font-weight: 700; color: var(--c-brand); cursor: pointer; }
+    .newcust { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; background: var(--c-surface-2); }
+    .newcust-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .newcust-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    @media (max-width: 760px) { .stepper { flex-direction: column; } .newcust-row { grid-template-columns: 1fr; } .grid { grid-template-columns: 1fr; } .span2 { grid-column: auto; } .line { grid-template-columns: 1fr 70px 70px 34px; } .line--head, .amt { display: none; } }
   `]
 })
 export class ContractFormPageComponent implements OnInit {
@@ -317,7 +396,13 @@ export class ContractFormPageComponent implements OnInit {
   editingId: string | null = null;
   canChangeOwner = false;
   newDomain = '';
+  ncName = '';
+  ncDomain = '';
+  private pickedCompanyDomain = '';
 
+  readonly step = signal(1);
+  readonly newCustomerOpen = signal(false);
+  readonly creatingCustomer = signal(false);
   readonly loading = signal(true);
   readonly saving = signal(false);
   readonly users = signal<UserDto[]>([]);
@@ -335,6 +420,86 @@ export class ContractFormPageComponent implements OnInit {
   lines: LineDraft[] = [{ skuId: '', quantity: 1, discountPercent: null }];
 
   kindLabel(): string { return CONTRACT_KIND_LABELS[this.f.kind]; }
+
+  // ─── Steps ─────────────────────────────────────────────────────────────────
+
+  steps(): string[] {
+    return ['Deal and customer', this.f.kind === 'ORDER' ? 'Products and commercials' : 'NDA terms', 'Review and agreement'];
+  }
+
+  goTo(n: number): void {
+    if (n < 1 || n > 3) return;
+    if (n > this.step() && !this.canSave()) return;
+    this.step.set(n);
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  domainName(): string {
+    return this.domains().find(d => d.id === this.f.domainId)?.domain ?? '—';
+  }
+
+  dealTypeLabel(): string {
+    return this.catalog().dealTypes.find(t => t.code === this.f.dealType)?.label ?? '—';
+  }
+
+  filledLines(): number { return this.lines.filter(l => l.skuId && l.quantity).length; }
+
+  /** The same checks the server makes when a contract is submitted for approval. */
+  missing(): string[] {
+    const f = this.f;
+    const out: string[] = [];
+    if (!f.signatoryName.trim()) out.push('Signing authority name');
+    if (!f.signatoryEmail.trim()) out.push('Signing authority email');
+    if (!f.startDate) out.push('Start date');
+    if (f.kind === 'ORDER') {
+      if (!f.endDate) out.push('End date');
+      if (!f.dealType) out.push('Type of deal');
+      if (!f.domainId) out.push('Customer domain');
+      if (!this.filledLines()) out.push('At least one product');
+    } else {
+      if (f.ndaMutual === null || f.ndaMutual === undefined) out.push('Mutual or one-way');
+      if (!f.ndaConfidentialityYears) out.push('Confidentiality period');
+    }
+    return out;
+  }
+
+  // ─── New customer ──────────────────────────────────────────────────────────
+
+  canOfferNewCustomer(): boolean {
+    return !this.editingId && !this.f.companyId && this.f.companyName.trim().length >= 2 && this.rbac.can('company.create');
+  }
+
+  openNewCustomer(): void {
+    this.ncName = this.f.companyName.trim();
+    this.ncDomain = '';
+    this.showCompanyMenu.set(false);
+    this.newCustomerOpen.set(true);
+  }
+
+  /** Creates the company with its main domain, then continues the contract with it selected. */
+  createCustomer(): void {
+    const name = this.ncName.trim();
+    const domain = this.ncDomain.trim();
+    if (!name || !domain || this.creatingCustomer()) return;
+    this.creatingCustomer.set(true);
+    this.companyApi.create({ companyName: name, domain }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: r => {
+        const company = r.data;
+        this.api.addDomain(company.id, domain).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+          next: () => this.finishNewCustomer(company),
+          error: () => this.finishNewCustomer(company) // the company exists; the domain can be added from the form
+        });
+      },
+      error: err => { this.creatingCustomer.set(false); this.toast.error(err, 'Could not create the customer'); this.cdr.markForCheck(); }
+    });
+  }
+
+  private finishNewCustomer(company: Company): void {
+    this.creatingCustomer.set(false);
+    this.newCustomerOpen.set(false);
+    this.toast.success(`${company.companyName} created`);
+    this.pickCompany(company);
+  }
 
   ngOnInit(): void {
     this.canChangeOwner = this.rbac.isAdmin() || this.rbac.can('contract.manage');
@@ -412,6 +577,7 @@ export class ContractFormPageComponent implements OnInit {
   pickCompany(c: Company): void {
     this.f.companyId = c.id;
     this.f.companyName = c.companyName;
+    this.pickedCompanyDomain = c.domain ?? '';
     this.showCompanyMenu.set(false);
     this.companyMatches.set([]);
     this.f.dealId = '';
@@ -426,6 +592,7 @@ export class ContractFormPageComponent implements OnInit {
       next: r => {
         const p = r.data;
         this.profile.set(p);
+        if (!p.domains.length && this.pickedCompanyDomain && !this.newDomain) this.newDomain = this.pickedCompanyDomain;
         // A new contract starts from the company's legal profile; the user can still change every field.
         if (!this.editingId) {
           this.f.customerName = p.legalName || this.f.companyName;

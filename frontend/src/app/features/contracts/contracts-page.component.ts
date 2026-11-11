@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subject, debounceTime, forkJoin } from 'rxjs';
+import { Subject, combineLatest, debounceTime, forkJoin } from 'rxjs';
 import { ContractApiService } from '../../core/services/api/contract-api.service';
 import { UserApiService, UserDto } from '../../core/services/api/user-api.service';
 import { RbacService } from '../../core/auth/rbac.service';
@@ -12,6 +12,7 @@ import { PaginationComponent } from '../../shared/components/pagination/paginati
 import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
 import { AvatarComponent } from '../campaigns/ui/avatar.component';
 import { ContractStatusPillComponent } from './components/contract-status-pill.component';
+import { ContractsSubnavComponent } from './components/contracts-subnav.component';
 import {
   BOARD_STATUSES,
   CONTRACT_KIND_LABELS,
@@ -32,18 +33,17 @@ type ViewMode = 'list' | 'board';
 @Component({
   selector: 'crm-contracts-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, PaginationComponent, CrmDatePipe, AvatarComponent, ContractStatusPillComponent],
+  imports: [CommonModule, FormsModule, RouterModule, PaginationComponent, CrmDatePipe, AvatarComponent, ContractStatusPillComponent, ContractsSubnavComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../campaigns/ui/campaign-theme.css'],
   template: `
     <div class="page">
       <header class="head fade-up">
         <div>
-          <h1 class="title">Contracts</h1>
-          <p class="subtitle">Orders and NDAs from first draft to the last signature.</p>
+          <h1 class="title">{{ view() === 'board' ? 'Board view' : kindPlural() }}</h1>
+          <p class="subtitle">{{ view() === 'board' ? 'Every contract in its stage.' : (kind() === 'ORDER' ? 'Customer orders from first draft to the last signature.' : 'Non-disclosure agreements from first draft to the last signature.') }}</p>
         </div>
         <div class="head-actions">
-          <a *ngIf="rbac.can('contract.manage')" class="cmp-btn" routerLink="/contracts/settings" id="btn-contract-settings">Products &amp; rates</a>
           <a *ngIf="rbac.can('contract.create')" class="cmp-btn cmp-btn--primary" routerLink="/contracts/new" [queryParams]="{ kind: kind() }" id="btn-new-contract">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
             New {{ kindLabel() | lowercase }}
@@ -51,7 +51,9 @@ type ViewMode = 'list' | 'board';
         </div>
       </header>
 
-      <nav class="tabs fade-up" style="--i: 1" aria-label="Contract kind">
+      <ctr-subnav />
+
+      <nav class="tabs fade-up" style="--i: 1" aria-label="Contract kind" *ngIf="view() === 'board'">
         <button type="button" class="tab" [class.tab--on]="kind() === 'ORDER'" (click)="setKind('ORDER')" id="tab-orders">Orders <span class="tab-n">{{ total('ORDER') }}</span></button>
         <button type="button" class="tab" [class.tab--on]="kind() === 'NDA'" (click)="setKind('NDA')" id="tab-ndas">NDAs <span class="tab-n">{{ total('NDA') }}</span></button>
       </nav>
@@ -267,9 +269,10 @@ export class ContractsPageComponent implements OnInit {
 
   ngOnInit(): void {
     this.search$.pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.applyFilters());
-    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(q => {
-      const k = q.get('kind') === 'NDA' ? 'NDA' : 'ORDER';
-      const v = q.get('view') === 'board' ? 'board' : 'list';
+    // The path decides the view (orders, NDAs or board); on the board the kind comes from the address.
+    combineLatest([this.route.data, this.route.queryParamMap]).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(([data, q]) => {
+      const v: ViewMode = data['view'] === 'board' ? 'board' : 'list';
+      const k: ContractKind = (data['kind'] ?? q.get('kind')) === 'NDA' ? 'NDA' : 'ORDER';
       const changed = k !== this.kind() || v !== this.view();
       this.kind.set(k);
       this.view.set(v);
@@ -297,14 +300,13 @@ export class ContractsPageComponent implements OnInit {
 
   hasFilters(): boolean { return !!(this.searchQuery || this.statusFilter || this.regionFilter || this.ownerFilter); }
 
-  setKind(k: ContractKind): void { this.navigate({ kind: k }); }
+  setKind(k: ContractKind): void { this.go(k, this.view()); }
 
-  setView(v: ViewMode): void { this.navigate({ view: v }); }
+  setView(v: ViewMode): void { this.go(this.kind(), v); }
 
-  private navigate(change: { kind?: ContractKind; view?: ViewMode }): void {
-    this.router.navigate([], {
-      queryParams: { kind: change.kind ?? this.kind(), view: change.view ?? this.view() }, replaceUrl: true
-    });
+  private go(kind: ContractKind, view: ViewMode): void {
+    if (view === 'board') this.router.navigate(['/contracts', 'board'], { queryParams: { kind } });
+    else this.router.navigate(['/contracts', kind === 'ORDER' ? 'orders' : 'ndas']);
   }
 
   setStatus(s: ContractStatus | ''): void {

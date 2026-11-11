@@ -73,11 +73,13 @@ import {
       <form class="ap-body" *ngIf="editing()" (ngSubmit)="save(p)">
         <div class="ap-group">
           <label class="ap-f" *ngFor="let r of roles"><span>{{ r.label }}</span>
-            <select [(ngModel)]="team[r.value]" [name]="r.value">
+            <select [(ngModel)]="team[r.value]" [name]="r.value" [disabled]="r.value === 'RENEWAL_MANAGER' && sameManager">
               <option value="">Not assigned</option>
               <option *ngFor="let u of users()" [value]="u.id">{{ u.name }}</option>
             </select>
           </label>
+          <label class="ap-chk"><input type="checkbox" [(ngModel)]="sameManager" name="sameManager" (ngModelChange)="onSameChange()" id="chk-same-manager" />
+            Renewal manager is the account manager</label>
         </div>
         <div class="ap-group">
           <label class="ap-f"><span>Legal name</span><input [(ngModel)]="form.legalName" name="legalName" maxlength="255" /></label>
@@ -125,6 +127,7 @@ import {
     .ap-link--bad { color: #b91c1c; }
     .ap-add { display: flex; gap: 6px; }
     .ap-in { flex: 1; min-width: 0; font: inherit; font-size: 10.5px; color: inherit; background: transparent; border: 1px solid rgba(100, 116, 139, .35); border-radius: 6px; padding: 4px 7px; }
+    .ap-chk { display: flex; align-items: center; gap: 6px; font-size: 10px; color: #475569; font-weight: 600; }
     .ap-actions { display: flex; justify-content: flex-end; gap: 6px; }
     .ap-btn { border: 1px solid rgba(100, 116, 139, .35); background: transparent; color: inherit; border-radius: 6px; padding: 4px 10px; font-size: 10px; font-weight: 700; cursor: pointer; }
     .ap-btn--primary { background: #104b7f; border-color: #104b7f; color: #fff; }
@@ -148,6 +151,7 @@ export class AccountProfilePanelComponent implements OnChanges {
   readonly saving = signal(false);
 
   newDomain = '';
+  sameManager = true;
   team: Record<AccountTeamRole, string> = { ACCOUNT_MANAGER: '', TECHNICAL_MANAGER: '', RENEWAL_MANAGER: '' };
   form = this.blankForm();
 
@@ -204,6 +208,10 @@ export class AccountProfilePanelComponent implements OnChanges {
     };
   }
 
+  onSameChange(): void {
+    if (this.sameManager) this.team.RENEWAL_MANAGER = this.team.ACCOUNT_MANAGER;
+  }
+
   startEdit(p: AccountProfile): void {
     this.form = {
       legalName: p.legalName, gstNumber: p.gstNumber, vatNumber: p.vatNumber, panNumber: p.panNumber, taxNotes: p.taxNotes,
@@ -211,6 +219,8 @@ export class AccountProfilePanelComponent implements OnChanges {
       defaultVatPercent: p.defaultVatPercent
     };
     for (const r of this.roles) this.team[r.value] = p.team.find(t => t.role === r.value)?.user.id ?? '';
+    // Most accounts have one person doing both jobs, so that is the starting point unless they differ today.
+    this.sameManager = this.team.ACCOUNT_MANAGER === this.team.RENEWAL_MANAGER;
     if (!this.users().length) {
       this.userApi.list(true).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: r => this.users.set(r.data ?? []) });
     }
@@ -221,6 +231,7 @@ export class AccountProfilePanelComponent implements OnChanges {
     this.saving.set(true);
     const members: Partial<Record<AccountTeamRole, string | null>> = {};
     for (const r of this.roles) members[r.value] = this.team[r.value] || null;
+    if (this.sameManager) members.RENEWAL_MANAGER = this.team.ACCOUNT_MANAGER || null;
     this.api.saveAccountProfile(p.companyId, this.form).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => this.api.saveAccountTeam(p.companyId, members).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: r => { this.saving.set(false); this.editing.set(false); this.profile.set(r.data); this.toast.success('Account details saved'); },
