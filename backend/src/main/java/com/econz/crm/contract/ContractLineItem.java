@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.UUID;
 
 /**
@@ -53,6 +54,52 @@ public class ContractLineItem {
 
     @Column(name = "unit_cost", precision = 19, scale = 2)
     private BigDecimal unitCost;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "subscription_plan", nullable = false, length = 10)
+    private SubscriptionPlan subscriptionPlan = SubscriptionPlan.M12;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_plan", nullable = false, length = 12)
+    private PaymentPlan paymentPlan = PaymentPlan.YEARLY;
+
+    @Column(name = "credit_days", nullable = false)
+    private int creditDays;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "domain_id")
+    private CompanyDomain domain;
+
+    @Column(name = "start_date")
+    private LocalDate startDate;
+
+    @Column(name = "end_date")
+    private LocalDate endDate;
+
+    @Column(name = "renewal_date")
+    private LocalDate renewalDate;
+
+    @Column(name = "term_months")
+    private Integer termMonths;
+
+    /** List price of the whole line: catalogue price x quantity x periods. */
+    @Column(name = "list_total", precision = 19, scale = 2)
+    private BigDecimal listTotal;
+
+    /** The deal type's discount off the list price, as it was when the line was saved (0 for SKUs it does not apply to). */
+    @Column(name = "partner_discount_percent", nullable = false, precision = 5, scale = 2)
+    private BigDecimal partnerDiscountPercent = BigDecimal.ZERO;
+
+    @Column(name = "google_discount_percent", nullable = false, precision = 5, scale = 2)
+    private BigDecimal googleDiscountPercent = BigDecimal.ZERO;
+
+    /** What the line costs Econz: partner price less the Google discount. */
+    @Column(name = "buy_price", precision = 19, scale = 2)
+    private BigDecimal buyPrice;
+
+    /** The renewal Deal made for this line when the order was completed. */
+    @Column(name = "renewal_deal_id")
+    private UUID renewalDealId;
 
     @Column(name = "line_total", nullable = false, precision = 19, scale = 2)
     private BigDecimal lineTotal;

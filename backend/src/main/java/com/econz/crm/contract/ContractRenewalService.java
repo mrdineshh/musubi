@@ -16,22 +16,27 @@ import com.econz.crm.user.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 /**
- * What follows a completed order: the Deal for the next term, owned by the company's renewal manager.
+ * What follows a completed order: a Deal for the next term of each recurring product line, owned by the company's renewal
+ * manager.
  *
  * <ul>
- *   <li>One renewal Deal per order and customer domain, never twice (the order remembers its renewal Deal).</li>
- *   <li>Name, amount (the order's ACV), currency and close date (the end of the term) come from the order.</li>
+ *   <li>One renewal Deal per product line, never twice (the line remembers its renewal Deal). One-time lines and lines
+ *       without a domain or a renewal date have none.</li>
+ *   <li>Name (customer, domain, product and year), amount (the line's annual value), currency and close date (the line's
+ *       renewal date) come from the line.</li>
  *   <li>Owner: the company's renewal manager, else its account manager, else the contract owner.</li>
  *   <li>A Deal needs a contact. The customer's signing authority is used: the CRM contact chosen on the order, a
  *       contact with the same email address, or a new contact made from the details typed on the order. If the email
  *       already belongs to a contact of another company, no Deal is made and the reason is recorded.</li>
  * </ul>
- * Works as the system, not as the person who completed the order: the Deal is created even though RevOps may not hold
+ * Works as the system, not as the person who completed the order: the Deals are created even though RevOps may not hold
  * deal.create.
  */
 @Service
@@ -41,10 +46,10 @@ public class ContractRenewalService {
     static final String DEAL_TYPE = "Existing Business";
     static final String FIRST_STAGE = "Lead";
 
-    /** deal is null when nothing was created; reason says why (null when the order simply has no renewal). */
-    public record Result(Deal deal, boolean contactCreated, String reason) {
-        static Result notApplicable() { return new Result(null, false, null); }
-        static Result skipped(String reason) { return new Result(null, false, reason); }
+    /** deals is empty when nothing was created; reason says why (null when the order simply has no renewals). */
+    public record Result(List<Deal> deals, boolean contactCreated, String reason) {
+        static Result notApplicable() { return new Result(List.of(), false, null); }
+        static Result skipped(String reason) { return new Result(List.of(), false, reason); }
     }
 
     private final CompanyAccountTeamRepository accountTeam;
@@ -63,6 +68,16 @@ public class ContractRenewalService {
                 : List.of(AccountTeamRole.ACCOUNT_MANAGER, AccountTeamRole.RENEWAL_MANAGER));
     }
 
+    /** True when the user is the company's account manager or renewal manager. */
+    public boolean isManager(Contract c, User user) {
+        if (user == null || c.getCompany() == null) return false;
+        for (CompanyAccountTeamMember m : accountTeam.findByCompanyId(c.getCompany().getId())) {
+            boolean managerRole = m.getRole() == AccountTeamRole.ACCOUNT_MANAGER || m.getRole() == AccountTeamRole.RENEWAL_MANAGER;
+            if (managerRole && m.getUser() != null && m.getUser().getId().equals(user.getId())) return true;
+        }
+        return false;
+    }
+
     /** Who owns the renewal Deal: renewal manager, else account manager, else the contract owner. */
     public User renewalOwner(Contract c) {
         return pick(c, List.of(AccountTeamRole.RENEWAL_MANAGER, AccountTeamRole.ACCOUNT_MANAGER));
@@ -78,10 +93,13 @@ public class ContractRenewalService {
         return c.getOwner();
     }
 
-    /** Creates the renewal Deal for a completed order. Safe to call again: it does nothing the second time. */
-    public Result createRenewal(Contract c, User actor) {
-        if (c.getKind() != ContractKind.ORDER || c.getDomain() == null) return Result.notApplicable();
-        if (c.getRenewalDealId() != null) return Result.notApplicable();
+    /** Creates the renewal Deals for a completed order. Safe to call again: lines that already have one are skipped. */
+    public Result createRenewals(Contract c, User actor) {
+        if (c.getKind() != ContractKind.ORDER) return Result.notApplicable();
+        List<ContractLineItem> due = c.getLineItems().stream()
+                .filter(l -> l.getSubscriptionPlan().recurring() && l.getDomain() != null && l.getRenewalDate() != null && l.getRenewalDealId() == null)
+                .toList();
+        if (due.isEmpty()) return Result.notApplicable();
 
         User owner = renewalOwner(c);
         Contact contact = c.getSignatoryContact();
@@ -102,36 +120,45 @@ public class ContractRenewalService {
             c.setSignatoryContact(contact);
         }
 
-        String domain = c.getDomain().getDomain();
-        int year = c.getEndDate() != null ? c.getEndDate().getYear() : java.time.LocalDate.now().getYear() + 1;
+        List<Deal> deals = new ArrayList<>();
+        for (ContractLineItem l : due) deals.add(renewalDeal(c, l, contact, owner, actor));
+        return new Result(deals, created, null);
+    }
+
+    private Deal renewalDeal(Contract c, ContractLineItem l, Contact contact, User owner, User actor) {
+        String domain = l.getDomain().getDomain();
+        int year = l.getRenewalDate().getYear();
+        BigDecimal annual = LinePricing.acv(l.getSubscriptionPlan(), l.getTermMonths(), l.getLineTotal());
         Deal deal = Deal.builder()
-                .dealName(c.getCustomerName() + " - " + domain + " renewal " + year)
+                .dealName(c.getCustomerName() + " - " + domain + " - " + l.getProductName() + " renewal " + year)
                 .company(c.getCompany())
-                .amount(c.getAcv() != null ? c.getAcv() : c.getTotalValue())
+                .amount(annual)
                 .dealStage(FIRST_STAGE)
-                .closeDate(c.getEndDate())
+                .closeDate(l.getRenewalDate())
                 .dealOwner(owner)
                 .dealType(DEAL_TYPE)
                 .currency(c.getCurrency().name())
-                .description("Renewal of " + c.getContractNumber() + " for " + domain + ". Created automatically when the order was completed.")
+                .description("Renewal of " + l.getProductName() + " for " + domain + " (" + c.getContractNumber() + "). Created automatically when the order was completed.")
                 .createdBy(actor)
                 .build();
         deal.getDealContacts().add(DealContact.builder().deal(deal).contact(contact)
                 .id(new DealContactId(deal.getId(), contact.getId())).build());
         Deal saved = dealRepository.save(deal);
         ownershipService.recordInitialOwnership("DEAL", saved.getId(), owner, actor);
-        c.setRenewalDealId(saved.getId());
+        l.setRenewalDealId(saved.getId());
+        if (c.getRenewalDealId() == null) c.setRenewalDealId(saved.getId());
 
         notifications.notify(owner, actor, NotificationService.Draft.of(NotificationType.NEW_DEAL, "DEAL",
                 "Renewal deal assigned to you",
-                "Renewal for " + c.getCustomerName() + " (" + domain + ") is due " + c.getEndDate() + ". It was created from " + c.getContractNumber() + ".",
+                "Renewal of " + l.getProductName() + " for " + c.getCustomerName() + " (" + domain + ") is due " + l.getRenewalDate().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                        + ". It was created from " + c.getContractNumber() + ".",
                 saved.getId(), saved.getDealName(), NotificationService.linkFor("DEAL", saved.getId())));
         outbox.appendEvent(CrmEventType.DEAL_CREATED, "DEAL", saved.getId(), actor.getId(),
                 Map.of("dealName", saved.getDealName(), "companyId", c.getCompany().getId().toString()));
         audit.log(actor, "DEAL_CREATED", "DEAL", saved.getId(),
                 "Renewal deal created from " + c.getContractNumber() + ": " + saved.getDealName(), null,
                 Map.of("contract", c.getContractNumber(), "ownerId", owner.getId().toString()), null);
-        return new Result(saved, created, null);
+        return saved;
     }
 
     private Contact newContact(Contract c, String email, User owner, User actor) {

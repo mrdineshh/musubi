@@ -68,7 +68,7 @@ public class FirebaseAuthFilter extends OncePerRequestFilter {
 
         // The customer's signing page (opened from an emailed link, no CRM account): the link token, the emailed code and
         // the signing session are the credentials, all checked in the signing service
-        if (path != null && path.startsWith("/api/v1/public/sign/")) {
+        if (path != null && (path.equals("/api/v1/public/sign") || path.startsWith("/api/v1/public/sign/"))) {
             chain.doFilter(request, response);
             return;
         }

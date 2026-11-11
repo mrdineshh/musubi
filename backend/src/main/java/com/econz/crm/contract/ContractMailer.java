@@ -30,7 +30,8 @@ public class ContractMailer {
 
     /** The page the customer opens. The token is the only secret in it. */
     public String signingLink(String token) {
-        return base() + "/sign/" + token;
+        // The token goes after "#": a fragment is never sent to any server, so it stays out of every request log.
+        return base() + "/sign#" + token;
     }
 
     public String contractLink(Contract c) {
@@ -45,18 +46,39 @@ public class ContractMailer {
         String intro = reminder
                 ? "This is a reminder that " + c.getTitle() + " is still waiting for your signature."
                 : sender.getDisplayName() + " at Econz has sent you " + c.getTitle() + " to review and sign.";
+        String until = istDate(validUntil);
         String plain = "Hello " + signer.getName() + ",\n\n" + intro + "\n\nOpen this link to review and sign it:\n" + link
                 + "\n\nYou will be asked to confirm your email address with a code we send you. The link works until "
-                + validUntil.format(DATE) + ". A copy of the document is attached.\n\nContract: " + c.getContractNumber()
+                + until + ". A copy of the document is attached.\n\nContract: " + c.getContractNumber()
                 + "\n\nIf you were not expecting this, you can ignore this email.\n\n" + sender.getDisplayName() + "\nEconz";
-        String html = "<p>Hello " + esc(signer.getName()) + ",</p><p>" + esc(intro) + "</p>"
+        String body = para("Hello " + esc(signer.getName()) + ",") + para(esc(intro))
+                + facts(new String[][] {{"Contract", c.getContractNumber()}, {"Document", c.getTitle()},
+                        {"For", c.getCustomerName()}, {"Link works until", until}})
                 + button(link, "Review and sign")
-                + "<p style=\"color:#475569\">You will be asked to confirm your email address with a code we send you. The link works until <strong>"
-                + validUntil.format(DATE) + "</strong>. A copy of the document is attached.</p>"
-                + "<p style=\"color:#64748b;font-size:12px\">Contract " + esc(c.getContractNumber()) + ". If the button does not work, copy this link into your browser:<br>"
-                + esc(link) + "</p><p style=\"color:#64748b;font-size:12px\">If you were not expecting this, you can ignore this email.</p>"
-                + "<p>" + esc(sender.getDisplayName()) + "<br>Econz</p>";
-        send(sender, signer.getEmail(), subject, plain, html, attachment(doc, pdf));
+                + note("You will be asked to confirm your email address with a code we send you. A copy of the document is attached.")
+                + note("If the button does not work, copy this link into your browser:<br><span style=\"word-break:break-all\">" + esc(link) + "</span>")
+                + note("If you were not expecting this, you can ignore this email.")
+                + para(esc(sender.getDisplayName()) + "<br>Econz");
+        send(sender, signer.getEmail(), subject, plain, layout(reminder ? "Reminder to sign" : "Your signature is requested", body), attachment(doc, pdf));
+    }
+
+    /**
+     * For a customer who signs in their own tool: the document Econz has already signed, with no watermark and no link.
+     * They sign it however they like and reply with the signed copy.
+     */
+    public void sendDocumentForSigning(Contract c, ContractSigner signer, ContractDocument doc, byte[] pdf, User sender, boolean reminder) {
+        String subject = (reminder ? "Reminder: " : "") + "Please sign " + c.getTitle() + " (" + c.getContractNumber() + ")";
+        String intro = reminder
+                ? "This is a reminder that " + c.getTitle() + " is still waiting for your signature."
+                : sender.getDisplayName() + " at Econz has sent you " + c.getTitle() + " for signature. Econz has already signed it.";
+        String plain = "Hello " + signer.getName() + ",\n\n" + intro + "\n\nThe document is attached. Please sign it with your own signing tool and reply "
+                + "to this email with the signed copy attached.\n\nContract: " + c.getContractNumber() + "\n\n" + sender.getDisplayName() + "\nEconz";
+        String body = para("Hello " + esc(signer.getName()) + ",") + para(esc(intro))
+                + facts(new String[][] {{"Contract", c.getContractNumber()}, {"Document", c.getTitle()}, {"For", c.getCustomerName()}})
+                + para("The document is attached. Please sign it with your own signing tool and <strong>reply to this email with the signed copy attached</strong>.")
+                + note("If you would rather sign online, tell us and we will send you a signing link instead.")
+                + para(esc(sender.getDisplayName()) + "<br>Econz");
+        send(sender, signer.getEmail(), c.getCcEmails(), subject, plain, layout(reminder ? "Reminder to sign" : "Your signature is requested", body), attachment(doc, pdf));
     }
 
     /** The one-time code that proves the signer owns the address. */
@@ -64,10 +86,14 @@ public class ContractMailer {
         String subject = "Your signing code for " + c.getContractNumber();
         String plain = "Hello " + signer.getName() + ",\n\nYour code to sign " + c.getTitle() + " is " + code
                 + ". It works for 10 minutes. Do not share it with anyone.\n\nEconz";
-        String html = "<p>Hello " + esc(signer.getName()) + ",</p><p>Your code to sign <strong>" + esc(c.getTitle())
-                + "</strong> is:</p><p style=\"font-size:26px;letter-spacing:6px;font-weight:700\">" + code
-                + "</p><p style=\"color:#64748b\">It works for 10 minutes. Do not share it with anyone.</p><p>Econz</p>";
-        send(sender, signer.getEmail(), subject, plain, html, null);
+        String body = para("Hello " + esc(signer.getName()) + ",")
+                + para("Use this code to continue signing <strong>" + esc(c.getTitle()) + "</strong> (" + esc(c.getContractNumber()) + "):")
+                + "<table role=\"presentation\" align=\"center\" style=\"margin:18px auto\"><tr><td style=\"background:#eef6fb;border:1px solid #c9dff0;"
+                + "border-radius:12px;padding:14px 28px;font-size:32px;letter-spacing:10px;font-weight:700;color:#0b3a6b;font-family:Consolas,Menlo,monospace\">"
+                + esc(code) + "</td></tr></table>"
+                + note("The code works for 10 minutes. Do not share it with anyone. Econz will never ask you for it.")
+                + note("If you did not try to sign a contract, you can ignore this email.");
+        send(sender, signer.getEmail(), subject, plain, layout("Your signing code", body), null);
     }
 
     /** To the account or renewal manager when a contract goes out to the customer. */
@@ -79,11 +105,32 @@ public class ContractMailer {
                 + ") to " + customer.getName() + " <" + customer.getEmail() + "> for signature.\n\nCustomer: " + c.getCustomerName()
                 + (domain.isEmpty() ? "" : "\nDomain: " + domain) + (value.isEmpty() ? "" : "\nValue: " + value)
                 + "\n\nOpen it in the CRM: " + contractLink(c) + "\n\nEconz CRM";
-        String html = "<p>Hello " + esc(manager.getDisplayName()) + ",</p><p>" + esc(sender.getDisplayName()) + " sent <strong>" + esc(c.getTitle())
-                + "</strong> (" + esc(c.getContractNumber()) + ") to " + esc(customer.getName()) + " &lt;" + esc(customer.getEmail()) + "&gt; for signature.</p>"
-                + "<p>Customer: <strong>" + esc(c.getCustomerName()) + "</strong>" + (domain.isEmpty() ? "" : "<br>Domain: " + esc(domain))
-                + (value.isEmpty() ? "" : "<br>Value: " + esc(value)) + "</p>" + button(contractLink(c), "Open in the CRM") + "<p>Econz CRM</p>";
-        send(sender, manager.getEmail(), subject, plain, html, null);
+        java.util.List<String[]> rows = new java.util.ArrayList<>();
+        rows.add(new String[] {"Contract", c.getContractNumber() + " " + c.getTitle()});
+        rows.add(new String[] {"Customer", c.getCustomerName()});
+        if (!domain.isEmpty()) rows.add(new String[] {"Domain", domain});
+        if (!value.isEmpty()) rows.add(new String[] {"Value", value});
+        rows.add(new String[] {"Sent to", customer.getName() + " <" + customer.getEmail() + ">"});
+        rows.add(new String[] {"Sent by", sender.getDisplayName()});
+        String body = para("Hello " + esc(manager.getDisplayName()) + ",")
+                + para(esc(sender.getDisplayName()) + " sent <strong>" + esc(c.getTitle()) + "</strong> to your customer for signature.")
+                + facts(rows.toArray(new String[0][])) + button(contractLink(c), "Open in the CRM");
+        send(sender, manager.getEmail(), subject, plain, layout("Contract sent to customer", body), null);
+    }
+
+    /** To the sender and the account or renewal manager when the customer declines to sign. */
+    public void sendDeclined(Contract c, ContractSigner customer, String reason, User to, User sender) {
+        String subject = "Declined by customer: " + c.getContractNumber() + " " + c.getCustomerName();
+        String plain = "Hello " + to.getDisplayName() + ",\n\n" + customer.getName() + " (" + c.getCustomerName() + ") declined to sign "
+                + c.getTitle() + " (" + c.getContractNumber() + ").\n\nTheir reason: " + reason
+                + "\n\nThe contract is back with RevOps as Rejected: " + contractLink(c) + "\n\nEconz CRM";
+        String body = para("Hello " + esc(to.getDisplayName()) + ",")
+                + para(esc(customer.getName()) + " declined to sign <strong>" + esc(c.getTitle()) + "</strong>.")
+                + facts(new String[][] {{"Contract", c.getContractNumber()}, {"Customer", c.getCustomerName()},
+                        {"Declined by", customer.getName() + " <" + customer.getEmail() + ">"}, {"Reason", reason}})
+                + note("The contract is now Rejected. It can be reopened, changed and sent again.")
+                + button(contractLink(c), "Open in the CRM");
+        send(sender, to.getEmail(), subject, plain, layout("Customer declined to sign", body), null);
     }
 
     /** The finished, signed document, to the customer and to the manager. */
@@ -93,16 +140,21 @@ public class ContractMailer {
                 ? "Thank you. " + c.getTitle() + " is now signed by both sides. The signed copy is attached."
                 : c.getCustomerName() + " signed " + c.getTitle() + ". The signed copy is attached, and the contract is complete.";
         String plain = "Hello " + toName + ",\n\n" + intro + "\n\nContract: " + c.getContractNumber() + "\n\nEconz";
-        String html = "<p>Hello " + esc(toName) + ",</p><p>" + esc(intro) + "</p><p style=\"color:#64748b;font-size:12px\">Contract "
-                + esc(c.getContractNumber()) + "</p><p>Econz</p>";
-        send(sender, toEmail, subject, plain, html, attachment(doc, pdf));
+        String body = para("Hello " + esc(toName) + ",") + para(esc(intro))
+                + facts(new String[][] {{"Contract", c.getContractNumber()}, {"Document", c.getTitle()}, {"Customer", c.getCustomerName()}})
+                + note("The signed copy is attached to this email as a PDF.") + para("Econz");
+        send(sender, toEmail, customer ? c.getCcEmails() : null, subject, plain, layout("Contract signed", body), attachment(doc, pdf));
     }
 
     // ─── Helpers ───────────────────────────────────────────────────────────────
 
     private void send(User sender, String to, String subject, String plain, String html, EmailAttachmentDto attachment) {
+        send(sender, to, null, subject, plain, html, attachment);
+    }
+
+    private void send(User sender, String to, String cc, String subject, String plain, String html, EmailAttachmentDto attachment) {
         SendEmailRequest req = SendEmailRequest.builder()
-                .to(to).subject(subject).body(plain).bodyHtml(html)
+                .to(to).cc(cc == null || cc.isBlank() ? null : cc).subject(subject).body(plain).bodyHtml(html)
                 .attachments(attachment == null ? null : List.of(attachment))
                 .build();
         gmail.sendUnlogged(req, sender);
@@ -118,9 +170,51 @@ public class ContractMailer {
         return b.endsWith("/") ? b.substring(0, b.length() - 1) : b;
     }
 
+    private static final java.time.ZoneId IST = java.time.ZoneId.of("Asia/Kolkata");
+
+    /** Times are kept in UTC; the dates people read are Indian Standard Time. */
+    static String istDate(LocalDateTime utc) {
+        return utc.atZone(java.time.ZoneOffset.UTC).withZoneSameInstant(IST).format(DATE);
+    }
+
+    private static String para(String html) {
+        return "<p style=\"margin:0 0 14px;font-size:15px;line-height:1.55;color:#1e293b\">" + html + "</p>";
+    }
+
+    private static String note(String html) {
+        return "<p style=\"margin:0 0 12px;font-size:12.5px;line-height:1.5;color:#64748b\">" + html + "</p>";
+    }
+
+    /** A small two-column table of label and value. Values are escaped here. */
+    private static String facts(String[][] rows) {
+        StringBuilder sb = new StringBuilder("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" "
+                + "style=\"margin:6px 0 18px;border:1px solid #e4e7eb;border-radius:10px;border-collapse:separate;background:#f8fafc\">");
+        for (String[] r : rows) {
+            sb.append("<tr><td style=\"padding:9px 14px;font-size:12.5px;color:#64748b;width:38%;border-bottom:1px solid #edf0f3\">").append(esc(r[0]))
+                    .append("</td><td style=\"padding:9px 14px;font-size:13.5px;font-weight:600;color:#0a2342;border-bottom:1px solid #edf0f3\">")
+                    .append(esc(r[1])).append("</td></tr>");
+        }
+        return sb.append("</table>").toString();
+    }
+
     private static String button(String url, String label) {
-        return "<p><a href=\"" + esc(url) + "\" style=\"display:inline-block;background:#104b7f;color:#ffffff;text-decoration:none;"
-                + "padding:10px 18px;border-radius:8px;font-weight:700\">" + esc(label) + "</a></p>";
+        return "<table role=\"presentation\" style=\"margin:6px 0 18px\"><tr><td style=\"border-radius:10px;background:#0b3a6b\">"
+                + "<a href=\"" + esc(url) + "\" style=\"display:inline-block;padding:12px 26px;color:#ffffff;text-decoration:none;font-weight:700;"
+                + "font-size:15px;border-radius:10px;background:linear-gradient(135deg,#0b3a6b 0%,#1b8fc4 100%)\">" + esc(label) + "</a></td></tr></table>";
+    }
+
+    /** The frame every email shares: a branded header, a white card, a quiet footer. */
+    private static String layout(String heading, String bodyHtml) {
+        return "<!DOCTYPE html><html><body style=\"margin:0;padding:0;background:#eef2f6\">"
+                + "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#eef2f6;padding:24px 12px\"><tr><td align=\"center\">"
+                + "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:560px;font-family:'Segoe UI',Arial,sans-serif\">"
+                + "<tr><td style=\"background:#0b3a6b;background-image:linear-gradient(135deg,#061c36 0%,#0b3a6b 60%,#1b8fc4 100%);"
+                + "border-radius:14px 14px 0 0;padding:20px 28px\"><div style=\"font-size:13px;font-weight:800;letter-spacing:3px;color:#ffffff\">ECONZ</div>"
+                + "<div style=\"margin-top:6px;font-size:20px;font-weight:700;color:#ffffff\">" + esc(heading) + "</div></td></tr>"
+                + "<tr><td style=\"background:#ffffff;border:1px solid #e4e7eb;border-top:0;border-radius:0 0 14px 14px;padding:26px 28px\">"
+                + bodyHtml + "</td></tr>"
+                + "<tr><td style=\"padding:14px 8px;text-align:center;font-size:11.5px;color:#94a3b8\">Sent through Econz CRM. Please do not forward this email: it may contain a personal signing link.</td></tr>"
+                + "</table></td></tr></table></body></html>";
     }
 
     static String esc(String s) {

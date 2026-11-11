@@ -14,9 +14,10 @@ import java.math.BigDecimal;
 import java.util.*;
 
 /**
- * Deal types (with incentive rates) and the product catalogue: category > family > SKU, each SKU with a price and
- * cost per currency. Everyone who can see contracts reads it; only contract.manage changes it. Costs are visible only
- * to people who approve or manage contracts.
+ * Deal types (with their partner discount, a percent off the list price) and the product catalogue: category > family >
+ * SKU, each SKU with a list price per currency, what that price covers (a unit for a year, a month, or once) and whether the
+ * partner discount applies to it. Everyone who can see contracts reads it; only contract.manage changes it. What a product
+ * costs Econz is worked out on each order (list price less partner discount less the Google discount), not stored here.
  */
 @Service
 @RequiredArgsConstructor
@@ -29,19 +30,13 @@ public class ContractCatalogService {
     private final RbacService rbac;
     private final AuditLogService audit;
 
-    /** What a SKU costs Econz is for the people who decide on a contract, not for whoever writes it. */
-    public boolean canSeeCosts(User actor) {
-        return rbac.isAdmin(actor) || rbac.hasPermission(actor, "contract.approve") || rbac.hasPermission(actor, "contract.manage");
-    }
-
     @Transactional(readOnly = true)
     public Catalog catalog(User actor) {
         rbac.requirePermission(actor, "contract.view");
-        boolean costs = canSeeCosts(actor);
 
         Map<UUID, List<SkuView>> skusByFamily = new HashMap<>();
         for (ProductSku s : skus.findAllByOrderByPositionAscNameAsc()) {
-            skusByFamily.computeIfAbsent(s.getFamily().getId(), k -> new ArrayList<>()).add(skuView(s, costs));
+            skusByFamily.computeIfAbsent(s.getFamily().getId(), k -> new ArrayList<>()).add(skuView(s));
         }
         Map<UUID, List<FamilyView>> familiesByCategory = new HashMap<>();
         for (ProductFamily f : families.findAllByOrderByPositionAscNameAsc()) {
@@ -55,8 +50,8 @@ public class ContractCatalogService {
         }
         return new Catalog(
                 dealTypes.findAllByOrderByPositionAsc().stream()
-                        .map(t -> new DealTypeView(t.getCode(), t.getLabel(), t.getIncentiveRate(), t.isActive())).toList(),
-                tree, costs);
+                        .map(t -> new DealTypeView(t.getCode(), t.getLabel(), t.getPartnerDiscount(), t.isActive())).toList(),
+                tree);
     }
 
     // ─── Deal types ────────────────────────────────────────────────────────────
@@ -66,14 +61,14 @@ public class ContractCatalogService {
         rbac.requirePermission(actor, "contract.manage");
         ContractDealType t = dealTypes.findById(code.toUpperCase())
                 .orElseThrow(() -> ResourceNotFoundException.of("Deal type", "code", code));
-        BigDecimal before = t.getIncentiveRate();
-        t.setIncentiveRate(req.incentiveRate());
+        BigDecimal before = t.getPartnerDiscount();
+        t.setPartnerDiscount(req.partnerDiscount());
         if (req.active() != null) t.setActive(req.active());
         dealTypes.save(t);
         audit.log(actor, "CONTRACT_DEAL_TYPE_UPDATED", "CONTRACT", null,
-                "Incentive rate of " + t.getLabel() + " changed from " + before + "% to " + t.getIncentiveRate() + "%",
-                Map.of("rate", before.toString()), Map.of("rate", t.getIncentiveRate().toString()), null);
-        return new DealTypeView(t.getCode(), t.getLabel(), t.getIncentiveRate(), t.isActive());
+                "Partner discount of " + t.getLabel() + " changed from " + before + "% to " + t.getPartnerDiscount() + "%",
+                Map.of("rate", before.toString()), Map.of("rate", t.getPartnerDiscount().toString()), null);
+        return new DealTypeView(t.getCode(), t.getLabel(), t.getPartnerDiscount(), t.isActive());
     }
 
     // ─── Categories, families, SKUs ────────────────────────────────────────────
@@ -147,15 +142,17 @@ public class ContractCatalogService {
         s.setName(req.name().trim());
         s.setUnit(req.unit() == null || req.unit().isBlank() ? null : req.unit().trim());
         if (req.active() != null) s.setActive(req.active());
+        if (req.pricePeriod() != null) s.setPricePeriod(req.pricePeriod());
+        if (req.partnerDiscount() != null) s.setPartnerDiscount(req.partnerDiscount());
         if (id == null) skus.save(s); // gets its id before the price rows reference it
 
         if (req.prices() != null) applyPrices(s, req.prices());
         skus.save(s);
         audit.log(actor, "CONTRACT_CATALOG_CHANGED", "CONTRACT", s.getId(), "SKU saved: " + code + " " + s.getName(), null, null, null);
-        return skuView(s, canSeeCosts(actor));
+        return skuView(s);
     }
 
-    /** Replaces the currencies a SKU is sold in. A price sent without a cost keeps the cost already stored. */
+    /** Replaces the currencies a SKU is sold in. */
     private void applyPrices(ProductSku sku, List<PriceRequest> requested) {
         Map<ContractCurrency, PriceRequest> wanted = new EnumMap<>(ContractCurrency.class);
         for (PriceRequest p : requested) wanted.put(p.currency(), p);
@@ -169,14 +166,14 @@ public class ContractCatalogService {
                 sku.getPrices().add(row);
             }
             row.setUnitPrice(p.unitPrice());
-            if (p.unitCost() != null) row.setUnitCost(p.unitCost());
         }
     }
 
-    private static SkuView skuView(ProductSku s, boolean costs) {
+    private static SkuView skuView(ProductSku s) {
         List<PriceView> prices = s.getPrices().stream()
                 .sorted(Comparator.comparing(p -> p.getId().getCurrency()))
-                .map(p -> new PriceView(p.getId().getCurrency(), p.getUnitPrice(), costs ? p.getUnitCost() : null)).toList();
-        return new SkuView(s.getId(), s.getFamily().getId(), s.getCode(), s.getName(), s.getUnit(), s.isActive(), prices);
+                .map(p -> new PriceView(p.getId().getCurrency(), p.getUnitPrice())).toList();
+        return new SkuView(s.getId(), s.getFamily().getId(), s.getCode(), s.getName(), s.getUnit(), s.isActive(),
+                s.getPricePeriod(), s.isPartnerDiscount(), prices);
     }
 }

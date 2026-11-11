@@ -135,4 +135,10 @@ class ContractDocumentServiceTest {
         assertTrue(t.contains("a".repeat(64)));
         assertFalse(t.contains("AWAITING") || t.contains("Signature pending"));
     }
+
+    @Test
+    void timesOnDocumentsAreShownInIndianTime() {
+        assertEquals("11/11/2026 13:00 IST", ContractPdfRenderer.stamp(LocalDateTime.of(2026, 11, 11, 7, 30)));
+        assertEquals("12/03/2026 03:30 IST", ContractPdfRenderer.stamp(LocalDateTime.of(2026, 3, 11, 22, 0)), "crosses midnight");
+    }
 }

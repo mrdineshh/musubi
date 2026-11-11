@@ -14,6 +14,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/sign/sign-page.component').then(m => m.SignPageComponent)
   },
   {
+    // New links carry the token after a "#", which the browser never sends to any server
+    path: 'sign',
+    loadComponent: () => import('./pages/sign/sign-page.component').then(m => m.SignPageComponent)
+  },
+  {
     path: '',
     canActivate: [authGuard],
     loadComponent: () => import('./layout/shell/shell.component').then(m => m.ShellComponent),

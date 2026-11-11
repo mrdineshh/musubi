@@ -28,7 +28,7 @@ public class DashboardService {
     private final CampaignReportService campaignReportService;
 
     private static final DateTimeFormatter ISO_FMT = DateTimeFormatter.ISO_LOCAL_DATE;
-    private static final DateTimeFormatter AS_OF_FMT = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm:ss");
+    private static final DateTimeFormatter AS_OF_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy, HH:mm:ss");
 
     public DashboardResponse getDashboardData(LocalDate from, LocalDate to, User currentUser) {
         rbacService.requirePermission(currentUser, "dashboard.view");

@@ -14,14 +14,20 @@ import { ContractStatusPillComponent } from './components/contract-status-pill.c
 import { ContractsSubnavComponent } from './components/contracts-subnav.component';
 import { SignaturePadComponent } from '../../shared/components/signature-pad/signature-pad.component';
 import {
+  BILL_TO_OPTIONS,
   CONTRACT_KIND_LABELS,
   CONTRACT_STATUS_LABELS,
   Contract,
   ContractStatus,
   DocumentView,
+  LineItem,
+  PaymentPlan,
   SignatureValue,
+  SubscriptionPlan,
   REGIONS,
-  formatMoney
+  formatMoney,
+  paymentLabel,
+  planLabel
 } from './models/contract.model';
 
 /** The path a contract follows when everything goes well. */
@@ -58,9 +64,9 @@ const FLOW: ContractStatus[] = [
           <button *ngIf="c.canApprove" class="cmp-btn cmp-btn--primary" [disabled]="busy()" (click)="run(api.approve(c.summary.id), 'Contract approved')" id="btn-approve-contract">Approve</button>
           <button *ngIf="c.canSignInternal" class="cmp-btn cmp-btn--primary" [disabled]="busy()" (click)="signingOpen.set(true)" id="btn-sign-econz">Sign for Econz</button>
           <button *ngIf="c.canSend" class="cmp-btn cmp-btn--primary" [disabled]="busy()" (click)="sendToCustomer(c)" id="btn-send-customer">Send to customer</button>
+          <button *ngIf="c.canSwitchToOwnTool" class="cmp-btn" [disabled]="busy()" (click)="ownToolOpen.set(true)" id="btn-own-tool">Customer signs in their own tool</button>
           <button *ngIf="c.canRemind" class="cmp-btn" [disabled]="busy()" (click)="run(api.remind(c.summary.id), 'Reminder sent')" id="btn-remind">Send reminder</button>
           <button *ngIf="c.canApprove" class="cmp-btn" [disabled]="busy()" (click)="rejecting.set(true)" id="btn-reject-contract">Reject</button>
-          <button *ngIf="c.canCompleteOffline" class="cmp-btn" [disabled]="busy()" (click)="completing.set(true)" id="btn-complete-offline">Signed outside the system</button>
           <button *ngIf="canPullBack(c)" class="cmp-btn" [disabled]="busy()" (click)="run(api.reopen(c.summary.id), 'Returned to draft')">Return to draft</button>
           <button *ngIf="canCancel(c)" class="cmp-btn cmp-btn--danger" [disabled]="busy()" (click)="cancel(c)" id="btn-cancel-contract">Cancel contract</button>
           <button *ngIf="c.canDelete" class="cmp-btn cmp-btn--danger" [disabled]="busy()" (click)="remove(c)" id="btn-delete-contract">Delete</button>
@@ -85,13 +91,39 @@ const FLOW: ContractStatus[] = [
         </div>
       </div>
 
-      <div class="reject cmp-card" *ngIf="completing()">
-        <label class="lbl">How was it signed? This goes on the timeline. The contract is completed and, for an order, the renewal deal is created.</label>
-        <textarea class="cmp-input area" rows="2" [(ngModel)]="completeNote" maxlength="1000" placeholder="e.g. Signed on paper by both parties on 12 March" id="complete-note"></textarea>
+      <div class="reject cmp-card" *ngIf="ownToolOpen() && c.canSwitchToOwnTool" id="own-tool-panel">
+        <strong>The customer will sign in their own tool</strong>
+        <p class="muted small own-text">
+          They get a clean copy (no watermark) already signed by Econz, sign it however they like and send it back. You then upload their signed copy here,
+          which completes the contract. Nobody else has to confirm it.
+          <ng-container *ngIf="c.summary.status === 'SENT_FOR_SIGNATURE'"><strong>The signing link already sent will stop working.</strong></ng-container>
+        </p>
+        <label class="chk"><input type="checkbox" [(ngModel)]="emailOwnTool" id="own-tool-email" />
+          Email the document to {{ c.summary.signatoryName }} ({{ c.signatoryEmail }}) now. Leave this off to send it yourself from Documents.</label>
         <div class="reject-actions">
-          <button class="cmp-btn" (click)="completing.set(false)">Back</button>
-          <button class="cmp-btn cmp-btn--primary" [disabled]="busy() || !completeNote.trim()" (click)="complete(c)" id="btn-confirm-complete">Complete contract</button>
+          <button class="cmp-btn" (click)="ownToolOpen.set(false)">Back</button>
+          <button class="cmp-btn cmp-btn--primary" [disabled]="busy()" (click)="switchOwnTool(c)" id="btn-confirm-own-tool">Switch to their own tool</button>
         </div>
+      </div>
+
+      <div class="reject cmp-card own-tool" *ngIf="c.signingMethod === 'EXTERNAL' && c.summary.status === 'SENT_FOR_SIGNATURE'" id="own-tool-waiting">
+        <strong>Waiting for the customer's signed copy</strong>
+        <p class="muted small own-text">The customer is signing in their own tool. When they send the signed PDF back, upload it here and the contract is complete.</p>
+        <ng-container *ngIf="c.canUploadSignedCopy">
+          <input #signedFile type="file" accept="application/pdf,.pdf" class="file" (change)="onSignedFile($event)" id="signed-copy-file" />
+          <div class="reject-actions">
+            <button class="cmp-btn" [disabled]="busy()" (click)="declineOpen.set(!declineOpen())" id="btn-customer-declined">The customer will not sign</button>
+            <button class="cmp-btn cmp-btn--primary" [disabled]="busy() || !signedCopy()" (click)="uploadSigned(c, signedFile)" id="btn-upload-signed">Upload signed copy</button>
+          </div>
+          <div *ngIf="declineOpen()" class="lose">
+            <label class="lbl">Why is the customer not signing? The owner sees this.</label>
+            <textarea class="cmp-input area" rows="2" [(ngModel)]="declineReason" maxlength="700" id="customer-declined-reason"></textarea>
+            <div class="reject-actions">
+              <button class="cmp-btn cmp-btn--sm" (click)="declineOpen.set(false)">Back</button>
+              <button class="cmp-btn cmp-btn--sm cmp-btn--danger" [disabled]="busy() || !declineReason.trim()" (click)="recordDecline(c)" id="btn-confirm-customer-declined">Record that they declined</button>
+            </div>
+          </div>
+        </ng-container>
       </div>
 
       <div class="banner banner--bad cmp-card" *ngIf="c.summary.status === 'REJECTED' && c.rejectionReason">
@@ -114,15 +146,15 @@ const FLOW: ContractStatus[] = [
               <div><dt>Region</dt><dd>{{ regionLabel(c) }}</dd></div>
               <div><dt>Currency</dt><dd>{{ c.summary.currency }}</dd></div>
               <ng-container *ngIf="c.summary.kind === 'ORDER'">
-                <div><dt>Customer domain</dt><dd class="strong">{{ c.summary.domain || '—' }}</dd></div>
                 <div><dt>Type of deal</dt><dd>{{ c.summary.dealType || '—' }}</dd></div>
+                <div><dt>Bill to</dt><dd>{{ billToLabel(c) }}</dd></div>
                 <div><dt>Contract value</dt><dd class="strong">{{ money(c, c.summary.totalValue) }}</dd></div>
                 <div><dt>ACV (per year)</dt><dd>{{ money(c, c.acv) }}</dd></div>
-                <div><dt>Sales incentive</dt><dd>{{ c.incentiveRate !== null ? c.incentiveRate + '% · ' + money(c, c.incentiveAmount) : '—' }}</dd></div>
+                <div><dt>Partner discount</dt><dd>{{ c.partnerDiscountPercent !== null ? c.partnerDiscountPercent + '% off list price' : '—' }}</dd></div>
               </ng-container>
               <div><dt>Start date</dt><dd>{{ c.summary.startDate | crmDate }}</dd></div>
               <div><dt>End date</dt><dd>{{ c.summary.endDate | crmDate }}</dd></div>
-              <div><dt>Term</dt><dd>{{ c.termMonths ? c.termMonths + ' months' : '—' }}</dd></div>
+              <div *ngIf="c.summary.kind === 'NDA'"><dt>Term</dt><dd>{{ c.termMonths ? c.termMonths + ' months' : '—' }}</dd></div>
               <div *ngIf="c.dealId"><dt>Linked deal</dt><dd><a [routerLink]="['/deals', c.dealId]">{{ c.dealName }}</a></dd></div>
               <div><dt>Owner</dt><dd>{{ c.summary.owner?.name || '—' }}</dd></div>
             </dl>
@@ -130,24 +162,33 @@ const FLOW: ContractStatus[] = [
 
           <section class="cmp-card block" *ngIf="c.summary.kind === 'ORDER'">
             <h2 class="sec">Products</h2>
-            <table class="tbl" *ngIf="c.lineItems.length; else noProducts">
-              <thead><tr>
-                <th>Product</th><th class="r">Qty</th><th class="r">Unit price</th><th class="r">Discount</th><th class="r">Total</th><th class="r">Share</th>
-              </tr></thead>
-              <tbody>
-                <tr *ngFor="let l of c.lineItems">
-                  <td>
-                    <div class="p-name">{{ l.productName }}</div>
-                    <div class="p-sub">{{ l.skuCode }}<ng-container *ngIf="l.categoryName"> · {{ l.categoryName }} / {{ l.familyName }}</ng-container></div>
-                  </td>
-                  <td class="r">{{ l.quantity }}</td>
-                  <td class="r">{{ money(c, l.unitPrice) }}</td>
-                  <td class="r">{{ l.discountPercent ? l.discountPercent + '%' : '—' }}</td>
-                  <td class="r strong">{{ money(c, l.lineTotal) }}</td>
-                  <td class="r">{{ l.sharePercent !== null ? l.sharePercent + '%' : '—' }}</td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="tbl-wrap" *ngIf="c.lineItems.length; else noProducts">
+              <table class="tbl">
+                <thead><tr>
+                  <th>Product</th><th>Domain</th><th>Plan</th><th class="r">Qty</th><th>Period</th><th class="r">Selling price</th>
+                  <ng-container *ngIf="showCosts(c)"><th class="r">Buy price</th><th class="r">Profit</th><th class="r">Margin</th></ng-container>
+                </tr></thead>
+                <tbody>
+                  <tr *ngFor="let l of c.lineItems">
+                    <td>
+                      <div class="p-name">{{ l.productName }}</div>
+                      <div class="p-sub">{{ l.skuCode }}<ng-container *ngIf="l.categoryName"> · {{ l.categoryName }} / {{ l.familyName }}</ng-container></div>
+                      <div class="p-sub">Payment {{ paymentLabel(l.paymentPlan) }} · {{ l.creditDays ? l.creditDays + ' days credit' : 'no credit' }}</div>
+                    </td>
+                    <td>{{ l.domain || '—' }}</td>
+                    <td>{{ planLabel(l.subscriptionPlan) }}</td>
+                    <td class="r">{{ l.quantity }}</td>
+                    <td>{{ l.startDate | crmDate }}<ng-container *ngIf="l.endDate"> to {{ l.endDate | crmDate }}</ng-container></td>
+                    <td class="r strong">{{ money(c, l.sellingPrice) }}<div class="p-sub" *ngIf="l.customerDiscountPercent">{{ l.customerDiscountPercent }}% below list</div></td>
+                    <ng-container *ngIf="showCosts(c)">
+                      <td class="r">{{ money(c, l.buyPrice) }}<div class="p-sub" *ngIf="l.googleDiscountPercent">after {{ l.googleDiscountPercent }}% Google discount</div></td>
+                      <td class="r" [class.bad]="(l.profit ?? 0) < 0">{{ money(c, l.profit) }}</td>
+                      <td class="r" [class.bad]="(l.marginPercent ?? 0) < 0">{{ l.marginPercent !== null ? l.marginPercent + '%' : '—' }}</td>
+                    </ng-container>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
             <ng-template #noProducts><p class="muted">No products added yet.</p></ng-template>
           </section>
 
@@ -169,22 +210,33 @@ const FLOW: ContractStatus[] = [
               <div><dt>Margin</dt><dd class="strong">{{ money(c, c.marginAmount) }}</dd></div>
               <div><dt>Margin %</dt><dd class="strong">{{ c.marginPercent !== null ? c.marginPercent + '%' : '—' }}</dd></div>
             </dl>
-            <p class="muted small">Costs come from the catalogue and are visible only to approvers.</p>
+            <p class="muted small">Buy price is the list price less the partner discount and the Google discount. It is visible to the people who work on this contract and to approvers.</p>
           </section>
 
           <section class="cmp-card block" *ngIf="c.summary.kind === 'ORDER' && c.summary.status === 'COMPLETED'">
-            <h2 class="sec">Renewal</h2>
-            <p class="muted" *ngIf="c.renewalDealId">A renewal deal was created for {{ c.summary.domain }}, due {{ c.summary.endDate | crmDate }}.
-              <a *ngIf="rbac.can('deal.view')" [routerLink]="['/deals', c.renewalDealId]" id="link-renewal-deal">Open the renewal deal</a></p>
-            <p class="muted" *ngIf="!c.renewalDealId">No renewal deal was created. The timeline says why.</p>
-            <ng-container *ngIf="c.domainId && rbac.can('company.edit')">
-              <button *ngIf="!losing()" class="cmp-btn cmp-btn--danger cmp-btn--sm" (click)="losing.set(true)" id="btn-mark-lost">Customer will not renew</button>
-              <div *ngIf="losing()" class="lose">
-                <label class="lbl">Why won't {{ c.summary.domain }} renew? (optional)</label>
+            <h2 class="sec">Renewals</h2>
+            <p class="muted" *ngIf="!renewalLines(c).length">Nothing here renews: the products are one-time purchases.</p>
+            <div class="rn" *ngFor="let l of renewalLines(c)">
+              <div class="rn-main"><strong>{{ l.productName }}</strong><span class="muted"> · {{ l.domain || 'no domain' }}</span></div>
+              <div class="muted">Renews {{ l.renewalDate | crmDate }}.
+                <ng-container *ngIf="l.renewalDealId">
+                  <a *ngIf="rbac.can('deal.view')" [routerLink]="['/deals', l.renewalDealId]" class="link-renewal-deal">Open the renewal deal</a>
+                  <span *ngIf="!rbac.can('deal.view')">A renewal deal was created.</span>
+                </ng-container>
+                <span *ngIf="!l.renewalDealId">No renewal deal was created. The timeline says why.</span>
+              </div>
+              <p class="lost-note" *ngIf="l.domainStatus === 'LOST'">{{ l.domain }} is marked as lost: the customer will not renew.</p>
+            </div>
+            <ng-container *ngIf="rbac.can('company.edit') && activeDomains(c).length">
+              <div class="rn-actions" *ngIf="!losingDomain()">
+                <button *ngFor="let d of activeDomains(c)" class="cmp-btn cmp-btn--danger cmp-btn--sm" (click)="losingDomain.set(d)" [id]="'btn-mark-lost-' + d.name">Customer will not renew {{ d.name }}</button>
+              </div>
+              <div *ngIf="losingDomain() as d" class="lose">
+                <label class="lbl">Why won't {{ d.name }} renew? (optional)</label>
                 <textarea class="cmp-input area" rows="2" [(ngModel)]="lossReason" maxlength="500" id="loss-reason"></textarea>
                 <div class="reject-actions">
-                  <button class="cmp-btn cmp-btn--sm" (click)="losing.set(false)">Back</button>
-                  <button class="cmp-btn cmp-btn--sm cmp-btn--danger" [disabled]="busy()" (click)="markLost(c)" id="btn-confirm-lost">Mark domain as lost</button>
+                  <button class="cmp-btn cmp-btn--sm" (click)="losingDomain.set(null)">Back</button>
+                  <button class="cmp-btn cmp-btn--sm cmp-btn--danger" [disabled]="busy()" (click)="markLost(c)" id="btn-confirm-lost">Mark {{ d.name }} as lost</button>
                 </div>
               </div>
             </ng-container>
@@ -193,9 +245,9 @@ const FLOW: ContractStatus[] = [
           <section class="cmp-card block">
             <h2 class="sec">Customer</h2>
             <dl class="kv">
-              <div><dt>Company</dt><dd class="strong">{{ c.summary.customerName }}</dd></div>
+              <div><dt>Company</dt><dd class="strong">{{ c.summary.customerName }}<ng-container *ngIf="c.customerShortName"> ({{ c.customerShortName }})</ng-container></dd></div>
               <div><dt>Industry</dt><dd>{{ c.customerIndustry || '—' }}</dd></div>
-              <div><dt>GST / VAT number</dt><dd>{{ c.customerTaxId || '—' }}</dd></div>
+              <div><dt>{{ c.customerTaxType ? c.customerTaxType + ' number' : 'GST / VAT number' }}</dt><dd>{{ c.customerTaxId || '—' }}</dd></div>
               <div><dt>VAT</dt><dd>{{ c.vatPercent !== null ? c.vatPercent + '%' : '—' }}</dd></div>
               <div class="wide"><dt>Address</dt><dd>{{ c.customerAddress || '—' }}</dd></div>
             </dl>
@@ -208,7 +260,7 @@ const FLOW: ContractStatus[] = [
               <div><dt>Designation</dt><dd>{{ c.signatoryDesignation || '—' }}</dd></div>
               <div><dt>Email</dt><dd>{{ c.signatoryEmail || '—' }}</dd></div>
               <div><dt>Phone</dt><dd>{{ c.signatoryPhone || '—' }}</dd></div>
-              <div class="wide"><dt>Address</dt><dd>{{ c.signatoryAddress || '—' }}</dd></div>
+              <div class="wide" *ngIf="c.ccEmails"><dt>CC</dt><dd>{{ c.ccEmails }}</dd></div>
             </dl>
           </section>
 
@@ -226,6 +278,8 @@ const FLOW: ContractStatus[] = [
                 <span class="sg-pill" [class.sg-pill--ok]="s.status === 'SIGNED'">{{ s.status === 'SIGNED' ? 'Signed' : 'Waiting' }}</span></div>
               <div class="sg-sub">{{ s.name }}<ng-container *ngIf="s.designation"> · {{ s.designation }}</ng-container></div>
               <div class="sg-sub" *ngIf="s.signedAt">Signed {{ s.signedAt | crmDate: 'datetime' }}</div>
+              <div class="sg-sub" *ngIf="s.status === 'PENDING' && s.role === 'CUSTOMER' && c.signingMethod === 'EXTERNAL'">Signing in their own tool</div>
+              <div class="sg-sub" *ngIf="s.status === 'SIGNED' && s.role === 'CUSTOMER' && c.signingMethod === 'EXTERNAL'">Signed copy uploaded</div>
               <div class="sg-sub" *ngIf="s.status === 'PENDING' && s.lastViewedAt">Opened the link {{ s.lastViewedAt | crmDate: 'datetime' }}</div>
               <div class="sg-sub" *ngIf="s.status === 'PENDING' && s.remindersSent">{{ s.remindersSent }} reminder{{ s.remindersSent === 1 ? '' : 's' }} sent</div>
             </div>
@@ -277,6 +331,7 @@ const FLOW: ContractStatus[] = [
     .lbl { font-size: 12px; font-weight: 700; }
     .area { height: auto; padding: 8px 12px; resize: vertical; width: 100%; box-sizing: border-box; }
     .reject-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .own-text { margin: 0; line-height: 1.5; } .chk { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; line-height: 1.4; } .file { font-size: 12.5px; }
     .banner { padding: 10px 14px; margin-bottom: 12px; font-size: 13px; }
     .banner--bad { background: var(--c-danger-soft); border-color: #fbcfd0; color: #991b1b; }
     .flow { display: flex; list-style: none; margin: 0 0 14px; padding: 14px 16px; gap: 6px; overflow-x: auto; }
@@ -305,6 +360,10 @@ const FLOW: ContractStatus[] = [
     .dc { display: flex; align-items: center; gap: 6px; padding: 7px 0; border-top: 1px solid var(--c-line-2); } .dc:first-of-type { border-top: 0; }
     .dc-main { flex: 1; min-width: 0; display: flex; flex-direction: column; } .dc-label { font-weight: 700; font-size: 12.5px; } .dc-sub { font-size: 11px; color: var(--c-muted); }
     .gen { margin-top: 10px; }
+    .tbl-wrap { overflow-x: auto; } .bad { color: #b91c1c; }
+    .rn { padding: 9px 0; border-top: 1px solid var(--c-line-2); } .rn:first-of-type { border-top: 0; } .rn-main { margin-bottom: 2px; }
+    .rn-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .lost-note { margin: 0; padding: 9px 12px; border-radius: 8px; background: #fef2f2; color: #991b1b; font-weight: 600; font-size: 13.5px; }
     .lose { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
     .margin--bad { border-color: #fbcfd0; background: var(--c-danger-soft); }
     .muted { color: var(--c-muted); } .notes { margin: 0; white-space: pre-wrap; }
@@ -330,12 +389,15 @@ export class ContractDetailPageComponent implements OnInit {
   readonly failed = signal(false);
   readonly busy = signal(false);
   readonly rejecting = signal(false);
-  readonly completing = signal(false);
   readonly signingOpen = signal(false);
   readonly signature = signal<SignatureValue | null>(null);
-  readonly losing = signal(false);
+  readonly losingDomain = signal<{ id: string; name: string } | null>(null);
+  readonly ownToolOpen = signal(false);
+  readonly declineOpen = signal(false);
+  readonly signedCopy = signal<File | null>(null);
+  emailOwnTool = true;
+  declineReason = '';
   rejectReason = '';
-  completeNote = '';
   lossReason = '';
 
   ngOnInit(): void {
@@ -395,6 +457,46 @@ export class ContractDetailPageComponent implements OnInit {
     this.signature.set(null);
   }
 
+  switchOwnTool(c: Contract): void {
+    this.run(this.api.switchToOwnTool(c.summary.id, this.emailOwnTool),
+      this.emailOwnTool ? 'Switched. The document was emailed to the customer.' : 'Switched. Send the document to the customer from Documents.');
+    this.ownToolOpen.set(false);
+  }
+
+  onSignedFile(e: Event): void {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    if (file && !(file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf'))) {
+      this.toast.error('That is not a PDF. Choose the signed PDF the customer sent back.');
+      input.value = '';
+      this.signedCopy.set(null);
+      return;
+    }
+    if (file && file.size > 15 * 1024 * 1024) {
+      this.toast.error('That file is larger than 15 MB.');
+      input.value = '';
+      this.signedCopy.set(null);
+      return;
+    }
+    this.signedCopy.set(file);
+  }
+
+  uploadSigned(c: Contract, input: HTMLInputElement): void {
+    const file = this.signedCopy();
+    if (!file) return;
+    this.run(this.api.uploadSignedCopy(c.summary.id, file), 'Signed copy uploaded. The contract is complete.');
+    this.signedCopy.set(null);
+    input.value = '';
+  }
+
+  recordDecline(c: Contract): void {
+    const reason = this.declineReason.trim();
+    if (!reason) return;
+    this.run(this.api.customerDeclined(c.summary.id, reason), 'Recorded. The contract is back as Rejected.');
+    this.declineOpen.set(false);
+    this.declineReason = '';
+  }
+
   async sendToCustomer(c: Contract): Promise<void> {
     const ok = await this.confirm.confirm({
       title: 'Send to the customer?',
@@ -442,25 +544,43 @@ export class ContractDetailPageComponent implements OnInit {
     });
   }
 
-  complete(c: Contract): void {
-    this.run(this.api.completeOffline(c.summary.id, this.completeNote.trim()), 'Contract completed');
-    this.completing.set(false);
-  }
-
-  /** The customer will not renew: the domain is marked lost, which also closes its open renewal deal. */
+  /** The customer will not renew a domain: it is marked lost, which also closes the renewal deals of its products. */
   markLost(c: Contract): void {
-    if (!c.domainId) return;
+    const d = this.losingDomain();
+    if (!d) return;
     this.busy.set(true);
-    this.api.setDomainStatus(c.summary.companyId, c.domainId, 'LOST', this.lossReason.trim() || undefined)
+    this.api.setDomainStatus(c.summary.companyId, d.id, 'LOST', this.lossReason.trim() || undefined)
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: () => {
           this.busy.set(false);
-          this.losing.set(false);
-          this.toast.success(`${c.summary.domain} marked as lost. Its renewal deal was closed.`);
+          this.losingDomain.set(null);
+          this.lossReason = '';
+          this.toast.success(`${d.name} marked as lost. Its renewal deals were closed.`);
+          this.load(c.summary.id);
         },
         error: err => { this.busy.set(false); this.toast.error(err, 'Could not mark the domain as lost'); }
       });
   }
+
+  /** Recurring products: the ones that have a renewal. */
+  renewalLines(c: Contract): LineItem[] {
+    return c.lineItems.filter(l => l.subscriptionPlan !== 'ONE_TIME' && l.renewalDate);
+  }
+
+  /** The domains of this order that are still active: each can be marked as not renewing. */
+  activeDomains(c: Contract): { id: string; name: string }[] {
+    const seen = new Map<string, string>();
+    for (const l of this.renewalLines(c)) if (l.domainId && l.domain && l.domainStatus !== 'LOST') seen.set(l.domainId, l.domain);
+    return [...seen.entries()].map(([id, name]) => ({ id, name }));
+  }
+
+  showCosts(c: Contract): boolean { return c.lineItems.some(l => l.buyPrice !== null); }
+
+  billToLabel(c: Contract): string { return BILL_TO_OPTIONS.find(b => b.value === c.billTo)?.label ?? '—'; }
+
+  planLabel(p: SubscriptionPlan): string { return planLabel(p); }
+
+  paymentLabel(p: PaymentPlan): string { return paymentLabel(p); }
 
   reject(c: Contract): void {
     this.run(this.api.reject(c.summary.id, this.rejectReason.trim()), 'Contract rejected');

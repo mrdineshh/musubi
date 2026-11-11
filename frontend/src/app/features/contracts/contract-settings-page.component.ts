@@ -5,10 +5,12 @@ import { RouterModule } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ContractApiService } from '../../core/services/api/contract-api.service';
 import { ToastService } from '../../core/services/toast.service';
+import { RbacService } from '../../core/auth/rbac.service';
+import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
 import { ContractsSubnavComponent } from './components/contracts-subnav.component';
-import { CURRENCIES, ContractCurrency, DealType, ProductCategory, ProductFamily, Sku } from './models/contract.model';
+import { CURRENCIES, ContractCurrency, DealType, FxRate, PricePeriod, ProductCategory, ProductFamily, Sku } from './models/contract.model';
 
-interface PriceDraft { price: number | null; cost: number | null; }
+interface PriceDraft { price: number | null; }
 
 interface SkuDraft {
   id: string | null;
@@ -17,29 +19,52 @@ interface SkuDraft {
   name: string;
   unit: string;
   active: boolean;
+  pricePeriod: PricePeriod;
+  partnerDiscount: boolean;
   prices: Record<ContractCurrency, PriceDraft>;
 }
 
-/** Incentive rate per deal type and the product catalogue (category > family > SKU) that orders are built from. */
+/** Partner discount per deal type, exchange rates, and the product catalogue (category > family > SKU) that orders are built from. */
 @Component({
   selector: 'crm-contract-settings-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, ContractsSubnavComponent],
+  imports: [CommonModule, FormsModule, RouterModule, CrmDatePipe, ContractsSubnavComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../campaigns/ui/campaign-theme.css'],
   template: `
     <div class="page">
-      <h1 class="title">Products &amp; incentive rates</h1>
-      <p class="subtitle">Changing a rate or a price applies to contracts made or edited afterwards. Contracts already out keep the values they were made with.</p>
+      <h1 class="title">Products &amp; rates</h1>
+      <p class="subtitle">Changing a discount or a price applies to contracts made or edited afterwards. Contracts already out keep the values they were made with.</p>
       <ctr-subnav />
 
       <section class="cmp-card block">
-        <h2 class="sec">Deal types and sales incentive</h2>
+        <h2 class="sec">Deal types and partner discount</h2>
+        <p class="hint">The percentage a deal type takes off the list price, which gives the partner price on an order. It applies to the products marked "partner discount applies".</p>
         <div class="row" *ngFor="let t of dealTypes()">
           <strong class="name">{{ t.label }}</strong>
-          <label class="rate"><input class="cmp-input" type="number" min="0" max="100" step="any" [(ngModel)]="t.incentiveRate" [id]="'rate-' + t.code" /><span>%</span></label>
+          <label class="rate"><input class="cmp-input" type="number" min="0" max="100" step="any" [(ngModel)]="t.partnerDiscount" [id]="'rate-' + t.code" /><span>%</span></label>
           <label class="chk"><input type="checkbox" [(ngModel)]="t.active" /> In use</label>
           <button class="cmp-btn cmp-btn--sm" (click)="saveType(t)" [disabled]="busy()" [id]="'save-rate-' + t.code">Save</button>
+        </div>
+      </section>
+
+      <section class="cmp-card block" id="exchange-rates">
+        <h2 class="sec">Exchange rates to INR</h2>
+        <p class="hint">The dashboard shows everything in INR. Rates refresh by themselves once a day. A rate you set by hand is kept until you switch it back to automatic. A contract keeps the rate of the day it was completed.</p>
+        <div class="row" *ngFor="let r of otherRates()">
+          <strong class="name">{{ r.currency }}</strong>
+          <span class="fx-now" *ngIf="r.rateToInr !== null">1 {{ r.currency }} = {{ r.rateToInr }} INR</span>
+          <span class="fx-now fx-none" *ngIf="r.rateToInr === null">No rate yet</span>
+          <span class="fx-src" *ngIf="r.source">{{ r.source === 'MANUAL' ? 'Set by hand' : 'Automatic' }}<ng-container *ngIf="r.updatedAt"> · {{ r.updatedAt | crmDate: 'datetime' }}</ng-container></span>
+          <ng-container *ngIf="canManage()">
+            <input class="cmp-input fx-in" type="number" min="0" step="any" [(ngModel)]="fxDraft[r.currency]" placeholder="INR per 1 {{ r.currency }}" [attr.aria-label]="r.currency + ' rate'" />
+            <button class="cmp-btn cmp-btn--sm" (click)="setRate(r.currency)" [disabled]="busy() || !fxDraft[r.currency]" [id]="'fx-set-' + r.currency">Set rate</button>
+            <button class="cmp-btn cmp-btn--ghost cmp-btn--sm" (click)="useAutomatic(r.currency)" [disabled]="busy() || r.source === 'AUTO'" [id]="'fx-auto-' + r.currency">Use automatic</button>
+          </ng-container>
+        </div>
+        <div class="row add" *ngIf="canManage()">
+          <button class="cmp-btn cmp-btn--sm" (click)="refreshRates()" [disabled]="busy()" id="fx-refresh">Refresh now</button>
+          <span class="hint">Fetches today's rates for every currency that is not set by hand.</span>
         </div>
       </section>
 
@@ -68,11 +93,18 @@ interface SkuDraft {
                 <input class="cmp-input unit" [(ngModel)]="s.unit" maxlength="40" placeholder="Unit (user/yr)" aria-label="Unit" />
                 <label class="chk"><input type="checkbox" [(ngModel)]="s.active" /> In use</label>
               </div>
+              <div class="sku-top sku-terms">
+                <label class="chk-col"><span class="cur">The prices below are</span>
+                  <select class="cmp-select" [(ngModel)]="s.pricePeriod" [attr.aria-label]="'What the price of ' + s.name + ' covers'">
+                    <option *ngFor="let p of pricePeriods" [value]="p.value">{{ p.label }}</option>
+                  </select>
+                </label>
+                <label class="chk"><input type="checkbox" [(ngModel)]="s.partnerDiscount" /> Partner discount applies</label>
+              </div>
               <div class="prices">
                 <div class="price" *ngFor="let cur of currencies">
                   <span class="cur">{{ cur }}</span>
-                  <input class="cmp-input" type="number" min="0" step="any" [(ngModel)]="s.prices[cur].price" placeholder="Price" [attr.aria-label]="cur + ' price'" />
-                  <input *ngIf="canSeeCosts()" class="cmp-input" type="number" min="0" step="any" [(ngModel)]="s.prices[cur].cost" placeholder="Cost" [attr.aria-label]="cur + ' cost'" />
+                  <input class="cmp-input" type="number" min="0" step="any" [(ngModel)]="s.prices[cur].price" placeholder="List price" [attr.aria-label]="cur + ' list price'" />
                 </div>
                 <button class="cmp-btn cmp-btn--sm cmp-btn--primary" (click)="saveSku(s)" [disabled]="busy() || !s.code.trim() || !s.name.trim()">{{ s.id ? 'Save SKU' : 'Add SKU' }}</button>
               </div>
@@ -90,7 +122,7 @@ interface SkuDraft {
           <input class="cmp-input name-in" [(ngModel)]="newCategory" maxlength="200" placeholder="New category name" (keyup.enter)="addCategory()" id="new-category" />
           <button class="cmp-btn cmp-btn--primary cmp-btn--sm" (click)="addCategory()" [disabled]="busy() || !newCategory.trim()" id="add-category">Add category</button>
         </div>
-        <p class="hint" *ngIf="!canSeeCosts()">Costs are visible only to people who approve or manage contracts.</p>
+        <p class="hint">Prices are the list price of one unit for the period chosen above. What a product costs Econz is worked out on each order: list price, less the partner discount, less the Google discount.</p>
       </section>
     </div>
   `,
@@ -116,7 +148,10 @@ interface SkuDraft {
     .code { width: 130px; } .sku-name { flex: 1; min-width: 180px; } .unit { width: 130px; }
     .prices { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
     .price { display: flex; flex-direction: column; gap: 3px; width: 112px; }
+    .sku-terms { align-items: flex-end; } .chk-col { display: flex; flex-direction: column; gap: 3px; min-width: 190px; }
     .cur { font-size: 11px; font-weight: 800; color: var(--c-muted); }
+    .fx-now { min-width: 190px; font-weight: 700; } .fx-none { color: var(--c-warn); }
+    .fx-src { font-size: 12px; color: var(--c-muted); min-width: 190px; } .fx-in { width: 150px; }
   `]
 })
 export class ContractSettingsPageComponent implements OnInit {
@@ -124,18 +159,26 @@ export class ContractSettingsPageComponent implements OnInit {
   private toast = inject(ToastService);
   private destroyRef = inject(DestroyRef);
   private cdr = inject(ChangeDetectorRef);
+  private rbac = inject(RbacService);
 
   readonly currencies = CURRENCIES;
   readonly dealTypes = signal<DealType[]>([]);
   readonly categories = signal<ProductCategory[]>([]);
   readonly skuDrafts = signal<Record<string, SkuDraft[] | undefined>>({});
-  readonly canSeeCosts = signal(false);
+  readonly pricePeriods: { value: PricePeriod; label: string }[] = [
+    { value: 'YEAR', label: 'per unit per year' }, { value: 'MONTH', label: 'per unit per month' }, { value: 'ONE_TIME', label: 'a one-time price' }
+  ];
   readonly busy = signal(false);
+  readonly rates = signal<FxRate[]>([]);
+  fxDraft: Record<string, number | null> = {};
+
+  readonly canManage = () => this.rbac.can('contract.manage');
+  readonly otherRates = () => this.rates().filter(r => r.currency !== 'INR');
 
   newCategory = '';
   newFamily: Record<string, string> = {};
 
-  ngOnInit(): void { this.load(); }
+  ngOnInit(): void { this.load(); this.loadRates(); }
 
   private load(): void {
     this.api.catalog().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -146,27 +189,47 @@ export class ContractSettingsPageComponent implements OnInit {
         const drafts: Record<string, SkuDraft[]> = {};
         for (const c of r.data.categories) for (const f of c.families) drafts[f.id] = f.skus.map(s => this.toDraft(s));
         this.skuDrafts.set(drafts);
-        this.canSeeCosts.set(r.data.canSeeCosts);
         this.cdr.markForCheck();
       },
       error: err => this.toast.error(err, 'Could not load the settings')
     });
   }
 
+  private loadRates(): void {
+    this.api.fxRates().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: r => { this.rates.set(r.data); this.cdr.markForCheck(); },
+      error: err => this.toast.error(err, 'Could not load the exchange rates')
+    });
+  }
+
+  setRate(currency: ContractCurrency): void {
+    const v = Number(this.fxDraft[currency]);
+    if (!v || v <= 0) return;
+    this.run(this.api.setFxRate(currency, v), `${currency} rate saved`, () => { this.fxDraft[currency] = null; this.loadRates(); });
+  }
+
+  useAutomatic(currency: ContractCurrency): void {
+    this.run(this.api.useAutomaticFxRate(currency), `${currency} is automatic again`, () => this.loadRates());
+  }
+
+  refreshRates(): void {
+    this.run(this.api.refreshFxRates(), 'Rates refreshed', () => this.loadRates());
+  }
+
   private blankPrices(): Record<ContractCurrency, PriceDraft> {
-    return { INR: { price: null, cost: null }, USD: { price: null, cost: null }, AED: { price: null, cost: null }, GBP: { price: null, cost: null } };
+    return { INR: { price: null }, USD: { price: null }, AED: { price: null }, GBP: { price: null } };
   }
 
   private toDraft(s: Sku): SkuDraft {
     const prices = this.blankPrices();
-    for (const p of s.prices) prices[p.currency] = { price: p.unitPrice, cost: p.unitCost };
-    return { id: s.id, familyId: s.familyId, code: s.code, name: s.name, unit: s.unit ?? '', active: s.active, prices };
+    for (const p of s.prices) prices[p.currency] = { price: p.unitPrice };
+    return { id: s.id, familyId: s.familyId, code: s.code, name: s.name, unit: s.unit ?? '', active: s.active, pricePeriod: s.pricePeriod, partnerDiscount: s.partnerDiscount, prices };
   }
 
   // ─── Deal types ────────────────────────────────────────────────────────────
 
   saveType(t: DealType): void {
-    this.run(this.api.updateDealType(t.code, Number(t.incentiveRate), t.active), `${t.label} rate saved`);
+    this.run(this.api.updateDealType(t.code, Number(t.partnerDiscount), t.active), `${t.label} discount saved`);
   }
 
   // ─── Categories and families ───────────────────────────────────────────────
@@ -195,16 +258,17 @@ export class ContractSettingsPageComponent implements OnInit {
 
   newSku(familyId: string): void {
     const drafts = { ...this.skuDrafts() };
-    drafts[familyId] = [...(drafts[familyId] ?? []), { id: null, familyId, code: '', name: '', unit: '', active: true, prices: this.blankPrices() }];
+    drafts[familyId] = [...(drafts[familyId] ?? []), { id: null, familyId, code: '', name: '', unit: '', active: true, pricePeriod: 'YEAR', partnerDiscount: true, prices: this.blankPrices() }];
     this.skuDrafts.set(drafts);
   }
 
   saveSku(s: SkuDraft): void {
     const prices = this.currencies
       .filter(cur => s.prices[cur].price !== null && s.prices[cur].price !== undefined && `${s.prices[cur].price}` !== '')
-      .map(cur => ({ currency: cur, unitPrice: Number(s.prices[cur].price), unitCost: s.prices[cur].cost === null || `${s.prices[cur].cost}` === '' ? null : Number(s.prices[cur].cost) }));
+      .map(cur => ({ currency: cur, unitPrice: Number(s.prices[cur].price) }));
     this.run(this.api.saveSku(s.id, {
-      familyId: s.familyId, code: s.code.trim(), name: s.name.trim(), unit: s.unit.trim() || null, active: s.active, prices
+      familyId: s.familyId, code: s.code.trim(), name: s.name.trim(), unit: s.unit.trim() || null, active: s.active,
+      pricePeriod: s.pricePeriod, partnerDiscount: s.partnerDiscount, prices
     }), s.id ? 'SKU saved' : 'SKU added', () => this.load());
   }
 

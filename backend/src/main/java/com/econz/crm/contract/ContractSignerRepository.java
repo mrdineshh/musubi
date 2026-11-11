@@ -1,6 +1,8 @@
 package com.econz.crm.contract;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -16,6 +18,11 @@ public interface ContractSignerRepository extends JpaRepository<ContractSigner, 
 
     Optional<ContractSigner> findByContractIdAndRole(UUID contractId, ContractSigner.Role role);
 
+    /**
+     * Locks the row: two requests with the same link (wrong-code guesses sent in parallel, a double click on Sign) are
+     * handled one after the other, so attempt counts cannot be lost and a contract cannot be signed twice.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<ContractSigner> findByTokenHash(String tokenHash);
 
     /** Customers who were sent a contract and have not signed it yet. */

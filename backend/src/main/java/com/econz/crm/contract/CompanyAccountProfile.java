@@ -26,6 +26,9 @@ public class CompanyAccountProfile {
     @Column(name = "legal_name", length = 255)
     private String legalName;
 
+    @Column(name = "short_name", length = 100)
+    private String shortName;
+
     @Column(name = "gst_number", length = 50)
     private String gstNumber;
 

@@ -59,6 +59,7 @@ import {
         </div>
         <div class="ap-group">
           <div class="ap-row"><span class="ap-k">Legal name</span><span class="ap-v">{{ p.legalName || '—' }}</span></div>
+          <div class="ap-row"><span class="ap-k">Short name</span><span class="ap-v">{{ p.shortName || '—' }}</span></div>
           <div class="ap-row"><span class="ap-k">GST number</span><span class="ap-v">{{ p.gstNumber || '—' }}</span></div>
           <div class="ap-row"><span class="ap-k">VAT number</span><span class="ap-v">{{ p.vatNumber || '—' }}</span></div>
           <div class="ap-row"><span class="ap-k">PAN</span><span class="ap-v">{{ p.panNumber || '—' }}</span></div>
@@ -83,6 +84,7 @@ import {
         </div>
         <div class="ap-group">
           <label class="ap-f"><span>Legal name</span><input [(ngModel)]="form.legalName" name="legalName" maxlength="255" /></label>
+          <label class="ap-f"><span>Short name</span><input [(ngModel)]="form.shortName" name="shortName" maxlength="100" /></label>
           <label class="ap-f"><span>GST number</span><input [(ngModel)]="form.gstNumber" name="gst" maxlength="50" /></label>
           <label class="ap-f"><span>VAT number</span><input [(ngModel)]="form.vatNumber" name="vat" maxlength="50" /></label>
           <label class="ap-f"><span>PAN</span><input [(ngModel)]="form.panNumber" name="pan" maxlength="50" /></label>
@@ -201,7 +203,7 @@ export class AccountProfilePanelComponent implements OnChanges {
 
   private blankForm() {
     return {
-      legalName: '' as string | null, gstNumber: '' as string | null, vatNumber: '' as string | null,
+      legalName: '' as string | null, shortName: '' as string | null, gstNumber: '' as string | null, vatNumber: '' as string | null,
       panNumber: '' as string | null, taxNotes: '' as string | null, legalAddress: '' as string | null,
       industry: '' as string | null, region: null as ContractRegion | null,
       defaultCurrency: null as ContractCurrency | null, defaultVatPercent: null as number | null
@@ -214,7 +216,7 @@ export class AccountProfilePanelComponent implements OnChanges {
 
   startEdit(p: AccountProfile): void {
     this.form = {
-      legalName: p.legalName, gstNumber: p.gstNumber, vatNumber: p.vatNumber, panNumber: p.panNumber, taxNotes: p.taxNotes,
+      legalName: p.legalName, shortName: p.shortName, gstNumber: p.gstNumber, vatNumber: p.vatNumber, panNumber: p.panNumber, taxNotes: p.taxNotes,
       legalAddress: p.legalAddress, industry: p.industry, region: p.region, defaultCurrency: p.defaultCurrency,
       defaultVatPercent: p.defaultVatPercent
     };

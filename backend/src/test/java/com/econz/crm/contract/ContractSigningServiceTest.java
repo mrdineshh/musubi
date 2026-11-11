@@ -4,6 +4,11 @@ import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.common.exception.ResourceNotFoundException;
 import com.econz.crm.company.Company;
 import com.econz.crm.contract.dto.ContractDtos.SignatureRequest;
+import com.lowagie.text.Document;
+import com.lowagie.text.Paragraph;
+import com.lowagie.text.pdf.PdfWriter;
+
+import java.io.ByteArrayOutputStream;
 import com.econz.crm.notification.NotificationService;
 import com.econz.crm.user.User;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,6 +46,8 @@ class ContractSigningServiceTest {
     private final User manager = User.builder().id(UUID.randomUUID()).name("Manager").email("manager@econz.net").build();
     private Contract contract;
     private ContractDocument doc;
+    private ContractDocument cleanDoc;
+    private ContractDocument uploadedDoc;
 
     // a real, tiny PNG
     private static final String PNG = "data:image/png;base64," + "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
@@ -88,6 +95,18 @@ class ContractSigningServiceTest {
         when(documents.latestAt(eq(contract.getId()), eq(ContractStatus.INTERNAL_SIGNED))).thenReturn(Optional.of(doc));
         when(documents.bytes(doc.getId())).thenReturn(new byte[] {1, 2, 3});
         when(renewals.managerFor(any())).thenReturn(manager);
+        when(contractService.canUseExternalSigning(any(), any())).thenReturn(true);
+        cleanDoc = new ContractDocument();
+        cleanDoc.setId(UUID.randomUUID());
+        cleanDoc.setContractId(contract.getId());
+        cleanDoc.setSha256("c".repeat(64));
+        cleanDoc.setFileName("x-for-signing.pdf");
+        when(documents.generateClean(any(), any(), anyString())).thenReturn(cleanDoc);
+        when(documents.bytes(cleanDoc.getId())).thenReturn(new byte[] {7, 7});
+        uploadedDoc = new ContractDocument();
+        uploadedDoc.setId(UUID.randomUUID());
+        uploadedDoc.setSha256("d".repeat(64));
+        when(documents.storeUploaded(any(), any(), anyString(), anyString(), any())).thenReturn(uploadedDoc);
 
         // an in-memory signers table
         when(signers.save(any(ContractSigner.class))).thenAnswer(i -> {
@@ -373,5 +392,228 @@ class ContractSigningServiceTest {
         contract.setSentAt(LocalDateTime.now(ZoneOffset.UTC).minusDays(5));
         doThrow(new RuntimeException("gmail down")).when(mailer).sendRequest(any(), any(), any(), any(), any(), any(), any(), eq(true));
         assertEquals(0, service.sendDueReminders());
+    }
+
+    // ─── Code cap ───
+
+    @Test
+    void aSigningLinkCannotBeUsedToFloodAnInbox() {
+        String token = sentToCustomer();
+        for (int i = 0; i < ContractSigningService.MAX_CODES_PER_WINDOW; i++) {
+            customer().setOtpExpiresAt(null); // skip the pause between two codes
+            service.requestCode(token);
+        }
+        customer().setOtpExpiresAt(null);
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> service.requestCode(token));
+        assertTrue(e.getMessage().contains("Too many codes"), e.getMessage());
+        verify(mailer, times(ContractSigningService.MAX_CODES_PER_WINDOW)).sendCode(any(), any(), anyString(), any());
+
+        customer().setCodesWindowStartedAt(LocalDateTime.now(ZoneOffset.UTC).minusHours(25));
+        service.requestCode(token); // a day later it works again
+        verify(mailer, times(ContractSigningService.MAX_CODES_PER_WINDOW + 1)).sendCode(any(), any(), anyString(), any());
+    }
+
+    @Test
+    void aNewLinkFromTheSenderStartsTheCodeCountAgain() {
+        String token = sentToCustomer();
+        for (int i = 0; i < ContractSigningService.MAX_CODES_PER_WINDOW; i++) {
+            customer().setOtpExpiresAt(null);
+            service.requestCode(token);
+        }
+        assertEquals(ContractSigningService.MAX_CODES_PER_WINDOW, customer().getCodesSent());
+        service.remind(contract.getId(), sender);
+        assertEquals(0, customer().getCodesSent());
+        assertNull(customer().getCodesWindowStartedAt());
+    }
+
+    // ─── Decline ───
+
+    @Test
+    void theCustomerCanDeclineWithAReasonAndTheContractGoesBackAsRejected() {
+        String token = sentToCustomer();
+        String session = confirmedSession(token);
+
+        service.decline(token, session, "  The term is too long  ");
+
+        assertEquals(ContractStatus.REJECTED, contract.getStatus());
+        assertTrue(contract.getRejectionReason().contains("The term is too long"), contract.getRejectionReason());
+        assertTrue(contract.getRejectionReason().contains("Jane Doe"));
+        assertNull(customer().getTokenHash(), "the link is dead");
+        assertNull(customer().getSessionHash());
+        assertEquals(ContractSigner.Status.PENDING, customer().getStatus(), "nothing was signed");
+        assertThrows(ResourceNotFoundException.class, () -> service.info(token));
+        verify(mailer).sendDeclined(eq(contract), any(), eq("The term is too long"), eq(sender), eq(sender));
+        verify(mailer).sendDeclined(eq(contract), any(), eq("The term is too long"), eq(manager), eq(sender));
+        verify(contractService).notifyOwner(eq(contract), isNull(), eq("Customer declined to sign"), anyString());
+        verify(renewals, never()).createRenewals(any(), any());
+    }
+
+    @Test
+    void decliningNeedsTheConfirmedSessionAndAReason() {
+        String token = sentToCustomer();
+        assertThrows(IllegalArgumentException.class, () -> service.decline(token, null, "no"), "no session");
+        assertThrows(IllegalArgumentException.class, () -> service.decline(token, "made-up-session", "no"));
+        String session = confirmedSession(token);
+        assertThrows(IllegalArgumentException.class, () -> service.decline(token, session, "   "), "a reason is required");
+        assertEquals(ContractStatus.SENT_FOR_SIGNATURE, contract.getStatus(), "nothing changed");
+        assertNotNull(customer().getTokenHash());
+    }
+
+    @Test
+    void aFailedNoticeEmailDoesNotUndoTheDecline() {
+        String token = sentToCustomer();
+        String session = confirmedSession(token);
+        doThrow(new RuntimeException("gmail down")).when(mailer).sendDeclined(any(), any(), anyString(), any(), any());
+        service.decline(token, session, "Not now");
+        assertEquals(ContractStatus.REJECTED, contract.getStatus());
+    }
+
+    // ─── The customer signs in their own tool ───
+
+    private static byte[] realPdf() throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        Document d = new Document();
+        PdfWriter.getInstance(d, out);
+        d.open();
+        d.add(new Paragraph("Signed by both"));
+        d.close();
+        return out.toByteArray();
+    }
+
+    @Test
+    void switchingAfterTheLinkWentOutKillsTheLinkAndEmailsTheCleanDocumentWithoutALink() {
+        String token = sentToCustomer();
+        service.switchToOwnTool(contract.getId(), true, manager);
+
+        assertEquals(SigningMethod.EXTERNAL, contract.getSigningMethod());
+        assertEquals(ContractStatus.SENT_FOR_SIGNATURE, contract.getStatus());
+        assertNull(customer().getTokenHash(), "the signing link is dead");
+        assertThrows(ResourceNotFoundException.class, () -> service.info(token));
+        verify(documents).generateClean(eq(contract), eq(manager), anyString());
+        verify(mailer).sendDocumentForSigning(eq(contract), any(), eq(cleanDoc), any(), eq(manager), eq(false));
+        verify(contractService).event(eq(contract), eq("SIGNING_METHOD_CHANGED"), any(), any(), eq(manager), anyString());
+        assertEquals(manager, contract.getSigningSender(), "replies and reminders come from the person who switched");
+    }
+
+    @Test
+    void switchingBeforeSendingSendsTheDocumentInsteadOfTheLink() {
+        service.signInternal(contract.getId(), typed("Head Person"), head, "10.0.0.1", "JUnit");
+        service.switchToOwnTool(contract.getId(), true, sender);
+
+        assertEquals(ContractStatus.SENT_FOR_SIGNATURE, contract.getStatus());
+        assertNotNull(contract.getSentAt());
+        verify(mailer, never()).sendRequest(any(), any(), anyString(), any(), any(), any(), any(), anyBoolean());
+        verify(mailer).sendDocumentForSigning(eq(contract), any(), eq(cleanDoc), any(), eq(sender), eq(false));
+        verify(mailer).sendManagerCopy(eq(contract), any(), eq(manager), eq(sender));
+        assertNull(customer().getTokenHash());
+    }
+
+    @Test
+    void theManagerCanChooseToSendTheDocumentThemselves() {
+        sentToCustomer();
+        service.switchToOwnTool(contract.getId(), false, manager);
+        verify(mailer, never()).sendDocumentForSigning(any(), any(), any(), any(), any(), anyBoolean());
+        verify(contractService).event(eq(contract), eq("DOCUMENT_NOT_EMAILED"), any(), any(), eq(manager), anyString());
+        assertEquals(SigningMethod.EXTERNAL, contract.getSigningMethod());
+        assertEquals(sender, contract.getSigningSender(), "the original sender stays when nothing was emailed");
+    }
+
+    @Test
+    void onlyTheManagersAndAdministratorsMaySwitchAndOnlyOnce() {
+        sentToCustomer();
+        when(contractService.canUseExternalSigning(any(), any())).thenReturn(false);
+        assertThrows(ForbiddenException.class, () -> service.switchToOwnTool(contract.getId(), true, sender));
+        assertEquals(SigningMethod.ONLINE, contract.getSigningMethod());
+        assertNotNull(customer().getTokenHash(), "nothing changed");
+
+        when(contractService.canUseExternalSigning(any(), any())).thenReturn(true);
+        service.switchToOwnTool(contract.getId(), false, manager);
+        assertThrows(IllegalArgumentException.class, () -> service.switchToOwnTool(contract.getId(), false, manager), "already switched");
+    }
+
+    @Test
+    void switchingNeedsEconzToHaveSignedAndTheContractNotToBeFinished() {
+        assertThrows(IllegalArgumentException.class, () -> service.switchToOwnTool(contract.getId(), true, manager), "approved only");
+        contract.setStatus(ContractStatus.COMPLETED);
+        assertThrows(IllegalArgumentException.class, () -> service.switchToOwnTool(contract.getId(), true, manager));
+    }
+
+    @Test
+    void uploadingTheSignedCopyCompletesTheContractWithoutAnyoneElseConfirming() throws Exception {
+        sentToCustomer();
+        service.switchToOwnTool(contract.getId(), false, manager);
+        byte[] pdf = realPdf();
+
+        service.uploadSignedCopy(contract.getId(), "../../Acme signed (final).PDF", pdf, manager, "203.0.113.5");
+
+        assertEquals(ContractStatus.COMPLETED, contract.getStatus());
+        assertNotNull(contract.getCompletedAt());
+        assertEquals(ContractSigner.Status.SIGNED, customer().getStatus());
+        assertEquals("d".repeat(64), customer().getDocumentSha256(), "records the file that was received");
+        assertEquals("203.0.113.5", customer().getSignedIp());
+        verify(documents).storeUploaded(eq(contract), eq(manager), anyString(), eq("Acme signed _final_.PDF"), eq(pdf));
+        verify(contractService).afterCompleted(eq(contract), eq(manager));
+        verify(contractService).notifyOwner(eq(contract), eq(manager), eq("Contract signed"), anyString());
+        verify(documents, never()).generate(any(), any(), eq("Signed by both sides"));
+    }
+
+    @Test
+    void aFileThatIsNotAReadablePdfIsRefused() throws Exception {
+        sentToCustomer();
+        service.switchToOwnTool(contract.getId(), false, manager);
+        UUID id = contract.getId();
+        assertThrows(IllegalArgumentException.class, () -> service.uploadSignedCopy(id, "a.pdf", new byte[0], manager, null), "empty");
+        assertThrows(IllegalArgumentException.class, () -> service.uploadSignedCopy(id, "a.pdf", "hello".getBytes(), manager, null), "not a pdf");
+        assertThrows(IllegalArgumentException.class, () -> service.uploadSignedCopy(id, "a.pdf", "%PDF-1.4 but nothing else".getBytes(), manager, null), "corrupt");
+        assertThrows(IllegalArgumentException.class, () -> service.uploadSignedCopy(id, "a.pdf", new byte[ContractSigningService.MAX_UPLOAD_BYTES + 1], manager, null), "too big");
+        assertEquals(ContractStatus.SENT_FOR_SIGNATURE, contract.getStatus());
+        verify(documents, never()).storeUploaded(any(), any(), anyString(), anyString(), any());
+    }
+
+    @Test
+    void aSignedCopyCanBeUploadedOnlyWhileWaitingForACustomerWhoUsesTheirOwnTool() throws Exception {
+        sentToCustomer();
+        UUID id = contract.getId();
+        byte[] pdf = realPdf();
+        assertThrows(IllegalArgumentException.class, () -> service.uploadSignedCopy(id, "a.pdf", pdf, manager, null), "online signing is still on");
+        service.switchToOwnTool(id, false, manager);
+        when(contractService.canUseExternalSigning(any(), any())).thenReturn(false);
+        assertThrows(ForbiddenException.class, () -> service.uploadSignedCopy(id, "a.pdf", pdf, sender, null));
+        assertEquals(ContractStatus.SENT_FOR_SIGNATURE, contract.getStatus());
+    }
+
+    @Test
+    void theManagerCanRecordThatTheCustomerDeclined() {
+        sentToCustomer();
+        service.switchToOwnTool(contract.getId(), false, manager);
+        assertThrows(IllegalArgumentException.class, () -> service.recordCustomerDeclined(contract.getId(), "  ", manager));
+
+        service.recordCustomerDeclined(contract.getId(), "Legal has not approved it", manager);
+
+        assertEquals(ContractStatus.REJECTED, contract.getStatus());
+        assertTrue(contract.getRejectionReason().contains("Legal has not approved it"));
+        assertTrue(contract.getRejectionReason().contains(manager.getDisplayName()));
+        verify(contractService).notifyOwner(eq(contract), eq(manager), eq("Customer declined to sign"), anyString());
+    }
+
+    @Test
+    void remindersForACustomerInTheirOwnToolCarryTheDocumentAndNoLink() {
+        sentToCustomer();
+        service.switchToOwnTool(contract.getId(), false, manager);
+        when(contractService.canSendOrRemind(any(), any())).thenReturn(false); // a manager without contract.send may still remind
+
+        service.remind(contract.getId(), manager);
+
+        verify(mailer).sendDocumentForSigning(eq(contract), any(), any(), any(), any(), eq(true));
+        assertNull(customer().getTokenHash(), "no new link is issued");
+        assertEquals(1, customer().getRemindersSent());
+    }
+
+    @Test
+    void uploadedFileNamesAreMadeSafe() {
+        assertEquals("ORD-IN-2026-0001-signed.pdf", ContractSigningService.safeFileName(null, contract));
+        assertEquals("ORD-IN-2026-0001-signed.pdf", ContractSigningService.safeFileName(".pdf", contract));
+        assertEquals("passwd.pdf", ContractSigningService.safeFileName("..\\..\\etc/passwd", contract));
+        assertEquals("a_b_c.pdf", ContractSigningService.safeFileName("a<b>c", contract));
     }
 }

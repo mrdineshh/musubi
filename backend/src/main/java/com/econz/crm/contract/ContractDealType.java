@@ -7,7 +7,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 
-/** PSNB / BT / Renewal with the sales incentive rate (percent of the contract value) that goes with it. */
+/** PSNB / BT / Renewal with the partner discount (percent off the list price) that goes with it. */
 @Entity
 @Table(name = "contract_deal_types")
 @Getter
@@ -23,7 +23,7 @@ public class ContractDealType {
     private String label;
 
     @Column(name = "incentive_rate", nullable = false, precision = 5, scale = 2)
-    private BigDecimal incentiveRate;
+    private BigDecimal partnerDiscount;
 
     @Column(nullable = false)
     private boolean active = true;

@@ -82,8 +82,9 @@ public class Contract {
     @Column(name = "deal_type", length = 20)
     private String dealType;
 
+    /** The deal type's partner discount (percent off list price) at the time the contract was last saved. */
     @Column(name = "incentive_rate", precision = 5, scale = 2)
-    private BigDecimal incentiveRate;
+    private BigDecimal partnerDiscount;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 3)
@@ -114,6 +115,21 @@ public class Contract {
 
     @Column(name = "customer_name", nullable = false, length = 255)
     private String customerName;
+
+    @Column(name = "customer_short_name", length = 100)
+    private String customerShortName;
+
+    /** PAN, GST or VAT: what customerTaxId is. */
+    @Column(name = "customer_tax_type", length = 10)
+    private String customerTaxType;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "bill_to", length = 12)
+    private BillTo billTo;
+
+    /** Comma separated addresses that get a copy of the document and of the signed contract (never the signing link). */
+    @Column(name = "cc_emails", length = 1000)
+    private String ccEmails;
 
     @Column(name = "customer_industry", length = 100)
     private String customerIndustry;
@@ -166,6 +182,10 @@ public class Contract {
 
     @Column(name = "completed_at")
     private LocalDateTime completedAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "signing_method", nullable = false, length = 10)
+    private SigningMethod signingMethod = SigningMethod.ONLINE;
 
     @OneToMany(mappedBy = "contract", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position ASC")

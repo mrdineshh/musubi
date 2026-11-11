@@ -2,9 +2,11 @@ package com.econz.crm.contract;
 
 import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.common.exception.ResourceNotFoundException;
+import com.lowagie.text.pdf.PdfReader;
 import com.econz.crm.contract.dto.ContractDtos.ContractView;
 import com.econz.crm.contract.dto.ContractDtos.SignatureRequest;
 import com.econz.crm.notification.NotificationService;
+import com.econz.crm.notification.NotificationType;
 import com.econz.crm.user.User;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -45,6 +47,10 @@ public class ContractSigningService {
     static final Duration MIN_BETWEEN_MANUAL_REMINDERS = Duration.ofHours(1);
     static final Duration REMINDER_EVERY = Duration.ofDays(3);
     static final int MAX_CODE_ATTEMPTS = 5;
+    static final int MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
+    /** Code emails per signing link per day. A new link (sender reminder) starts the count again. */
+    static final int MAX_CODES_PER_WINDOW = 6;
+    static final Duration CODE_WINDOW = Duration.ofHours(24);
     static final int MAX_AUTOMATIC_REMINDERS = 3;
     private static final int MAX_PNG_BYTES = 300_000;
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -126,17 +132,10 @@ public class ContractSigningService {
         ContractDocument doc = documents.latestAt(id, ContractStatus.INTERNAL_SIGNED)
                 .orElseGet(() -> documents.generate(c, actor, "Signed by Econz"));
 
-        ContractSigner customer = signers.findByContractIdAndRole(id, ContractSigner.Role.CUSTOMER).orElseGet(ContractSigner::new);
-        customer.setContractId(id);
-        customer.setRole(ContractSigner.Role.CUSTOMER);
-        customer.setName(c.getSignatoryName().trim());
-        customer.setEmail(c.getSignatoryEmail().trim());
-        customer.setDesignation(c.getSignatoryDesignation());
-        customer.setStatus(ContractSigner.Status.PENDING);
-        customer.setRemindersSent(0);
-        customer.setLastReminderAt(null);
+        ContractSigner customer = freshCustomerSigner(c);
         String token = issueLink(customer);
         signers.save(customer);
+        c.setSigningMethod(SigningMethod.ONLINE);
 
         c.setSigningSender(actor);
         c.setSentAt(now());
@@ -161,7 +160,9 @@ public class ContractSigningService {
     @Transactional
     public ContractView remind(UUID id, User actor) {
         Contract c = contractService.requireView(id, actor);
-        if (!contractService.canSendOrRemind(actor, c)) throw new ForbiddenException("You do not have permission to remind about this contract.");
+        boolean allowed = contractService.canSendOrRemind(actor, c)
+                || (c.getSigningMethod() == SigningMethod.EXTERNAL && contractService.canUseExternalSigning(actor, c));
+        if (!allowed) throw new ForbiddenException("You do not have permission to remind about this contract.");
         ContractSigner customer = pendingCustomer(c);
         if (customer.getLastReminderAt() != null && customer.getLastReminderAt().plus(MIN_BETWEEN_MANUAL_REMINDERS).isAfter(now())) {
             throw new IllegalArgumentException("A reminder was sent less than an hour ago.");
@@ -195,12 +196,185 @@ public class ContractSigningService {
     private void sendReminder(Contract c, ContractSigner customer, User sender, User actor, String by) {
         ContractDocument doc = documents.latestAt(c.getId(), ContractStatus.INTERNAL_SIGNED)
                 .orElseThrow(() -> new IllegalStateException("The contract has no document to send."));
-        String token = issueLink(customer); // the earlier link stops working: only the newest one is valid
-        mailer.sendRequest(c, customer, token, customer.getTokenExpiresAt(), doc, documents.bytes(doc.getId()), sender, true);
+        if (c.getSigningMethod() == SigningMethod.EXTERNAL) {
+            mailer.sendDocumentForSigning(c, customer, doc, documents.bytes(doc.getId()), sender, true);
+        } else {
+            String token = issueLink(customer); // the earlier link stops working: only the newest one is valid
+            mailer.sendRequest(c, customer, token, customer.getTokenExpiresAt(), doc, documents.bytes(doc.getId()), sender, true);
+        }
         customer.setRemindersSent(customer.getRemindersSent() + 1);
         customer.setLastReminderAt(now());
         signers.save(customer);
         contractService.event(c, "REMINDER_SENT", c.getStatus(), c.getStatus(), actor, by, "Reminder " + customer.getRemindersSent() + " emailed to " + customer.getEmail());
+    }
+
+    // ─── The customer signs in their own tool ──────────────────────────────────
+
+    /**
+     * Instead of the CRM's signing page the customer signs a clean PDF in whatever tool they use and sends it back. Possible
+     * any time after Econz has signed, even after the signing link went out (the link then stops working). Open to the
+     * company's account or renewal manager, administrators and contract managers; no RevOps confirmation is needed.
+     *
+     * @param emailCustomer true: the clean document is emailed to the customer now; false: the manager sends it themselves
+     *                      (it is kept under the contract's documents)
+     */
+    @Transactional
+    public ContractView switchToOwnTool(UUID id, boolean emailCustomer, User actor) {
+        Contract c = contractService.requireView(id, actor);
+        requireOwnToolAccess(c, actor);
+        if (c.getSigningMethod() == SigningMethod.EXTERNAL) {
+            throw new IllegalArgumentException("This contract is already being signed in the customer's own tool.");
+        }
+        boolean firstSend = c.getStatus() == ContractStatus.INTERNAL_SIGNED;
+        if (!firstSend && c.getStatus() != ContractStatus.SENT_FOR_SIGNATURE) {
+            throw new IllegalArgumentException("Econz has to sign the contract first, and it must not be completed yet.");
+        }
+        if (blank(c.getSignatoryEmail()) || blank(c.getSignatoryName())) {
+            throw new IllegalArgumentException("The customer's signing authority needs a name and an email address.");
+        }
+
+        ContractDocument clean = documents.generateClean(c, actor, "For signing in the customer's own tool (no watermark)");
+        ContractSigner customer = freshCustomerSigner(c);
+        customer.setTokenHash(null); // the signing link, code and session stop working
+        customer.setTokenExpiresAt(null);
+        customer.setOtpHash(null);
+        customer.setOtpExpiresAt(null);
+        customer.setSessionHash(null);
+        customer.setSessionExpiresAt(null);
+        signers.save(customer);
+
+        c.setSigningMethod(SigningMethod.EXTERNAL);
+        if (emailCustomer || c.getSigningSender() == null) c.setSigningSender(actor);
+        if (firstSend) {
+            c.setSentAt(now());
+            contractService.changeStatus(c, ContractStatus.SENT_FOR_SIGNATURE, actor, "Sent as a document for signing in the customer's own tool");
+        } else {
+            contractService.event(c, "SIGNING_METHOD_CHANGED", c.getStatus(), c.getStatus(), actor,
+                    "Switched to the customer's own signing tool. The signing link no longer works.");
+        }
+
+        if (emailCustomer) {
+            // If the email cannot go out (Google not connected), nothing is changed.
+            mailer.sendDocumentForSigning(c, customer, clean, documents.bytes(clean.getId()), actor, false);
+            contractService.event(c, "DOCUMENT_EMAILED", c.getStatus(), c.getStatus(), actor,
+                    "The document was emailed to " + customer.getEmail() + " without a signing link");
+        } else {
+            contractService.event(c, "DOCUMENT_NOT_EMAILED", c.getStatus(), c.getStatus(), actor,
+                    actor.getDisplayName() + " will send the document to the customer (it is under Documents)");
+        }
+        User manager = renewals.managerFor(c);
+        if (firstSend && manager != null && !manager.getId().equals(actor.getId())) {
+            trySend(c, "copy for the manager", () -> mailer.sendManagerCopy(c, customer, manager, actor));
+        }
+        return contractService.toView(contracts.save(c), actor);
+    }
+
+    /**
+     * The customer's signed copy, uploaded by the manager. That completes the contract: there is no further confirmation.
+     * The file is kept exactly as received and becomes the contract's final document.
+     */
+    @Transactional
+    public ContractView uploadSignedCopy(UUID id, String fileName, byte[] file, User actor, String ip) {
+        Contract c = contractService.requireView(id, actor);
+        requireOwnToolAccess(c, actor);
+        requireWaitingForOwnTool(c);
+        validatePdf(file);
+        ContractSigner customer = signers.findByContractIdAndRole(id, ContractSigner.Role.CUSTOMER)
+                .orElseThrow(() -> new IllegalArgumentException("There is no pending customer signature."));
+
+        ContractDocument doc = documents.storeUploaded(c, actor, "Signed copy from the customer's own signing tool", safeFileName(fileName, c), file);
+        customer.setStatus(ContractSigner.Status.SIGNED);
+        customer.setSignedAt(now());
+        customer.setSignedIp(ip);
+        String uploadedBy = "Signed copy uploaded in the CRM by " + actor.getDisplayName();
+        customer.setSignedUserAgent(uploadedBy.length() > 500 ? uploadedBy.substring(0, 500) : uploadedBy);
+        customer.setDocumentSha256(doc.getSha256());
+        customer.setTokenHash(null);
+        customer.setTokenExpiresAt(null);
+        signers.save(customer);
+
+        contractService.changeStatus(c, ContractStatus.CUSTOMER_SIGNED, actor,
+                "Signed copy received from " + customer.getName() + ", uploaded by " + actor.getDisplayName());
+        c.setCompletedAt(now());
+        contractService.changeStatus(c, ContractStatus.COMPLETED, actor, "Both sides have signed (the customer used their own signing tool)");
+        contractService.afterCompleted(c, actor);
+        contracts.save(c);
+        contractService.notifyOwner(c, actor, "Contract signed", actor.getDisplayName() + " uploaded the customer's signed copy of "
+                + c.getContractNumber() + ". It is complete.");
+
+        User manager = renewals.managerFor(c);
+        if (manager != null && !manager.getId().equals(actor.getId())) {
+            trySend(c, "signed copy for the manager", () -> mailer.sendSignedCopy(c, manager.getDisplayName(), manager.getEmail(), doc, file, actor, false));
+        }
+        return contractService.toView(c, actor);
+    }
+
+    /** The customer told their manager they will not sign. */
+    @Transactional
+    public ContractView recordCustomerDeclined(UUID id, String reason, User actor) {
+        Contract c = contractService.requireView(id, actor);
+        requireOwnToolAccess(c, actor);
+        requireWaitingForOwnTool(c);
+        String why = reason == null ? "" : reason.trim();
+        if (why.isEmpty()) throw new IllegalArgumentException("Please say briefly why the customer is not signing.");
+        String text = "Declined by the customer (recorded by " + actor.getDisplayName() + "): " + why;
+        c.setRejectionReason(text.length() > 1000 ? text.substring(0, 1000) : text);
+        contractService.changeStatus(c, ContractStatus.REJECTED, actor, "The customer declined to sign: " + why);
+        contractService.notifyOwner(c, actor, "Customer declined to sign", c.getContractNumber() + ": " + why);
+        return contractService.toView(contracts.save(c), actor);
+    }
+
+    private void requireOwnToolAccess(Contract c, User actor) {
+        if (!contractService.canUseExternalSigning(actor, c)) {
+            throw new ForbiddenException("Only the company's account manager, its renewal manager or an administrator can do this.");
+        }
+    }
+
+    private void requireWaitingForOwnTool(Contract c) {
+        if (c.getStatus() != ContractStatus.SENT_FOR_SIGNATURE || c.getSigningMethod() != SigningMethod.EXTERNAL) {
+            throw new IllegalArgumentException("This only applies while the contract is waiting for a customer who signs in their own tool.");
+        }
+    }
+
+    /** Only a readable PDF is accepted: size, header and a real parse, so a renamed file or a corrupt download is caught here. */
+    static void validatePdf(byte[] file) {
+        if (file == null || file.length == 0) throw new IllegalArgumentException("The file is empty.");
+        if (file.length > MAX_UPLOAD_BYTES) throw new IllegalArgumentException("The file is larger than 15 MB.");
+        int look = Math.min(file.length, 1024);
+        String head = new String(file, 0, look, java.nio.charset.StandardCharsets.ISO_8859_1);
+        if (!head.contains("%PDF-")) throw new IllegalArgumentException("That file is not a PDF.");
+        try {
+            PdfReader reader = new PdfReader(file);
+            int pages = reader.getNumberOfPages();
+            reader.close();
+            if (pages < 1) throw new IllegalArgumentException("That PDF has no pages.");
+        } catch (IllegalArgumentException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IllegalArgumentException("That PDF could not be read. If it is password protected, remove the password and try again.");
+        }
+    }
+
+    static String safeFileName(String given, Contract c) {
+        String base = given == null ? "" : given.replace('\\', '/');
+        base = base.substring(base.lastIndexOf('/') + 1).replaceAll("[^A-Za-z0-9._ -]", "_").trim();
+        if (base.isEmpty() || base.equalsIgnoreCase(".pdf")) return c.getContractNumber() + "-signed.pdf";
+        if (base.length() > 120) base = base.substring(base.length() - 120);
+        return base.toLowerCase().endsWith(".pdf") ? base : base + ".pdf";
+    }
+
+    /** The customer's signer row, made or refreshed from what is on the contract, waiting to sign. */
+    private ContractSigner freshCustomerSigner(Contract c) {
+        ContractSigner customer = signers.findByContractIdAndRole(c.getId(), ContractSigner.Role.CUSTOMER).orElseGet(ContractSigner::new);
+        customer.setContractId(c.getId());
+        customer.setRole(ContractSigner.Role.CUSTOMER);
+        customer.setName(c.getSignatoryName().trim());
+        customer.setEmail(c.getSignatoryEmail().trim());
+        customer.setDesignation(c.getSignatoryDesignation());
+        customer.setStatus(ContractSigner.Status.PENDING);
+        customer.setRemindersSent(0);
+        customer.setLastReminderAt(null);
+        return customer;
     }
 
     // ─── The customer, through the emailed link (no CRM account) ───────────────
@@ -227,6 +401,17 @@ public class ContractSigningService {
         if (s.getOtpExpiresAt() != null && s.getOtpExpiresAt().minus(CODE_VALID).plus(MIN_BETWEEN_CODES).isAfter(now())) {
             throw new IllegalArgumentException("A code was just sent. Please wait a moment before asking for another.");
         }
+        LocalDateTime t = now();
+        if (s.getCodesWindowStartedAt() == null || s.getCodesWindowStartedAt().plus(CODE_WINDOW).isBefore(t)) {
+            s.setCodesWindowStartedAt(t);
+            s.setCodesSent(0);
+        }
+        if (s.getCodesSent() >= MAX_CODES_PER_WINDOW) {
+            User who = c.getSigningSender() != null ? c.getSigningSender() : c.getOwner();
+            throw new IllegalArgumentException("Too many codes have been requested for this link. Please try again tomorrow, or ask "
+                    + (who == null ? "the sender" : who.getDisplayName()) + " at Econz to send you a new link.");
+        }
+        s.setCodesSent(s.getCodesSent() + 1);
         String code = String.format("%06d", RANDOM.nextInt(1_000_000));
         s.setOtpHash(ContractDocumentService.sha256(s.getId() + ":" + code));
         s.setOtpExpiresAt(now().plus(CODE_VALID));
@@ -265,7 +450,7 @@ public class ContractSigningService {
     }
 
     /** The document the customer is asked to sign: the one Econz already signed. Needs the code to have been confirmed. */
-    @Transactional(readOnly = true)
+    @Transactional
     public byte[] document(String token, String session) {
         ContractSigner s = byToken(token);
         Contract c = openContract(s);
@@ -304,9 +489,49 @@ public class ContractSigningService {
 
         // The signature stands even if an email cannot be sent.
         byte[] pdf = documents.bytes(finalDoc.getId());
-        trySend(c, "customer copy", () -> mailer.sendSignedCopy(c, s.getName(), s.getEmail(), finalDoc, pdf, system, true));
+        trySend(c, "signed copy for the customer", () -> mailer.sendSignedCopy(c, s.getName(), s.getEmail(), finalDoc, pdf, system, true));
         User manager = renewals.managerFor(c);
-        if (manager != null) trySend(c, "manager copy", () -> mailer.sendSignedCopy(c, manager.getDisplayName(), manager.getEmail(), finalDoc, pdf, system, false));
+        if (manager != null) trySend(c, "signed copy for the manager", () -> mailer.sendSignedCopy(c, manager.getDisplayName(), manager.getEmail(), finalDoc, pdf, system, false));
+    }
+
+    /**
+     * The customer chooses not to sign. The link stops working and the contract goes back to RevOps as Rejected with
+     * the customer's reason, from where it can be reopened, changed and sent again. Needs the confirmed session, like
+     * signing, so that only the person who owns the address can decline.
+     */
+    @Transactional
+    public void decline(String token, String session, String reason) {
+        ContractSigner s = byToken(token);
+        Contract c = openContract(s);
+        requireSession(s, session);
+        String why = reason == null ? "" : reason.trim();
+        if (why.isEmpty()) throw new IllegalArgumentException("Please tell us briefly why you are not signing.");
+
+        s.setTokenHash(null);
+        s.setTokenExpiresAt(null);
+        s.setSessionHash(null);
+        s.setSessionExpiresAt(null);
+        s.setOtpHash(null);
+        s.setOtpExpiresAt(null);
+        signers.save(s);
+
+        String who = s.getName() + " (customer)";
+        c.setRejectionReason("Declined by " + s.getName() + " (customer): " + why);
+        contractService.changeStatus(c, ContractStatus.REJECTED, null, who, "Declined by the customer: " + why);
+        contracts.save(c);
+
+        User sender = c.getSigningSender() != null ? c.getSigningSender() : c.getOwner();
+        contractService.notifyOwner(c, null, "Customer declined to sign", s.getName() + " declined to sign " + c.getContractNumber() + ": " + why);
+        User manager = renewals.managerFor(c);
+        if (manager != null && c.getOwner() != null && !manager.getId().equals(c.getOwner().getId())) {
+            notifications.notify(manager, null, NotificationService.Draft.of(NotificationType.CONTRACT_UPDATED, "CONTRACT",
+                    "Customer declined to sign", s.getName() + " declined to sign " + c.getContractNumber() + ": " + why,
+                    c.getId(), c.getContractNumber(), NotificationService.linkFor("CONTRACT", c.getId())));
+        }
+        if (sender != null) trySend(c, "decline notice", () -> mailer.sendDeclined(c, s, why, sender, sender));
+        if (manager != null && (sender == null || !manager.getId().equals(sender.getId()))) {
+            trySend(c, "decline notice", () -> mailer.sendDeclined(c, s, why, manager, sender != null ? sender : manager));
+        }
     }
 
     // ─── Helpers ───────────────────────────────────────────────────────────────
@@ -316,7 +541,7 @@ public class ContractSigningService {
             send.run();
         } catch (Exception e) {
             log.warn("[Contracts] Could not send the {} for {}: {}", what, c.getContractNumber(), e.getMessage());
-            contractService.event(c, "EMAIL_FAILED", c.getStatus(), c.getStatus(), null, "System", "The signed " + what + " could not be emailed.");
+            contractService.event(c, "EMAIL_FAILED", c.getStatus(), c.getStatus(), null, "System", "The " + what + " could not be emailed.");
         }
     }
 
@@ -337,6 +562,8 @@ public class ContractSigningService {
         s.setOtpHash(null);
         s.setOtpExpiresAt(null);
         s.setOtpAttempts(0);
+        s.setCodesSent(0);
+        s.setCodesWindowStartedAt(null);
         s.setSessionHash(null);
         s.setSessionExpiresAt(null);
         return token;

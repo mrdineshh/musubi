@@ -41,6 +41,15 @@ public class ContractDocumentService {
     /** Draws and stores the document for the contract as it stands (its status decides the watermark). */
     @Transactional
     public ContractDocument generate(Contract c, User actor, String label) {
+        return generate(c, actor, label, true);
+    }
+
+    /** The document as it goes to a customer who signs in their own tool: no watermark of any kind. */
+    public ContractDocument generateClean(Contract c, User actor, String label) {
+        return generate(c, actor, label, false);
+    }
+
+    private ContractDocument generate(Contract c, User actor, String label, boolean watermarked) {
         List<ContractSigner> all = signers.findByContractId(c.getId());
         ContractSigner internal = find(all, ContractSigner.Role.INTERNAL);
         ContractSigner customer = find(all, ContractSigner.Role.CUSTOMER);
@@ -58,13 +67,13 @@ public class ContractDocumentService {
             if (internal != null && internal.getStatus() == ContractSigner.Status.SIGNED) certificate.add(row("Econz", internal));
             if (customer != null && customer.getStatus() == ContractSigner.Status.SIGNED) certificate.add(row("Customer", customer));
         }
-        byte[] pdf = renderer.render(c, watermark(c.getStatus()), econz, cust, certificate);
+        byte[] pdf = renderer.render(c, watermarked ? watermark(c.getStatus()) : null, econz, cust, certificate);
 
         ContractDocument d = new ContractDocument();
         d.setContractId(c.getId());
         d.setLabel(label);
         d.setStage(c.getStatus());
-        d.setFileName(c.getContractNumber() + "-" + c.getStatus().name().toLowerCase().replace('_', '-') + ".pdf");
+        d.setFileName(c.getContractNumber() + (watermarked ? "-" + c.getStatus().name().toLowerCase().replace('_', '-') : "-for-signing") + ".pdf");
         d.setSizeBytes(pdf.length);
         d.setSha256(sha256(pdf));
         d.setCreatedBy(actor == null ? null : actor.getId());
@@ -77,6 +86,24 @@ public class ContractDocumentService {
     }
 
     @Transactional(readOnly = true)
+    /** Keeps a file as it was handed to us, for example the customer's signed copy. */
+    public ContractDocument storeUploaded(Contract c, User actor, String label, String fileName, byte[] file) {
+        ContractDocument d = new ContractDocument();
+        d.setContractId(c.getId());
+        d.setLabel(label);
+        d.setStage(ContractStatus.COMPLETED);
+        d.setFileName(fileName);
+        d.setSizeBytes(file.length);
+        d.setSha256(sha256(file));
+        d.setCreatedBy(actor == null ? null : actor.getId());
+        documents.save(d);
+        ContractDocumentData data = new ContractDocumentData();
+        data.setDocumentId(d.getId());
+        data.setData(file);
+        documentData.save(data);
+        return d;
+    }
+
     public byte[] bytes(UUID documentId) {
         return documentData.findById(documentId).map(ContractDocumentData::getData)
                 .orElseThrow(() -> ResourceNotFoundException.of("Document", "id", documentId));
@@ -140,14 +167,18 @@ public class ContractDocumentService {
     }
 
     private static SignatureBlock signedBlock(String heading, ContractSigner s) {
+        // A customer who signed in their own tool has no drawn or typed signature here: their signed copy is the document
+        String text = s.getSignatureType() == null ? "(signed separately)" : s.getSignatureText();
         return new SignatureBlock(heading, s.getName(), s.getDesignation(), s.getEmail(), true, s.getSignatureType(),
-                s.getSignatureText(), s.getSignaturePng(), s.getSignedAt());
+                text, s.getSignaturePng(), s.getSignedAt());
     }
 
     private static CertificateRow row(String role, ContractSigner s) {
-        String method = s.getSignatureType() == ContractSigner.SignatureType.DRAWN ? "Drawn signature" : "Typed name";
+        String method = s.getSignatureType() == null ? "Signed in the customer's own signing tool"
+                : s.getSignatureType() == ContractSigner.SignatureType.DRAWN ? "Drawn signature" : "Typed name";
         return new CertificateRow(role, s.getName(), s.getEmail(), s.getSignedAt(), s.getSignedIp(), s.getSignedUserAgent(),
-                method + (s.getRole() == ContractSigner.Role.CUSTOMER ? ", email confirmed with a one-time code" : ", signed in the CRM"),
+                s.getSignatureType() == null ? method + ", signed copy uploaded to the CRM"
+                        : method + (s.getRole() == ContractSigner.Role.CUSTOMER ? ", email confirmed with a one-time code" : ", signed in the CRM"),
                 s.getDocumentSha256());
     }
 
@@ -171,4 +202,9 @@ public class ContractDocumentService {
     }
 
     private static String nz(String s) { return s == null ? "" : s; }
+
+    /** A contract reopened for changes starts its signatures again: the earlier ones were given on a different text. */
+    public void clearSigners(UUID contractId) {
+        signers.deleteAll(signers.findByContractId(contractId));
+    }
 }

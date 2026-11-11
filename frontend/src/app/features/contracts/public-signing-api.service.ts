@@ -17,36 +17,46 @@ export interface PublicSigningInfo {
   senderName: string | null;
 }
 
-/** The calls of the customer's signing page. There is no CRM login here: the link token and the emailed code are the credentials. */
+/**
+ * The calls of the customer's signing page. There is no CRM login here: the link token and the emailed code are the
+ * credentials. The token goes in a header, never in the URL, so it does not end up in any server or proxy log.
+ */
 @Injectable({ providedIn: 'root' })
 export class PublicSigningApiService {
   private http = inject(HttpClient);
   private base = environment.apiBaseUrl + '/public/sign';
 
   info(token: string): Observable<PublicSigningInfo> {
-    return this.http.get<{ data: PublicSigningInfo }>(`${this.base}/${token}`).pipe(map(r => r.data));
+    return this.http.get<{ data: PublicSigningInfo }>(this.base, { headers: this.headers(token) }).pipe(map(r => r.data));
   }
 
   requestCode(token: string): Observable<void> {
-    return this.http.post<void>(`${this.base}/${token}/code`, {});
+    return this.http.post<void>(`${this.base}/code`, {}, { headers: this.headers(token) });
   }
 
   /** Returns the signing session that the next calls carry. */
   verify(token: string, code: string): Observable<string> {
-    return this.http.post<{ data: { session: string } }>(`${this.base}/${token}/verify`, { code }).pipe(map(r => r.data.session));
+    return this.http.post<{ data: { session: string } }>(`${this.base}/verify`, { code }, { headers: this.headers(token) })
+      .pipe(map(r => r.data.session));
   }
 
   document(token: string, session: string): Observable<Blob> {
-    return this.http.get(`${this.base}/${token}/document`, { headers: this.session(session), responseType: 'blob' });
+    return this.http.get(`${this.base}/document`, { headers: this.headers(token, session), responseType: 'blob' });
   }
 
   sign(token: string, session: string, signature: SignatureValue, consent: boolean): Observable<void> {
-    return this.http.post<void>(`${this.base}/${token}/sign`,
+    return this.http.post<void>(`${this.base}/sign`,
       { signature: { type: signature.type, typedName: signature.typedName, pngBase64: signature.pngBase64 }, consent },
-      { headers: this.session(session) });
+      { headers: this.headers(token, session) });
   }
 
-  private session(session: string): HttpHeaders {
-    return new HttpHeaders({ 'X-Signing-Session': session });
+  decline(token: string, session: string, reason: string): Observable<void> {
+    return this.http.post<void>(`${this.base}/decline`, { reason }, { headers: this.headers(token, session) });
+  }
+
+  private headers(token: string, session?: string): HttpHeaders {
+    let h = new HttpHeaders({ 'X-Signing-Token': token });
+    if (session) h = h.set('X-Signing-Session', session);
+    return h;
   }
 }

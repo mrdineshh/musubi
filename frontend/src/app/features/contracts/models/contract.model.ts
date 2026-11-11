@@ -15,6 +15,43 @@ export type ContractRegion = 'IND' | 'US' | 'UAE' | 'UK';
 export type ContractCurrency = 'INR' | 'USD' | 'AED' | 'GBP';
 export type AccountTeamRole = 'ACCOUNT_MANAGER' | 'TECHNICAL_MANAGER' | 'RENEWAL_MANAGER';
 
+export type SubscriptionPlan = 'M12' | 'M24' | 'M36' | 'FLEX' | 'ONE_TIME';
+export type PaymentPlan = 'YEARLY' | 'HALF_YEARLY' | 'QUARTERLY' | 'MONTHLY' | 'ONE_TIME';
+export type PricePeriod = 'YEAR' | 'MONTH' | 'ONE_TIME';
+export type BillTo = 'DIRECT' | 'RESELLER' | 'NUCLEI' | 'AGENT' | 'CUSTOMER';
+export type TaxType = 'PAN' | 'GST' | 'VAT';
+
+export const SUBSCRIPTION_PLANS: { value: SubscriptionPlan; label: string; months: number | null }[] = [
+  { value: 'M12', label: '12 Months', months: 12 },
+  { value: 'M24', label: '24 Months', months: 24 },
+  { value: 'M36', label: '36 Months', months: 36 },
+  { value: 'FLEX', label: 'Flex', months: null },
+  { value: 'ONE_TIME', label: 'One-Time', months: null }
+];
+
+export const PAYMENT_PLANS: { value: PaymentPlan; label: string }[] = [
+  { value: 'YEARLY', label: 'Yearly' },
+  { value: 'HALF_YEARLY', label: 'Half Yearly' },
+  { value: 'QUARTERLY', label: 'Quarterly' },
+  { value: 'MONTHLY', label: 'Monthly' },
+  { value: 'ONE_TIME', label: 'One-Time' }
+];
+
+export const CREDIT_DAYS: number[] = [0, 7, 10, 15, 20, 30, 45, 60];
+
+export const BILL_TO_OPTIONS: { value: BillTo; label: string }[] = [
+  { value: 'DIRECT', label: 'Direct' },
+  { value: 'RESELLER', label: 'Reseller' },
+  { value: 'NUCLEI', label: 'Nuclei' },
+  { value: 'AGENT', label: 'Agent' },
+  { value: 'CUSTOMER', label: 'Customer' }
+];
+
+export const PRICE_PERIOD_LABELS: Record<PricePeriod, string> = { YEAR: 'per unit per year', MONTH: 'per unit per month', ONE_TIME: 'one-time price' };
+
+export function planLabel(p: SubscriptionPlan): string { return SUBSCRIPTION_PLANS.find(x => x.value === p)?.label ?? p; }
+export function paymentLabel(p: PaymentPlan): string { return PAYMENT_PLANS.find(x => x.value === p)?.label ?? p; }
+
 export const CONTRACT_STATUSES: ContractStatus[] = [
   'DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'INTERNAL_SIGNED', 'SENT_FOR_SIGNATURE',
   'CUSTOMER_SIGNED', 'COMPLETED', 'REJECTED', 'CANCELLED'
@@ -52,7 +89,7 @@ export const ACCOUNT_TEAM_ROLES: { value: AccountTeamRole; label: string }[] = [
 
 /** Statuses a board shows as columns, left to right. Rejected and cancelled are at the end. */
 export const BOARD_STATUSES: ContractStatus[] = [
-  'DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'INTERNAL_SIGNED', 'SENT_FOR_SIGNATURE', 'CUSTOMER_SIGNED', 'COMPLETED', 'REJECTED'
+  'DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'INTERNAL_SIGNED', 'SENT_FOR_SIGNATURE', 'CUSTOMER_SIGNED', 'COMPLETED', 'REJECTED', 'CANCELLED'
 ];
 
 export interface PersonRef {
@@ -85,7 +122,10 @@ export interface ContractSummary {
   lifecycle: 'ACTIVE' | 'EXPIRING_SOON' | 'EXPIRED' | null;
 }
 
-/** A line as the server returns it. unitCost is null for people who may not see costs. */
+/**
+ * A product line as the server returns it. partnerDiscountPercent, partnerPrice, googleDiscountPercent, buyPrice, profit and
+ * marginPercent are null for people who may not see costs.
+ */
 export interface LineItem {
   id: string;
   skuId: string | null;
@@ -94,19 +134,43 @@ export interface LineItem {
   categoryName: string | null;
   familyName: string | null;
   quantity: number;
+  subscriptionPlan: SubscriptionPlan;
+  paymentPlan: PaymentPlan;
+  creditDays: number;
+  domainId: string | null;
+  domain: string | null;
+  domainStatus: 'ACTIVE' | 'LOST' | null;
+  startDate: string | null;
+  endDate: string | null;
+  renewalDate: string | null;
+  termMonths: number | null;
   unitPrice: number;
-  discountPercent: number;
-  unitCost: number | null;
-  lineTotal: number;
+  listTotal: number | null;
+  partnerDiscountPercent: number | null;
+  partnerPrice: number | null;
+  googleDiscountPercent: number | null;
+  buyPrice: number | null;
+  sellingPrice: number;
+  profit: number | null;
+  marginPercent: number | null;
+  customerDiscountPercent: number | null;
+  acv: number;
+  renewalDealId: string | null;
   sharePercent: number | null;
 }
 
 export interface LineItemRequest {
-  skuId: string | null;
-  productName: string | null;
+  skuId: string;
   quantity: number;
-  discountPercent: number | null;
-  unitPrice: number | null;
+  subscriptionPlan: SubscriptionPlan;
+  paymentPlan: PaymentPlan;
+  creditDays: number;
+  domainId: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  renewalDate: string | null;
+  googleDiscountPercent: number | null;
+  sellingPrice: number;
 }
 
 export interface ContractEvent {
@@ -161,21 +225,24 @@ export interface Contract {
   domainId: string | null;
   dealId: string | null;
   dealName: string | null;
-  renewalDealId: string | null;
-  incentiveRate: number | null;
-  incentiveAmount: number | null;
+  /** The deal type's discount off the list price. */
+  partnerDiscountPercent: number | null;
   acv: number | null;
-  /** Filled only for people who approve or manage contracts. */
+  /** Filled only for people who can edit or approve the contract. */
   totalCost: number | null;
   marginAmount: number | null;
   marginPercent: number | null;
   belowCost: boolean | null;
   fxRateToInr: number | null;
   termMonths: number | null;
+  customerShortName: string | null;
   customerIndustry: string | null;
   customerAddress: string | null;
   customerTaxId: string | null;
+  customerTaxType: TaxType | null;
   vatPercent: number | null;
+  billTo: BillTo | null;
+  ccEmails: string | null;
   signatoryContactId: string | null;
   signatoryEmail: string | null;
   signatoryPhone: string | null;
@@ -195,7 +262,10 @@ export interface Contract {
   canEdit: boolean;
   canApprove: boolean;
   canDelete: boolean;
-  canCompleteOffline: boolean;
+  domainStatus: 'ACTIVE' | 'LOST' | null;
+  signingMethod: 'ONLINE' | 'EXTERNAL';
+  canSwitchToOwnTool: boolean;
+  canUploadSignedCopy: boolean;
   signers: SignerView[];
   documents: DocumentView[];
   canSignInternal: boolean;
@@ -207,7 +277,6 @@ export interface ContractRequest {
   kind: ContractKind;
   title: string;
   companyId: string;
-  domainId: string | null;
   dealId: string | null;
   ownerId: string | null;
   region: ContractRegion;
@@ -232,6 +301,10 @@ export interface ContractRequest {
   ndaGoverningLaw: string | null;
   ndaPurpose: string | null;
   description: string | null;
+  customerShortName: string | null;
+  customerTaxType: TaxType | null;
+  billTo: BillTo | null;
+  ccEmails: string | null;
   lineItems: LineItemRequest[];
 }
 
@@ -253,6 +326,42 @@ export interface StatusCount {
   count: number;
 }
 
+export interface TrendPoint { month: string; arr: number; booked: number; }
+export interface MixItem { name: string; amount: number; percent: number; }
+export interface TopCustomer { companyId: string; name: string; arr: number; contracts: number; }
+export interface ExpiringItem {
+  id: string; contractNumber: string; customerName: string; product: string; domain: string | null; endDate: string; acv: number; nonRenewing: boolean;
+}
+export interface FxRate { currency: ContractCurrency; rateToInr: number | null; source: 'AUTO' | 'MANUAL' | null; updatedAt: string | null; }
+
+/** Everything in INR. See the backend's ContractDashboardService for the definitions. */
+export interface ContractsDashboard {
+  asOf: string;
+  region: ContractRegion | null;
+  arr: number;
+  arrYearAgo: number;
+  arrGrowthPercent: number | null;
+  bookedLast12Months: number;
+  pipelineAcv: number;
+  pipelineCount: number;
+  nonRenewingArr: number;
+  activeContracts: number;
+  activeCustomers: number;
+  newCustomersLast12Months: number;
+  expiringSoonCount: number;
+  ndasInProgress: number;
+  ndasCompleted: number;
+  trend: TrendPoint[];
+  byCategory: MixItem[];
+  byFamily: MixItem[];
+  byRegion: MixItem[];
+  byDealType: MixItem[];
+  topCustomers: TopCustomer[];
+  expiring: ExpiringItem[];
+  missingRates: ContractCurrency[];
+  rates: FxRate[];
+}
+
 export interface ContractOverview {
   byKind: Record<ContractKind, StatusCount[]>;
 }
@@ -260,15 +369,15 @@ export interface ContractOverview {
 export interface DealType {
   code: string;
   label: string;
-  incentiveRate: number;
+  /** Percent off the list price. */
+  partnerDiscount: number;
   active: boolean;
 }
 
 export interface SkuPrice {
   currency: ContractCurrency;
+  /** The list price of one unit for one price period (see the SKU). */
   unitPrice: number;
-  /** Null for people who may not see costs. */
-  unitCost: number | null;
 }
 
 export interface Sku {
@@ -278,6 +387,9 @@ export interface Sku {
   name: string;
   unit: string | null;
   active: boolean;
+  pricePeriod: PricePeriod;
+  /** Whether the deal type's partner discount applies to this product. */
+  partnerDiscount: boolean;
   prices: SkuPrice[];
 }
 
@@ -299,7 +411,6 @@ export interface ProductCategory {
 export interface ContractCatalog {
   dealTypes: DealType[];
   categories: ProductCategory[];
-  canSeeCosts: boolean;
 }
 
 export interface SkuRequest {
@@ -308,7 +419,9 @@ export interface SkuRequest {
   name: string;
   unit: string | null;
   active: boolean;
-  prices: { currency: ContractCurrency; unitPrice: number; unitCost: number | null }[];
+  pricePeriod: PricePeriod;
+  partnerDiscount: boolean;
+  prices: { currency: ContractCurrency; unitPrice: number }[];
 }
 
 export interface AccountTeamEntry {
@@ -327,6 +440,7 @@ export interface CompanyDomain {
 export interface AccountProfile {
   companyId: string;
   legalName: string | null;
+  shortName: string | null;
   gstNumber: string | null;
   vatNumber: string | null;
   panNumber: string | null;

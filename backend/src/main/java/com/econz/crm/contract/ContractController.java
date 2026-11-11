@@ -23,8 +23,9 @@ import java.util.UUID;
  * <ul>
  *   <li>GET / (list), GET /overview, GET /by-company/{companyId}, GET /catalog</li>
  *   <li>GET|PUT|DELETE /{id}, POST /</li>
- *   <li>POST /{id}/submit, /approve, /reject, /reopen, /cancel, /complete-offline</li>
- *   <li>POST /{id}/sign (Econz), /send, /remind, /documents; GET /{id}/documents/{documentId}/download, GET /documents</li>
+ *   <li>POST /{id}/submit, /approve, /reject, /reopen, /cancel</li>
+ *   <li>GET /dashboard; GET /fx-rates; PUT /fx-rates/{currency}; POST /fx-rates/{currency}/auto, /fx-rates/refresh</li>
+ *   <li>POST /{id}/sign (Econz), /send, /remind, /own-tool, /signed-copy, /customer-declined, /documents; GET /{id}/documents/{documentId}/download, GET /documents</li>
  *   <li>PUT /catalog/deal-types/{code}; POST|PUT /catalog/categories, /catalog/families, /catalog/skus</li>
  * </ul>
  */
@@ -37,6 +38,8 @@ public class ContractController {
     private final ContractCatalogService catalog;
     private final ContractSigningService signing;
     private final ContractDocumentService documentService;
+    private final ContractDashboardService dashboard;
+    private final ContractFxService fx;
 
     @GetMapping
     public ResponseEntity<PagedApiResponse<ContractSummary>> list(
@@ -59,6 +62,32 @@ public class ContractController {
     @GetMapping("/overview")
     public ResponseEntity<ApiResponse<Overview>> overview(@CurrentUser User user) {
         return ResponseEntity.ok(ApiResponse.of(service.overview(user)));
+    }
+
+    @GetMapping("/dashboard")
+    public ResponseEntity<ApiResponse<Dashboard>> dashboard(@RequestParam(required = false) ContractRegion region, @CurrentUser User user) {
+        return ResponseEntity.ok(ApiResponse.of(dashboard.dashboard(region, user)));
+    }
+
+    @GetMapping("/fx-rates")
+    public ResponseEntity<ApiResponse<List<FxRateView>>> fxRates(@CurrentUser User user) {
+        return ResponseEntity.ok(ApiResponse.of(fx.list(user)));
+    }
+
+    @PutMapping("/fx-rates/{currency}")
+    public ResponseEntity<ApiResponse<FxRateView>> setFxRate(@PathVariable ContractCurrency currency,
+                                                             @RequestBody @Valid FxRateRequest req, @CurrentUser User user) {
+        return ResponseEntity.ok(ApiResponse.of(fx.setManual(currency, req.rateToInr(), user)));
+    }
+
+    @PostMapping("/fx-rates/{currency}/auto")
+    public ResponseEntity<ApiResponse<List<FxRateView>>> fxRateAutomatic(@PathVariable ContractCurrency currency, @CurrentUser User user) {
+        return ResponseEntity.ok(ApiResponse.of(fx.useAutomatic(currency, user)));
+    }
+
+    @PostMapping("/fx-rates/refresh")
+    public ResponseEntity<ApiResponse<List<FxRateView>>> refreshFxRates(@CurrentUser User user) {
+        return ResponseEntity.ok(ApiResponse.of(fx.refreshNow(user)));
     }
 
     @GetMapping("/by-company/{companyId}")
@@ -106,13 +135,6 @@ public class ContractController {
         return ResponseEntity.ok(ApiResponse.of(service.reject(id, req.reason(), user)));
     }
 
-    /** Records a contract signed outside the system and completes it. */
-    @PostMapping("/{id}/complete-offline")
-    public ResponseEntity<ApiResponse<ContractView>> completeOffline(@PathVariable UUID id, @RequestBody @Valid NoteRequest req,
-                                                                     @CurrentUser User user) {
-        return ResponseEntity.ok(ApiResponse.of(service.completeOffline(id, req.note(), user)));
-    }
-
     // ─── Signing, sending and documents ────────────────────────────────────────
 
     /** The Head of RevOps signs for Econz. */
@@ -126,6 +148,27 @@ public class ContractController {
     @PostMapping("/{id}/send")
     public ResponseEntity<ApiResponse<ContractView>> send(@PathVariable UUID id, @CurrentUser User user) {
         return ResponseEntity.ok(ApiResponse.of(signing.send(id, user)));
+    }
+
+    /** The customer will sign in their own tool: switches the contract and (optionally) emails them the clean document. */
+    @PostMapping("/{id}/own-tool")
+    public ResponseEntity<ApiResponse<ContractView>> ownTool(@PathVariable UUID id, @RequestBody @Valid OwnToolRequest req,
+                                                             @CurrentUser User user) {
+        return ResponseEntity.ok(ApiResponse.of(signing.switchToOwnTool(id, req.emailCustomer(), user)));
+    }
+
+    /** The customer's signed copy (PDF). Completes the contract. */
+    @PostMapping(value = "/{id}/signed-copy", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse<ContractView>> signedCopy(@PathVariable UUID id,
+                                                                @RequestParam("file") org.springframework.web.multipart.MultipartFile file,
+                                                                @CurrentUser User user, HttpServletRequest http) throws java.io.IOException {
+        return ResponseEntity.ok(ApiResponse.of(signing.uploadSignedCopy(id, file.getOriginalFilename(), file.getBytes(), user, clientIp(http))));
+    }
+
+    @PostMapping("/{id}/customer-declined")
+    public ResponseEntity<ApiResponse<ContractView>> customerDeclined(@PathVariable UUID id, @RequestBody @Valid CustomerDeclinedRequest req,
+                                                                      @CurrentUser User user) {
+        return ResponseEntity.ok(ApiResponse.of(signing.recordCustomerDeclined(id, req.reason(), user)));
     }
 
     @PostMapping("/{id}/remind")
@@ -175,7 +218,10 @@ public class ContractController {
 
     private static String clientIp(HttpServletRequest http) {
         String forwarded = http.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) return forwarded.split(",")[0].trim();
+        if (forwarded != null && !forwarded.isBlank()) {
+            String[] parts = forwarded.split(","); // the last entry is the one the platform added; earlier ones can be forged
+            return parts[parts.length - 1].trim();
+        }
         return http.getRemoteAddr();
     }
 

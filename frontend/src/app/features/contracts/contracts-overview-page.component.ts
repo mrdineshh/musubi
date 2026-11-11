@@ -8,13 +8,14 @@ import { RbacService } from '../../core/auth/rbac.service';
 import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
 import { ContractStatusPillComponent } from './components/contract-status-pill.component';
 import { ContractsSubnavComponent } from './components/contracts-subnav.component';
+import { ContractsDashboardComponent } from './components/contracts-dashboard.component';
 import { ContractKind, ContractStatus, ContractSummary, StatusCount, formatMoney } from './models/contract.model';
 
 /** Landing page of Contracts: where everything stands and what needs the reader's attention. */
 @Component({
   selector: 'crm-contracts-overview-page',
   standalone: true,
-  imports: [CommonModule, RouterModule, CrmDatePipe, ContractStatusPillComponent, ContractsSubnavComponent],
+  imports: [CommonModule, RouterModule, CrmDatePipe, ContractStatusPillComponent, ContractsSubnavComponent, ContractsDashboardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../campaigns/ui/campaign-theme.css'],
   template: `
@@ -76,10 +77,7 @@ import { ContractKind, ContractStatus, ContractSummary, StatusCount, formatMoney
           </div>
         </section>
 
-        <section class="cmp-card block span soon">
-          <h2 class="sec">Revenue analytics</h2>
-          <p class="muted">ARR, revenue growth by month, customers and the product mix will appear here. They need exchange rates to bring every currency into INR, which come with the dashboard release.</p>
-        </section>
+        <ctr-dashboard />
       </div>
     </div>
   `,
@@ -109,7 +107,6 @@ import { ContractKind, ContractStatus, ContractSummary, StatusCount, formatMoney
     .stages { display: flex; flex-wrap: wrap; gap: 12px 22px; }
     .stage { display: flex; align-items: center; gap: 8px; } .stage-n { font-weight: 800; font-size: 16px; }
     .muted { color: var(--c-muted); margin: 0; }
-    .soon { background: var(--c-surface-2); border-style: dashed; }
   `]
 })
 export class ContractsOverviewPageComponent implements OnInit {

@@ -30,7 +30,10 @@ public class CustomPropertyAdminController {
     public ResponseEntity<ApiResponse<List<CustomPropertyResponse>>> list(
             @RequestParam(required = false) EntityType entityType,
             @CurrentUser User currentUser) {
-        rbacService.requirePermission(currentUser, "property.view");
+        // The record forms need the field definitions of their own object type, so anyone who can view that type
+        // may read them. Listing every type (the admin page) still needs property.view.
+        boolean readsOwnType = entityType != null && rbacService.hasPermission(currentUser, entityType.name().toLowerCase() + ".view");
+        if (!readsOwnType) rbacService.requirePermission(currentUser, "property.view");
         return ResponseEntity.ok(ApiResponse.of(propertyService.getAll(entityType)));
     }
 

@@ -29,7 +29,7 @@ public class AccountProfileService {
     private final CompanyAccountProfileRepository profiles;
     private final CompanyAccountTeamRepository team;
     private final CompanyDomainRepository domains;
-    private final ContractRepository contracts;
+    private final ContractLineItemRepository lines;
     private final com.econz.crm.deal.DealRepository deals;
     private final com.econz.crm.notification.NotificationService notifications;
     private final CompanyRepository companyRepository;
@@ -53,6 +53,7 @@ public class AccountProfileService {
             return n;
         });
         p.setLegalName(clean(req.legalName()));
+        p.setShortName(clean(req.shortName()));
         p.setGstNumber(clean(req.gstNumber()));
         p.setVatNumber(clean(req.vatNumber()));
         p.setPanNumber(clean(req.panNumber()));
@@ -131,7 +132,7 @@ public class AccountProfileService {
     public AccountProfileView removeDomain(UUID companyId, UUID domainId, User actor) {
         Company company = requireEditable(companyId, actor);
         CompanyDomain cd = domainOf(companyId, domainId);
-        if (contracts.countByDomainId(domainId) > 0) {
+        if (lines.countContractsOfDomain(domainId) > 0) {
             throw new IllegalArgumentException(cd.getDomain() + " has contracts, so it cannot be removed. Mark it as lost instead.");
         }
         domains.delete(cd);
@@ -153,13 +154,14 @@ public class AccountProfileService {
         return view(company, actor);
     }
 
-    /** A domain that will not renew leaves the forecast: its open renewal Deals are closed as lost. */
+    /** A domain that will not renew leaves the forecast: the renewal Deals of its product lines are closed as lost. */
     private void closeRenewalDeals(CompanyDomain cd, User actor) {
-        for (Contract c : contracts.findByDomainIdAndRenewalDealIdIsNotNull(cd.getId())) {
-            deals.findById(c.getRenewalDealId()).ifPresent(deal -> {
+        for (ContractLineItem line : lines.findRenewalLinesOfDomain(cd.getId())) {
+            deals.findById(line.getRenewalDealId()).ifPresent(deal -> {
                 String stage = deal.getDealStage();
                 if ("Closed Won".equalsIgnoreCase(stage) || "Closed Lost".equalsIgnoreCase(stage)) return;
                 deal.setDealStage("Closed Lost");
+                deal.setUpdatedBy(actor);
                 deals.save(deal);
                 audit.log(actor, "DEAL_STAGE_CHANGED", "DEAL", deal.getId(),
                         "Renewal deal closed as lost because " + cd.getDomain() + " was marked lost", null, null, null);
@@ -186,12 +188,12 @@ public class AccountProfileService {
         entries.sort(Comparator.comparing(AccountTeamEntry::role));
         boolean canEdit = canEdit(company, actor);
         List<DomainView> domainViews = domains.findByCompanyIdOrderByDomainAsc(company.getId()).stream()
-                .map(d -> new DomainView(d.getId(), d.getDomain(), d.getStatus(), d.getLostReason(), contracts.countByDomainId(d.getId())))
+                .map(d -> new DomainView(d.getId(), d.getDomain(), d.getStatus(), d.getLostReason(), lines.countContractsOfDomain(d.getId())))
                 .toList();
         if (p == null) {
-            return new AccountProfileView(company.getId(), null, null, null, null, null, null, null, null, null, null, null, entries, domainViews, canEdit);
+            return new AccountProfileView(company.getId(), null, null, null, null, null, null, null, null, null, null, null, null, entries, domainViews, canEdit);
         }
-        return new AccountProfileView(company.getId(), p.getLegalName(), p.getGstNumber(), p.getVatNumber(), p.getPanNumber(),
+        return new AccountProfileView(company.getId(), p.getLegalName(), p.getShortName(), p.getGstNumber(), p.getVatNumber(), p.getPanNumber(),
                 p.getTaxNotes(), p.getLegalAddress(), p.getIndustry(), p.getRegion(), p.getDefaultCurrency(),
                 p.getDefaultVatPercent(), p.getUpdatedAt(), entries, domainViews, canEdit);
     }

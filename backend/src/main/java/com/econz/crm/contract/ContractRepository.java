@@ -22,6 +22,8 @@ public interface ContractRepository extends JpaRepository<Contract, UUID> {
             (:canAll = true
              OR (:canOwned = true AND c.owner.id = :actorId)
              OR (:canCreated = true AND c.createdBy.id = :actorId)
+             OR EXISTS (SELECT 1 FROM CompanyAccountTeamMember m WHERE m.companyId = c.company.id AND m.user.id = :actorId
+                    AND m.role IN (com.econz.crm.contract.AccountTeamRole.ACCOUNT_MANAGER, com.econz.crm.contract.AccountTeamRole.RENEWAL_MANAGER))
              OR (:canShared = true AND EXISTS (SELECT 1 FROM RecordUserShare s
                     WHERE s.objectType = 'CONTRACT' AND s.recordId = c.id AND s.user.id = :actorId))
              OR (:canTeam = true AND EXISTS (SELECT 1 FROM RecordTeamAccess t
@@ -75,7 +77,18 @@ public interface ContractRepository extends JpaRepository<Contract, UUID> {
 
     long countByCompanyId(UUID companyId);
 
-    long countByDomainId(UUID domainId);
 
-    List<Contract> findByDomainIdAndRenewalDealIdIsNotNull(UUID domainId);
+    /** Visible orders in the given statuses with their lines, for the dashboard's figures. */
+    @Query("SELECT DISTINCT c FROM Contract c JOIN FETCH c.company LEFT JOIN FETCH c.domain LEFT JOIN FETCH c.lineItems "
+            + "WHERE c.kind = com.econz.crm.contract.ContractKind.ORDER AND c.status IN :statuses "
+            + "AND (:region IS NULL OR c.region = :region) AND " + VISIBLE)
+    List<Contract> forDashboard(
+            @Param("statuses") java.util.Collection<ContractStatus> statuses,
+            @Param("region") ContractRegion region,
+            @Param("canAll") boolean canAll,
+            @Param("canOwned") boolean canOwned,
+            @Param("canCreated") boolean canCreated,
+            @Param("canShared") boolean canShared,
+            @Param("canTeam") boolean canTeam,
+            @Param("actorId") UUID actorId);
 }

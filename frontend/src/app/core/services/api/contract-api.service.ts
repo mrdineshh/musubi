@@ -8,6 +8,10 @@ import {
   Contract,
   ContractCatalog,
   ContractFilter,
+  ContractsDashboard,
+  ContractCurrency,
+  ContractRegion,
+  FxRate,
   ContractOverview,
   ProductCategory,
   ProductFamily,
@@ -32,6 +36,26 @@ export class ContractApiService {
 
   overview(): Observable<ApiResponse<ContractOverview>> {
     return this.api.get<ApiResponse<ContractOverview>>(`${this.base}/overview`);
+  }
+
+  dashboard(region?: ContractRegion): Observable<ApiResponse<ContractsDashboard>> {
+    return this.api.get<ApiResponse<ContractsDashboard>>(`${this.base}/dashboard`, region ? { region } : {});
+  }
+
+  fxRates(): Observable<ApiResponse<FxRate[]>> {
+    return this.api.get<ApiResponse<FxRate[]>>(`${this.base}/fx-rates`);
+  }
+
+  setFxRate(currency: ContractCurrency, rateToInr: number): Observable<ApiResponse<FxRate>> {
+    return this.api.put<ApiResponse<FxRate>>(`${this.base}/fx-rates/${currency}`, { rateToInr });
+  }
+
+  useAutomaticFxRate(currency: ContractCurrency): Observable<ApiResponse<FxRate[]>> {
+    return this.api.post<ApiResponse<FxRate[]>>(`${this.base}/fx-rates/${currency}/auto`, {});
+  }
+
+  refreshFxRates(): Observable<ApiResponse<FxRate[]>> {
+    return this.api.post<ApiResponse<FxRate[]>>(`${this.base}/fx-rates/refresh`, {});
   }
 
   byCompany(companyId: string): Observable<ApiResponse<ContractSummary[]>> {
@@ -66,16 +90,27 @@ export class ContractApiService {
     return this.api.post<ApiResponse<Contract>>(`${this.base}/${id}/reject`, { reason });
   }
 
-  /** The Head of RevOps records a contract signed outside the system; completes it and starts the renewal. */
-  completeOffline(id: string, note: string): Observable<ApiResponse<Contract>> {
-    return this.api.post<ApiResponse<Contract>>(`${this.base}/${id}/complete-offline`, { note });
-  }
-
   // ─── Signing, sending and documents ────────────────────────────────────────
 
   /** The Head of RevOps signs for Econz. */
   signInternal(id: string, signature: SignatureValue): Observable<ApiResponse<Contract>> {
     return this.api.post<ApiResponse<Contract>>(`${this.base}/${id}/sign`, { type: signature.type, typedName: signature.typedName, pngBase64: signature.pngBase64 });
+  }
+
+  /** The customer signs in their own tool. emailCustomer: send them the clean document now (otherwise the manager sends it). */
+  switchToOwnTool(id: string, emailCustomer: boolean): Observable<ApiResponse<Contract>> {
+    return this.api.post<ApiResponse<Contract>>(`${this.base}/${id}/own-tool`, { emailCustomer });
+  }
+
+  /** The customer's signed copy (PDF). Completes the contract. */
+  uploadSignedCopy(id: string, file: File): Observable<ApiResponse<Contract>> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return this.api.post<ApiResponse<Contract>>(`${this.base}/${id}/signed-copy`, form);
+  }
+
+  customerDeclined(id: string, reason: string): Observable<ApiResponse<Contract>> {
+    return this.api.post<ApiResponse<Contract>>(`${this.base}/${id}/customer-declined`, { reason });
   }
 
   send(id: string): Observable<ApiResponse<Contract>> {
@@ -113,8 +148,8 @@ export class ContractApiService {
     return this.api.get<ApiResponse<ContractCatalog>>(`${this.base}/catalog`);
   }
 
-  updateDealType(code: string, incentiveRate: number, active: boolean): Observable<ApiResponse<DealType>> {
-    return this.api.put<ApiResponse<DealType>>(`${this.base}/catalog/deal-types/${code}`, { incentiveRate, active });
+  updateDealType(code: string, partnerDiscount: number, active: boolean): Observable<ApiResponse<DealType>> {
+    return this.api.put<ApiResponse<DealType>>(`${this.base}/catalog/deal-types/${code}`, { partnerDiscount, active });
   }
 
   saveCategory(id: string | null, name: string, active: boolean): Observable<ApiResponse<ProductCategory>> {

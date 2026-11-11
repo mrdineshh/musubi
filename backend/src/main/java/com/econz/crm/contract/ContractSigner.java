@@ -68,6 +68,13 @@ public class ContractSigner {
     @Column(name = "otp_attempts", nullable = false)
     private int otpAttempts;
 
+    /** Codes emailed since codesWindowStartedAt; capped so a signing link cannot be used to flood an inbox. */
+    @Column(name = "codes_sent", nullable = false)
+    private int codesSent;
+
+    @Column(name = "codes_window_started_at")
+    private LocalDateTime codesWindowStartedAt;
+
     @Column(name = "session_hash", length = 64, columnDefinition = "char(64)")
     private String sessionHash;
 

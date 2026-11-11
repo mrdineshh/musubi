@@ -37,6 +37,15 @@ public class ProductSku {
     @Column(nullable = false)
     private boolean active = true;
 
+    /** What the catalogue price covers: one unit for a year, for a month, or once. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "price_period", nullable = false, length = 10)
+    private PricePeriod pricePeriod = PricePeriod.YEAR;
+
+    /** Whether the deal type's partner discount applies to this product. */
+    @Column(name = "partner_discount", nullable = false)
+    private boolean partnerDiscount = true;
+
     @Column(nullable = false)
     private int position;
 

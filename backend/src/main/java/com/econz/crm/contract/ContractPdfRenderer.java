@@ -38,7 +38,13 @@ public class ContractPdfRenderer {
     private static final Color LINE = new Color(0xe4, 0xe7, 0xeb);
     private static final Color BRAND = new Color(0x10, 0x4b, 0x7f);
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.ENGLISH);
-    private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm 'UTC'", Locale.ENGLISH);
+    private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm 'IST'", Locale.ENGLISH);
+    private static final java.time.ZoneId IST = java.time.ZoneId.of("Asia/Kolkata");
+
+    /** Times are stored in UTC; people read them in Indian Standard Time. */
+    static String stamp(java.time.LocalDateTime utc) {
+        return utc.atZone(java.time.ZoneOffset.UTC).withZoneSameInstant(IST).format(STAMP);
+    }
 
     public byte[] render(Contract c, String watermark, SignatureBlock econz, SignatureBlock customer, List<CertificateRow> certificate) {
         try {
@@ -81,9 +87,9 @@ public class ContractPdfRenderer {
         PdfPTable t = table(2, 1, 1);
         t.addCell(box("Supplier", new String[] {"Econz", regionName(c.getRegion())}));
         String[] cust = {
-                c.getCustomerName(),
+                c.getCustomerName() + (c.getCustomerShortName() == null || c.getCustomerShortName().isBlank() ? "" : " (" + c.getCustomerShortName() + ")"),
                 nz(c.getCustomerAddress()),
-                c.getCustomerTaxId() == null ? "" : "Tax ID: " + c.getCustomerTaxId(),
+                c.getCustomerTaxId() == null ? "" : (c.getCustomerTaxType() == null ? "Tax ID" : c.getCustomerTaxType()) + ": " + c.getCustomerTaxId(),
                 nz(c.getCustomerIndustry())
         };
         t.addCell(box("Customer", cust));
@@ -96,18 +102,19 @@ public class ContractPdfRenderer {
         facts.addCell(fact("Region", regionName(c.getRegion())));
         facts.addCell(fact("Currency", c.getCurrency().name()));
         facts.addCell(fact("Term", range(c)));
-        facts.addCell(fact("Customer domain", c.getDomain() == null ? "-" : c.getDomain().getDomain()));
+        facts.addCell(fact("Bill to", c.getBillTo() == null ? "-" : c.getBillTo().label()));
         doc.add(facts);
         doc.add(spacer(10));
 
-        PdfPTable lines = table(5, 4.2f, 1f, 1.5f, 1.1f, 1.7f);
-        for (String h : new String[] {"Product", "Qty", "Unit price", "Discount", "Total"}) lines.addCell(head(h));
+        PdfPTable lines = table(6, 3.1f, 2.1f, 1.4f, 0.8f, 2.3f, 1.7f);
+        for (String h : new String[] {"Product", "Domain", "Plan", "Qty", "Period", "Amount"}) lines.addCell(head(h));
         for (ContractLineItem l : c.getLineItems()) {
-            PdfPCell name = cell(l.getProductName() + (l.getSkuCode() == null ? "" : "\n" + l.getSkuCode()), 9, Font.NORMAL, Element.ALIGN_LEFT);
-            lines.addCell(name);
+            String terms = "Payment: " + l.getPaymentPlan().label() + "  |  Credit: " + (l.getCreditDays() == 0 ? "none" : l.getCreditDays() + " days");
+            lines.addCell(cell(l.getProductName() + (l.getSkuCode() == null ? "" : "\n" + l.getSkuCode()) + "\n" + terms, 9, Font.NORMAL, Element.ALIGN_LEFT));
+            lines.addCell(cell(l.getDomain() == null ? "-" : l.getDomain().getDomain(), 9, Font.NORMAL, Element.ALIGN_LEFT));
+            lines.addCell(cell(l.getSubscriptionPlan().label(), 9, Font.NORMAL, Element.ALIGN_LEFT));
             lines.addCell(cell(plain(l.getQuantity()), 9, Font.NORMAL, Element.ALIGN_RIGHT));
-            lines.addCell(cell(money(l.getUnitPrice()), 9, Font.NORMAL, Element.ALIGN_RIGHT));
-            lines.addCell(cell(l.getDiscountPercent().signum() == 0 ? "-" : plain(l.getDiscountPercent()) + "%", 9, Font.NORMAL, Element.ALIGN_RIGHT));
+            lines.addCell(cell(period(l), 9, Font.NORMAL, Element.ALIGN_RIGHT));
             lines.addCell(cell(money(l.getLineTotal()), 9, Font.BOLD, Element.ALIGN_RIGHT));
         }
         doc.add(lines);
@@ -128,6 +135,13 @@ public class ContractPdfRenderer {
         doc.add(spacer(6));
         doc.add(totals);
         doc.add(spacer(10));
+    }
+
+    /** "01/04/2026 - 31/03/2027", or just the start date for a one-time purchase. */
+    private static String period(ContractLineItem l) {
+        if (l.getStartDate() == null) return "-";
+        if (l.getEndDate() == null) return l.getStartDate().format(DATE);
+        return l.getStartDate().format(DATE) + " - " + l.getEndDate().format(DATE);
     }
 
     private void nda(Document doc, Contract c) throws DocumentException {
@@ -172,7 +186,7 @@ public class ContractPdfRenderer {
             t.addCell(plainCell("Signer", 9, Font.BOLD, Element.ALIGN_LEFT));
             t.addCell(plainCell(r.role() + ": " + r.name() + " <" + r.email() + ">", 9, Font.NORMAL, Element.ALIGN_LEFT));
             t.addCell(plainCell("Signed at", 9, Font.BOLD, Element.ALIGN_LEFT));
-            t.addCell(plainCell(r.signedAt() == null ? "-" : r.signedAt().format(STAMP), 9, Font.NORMAL, Element.ALIGN_LEFT));
+            t.addCell(plainCell(r.signedAt() == null ? "-" : stamp(r.signedAt()), 9, Font.NORMAL, Element.ALIGN_LEFT));
             t.addCell(plainCell("Method", 9, Font.BOLD, Element.ALIGN_LEFT));
             t.addCell(plainCell(r.method(), 9, Font.NORMAL, Element.ALIGN_LEFT));
             t.addCell(plainCell("IP address", 9, Font.BOLD, Element.ALIGN_LEFT));
@@ -217,7 +231,7 @@ public class ContractPdfRenderer {
         }
         cell.addElement(new Paragraph(b.name(), font(10, Font.BOLD, INK)));
         if (b.designation() != null && !b.designation().isBlank()) cell.addElement(new Paragraph(b.designation(), font(9, Font.NORMAL, MUTED)));
-        if (b.signed() && b.signedAt() != null) cell.addElement(new Paragraph("Signed " + b.signedAt().format(STAMP), font(8, Font.NORMAL, MUTED)));
+        if (b.signed() && b.signedAt() != null) cell.addElement(new Paragraph("Signed " + stamp(b.signedAt()), font(8, Font.NORMAL, MUTED)));
         return cell;
     }
 
