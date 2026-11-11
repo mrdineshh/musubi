@@ -123,6 +123,7 @@ type ViewMode = 'list' | 'board';
             </div>
             <div class="r-meta">
               <span class="meta"><strong>{{ c.customerName }}</strong></span>
+              <span class="meta" *ngIf="c.domain">{{ c.domain }}</span>
               <span class="meta" *ngIf="c.dealType"><span class="cmp-chip cmp-chip--indigo">{{ c.dealType }}</span></span>
               <span class="meta">{{ regionLabel(c.region) }}</span>
               <span class="meta" *ngIf="c.startDate || c.endDate">{{ c.startDate ? (c.startDate | crmDate) : '—' }} – {{ c.endDate ? (c.endDate | crmDate) : '—' }}</span>

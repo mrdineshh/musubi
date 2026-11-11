@@ -9,7 +9,10 @@ import {
   ContractCatalog,
   ContractFilter,
   ContractOverview,
-  ContractProduct,
+  ProductCategory,
+  ProductFamily,
+  Sku,
+  SkuRequest,
   ContractRequest,
   ContractSummary,
   DealType
@@ -78,12 +81,24 @@ export class ContractApiService {
     return this.api.put<ApiResponse<DealType>>(`${this.base}/catalog/deal-types/${code}`, { incentiveRate, active });
   }
 
-  createProduct(name: string): Observable<ApiResponse<ContractProduct>> {
-    return this.api.post<ApiResponse<ContractProduct>>(`${this.base}/catalog/products`, { name, active: true });
+  saveCategory(id: string | null, name: string, active: boolean): Observable<ApiResponse<ProductCategory>> {
+    const body = { name, active };
+    return id
+      ? this.api.put<ApiResponse<ProductCategory>>(`${this.base}/catalog/categories/${id}`, body)
+      : this.api.post<ApiResponse<ProductCategory>>(`${this.base}/catalog/categories`, body);
   }
 
-  updateProduct(id: string, name: string, active: boolean): Observable<ApiResponse<ContractProduct>> {
-    return this.api.put<ApiResponse<ContractProduct>>(`${this.base}/catalog/products/${id}`, { name, active });
+  saveFamily(id: string | null, categoryId: string, name: string, active: boolean): Observable<ApiResponse<ProductFamily>> {
+    const body = { categoryId, name, active };
+    return id
+      ? this.api.put<ApiResponse<ProductFamily>>(`${this.base}/catalog/families/${id}`, body)
+      : this.api.post<ApiResponse<ProductFamily>>(`${this.base}/catalog/families`, body);
+  }
+
+  saveSku(id: string | null, body: SkuRequest): Observable<ApiResponse<Sku>> {
+    return id
+      ? this.api.put<ApiResponse<Sku>>(`${this.base}/catalog/skus/${id}`, body)
+      : this.api.post<ApiResponse<Sku>>(`${this.base}/catalog/skus`, body);
   }
 
   // ─── Company account profile and team ──────────────────────────────────────
@@ -94,6 +109,18 @@ export class ContractApiService {
 
   saveAccountProfile(companyId: string, body: AccountProfileRequest): Observable<ApiResponse<AccountProfile>> {
     return this.api.put<ApiResponse<AccountProfile>>(`/companies/${companyId}/account-profile`, body);
+  }
+
+  addDomain(companyId: string, domain: string): Observable<ApiResponse<AccountProfile>> {
+    return this.api.post<ApiResponse<AccountProfile>>(`/companies/${companyId}/domains`, { domain });
+  }
+
+  setDomainStatus(companyId: string, domainId: string, status: 'ACTIVE' | 'LOST', reason?: string): Observable<ApiResponse<AccountProfile>> {
+    return this.api.put<ApiResponse<AccountProfile>>(`/companies/${companyId}/domains/${domainId}/status`, { status, reason: reason ?? null });
+  }
+
+  removeDomain(companyId: string, domainId: string): Observable<ApiResponse<AccountProfile>> {
+    return this.api.delete<ApiResponse<AccountProfile>>(`/companies/${companyId}/domains/${domainId}`);
   }
 
   saveAccountTeam(companyId: string, members: Partial<Record<AccountTeamRole, string | null>>): Observable<ApiResponse<AccountProfile>> {

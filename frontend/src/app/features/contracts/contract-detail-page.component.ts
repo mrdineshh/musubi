@@ -87,8 +87,10 @@ const FLOW: ContractStatus[] = [
               <div><dt>Region</dt><dd>{{ regionLabel(c) }}</dd></div>
               <div><dt>Currency</dt><dd>{{ c.summary.currency }}</dd></div>
               <ng-container *ngIf="c.summary.kind === 'ORDER'">
+                <div><dt>Customer domain</dt><dd class="strong">{{ c.summary.domain || '—' }}</dd></div>
                 <div><dt>Type of deal</dt><dd>{{ c.summary.dealType || '—' }}</dd></div>
                 <div><dt>Contract value</dt><dd class="strong">{{ money(c, c.summary.totalValue) }}</dd></div>
+                <div><dt>ACV (per year)</dt><dd>{{ money(c, c.acv) }}</dd></div>
                 <div><dt>Sales incentive</dt><dd>{{ c.incentiveRate !== null ? c.incentiveRate + '% · ' + money(c, c.incentiveAmount) : '—' }}</dd></div>
               </ng-container>
               <div><dt>Start date</dt><dd>{{ c.summary.startDate | crmDate }}</dd></div>
@@ -102,9 +104,21 @@ const FLOW: ContractStatus[] = [
           <section class="cmp-card block" *ngIf="c.summary.kind === 'ORDER'">
             <h2 class="sec">Products</h2>
             <table class="tbl" *ngIf="c.lineItems.length; else noProducts">
-              <thead><tr><th>Product</th><th class="r">Share</th><th class="r">Amount</th></tr></thead>
+              <thead><tr>
+                <th>Product</th><th class="r">Qty</th><th class="r">Unit price</th><th class="r">Discount</th><th class="r">Total</th><th class="r">Share</th>
+              </tr></thead>
               <tbody>
-                <tr *ngFor="let l of c.lineItems"><td>{{ l.productName }}</td><td class="r">{{ l.percentage }}%</td><td class="r">{{ money(c, l.amount ?? null) }}</td></tr>
+                <tr *ngFor="let l of c.lineItems">
+                  <td>
+                    <div class="p-name">{{ l.productName }}</div>
+                    <div class="p-sub">{{ l.skuCode }}<ng-container *ngIf="l.categoryName"> · {{ l.categoryName }} / {{ l.familyName }}</ng-container></div>
+                  </td>
+                  <td class="r">{{ l.quantity }}</td>
+                  <td class="r">{{ money(c, l.unitPrice) }}</td>
+                  <td class="r">{{ l.discountPercent ? l.discountPercent + '%' : '—' }}</td>
+                  <td class="r strong">{{ money(c, l.lineTotal) }}</td>
+                  <td class="r">{{ l.sharePercent !== null ? l.sharePercent + '%' : '—' }}</td>
+                </tr>
               </tbody>
             </table>
             <ng-template #noProducts><p class="muted">No products added yet.</p></ng-template>
@@ -118,6 +132,17 @@ const FLOW: ContractStatus[] = [
               <div class="wide"><dt>Governing law</dt><dd>{{ c.ndaGoverningLaw || '—' }}</dd></div>
               <div class="wide"><dt>Purpose</dt><dd>{{ c.ndaPurpose || '—' }}</dd></div>
             </dl>
+          </section>
+
+          <section class="cmp-card block margin" *ngIf="c.summary.kind === 'ORDER' && c.marginAmount !== null" [class.margin--bad]="c.belowCost">
+            <h2 class="sec">Margin <span class="cmp-chip cmp-chip--red" *ngIf="c.belowCost">Below cost</span></h2>
+            <dl class="kv">
+              <div><dt>Contract value</dt><dd>{{ money(c, c.summary.totalValue) }}</dd></div>
+              <div><dt>Cost</dt><dd>{{ money(c, c.totalCost) }}</dd></div>
+              <div><dt>Margin</dt><dd class="strong">{{ money(c, c.marginAmount) }}</dd></div>
+              <div><dt>Margin %</dt><dd class="strong">{{ c.marginPercent !== null ? c.marginPercent + '%' : '—' }}</dd></div>
+            </dl>
+            <p class="muted small">Costs come from the catalogue and are visible only to approvers.</p>
           </section>
 
           <section class="cmp-card block">
@@ -202,6 +227,9 @@ const FLOW: ContractStatus[] = [
     .tbl th { text-align: left; font-size: 11.5px; color: var(--c-muted); padding: 6px 4px; border-bottom: 1px solid var(--c-line); }
     .tbl td { padding: 8px 4px; border-bottom: 1px solid var(--c-line-2); }
     .r { text-align: right; }
+    .p-name { font-weight: 600; } .p-sub { font-size: 11px; color: var(--c-muted); }
+    td.strong { font-weight: 800; } .small { font-size: 11.5px; margin: 10px 0 0; }
+    .margin--bad { border-color: #fbcfd0; background: var(--c-danger-soft); }
     .muted { color: var(--c-muted); } .notes { margin: 0; white-space: pre-wrap; }
     .tl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
     .tl li { display: flex; gap: 10px; }

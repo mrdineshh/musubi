@@ -23,7 +23,7 @@ import java.util.UUID;
  *   <li>GET / (list), GET /overview, GET /by-company/{companyId}, GET /catalog</li>
  *   <li>GET|PUT|DELETE /{id}, POST /</li>
  *   <li>POST /{id}/submit, /approve, /reject, /reopen, /cancel</li>
- *   <li>PUT /catalog/deal-types/{code}, POST /catalog/products, PUT /catalog/products/{id}</li>
+ *   <li>PUT /catalog/deal-types/{code}; POST|PUT /catalog/categories, /catalog/families, /catalog/skus</li>
  * </ul>
  */
 @RestController
@@ -128,14 +128,36 @@ public class ContractController {
         return ResponseEntity.ok(ApiResponse.of(catalog.updateDealType(code, req, user)));
     }
 
-    @PostMapping("/catalog/products")
-    public ResponseEntity<ApiResponse<ProductView>> createProduct(@RequestBody @Valid ProductRequest req, @CurrentUser User user) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.of(catalog.createProduct(req, user)));
+    @PostMapping("/catalog/categories")
+    public ResponseEntity<ApiResponse<CategoryView>> createCategory(@RequestBody @Valid CategoryRequest req, @CurrentUser User user) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.of(catalog.saveCategory(null, req, user)));
     }
 
-    @PutMapping("/catalog/products/{id}")
-    public ResponseEntity<ApiResponse<ProductView>> updateProduct(@PathVariable UUID id, @RequestBody @Valid ProductRequest req,
-                                                                  @CurrentUser User user) {
-        return ResponseEntity.ok(ApiResponse.of(catalog.updateProduct(id, req, user)));
+    @PutMapping("/catalog/categories/{id}")
+    public ResponseEntity<ApiResponse<CategoryView>> updateCategory(@PathVariable UUID id, @RequestBody @Valid CategoryRequest req,
+                                                                    @CurrentUser User user) {
+        return ResponseEntity.ok(ApiResponse.of(catalog.saveCategory(id, req, user)));
+    }
+
+    @PostMapping("/catalog/families")
+    public ResponseEntity<ApiResponse<FamilyView>> createFamily(@RequestBody @Valid FamilyRequest req, @CurrentUser User user) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.of(catalog.saveFamily(null, req, user)));
+    }
+
+    @PutMapping("/catalog/families/{id}")
+    public ResponseEntity<ApiResponse<FamilyView>> updateFamily(@PathVariable UUID id, @RequestBody @Valid FamilyRequest req,
+                                                                @CurrentUser User user) {
+        return ResponseEntity.ok(ApiResponse.of(catalog.saveFamily(id, req, user)));
+    }
+
+    @PostMapping("/catalog/skus")
+    public ResponseEntity<ApiResponse<SkuView>> createSku(@RequestBody @Valid SkuRequest req, @CurrentUser User user) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.of(catalog.saveSku(null, req, user)));
+    }
+
+    @PutMapping("/catalog/skus/{id}")
+    public ResponseEntity<ApiResponse<SkuView>> updateSku(@PathVariable UUID id, @RequestBody @Valid SkuRequest req,
+                                                          @CurrentUser User user) {
+        return ResponseEntity.ok(ApiResponse.of(catalog.saveSku(id, req, user)));
     }
 }

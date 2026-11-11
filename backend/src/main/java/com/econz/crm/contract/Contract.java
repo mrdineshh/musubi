@@ -58,6 +58,10 @@ public class Contract {
     @JoinColumn(name = "deal_id")
     private Deal deal;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "domain_id")
+    private CompanyDomain domain;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "owner_id", nullable = false)
     private User owner;
@@ -78,6 +82,14 @@ public class Contract {
 
     @Column(name = "total_value", precision = 19, scale = 2)
     private BigDecimal totalValue;
+
+    /** What the SKUs cost Econz; null while any line has no cost. Shown only to approvers and managers. */
+    @Column(name = "total_cost", precision = 19, scale = 2)
+    private BigDecimal totalCost;
+
+    /** Annual contract value: the total spread over the term in years (at least one year). */
+    @Column(precision = 19, scale = 2)
+    private BigDecimal acv;
 
     @Column(name = "fx_rate_to_inr", precision = 18, scale = 8)
     private BigDecimal fxRateToInr;

@@ -18,25 +18,32 @@ public final class ContractDtos {
 
     // ─── Requests ──────────────────────────────────────────────────────────────
 
+    /**
+     * A SKU line. With a skuId the price comes from the catalogue (in the contract's currency) unless unitPrice is
+     * given; without one the line is written by hand and needs productName and unitPrice.
+     */
     public record LineItemRequest(
-            UUID productId,
-            @Size(max = 200) String productName,
-            @NotNull @DecimalMin("0.01") @DecimalMax("100") BigDecimal percentage) {}
+            UUID skuId,
+            @Size(max = 255) String productName,
+            @NotNull @DecimalMin("0.0001") BigDecimal quantity,
+            @DecimalMin("0") @DecimalMax("100") BigDecimal discountPercent,
+            @DecimalMin("0") BigDecimal unitPrice) {}
 
     /**
      * Create and update share this shape. Customer and signatory fields left empty are filled from the company's
-     * account profile and the chosen contact. The kind cannot change after creation.
+     * account profile and the chosen contact. The kind cannot change after creation. The contract value of an order is
+     * worked out from its lines.
      */
     public record ContractRequest(
             @NotNull ContractKind kind,
             @NotBlank @Size(max = 255) String title,
             @NotNull UUID companyId,
+            UUID domainId,
             UUID dealId,
             UUID ownerId,
             @NotNull ContractRegion region,
             String dealType,
             @NotNull ContractCurrency currency,
-            @DecimalMin("0") BigDecimal totalValue,
             LocalDate startDate,
             LocalDate endDate,
             @Min(1) Integer termMonths,
@@ -66,7 +73,10 @@ public final class ContractDtos {
 
     public record PersonRef(UUID id, String name, String email) {}
 
-    public record LineItemView(UUID id, UUID productId, String productName, BigDecimal percentage, BigDecimal amount) {}
+    /** unitCost is null for people who may not see costs. */
+    public record LineItemView(UUID id, UUID skuId, String skuCode, String productName, String categoryName,
+                               String familyName, BigDecimal quantity, BigDecimal unitPrice, BigDecimal discountPercent,
+                               BigDecimal unitCost, BigDecimal lineTotal, BigDecimal sharePercent) {}
 
     public record EventView(UUID id, String eventType, ContractStatus fromStatus, ContractStatus toStatus,
                             String actorName, String detail, LocalDateTime createdAt) {}
@@ -74,17 +84,22 @@ public final class ContractDtos {
     /** Light shape for lists and boards. */
     public record ContractSummary(
             UUID id, String contractNumber, ContractKind kind, String title, ContractStatus status, String statusLabel,
-            UUID companyId, String companyName, String customerName,
+            UUID companyId, String companyName, String customerName, String domain,
             ContractRegion region, String dealType, ContractCurrency currency, BigDecimal totalValue,
             LocalDate startDate, LocalDate endDate, PersonRef owner,
             String signatoryName, LocalDateTime createdAt, LocalDateTime updatedAt,
             /** Active, expiring soon or expired, from the dates; only for completed contracts. */
             String lifecycle) {}
 
+    /**
+     * totalCost, marginAmount, marginPercent and belowCost are filled only for people who approve or manage contracts.
+     */
     public record ContractView(
             ContractSummary summary,
-            UUID dealId, String dealName,
-            BigDecimal incentiveRate, BigDecimal incentiveAmount, BigDecimal fxRateToInr, Integer termMonths,
+            UUID domainId, UUID dealId, String dealName,
+            BigDecimal incentiveRate, BigDecimal incentiveAmount, BigDecimal acv,
+            BigDecimal totalCost, BigDecimal marginAmount, BigDecimal marginPercent, Boolean belowCost,
+            BigDecimal fxRateToInr, Integer termMonths,
             String customerIndustry, String customerAddress, String customerTaxId, BigDecimal vatPercent,
             UUID signatoryContactId, String signatoryEmail, String signatoryPhone, String signatoryDesignation,
             String signatoryAddress,
@@ -104,13 +119,30 @@ public final class ContractDtos {
     public record DealTypeRequest(@NotNull @DecimalMin("0") @DecimalMax("100") BigDecimal incentiveRate,
                                   Boolean active) {}
 
-    public record ProductView(UUID id, String name, boolean active) {}
+    /** unitCost is null for people who may not see costs. */
+    public record PriceView(ContractCurrency currency, BigDecimal unitPrice, BigDecimal unitCost) {}
 
-    public record ProductRequest(@NotBlank @Size(max = 200) String name, Boolean active) {}
+    public record SkuView(UUID id, UUID familyId, String code, String name, String unit, boolean active, List<PriceView> prices) {}
 
-    public record Catalog(List<DealTypeView> dealTypes, List<ProductView> products) {}
+    public record FamilyView(UUID id, UUID categoryId, String name, boolean active, List<SkuView> skus) {}
 
-    // ─── Account profile and team ──────────────────────────────────────────────
+    public record CategoryView(UUID id, String name, boolean active, List<FamilyView> families) {}
+
+    public record Catalog(List<DealTypeView> dealTypes, List<CategoryView> categories, boolean canSeeCosts) {}
+
+    public record CategoryRequest(@NotBlank @Size(max = 200) String name, Boolean active) {}
+
+    public record FamilyRequest(@NotNull UUID categoryId, @NotBlank @Size(max = 200) String name, Boolean active) {}
+
+    public record PriceRequest(@NotNull ContractCurrency currency, @NotNull @DecimalMin("0") BigDecimal unitPrice,
+                               @DecimalMin("0") BigDecimal unitCost) {}
+
+    /** A cost left out of a price keeps its stored value, so people who cannot see costs can still edit prices. */
+    public record SkuRequest(@NotNull UUID familyId, @NotBlank @Size(max = 80) String code,
+                             @NotBlank @Size(max = 255) String name, @Size(max = 40) String unit, Boolean active,
+                             @Valid List<PriceRequest> prices) {}
+
+    // ─── Account profile, team and domains ─────────────────────────────────────
 
     public record AccountProfileRequest(
             @Size(max = 255) String legalName,
@@ -126,10 +158,17 @@ public final class ContractDtos {
 
     public record AccountTeamEntry(AccountTeamRole role, PersonRef user) {}
 
+    public record DomainView(UUID id, String domain, CompanyDomain.Status status, String lostReason, long contractCount) {}
+
+    public record DomainRequest(@NotBlank @Size(max = 255) String domain) {}
+
+    public record DomainStatusRequest(@NotNull CompanyDomain.Status status, @Size(max = 500) String reason) {}
+
     public record AccountProfileView(
             UUID companyId, String legalName, String gstNumber, String vatNumber, String panNumber, String taxNotes,
             String legalAddress, String industry, ContractRegion region, ContractCurrency defaultCurrency,
-            BigDecimal defaultVatPercent, LocalDateTime updatedAt, List<AccountTeamEntry> team, boolean canEdit) {}
+            BigDecimal defaultVatPercent, LocalDateTime updatedAt, List<AccountTeamEntry> team, List<DomainView> domains,
+            boolean canEdit) {}
 
     /** A null userId clears that role. */
     public record AccountTeamRequest(Map<AccountTeamRole, UUID> members) {}

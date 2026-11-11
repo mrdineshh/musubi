@@ -54,7 +54,9 @@ public class ContractService {
     private final ContractRepository contracts;
     private final ContractSupportRepositories.Events events;
     private final ContractSupportRepositories.DealTypes dealTypes;
-    private final ContractSupportRepositories.Products products;
+    private final ContractSupportRepositories.Skus skus;
+    private final ContractSupportRepositories.Domains domains;
+    private final ContractCatalogService catalog;
     private final ContractSupportRepositories.Profiles profiles;
     private final CompanyRepository companyRepository;
     private final ContactRepository contactRepository;
@@ -305,14 +307,11 @@ public class ContractService {
         if (blank(c.getSignatoryEmail())) missing.add("signing authority email");
         if (c.getStartDate() == null) missing.add("start date");
         if (c.getKind() == ContractKind.ORDER) {
-            if (c.getTotalValue() == null || c.getTotalValue().signum() <= 0) missing.add("contract value");
             if (c.getEndDate() == null) missing.add("end date");
             if (blank(c.getDealType())) missing.add("deal type");
+            if (c.getDomain() == null) missing.add("the customer domain the order is for");
             if (c.getLineItems().isEmpty()) missing.add("at least one product");
-            else {
-                BigDecimal sum = c.getLineItems().stream().map(ContractLineItem::getPercentage).reduce(BigDecimal.ZERO, BigDecimal::add);
-                if (sum.compareTo(HUNDRED) != 0) missing.add("product percentages adding up to 100% (now " + sum.stripTrailingZeros().toPlainString() + "%)");
-            }
+            else if (c.getTotalValue() == null || c.getTotalValue().signum() <= 0) missing.add("a contract value above zero");
         } else {
             if (c.getNdaMutual() == null) missing.add("whether the NDA is mutual or one-way");
             if (c.getNdaConfidentialityYears() == null) missing.add("confidentiality period");
@@ -334,7 +333,6 @@ public class ContractService {
         c.setTitle(req.title().trim());
         c.setRegion(req.region());
         c.setCurrency(req.currency());
-        c.setTotalValue(req.kind() == ContractKind.ORDER ? req.totalValue() : null);
         c.setStartDate(req.startDate());
         c.setEndDate(req.endDate());
         if (req.startDate() != null && req.endDate() != null && req.endDate().isBefore(req.startDate())) {
@@ -371,6 +369,7 @@ public class ContractService {
             c.setIncentiveRate(null);
         }
 
+        applyDomain(c, req, company);
         applyCustomer(c, req, company);
         applySignatory(c, req, company);
 
@@ -380,13 +379,30 @@ public class ContractService {
             c.setNdaGoverningLaw(blankToNull(req.ndaGoverningLaw()));
             c.setNdaPurpose(blankToNull(req.ndaPurpose()));
             c.getLineItems().clear();
+            recalculate(c);
         } else {
             c.setNdaMutual(null);
             c.setNdaConfidentialityYears(null);
             c.setNdaGoverningLaw(null);
             c.setNdaPurpose(null);
             applyLineItems(c, req.lineItems());
+            recalculate(c);
         }
+    }
+
+    /** The customer's domain the order is for; it must belong to the same company. */
+    private void applyDomain(Contract c, ContractRequest req, Company company) {
+        if (req.domainId() == null) {
+            c.setDomain(null);
+            return;
+        }
+        CompanyDomain d = domains.findById(req.domainId())
+                .orElseThrow(() -> ResourceNotFoundException.of("Domain", "id", req.domainId()));
+        if (!d.getCompanyId().equals(company.getId())) throw new IllegalArgumentException("The domain belongs to a different company.");
+        if (d.getStatus() == CompanyDomain.Status.LOST && (c.getDomain() == null || !c.getDomain().getId().equals(d.getId()))) {
+            throw new IllegalArgumentException(d.getDomain() + " is marked as lost. Mark it active again before making a contract for it.");
+        }
+        c.setDomain(d);
     }
 
     /** Customer details: what the request says, otherwise the company's account profile, otherwise the company itself. */
@@ -420,36 +436,70 @@ public class ContractService {
         c.setSignatoryAddress(firstNonBlank(req.signatoryAddress(), contact != null ? contact.getAddress() : null, null));
     }
 
-    /** Replaces the products. Percentages are checked to total 100 when the contract is submitted, not while drafting. */
+    /**
+     * Replaces the lines. A catalogue SKU takes its names, price (in the contract's currency) and cost from the
+     * catalogue unless a price is given; they are copied onto the line so a later catalogue change never alters it.
+     */
     private void applyLineItems(Contract c, List<LineItemRequest> items) {
         c.getLineItems().clear();
         if (items == null) return;
-        BigDecimal sum = BigDecimal.ZERO;
         int pos = 0;
         for (LineItemRequest r : items) {
             ContractLineItem li = new ContractLineItem();
             li.setContract(c);
             li.setPosition(pos++);
-            li.setPercentage(r.percentage());
-            if (r.productId() != null) {
-                ContractProduct product = products.findById(r.productId())
-                        .orElseThrow(() -> ResourceNotFoundException.of("Product", "id", r.productId()));
-                li.setProductId(product.getId());
-                li.setProductName(product.getName());
-            } else if (!blank(r.productName())) {
-                li.setProductName(r.productName().trim());
+            li.setQuantity(r.quantity());
+            li.setDiscountPercent(r.discountPercent() == null ? BigDecimal.ZERO : r.discountPercent());
+            if (r.skuId() != null) {
+                ProductSku sku = skus.findById(r.skuId()).orElseThrow(() -> ResourceNotFoundException.of("SKU", "id", r.skuId()));
+                ProductSkuPrice price = sku.priceIn(c.getCurrency());
+                if (price == null && r.unitPrice() == null) {
+                    throw new IllegalArgumentException(sku.getCode() + " has no price in " + c.getCurrency() + ".");
+                }
+                li.setSkuId(sku.getId());
+                li.setSkuCode(sku.getCode());
+                li.setProductName(sku.getName());
+                li.setFamilyName(sku.getFamily().getName());
+                li.setCategoryName(sku.getFamily().getCategory().getName());
+                li.setUnitPrice(r.unitPrice() != null ? r.unitPrice() : price.getUnitPrice());
+                li.setUnitCost(price != null ? price.getUnitCost() : null);
             } else {
-                throw new IllegalArgumentException("Each product line needs a product.");
+                if (blank(r.productName()) || r.unitPrice() == null) {
+                    throw new IllegalArgumentException("A line without a catalogue SKU needs a product name and a price.");
+                }
+                li.setProductName(r.productName().trim());
+                li.setUnitPrice(r.unitPrice());
             }
-            if (c.getTotalValue() != null) {
-                li.setAmount(c.getTotalValue().multiply(r.percentage()).divide(HUNDRED, 2, RoundingMode.HALF_UP));
-            }
-            sum = sum.add(r.percentage());
+            li.setLineTotal(r.quantity().multiply(li.getUnitPrice())
+                    .multiply(HUNDRED.subtract(li.getDiscountPercent())).divide(HUNDRED, 2, RoundingMode.HALF_UP));
             c.getLineItems().add(li);
         }
-        if (sum.compareTo(HUNDRED) > 0) {
-            throw new IllegalArgumentException("The product percentages add up to more than 100%.");
+    }
+
+    /**
+     * Contract value = sum of the lines; ACV = value spread over the term in years (at least one year); cost is known
+     * only when every line has one.
+     */
+    private void recalculate(Contract c) {
+        if (c.getKind() != ContractKind.ORDER || c.getLineItems().isEmpty()) {
+            c.setTotalValue(c.getKind() == ContractKind.ORDER ? BigDecimal.ZERO : null);
+            c.setTotalCost(null);
+            c.setAcv(null);
+            return;
         }
+        BigDecimal total = BigDecimal.ZERO;
+        BigDecimal cost = BigDecimal.ZERO;
+        boolean allCosts = true;
+        for (ContractLineItem l : c.getLineItems()) {
+            total = total.add(l.getLineTotal());
+            if (l.getUnitCost() == null) allCosts = false;
+            else cost = cost.add(l.getQuantity().multiply(l.getUnitCost()));
+        }
+        c.setTotalValue(total);
+        c.setTotalCost(allCosts ? cost.setScale(2, RoundingMode.HALF_UP) : null);
+        BigDecimal years = c.getTermMonths() == null ? BigDecimal.ONE
+                : BigDecimal.valueOf(c.getTermMonths()).divide(BigDecimal.valueOf(12), 6, RoundingMode.HALF_UP).max(BigDecimal.ONE);
+        c.setAcv(total.divide(years, 2, RoundingMode.HALF_UP));
     }
 
     private User resolveOwner(UUID ownerId, User actor, User fallback) {
@@ -477,15 +527,23 @@ public class ContractService {
     private ContractSummary toSummary(Contract c) {
         return new ContractSummary(c.getId(), c.getContractNumber(), c.getKind(), c.getTitle(), c.getStatus(),
                 c.getStatus().label(), c.getCompany().getId(), c.getCompany().getCompanyName(), c.getCustomerName(),
-                c.getRegion(), c.getDealType(), c.getCurrency(), c.getTotalValue(), c.getStartDate(), c.getEndDate(),
+                c.getDomain() != null ? c.getDomain().getDomain() : null, c.getRegion(), c.getDealType(), c.getCurrency(), c.getTotalValue(), c.getStartDate(), c.getEndDate(),
                 person(c.getOwner()), c.getSignatoryName(), c.getCreatedAt(), c.getUpdatedAt(), lifecycle(c));
     }
 
     private ContractView toView(Contract c, User actor) {
         BigDecimal incentive = c.getIncentiveRate() != null && c.getTotalValue() != null
                 ? c.getTotalValue().multiply(c.getIncentiveRate()).divide(HUNDRED, 2, RoundingMode.HALF_UP) : null;
+        boolean costs = catalog.canSeeCosts(actor);
+        BigDecimal total = c.getTotalValue();
         List<LineItemView> lines = c.getLineItems().stream()
-                .map(l -> new LineItemView(l.getId(), l.getProductId(), l.getProductName(), l.getPercentage(), l.getAmount())).toList();
+                .map(l -> new LineItemView(l.getId(), l.getSkuId(), l.getSkuCode(), l.getProductName(), l.getCategoryName(),
+                        l.getFamilyName(), l.getQuantity(), l.getUnitPrice(), l.getDiscountPercent(), costs ? l.getUnitCost() : null,
+                        l.getLineTotal(),
+                        total != null && total.signum() > 0 ? l.getLineTotal().multiply(HUNDRED).divide(total, 2, RoundingMode.HALF_UP) : null))
+                .toList();
+        BigDecimal margin = costs && total != null && c.getTotalCost() != null ? total.subtract(c.getTotalCost()) : null;
+        BigDecimal marginPct = margin != null && total.signum() > 0 ? margin.multiply(HUNDRED).divide(total, 2, RoundingMode.HALF_UP) : null;
         List<EventView> timeline = events.findByContractIdOrderByCreatedAtDesc(c.getId()).stream()
                 .map(e -> new EventView(e.getId(), e.getEventType(), e.getFromStatus(), e.getToStatus(), e.getActorName(),
                         e.getDetail(), e.getCreatedAt())).toList();
@@ -493,8 +551,11 @@ public class ContractService {
         boolean deletable = (c.getStatus() == ContractStatus.DRAFT || c.getStatus() == ContractStatus.CANCELLED)
                 && rbac.hasPermission(actor, "contract.delete") && canEdit(actor, c);
         return new ContractView(toSummary(c),
+                c.getDomain() != null ? c.getDomain().getId() : null,
                 c.getDeal() != null ? c.getDeal().getId() : null, c.getDeal() != null ? c.getDeal().getDealName() : null,
-                c.getIncentiveRate(), incentive, c.getFxRateToInr(), c.getTermMonths(),
+                c.getIncentiveRate(), incentive, c.getAcv(),
+                costs ? c.getTotalCost() : null, margin, marginPct, margin == null ? null : margin.signum() < 0,
+                c.getFxRateToInr(), c.getTermMonths(),
                 c.getCustomerIndustry(), c.getCustomerAddress(), c.getCustomerTaxId(), c.getVatPercent(),
                 c.getSignatoryContact() != null ? c.getSignatoryContact().getId() : null, c.getSignatoryEmail(),
                 c.getSignatoryPhone(), c.getSignatoryDesignation(), c.getSignatoryAddress(),

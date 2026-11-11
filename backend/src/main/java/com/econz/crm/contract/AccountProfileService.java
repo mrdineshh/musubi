@@ -2,6 +2,7 @@ package com.econz.crm.contract;
 
 import com.econz.crm.access.RecordAccessService;
 import com.econz.crm.audit.AuditLogService;
+import com.econz.crm.common.exception.DuplicateResourceException;
 import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.common.exception.ResourceNotFoundException;
 import com.econz.crm.company.Company;
@@ -27,6 +28,8 @@ public class AccountProfileService {
 
     private final ContractSupportRepositories.Profiles profiles;
     private final ContractSupportRepositories.AccountTeam team;
+    private final ContractSupportRepositories.Domains domains;
+    private final ContractRepository contracts;
     private final CompanyRepository companyRepository;
     private final UserRepository userRepository;
     private final RbacService rbac;
@@ -89,6 +92,70 @@ public class AccountProfileService {
         return view(company, actor);
     }
 
+    // ─── Domains ───────────────────────────────────────────────────────────────
+
+    private static final java.util.regex.Pattern DOMAIN =
+            java.util.regex.Pattern.compile("^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$");
+
+    /** ficknet.com from " https://www.FickNet.com/about ": no scheme, path or leading www, lower case. */
+    static String normalizeDomain(String raw) {
+        String d = raw == null ? "" : raw.trim().toLowerCase();
+        d = d.replaceFirst("^[a-z]+://", "").replaceFirst("/.*$", "").replaceFirst("^www\\.", "");
+        return d;
+    }
+
+    @Transactional
+    public AccountProfileView addDomain(UUID companyId, String raw, User actor) {
+        Company company = requireEditable(companyId, actor);
+        String d = normalizeDomain(raw);
+        if (!DOMAIN.matcher(d).matches()) {
+            throw new IllegalArgumentException("\"" + raw.trim() + "\" is not a valid domain. Use a form like ficknet.com.");
+        }
+        Optional<CompanyDomain> existing = domains.findByDomain(d);
+        if (existing.isPresent()) {
+            throw new DuplicateResourceException(existing.get().getCompanyId().equals(companyId)
+                    ? d + " is already on this company." : d + " is already registered to another company.");
+        }
+        CompanyDomain cd = new CompanyDomain();
+        cd.setCompanyId(companyId);
+        cd.setDomain(d);
+        cd.setCreatedBy(actor.getId());
+        domains.save(cd);
+        audit.log(actor, "COMPANY_DOMAIN_ADDED", "COMPANY", companyId, "Domain " + d + " added to " + company.getCompanyName(), null, null, null);
+        return view(company, actor);
+    }
+
+    @Transactional
+    public AccountProfileView removeDomain(UUID companyId, UUID domainId, User actor) {
+        Company company = requireEditable(companyId, actor);
+        CompanyDomain cd = domainOf(companyId, domainId);
+        if (contracts.countByDomainId(domainId) > 0) {
+            throw new IllegalArgumentException(cd.getDomain() + " has contracts, so it cannot be removed. Mark it as lost instead.");
+        }
+        domains.delete(cd);
+        audit.log(actor, "COMPANY_DOMAIN_REMOVED", "COMPANY", companyId, "Domain " + cd.getDomain() + " removed from " + company.getCompanyName(), null, null, null);
+        return view(company, actor);
+    }
+
+    /** ACTIVE or LOST (churned, not renewed). */
+    @Transactional
+    public AccountProfileView setDomainStatus(UUID companyId, UUID domainId, CompanyDomain.Status status, String reason, User actor) {
+        Company company = requireEditable(companyId, actor);
+        CompanyDomain cd = domainOf(companyId, domainId);
+        cd.setStatus(status);
+        cd.setLostReason(status == CompanyDomain.Status.LOST && reason != null && !reason.isBlank() ? reason.trim() : null);
+        domains.save(cd);
+        audit.log(actor, "COMPANY_DOMAIN_STATUS_CHANGED", "COMPANY", companyId,
+                "Domain " + cd.getDomain() + " marked " + status.name().toLowerCase(), null, null, null);
+        return view(company, actor);
+    }
+
+    private CompanyDomain domainOf(UUID companyId, UUID domainId) {
+        CompanyDomain cd = domains.findById(domainId).orElseThrow(() -> ResourceNotFoundException.of("Domain", "id", domainId));
+        if (!cd.getCompanyId().equals(companyId)) throw ResourceNotFoundException.of("Domain", "id", domainId);
+        return cd;
+    }
+
     private AccountProfileView view(Company company, User actor) {
         CompanyAccountProfile p = profiles.findById(company.getId()).orElse(null);
         List<AccountTeamEntry> entries = new ArrayList<>();
@@ -97,12 +164,15 @@ public class AccountProfileService {
         }
         entries.sort(Comparator.comparing(AccountTeamEntry::role));
         boolean canEdit = canEdit(company, actor);
+        List<DomainView> domainViews = domains.findByCompanyIdOrderByDomainAsc(company.getId()).stream()
+                .map(d -> new DomainView(d.getId(), d.getDomain(), d.getStatus(), d.getLostReason(), contracts.countByDomainId(d.getId())))
+                .toList();
         if (p == null) {
-            return new AccountProfileView(company.getId(), null, null, null, null, null, null, null, null, null, null, null, entries, canEdit);
+            return new AccountProfileView(company.getId(), null, null, null, null, null, null, null, null, null, null, null, entries, domainViews, canEdit);
         }
         return new AccountProfileView(company.getId(), p.getLegalName(), p.getGstNumber(), p.getVatNumber(), p.getPanNumber(),
                 p.getTaxNotes(), p.getLegalAddress(), p.getIndustry(), p.getRegion(), p.getDefaultCurrency(),
-                p.getDefaultVatPercent(), p.getUpdatedAt(), entries, canEdit);
+                p.getDefaultVatPercent(), p.getUpdatedAt(), entries, domainViews, canEdit);
     }
 
     private Company requireViewable(UUID companyId, User actor) {

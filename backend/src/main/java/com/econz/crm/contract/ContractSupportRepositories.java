@@ -19,9 +19,28 @@ public final class ContractSupportRepositories {
     }
 
     @Repository
-    public interface Products extends JpaRepository<ContractProduct, UUID> {
-        List<ContractProduct> findAllByOrderByPositionAscNameAsc();
+    public interface Categories extends JpaRepository<ProductCategory, UUID> {
+        List<ProductCategory> findAllByOrderByPositionAscNameAsc();
         boolean existsByNameIgnoreCase(String name);
+    }
+
+    @Repository
+    public interface Families extends JpaRepository<ProductFamily, UUID> {
+        List<ProductFamily> findAllByOrderByPositionAscNameAsc();
+        boolean existsByCategoryIdAndNameIgnoreCase(UUID categoryId, String name);
+    }
+
+    @Repository
+    public interface Skus extends JpaRepository<ProductSku, UUID> {
+        List<ProductSku> findAllByOrderByPositionAscNameAsc();
+        boolean existsByCodeIgnoreCase(String code);
+        java.util.Optional<ProductSku> findByCodeIgnoreCase(String code);
+    }
+
+    @Repository
+    public interface Domains extends JpaRepository<CompanyDomain, UUID> {
+        List<CompanyDomain> findByCompanyIdOrderByDomainAsc(UUID companyId);
+        java.util.Optional<CompanyDomain> findByDomain(String domain);
     }
 
     @Repository

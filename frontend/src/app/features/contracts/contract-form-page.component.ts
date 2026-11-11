@@ -13,8 +13,10 @@ import { RbacService } from '../../core/auth/rbac.service';
 import { ToastService } from '../../core/services/toast.service';
 import { DateInputComponent } from '../../shared/components/date-input/date-input.component';
 import {
+  AccountProfile,
   CONTRACT_KIND_LABELS,
   CURRENCIES,
+  CompanyDomain,
   Contract,
   ContractCatalog,
   ContractCurrency,
@@ -22,22 +24,23 @@ import {
   ContractRegion,
   ContractRequest,
   REGIONS,
+  Sku,
   formatMoney
 } from './models/contract.model';
 
-interface LineDraft { productId: string; productName: string; percentage: number | null; }
+interface LineDraft { skuId: string; quantity: number | null; discountPercent: number | null; }
 
 interface FormState {
   kind: ContractKind;
   title: string;
   companyId: string;
   companyName: string;
+  domainId: string;
   dealId: string;
   ownerId: string;
   region: ContractRegion;
   dealType: string;
   currency: ContractCurrency;
-  totalValue: number | null;
   startDate: string;
   endDate: string;
   customerName: string;
@@ -81,7 +84,7 @@ interface FormState {
           <h2 class="sec">Basics</h2>
           <div class="grid">
             <label class="fld span2"><span class="lbl">Title *</span>
-              <input class="cmp-input" name="title" [(ngModel)]="f.title" required maxlength="255" placeholder="e.g. Annual cloud licence — Acme" id="ctr-title" />
+              <input class="cmp-input" name="title" [(ngModel)]="f.title" required maxlength="255" placeholder="e.g. Annual Workspace licence — Acme" id="ctr-title" />
             </label>
 
             <div class="fld span2 typeahead"><span class="lbl">Company *</span>
@@ -90,6 +93,17 @@ interface FormState {
               <ul class="menu cmp-card" *ngIf="companyMatches().length && showCompanyMenu()">
                 <li *ngFor="let c of companyMatches()" (mousedown)="pickCompany(c)">{{ c.companyName }}<small *ngIf="c.domain"> · {{ c.domain }}</small></li>
               </ul>
+            </div>
+
+            <div class="fld" *ngIf="f.kind === 'ORDER'"><span class="lbl">Customer domain *</span>
+              <select class="cmp-select" name="domain" [(ngModel)]="f.domainId" [disabled]="!f.companyId" id="ctr-domain">
+                <option value="">{{ !f.companyId ? 'Choose a company first' : (domains().length ? 'Select a domain…' : 'No domains yet — add one below') }}</option>
+                <option *ngFor="let d of domains()" [value]="d.id" [disabled]="d.status === 'LOST' && d.id !== f.domainId">{{ d.domain }}{{ d.status === 'LOST' ? ' (lost)' : '' }}</option>
+              </select>
+              <div class="inline-add" *ngIf="f.companyId && profile()?.canEdit">
+                <input class="cmp-input" [(ngModel)]="newDomain" name="newDomain" placeholder="Add a domain, e.g. acme.com" (keydown.enter)="$event.preventDefault(); addDomain()" />
+                <button type="button" class="cmp-btn cmp-btn--sm" (click)="addDomain()" [disabled]="!newDomain.trim()" id="ctr-add-domain">Add</button>
+              </div>
             </div>
 
             <label class="fld"><span class="lbl">Owner</span>
@@ -120,17 +134,12 @@ interface FormState {
                 <option *ngFor="let c of currencies" [value]="c">{{ c }}</option>
               </select>
             </label>
-            <ng-container *ngIf="f.kind === 'ORDER'">
-              <label class="fld"><span class="lbl">Type of deal *</span>
-                <select class="cmp-select" name="dealType" [(ngModel)]="f.dealType" id="ctr-deal-type">
-                  <option value="">Select…</option>
-                  <option *ngFor="let t of dealTypes()" [value]="t.code">{{ t.label }} · {{ t.incentiveRate }}% incentive</option>
-                </select>
-              </label>
-              <label class="fld"><span class="lbl">Contract value ({{ f.currency }}) *</span>
-                <input class="cmp-input" type="number" min="0" step="any" name="totalValue" [(ngModel)]="f.totalValue" id="ctr-value" />
-              </label>
-            </ng-container>
+            <label class="fld" *ngIf="f.kind === 'ORDER'"><span class="lbl">Type of deal *</span>
+              <select class="cmp-select" name="dealType" [(ngModel)]="f.dealType" id="ctr-deal-type">
+                <option value="">Select…</option>
+                <option *ngFor="let t of dealTypes()" [value]="t.code">{{ t.label }} · {{ t.incentiveRate }}% incentive</option>
+              </select>
+            </label>
             <label class="fld"><span class="lbl">Start date *</span>
               <crm-date-input class="cmp-input" name="startDate" [(ngModel)]="f.startDate" inputId="ctr-start"></crm-date-input>
             </label>
@@ -138,7 +147,6 @@ interface FormState {
               <crm-date-input class="cmp-input" name="endDate" [(ngModel)]="f.endDate" inputId="ctr-end"></crm-date-input>
             </label>
           </div>
-          <p class="hint" *ngIf="incentive() !== null">Sales incentive on this order: <strong>{{ money(incentive()) }}</strong> ({{ selectedRate() }}% of the contract value).</p>
         </section>
 
         <section class="cmp-card block">
@@ -192,23 +200,34 @@ interface FormState {
 
         <section class="cmp-card block" *ngIf="f.kind === 'ORDER'">
           <h2 class="sec">Products</h2>
-          <p class="hint">What the order is based on and each product's share of the contract value. The shares must add up to 100%.</p>
-          <div class="lines">
+          <p class="hint" *ngIf="!skuCount()">The catalogue has no SKUs yet. Someone with contract settings access needs to add them first.</p>
+          <div class="lines" *ngIf="skuCount()">
+            <div class="line line--head"><span>SKU</span><span>Qty</span><span>Discount %</span><span class="r">Unit price</span><span class="r">Total</span><span></span></div>
             <div class="line" *ngFor="let l of lines; let i = index">
-              <select class="cmp-select" [name]="'prod' + i" [(ngModel)]="l.productId" (ngModelChange)="onProductPicked(l)">
-                <option value="">{{ products().length ? 'Select a product…' : 'No products in the catalogue' }}</option>
-                <option *ngFor="let p of products()" [value]="p.id">{{ p.name }}</option>
+              <select class="cmp-select" [name]="'sku' + i" [(ngModel)]="l.skuId" id="ctr-sku-{{ i }}">
+                <option value="">Select a SKU…</option>
+                <ng-container *ngFor="let g of skuGroups()">
+                  <optgroup [label]="g.label">
+                    <option *ngFor="let s of g.skus" [value]="s.id" [disabled]="!priceOf(s)">{{ s.code }} · {{ s.name }}{{ priceOf(s) ? '' : ' (no ' + f.currency + ' price)' }}</option>
+                  </optgroup>
+                </ng-container>
               </select>
-              <input *ngIf="!products().length" class="cmp-input" [name]="'pname' + i" [(ngModel)]="l.productName" placeholder="Product name" />
-              <div class="pct"><input class="cmp-input" type="number" min="0" max="100" step="any" [name]="'pct' + i" [(ngModel)]="l.percentage" /><span>%</span></div>
-              <span class="amt">{{ lineAmount(l) }}</span>
+              <input class="cmp-input" type="number" min="0" step="any" [name]="'qty' + i" [(ngModel)]="l.quantity" id="ctr-qty-{{ i }}" />
+              <input class="cmp-input" type="number" min="0" max="100" step="any" [name]="'disc' + i" [(ngModel)]="l.discountPercent" placeholder="0" />
+              <span class="amt">{{ unitPriceText(l) }}</span>
+              <span class="amt amt--strong">{{ lineTotalText(l) }}</span>
               <button type="button" class="cmp-btn cmp-btn--ghost cmp-btn--icon cmp-btn--danger" (click)="removeLine(i)" aria-label="Remove product">✕</button>
             </div>
           </div>
-          <div class="lines-foot">
+          <div class="lines-foot" *ngIf="skuCount()">
             <button type="button" class="cmp-btn cmp-btn--sm" (click)="addLine()" id="ctr-add-line">+ Add product</button>
-            <span class="total" [class.total--ok]="percentTotal() === 100" [class.total--bad]="percentTotal() > 100">Total {{ percentTotal() }}%</span>
+            <div class="totals">
+              <div><span>Contract value</span><strong>{{ money(totalValue()) }}</strong></div>
+              <div><span>ACV (per year)</span><strong>{{ money(acv()) }}</strong></div>
+              <div *ngIf="incentive() !== null"><span>Sales incentive ({{ selectedRate() }}%)</span><strong>{{ money(incentive()) }}</strong></div>
+            </div>
           </div>
+          <p class="hint" *ngIf="skuCount()">Prices come from the catalogue in {{ f.currency }}. Final totals are worked out when you save.</p>
         </section>
 
         <section class="cmp-card block" *ngIf="f.kind === 'NDA'">
@@ -247,7 +266,7 @@ interface FormState {
     </div>
   `,
   styles: [`
-    .page { padding: 18px 22px 60px; max-width: 980px; margin: 0 auto; }
+    .page { padding: 18px 22px 60px; max-width: 1020px; margin: 0 auto; }
     .back { font-size: 12px; color: var(--c-muted); text-decoration: none; }
     .title { margin: 4px 0 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
     .subtitle { margin: 3px 0 14px; color: var(--c-muted); }
@@ -259,20 +278,24 @@ interface FormState {
     .lbl { font-size: 12px; font-weight: 700; color: var(--c-ink-2); }
     .cmp-input, .cmp-select { width: 100%; box-sizing: border-box; }
     .area { height: auto; padding: 8px 12px; resize: vertical; }
-    .hint { margin: 0 0 10px; font-size: 12px; color: var(--c-muted); }
+    .hint { margin: 8px 0 0; font-size: 12px; color: var(--c-muted); }
+    .inline-add { display: flex; gap: 6px; margin-top: 4px; }
     .typeahead .menu { position: absolute; top: 100%; left: 0; right: 0; z-index: 20; list-style: none; margin: 4px 0 0; padding: 4px; max-height: 230px; overflow: auto; }
     .menu li { padding: 7px 10px; border-radius: 7px; cursor: pointer; }
     .menu li:hover { background: var(--c-brand-soft); }
     .menu small { color: var(--c-muted); }
     .lines { display: flex; flex-direction: column; gap: 8px; }
-    .line { display: grid; grid-template-columns: 1fr 120px 130px 34px; gap: 8px; align-items: center; }
-    .pct { display: flex; align-items: center; gap: 4px; }
-    .amt { font-size: 12.5px; color: var(--c-ink-2); font-weight: 700; text-align: right; }
-    .lines-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
-    .total { font-weight: 800; color: var(--c-warn); }
-    .total--ok { color: #15803d; } .total--bad { color: var(--c-danger); }
+    .line { display: grid; grid-template-columns: minmax(200px, 1fr) 80px 90px 110px 120px 34px; gap: 8px; align-items: center; }
+    .line--head { font-size: 11px; font-weight: 700; color: var(--c-muted); }
+    .r { text-align: right; }
+    .amt { font-size: 12.5px; color: var(--c-ink-2); text-align: right; }
+    .amt--strong { font-weight: 800; color: var(--c-ink); }
+    .lines-foot { display: flex; align-items: flex-start; justify-content: space-between; margin-top: 12px; gap: 16px; flex-wrap: wrap; }
+    .totals { display: flex; flex-direction: column; gap: 4px; min-width: 260px; }
+    .totals div { display: flex; justify-content: space-between; gap: 18px; font-size: 12.5px; color: var(--c-muted); }
+    .totals strong { color: var(--c-ink); font-size: 13.5px; }
     .actions { display: flex; justify-content: flex-end; gap: 10px; }
-    @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } .span2 { grid-column: auto; } .line { grid-template-columns: 1fr 90px 34px; } .amt { display: none; } }
+    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } .span2 { grid-column: auto; } .line { grid-template-columns: 1fr 70px 70px 34px; } .line--head, .amt { display: none; } }
   `]
 })
 export class ContractFormPageComponent implements OnInit {
@@ -285,6 +308,7 @@ export class ContractFormPageComponent implements OnInit {
   private router = inject(Router);
   private toast = inject(ToastService);
   private destroyRef = inject(DestroyRef);
+  private cdr = inject(ChangeDetectorRef);
   readonly rbac = inject(RbacService);
 
   readonly regions = REGIONS;
@@ -292,29 +316,30 @@ export class ContractFormPageComponent implements OnInit {
 
   editingId: string | null = null;
   canChangeOwner = false;
+  newDomain = '';
 
   readonly loading = signal(true);
   readonly saving = signal(false);
   readonly users = signal<UserDto[]>([]);
-  readonly catalog = signal<ContractCatalog>({ dealTypes: [], products: [] });
+  readonly catalog = signal<ContractCatalog>({ dealTypes: [], categories: [], canSeeCosts: false });
   readonly companyMatches = signal<Company[]>([]);
   readonly showCompanyMenu = signal(false);
   readonly contacts = signal<Contact[]>([]);
   readonly deals = signal<Deal[]>([]);
+  readonly profile = signal<AccountProfile | null>(null);
+  readonly domains = computed<CompanyDomain[]>(() => this.profile()?.domains ?? []);
   readonly dealTypes = computed(() => this.catalog().dealTypes.filter(t => t.active));
-  readonly products = computed(() => this.catalog().products.filter(p => p.active));
   private readonly companyText$ = new Subject<string>();
-  private cdr = inject(ChangeDetectorRef);
 
   f: FormState = this.emptyForm('ORDER');
-  lines: LineDraft[] = [{ productId: '', productName: '', percentage: null }];
+  lines: LineDraft[] = [{ skuId: '', quantity: 1, discountPercent: null }];
 
   kindLabel(): string { return CONTRACT_KIND_LABELS[this.f.kind]; }
 
   ngOnInit(): void {
     this.canChangeOwner = this.rbac.isAdmin() || this.rbac.can('contract.manage');
     this.api.catalog().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: r => this.catalog.set(r.data),
+      next: r => { this.catalog.set(r.data); this.cdr.markForCheck(); },
       error: err => this.toast.error(err, 'Could not load deal types and products')
     });
     this.userApi.list(true).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: r => this.users.set(r.data ?? []) });
@@ -323,7 +348,7 @@ export class ContractFormPageComponent implements OnInit {
       debounceTime(250),
       switchMap(q => q.trim().length < 2 ? of(null) : this.companyApi.list({ search: q.trim(), size: 8 }).pipe(catchError(() => of(null)))),
       takeUntilDestroyed(this.destroyRef)
-    ).subscribe(r => { this.companyMatches.set(r?.data.content ?? []); this.cdrTick(); });
+    ).subscribe(r => { this.companyMatches.set(r?.data.content ?? []); this.cdr.markForCheck(); });
 
     const id = this.route.snapshot.paramMap.get('id');
     if (id) {
@@ -335,7 +360,6 @@ export class ContractFormPageComponent implements OnInit {
     } else {
       const kind: ContractKind = this.route.snapshot.queryParamMap.get('kind') === 'NDA' ? 'NDA' : 'ORDER';
       this.f = this.emptyForm(kind);
-      this.cdrTick();
       const companyId = this.route.snapshot.queryParamMap.get('companyId');
       if (companyId) {
         this.companyApi.get(companyId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -347,12 +371,10 @@ export class ContractFormPageComponent implements OnInit {
     }
   }
 
-  private cdrTick(): void { this.cdr.markForCheck(); }
-
   private emptyForm(kind: ContractKind): FormState {
     return {
-      kind, title: '', companyId: '', companyName: '', dealId: '', ownerId: '', region: 'IND', dealType: '', currency: 'INR',
-      totalValue: null, startDate: '', endDate: '', customerName: '', customerIndustry: '', customerAddress: '',
+      kind, title: '', companyId: '', companyName: '', domainId: '', dealId: '', ownerId: '', region: 'IND', dealType: '', currency: 'INR',
+      startDate: '', endDate: '', customerName: '', customerIndustry: '', customerAddress: '',
       customerTaxId: '', vatPercent: null, signatoryContactId: '', signatoryName: '', signatoryEmail: '', signatoryPhone: '',
       signatoryDesignation: '', signatoryAddress: '', ndaMutual: true, ndaConfidentialityYears: null, ndaGoverningLaw: '',
       ndaPurpose: '', description: ''
@@ -362,9 +384,9 @@ export class ContractFormPageComponent implements OnInit {
   private fillFrom(c: Contract): void {
     const s = c.summary;
     this.f = {
-      kind: s.kind, title: s.title, companyId: s.companyId, companyName: s.companyName, dealId: c.dealId ?? '',
+      kind: s.kind, title: s.title, companyId: s.companyId, companyName: s.companyName, domainId: c.domainId ?? '', dealId: c.dealId ?? '',
       ownerId: s.owner?.id ?? '', region: s.region, dealType: s.dealType ?? '', currency: s.currency,
-      totalValue: s.totalValue, startDate: s.startDate ?? '', endDate: s.endDate ?? '', customerName: s.customerName,
+      startDate: s.startDate ?? '', endDate: s.endDate ?? '', customerName: s.customerName,
       customerIndustry: c.customerIndustry ?? '', customerAddress: c.customerAddress ?? '', customerTaxId: c.customerTaxId ?? '',
       vatPercent: c.vatPercent, signatoryContactId: c.signatoryContactId ?? '', signatoryName: s.signatoryName ?? '',
       signatoryEmail: c.signatoryEmail ?? '', signatoryPhone: c.signatoryPhone ?? '', signatoryDesignation: c.signatoryDesignation ?? '',
@@ -372,13 +394,13 @@ export class ContractFormPageComponent implements OnInit {
       ndaGoverningLaw: c.ndaGoverningLaw ?? '', ndaPurpose: c.ndaPurpose ?? '', description: c.description ?? ''
     };
     this.lines = c.lineItems.length
-      ? c.lineItems.map(l => ({ productId: l.productId ?? '', productName: l.productName, percentage: l.percentage }))
-      : [{ productId: '', productName: '', percentage: null }];
+      ? c.lineItems.map(l => ({ skuId: l.skuId ?? '', quantity: l.quantity, discountPercent: l.discountPercent || null }))
+      : [{ skuId: '', quantity: 1, discountPercent: null }];
     this.loadCompanyData(s.companyId);
-    this.cdrTick();
+    this.cdr.markForCheck();
   }
 
-  // ─── Company, contacts, deals ──────────────────────────────────────────────
+  // ─── Company, domains, contacts, deals ─────────────────────────────────────
 
   onCompanyText(text: string): void {
     this.f.companyName = text;
@@ -393,39 +415,60 @@ export class ContractFormPageComponent implements OnInit {
     this.showCompanyMenu.set(false);
     this.companyMatches.set([]);
     this.f.dealId = '';
+    this.f.domainId = '';
     this.f.signatoryContactId = '';
     this.loadCompanyData(c.id);
-    // Fill the customer block from the company's legal profile; the user can still change every field.
-    this.api.accountProfile(c.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: r => {
-        const p = r.data;
-        this.f.customerName = p.legalName || c.companyName;
-        this.f.customerIndustry = p.industry || c.industry || '';
-        this.f.customerAddress = p.legalAddress || '';
-        this.f.customerTaxId = (this.f.region === 'IND' ? (p.gstNumber || p.vatNumber) : (p.vatNumber || p.gstNumber)) || '';
-        this.f.vatPercent = p.defaultVatPercent;
-        if (p.region) this.f.region = p.region;
-        if (p.defaultCurrency) this.f.currency = p.defaultCurrency;
-        this.cdrTick();
-      },
-      error: () => {
-        this.f.customerName = c.companyName;
-        this.f.customerIndustry = c.industry || '';
-        this.cdrTick();
-      }
-    });
-    this.cdrTick();
+    this.cdr.markForCheck();
   }
 
   private loadCompanyData(companyId: string): void {
+    this.api.accountProfile(companyId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: r => {
+        const p = r.data;
+        this.profile.set(p);
+        // A new contract starts from the company's legal profile; the user can still change every field.
+        if (!this.editingId) {
+          this.f.customerName = p.legalName || this.f.companyName;
+          this.f.customerIndustry = p.industry || '';
+          this.f.customerAddress = p.legalAddress || '';
+          this.f.customerTaxId = (this.f.region === 'IND' ? (p.gstNumber || p.vatNumber) : (p.vatNumber || p.gstNumber)) || '';
+          this.f.vatPercent = p.defaultVatPercent;
+          if (p.region) this.f.region = p.region;
+          if (p.defaultCurrency) this.f.currency = p.defaultCurrency;
+          const active = p.domains.filter(d => d.status === 'ACTIVE');
+          if (active.length === 1 && !this.f.domainId) this.f.domainId = active[0].id;
+        }
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.profile.set(null);
+        if (!this.editingId) this.f.customerName = this.f.companyName;
+        this.cdr.markForCheck();
+      }
+    });
     this.contactApi.list({ companyId, size: 100 }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: r => { this.contacts.set(r.data.content); this.cdrTick(); }, error: () => this.contacts.set([])
+      next: r => { this.contacts.set(r.data.content); this.cdr.markForCheck(); }, error: () => this.contacts.set([])
     });
     if (this.rbac.can('deal.view')) {
       this.dealApi.list({ companyId, size: 100 }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: r => { this.deals.set(r.data.content); this.cdrTick(); }, error: () => this.deals.set([])
+        next: r => { this.deals.set(r.data.content); this.cdr.markForCheck(); }, error: () => this.deals.set([])
       });
     }
+  }
+
+  addDomain(): void {
+    const text = this.newDomain.trim();
+    if (!text || !this.f.companyId) return;
+    this.api.addDomain(this.f.companyId, text).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: r => {
+        this.profile.set(r.data);
+        const added = r.data.domains.find(d => text.toLowerCase().includes(d.domain));
+        if (added) this.f.domainId = added.id;
+        this.newDomain = '';
+        this.cdr.markForCheck();
+      },
+      error: err => this.toast.error(err, 'Could not add the domain')
+    });
   }
 
   pickContact(contactId: string): void {
@@ -441,24 +484,74 @@ export class ContractFormPageComponent implements OnInit {
 
   // ─── Products ──────────────────────────────────────────────────────────────
 
-  addLine(): void { this.lines = [...this.lines, { productId: '', productName: '', percentage: null }]; }
+  /** Active SKUs grouped as "Category / Family" for the picker. */
+  readonly skuGroups = computed(() => {
+    const groups: { label: string; skus: Sku[] }[] = [];
+    for (const c of this.catalog().categories) {
+      if (!c.active) continue;
+      for (const fam of c.families) {
+        const skus = fam.skus.filter(s => s.active);
+        if (fam.active && skus.length) groups.push({ label: `${c.name} / ${fam.name}`, skus });
+      }
+    }
+    return groups;
+  });
+
+  skuCount(): number { return this.skuGroups().reduce((n, g) => n + g.skus.length, 0); }
+
+  private skuById(id: string): Sku | undefined {
+    for (const g of this.skuGroups()) {
+      const s = g.skus.find(x => x.id === id);
+      if (s) return s;
+    }
+    return undefined;
+  }
+
+  priceOf(s: Sku): number | null {
+    return s.prices.find(p => p.currency === this.f.currency)?.unitPrice ?? null;
+  }
+
+  private unitPrice(l: LineDraft): number | null {
+    const s = l.skuId ? this.skuById(l.skuId) : undefined;
+    return s ? this.priceOf(s) : null;
+  }
+
+  private lineTotal(l: LineDraft): number | null {
+    const price = this.unitPrice(l);
+    if (price === null || !l.quantity) return null;
+    return Math.round(l.quantity * price * (100 - (l.discountPercent ?? 0))) / 100;
+  }
+
+  unitPriceText(l: LineDraft): string {
+    const p = this.unitPrice(l);
+    return p === null ? '' : formatMoney(p, this.f.currency);
+  }
+
+  lineTotalText(l: LineDraft): string {
+    const t = this.lineTotal(l);
+    return t === null ? '' : formatMoney(t, this.f.currency);
+  }
+
+  addLine(): void { this.lines = [...this.lines, { skuId: '', quantity: 1, discountPercent: null }]; }
 
   removeLine(i: number): void {
     this.lines = this.lines.filter((_, idx) => idx !== i);
     if (!this.lines.length) this.addLine();
   }
 
-  onProductPicked(l: LineDraft): void {
-    l.productName = this.products().find(p => p.id === l.productId)?.name ?? '';
+  totalValue(): number | null {
+    const totals = this.lines.map(l => this.lineTotal(l)).filter((t): t is number => t !== null);
+    return totals.length ? Math.round(totals.reduce((a, b) => a + b, 0) * 100) / 100 : null;
   }
 
-  percentTotal(): number {
-    return Math.round(this.lines.reduce((n, l) => n + (Number(l.percentage) || 0), 0) * 100) / 100;
-  }
-
-  lineAmount(l: LineDraft): string {
-    if (!this.f.totalValue || !l.percentage) return '';
-    return formatMoney((this.f.totalValue * l.percentage) / 100, this.f.currency);
+  /** The total spread over the term in years, at least one year (the server works out the final figure). */
+  acv(): number | null {
+    const total = this.totalValue();
+    if (total === null) return null;
+    if (!this.f.startDate || !this.f.endDate) return total;
+    const days = (new Date(this.f.endDate).getTime() - new Date(this.f.startDate).getTime()) / 86400000 + 1;
+    const years = Math.max(days / 365, 1);
+    return Math.round((total / years) * 100) / 100;
   }
 
   selectedRate(): number | null {
@@ -467,7 +560,8 @@ export class ContractFormPageComponent implements OnInit {
 
   incentive(): number | null {
     const rate = this.selectedRate();
-    return rate !== null && this.f.totalValue ? (this.f.totalValue * rate) / 100 : null;
+    const total = this.totalValue();
+    return rate !== null && total !== null ? Math.round(total * rate) / 100 : null;
   }
 
   money(v: number | null): string { return formatMoney(v, this.f.currency); }
@@ -475,7 +569,7 @@ export class ContractFormPageComponent implements OnInit {
   // ─── Save ──────────────────────────────────────────────────────────────────
 
   canSave(): boolean {
-    return !!this.f.title.trim() && !!this.f.companyId && this.f.region !== undefined && !!this.f.currency;
+    return !!this.f.title.trim() && !!this.f.companyId && !!this.f.currency;
   }
 
   save(): void {
@@ -485,9 +579,10 @@ export class ContractFormPageComponent implements OnInit {
     const nn = (s: string) => (s && s.trim() ? s.trim() : null);
     const isOrder = f.kind === 'ORDER';
     const body: ContractRequest = {
-      kind: f.kind, title: f.title.trim(), companyId: f.companyId, dealId: nn(f.dealId), ownerId: nn(f.ownerId),
+      kind: f.kind, title: f.title.trim(), companyId: f.companyId, domainId: isOrder ? nn(f.domainId) : null,
+      dealId: nn(f.dealId), ownerId: nn(f.ownerId),
       region: f.region, dealType: isOrder ? nn(f.dealType) : null, currency: f.currency,
-      totalValue: isOrder ? f.totalValue : null, startDate: nn(f.startDate), endDate: nn(f.endDate), termMonths: null,
+      startDate: nn(f.startDate), endDate: nn(f.endDate), termMonths: null,
       customerName: nn(f.customerName), customerIndustry: nn(f.customerIndustry), customerAddress: nn(f.customerAddress),
       customerTaxId: nn(f.customerTaxId), vatPercent: f.vatPercent, signatoryContactId: nn(f.signatoryContactId),
       signatoryName: nn(f.signatoryName), signatoryEmail: nn(f.signatoryEmail), signatoryPhone: nn(f.signatoryPhone),
@@ -496,8 +591,8 @@ export class ContractFormPageComponent implements OnInit {
       ndaGoverningLaw: isOrder ? null : nn(f.ndaGoverningLaw), ndaPurpose: isOrder ? null : nn(f.ndaPurpose),
       description: nn(f.description),
       lineItems: isOrder
-        ? this.lines.filter(l => (l.productId || l.productName.trim()) && l.percentage)
-            .map(l => ({ productId: l.productId || null, productName: l.productName, percentage: Number(l.percentage) }))
+        ? this.lines.filter(l => l.skuId && l.quantity)
+            .map(l => ({ skuId: l.skuId, productName: null, quantity: Number(l.quantity), discountPercent: l.discountPercent ?? 0, unitPrice: null }))
         : []
     };
     const call = this.editingId ? this.api.update(this.editingId, body) : this.api.create(body);

@@ -74,4 +74,6 @@ public interface ContractRepository extends JpaRepository<Contract, UUID> {
     List<Contract> findByCompanyIdOrderByCreatedAtDesc(UUID companyId);
 
     long countByCompanyId(UUID companyId);
+
+    long countByDomainId(UUID domainId);
 }

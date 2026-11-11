@@ -7,17 +7,21 @@ import lombok.Setter;
 
 import java.util.UUID;
 
-/** A product an order can be based on. Managed by admins. */
+/** Level 2 of the product catalogue: a family of SKUs inside a category. */
 @Entity
-@Table(name = "contract_products")
+@Table(name = "product_families")
 @Getter
 @Setter
 @NoArgsConstructor
-public class ContractProduct {
+public class ProductFamily {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "category_id", nullable = false)
+    private ProductCategory category;
 
     @Column(nullable = false, length = 200)
     private String name;

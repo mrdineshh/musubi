@@ -9,6 +9,7 @@ import {
   ACCOUNT_TEAM_ROLES,
   AccountProfile,
   AccountTeamRole,
+  CompanyDomain,
   CURRENCIES,
   ContractCurrency,
   ContractRegion,
@@ -32,6 +33,24 @@ import {
       </div>
 
       <div class="ap-body" *ngIf="!editing()">
+        <div class="ap-group">
+          <div class="ap-title">Domains</div>
+          <div class="ap-empty" *ngIf="!p.domains.length">No domains yet.</div>
+          <div class="ap-dom" *ngFor="let d of p.domains" [class.ap-dom--lost]="d.status === 'LOST'">
+            <span class="ap-dom-name">{{ d.domain }}</span>
+            <span class="ap-pill" *ngIf="d.status === 'LOST'" [title]="d.lostReason || ''">Lost</span>
+            <span class="ap-dom-n" *ngIf="d.contractCount">{{ d.contractCount }} contract{{ d.contractCount === 1 ? '' : 's' }}</span>
+            <span class="ap-dom-act" *ngIf="p.canEdit">
+              <button type="button" class="ap-link" *ngIf="d.status === 'ACTIVE'" (click)="markLost(p, d)">Mark lost</button>
+              <button type="button" class="ap-link" *ngIf="d.status === 'LOST'" (click)="reactivate(p, d)">Reactivate</button>
+              <button type="button" class="ap-link ap-link--bad" *ngIf="!d.contractCount" (click)="removeDomain(p, d)">Remove</button>
+            </span>
+          </div>
+          <div class="ap-add" *ngIf="p.canEdit">
+            <input class="ap-in" [(ngModel)]="newDomain" name="newDomain" placeholder="Add a domain, e.g. acme.com" (keydown.enter)="addDomain(p)" />
+            <button type="button" class="ap-btn" (click)="addDomain(p)" [disabled]="!newDomain.trim()" id="btn-add-domain">Add</button>
+          </div>
+        </div>
         <div class="ap-group">
           <div class="ap-row" *ngFor="let r of roles">
             <span class="ap-k">{{ r.label }}</span>
@@ -95,6 +114,17 @@ import {
     .ap-v { text-align: right; font-weight: 600; word-break: break-word; }
     .ap-f { display: flex; flex-direction: column; gap: 2px; font-size: 9.5px; color: #64748b; font-weight: 600; }
     .ap-f input, .ap-f select, .ap-f textarea { font: inherit; font-size: 10.5px; color: inherit; background: transparent; border: 1px solid rgba(100, 116, 139, .35); border-radius: 6px; padding: 4px 7px; }
+    .ap-title { font-size: 9.5px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: .04em; }
+    .ap-empty { font-size: 10px; color: #94a3b8; }
+    .ap-dom { display: flex; align-items: center; gap: 6px; font-size: 10.5px; flex-wrap: wrap; }
+    .ap-dom-name { font-weight: 700; }
+    .ap-dom--lost .ap-dom-name { text-decoration: line-through; color: #94a3b8; }
+    .ap-dom-n { color: #64748b; font-size: 9.5px; }
+    .ap-dom-act { margin-left: auto; display: flex; gap: 8px; }
+    .ap-pill { background: #fef2f2; color: #b91c1c; border-radius: 999px; padding: 0 6px; font-size: 9px; font-weight: 800; }
+    .ap-link--bad { color: #b91c1c; }
+    .ap-add { display: flex; gap: 6px; }
+    .ap-in { flex: 1; min-width: 0; font: inherit; font-size: 10.5px; color: inherit; background: transparent; border: 1px solid rgba(100, 116, 139, .35); border-radius: 6px; padding: 4px 7px; }
     .ap-actions { display: flex; justify-content: flex-end; gap: 6px; }
     .ap-btn { border: 1px solid rgba(100, 116, 139, .35); background: transparent; color: inherit; border-radius: 6px; padding: 4px 10px; font-size: 10px; font-weight: 700; cursor: pointer; }
     .ap-btn--primary { background: #104b7f; border-color: #104b7f; color: #fff; }
@@ -117,6 +147,7 @@ export class AccountProfilePanelComponent implements OnChanges {
   readonly editing = signal(false);
   readonly saving = signal(false);
 
+  newDomain = '';
   team: Record<AccountTeamRole, string> = { ACCOUNT_MANAGER: '', TECHNICAL_MANAGER: '', RENEWAL_MANAGER: '' };
   form = this.blankForm();
 
@@ -125,6 +156,34 @@ export class AccountProfilePanelComponent implements OnChanges {
     this.api.accountProfile(this.companyId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: r => this.profile.set(r.data),
       error: () => this.profile.set(null) // no access, or the module is off: the panel stays hidden
+    });
+  }
+
+  addDomain(p: AccountProfile): void {
+    const text = this.newDomain.trim();
+    if (!text) return;
+    this.apiCall(this.api.addDomain(p.companyId, text), 'Domain added', () => { this.newDomain = ''; });
+  }
+
+  markLost(p: AccountProfile, d: CompanyDomain): void {
+    const reason = window.prompt(`Why is ${d.domain} lost? (optional)`, '');
+    if (reason === null) return;
+    this.apiCall(this.api.setDomainStatus(p.companyId, d.id, 'LOST', reason), `${d.domain} marked as lost`);
+  }
+
+  reactivate(p: AccountProfile, d: CompanyDomain): void {
+    this.apiCall(this.api.setDomainStatus(p.companyId, d.id, 'ACTIVE'), `${d.domain} is active again`);
+  }
+
+  removeDomain(p: AccountProfile, d: CompanyDomain): void {
+    if (!window.confirm(`Remove ${d.domain} from this company?`)) return;
+    this.apiCall(this.api.removeDomain(p.companyId, d.id), 'Domain removed');
+  }
+
+  private apiCall(call: import('rxjs').Observable<{ data: AccountProfile }>, message: string, after?: () => void): void {
+    call.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: r => { this.profile.set(r.data); this.toast.success(message); after?.(); },
+      error: err => this.toast.error(err, 'That did not work')
     });
   }
 

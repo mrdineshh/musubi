@@ -31,6 +31,26 @@ public class AccountProfileController {
         return ResponseEntity.ok(ApiResponse.of(service.save(companyId, req, user)));
     }
 
+    @PostMapping("/domains")
+    public ResponseEntity<ApiResponse<AccountProfileView>> addDomain(@PathVariable UUID companyId,
+                                                                     @RequestBody @Valid DomainRequest req,
+                                                                     @CurrentUser User user) {
+        return ResponseEntity.ok(ApiResponse.of(service.addDomain(companyId, req.domain(), user)));
+    }
+
+    @PutMapping("/domains/{domainId}/status")
+    public ResponseEntity<ApiResponse<AccountProfileView>> setDomainStatus(@PathVariable UUID companyId, @PathVariable UUID domainId,
+                                                                           @RequestBody @Valid DomainStatusRequest req,
+                                                                           @CurrentUser User user) {
+        return ResponseEntity.ok(ApiResponse.of(service.setDomainStatus(companyId, domainId, req.status(), req.reason(), user)));
+    }
+
+    @DeleteMapping("/domains/{domainId}")
+    public ResponseEntity<ApiResponse<AccountProfileView>> removeDomain(@PathVariable UUID companyId, @PathVariable UUID domainId,
+                                                                        @CurrentUser User user) {
+        return ResponseEntity.ok(ApiResponse.of(service.removeDomain(companyId, domainId, user)));
+    }
+
     @PutMapping("/account-team")
     public ResponseEntity<ApiResponse<AccountProfileView>> saveTeam(@PathVariable UUID companyId,
                                                                     @RequestBody AccountTeamRequest req,

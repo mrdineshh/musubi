@@ -34,8 +34,10 @@ class ContractServiceTest {
     private ContractRepository contracts;
     private ContractSupportRepositories.Events events;
     private ContractSupportRepositories.DealTypes dealTypes;
-    private ContractSupportRepositories.Products products;
+    private ContractSupportRepositories.Skus skus;
+    private ContractSupportRepositories.Domains domains;
     private ContractSupportRepositories.Profiles profiles;
+    private ContractCatalogService catalog;
     private CompanyRepository companies;
     private UserRepository users;
     private RbacService rbac;
@@ -48,13 +50,20 @@ class ContractServiceTest {
     private final User head = User.builder().id(UUID.randomUUID()).name("Head").email("h@econz.net").build();
     private final Company company = Company.builder().id(UUID.randomUUID()).companyName("Acme Corp").industry("Retail").build();
 
+    private ProductSku workspace;   // price 1000, cost 600
+    private ProductSku loss;        // price 500, cost 550 (sold below cost)
+    private ProductSku usdOnly;     // no INR price
+    private CompanyDomain domain;
+
     @BeforeEach
     void setUp() {
         contracts = mock(ContractRepository.class);
         events = mock(ContractSupportRepositories.Events.class);
         dealTypes = mock(ContractSupportRepositories.DealTypes.class);
-        products = mock(ContractSupportRepositories.Products.class);
+        skus = mock(ContractSupportRepositories.Skus.class);
+        domains = mock(ContractSupportRepositories.Domains.class);
         profiles = mock(ContractSupportRepositories.Profiles.class);
+        catalog = mock(ContractCatalogService.class);
         companies = mock(CompanyRepository.class);
         users = mock(UserRepository.class);
         rbac = mock(RbacService.class);
@@ -78,48 +87,139 @@ class ContractServiceTest {
         when(jdbc.queryForObject(anyString(), eq(Integer.class), any(), any(), any())).thenReturn(1);
         when(users.findByIsActiveTrue()).thenReturn(List.of(owner, head));
 
-        // owner: everything except approve; head: everything including approve
+        ProductCategory cat = new ProductCategory();
+        cat.setName("Google");
+        ProductFamily fam = new ProductFamily();
+        fam.setName("Workspace");
+        fam.setCategory(cat);
+        workspace = sku(fam, "GWS-BIZ", "Workspace Business", ContractCurrency.INR, "1000", "600");
+        loss = sku(fam, "GWS-LOSS", "Loss leader", ContractCurrency.INR, "500", "550");
+        usdOnly = sku(fam, "GWS-USD", "Dollar only", ContractCurrency.USD, "10", "5");
+
+        domain = new CompanyDomain();
+        domain.setId(UUID.randomUUID());
+        domain.setCompanyId(company.getId());
+        domain.setDomain("acme.com");
+        when(domains.findById(domain.getId())).thenReturn(Optional.of(domain));
+
+        // owner: everything except approve; head: everything including approve and costs
         when(rbac.hasPermission(any(), anyString())).thenAnswer(i ->
                 i.getArgument(0) == head || !"contract.approve".equals(i.getArgument(1)));
         doAnswer(i -> {
             if (!rbac.hasPermission(i.getArgument(0), i.getArgument(1))) throw new ForbiddenException("no");
             return null;
         }).when(rbac).requirePermission(any(), anyString());
+        when(catalog.canSeeCosts(any())).thenAnswer(i -> i.getArgument(0) == head);
         when(access.canViewContract(any(), any())).thenReturn(true);
         when(access.canEditContract(any(), any())).thenReturn(true);
         when(access.canViewCompany(any(), any())).thenReturn(true);
 
-        service = new ContractService(contracts, events, dealTypes, products, profiles, companies,
+        service = new ContractService(contracts, events, dealTypes, skus, domains, catalog, profiles, companies,
                 mock(ContactRepository.class), mock(DealRepository.class), users, rbac, access,
                 mock(VisibilityScopeHelper.class), mock(AuditLogService.class), notifications, jdbc);
     }
 
-    private static ContractRequest order(UUID companyId, List<LineItemRequest> lines) {
-        return new ContractRequest(ContractKind.ORDER, " Annual licence ", companyId, null, null, ContractRegion.IND, "PSNB",
-                ContractCurrency.INR, new BigDecimal("1000000"), LocalDate.of(2026, 4, 1), LocalDate.of(2027, 3, 31), null,
+    private ProductSku sku(ProductFamily fam, String code, String name, ContractCurrency cur, String price, String cost) {
+        ProductSku s = new ProductSku();
+        s.setId(UUID.randomUUID());
+        s.setFamily(fam);
+        s.setCode(code);
+        s.setName(name);
+        ProductSkuPrice p = new ProductSkuPrice();
+        p.setId(new ProductSkuPrice.Key(s.getId(), cur));
+        p.setSku(s);
+        p.setUnitPrice(new BigDecimal(price));
+        p.setUnitCost(new BigDecimal(cost));
+        s.getPrices().add(p);
+        when(skus.findById(s.getId())).thenReturn(Optional.of(s));
+        return s;
+    }
+
+    private LineItemRequest line(ProductSku s, String qty, String discount) {
+        return new LineItemRequest(s.getId(), null, new BigDecimal(qty), discount == null ? null : new BigDecimal(discount), null);
+    }
+
+    private ContractRequest order(UUID domainId, Integer termMonths, LocalDate end, List<LineItemRequest> lines) {
+        return new ContractRequest(ContractKind.ORDER, " Annual licence ", company.getId(), domainId, null, null, ContractRegion.IND,
+                "PSNB", ContractCurrency.INR, LocalDate.of(2026, 4, 1), end, termMonths,
                 null, null, null, null, null, null, "Jane Doe", "jane@acme.com", null, "CFO", null,
                 null, null, null, null, null, lines);
     }
 
-    private static List<LineItemRequest> split(String a, String b) {
-        return List.of(new LineItemRequest(null, "Cloud", new BigDecimal(a)), new LineItemRequest(null, "Support", new BigDecimal(b)));
+    private ContractView draft(List<LineItemRequest> lines) {
+        return service.create(order(domain.getId(), null, LocalDate.of(2027, 3, 31), lines), owner);
     }
 
-    private ContractView draft(List<LineItemRequest> lines) {
-        return service.create(order(company.getId(), lines), owner);
+    private List<LineItemRequest> twoLines() {
+        return List.of(line(workspace, "2", "10"), line(loss, "1", null));
     }
 
     @Test
-    void createsADraftWithNumberCustomerSnapshotAndIncentive() {
-        ContractView v = draft(split("60", "40"));
+    void createsADraftWithNumberSnapshotsAndTotalsFromTheLines() {
+        ContractView v = draft(twoLines());
         assertEquals(ContractStatus.DRAFT, v.summary().status());
         assertEquals("ORD-IN-" + LocalDate.now().getYear() + "-0001", v.summary().contractNumber());
         assertEquals("Acme Corp", v.summary().customerName());
-        assertEquals("Retail", v.customerIndustry());
-        assertEquals(new BigDecimal("20.00"), v.incentiveRate());
-        assertEquals(new BigDecimal("200000.00"), v.incentiveAmount());
+        assertEquals("acme.com", v.summary().domain());
+        // 2 x 1000 less 10% = 1800, plus 1 x 500
+        assertEquals(new BigDecimal("1800.00"), v.lineItems().get(0).lineTotal());
+        assertEquals(new BigDecimal("2300.00"), v.summary().totalValue());
+        assertEquals(new BigDecimal("2300.00"), v.acv());
         assertEquals(12, v.termMonths());
-        assertEquals(new BigDecimal("600000.00"), v.lineItems().get(0).amount());
+        assertEquals("GWS-BIZ", v.lineItems().get(0).skuCode());
+        assertEquals("Google", v.lineItems().get(0).categoryName());
+        assertEquals(new BigDecimal("78.26"), v.lineItems().get(0).sharePercent());
+        // 20% incentive on the value
+        assertEquals(new BigDecimal("460.00"), v.incentiveAmount());
+    }
+
+    @Test
+    void costAndMarginAreHiddenFromTheWriterAndShownToTheApprover() {
+        ContractView forOwner = draft(twoLines());
+        assertNull(forOwner.totalCost());
+        assertNull(forOwner.marginAmount());
+        assertNull(forOwner.belowCost());
+        assertNull(forOwner.lineItems().get(0).unitCost());
+
+        Contract c = stored();
+        ContractView forHead = service.get(c.getId(), head);
+        // cost 2 x 600 + 550 = 1750; margin 2300 - 1750 = 550
+        assertEquals(new BigDecimal("1750.00"), forHead.totalCost());
+        assertEquals(new BigDecimal("550.00"), forHead.marginAmount());
+        assertEquals(new BigDecimal("23.91"), forHead.marginPercent());
+        assertFalse(forHead.belowCost());
+    }
+
+    @Test
+    void sellingBelowCostIsFlaggedForTheApprover() {
+        draft(List.of(line(loss, "3", null)));
+        ContractView forHead = service.get(stored().getId(), head);
+        assertTrue(forHead.belowCost());
+        assertEquals(new BigDecimal("-150.00"), forHead.marginAmount());
+    }
+
+    @Test
+    void acvSpreadsTheValueOverTheTermInYears() {
+        ContractView v = service.create(order(domain.getId(), 24, LocalDate.of(2028, 3, 31), twoLines()), owner);
+        assertEquals(new BigDecimal("2300.00"), v.summary().totalValue());
+        assertEquals(new BigDecimal("1150.00"), v.acv());
+        ContractView shortTerm = service.create(order(domain.getId(), 6, LocalDate.of(2026, 9, 30), twoLines()), owner);
+        assertEquals(new BigDecimal("2300.00"), shortTerm.acv(), "a term under a year is not annualised upwards");
+    }
+
+    @Test
+    void aSkuWithoutAPriceInTheContractCurrencyIsRefused() {
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> draft(List.of(line(usdOnly, "1", null))));
+        assertTrue(e.getMessage().contains("GWS-USD") && e.getMessage().contains("INR"), e.getMessage());
+    }
+
+    @Test
+    void aManualLineNeedsAPriceAndAName() {
+        assertThrows(IllegalArgumentException.class,
+                () -> draft(List.of(new LineItemRequest(null, "Custom work", BigDecimal.ONE, null, null))));
+        ContractView v = draft(List.of(new LineItemRequest(null, "Custom work", new BigDecimal("2"), null, new BigDecimal("250"))));
+        assertEquals(new BigDecimal("500.00"), v.summary().totalValue());
+        assertNull(stored().getLineItems().get(0).getSkuId());
     }
 
     @Test
@@ -131,7 +231,7 @@ class ContractServiceTest {
         p.setLegalAddress("1 Main Road, Pune");
         p.setDefaultVatPercent(new BigDecimal("18"));
         when(profiles.findById(company.getId())).thenReturn(Optional.of(p));
-        ContractView v = draft(split("99", "1"));
+        ContractView v = draft(twoLines());
         assertEquals("Acme Corporation Pvt Ltd", v.summary().customerName());
         assertEquals("27ABCDE1234F1Z5", v.customerTaxId());
         assertEquals("1 Main Road, Pune", v.customerAddress());
@@ -139,21 +239,31 @@ class ContractServiceTest {
     }
 
     @Test
-    void percentagesOverOneHundredAreRefusedWhileDrafting() {
-        assertThrows(IllegalArgumentException.class, () -> draft(split("70", "40")));
+    void aDomainOfAnotherCompanyOrALostOneIsRefused() {
+        CompanyDomain other = new CompanyDomain();
+        other.setId(UUID.randomUUID());
+        other.setCompanyId(UUID.randomUUID());
+        other.setDomain("other.com");
+        when(domains.findById(other.getId())).thenReturn(Optional.of(other));
+        assertThrows(IllegalArgumentException.class,
+                () -> service.create(order(other.getId(), null, LocalDate.of(2027, 3, 31), twoLines()), owner));
+
+        domain.setStatus(CompanyDomain.Status.LOST);
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> draft(twoLines()));
+        assertTrue(e.getMessage().contains("lost"), e.getMessage());
     }
 
     @Test
-    void submitNeedsPercentagesToAddUpToOneHundred() {
-        ContractView v = draft(split("60", "30"));
-        Contract c = stored(v);
+    void anOrderNeedsADomainToBeSubmitted() {
+        service.create(order(null, null, LocalDate.of(2027, 3, 31), twoLines()), owner);
+        Contract c = stored();
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> service.submit(c.getId(), owner));
-        assertTrue(e.getMessage().contains("100%"), e.getMessage());
+        assertTrue(e.getMessage().contains("domain"), e.getMessage());
     }
 
     @Test
     void submitMovesToPendingAndTellsTheApprover() {
-        Contract c = stored(draft(split("60", "40")));
+        Contract c = stored(draft(twoLines()));
         ContractView v = service.submit(c.getId(), owner);
         assertEquals(ContractStatus.PENDING_APPROVAL, v.summary().status());
         verify(notifications).notify(eq(head), eq(owner), any());
@@ -162,7 +272,7 @@ class ContractServiceTest {
 
     @Test
     void onlyAnApproverCanApproveOrReject() {
-        Contract c = stored(draft(split("60", "40")));
+        Contract c = stored(draft(twoLines()));
         service.submit(c.getId(), owner);
         assertThrows(ForbiddenException.class, () -> service.approve(c.getId(), owner));
         assertThrows(ForbiddenException.class, () -> service.reject(c.getId(), "no", owner));
@@ -171,7 +281,7 @@ class ContractServiceTest {
 
     @Test
     void rejectedContractKeepsTheReasonAndCanBeReopenedAndEdited() {
-        Contract c = stored(draft(split("60", "40")));
+        Contract c = stored(draft(twoLines()));
         service.submit(c.getId(), owner);
         ContractView rejected = service.reject(c.getId(), "Wrong price", head);
         assertEquals("Wrong price", rejected.rejectionReason());
@@ -181,22 +291,23 @@ class ContractServiceTest {
 
     @Test
     void anApprovedContractCannotBeEdited() {
-        Contract c = stored(draft(split("60", "40")));
+        Contract c = stored(draft(twoLines()));
         service.submit(c.getId(), owner);
         service.approve(c.getId(), head);
-        assertThrows(IllegalArgumentException.class, () -> service.update(c.getId(), order(company.getId(), split("60", "40")), owner));
+        assertThrows(IllegalArgumentException.class,
+                () -> service.update(c.getId(), order(domain.getId(), null, LocalDate.of(2027, 3, 31), twoLines()), owner));
     }
 
     @Test
-    void aCompletedContractCannotBeCancelledAndSigningStatesAreNotReachableYet() {
-        Contract c = stored(draft(split("60", "40")));
+    void aCompletedContractCannotBeCancelled() {
+        Contract c = stored(draft(twoLines()));
         c.setStatus(ContractStatus.COMPLETED);
         assertThrows(IllegalArgumentException.class, () -> service.cancel(c.getId(), null, head));
     }
 
     @Test
     void aContractTheUserCannotSeeLooksNotFound() {
-        Contract c = stored(draft(split("60", "40")));
+        Contract c = stored(draft(twoLines()));
         when(access.canViewContract(any(), any())).thenReturn(false);
         User stranger = User.builder().id(UUID.randomUUID()).name("S").email("s@econz.net").build();
         assertThrows(ResourceNotFoundException.class, () -> service.get(c.getId(), stranger));
@@ -205,15 +316,16 @@ class ContractServiceTest {
     }
 
     @Test
-    void ndaNeedsItsOwnTermsAndHasNoProducts() {
-        ContractRequest nda = new ContractRequest(ContractKind.NDA, "Mutual NDA", company.getId(), null, null,
-                ContractRegion.US, null, ContractCurrency.USD, null, LocalDate.of(2026, 5, 1), null, null,
+    void ndaNeedsItsOwnTermsAndHasNoLines() {
+        ContractRequest nda = new ContractRequest(ContractKind.NDA, "Mutual NDA", company.getId(), null, null, null,
+                ContractRegion.US, null, ContractCurrency.USD, LocalDate.of(2026, 5, 1), null, null,
                 null, null, null, null, null, null, "Jane Doe", "jane@acme.com", null, null, null,
-                null, null, null, null, null, List.of(new LineItemRequest(null, "ignored", BigDecimal.TEN)));
+                null, null, null, null, null, List.of(line(workspace, "1", null)));
         ContractView v = service.create(nda, owner);
         assertTrue(v.summary().contractNumber().startsWith("NDA-US-"));
         assertTrue(v.lineItems().isEmpty());
-        Contract c = stored(v);
+        assertNull(v.summary().totalValue());
+        Contract c = stored();
         assertThrows(IllegalArgumentException.class, () -> service.submit(c.getId(), owner));
     }
 
@@ -226,13 +338,16 @@ class ContractServiceTest {
         assertTrue(ContractStatus.INTERNAL_SIGNED.allowedNext().contains(ContractStatus.SENT_FOR_SIGNATURE));
     }
 
-    /** The entity the service saved for this view, found through the repository mock. */
-    private Contract stored(ContractView v) {
+    private Contract stored() {
         org.mockito.ArgumentCaptor<Contract> cap = org.mockito.ArgumentCaptor.forClass(Contract.class);
         verify(contracts, atLeastOnce()).save(cap.capture());
         Contract c = cap.getAllValues().get(cap.getAllValues().size() - 1);
         when(contracts.findById(c.getId())).thenReturn(Optional.of(c));
         return c;
+    }
+
+    private Contract stored(ContractView ignored) {
+        return stored();
     }
 
     private static <T> T eq(T value) { return org.mockito.ArgumentMatchers.eq(value); }

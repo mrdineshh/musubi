@@ -55,7 +55,10 @@ class ContractRepositoriesTest {
         JpaRepositoryFactory factory = new JpaRepositoryFactory(em);
         assertNotNull(factory.getRepository(ContractRepository.class));
         assertNotNull(factory.getRepository(ContractSupportRepositories.DealTypes.class));
-        assertNotNull(factory.getRepository(ContractSupportRepositories.Products.class));
+        assertNotNull(factory.getRepository(ContractSupportRepositories.Categories.class));
+        assertNotNull(factory.getRepository(ContractSupportRepositories.Families.class));
+        assertNotNull(factory.getRepository(ContractSupportRepositories.Skus.class));
+        assertNotNull(factory.getRepository(ContractSupportRepositories.Domains.class));
         assertNotNull(factory.getRepository(ContractSupportRepositories.Events.class));
         assertNotNull(factory.getRepository(ContractSupportRepositories.Profiles.class));
         assertNotNull(factory.getRepository(ContractSupportRepositories.AccountTeam.class));

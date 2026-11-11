@@ -2,11 +2,14 @@
 -- V50: Contracts (orders and NDAs) - phase 1: data model, statuses, account profile and team
 --
 --   contract_deal_types      - PSNB / BT / RENEWAL with an admin-editable sales incentive rate
---   contract_products        - catalogue of products an order can be based on
+--   product_categories / product_families / product_skus / product_sku_prices
+--                            - the product catalogue: category > family > SKU, with a price and cost per currency
+--   company_domains          - a customer's internet domains (ficknet.com); products are held per domain
+--   import_refs              - where a record came from in another system (Orbit), so an import can be repeated safely
 --   company_account_profiles - legal and tax details of a customer company
 --   company_account_team     - our people on a customer: account, technical and renewal manager
 --   contracts                - one table for both kinds (ORDER, NDA); customer and signatory are copied onto the contract
---   contract_line_items      - the products of an order and their share of the contract value
+--   contract_line_items      - the SKUs of an order: quantity, price, discount (product mix is derived from the amounts)
 --   contract_number_counters - running number per kind / region / year (ORD-IN-2026-0001)
 --   contract_events          - the contract's timeline (status changes, edits, later sends and signatures)
 --
@@ -28,13 +31,74 @@ INSERT INTO contract_deal_types (code, label, incentive_rate, position) VALUES
     ('RENEWAL', 'Renewal',  5.00, 3)
 ON CONFLICT (code) DO NOTHING;
 
-CREATE TABLE IF NOT EXISTS contract_products (
+CREATE TABLE IF NOT EXISTS product_categories (
     id        UUID         PRIMARY KEY DEFAULT uuid_generate_v4(),
     name      VARCHAR(200) NOT NULL,
     active    BOOLEAN      NOT NULL DEFAULT TRUE,
     position  INT          NOT NULL DEFAULT 0,
-    CONSTRAINT uq_contract_product_name UNIQUE (name)
+    CONSTRAINT uq_product_category_name UNIQUE (name)
 );
+
+CREATE TABLE IF NOT EXISTS product_families (
+    id           UUID         PRIMARY KEY DEFAULT uuid_generate_v4(),
+    category_id  UUID         NOT NULL REFERENCES product_categories(id) ON DELETE CASCADE,
+    name         VARCHAR(200) NOT NULL,
+    active       BOOLEAN      NOT NULL DEFAULT TRUE,
+    position     INT          NOT NULL DEFAULT 0,
+    CONSTRAINT uq_product_family_name UNIQUE (category_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS product_skus (
+    id         UUID         PRIMARY KEY DEFAULT uuid_generate_v4(),
+    family_id  UUID         NOT NULL REFERENCES product_families(id) ON DELETE CASCADE,
+    code       VARCHAR(80)  NOT NULL,
+    name       VARCHAR(255) NOT NULL,
+    unit       VARCHAR(40),
+    active     BOOLEAN      NOT NULL DEFAULT TRUE,
+    position   INT          NOT NULL DEFAULT 0,
+    CONSTRAINT uq_product_sku_code UNIQUE (code)
+);
+
+CREATE INDEX IF NOT EXISTS idx_product_families_category ON product_families (category_id, position);
+CREATE INDEX IF NOT EXISTS idx_product_skus_family       ON product_skus (family_id, position);
+
+-- One row per currency a SKU is sold in. unit_cost is what the SKU costs Econz (for margin); it is shown only to
+-- people who approve or manage contracts.
+CREATE TABLE IF NOT EXISTS product_sku_prices (
+    sku_id      UUID          NOT NULL REFERENCES product_skus(id) ON DELETE CASCADE,
+    currency    VARCHAR(3)    NOT NULL CHECK (currency IN ('INR', 'USD', 'AED', 'GBP')),
+    unit_price  NUMERIC(19,2) NOT NULL CHECK (unit_price >= 0),
+    unit_cost   NUMERIC(19,2) CHECK (unit_cost IS NULL OR unit_cost >= 0),
+    PRIMARY KEY (sku_id, currency)
+);
+
+-- A customer's internet domains. A company can have several; its subscriptions, quotes and renewals belong to a domain.
+CREATE TABLE IF NOT EXISTS company_domains (
+    id          UUID         PRIMARY KEY DEFAULT uuid_generate_v4(),
+    company_id  UUID         NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    domain      VARCHAR(255) NOT NULL,
+    status      VARCHAR(20)  NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'LOST')),
+    lost_reason VARCHAR(500),
+    created_by  UUID         REFERENCES users(id) ON DELETE SET NULL,
+    created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT chk_company_domain_lower CHECK (domain = lower(domain))
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_company_domain ON company_domains (domain);
+CREATE INDEX IF NOT EXISTS idx_company_domains_company ON company_domains (company_id);
+
+-- Where a record came from in another system (for example Orbit). An import looks a record up here first, so running
+-- it twice updates instead of duplicating.
+CREATE TABLE IF NOT EXISTS import_refs (
+    source_system  VARCHAR(40)  NOT NULL,
+    entity_type    VARCHAR(40)  NOT NULL,
+    source_ref     VARCHAR(255) NOT NULL,
+    record_id      UUID         NOT NULL,
+    imported_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (source_system, entity_type, source_ref)
+);
+
+CREATE INDEX IF NOT EXISTS idx_import_refs_record ON import_refs (entity_type, record_id);
 
 CREATE TABLE IF NOT EXISTS company_account_profiles (
     company_id        UUID         PRIMARY KEY REFERENCES companies(id) ON DELETE CASCADE,
@@ -85,6 +149,7 @@ CREATE TABLE IF NOT EXISTS contracts (
     -- who it is with
     company_id       UUID          NOT NULL REFERENCES companies(id),
     deal_id          UUID          REFERENCES deals(id) ON DELETE SET NULL,
+    domain_id        UUID          REFERENCES company_domains(id) ON DELETE SET NULL,
     owner_id         UUID          NOT NULL REFERENCES users(id),
 
     -- deal settings
@@ -93,6 +158,8 @@ CREATE TABLE IF NOT EXISTS contracts (
     incentive_rate   NUMERIC(5,2),
     currency         VARCHAR(3)    NOT NULL CHECK (currency IN ('INR', 'USD', 'AED', 'GBP')),
     total_value      NUMERIC(19,2) CHECK (total_value IS NULL OR total_value >= 0),
+    total_cost       NUMERIC(19,2),
+    acv              NUMERIC(19,2),
     fx_rate_to_inr   NUMERIC(18,8),
     start_date       DATE,
     end_date         DATE,
@@ -135,20 +202,28 @@ CREATE INDEX IF NOT EXISTS idx_contracts_kind_status  ON contracts (kind, status
 CREATE INDEX IF NOT EXISTS idx_contracts_company      ON contracts (company_id);
 CREATE INDEX IF NOT EXISTS idx_contracts_owner        ON contracts (owner_id);
 CREATE INDEX IF NOT EXISTS idx_contracts_deal         ON contracts (deal_id);
+CREATE INDEX IF NOT EXISTS idx_contracts_domain       ON contracts (domain_id);
 CREATE INDEX IF NOT EXISTS idx_contracts_end_date     ON contracts (end_date);
 
 CREATE TABLE IF NOT EXISTS contract_line_items (
-    id           UUID          PRIMARY KEY DEFAULT uuid_generate_v4(),
-    contract_id  UUID          NOT NULL REFERENCES contracts(id) ON DELETE CASCADE,
-    product_id   UUID          REFERENCES contract_products(id) ON DELETE SET NULL,
-    product_name VARCHAR(200)  NOT NULL,
-    percentage   NUMERIC(5,2)  NOT NULL CHECK (percentage > 0 AND percentage <= 100),
-    amount       NUMERIC(19,2),
-    position     INT           NOT NULL DEFAULT 0
+    id               UUID          PRIMARY KEY DEFAULT uuid_generate_v4(),
+    contract_id      UUID          NOT NULL REFERENCES contracts(id) ON DELETE CASCADE,
+    sku_id           UUID          REFERENCES product_skus(id) ON DELETE SET NULL,
+    -- what the line said when it was written, so a later catalogue change never alters a contract
+    sku_code         VARCHAR(80),
+    product_name     VARCHAR(255)  NOT NULL,
+    category_name    VARCHAR(200),
+    family_name      VARCHAR(200),
+    quantity         NUMERIC(19,4) NOT NULL CHECK (quantity > 0),
+    unit_price       NUMERIC(19,2) NOT NULL CHECK (unit_price >= 0),
+    discount_percent NUMERIC(5,2)  NOT NULL DEFAULT 0 CHECK (discount_percent >= 0 AND discount_percent <= 100),
+    unit_cost        NUMERIC(19,2),
+    line_total       NUMERIC(19,2) NOT NULL,
+    position         INT           NOT NULL DEFAULT 0
 );
 
 CREATE INDEX IF NOT EXISTS idx_contract_lines_contract ON contract_line_items (contract_id, position);
-CREATE INDEX IF NOT EXISTS idx_contract_lines_product  ON contract_line_items (product_id);
+CREATE INDEX IF NOT EXISTS idx_contract_lines_sku      ON contract_line_items (sku_id);
 
 CREATE TABLE IF NOT EXISTS contract_events (
     id           UUID         PRIMARY KEY DEFAULT uuid_generate_v4(),

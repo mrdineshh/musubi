@@ -71,6 +71,7 @@ export interface ContractSummary {
   companyId: string;
   companyName: string;
   customerName: string;
+  domain: string | null;
   region: ContractRegion;
   dealType: string | null;
   currency: ContractCurrency;
@@ -84,12 +85,28 @@ export interface ContractSummary {
   lifecycle: 'ACTIVE' | 'EXPIRING_SOON' | 'EXPIRED' | null;
 }
 
+/** A line as the server returns it. unitCost is null for people who may not see costs. */
 export interface LineItem {
-  id?: string;
-  productId: string | null;
+  id: string;
+  skuId: string | null;
+  skuCode: string | null;
   productName: string;
-  percentage: number;
-  amount?: number | null;
+  categoryName: string | null;
+  familyName: string | null;
+  quantity: number;
+  unitPrice: number;
+  discountPercent: number;
+  unitCost: number | null;
+  lineTotal: number;
+  sharePercent: number | null;
+}
+
+export interface LineItemRequest {
+  skuId: string | null;
+  productName: string | null;
+  quantity: number;
+  discountPercent: number | null;
+  unitPrice: number | null;
 }
 
 export interface ContractEvent {
@@ -104,10 +121,17 @@ export interface ContractEvent {
 
 export interface Contract {
   summary: ContractSummary;
+  domainId: string | null;
   dealId: string | null;
   dealName: string | null;
   incentiveRate: number | null;
   incentiveAmount: number | null;
+  acv: number | null;
+  /** Filled only for people who approve or manage contracts. */
+  totalCost: number | null;
+  marginAmount: number | null;
+  marginPercent: number | null;
+  belowCost: boolean | null;
   fxRateToInr: number | null;
   termMonths: number | null;
   customerIndustry: string | null;
@@ -139,12 +163,12 @@ export interface ContractRequest {
   kind: ContractKind;
   title: string;
   companyId: string;
+  domainId: string | null;
   dealId: string | null;
   ownerId: string | null;
   region: ContractRegion;
   dealType: string | null;
   currency: ContractCurrency;
-  totalValue: number | null;
   startDate: string | null;
   endDate: string | null;
   termMonths: number | null;
@@ -164,7 +188,7 @@ export interface ContractRequest {
   ndaGoverningLaw: string | null;
   ndaPurpose: string | null;
   description: string | null;
-  lineItems: { productId: string | null; productName: string; percentage: number }[];
+  lineItems: LineItemRequest[];
 }
 
 export interface ContractFilter {
@@ -196,20 +220,64 @@ export interface DealType {
   active: boolean;
 }
 
-export interface ContractProduct {
+export interface SkuPrice {
+  currency: ContractCurrency;
+  unitPrice: number;
+  /** Null for people who may not see costs. */
+  unitCost: number | null;
+}
+
+export interface Sku {
+  id: string;
+  familyId: string;
+  code: string;
+  name: string;
+  unit: string | null;
+  active: boolean;
+  prices: SkuPrice[];
+}
+
+export interface ProductFamily {
+  id: string;
+  categoryId: string;
+  name: string;
+  active: boolean;
+  skus: Sku[];
+}
+
+export interface ProductCategory {
   id: string;
   name: string;
   active: boolean;
+  families: ProductFamily[];
 }
 
 export interface ContractCatalog {
   dealTypes: DealType[];
-  products: ContractProduct[];
+  categories: ProductCategory[];
+  canSeeCosts: boolean;
+}
+
+export interface SkuRequest {
+  familyId: string;
+  code: string;
+  name: string;
+  unit: string | null;
+  active: boolean;
+  prices: { currency: ContractCurrency; unitPrice: number; unitCost: number | null }[];
 }
 
 export interface AccountTeamEntry {
   role: AccountTeamRole;
   user: PersonRef;
+}
+
+export interface CompanyDomain {
+  id: string;
+  domain: string;
+  status: 'ACTIVE' | 'LOST';
+  lostReason: string | null;
+  contractCount: number;
 }
 
 export interface AccountProfile {
@@ -226,10 +294,11 @@ export interface AccountProfile {
   defaultVatPercent: number | null;
   updatedAt: string | null;
   team: AccountTeamEntry[];
+  domains: CompanyDomain[];
   canEdit: boolean;
 }
 
-export type AccountProfileRequest = Omit<AccountProfile, 'companyId' | 'updatedAt' | 'team' | 'canEdit'>;
+export type AccountProfileRequest = Omit<AccountProfile, 'companyId' | 'updatedAt' | 'team' | 'domains' | 'canEdit'>;
 
 export function formatMoney(value: number | null | undefined, currency: string): string {
   if (value === null || value === undefined) return '—';
