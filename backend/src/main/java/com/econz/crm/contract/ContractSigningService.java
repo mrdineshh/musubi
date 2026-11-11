@@ -56,7 +56,7 @@ public class ContractSigningService {
     private final ContractService contractService;
     private final ContractRepository contracts;
     private final ContractDocumentService documents;
-    private final ContractSupportRepositories.Signers signers;
+    private final ContractSignerRepository signers;
     private final ContractMailer mailer;
     private final ContractRenewalService renewals;
     private final NotificationService notifications;

@@ -30,7 +30,7 @@ class ContractSigningServiceTest {
     private ContractService contractService;
     private ContractRepository contracts;
     private ContractDocumentService documents;
-    private ContractSupportRepositories.Signers signers;
+    private ContractSignerRepository signers;
     private ContractMailer mailer;
     private ContractRenewalService renewals;
     private ContractSigningService service;
@@ -51,7 +51,7 @@ class ContractSigningServiceTest {
         contractService = mock(ContractService.class);
         contracts = mock(ContractRepository.class);
         documents = mock(ContractDocumentService.class);
-        signers = mock(ContractSupportRepositories.Signers.class);
+        signers = mock(ContractSignerRepository.class);
         mailer = mock(ContractMailer.class);
         renewals = mock(ContractRenewalService.class);
         service = new ContractSigningService(contractService, contracts, documents, signers, mailer, renewals, mock(NotificationService.class));

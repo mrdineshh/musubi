@@ -52,14 +52,14 @@ public class ContractService {
     private static final int EXPIRING_SOON_DAYS = 60;
 
     private final ContractRepository contracts;
-    private final ContractSupportRepositories.Events events;
-    private final ContractSupportRepositories.DealTypes dealTypes;
-    private final ContractSupportRepositories.Skus skus;
-    private final ContractSupportRepositories.Domains domains;
+    private final ContractEventRepository events;
+    private final ContractDealTypeRepository dealTypes;
+    private final ProductSkuRepository skus;
+    private final CompanyDomainRepository domains;
     private final ContractCatalogService catalog;
     private final ContractRenewalService renewals;
     private final ContractDocumentService documentService;
-    private final ContractSupportRepositories.Profiles profiles;
+    private final CompanyAccountProfileRepository profiles;
     private final CompanyRepository companyRepository;
     private final ContactRepository contactRepository;
     private final DealRepository dealRepository;

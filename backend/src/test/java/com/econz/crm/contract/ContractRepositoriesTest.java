@@ -54,17 +54,17 @@ class ContractRepositoriesTest {
     void contractRepositoriesAreValid() {
         JpaRepositoryFactory factory = new JpaRepositoryFactory(em);
         assertNotNull(factory.getRepository(ContractRepository.class));
-        assertNotNull(factory.getRepository(ContractSupportRepositories.DealTypes.class));
-        assertNotNull(factory.getRepository(ContractSupportRepositories.Categories.class));
-        assertNotNull(factory.getRepository(ContractSupportRepositories.Families.class));
-        assertNotNull(factory.getRepository(ContractSupportRepositories.Skus.class));
-        assertNotNull(factory.getRepository(ContractSupportRepositories.Domains.class));
-        assertNotNull(factory.getRepository(ContractSupportRepositories.Events.class));
-        assertNotNull(factory.getRepository(ContractSupportRepositories.Profiles.class));
-        assertNotNull(factory.getRepository(ContractSupportRepositories.AccountTeam.class));
-        assertNotNull(factory.getRepository(ContractSupportRepositories.Documents.class));
-        assertNotNull(factory.getRepository(ContractSupportRepositories.DocumentData.class));
-        assertNotNull(factory.getRepository(ContractSupportRepositories.Signers.class));
+        assertNotNull(factory.getRepository(ContractDealTypeRepository.class));
+        assertNotNull(factory.getRepository(ProductCategoryRepository.class));
+        assertNotNull(factory.getRepository(ProductFamilyRepository.class));
+        assertNotNull(factory.getRepository(ProductSkuRepository.class));
+        assertNotNull(factory.getRepository(CompanyDomainRepository.class));
+        assertNotNull(factory.getRepository(ContractEventRepository.class));
+        assertNotNull(factory.getRepository(CompanyAccountProfileRepository.class));
+        assertNotNull(factory.getRepository(CompanyAccountTeamRepository.class));
         assertNotNull(factory.getRepository(ContractDocumentRepository.class));
+        assertNotNull(factory.getRepository(ContractDocumentDataRepository.class));
+        assertNotNull(factory.getRepository(ContractSignerRepository.class));
+        assertNotNull(factory.getRepository(ContractDocumentSearchRepository.class));
     }
 }

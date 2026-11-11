@@ -22,10 +22,10 @@ import java.util.*;
 @RequiredArgsConstructor
 public class ContractCatalogService {
 
-    private final ContractSupportRepositories.DealTypes dealTypes;
-    private final ContractSupportRepositories.Categories categories;
-    private final ContractSupportRepositories.Families families;
-    private final ContractSupportRepositories.Skus skus;
+    private final ContractDealTypeRepository dealTypes;
+    private final ProductCategoryRepository categories;
+    private final ProductFamilyRepository families;
+    private final ProductSkuRepository skus;
     private final RbacService rbac;
     private final AuditLogService audit;
 

@@ -26,9 +26,9 @@ import java.util.*;
 @RequiredArgsConstructor
 public class AccountProfileService {
 
-    private final ContractSupportRepositories.Profiles profiles;
-    private final ContractSupportRepositories.AccountTeam team;
-    private final ContractSupportRepositories.Domains domains;
+    private final CompanyAccountProfileRepository profiles;
+    private final CompanyAccountTeamRepository team;
+    private final CompanyDomainRepository domains;
     private final ContractRepository contracts;
     private final com.econz.crm.deal.DealRepository deals;
     private final com.econz.crm.notification.NotificationService notifications;

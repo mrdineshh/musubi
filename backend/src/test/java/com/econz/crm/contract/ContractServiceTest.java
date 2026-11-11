@@ -32,11 +32,11 @@ import static org.mockito.Mockito.*;
 class ContractServiceTest {
 
     private ContractRepository contracts;
-    private ContractSupportRepositories.Events events;
-    private ContractSupportRepositories.DealTypes dealTypes;
-    private ContractSupportRepositories.Skus skus;
-    private ContractSupportRepositories.Domains domains;
-    private ContractSupportRepositories.Profiles profiles;
+    private ContractEventRepository events;
+    private ContractDealTypeRepository dealTypes;
+    private ProductSkuRepository skus;
+    private CompanyDomainRepository domains;
+    private CompanyAccountProfileRepository profiles;
     private ContractCatalogService catalog;
     private ContractRenewalService renewals;
     private ContractDocumentService documentService;
@@ -60,11 +60,11 @@ class ContractServiceTest {
     @BeforeEach
     void setUp() {
         contracts = mock(ContractRepository.class);
-        events = mock(ContractSupportRepositories.Events.class);
-        dealTypes = mock(ContractSupportRepositories.DealTypes.class);
-        skus = mock(ContractSupportRepositories.Skus.class);
-        domains = mock(ContractSupportRepositories.Domains.class);
-        profiles = mock(ContractSupportRepositories.Profiles.class);
+        events = mock(ContractEventRepository.class);
+        dealTypes = mock(ContractDealTypeRepository.class);
+        skus = mock(ProductSkuRepository.class);
+        domains = mock(CompanyDomainRepository.class);
+        profiles = mock(CompanyAccountProfileRepository.class);
         catalog = mock(ContractCatalogService.class);
         renewals = mock(ContractRenewalService.class);
         documentService = mock(ContractDocumentService.class);

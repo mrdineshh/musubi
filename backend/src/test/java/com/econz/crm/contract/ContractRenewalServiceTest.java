@@ -27,7 +27,7 @@ import static org.mockito.Mockito.*;
 
 class ContractRenewalServiceTest {
 
-    private ContractSupportRepositories.AccountTeam team;
+    private CompanyAccountTeamRepository team;
     private ContactRepository contacts;
     private DealRepository deals;
     private OwnershipService ownership;
@@ -43,7 +43,7 @@ class ContractRenewalServiceTest {
 
     @BeforeEach
     void setUp() {
-        team = mock(ContractSupportRepositories.AccountTeam.class);
+        team = mock(CompanyAccountTeamRepository.class);
         contacts = mock(ContactRepository.class);
         deals = mock(DealRepository.class);
         ownership = mock(OwnershipService.class);

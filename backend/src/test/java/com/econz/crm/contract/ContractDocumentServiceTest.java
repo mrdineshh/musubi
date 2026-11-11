@@ -23,17 +23,17 @@ import static org.mockito.Mockito.*;
 /** The real renderer with in-memory storage: what a document says depends on the contract's stage and its signatures. */
 class ContractDocumentServiceTest {
 
-    private ContractSupportRepositories.Documents documents;
-    private ContractSupportRepositories.DocumentData data;
-    private ContractSupportRepositories.Signers signers;
+    private ContractDocumentRepository documents;
+    private ContractDocumentDataRepository data;
+    private ContractSignerRepository signers;
     private ContractDocumentService service;
     private final List<ContractSigner> signed = new ArrayList<>();
 
     @BeforeEach
     void setUp() {
-        documents = mock(ContractSupportRepositories.Documents.class);
-        data = mock(ContractSupportRepositories.DocumentData.class);
-        signers = mock(ContractSupportRepositories.Signers.class);
+        documents = mock(ContractDocumentRepository.class);
+        data = mock(ContractDocumentDataRepository.class);
+        signers = mock(ContractSignerRepository.class);
         when(documents.save(any(ContractDocument.class))).thenAnswer(i -> {
             ContractDocument d = i.getArgument(0);
             d.setId(UUID.randomUUID());
@@ -41,7 +41,7 @@ class ContractDocumentServiceTest {
         });
         when(signers.findByContractId(any())).thenAnswer(i -> signed);
         service = new ContractDocumentService(new ContractPdfRenderer(), documents, data, signers, mock(ContractRepository.class),
-                mock(ContractDocumentRepository.class), mock(VisibilityScopeHelper.class), mock(RbacService.class));
+                mock(ContractDocumentSearchRepository.class), mock(VisibilityScopeHelper.class), mock(RbacService.class));
     }
 
     private Contract contract(ContractStatus status) {

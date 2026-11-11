@@ -47,7 +47,7 @@ public class ContractRenewalService {
         static Result skipped(String reason) { return new Result(null, false, reason); }
     }
 
-    private final ContractSupportRepositories.AccountTeam accountTeam;
+    private final CompanyAccountTeamRepository accountTeam;
     private final ContactRepository contactRepository;
     private final DealRepository dealRepository;
     private final OwnershipService ownershipService;

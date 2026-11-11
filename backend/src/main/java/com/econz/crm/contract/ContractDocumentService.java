@@ -30,11 +30,11 @@ import java.util.*;
 public class ContractDocumentService {
 
     private final ContractPdfRenderer renderer;
-    private final ContractSupportRepositories.Documents documents;
-    private final ContractSupportRepositories.DocumentData documentData;
-    private final ContractSupportRepositories.Signers signers;
+    private final ContractDocumentRepository documents;
+    private final ContractDocumentDataRepository documentData;
+    private final ContractSignerRepository signers;
     private final ContractRepository contracts;
-    private final ContractDocumentRepository documentSearch;
+    private final ContractDocumentSearchRepository documentSearch;
     private final VisibilityScopeHelper visibilityScope;
     private final RbacService rbac;
 
