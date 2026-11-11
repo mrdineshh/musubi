@@ -150,6 +150,8 @@ CREATE TABLE IF NOT EXISTS contracts (
     company_id       UUID          NOT NULL REFERENCES companies(id),
     deal_id          UUID          REFERENCES deals(id) ON DELETE SET NULL,
     domain_id        UUID          REFERENCES company_domains(id) ON DELETE SET NULL,
+    -- the Deal created for the next term when the order was completed (one per order, so it is never made twice)
+    renewal_deal_id  UUID          REFERENCES deals(id) ON DELETE SET NULL,
     owner_id         UUID          NOT NULL REFERENCES users(id),
 
     -- deal settings

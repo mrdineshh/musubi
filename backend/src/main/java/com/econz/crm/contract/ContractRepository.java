@@ -76,4 +76,6 @@ public interface ContractRepository extends JpaRepository<Contract, UUID> {
     long countByCompanyId(UUID companyId);
 
     long countByDomainId(UUID domainId);
+
+    List<Contract> findByDomainIdAndRenewalDealIdIsNotNull(UUID domainId);
 }

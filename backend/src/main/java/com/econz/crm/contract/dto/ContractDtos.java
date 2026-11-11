@@ -96,7 +96,7 @@ public final class ContractDtos {
      */
     public record ContractView(
             ContractSummary summary,
-            UUID domainId, UUID dealId, String dealName,
+            UUID domainId, UUID dealId, String dealName, UUID renewalDealId,
             BigDecimal incentiveRate, BigDecimal incentiveAmount, BigDecimal acv,
             BigDecimal totalCost, BigDecimal marginAmount, BigDecimal marginPercent, Boolean belowCost,
             BigDecimal fxRateToInr, Integer termMonths,
@@ -106,7 +106,8 @@ public final class ContractDtos {
             Boolean ndaMutual, Integer ndaConfidentialityYears, String ndaGoverningLaw, String ndaPurpose,
             String description, String rejectionReason, LocalDateTime sentAt, LocalDateTime completedAt,
             List<LineItemView> lineItems, List<EventView> events,
-            List<ContractStatus> nextStatuses, boolean canEdit, boolean canApprove, boolean canDelete) {}
+            List<ContractStatus> nextStatuses, boolean canEdit, boolean canApprove, boolean canDelete,
+            boolean canCompleteOffline) {}
 
     public record StatusCount(ContractStatus status, String label, long count) {}
 

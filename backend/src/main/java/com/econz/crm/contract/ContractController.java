@@ -22,7 +22,7 @@ import java.util.UUID;
  * <ul>
  *   <li>GET / (list), GET /overview, GET /by-company/{companyId}, GET /catalog</li>
  *   <li>GET|PUT|DELETE /{id}, POST /</li>
- *   <li>POST /{id}/submit, /approve, /reject, /reopen, /cancel</li>
+ *   <li>POST /{id}/submit, /approve, /reject, /reopen, /cancel, /complete-offline</li>
  *   <li>PUT /catalog/deal-types/{code}; POST|PUT /catalog/categories, /catalog/families, /catalog/skus</li>
  * </ul>
  */
@@ -100,6 +100,13 @@ public class ContractController {
     public ResponseEntity<ApiResponse<ContractView>> reject(@PathVariable UUID id, @RequestBody @Valid RejectRequest req,
                                                             @CurrentUser User user) {
         return ResponseEntity.ok(ApiResponse.of(service.reject(id, req.reason(), user)));
+    }
+
+    /** Records a contract signed outside the system and completes it. */
+    @PostMapping("/{id}/complete-offline")
+    public ResponseEntity<ApiResponse<ContractView>> completeOffline(@PathVariable UUID id, @RequestBody @Valid NoteRequest req,
+                                                                     @CurrentUser User user) {
+        return ResponseEntity.ok(ApiResponse.of(service.completeOffline(id, req.note(), user)));
     }
 
     @PostMapping("/{id}/reopen")

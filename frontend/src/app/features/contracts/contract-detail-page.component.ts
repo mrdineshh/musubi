@@ -52,6 +52,7 @@ const FLOW: ContractStatus[] = [
           <button *ngIf="c.summary.status === 'REJECTED' && c.canEdit" class="cmp-btn cmp-btn--primary" [disabled]="busy()" (click)="run(api.reopen(c.summary.id), 'Reopened for changes')">Reopen for changes</button>
           <button *ngIf="c.canApprove" class="cmp-btn cmp-btn--primary" [disabled]="busy()" (click)="run(api.approve(c.summary.id), 'Contract approved')" id="btn-approve-contract">Approve</button>
           <button *ngIf="c.canApprove" class="cmp-btn" [disabled]="busy()" (click)="rejecting.set(true)" id="btn-reject-contract">Reject</button>
+          <button *ngIf="c.canCompleteOffline" class="cmp-btn" [disabled]="busy()" (click)="completing.set(true)" id="btn-complete-offline">Signed outside the system</button>
           <button *ngIf="canPullBack(c)" class="cmp-btn" [disabled]="busy()" (click)="run(api.reopen(c.summary.id), 'Returned to draft')">Return to draft</button>
           <button *ngIf="canCancel(c)" class="cmp-btn cmp-btn--danger" [disabled]="busy()" (click)="cancel(c)" id="btn-cancel-contract">Cancel contract</button>
           <button *ngIf="c.canDelete" class="cmp-btn cmp-btn--danger" [disabled]="busy()" (click)="remove(c)" id="btn-delete-contract">Delete</button>
@@ -64,6 +65,15 @@ const FLOW: ContractStatus[] = [
         <div class="reject-actions">
           <button class="cmp-btn" (click)="rejecting.set(false)">Back</button>
           <button class="cmp-btn cmp-btn--primary" [disabled]="busy() || !rejectReason.trim()" (click)="reject(c)" id="btn-confirm-reject">Reject contract</button>
+        </div>
+      </div>
+
+      <div class="reject cmp-card" *ngIf="completing()">
+        <label class="lbl">How was it signed? This goes on the timeline. The contract is completed and, for an order, the renewal deal is created.</label>
+        <textarea class="cmp-input area" rows="2" [(ngModel)]="completeNote" maxlength="1000" placeholder="e.g. Signed on paper by both parties on 12 March" id="complete-note"></textarea>
+        <div class="reject-actions">
+          <button class="cmp-btn" (click)="completing.set(false)">Back</button>
+          <button class="cmp-btn cmp-btn--primary" [disabled]="busy() || !completeNote.trim()" (click)="complete(c)" id="btn-confirm-complete">Complete contract</button>
         </div>
       </div>
 
@@ -143,6 +153,24 @@ const FLOW: ContractStatus[] = [
               <div><dt>Margin %</dt><dd class="strong">{{ c.marginPercent !== null ? c.marginPercent + '%' : '—' }}</dd></div>
             </dl>
             <p class="muted small">Costs come from the catalogue and are visible only to approvers.</p>
+          </section>
+
+          <section class="cmp-card block" *ngIf="c.summary.kind === 'ORDER' && c.summary.status === 'COMPLETED'">
+            <h2 class="sec">Renewal</h2>
+            <p class="muted" *ngIf="c.renewalDealId">A renewal deal was created for {{ c.summary.domain }}, due {{ c.summary.endDate | crmDate }}.
+              <a *ngIf="rbac.can('deal.view')" [routerLink]="['/deals', c.renewalDealId]" id="link-renewal-deal">Open the renewal deal</a></p>
+            <p class="muted" *ngIf="!c.renewalDealId">No renewal deal was created. The timeline says why.</p>
+            <ng-container *ngIf="c.domainId && rbac.can('company.edit')">
+              <button *ngIf="!losing()" class="cmp-btn cmp-btn--danger cmp-btn--sm" (click)="losing.set(true)" id="btn-mark-lost">Customer will not renew</button>
+              <div *ngIf="losing()" class="lose">
+                <label class="lbl">Why won't {{ c.summary.domain }} renew? (optional)</label>
+                <textarea class="cmp-input area" rows="2" [(ngModel)]="lossReason" maxlength="500" id="loss-reason"></textarea>
+                <div class="reject-actions">
+                  <button class="cmp-btn cmp-btn--sm" (click)="losing.set(false)">Back</button>
+                  <button class="cmp-btn cmp-btn--sm cmp-btn--danger" [disabled]="busy()" (click)="markLost(c)" id="btn-confirm-lost">Mark domain as lost</button>
+                </div>
+              </div>
+            </ng-container>
           </section>
 
           <section class="cmp-card block">
@@ -229,6 +257,7 @@ const FLOW: ContractStatus[] = [
     .r { text-align: right; }
     .p-name { font-weight: 600; } .p-sub { font-size: 11px; color: var(--c-muted); }
     td.strong { font-weight: 800; } .small { font-size: 11.5px; margin: 10px 0 0; }
+    .lose { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
     .margin--bad { border-color: #fbcfd0; background: var(--c-danger-soft); }
     .muted { color: var(--c-muted); } .notes { margin: 0; white-space: pre-wrap; }
     .tl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
@@ -253,7 +282,11 @@ export class ContractDetailPageComponent implements OnInit {
   readonly failed = signal(false);
   readonly busy = signal(false);
   readonly rejecting = signal(false);
+  readonly completing = signal(false);
+  readonly losing = signal(false);
   rejectReason = '';
+  completeNote = '';
+  lossReason = '';
 
   ngOnInit(): void {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(p => {
@@ -302,6 +335,26 @@ export class ContractDetailPageComponent implements OnInit {
       next: r => { this.busy.set(false); this.rejecting.set(false); this.contract.set(r.data); this.toast.success(message); },
       error: err => { this.busy.set(false); this.toast.error(err, 'That did not work'); }
     });
+  }
+
+  complete(c: Contract): void {
+    this.run(this.api.completeOffline(c.summary.id, this.completeNote.trim()), 'Contract completed');
+    this.completing.set(false);
+  }
+
+  /** The customer will not renew: the domain is marked lost, which also closes its open renewal deal. */
+  markLost(c: Contract): void {
+    if (!c.domainId) return;
+    this.busy.set(true);
+    this.api.setDomainStatus(c.summary.companyId, c.domainId, 'LOST', this.lossReason.trim() || undefined)
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.losing.set(false);
+          this.toast.success(`${c.summary.domain} marked as lost. Its renewal deal was closed.`);
+        },
+        error: err => { this.busy.set(false); this.toast.error(err, 'Could not mark the domain as lost'); }
+      });
   }
 
   reject(c: Contract): void {

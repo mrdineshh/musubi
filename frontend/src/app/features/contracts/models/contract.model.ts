@@ -124,6 +124,7 @@ export interface Contract {
   domainId: string | null;
   dealId: string | null;
   dealName: string | null;
+  renewalDealId: string | null;
   incentiveRate: number | null;
   incentiveAmount: number | null;
   acv: number | null;
@@ -157,6 +158,7 @@ export interface Contract {
   canEdit: boolean;
   canApprove: boolean;
   canDelete: boolean;
+  canCompleteOffline: boolean;
 }
 
 export interface ContractRequest {

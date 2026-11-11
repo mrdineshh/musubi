@@ -30,6 +30,8 @@ public class AccountProfileService {
     private final ContractSupportRepositories.AccountTeam team;
     private final ContractSupportRepositories.Domains domains;
     private final ContractRepository contracts;
+    private final com.econz.crm.deal.DealRepository deals;
+    private final com.econz.crm.notification.NotificationService notifications;
     private final CompanyRepository companyRepository;
     private final UserRepository userRepository;
     private final RbacService rbac;
@@ -147,7 +149,26 @@ public class AccountProfileService {
         domains.save(cd);
         audit.log(actor, "COMPANY_DOMAIN_STATUS_CHANGED", "COMPANY", companyId,
                 "Domain " + cd.getDomain() + " marked " + status.name().toLowerCase(), null, null, null);
+        if (status == CompanyDomain.Status.LOST) closeRenewalDeals(cd, actor);
         return view(company, actor);
+    }
+
+    /** A domain that will not renew leaves the forecast: its open renewal Deals are closed as lost. */
+    private void closeRenewalDeals(CompanyDomain cd, User actor) {
+        for (Contract c : contracts.findByDomainIdAndRenewalDealIdIsNotNull(cd.getId())) {
+            deals.findById(c.getRenewalDealId()).ifPresent(deal -> {
+                String stage = deal.getDealStage();
+                if ("Closed Won".equalsIgnoreCase(stage) || "Closed Lost".equalsIgnoreCase(stage)) return;
+                deal.setDealStage("Closed Lost");
+                deals.save(deal);
+                audit.log(actor, "DEAL_STAGE_CHANGED", "DEAL", deal.getId(),
+                        "Renewal deal closed as lost because " + cd.getDomain() + " was marked lost", null, null, null);
+                notifications.notify(deal.getDealOwner(), actor, com.econz.crm.notification.NotificationService.Draft.of(
+                        com.econz.crm.notification.NotificationType.DEAL_UPDATED, "DEAL", "Renewal deal closed as lost",
+                        cd.getDomain() + " was marked as lost, so its renewal deal was closed.", deal.getId(), deal.getDealName(),
+                        com.econz.crm.notification.NotificationService.linkFor("DEAL", deal.getId())));
+            });
+        }
     }
 
     private CompanyDomain domainOf(UUID companyId, UUID domainId) {

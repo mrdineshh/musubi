@@ -38,6 +38,7 @@ class ContractServiceTest {
     private ContractSupportRepositories.Domains domains;
     private ContractSupportRepositories.Profiles profiles;
     private ContractCatalogService catalog;
+    private ContractRenewalService renewals;
     private CompanyRepository companies;
     private UserRepository users;
     private RbacService rbac;
@@ -64,6 +65,8 @@ class ContractServiceTest {
         domains = mock(ContractSupportRepositories.Domains.class);
         profiles = mock(ContractSupportRepositories.Profiles.class);
         catalog = mock(ContractCatalogService.class);
+        renewals = mock(ContractRenewalService.class);
+        when(renewals.createRenewal(any(), any())).thenReturn(new ContractRenewalService.Result(null, false, null));
         companies = mock(CompanyRepository.class);
         users = mock(UserRepository.class);
         rbac = mock(RbacService.class);
@@ -114,7 +117,7 @@ class ContractServiceTest {
         when(access.canEditContract(any(), any())).thenReturn(true);
         when(access.canViewCompany(any(), any())).thenReturn(true);
 
-        service = new ContractService(contracts, events, dealTypes, skus, domains, catalog, profiles, companies,
+        service = new ContractService(contracts, events, dealTypes, skus, domains, catalog, renewals, profiles, companies,
                 mock(ContactRepository.class), mock(DealRepository.class), users, rbac, access,
                 mock(VisibilityScopeHelper.class), mock(AuditLogService.class), notifications, jdbc);
     }
@@ -303,6 +306,51 @@ class ContractServiceTest {
         Contract c = stored(draft(twoLines()));
         c.setStatus(ContractStatus.COMPLETED);
         assertThrows(IllegalArgumentException.class, () -> service.cancel(c.getId(), null, head));
+    }
+
+    private Contract approved() {
+        Contract c = stored(draft(twoLines()));
+        service.submit(c.getId(), owner);
+        service.approve(c.getId(), head);
+        return c;
+    }
+
+    @Test
+    void theHeadCanRecordAContractSignedOutsideTheSystemAndThatStartsTheRenewal() {
+        Contract c = approved();
+        ContractView before = service.get(c.getId(), head);
+        assertTrue(before.canCompleteOffline());
+        assertFalse(service.get(c.getId(), owner).canCompleteOffline());
+
+        ContractView v = service.completeOffline(c.getId(), "Signed on paper on 12 March", head);
+
+        assertEquals(ContractStatus.COMPLETED, v.summary().status());
+        assertNotNull(c.getCompletedAt());
+        verify(renewals).createRenewal(eq(c), eq(head));
+        verify(events, atLeastOnce()).save(org.mockito.ArgumentMatchers.argThat(e ->
+                e.getEventType().equals("STATUS_CHANGED") && e.getDetail().contains("Signed on paper")));
+        verify(notifications, atLeastOnce()).notify(eq(owner), eq(head), any());
+    }
+
+    @Test
+    void aSkippedRenewalIsWrittenOnTheTimeline() {
+        Contract c = approved();
+        when(renewals.createRenewal(any(), any())).thenReturn(new ContractRenewalService.Result(null, false, "no email"));
+        service.completeOffline(c.getId(), "Signed on paper", head);
+        verify(events, atLeastOnce()).save(org.mockito.ArgumentMatchers.argThat(e ->
+                e.getEventType().equals("RENEWAL_DEAL_SKIPPED") && e.getDetail().contains("no email")));
+    }
+
+    @Test
+    void completingOutsideTheSystemNeedsTheApproverANoteAndTheRightStatus() {
+        Contract c = stored(draft(twoLines()));
+        assertThrows(ForbiddenException.class, () -> service.completeOffline(c.getId(), "x", owner));
+        assertThrows(IllegalArgumentException.class, () -> service.completeOffline(c.getId(), "Signed on paper", head),
+                "a draft cannot be completed");
+        service.submit(c.getId(), owner);
+        service.approve(c.getId(), head);
+        assertThrows(IllegalArgumentException.class, () -> service.completeOffline(c.getId(), "  ", head), "a note is required");
+        verify(renewals, never()).createRenewal(any(), any());
     }
 
     @Test

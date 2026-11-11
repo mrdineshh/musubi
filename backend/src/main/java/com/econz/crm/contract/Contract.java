@@ -62,6 +62,10 @@ public class Contract {
     @JoinColumn(name = "domain_id")
     private CompanyDomain domain;
 
+    /** The renewal Deal made when this order was completed; null until then. */
+    @Column(name = "renewal_deal_id")
+    private UUID renewalDealId;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "owner_id", nullable = false)
     private User owner;

@@ -29,9 +29,10 @@ public enum ContractStatus {
         return switch (this) {
             case DRAFT -> EnumSet.of(PENDING_APPROVAL, CANCELLED);
             case PENDING_APPROVAL -> EnumSet.of(APPROVED, REJECTED, DRAFT, CANCELLED);
-            case APPROVED -> EnumSet.of(INTERNAL_SIGNED, DRAFT, CANCELLED);
-            case INTERNAL_SIGNED -> EnumSet.of(SENT_FOR_SIGNATURE, CANCELLED);
-            case SENT_FOR_SIGNATURE -> EnumSet.of(CUSTOMER_SIGNED, CANCELLED);
+            // COMPLETED straight from these is the RevOps Admin recording a contract signed outside the system
+            case APPROVED -> EnumSet.of(INTERNAL_SIGNED, COMPLETED, DRAFT, CANCELLED);
+            case INTERNAL_SIGNED -> EnumSet.of(SENT_FOR_SIGNATURE, COMPLETED, CANCELLED);
+            case SENT_FOR_SIGNATURE -> EnumSet.of(CUSTOMER_SIGNED, COMPLETED, CANCELLED);
             case CUSTOMER_SIGNED -> EnumSet.of(COMPLETED);
             case REJECTED -> EnumSet.of(DRAFT, CANCELLED);
             case COMPLETED, CANCELLED -> EnumSet.noneOf(ContractStatus.class);

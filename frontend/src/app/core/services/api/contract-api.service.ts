@@ -63,6 +63,11 @@ export class ContractApiService {
     return this.api.post<ApiResponse<Contract>>(`${this.base}/${id}/reject`, { reason });
   }
 
+  /** The Head of RevOps records a contract signed outside the system; completes it and starts the renewal. */
+  completeOffline(id: string, note: string): Observable<ApiResponse<Contract>> {
+    return this.api.post<ApiResponse<Contract>>(`${this.base}/${id}/complete-offline`, { note });
+  }
+
   reopen(id: string): Observable<ApiResponse<Contract>> {
     return this.api.post<ApiResponse<Contract>>(`${this.base}/${id}/reopen`, {});
   }

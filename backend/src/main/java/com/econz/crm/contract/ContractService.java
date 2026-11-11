@@ -57,6 +57,7 @@ public class ContractService {
     private final ContractSupportRepositories.Skus skus;
     private final ContractSupportRepositories.Domains domains;
     private final ContractCatalogService catalog;
+    private final ContractRenewalService renewals;
     private final ContractSupportRepositories.Profiles profiles;
     private final CompanyRepository companyRepository;
     private final ContactRepository contactRepository;
@@ -220,6 +221,37 @@ public class ContractService {
         requireTransition(c, ContractStatus.DRAFT);
         changeStatus(c, ContractStatus.DRAFT, actor, c.getStatus() == ContractStatus.REJECTED ? "Reopened for changes" : "Returned to draft");
         return toView(contracts.save(c), actor);
+    }
+
+    /**
+     * The Head of RevOps records a contract that was signed outside the system (on paper, or before the CRM). It
+     * completes the contract and starts what follows a completed order: the renewal Deal.
+     */
+    @Transactional
+    public ContractView completeOffline(UUID id, String note, User actor) {
+        Contract c = requireView(id, actor);
+        requireApprover(actor);
+        requireTransition(c, ContractStatus.COMPLETED);
+        if (c.getStatus() == ContractStatus.CUSTOMER_SIGNED) {
+            throw new IllegalArgumentException("A contract the customer has signed in the system completes on its own.");
+        }
+        if (blank(note)) throw new IllegalArgumentException("Say how it was signed, for example \"Signed on paper on 12 March\".");
+        c.setCompletedAt(java.time.LocalDateTime.now());
+        changeStatus(c, ContractStatus.COMPLETED, actor, "Completed outside the system: " + note.trim());
+        afterCompleted(c, actor);
+        notifyOwner(c, actor, "Contract completed", c.getContractNumber() + " was recorded as signed.");
+        return toView(contracts.save(c), actor);
+    }
+
+    /** Everything that follows a completed contract. Called whenever a contract reaches COMPLETED. */
+    private void afterCompleted(Contract c, User actor) {
+        ContractRenewalService.Result r = renewals.createRenewal(c, actor);
+        if (r.deal() != null) {
+            event(c, "RENEWAL_DEAL_CREATED", c.getStatus(), c.getStatus(), actor,
+                    "Renewal deal created: " + r.deal().getDealName() + (r.contactCreated() ? " (new contact made from the signing authority)" : ""));
+        } else if (r.reason() != null) {
+            event(c, "RENEWAL_DEAL_SKIPPED", c.getStatus(), c.getStatus(), actor, "No renewal deal was created: " + r.reason() + ".");
+        }
     }
 
     @Transactional
@@ -553,6 +585,7 @@ public class ContractService {
         return new ContractView(toSummary(c),
                 c.getDomain() != null ? c.getDomain().getId() : null,
                 c.getDeal() != null ? c.getDeal().getId() : null, c.getDeal() != null ? c.getDeal().getDealName() : null,
+                c.getRenewalDealId(),
                 c.getIncentiveRate(), incentive, c.getAcv(),
                 costs ? c.getTotalCost() : null, margin, marginPct, margin == null ? null : margin.signum() < 0,
                 c.getFxRateToInr(), c.getTermMonths(),
@@ -562,7 +595,9 @@ public class ContractService {
                 c.getNdaMutual(), c.getNdaConfidentialityYears(), c.getNdaGoverningLaw(), c.getNdaPurpose(),
                 c.getDescription(), c.getRejectionReason(), c.getSentAt(), c.getCompletedAt(),
                 lines, timeline, List.copyOf(c.getStatus().allowedNext()),
-                editable, canApprove(actor) && c.getStatus() == ContractStatus.PENDING_APPROVAL, deletable);
+                editable, canApprove(actor) && c.getStatus() == ContractStatus.PENDING_APPROVAL, deletable,
+                canApprove(actor) && (c.getStatus() == ContractStatus.APPROVED || c.getStatus() == ContractStatus.INTERNAL_SIGNED
+                        || c.getStatus() == ContractStatus.SENT_FOR_SIGNATURE));
     }
 
     private static PersonRef person(User u) {
