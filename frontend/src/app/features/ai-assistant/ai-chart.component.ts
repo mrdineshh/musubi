@@ -71,7 +71,7 @@ interface LegendItem { color: string; label: string; }
     </div>
   `,
   styles: [`
-    .chart-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 8px 6px; }
+    .chart-card { background: #fff; border: 1px solid #e2e8f0; border-radius: var(--radius-lg, 11px); padding: 8px 8px 6px; }
     .chart-title { font-size: 10.5px; font-weight: 700; color: #0a2342; margin: 0 0 4px 2px; }
     .xy-svg { width: 100%; height: auto; display: block; }
     .axis-text { font-size: 8px; fill: #64748b; }

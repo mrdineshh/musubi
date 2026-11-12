@@ -287,7 +287,7 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
     .notif-filter-pills {
       display: inline-flex;
       background: #edeff2;
-      border-radius: 4px;
+      border-radius: 6px;
       padding: 1.5px;
       gap: 2px;
     }
@@ -298,7 +298,7 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
       font-size: 9px;
       font-weight: 600;
       padding: 1.5px 6px;
-      border-radius: 3px;
+      border-radius: 5px;
       color: var(--text-secondary, #47515d);
       cursor: pointer;
       transition: all 0.14s ease;
@@ -321,7 +321,7 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
       color: var(--primary, #104b7f);
       cursor: pointer;
       padding: 2px 4px;
-      border-radius: 3px;
+      border-radius: 5px;
       transition: background 0.14s ease;
     }
 
@@ -414,7 +414,7 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
     .notif-icon-box {
       width: 22px;
       height: 22px;
-      border-radius: 4px;
+      border-radius: 6px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -493,7 +493,7 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
       text-transform: uppercase;
       letter-spacing: 0.03em;
       padding: 0.5px 4px;
-      border-radius: 3px;
+      border-radius: 5px;
       background: #edeff2;
       color: #47515d;
     }
@@ -510,7 +510,7 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
       font-weight: 600;
       font-family: monospace;
       padding: 0.5px 3.5px;
-      border-radius: 3px;
+      border-radius: 5px;
       background: #f0f2f4;
       color: #263341;
       border: 1px solid #dae0e7;
@@ -520,7 +520,7 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
       font-size: 7.5px;
       font-weight: 700;
       padding: 0.5px 3.5px;
-      border-radius: 3px;
+      border-radius: 5px;
       background: #fdf7eb;
       color: #925d07;
     }
@@ -545,7 +545,7 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
       background: #ffffff;
       border: 1px solid var(--border, #e2e5e8);
       color: var(--text-muted, #77828e);
-      border-radius: 3px;
+      border-radius: 5px;
       width: 15px;
       height: 15px;
       display: flex;

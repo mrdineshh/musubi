@@ -123,7 +123,7 @@ const FOLLOW_UPS: Record<DraftPurpose, string[]> = {
     .head-t { display: flex; flex-direction: column; min-width: 0; flex: 1; }
     .head-t b { font-size: 13.5px; }
     .head-t small { font-size: 11px; color: #64748b; }
-    .ico { width: 28px; height: 28px; border: 0; border-radius: 8px; background: transparent; color: #64748b; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .ico { width: 28px; height: 28px; border: 0; border-radius: 10px; background: transparent; color: #64748b; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
     .ico:hover { background: #eef2f6; color: #0f172a; }
 
     .scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; scroll-behavior: smooth; }
@@ -134,8 +134,8 @@ const FOLLOW_UPS: Record<DraftPurpose, string[]> = {
 
     .msg { display: flex; animation: aiFadeUp .25s both; }
     .msg--user { justify-content: flex-end; }
-    .b { max-width: 88%; padding: 9px 12px; border-radius: 14px 14px 14px 4px; background: #f1f5f9; color: #1e293b; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
-    .msg--user .b { border-radius: 14px 14px 4px 14px; background: linear-gradient(135deg, #2f6fed, #5b5cf0); color: #fff; }
+    .b { max-width: 88%; padding: 9px 12px; border-radius: 14px 14px 14px 6px; background: #f1f5f9; color: #1e293b; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+    .msg--user .b { border-radius: 14px 14px 6px 14px; background: linear-gradient(135deg, #2f6fed, #5b5cf0); color: #fff; }
     .msg--error .b { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
     .b--typing { display: inline-flex; gap: 4px; align-items: center; padding: 12px 14px; }
     .b--typing i { width: 7px; height: 7px; border-radius: 50%; background: #94a3b8; animation: aiDot 1.1s ease-in-out infinite; }

@@ -1142,7 +1142,7 @@ interface VisibilityDimension {
       justify-content: center;
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e5e8);
-      border-radius: var(--radius-md, 6px);
+      border-radius: var(--radius-lg, 11px);
       padding: 32px 16px;
       gap: 10px;
       color: var(--text-secondary, #64748b);
@@ -1169,7 +1169,7 @@ interface VisibilityDimension {
     .hero-card {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e5e8);
-      border-radius: var(--radius-md, 6px);
+      border-radius: var(--radius-lg, 11px);
       box-shadow: var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.04));
       overflow: hidden;
       margin-bottom: 12px;
@@ -1272,7 +1272,7 @@ interface VisibilityDimension {
       font-size: 8.5px;
       font-weight: 600;
       padding: 1.5px 6px;
-      border-radius: 4px;
+      border-radius: 6px;
       background: var(--green-50, #eef6fb);
       color: var(--green-850, #0b3a6b);
       border: 1px solid #c7d2de;
@@ -1309,7 +1309,7 @@ interface VisibilityDimension {
     .stat-box {
       background: var(--bg-surface-subtle, #f8fafc);
       border: 1px solid var(--border, #e2e5e8);
-      border-radius: var(--radius-md, 5px);
+      border-radius: var(--radius-lg, 11px);
       padding: 6px 12px;
       text-align: center;
       min-width: 68px;
@@ -1395,7 +1395,7 @@ interface VisibilityDimension {
     .section-card {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e5e8);
-      border-radius: var(--radius-md, 6px);
+      border-radius: var(--radius-lg, 11px);
       box-shadow: var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.04));
       padding: 14px 18px;
       margin-bottom: 12px;
@@ -1461,7 +1461,7 @@ interface VisibilityDimension {
     .team-card {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e5e8);
-      border-radius: 6px;
+      border-radius: var(--radius-lg, 11px);
       padding: 10px 12px;
       display: flex;
       flex-direction: column;
@@ -1489,7 +1489,7 @@ interface VisibilityDimension {
     .team-avatar-box {
       width: 28px;
       height: 28px;
-      border-radius: 6px;
+      border-radius: 8px;
       background: var(--green-50, #eef6fb);
       color: var(--primary, #104b7f);
       border: 1px solid #c7d2de;
@@ -1534,7 +1534,7 @@ interface VisibilityDimension {
       color: #0d4173;
       background: rgba(30, 124, 181, 0.12);
       padding: 1px 5px;
-      border-radius: 4px;
+      border-radius: 6px;
       white-space: nowrap;
     }
 
@@ -1587,7 +1587,7 @@ interface VisibilityDimension {
       font-size: 8.5px;
       font-weight: 600;
       padding: 1px 5px;
-      border-radius: 3px;
+      border-radius: 5px;
     }
 
     .badge-manager {
@@ -1625,7 +1625,7 @@ interface VisibilityDimension {
       background: rgba(30, 124, 181, 0.08);
       color: #0d4173;
       border: 1px solid rgba(30, 124, 181, 0.2);
-      border-radius: 4px;
+      border-radius: var(--radius-lg, 11px);
       font-size: 9.5px;
       font-weight: 600;
     }
@@ -1686,7 +1686,7 @@ interface VisibilityDimension {
       align-items: flex-start;
       gap: 10px;
       padding: 10px 14px;
-      border-radius: 6px;
+      border-radius: 8px;
       background: var(--green-50, #eef6fb);
       border: 1px solid #c7d2de;
       margin-bottom: 12px;
@@ -1725,7 +1725,7 @@ interface VisibilityDimension {
 
     .scope-card {
       border: 1px solid var(--border, #e2e5e8);
-      border-radius: 6px;
+      border-radius: var(--radius-lg, 11px);
       padding: 10px 12px;
       background: var(--bg-surface, #ffffff);
       transition: all 0.18s ease;
@@ -1757,7 +1757,7 @@ interface VisibilityDimension {
     .scope-icon-box {
       width: 26px;
       height: 26px;
-      border-radius: 5px;
+      border-radius: 7px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1829,7 +1829,7 @@ interface VisibilityDimension {
       padding: 8px 10px;
       background: var(--bg-surface-subtle, #f8fafc);
       border: 1px solid var(--border, #e2e5e8);
-      border-radius: 5px;
+      border-radius: 7px;
     }
 
     .detail-label {
@@ -1870,7 +1870,7 @@ interface VisibilityDimension {
 
     .int-card {
       border: 1px solid var(--border, #e2e5e8);
-      border-radius: 6px;
+      border-radius: var(--radius-lg, 11px);
       background: var(--bg-surface, #ffffff);
       overflow: hidden;
       transition: all 0.18s ease;
@@ -1905,7 +1905,7 @@ interface VisibilityDimension {
     .int-icon-box {
       width: 32px;
       height: 32px;
-      border-radius: 6px;
+      border-radius: 8px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1999,7 +1999,7 @@ interface VisibilityDimension {
       gap: 6px;
       margin-top: 8px;
       padding: 6px 10px;
-      border-radius: 5px;
+      border-radius: 7px;
       background: rgba(245, 158, 11, 0.08);
       border: 1px solid rgba(245, 158, 11, 0.3);
       font-size: 10px;
@@ -2013,7 +2013,7 @@ interface VisibilityDimension {
       margin-top: 10px;
       padding: 8px 12px;
       background: var(--bg-surface-subtle, #f8fafc);
-      border-radius: 5px;
+      border-radius: 7px;
       border: 1px solid var(--border, #e2e5e8);
     }
 
@@ -2042,7 +2042,7 @@ interface VisibilityDimension {
       padding: 4px 8px;
       background: #fef2f2;
       border: 1px solid #fecaca;
-      border-radius: 4px;
+      border-radius: 6px;
       font-size: 9.5px;
       color: var(--danger, #b91c1c);
     }
@@ -2058,7 +2058,7 @@ interface VisibilityDimension {
       gap: 5px;
       margin-top: 8px;
       padding: 6px 10px;
-      border-radius: 5px;
+      border-radius: 7px;
       background: rgba(16, 75, 127, 0.06);
       border: 1px solid rgba(16, 75, 127, 0.2);
       font-size: 10px;
@@ -2072,7 +2072,7 @@ interface VisibilityDimension {
       gap: 6px;
       margin-top: 8px;
       padding: 6px 10px;
-      border-radius: 5px;
+      border-radius: 7px;
       font-size: 10px;
       font-weight: 500;
       animation: fadeSlideIn 0.25s ease;
@@ -2139,7 +2139,7 @@ interface VisibilityDimension {
       justify-content: space-between;
       gap: 8px;
       padding: 5px 8px;
-      border-radius: 4px;
+      border-radius: 6px;
       border: 1px solid var(--border, #e2e5e8);
       background: var(--bg-surface, #ffffff);
       font-size: 9.5px;
@@ -2198,7 +2198,7 @@ interface VisibilityDimension {
     /* ── Google connection (one card for Gmail + Calendar) ─────────────── */
     .gconn {
       border: 1px solid var(--border, #e2e5e8);
-      border-radius: 6px;
+      border-radius: 8px;
       background: var(--bg-surface, #ffffff);
       overflow: hidden;
     }
@@ -2340,7 +2340,7 @@ interface VisibilityDimension {
     .signature-card {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e5e8);
-      border-radius: 6px;
+      border-radius: var(--radius-lg, 11px);
       padding: 10px 14px;
       transition: all 0.15s ease;
     }
@@ -2389,7 +2389,7 @@ interface VisibilityDimension {
     .sig-preview-box {
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 5px;
+      border-radius: var(--radius-lg, 11px);
       padding: 8px 10px;
       margin-bottom: 6px;
     }
@@ -2397,7 +2397,7 @@ interface VisibilityDimension {
     .sig-preview-modal-box {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
-      border-radius: 5px;
+      border-radius: var(--radius-lg, 11px);
       padding: 8px 10px;
     }
 

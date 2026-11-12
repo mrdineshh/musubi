@@ -1366,7 +1366,7 @@ function loadBox(): WindowBox {
       max-height: 100vh;
       resize: both;
       background: #ffffff;
-      border-radius: 10px;
+      border-radius: var(--radius-lg, 11px);
       box-shadow: 0 18px 50px rgba(0, 31, 62, 0.3), 0 3px 10px rgba(0, 31, 62, 0.12);
       border: 1px solid var(--border-dark, #c9cfd6);
       display: flex;
@@ -1386,7 +1386,7 @@ function loadBox(): WindowBox {
       min-width: 0;
       min-height: 0;
       resize: none;
-      border-radius: 5px 5px 0 0;
+      border-radius: 7px 7px 0 0;
       border-bottom: none;
       cursor: pointer;
       box-shadow: 0 4px 12px rgba(0, 31, 62, 0.12);
@@ -1431,10 +1431,10 @@ function loadBox(): WindowBox {
       justify-content: space-between;
       user-select: none;
       flex-shrink: 0;
-      border-radius: 5px 5px 0 0;
+      border-radius: 7px 7px 0 0;
     }
     .gmail-docked-container.is-minimized .docked-header {
-      border-radius: 5px 5px 0 0;
+      border-radius: 7px 7px 0 0;
     }
 
     .docked-header-left {
@@ -1633,7 +1633,7 @@ function loadBox(): WindowBox {
       font-size: 9.5px;
       padding: 1.5px 6px;
       border: 1px solid #c7d2de;
-      border-radius: 4px;
+      border-radius: 6px;
       background: #eef6fb;
       color: #104b7f;
       font-weight: 600;
@@ -1657,7 +1657,7 @@ function loadBox(): WindowBox {
       color: var(--text-secondary, #334155);
       cursor: pointer;
       padding: 1px 4px;
-      border-radius: 3px;
+      border-radius: 5px;
     }
     .field-toggle-btn:hover { color: var(--text-primary, #0a2342); background: #eef6fb; }
 
@@ -1751,7 +1751,7 @@ function loadBox(): WindowBox {
       gap: 5px;
       background: #ffffff;
       border: 1px solid #e1eff8;
-      border-radius: 4px;
+      border-radius: 6px;
       padding: 2px 6px;
       max-width: 260px;
       box-shadow: 0 1px 2px rgba(0, 31, 62, 0.04);
@@ -1842,7 +1842,7 @@ function loadBox(): WindowBox {
     .btn-send-group {
       display: inline-flex;
       align-items: stretch;
-      border-radius: 6px;
+      border-radius: 8px;
       overflow: hidden;
       background: var(--color-brand-primary, #104b7f);
       position: relative;
@@ -1885,7 +1885,7 @@ function loadBox(): WindowBox {
       width: 190px;
       background: #ffffff;
       border: 1px solid var(--border, #e2e5e8);
-      border-radius: 4px;
+      border-radius: 6px;
       box-shadow: 0 8px 24px rgba(0, 31, 62, 0.12);
       z-index: 100;
       padding: 3px 0;
@@ -1919,7 +1919,7 @@ function loadBox(): WindowBox {
       justify-content: center;
       background: transparent;
       border: 1px solid transparent;
-      border-radius: 3px;
+      border-radius: 5px;
       color: var(--text-muted, #77828e);
       cursor: pointer;
       transition: all 0.12s ease;
@@ -1952,7 +1952,7 @@ function loadBox(): WindowBox {
       margin-bottom: 6px;
       background: #ffffff;
       border: 1px solid var(--border, #e2e5e8);
-      border-radius: 6px;
+      border-radius: 8px;
       box-shadow: 0 8px 24px rgba(0, 31, 62, 0.14);
       padding: 5px;
       display: grid;
@@ -1967,7 +1967,7 @@ function loadBox(): WindowBox {
       margin-bottom: 6px;
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      border-radius: 6px;
+      border-radius: 8px;
       box-shadow: 0 8px 24px rgba(15, 23, 42, 0.15);
       padding: 6px 8px;
       display: flex;
@@ -1982,7 +1982,7 @@ function loadBox(): WindowBox {
       padding: 0 6px;
       font-size: 11px;
       border: 1px solid #cbd5e1;
-      border-radius: 4px;
+      border-radius: 6px;
       outline: none;
     }
     .footer-url-input:focus {
@@ -1995,7 +1995,7 @@ function loadBox(): WindowBox {
       background: #104b7f;
       color: #ffffff;
       border: none;
-      border-radius: 4px;
+      border-radius: 6px;
       font-size: 10px;
       font-weight: 600;
       cursor: pointer;
@@ -2018,7 +2018,7 @@ function loadBox(): WindowBox {
       width: 230px;
       background: #ffffff;
       border: 1px solid var(--border, #e2e5e8);
-      border-radius: 5px;
+      border-radius: 7px;
       box-shadow: 0 10px 25px rgba(0, 31, 62, 0.14);
       z-index: 100;
       padding: 4px 0;
@@ -2051,7 +2051,7 @@ function loadBox(): WindowBox {
     .sig-default-badge {
       font-size: 8.5px;
       padding: 1px 4px;
-      border-radius: 3px;
+      border-radius: 5px;
       background: #edf5fb;
       color: #0f4679;
       font-weight: 600;
@@ -2075,7 +2075,7 @@ function loadBox(): WindowBox {
       background: transparent;
       border: none;
       color: var(--text-muted, #77828e);
-      border-radius: 3px;
+      border-radius: 5px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -2109,7 +2109,7 @@ function loadBox(): WindowBox {
       justify-content: center;
       gap: 4px;
       padding: 3px 6px;
-      border-radius: 3px;
+      border-radius: 5px;
       border: 1px solid transparent;
       background: transparent;
       font-size: 10px;
@@ -2171,7 +2171,7 @@ function loadBox(): WindowBox {
       justify-content: space-between;
       gap: 5px;
       padding: 2.5px 5px;
-      border-radius: 3px;
+      border-radius: 5px;
       font-size: 10px;
       border: 1px solid var(--border, #e2e5e8);
       background: #ffffff;
@@ -2214,7 +2214,7 @@ function loadBox(): WindowBox {
       gap: 4px;
       padding: 3px 6px;
       border: 1px dashed #c7d2de;
-      border-radius: 3px;
+      border-radius: 5px;
       background: #ffffff;
       color: #104b7f;
       font-size: 10px;
@@ -2233,7 +2233,7 @@ function loadBox(): WindowBox {
       width: 190px;
       background: #ffffff;
       border: 1px solid var(--border, #e2e5e8);
-      border-radius: 4px;
+      border-radius: 6px;
       box-shadow: 0 8px 20px rgba(0, 31, 62, 0.12);
       z-index: 100;
       overflow: hidden;
@@ -2268,7 +2268,7 @@ function loadBox(): WindowBox {
       padding: 3.5px 5px;
       background: none;
       border: none;
-      border-radius: 3px;
+      border-radius: 5px;
       text-align: left;
       font-size: 10px;
       cursor: pointer;
@@ -2295,12 +2295,12 @@ function loadBox(): WindowBox {
       padding: 3px 5px;
       background: #ffffff;
       border: 1px solid var(--border, #e2e5e8);
-      border-radius: 3px;
+      border-radius: var(--radius-lg, 11px);
     }
     .sidebar-att-icon-badge {
       width: 18px;
       height: 18px;
-      border-radius: 3px;
+      border-radius: 5px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -2343,7 +2343,7 @@ function loadBox(): WindowBox {
       gap: 4px;
       padding: 3.5px 7px;
       border: 1px dashed #c7d2de;
-      border-radius: 3px;
+      border-radius: 5px;
       background: #ffffff;
       color: var(--text-secondary, #47515d);
       font-size: 10px;
@@ -2372,7 +2372,7 @@ function loadBox(): WindowBox {
       padding: 6px 8px;
       background: #ffffff;
       border: 1px solid var(--border, #e2e5e8);
-      border-radius: 4px;
+      border-radius: var(--radius-lg, 11px);
       text-align: left;
       cursor: pointer;
       transition: all 0.15s ease;
@@ -2437,7 +2437,7 @@ function loadBox(): WindowBox {
       line-height: 1.3;
       padding: 2.5px 5px;
       background: #f8fafc;
-      border-radius: 3px;
+      border-radius: 5px;
       border: 1px solid var(--border-light, #edeff2);
       pointer-events: none;
     }
@@ -2458,7 +2458,7 @@ function loadBox(): WindowBox {
       color: #104b7f;
       background: #ffffff;
       border: 1px dashed #c7d2de;
-      border-radius: 4px;
+      border-radius: 6px;
       text-decoration: none;
       transition: all 0.15s ease;
     }
@@ -2508,7 +2508,7 @@ function loadBox(): WindowBox {
     .crm-type-badge-icon {
       width: 32px;
       height: 32px;
-      border-radius: 8px;
+      border-radius: 10px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -2541,12 +2541,12 @@ function loadBox(): WindowBox {
       align-items: center;
       background: #f1f5f9;
       padding: 2px;
-      border-radius: 6px;
+      border-radius: 8px;
       gap: 2px;
     }
     .crm-nav-tab {
       padding: 3px 8px;
-      border-radius: 4px;
+      border-radius: 6px;
       border: none;
       background: transparent;
       font-size: 11px;
@@ -2584,7 +2584,7 @@ function loadBox(): WindowBox {
     .crm-btn-close-circle {
       width: 28px;
       height: 28px;
-      border-radius: 6px;
+      border-radius: 8px;
       border: none;
       background: transparent;
       color: #64748b;
@@ -2645,7 +2645,7 @@ function loadBox(): WindowBox {
     .crm-text-input {
       width: 100%;
       height: 28px;
-      border-radius: 6px;
+      border-radius: 8px;
       border: 1px solid #e2e8f0;
       padding: 0 8px;
       font-size: 11px;
@@ -2667,7 +2667,7 @@ function loadBox(): WindowBox {
     .crm-select-input {
       width: 100%;
       height: 28px;
-      border-radius: 6px;
+      border-radius: 8px;
       border: 1px solid var(--border, #d4d8dc);
       padding: 0 24px 0 8px;
       font-size: 11px;
@@ -2716,7 +2716,7 @@ function loadBox(): WindowBox {
       align-items: center;
       background: #ffffff;
       border: 1px solid var(--border, #d4d8dc);
-      border-radius: 6px;
+      border-radius: 8px;
       padding: 0 8px;
       gap: 5px;
       box-sizing: border-box;
@@ -2789,7 +2789,7 @@ function loadBox(): WindowBox {
       align-items: center;
       background: #f8fafc;
       border: 1px solid #e2e8f0;
-      border-radius: 5px;
+      border-radius: 7px;
       padding: 2px;
       gap: 2px;
     }
@@ -2798,7 +2798,7 @@ function loadBox(): WindowBox {
       align-items: center;
       gap: 4px;
       padding: 3px 8px;
-      border-radius: 6px;
+      border-radius: 8px;
       border: none;
       background: transparent;
       font-size: 11px;
@@ -2895,7 +2895,7 @@ function loadBox(): WindowBox {
     .crm-meet-card {
       background: #eff6ff;
       border: 1px solid #bfdbfe;
-      border-radius: 8px;
+      border-radius: var(--radius-lg, 11px);
       padding: 6px 10px;
       display: flex;
       align-items: center;
@@ -2911,7 +2911,7 @@ function loadBox(): WindowBox {
     .crm-meet-icon-box {
       width: 24px;
       height: 24px;
-      border-radius: 6px;
+      border-radius: 8px;
       background: #dbeafe;
       color: #2563eb;
       display: flex;
@@ -2950,7 +2950,7 @@ function loadBox(): WindowBox {
     .crm-btn-copy-meet {
       width: 24px;
       height: 24px;
-      border-radius: 6px;
+      border-radius: 8px;
       border: 1px solid #bfdbfe;
       background: #ffffff;
       color: #2563eb;
@@ -2965,7 +2965,7 @@ function loadBox(): WindowBox {
     .crm-btn-join-meet {
       height: 24px;
       padding: 0 8px;
-      border-radius: 6px;
+      border-radius: 8px;
       border: 1px solid #bfdbfe;
       background: #ffffff;
       color: #2563eb;
@@ -3097,7 +3097,7 @@ function loadBox(): WindowBox {
       width: 240px;
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      border-radius: 6px;
+      border-radius: 8px;
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
       z-index: 100;
       overflow: hidden;
@@ -3132,7 +3132,7 @@ function loadBox(): WindowBox {
     .crm-attendee-text-input {
       flex: 1;
       height: 25px;
-      border-radius: 4px;
+      border-radius: 6px;
       border: 1px solid #e2e8f0;
       padding: 0 6px;
       font-size: 10.5px;
@@ -3145,7 +3145,7 @@ function loadBox(): WindowBox {
       background: #104b7f;
       color: #ffffff;
       border: none;
-      border-radius: 4px;
+      border-radius: 6px;
       font-size: 10.5px;
       font-weight: 600;
       cursor: pointer;
@@ -3170,7 +3170,7 @@ function loadBox(): WindowBox {
       padding: 4px 6px;
       background: none;
       border: none;
-      border-radius: 4px;
+      border-radius: 6px;
       text-align: left;
       cursor: pointer;
       transition: background 0.1s ease;
@@ -3222,7 +3222,7 @@ function loadBox(): WindowBox {
     }
     .crm-editor-box {
       border: 1px solid #e2e8f0;
-      border-radius: 8px;
+      border-radius: var(--radius-lg, 11px);
       overflow: hidden;
       background: #ffffff;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -3244,7 +3244,7 @@ function loadBox(): WindowBox {
       height: 22px;
       padding: 0 5px;
       border: 1px solid #cbd5e1;
-      border-radius: 4px;
+      border-radius: 6px;
       font-size: 10.5px;
       background: #ffffff;
       color: #334155;
@@ -3265,7 +3265,7 @@ function loadBox(): WindowBox {
       justify-content: center;
       background: transparent;
       border: 1px solid transparent;
-      border-radius: 4px;
+      border-radius: 6px;
       color: #475569;
       cursor: pointer;
       font-size: 11px;
@@ -3293,7 +3293,7 @@ function loadBox(): WindowBox {
       margin-top: 3px;
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      border-radius: 6px;
+      border-radius: 8px;
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
       padding: 5px 8px;
       display: flex;
@@ -3308,7 +3308,7 @@ function loadBox(): WindowBox {
       padding: 0 6px;
       font-size: 11px;
       border: 1px solid #cbd5e1;
-      border-radius: 4px;
+      border-radius: 6px;
       outline: none;
     }
     .crm-url-input:focus {
@@ -3321,7 +3321,7 @@ function loadBox(): WindowBox {
       background: #104b7f;
       color: #ffffff;
       border: none;
-      border-radius: 4px;
+      border-radius: 6px;
       font-size: 10px;
       font-weight: 600;
       cursor: pointer;
@@ -3342,7 +3342,7 @@ function loadBox(): WindowBox {
       margin-top: 3px;
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      border-radius: 6px;
+      border-radius: 8px;
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
       padding: 4px;
       display: grid;
@@ -3355,7 +3355,7 @@ function loadBox(): WindowBox {
       height: 24px;
       border: none;
       background: transparent;
-      border-radius: 4px;
+      border-radius: 6px;
       font-size: 12px;
       cursor: pointer;
       display: flex;
@@ -3429,7 +3429,7 @@ function loadBox(): WindowBox {
       width: 220px;
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      border-radius: 6px;
+      border-radius: 8px;
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
       z-index: 100;
       overflow: hidden;
@@ -3452,7 +3452,7 @@ function loadBox(): WindowBox {
       gap: 5px;
       padding: 4px 6px;
       cursor: pointer;
-      border-radius: 4px;
+      border-radius: 6px;
     }
     .crm-mention-item:hover, .crm-mention-item.active { background: #eff6ff; }
     .crm-mention-avatar {
@@ -3482,7 +3482,7 @@ function loadBox(): WindowBox {
     .crm-sidebar-card {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
-      border-radius: 8px;
+      border-radius: var(--radius-lg, 11px);
       padding: 12px;
       display: flex;
       flex-direction: column;
@@ -3519,7 +3519,7 @@ function loadBox(): WindowBox {
       align-items: center;
       background: #ffffff;
       border: 1px solid var(--border, #d4d8dc);
-      border-radius: 6px;
+      border-radius: 8px;
       padding: 0 8px;
       gap: 4px;
       transition: border-color 0.16s ease, box-shadow 0.16s ease;
@@ -3564,7 +3564,7 @@ function loadBox(): WindowBox {
       padding: 5px 8px;
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 6px;
+      border-radius: var(--radius-lg, 11px);
     }
     .crm-author-avatar {
       width: 20px;
@@ -3593,7 +3593,7 @@ function loadBox(): WindowBox {
       gap: 6px;
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 6px;
+      border-radius: 8px;
       padding: 5px 8px;
     }
     .crm-assoc-type-tag {
@@ -3601,7 +3601,7 @@ function loadBox(): WindowBox {
       font-weight: 700;
       text-transform: uppercase;
       padding: 1px 4px;
-      border-radius: 3px;
+      border-radius: 5px;
       background: #f1f5f9;
       color: #475569;
       flex-shrink: 0;
@@ -3656,7 +3656,7 @@ function loadBox(): WindowBox {
       padding: 0 8px;
       background: #ffffff;
       border: 1px dashed #cbd5e1;
-      border-radius: 6px;
+      border-radius: 8px;
       color: #0d4173;
       font-size: 10.5px;
       font-weight: 600;
@@ -3676,7 +3676,7 @@ function loadBox(): WindowBox {
       width: 100%;
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      border-radius: 6px;
+      border-radius: 8px;
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
       z-index: 100;
       overflow: hidden;
@@ -3706,7 +3706,7 @@ function loadBox(): WindowBox {
       padding: 0 12px;
       background: #ffffff;
       border: 1px solid #fecaca;
-      border-radius: 6px;
+      border-radius: 8px;
       color: #ef4444;
       font-size: 10.5px;
       font-weight: 600;
@@ -3724,7 +3724,7 @@ function loadBox(): WindowBox {
       padding: 0 14px;
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 6px;
+      border-radius: 8px;
       color: #334155;
       font-size: 10.5px;
       font-weight: 600;
@@ -3741,7 +3741,7 @@ function loadBox(): WindowBox {
       padding: 0 16px;
       background: #104b7f;
       border: 1px solid #104b7f;
-      border-radius: 6px;
+      border-radius: 8px;
       color: #ffffff;
       font-size: 10.5px;
       font-weight: 600;

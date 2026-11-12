@@ -646,7 +646,7 @@ export interface UnifiedTeamItem {
       font-weight: 600;
       cursor: pointer;
       padding: 1px 3px;
-      border-radius: 3px;
+      border-radius: 5px;
       transition: all 0.15s ease;
     }
 
@@ -663,7 +663,7 @@ export interface UnifiedTeamItem {
       padding: 4px 6px;
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border-light, #edeff2);
-      border-radius: var(--radius-sm, 4px);
+      border-radius: var(--radius-lg, 11px);
       box-shadow: 0 1px 2px rgba(0,0,0,0.02);
     }
 
@@ -694,7 +694,7 @@ export interface UnifiedTeamItem {
       height: 15px;
       background: rgba(19, 84, 137, 0.15);
       color: #135489;
-      border-radius: 3px;
+      border-radius: 5px;
       font-size: 7.5px;
     }
 
@@ -793,7 +793,7 @@ export interface UnifiedTeamItem {
       background: rgba(139, 92, 246, 0.1);
       color: #7c3aed;
       padding: 0.5px 3.5px;
-      border-radius: 6px;
+      border-radius: 8px;
     }
 
     .status-pill {
@@ -802,7 +802,7 @@ export interface UnifiedTeamItem {
       background: #fee2e2;
       color: #dc2626;
       padding: 0.5px 3.5px;
-      border-radius: 6px;
+      border-radius: 8px;
     }
 
     .primary-team-pill {
@@ -811,7 +811,7 @@ export interface UnifiedTeamItem {
       background: linear-gradient(135deg, #0b3a6b 0%, #104b7f 100%);
       color: #ffffff;
       padding: 0.5px 4px;
-      border-radius: 6px;
+      border-radius: 8px;
     }
 
     .primary-row {
@@ -828,7 +828,7 @@ export interface UnifiedTeamItem {
       color: #475569;
       font-size: 8px;
       padding: 0.5px 3.5px;
-      border-radius: 3px;
+      border-radius: 5px;
     }
 
     .set-primary-chip:hover {
@@ -860,7 +860,7 @@ export interface UnifiedTeamItem {
       font-size: 9px;
       font-weight: 550;
       padding: 1.5px 5px;
-      border-radius: 4px;
+      border-radius: 6px;
       border: 1px solid var(--border-dark, #d4d8dc);
       background: #ffffff;
       color: var(--text-secondary, #334155);
@@ -908,7 +908,7 @@ export interface UnifiedTeamItem {
       color: var(--text-muted, #94a3b8);
       width: 15px;
       height: 15px;
-      border-radius: 3px;
+      border-radius: 5px;
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -1087,7 +1087,7 @@ export interface UnifiedTeamItem {
     .crm-modal-header-icon {
       width: 32px;
       height: 32px;
-      border-radius: 8px;
+      border-radius: 10px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1123,7 +1123,7 @@ export interface UnifiedTeamItem {
     .crm-modal-close-btn {
       width: 26px;
       height: 26px;
-      border-radius: 6px;
+      border-radius: 8px;
       border: none;
       background: transparent;
       color: var(--text-muted, #64748b);
@@ -1174,7 +1174,7 @@ export interface UnifiedTeamItem {
       box-sizing: border-box;
       background: #ffffff;
       border: 1px solid #d4d8dc;
-      border-radius: 6px;
+      border-radius: 8px;
       padding: 0 9px;
       color: var(--text-primary, #0a2342);
       font-size: 10.5px;
@@ -1223,7 +1223,7 @@ export interface UnifiedTeamItem {
       gap: 6px;
       height: 28px;
       padding: 0 9px;
-      border-radius: 6px;
+      border-radius: 8px;
       border: 1px solid #d4d8dc;
       background: #ffffff;
       cursor: pointer;
@@ -1275,7 +1275,7 @@ export interface UnifiedTeamItem {
       border: 1px solid #d4d8dc;
       color: var(--text-secondary, #334155);
       padding: 0 12px;
-      border-radius: 6px;
+      border-radius: 8px;
       font-size: 10.5px;
       height: 28px;
       font-weight: 550;
@@ -1294,7 +1294,7 @@ export interface UnifiedTeamItem {
       border: 1px solid var(--color-brand-primary, #104b7f);
       color: #ffffff;
       padding: 0 14px;
-      border-radius: 6px;
+      border-radius: 8px;
       font-size: 10.5px;
       height: 28px;
       font-weight: 600;

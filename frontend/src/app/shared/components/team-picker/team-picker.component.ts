@@ -153,7 +153,7 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
       padding: 0 8px;
       background: var(--bg-surface, #ffffff);
       border: 1px solid #d4d8dc;
-      border-radius: 6px;
+      border-radius: 8px;
       color: var(--text-primary, #0a2342);
       cursor: pointer;
       text-align: left;
@@ -200,7 +200,7 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
     .team-badge-icon {
       width: 16px;
       height: 16px;
-      border-radius: 3px;
+      border-radius: 5px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -247,7 +247,7 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
       right: 0;
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border-dark, #c9cfd6);
-      border-radius: 6px;
+      border-radius: 8px;
       box-shadow: 0 10px 25px -4px rgba(0, 31, 62, 0.14), 0 4px 10px -2px rgba(0, 31, 62, 0.06);
       z-index: 999;
       overflow: hidden;
@@ -266,7 +266,7 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
       gap: 5px;
       padding: 3px 7px;
       border: 1px solid var(--border, #d4d8dc);
-      border-radius: 4px;
+      border-radius: 6px;
       background: var(--bg-surface-subtle, #f8fafc);
       color: var(--text-muted, #64748b);
       margin-bottom: 4px;
@@ -319,7 +319,7 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
       padding: 4px 6px;
       border: none;
       background: transparent;
-      border-radius: 4px;
+      border-radius: 6px;
       cursor: pointer;
       text-align: left;
       transition: background 0.12s ease;

@@ -114,7 +114,7 @@ const MAX_CHARS = 4000;
     .br-preview-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
     .br-preview-info strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #001f3e; }
     .br-preview-info small { color: #7a828b; font-size: 11.5px; }
-    .br-remove { border: 0; background: transparent; color: #b91c1c; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; padding: 6px 8px; border-radius: 8px; }
+    .br-remove { border: 0; background: transparent; color: #b91c1c; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; padding: 6px 8px; border-radius: 10px; }
     .br-remove:hover:not(:disabled) { background: #fef2f2; }
     .br-error { margin: 12px 0 0; padding: 9px 12px; border-radius: 10px; background: #fef2f2; color: #b91c1c; font-size: 13px; }
     .br-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }

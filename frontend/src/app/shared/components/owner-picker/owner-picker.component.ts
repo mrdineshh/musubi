@@ -145,7 +145,7 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
       padding: 0 8px;
       background: var(--bg-surface, #ffffff);
       border: 1px solid #d4d8dc;
-      border-radius: 6px;
+      border-radius: 8px;
       color: var(--text-primary, #0a2342);
       cursor: pointer;
       text-align: left;
@@ -251,7 +251,7 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
       z-index: 10000;
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border-dark, #c9cfd6);
-      border-radius: 6px;
+      border-radius: 8px;
       box-shadow: 0 10px 25px -4px rgba(0, 31, 62, 0.14), 0 4px 10px -2px rgba(0, 31, 62, 0.06);
       padding: 5px;
       max-height: 220px;
@@ -266,7 +266,7 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
       padding: 3px 7px;
       background: var(--bg-surface-subtle, #f8fafc);
       border: 1px solid var(--border, #d4d8dc);
-      border-radius: 4px;
+      border-radius: 6px;
       margin-bottom: 4px;
       color: var(--text-muted, #64748b);
       transition: border-color var(--transition, 0.15s ease);
@@ -316,7 +316,7 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
       padding: 4px 6px;
       background: transparent;
       border: none;
-      border-radius: 4px;
+      border-radius: 6px;
       cursor: pointer;
       text-align: left;
       transition: background var(--transition, 0.15s ease);

@@ -305,16 +305,17 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
     }
 
     .page-title {
-      font-size: 14px;
-      font-weight: 700;
+      font-size: 21px;
+      font-weight: 800;
       color: var(--text-primary, #0a2342);
       margin: 0 0 2px;
-      letter-spacing: -0.015em;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
     }
 
     .page-subtitle {
-      font-size: 10px;
-      color: var(--text-secondary, #334155);
+      font-size: 10.5px;
+      color: var(--text-muted, #64748b);
       margin: 0;
     }
 
@@ -334,7 +335,7 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
       font-size: 10px;
       font-weight: 550;
       color: var(--text-secondary, #334155);
-      border-radius: 3px;
+      border-radius: 5px;
       cursor: pointer;
       transition: all var(--transition, 0.15s ease);
       font-family: inherit;
@@ -350,7 +351,7 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
     .card {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e5e8);
-      border-radius: var(--radius-md, 5px);
+      border-radius: var(--radius-lg, 11px);
       box-shadow: var(--shadow-sm);
     }
 
@@ -534,7 +535,7 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
     .status-pill {
       display: inline-flex;
       padding: 2px 7px;
-      border-radius: 4px;
+      border-radius: 6px;
       font-size: 9px;
       font-weight: 700;
       letter-spacing: 0.02em;
@@ -594,7 +595,7 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
       padding: 8px 10px;
       background: #fef2f2;
       border: 1px solid #fecaca;
-      border-radius: 4px;
+      border-radius: var(--radius-lg, 11px);
     }
 
     .errors-title {

@@ -40,7 +40,7 @@ import { SignatureValue } from '../../../features/contracts/models/contract.mode
     .sp-draw { position: relative; }
     .sp-canvas { width: 100%; height: 150px; display: block; background: #fff; border: 1px dashed #94a3b8; border-radius: 10px; touch-action: none; cursor: crosshair; }
     .sp-hint { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; color: #94a3b8; font-size: 13px; }
-    .sp-clear { position: absolute; right: 8px; bottom: 8px; border: 1px solid #d8dee6; background: #fff; border-radius: 7px; padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+    .sp-clear { position: absolute; right: 8px; bottom: 8px; border: 1px solid #d8dee6; background: #fff; border-radius: 9px; padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; }
     .sp-clear:disabled { opacity: .5; cursor: default; }
     .sp-input { width: 100%; box-sizing: border-box; height: 38px; padding: 0 12px; border: 1px solid #d8dee6; border-radius: 9px; font: inherit; }
     .sp-preview { margin-top: 8px; min-height: 64px; display: grid; place-items: center; border: 1px dashed #94a3b8; border-radius: 10px; background: #fff;

@@ -905,7 +905,7 @@ export interface FormGroup {
     .pop-modal-subtitle { font-size: 9px; color: var(--text-muted); margin: 1px 0 0; }
     .pop-modal-close {
       border: none; background: transparent; cursor: pointer; padding: 2px;
-      color: var(--text-muted); border-radius: 3px;
+      color: var(--text-muted); border-radius: 5px;
       display: flex; align-items: center; justify-content: center;
       transition: all .15s ease;
     }
@@ -934,7 +934,7 @@ export interface FormGroup {
 
     .form-input, .form-select {
       width: 100%; padding: 0 8px; font-size: 10px;
-      border: 1px solid var(--border-dark, #d4d8dc); border-radius: 5px;
+      border: 1px solid var(--border-dark, #d4d8dc); border-radius: 7px;
       background: #ffffff; color: var(--text-primary);
       outline: none; transition: border-color .15s ease, box-shadow .15s ease;
       box-sizing: border-box;
@@ -967,7 +967,7 @@ export interface FormGroup {
 
     .filter-groups-list { display: flex; flex-direction: column; gap: 8px; }
     .filter-group-card {
-      border: 1px solid var(--border, #e2e5e8); border-radius: var(--radius-md, 5px);
+      border: 1px solid var(--border, #e2e5e8); border-radius: var(--radius-lg, 11px);
       background: #fafaf8; padding: 8px 10px;
     }
     .filter-group-card-header {
@@ -985,7 +985,7 @@ export interface FormGroup {
     .group-conditions-list { display: flex; flex-direction: column; gap: 5px; }
     .condition-row {
       display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-      background: #ffffff; padding: 5px 8px; border-radius: 5px;
+      background: #ffffff; padding: 5px 8px; border-radius: 7px;
       border: 1px solid var(--border, #e2e5e8);
     }
     .condition-prefix { width: 40px; flex-shrink: 0; text-align: center; }
@@ -996,7 +996,7 @@ export interface FormGroup {
     .prop-selector-wrap { position: relative; }
     .prop-picker-btn {
       display: inline-flex; align-items: center; gap: 5px;
-      padding: 0 8px; border: 1px solid var(--border-dark, #d4d8dc); border-radius: 5px;
+      padding: 0 8px; border: 1px solid var(--border-dark, #d4d8dc); border-radius: 7px;
       background: #ffffff; font-size: 10px; cursor: pointer;
       color: var(--text-secondary); min-width: 150px; max-width: 240px;
       transition: all .15s ease;
@@ -1009,7 +1009,7 @@ export interface FormGroup {
 
     .prop-dropdown-menu {
       position: absolute; top: calc(100% + 3px); left: 0; z-index: 10000;
-      background: #ffffff; border: 1px solid var(--border-dark, #c9cfd6); border-radius: 6px;
+      background: #ffffff; border: 1px solid var(--border-dark, #c9cfd6); border-radius: 8px;
       box-shadow: 0 10px 25px -4px rgba(0, 31, 62, 0.14), 0 4px 10px -2px rgba(0, 31, 62, 0.06);
       width: 300px; overflow: hidden;
     }
@@ -1025,7 +1025,7 @@ export interface FormGroup {
     .prop-empty-notice { text-align: center; padding: 10px; font-size: 9.5px; color: var(--text-muted); }
     .prop-option-row {
       display: flex; align-items: center; gap: 5px; width: 100%; padding: 4px 7px;
-      border: none; background: transparent; border-radius: 4px; font-size: 10px;
+      border: none; background: transparent; border-radius: 6px; font-size: 10px;
       cursor: pointer; text-align: left; color: var(--text-primary); transition: background .12s ease;
     }
     .prop-option-row:hover { background: var(--green-50); }
@@ -1055,7 +1055,7 @@ export interface FormGroup {
 
     .btn-icon-danger {
       border: none; background: transparent; cursor: pointer; padding: 3px;
-      color: var(--text-muted); border-radius: 3px; display: flex; align-items: center; justify-content: center;
+      color: var(--text-muted); border-radius: 5px; display: flex; align-items: center; justify-content: center;
       transition: all .15s ease;
     }
     .btn-icon-danger:hover { color: #dc2626; background: #fee2e2; }

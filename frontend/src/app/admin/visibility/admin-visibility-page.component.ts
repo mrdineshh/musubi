@@ -314,16 +314,17 @@ interface VisibilityOption {
     }
 
     .page-title {
-      font-size: 16px;
-      font-weight: 700;
+      font-size: 21px;
+      font-weight: 800;
       color: var(--text-primary, #001f3e);
       margin: 0 0 2px 0;
-      letter-spacing: -0.01em;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
     }
 
     .page-subtitle {
-      font-size: 11px;
-      color: var(--text-secondary, #5e6976);
+      font-size: 10.5px;
+      color: var(--text-muted, #64748b);
       margin: 0;
       line-height: 1.4;
     }
@@ -346,7 +347,7 @@ interface VisibilityOption {
     .users-sidebar-card {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e5e8);
-      border-radius: var(--radius-md, 6px);
+      border-radius: var(--radius-lg, 11px);
       box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.03);
       overflow: hidden;
       display: flex;
@@ -377,7 +378,7 @@ interface VisibilityOption {
       color: var(--color-brand-primary, #104b7f);
       background: var(--color-brand-mint, #e1e7ee);
       padding: 1px 6px;
-      border-radius: 8px;
+      border-radius: 10px;
     }
 
     .search-box {
@@ -434,7 +435,7 @@ interface VisibilityOption {
       align-items: center;
       gap: 8px;
       padding: 5px 8px;
-      border-radius: 4px;
+      border-radius: 6px;
       cursor: pointer;
       transition: all 0.15s ease;
       border: 1px solid transparent;
@@ -513,7 +514,7 @@ interface VisibilityOption {
       font-size: 8.5px;
       font-weight: 600;
       padding: 1.5px 5px;
-      border-radius: 6px;
+      border-radius: 8px;
       text-transform: uppercase;
       letter-spacing: 0.03em;
       white-space: nowrap;
@@ -531,7 +532,7 @@ interface VisibilityOption {
       color: var(--color-brand-primary, #104b7f);
       background: var(--color-brand-mint, #e1e7ee);
       padding: 1.5px 6px;
-      border-radius: 3px;
+      border-radius: 5px;
       border: 1px solid #c7d2de;
     }
 
@@ -556,7 +557,7 @@ interface VisibilityOption {
     .config-main-card {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e8f0);
-      border-radius: var(--radius-md, 6px);
+      border-radius: var(--radius-lg, 11px);
       box-shadow: var(--shadow-sm, 0 1px 2px 0 rgba(0, 0, 0, 0.04));
       overflow: hidden;
     }
@@ -676,7 +677,7 @@ interface VisibilityOption {
       padding: 6px 10px;
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e8f0);
-      border-radius: var(--radius-sm, 4px);
+      border-radius: var(--radius-lg, 11px);
       transition: all 0.15s ease;
     }
 
@@ -698,7 +699,7 @@ interface VisibilityOption {
     .option-icon-box {
       width: 24px;
       height: 24px;
-      border-radius: 4px;
+      border-radius: 6px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -738,7 +739,7 @@ interface VisibilityOption {
       background: var(--color-brand-mint, #e1e7ee);
       border: 1px solid #c7d2de;
       padding: 1px 5px;
-      border-radius: 6px;
+      border-radius: 8px;
     }
 
     .option-description {

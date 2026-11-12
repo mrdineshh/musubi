@@ -130,7 +130,8 @@ type Filter = BugStatus | 'ALL';
       (confirm)="remove(b)" (cancel)="toDelete.set(null)"></crm-confirmation-dialog>
   `,
   styles: [`
-    .page { padding: 4px 4px 32px; max-width: 1100px; }
+    /* Drawn at 80% like the Campaigns and Contracts pages, so every page shares one scale. */
+    .page { padding: 4px 4px 32px; max-width: 1375px; zoom: 0.8; }
     .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 4px 0 16px; }
     .title { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.025em; }
     .sub { margin: 4px 0 0; color: var(--c-muted); font-size: 13.5px; }
@@ -169,7 +170,7 @@ type Filter = BugStatus | 'ALL';
     .when { margin-left: auto; color: var(--c-muted); font-size: 12px; }
     .desc { margin: 12px 0 0; font-size: 14px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; color: var(--c-ink); }
     .facts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-    .fact { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px; background: var(--c-surface-2); border: 1px solid var(--c-line-2); font: inherit; font-size: 12px; color: var(--c-ink-2); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .fact { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 10px; background: var(--c-surface-2); border: 1px solid var(--c-line-2); font: inherit; font-size: 12px; color: var(--c-ink-2); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .fact--link { cursor: pointer; color: var(--c-brand); font-weight: 600; transition: background 0.15s; }
     .fact--link:hover:not(:disabled) { background: var(--c-brand-soft); }
     .resolved { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; padding: 9px 12px; border-radius: 10px; background: var(--c-send-soft); color: #0b3a6b; font-size: 12.5px; }

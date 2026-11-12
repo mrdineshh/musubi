@@ -34,6 +34,26 @@ export class RbacService {
   readonly isViewer = computed(() => this._profile()?.role === 'VIEWER');
   readonly isUser = computed(() => this._profile()?.role === 'SALES_REPRESENTATIVE');
 
+  /** The profile request in flight (or finished), so a reload asks for it once and every guard waits on it. */
+  private loadPromise: Promise<CurrentUserProfile | null> | null = null;
+
+  /**
+   * Resolves once the profile is known. Route guards await this: on a page reload they run before the shell
+   * exists, and deciding on an empty profile sent people to the dashboard instead of the page they reloaded.
+   * Never rejects; a failed load leaves the profile empty and is retried on the next call.
+   */
+  ensureLoaded(): Promise<CurrentUserProfile | null> {
+    if (this._profile()) return Promise.resolve(this._profile());
+    if (!this.loadPromise) {
+      const attempt: Promise<CurrentUserProfile | null> = this.loadProfile().catch(() => {
+        if (this.loadPromise === attempt) this.loadPromise = null;
+        return null;
+      });
+      this.loadPromise = attempt;
+    }
+    return this.loadPromise;
+  }
+
   async loadProfile(): Promise<CurrentUserProfile | null> {
     try {
       const response = await firstValueFrom(
@@ -60,5 +80,6 @@ export class RbacService {
   clearProfile(): void {
     this._profile.set(null);
     this._loaded.set(false);
+    this.loadPromise = null;
   }
 }

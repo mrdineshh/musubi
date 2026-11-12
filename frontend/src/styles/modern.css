@@ -21,13 +21,13 @@
   --dur-slow: 0.45s;
 
   --gradient-brand: linear-gradient(135deg, #001f3e 0%, #0b3a6b 100%);
-  --gradient-primary: linear-gradient(135deg, #0b3a6b 0%, #1a6aa3 100%);
-  --gradient-primary-hover: linear-gradient(135deg, #001f3e 0%, #0b3a6b 100%);
+  --gradient-primary: linear-gradient(135deg, #104b7f 0%, #114f83 100%);
+  --gradient-primary-hover: linear-gradient(135deg, #0b3a6b 0%, #104b7f 100%);
   --gradient-surface: linear-gradient(180deg, #ffffff 0%, #f2f8fc 100%);
   --ring-focus: 0 0 0 3px rgba(26, 109, 165, 0.22);
 
-  --shadow-card: 0 1px 2px rgba(0, 32, 63, 0.04), 0 4px 12px -6px rgba(0, 32, 63, 0.10);
-  --shadow-card-hover: 0 2px 4px rgba(0, 32, 63, 0.05), 0 10px 22px -10px rgba(0, 32, 63, 0.22);
+  --shadow-card: 0 1px 2px rgba(0, 32, 63, 0.05), 0 6px 18px -10px rgba(0, 32, 63, 0.18);
+  --shadow-card-hover: 0 2px 4px rgba(0, 32, 63, 0.06), 0 16px 32px -14px rgba(0, 32, 63, 0.32);
   --shadow-pop: 0 18px 40px -12px rgba(0, 32, 63, 0.35), 0 6px 14px -6px rgba(0, 32, 63, 0.18);
 
   /* Make the shared transition token a little more fluid for every component that already uses it */
@@ -152,7 +152,7 @@
 .btn-primary:hover:not(:disabled) {
   background-image: var(--gradient-primary-hover);
   transform: translateY(-1px);
-  box-shadow: 0 6px 14px -6px rgba(9, 53, 99, 0.55);
+  box-shadow: 0 8px 18px -8px rgba(16, 75, 127, 0.8);
 }
 .btn-secondary:hover:not(:disabled) { transform: translateY(-1px); }
 .btn-icon { transition: transform var(--dur-base) var(--ease-spring), background-color var(--dur-fast), color var(--dur-fast); }
@@ -174,7 +174,6 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
   animation: econz-rise var(--dur-slow) var(--ease-out) backwards;
 }
 .card:hover, .info-card:hover { box-shadow: var(--shadow-card-hover); border-color: var(--border-dark); }
-.crm-toolbar { box-shadow: var(--shadow-card); background-image: var(--gradient-surface); }
 
 /* Optional helper: add class="econz-stagger" to any grid/list for sequenced entrance */
 .econz-stagger > * { animation: econz-rise var(--dur-slow) var(--ease-out) backwards; }
@@ -214,7 +213,7 @@ tr:hover > td .status-badge, .card:hover .status-badge { transform: scale(1.04);
 .crm-modal-close-btn:hover { transform: rotate(90deg) scale(1.1); }
 
 /* ── Toasts ──────────────────────────────────────────────────────────────── */
-.toast { animation: econz-toast-in 0.4s var(--ease-out) backwards; box-shadow: var(--shadow-pop); border-radius: 8px; }
+.toast { animation: econz-toast-in 0.4s var(--ease-out) backwards; box-shadow: var(--shadow-pop); border-radius: 10px; }
 
 /* ── Loading: skeleton helper + nicer spinner ────────────────────────────── */
 .skeleton {
@@ -323,15 +322,6 @@ tr:hover > td .status-badge, .card:hover .status-badge { transform: scale(1.04);
 
 /* ── List pages: header, toolbar, search, filters, empty state ───────────── */
 .page-header { animation: econz-rise var(--dur-slow) var(--ease-out) backwards; }
-.page-title { position: relative; display: inline-block; }
-.page-title::after {
-  content: ''; position: absolute; left: 0; bottom: -3px; height: 2px; width: 100%;
-  background: var(--gradient-primary); border-radius: 2px; transform-origin: left; transform: scaleX(0.28);
-  transition: transform 0.5s var(--ease-out);
-  animation: econz-underline 0.9s var(--ease-out) 0.15s backwards;
-}
-.page-header:hover .page-title::after { transform: scaleX(1); }
-@keyframes econz-underline { from { transform: scaleX(0); } to { transform: scaleX(0.28); } }
 .page-actions > .btn, .page-actions > div { animation: econz-rise var(--dur-slow) var(--ease-out) backwards; }
 .page-actions > :nth-child(2) { animation-delay: 0.06s; }
 .page-actions > :nth-child(3) { animation-delay: 0.12s; }
@@ -722,8 +712,8 @@ tr:hover > td .member-cell { transform: translateX(2px); }
   content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
   background: var(--gradient-primary);
 }
-.dashboard-container .dashboard-header .page-title { font-size: 16px; letter-spacing: -0.02em; color: var(--green-900); }
-.dashboard-container .dashboard-header .page-subtitle { font-size: 10px; margin-top: 2px; }
+.dashboard-container .dashboard-header .page-title { font-size: 21px; letter-spacing: -0.025em; color: var(--green-900); }
+.dashboard-container .dashboard-header .page-subtitle { font-size: 10.5px; margin-top: 3px; }
 .dashboard-container .preset-select-wrap, .dashboard-container .btn-refresh { box-shadow: var(--shadow-xs); }
 
 /* Scope banner */

@@ -168,7 +168,7 @@ export interface FormPropertyField {
       padding: 0 9px;
       background-color: #ffffff;
       border: 1px solid #d4d8dc;
-      border-radius: 6px;
+      border-radius: 8px;
       color: var(--text-primary, #0a2342);
       font-family: inherit;
       font-size: 10.5px;
@@ -216,7 +216,7 @@ export interface FormPropertyField {
       padding: 0 8px;
       border: 1px solid #d4d8dc;
       background: #ffffff;
-      border-radius: 6px;
+      border-radius: 8px;
       font-size: 9.5px;
       font-weight: 550;
       color: var(--text-secondary, #334155);

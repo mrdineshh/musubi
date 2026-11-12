@@ -162,7 +162,7 @@ interface RecordCandidate {
     .assoc-modal-icon {
       width: 32px;
       height: 32px;
-      border-radius: 8px;
+      border-radius: 10px;
       background: #f0f7fb;
       color: #114f83;
       display: flex;
@@ -185,7 +185,7 @@ interface RecordCandidate {
     .btn-close-assoc {
       width: 28px;
       height: 28px;
-      border-radius: 6px;
+      border-radius: 8px;
       background: none;
       border: none;
       font-size: 16px;
@@ -219,7 +219,7 @@ interface RecordCandidate {
       gap: 5px;
       padding: 0 10px;
       border: 1px solid var(--border-dark, #d4d8dc);
-      border-radius: 6px;
+      border-radius: 8px;
       background: #ffffff;
       color: var(--text-secondary, #334155);
       font-size: 11px;
@@ -251,7 +251,7 @@ interface RecordCandidate {
     .search-field {
       height: 28px;
       padding-left: 28px;
-      border-radius: 6px;
+      border-radius: 8px;
       border: 1px solid var(--border-dark, #d4d8dc);
       font-size: 10.5px;
       color: var(--text-primary, #0a2342);
@@ -268,7 +268,7 @@ interface RecordCandidate {
       max-height: 140px;
       overflow-y: auto;
       border: 1px solid var(--border-dark, #d4d8dc);
-      border-radius: 6px;
+      border-radius: var(--radius-lg, 11px);
       background: #ffffff;
     }
     .candidate-row {
@@ -318,7 +318,7 @@ interface RecordCandidate {
     .assoc-modal-footer .btn {
       height: 28px;
       padding: 0 14px;
-      border-radius: 6px;
+      border-radius: 8px;
       font-size: 11px;
       font-weight: 600;
     }

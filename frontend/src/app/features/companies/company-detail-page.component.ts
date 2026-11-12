@@ -362,7 +362,7 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
     .record-avatar {
       width: 28px;
       height: 28px;
-      border-radius: 6px;
+      border-radius: 8px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -376,7 +376,7 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
     .avatar-company {
       background: #e1e7ee;
       color: #062e57;
-      border-radius: 6px;
+      border-radius: 8px;
     }
     .profile-menu-wrap {
       flex-shrink: 0;

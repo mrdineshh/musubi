@@ -128,7 +128,7 @@ const W = 720;
     .chart-note { margin-top: 6px; font-size: 10px; color: var(--text-muted, #64748b); }
     .tip {
       position: absolute; z-index: 5; pointer-events: none; transform: translate(12px, -110%);
-      background: #001f3e; color: #fff; font-size: 10.5px; line-height: 1.35; padding: 5px 9px; border-radius: 6px;
+      background: #001f3e; color: #fff; font-size: 10.5px; line-height: 1.35; padding: 5px 9px; border-radius: 8px;
       box-shadow: var(--shadow-md); white-space: pre-line; max-width: 280px;
     }
   `]

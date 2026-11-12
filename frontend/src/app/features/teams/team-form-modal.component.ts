@@ -261,7 +261,7 @@ import { RbacService } from '../../core/auth/rbac.service';
       height: 28px;
       padding: 0 9px;
       border: 1px solid var(--border-dark, #c9cfd6);
-      border-radius: 6px;
+      border-radius: 8px;
       font-size: 10.5px;
       background: #ffffff;
       color: var(--text-primary, #0a2342);

@@ -398,80 +398,56 @@
 /* app/features/contacts/contact-detail-page.component.ts */
 :root[data-theme=dark][data-theme=dark] .record-avatar:not(.email-html-body *):not(.rich-editor-content *) { background: var(--border); color: var(--brand-fg); border: 1px solid var(--border-dark); }
 
-/* app/features/contracts/components/contract-form/contract-form.component.ts */
-:root[data-theme=dark][data-theme=dark] .section-title:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-primary); border-bottom: 1px solid var(--border-light); }
-:root[data-theme=dark][data-theme=dark] .crm-form-label:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-label); }
-:root[data-theme=dark][data-theme=dark] .required:not(.email-html-body *):not(.rich-editor-content *) { color: var(--danger); }
-:root[data-theme=dark][data-theme=dark] .crm-compact-input:not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .crm-compact-select:not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .crm-compact-textarea:not(.email-html-body *):not(.rich-editor-content *) { border: 1px solid var(--border-dark); background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .crm-compact-input:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .crm-compact-select:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .crm-compact-textarea:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--border-dark); }
-:root[data-theme=dark][data-theme=dark] .form-actions:not(.email-html-body *):not(.rich-editor-content *) { border-top: 1px solid var(--border); }
-:root[data-theme=dark][data-theme=dark] .btn-primary:not(.email-html-body *):not(.rich-editor-content *) { background: var(--brand-bg); }
-:root[data-theme=dark][data-theme=dark] .btn-primary:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *) { background: var(--brand-bg); }
-:root[data-theme=dark][data-theme=dark] .btn-secondary:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); border-color: var(--border-dark); color: var(--text-primary); }
-:root[data-theme=dark][data-theme=dark] .btn-secondary:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
+/* app/features/contracts/components/contract-status-pill.component.ts */
+:root[data-theme=dark][data-theme=dark] .pill:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: var(--text-secondary); }
+:root[data-theme=dark][data-theme=dark] .pill[data-status='PENDING_APPROVAL']:not(.email-html-body *):not(.rich-editor-content *) { background: var(--warning-bg); color: var(--warning); }
+:root[data-theme=dark][data-theme=dark] .pill[data-status='APPROVED']:not(.email-html-body *):not(.rich-editor-content *) { background: var(--info-bg); color: #5fd0b0; }
+:root[data-theme=dark][data-theme=dark] .pill[data-status='INTERNAL_SIGNED']:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-50); color: hsl(243 75% 72%); }
+:root[data-theme=dark][data-theme=dark] .pill[data-status='SENT_FOR_SIGNATURE']:not(.email-html-body *):not(.rich-editor-content *) { background: hsl(262 28% 24%); color: hsl(262 83% 72%); }
+:root[data-theme=dark][data-theme=dark] .pill[data-status='CUSTOMER_SIGNED']:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-50); color: #4fd8ab; }
+:root[data-theme=dark][data-theme=dark] .pill[data-status='COMPLETED']:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: hsl(142 72% 72%); }
+:root[data-theme=dark][data-theme=dark] .pill[data-status='REJECTED']:not(.email-html-body *):not(.rich-editor-content *) { background: var(--danger-light); color: var(--danger); }
+:root[data-theme=dark][data-theme=dark] .pill[data-status='CANCELLED']:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: var(--text-disabled); }
+
+/* app/features/contracts/components/contracts-dashboard.component.ts */
+:root[data-theme=dark][data-theme=dark] ctr-dashboard:not(.email-html-body *):not(.rich-editor-content *) { --viz-ink: var(--text-primary); --viz-ink-2: var(--text-secondary); --viz-muted: var(--text-muted); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] .region .cmp-input:hover:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--green-200); }
+:root[data-theme=dark][data-theme=dark] .notice:not(.email-html-body *):not(.rich-editor-content *) { background: var(--warning-bg); border: 1px solid var(--warning-border); color: hsl(40 85% 72%); }
+:root[data-theme=dark][data-theme=dark] .chip:not(.email-html-body *):not(.rich-editor-content *) { background: var(--danger-light); color: var(--danger); }
+
+/* app/features/contracts/components/contracts-subnav.component.ts */
+:root[data-theme=dark][data-theme=dark] .subnav:not(.email-html-body *):not(.rich-editor-content *) { border-bottom: 1px solid var(--border); }
+:root[data-theme=dark][data-theme=dark] .sn:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-secondary); }
+:root[data-theme=dark][data-theme=dark] .sn:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-50); color: var(--brand-fg); }
+:root[data-theme=dark][data-theme=dark] .sn--on:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-50); color: var(--brand-fg); }
+:root[data-theme=dark][data-theme=dark] .sep:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
 
 /* app/features/contracts/contract-detail-page.component.ts */
-:root[data-theme=dark][data-theme=dark] .record-avatar.avatar-contract:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: var(--brand-fg); }
-:root[data-theme=dark][data-theme=dark] .text-green:not(.email-html-body *):not(.rich-editor-content *) { color: var(--brand-fg); }
-:root[data-theme=dark][data-theme=dark] .text-amber:not(.email-html-body *):not(.rich-editor-content *) { color: var(--warning); }
-:root[data-theme=dark][data-theme=dark] .c-stat-box:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-base); }
-:root[data-theme=dark][data-theme=dark] .quick-add-note-wrap:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-base); }
-:root[data-theme=dark][data-theme=dark] .timeline-icon-wrap:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: var(--text-secondary); }
-:root[data-theme=dark][data-theme=dark] .timeline-icon-wrap.act-activated:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: var(--brand-fg); }
-:root[data-theme=dark][data-theme=dark] .timeline-icon-wrap.act-approval:not(.email-html-body *):not(.rich-editor-content *) { background: var(--info-bg); color: #5fd0b0; }
-:root[data-theme=dark][data-theme=dark] .timeline-icon-wrap.act-renewal:not(.email-html-body *):not(.rich-editor-content *) { background: var(--warning-bg); color: var(--warning); }
-:root[data-theme=dark][data-theme=dark] .deal-won-pill:not(.email-html-body *):not(.rich-editor-content *) { color: var(--brand-fg); }
-:root[data-theme=dark][data-theme=dark] .btn-remove-assoc:hover:not(.email-html-body *):not(.rich-editor-content *) { color: var(--danger); }
-:root[data-theme=dark][data-theme=dark] .badge-active:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: var(--brand-fg); border: 1px solid var(--green-100); }
-:root[data-theme=dark][data-theme=dark] .badge-pending:not(.email-html-body *):not(.rich-editor-content *) { background: var(--info-bg); color: #5fd0b0; border: 1px solid var(--info-border); }
-:root[data-theme=dark][data-theme=dark] .badge-expiring:not(.email-html-body *):not(.rich-editor-content *) { background: var(--warning-bg); color: var(--warning); border: 1px solid var(--warning-border); }
-:root[data-theme=dark][data-theme=dark] .badge-expired:not(.email-html-body *):not(.rich-editor-content *) { background: var(--danger-light); color: var(--danger); border: 1px solid var(--danger-border); }
-:root[data-theme=dark][data-theme=dark] .badge-draft:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: var(--text-muted); border: 1px solid var(--border); }
-:root[data-theme=dark][data-theme=dark] .badge-terminated:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: var(--text-secondary); border: 1px solid var(--border-dark); }
-:root[data-theme=dark][data-theme=dark] .badge-gray:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: var(--text-secondary); border: 1px solid var(--border); }
-:root[data-theme=dark][data-theme=dark] .btn-primary:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--brand-bg); }
-:root[data-theme=dark][data-theme=dark] .btn-secondary:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
+:root[data-theme=dark][data-theme=dark] .banner--bad:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--danger-border); color: var(--danger); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] .flow li.done:not(.email-html-body *):not(.rich-editor-content *) { color: hsl(142 72% 72%); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark][data-theme=dark] .flow li.done .dot:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: hsl(142 72% 72%); }
+:root[data-theme=dark][data-theme=dark] .sg-pill--ok:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: hsl(142 72% 72%); }
+:root[data-theme=dark][data-theme=dark] .bad:not(.email-html-body *):not(.rich-editor-content *) { color: var(--danger); }
+:root[data-theme=dark][data-theme=dark] .lost-note:not(.email-html-body *):not(.rich-editor-content *) { background: var(--danger-light); color: var(--danger); }
+:root[data-theme=dark][data-theme=dark] .margin--bad:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--danger-border); }
+
+/* app/features/contracts/contract-form-page.component.ts */
+:root[data-theme=dark][data-theme=dark] .lbl--profit:not(.email-html-body *):not(.rich-editor-content *) { color: var(--warning); }
+:root[data-theme=dark][data-theme=dark] .note:not(.email-html-body *):not(.rich-editor-content *) { color: #4fd8ab; }
+:root[data-theme=dark][data-theme=dark] .ro--profit:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: hsl(143 64% 72%); }
+:root[data-theme=dark][data-theme=dark] .ro--profit.loss:not(.email-html-body *):not(.rich-editor-content *) { color: var(--danger); }
+:root[data-theme=dark][data-theme=dark] .loss:not(.email-html-body *):not(.rich-editor-content *) { color: var(--danger); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark][data-theme=dark] .stepper .done .st-dot:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: hsl(142 72% 72%); }
+:root[data-theme=dark][data-theme=dark] .todo:not(.email-html-body *):not(.rich-editor-content *) { color: var(--warning); }
+:root[data-theme=dark][data-theme=dark] .ok:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: hsl(143 64% 72%); }
+
+/* app/features/contracts/contracts-overview-page.component.ts */
+:root[data-theme=dark][data-theme=dark] .kpi-violet:not(.email-html-body *):not(.rich-editor-content *) { color: hsl(262 83% 72%); }
+:root[data-theme=dark][data-theme=dark] .kpi-good:not(.email-html-body *):not(.rich-editor-content *) { color: hsl(142 72% 72%); }
 
 /* app/features/contracts/contracts-page.component.ts */
-:root[data-theme=dark][data-theme=dark] .workspace-page-container:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-base); }
-:root[data-theme=dark][data-theme=dark] .icon-slate:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: var(--text-secondary); }
-:root[data-theme=dark][data-theme=dark] .icon-green:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: var(--brand-fg); }
-:root[data-theme=dark][data-theme=dark] .icon-amber:not(.email-html-body *):not(.rich-editor-content *) { background: var(--warning-bg); color: var(--warning); }
-:root[data-theme=dark][data-theme=dark] .text-green:not(.email-html-body *):not(.rich-editor-content *) { color: var(--brand-fg); }
-:root[data-theme=dark][data-theme=dark] .text-amber:not(.email-html-body *):not(.rich-editor-content *) { color: var(--warning); }
-:root[data-theme=dark][data-theme=dark][data-theme=dark] .crm-compact-table th:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
-:root[data-theme=dark][data-theme=dark] .clickable-row:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
-:root[data-theme=dark][data-theme=dark][data-theme=dark] .clickable-row:hover .contract-title-link:not(.email-html-body *):not(.rich-editor-content *) { color: var(--brand-fg); }
-:root[data-theme=dark][data-theme=dark] .type-badge:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-secondary); background: var(--bg-surface-subtle); }
-:root[data-theme=dark][data-theme=dark] .deal-pill:not(.email-html-body *):not(.rich-editor-content *) { color: var(--brand-fg); background: var(--bg-surface-subtle); border: 1px solid var(--green-100); }
-:root[data-theme=dark][data-theme=dark] .badge-active:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: var(--brand-fg); border: 1px solid var(--green-100); }
-:root[data-theme=dark][data-theme=dark] .badge-pending:not(.email-html-body *):not(.rich-editor-content *) { background: var(--info-bg); color: #5fd0b0; border: 1px solid var(--info-border); }
-:root[data-theme=dark][data-theme=dark] .badge-expiring:not(.email-html-body *):not(.rich-editor-content *) { background: var(--warning-bg); color: var(--warning); border: 1px solid var(--warning-border); }
-:root[data-theme=dark][data-theme=dark] .badge-expired:not(.email-html-body *):not(.rich-editor-content *) { background: var(--danger-light); color: var(--danger); border: 1px solid var(--danger-border); }
-:root[data-theme=dark][data-theme=dark] .badge-draft:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: var(--text-muted); border: 1px solid var(--border); }
-:root[data-theme=dark][data-theme=dark] .badge-terminated:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: var(--text-secondary); border: 1px solid var(--border-dark); }
-:root[data-theme=dark][data-theme=dark] .badge-gray:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: var(--text-secondary); border: 1px solid var(--border); }
-:root[data-theme=dark][data-theme=dark] .btn-row-action:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
-:root[data-theme=dark][data-theme=dark] .btn-delete-row:hover:not(.email-html-body *):not(.rich-editor-content *) { color: var(--danger); background: var(--danger-light); }
-:root[data-theme=dark][data-theme=dark] .crm-compact-input:not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .crm-compact-select:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .crm-compact-input:focus:not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .crm-compact-select:focus:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--brand-fg); }
-:root[data-theme=dark][data-theme=dark] .crm-modal-container:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); border: 1px solid var(--border); }
-:root[data-theme=dark][data-theme=dark] .crm-modal-header:not(.email-html-body *):not(.rich-editor-content *) { border-bottom: 1px solid var(--border); }
-:root[data-theme=dark][data-theme=dark] .crm-modal-main-title:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-primary); }
-:root[data-theme=dark][data-theme=dark] .crm-modal-main-subtitle:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-muted); }
-:root[data-theme=dark][data-theme=dark] .crm-modal-close-btn:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-muted); }
-:root[data-theme=dark][data-theme=dark] .btn-primary:not(.email-html-body *):not(.rich-editor-content *) { background: var(--brand-bg); }
-:root[data-theme=dark][data-theme=dark] .btn-primary:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--brand-bg); }
-:root[data-theme=dark][data-theme=dark] .btn-secondary:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); border-color: var(--border-dark); color: var(--text-primary); }
-:root[data-theme=dark][data-theme=dark] .btn-secondary:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
-:root[data-theme=dark][data-theme=dark] .btn-ghost:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-secondary); }
-:root[data-theme=dark][data-theme=dark] .btn-ghost:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
+:root[data-theme=dark][data-theme=dark] .kpi-violet:not(.email-html-body *):not(.rich-editor-content *) { color: hsl(262 83% 72%); }
+:root[data-theme=dark][data-theme=dark] .kpi-good:not(.email-html-body *):not(.rich-editor-content *) { color: hsl(142 72% 72%); }
 
 /* app/features/dashboard/dashboard-page.component.ts */
 :root[data-theme=dark][data-theme=dark] .preset-select:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
@@ -802,6 +778,62 @@
 /* app/layout/shell/shell.component.ts */
 :root[data-theme=dark][data-theme=dark] .gmail-reconnect-banner:not(.email-html-body *):not(.rich-editor-content *) { background: var(--warning-bg); border-bottom: 1px solid var(--warning-border); color: hsl(22 78% 72%); }
 :root[data-theme=dark][data-theme=dark] .gmail-banner-dismiss:not(.email-html-body *):not(.rich-editor-content *) { color: var(--warning); }
+
+/* app/pages/sign/sign-page.component.ts */
+:root[data-theme=dark][data-theme=dark] crm-sign-page:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-primary); background: radial-gradient(1100px 520px at 12% -8%, var(--green-100) 0%, rgba(207,230,245,0) 60%),
+                  radial-gradient(900px 480px at 100% 0%, var(--success-bg) 0%, rgba(214,241,232,0) 55%), var(--bg-surface-subtle); }
+:root[data-theme=dark][data-theme=dark] .logo:not(.email-html-body *):not(.rich-editor-content *) { color: var(--brand-fg); }
+:root[data-theme=dark][data-theme=dark] .tag:not(.email-html-body *):not(.rich-editor-content *) { color: var(--brand-fg); background: var(--bg-surface); border: 1px solid var(--green-200); }
+:root[data-theme=dark][data-theme=dark] .card:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); border: 1px solid var(--border); }
+:root[data-theme=dark][data-theme=dark] .steps:not(.email-html-body *):not(.rich-editor-content *) { background: linear-gradient(135deg, #061c36 0%, var(--brand-bg) 55%, #1b8fc4 100%); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] .step.on .dot:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); color: var(--brand-fg); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] .step.done .dot:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--success-border); color: hsl(164 85% 72%); }
+:root[data-theme=dark][data-theme=dark] h1:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-primary); }
+:root[data-theme=dark][data-theme=dark] h2:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-primary); }
+:root[data-theme=dark][data-theme=dark] .sub:not(.email-html-body *):not(.rich-editor-content *) { color: #5fd0b0; }
+:root[data-theme=dark][data-theme=dark] .facts:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); border: 1px solid var(--border); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] .facts dt:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-muted); }
+:root[data-theme=dark][data-theme=dark] .notice:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-50); border: 1px solid var(--green-200); color: #4fd8ab; }
+:root[data-theme=dark][data-theme=dark] .btn:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-primary); border: 1px solid var(--green-200); background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] .btn.primary:not(.email-html-body *):not(.rich-editor-content *) { background: linear-gradient(135deg, var(--brand-bg) 0%, #1b8fc4 100%); border-color: var(--brand-fg); }
+:root[data-theme=dark][data-theme=dark] .btn.link:not(.email-html-body *):not(.rich-editor-content *) { color: #5fd0b0; }
+:root[data-theme=dark][data-theme=dark] .code:not(.email-html-body *):not(.rich-editor-content *) { border: 1.5px solid var(--green-200); color: var(--brand-fg); background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] .code:focus:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] .resend:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-muted); }
+:root[data-theme=dark][data-theme=dark] .docfile:not(.email-html-body *):not(.rich-editor-content *) { border: 1px solid var(--green-200); background: var(--bg-surface-subtle); color: var(--text-primary); }
+:root[data-theme=dark][data-theme=dark] .docfile:hover:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .docfile:focus-visible:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); border-color: var(--green-200); }
+:root[data-theme=dark][data-theme=dark] .docfile-ic:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); border: 1.5px solid var(--green-200); color: hsl(3 71% 72%); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] .docfile-main small:not(.email-html-body *):not(.rich-editor-content *) { color: #5fd0b0; }
+:root[data-theme=dark][data-theme=dark] .docfile-act:not(.email-html-body *):not(.rich-editor-content *) { background: var(--brand-bg); }
+:root[data-theme=dark][data-theme=dark] .consent:not(.email-html-body *):not(.rich-editor-content *) { border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-secondary); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] .msg p:not(.email-html-body *):not(.rich-editor-content *) { color: #5fd0b0; }
+:root[data-theme=dark][data-theme=dark] .badge.ok:not(.email-html-body *):not(.rich-editor-content *) { background: var(--success-bg); color: hsl(142 72% 72%); }
+:root[data-theme=dark][data-theme=dark] .badge.bad:not(.email-html-body *):not(.rich-editor-content *) { background: var(--danger-light); color: var(--danger); }
+:root[data-theme=dark][data-theme=dark] .badge.warn:not(.email-html-body *):not(.rich-editor-content *) { background: var(--warning-bg); color: var(--warning); }
+:root[data-theme=dark][data-theme=dark] .badge.info:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-50); color: var(--brand-fg); }
+:root[data-theme=dark][data-theme=dark] .decline-box:not(.email-html-body *):not(.rich-editor-content *) { border: 1px solid var(--danger-border); background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] .decline-box label:not(.email-html-body *):not(.rich-editor-content *) { color: hsl(0 18% 82%); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] .decline-box textarea:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--danger-border); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] .decline-box textarea:not(.email-html-body *):not(.rich-editor-content *)::placeholder,
+:root[data-theme=dark][data-theme=dark] .code:not(.email-html-body *):not(.rich-editor-content *)::placeholder { color: hsl(214 18% 72%); }
+:root[data-theme=dark][data-theme=dark] .btn.danger:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--danger); }
+:root[data-theme=dark][data-theme=dark] .error:not(.email-html-body *):not(.rich-editor-content *) { background: var(--danger-light); border: 1px solid var(--danger-border); color: var(--danger); }
+:root[data-theme=dark][data-theme=dark] .foot:not(.email-html-body *):not(.rich-editor-content *) { color: hsl(214 18% 72%); }
+:root[data-theme=dark][data-theme=dark] .spin:not(.email-html-body *):not(.rich-editor-content *) { border: 3px solid var(--border); border-top-color: var(--brand-fg); }
+
+/* app/shared/components/account-profile-panel/account-profile-panel.component.ts */
+:root[data-theme=dark][data-theme=dark] .ap-k:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-muted); }
+:root[data-theme=dark][data-theme=dark] .ap-f:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-muted); }
+:root[data-theme=dark][data-theme=dark] .ap-title:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-muted); }
+:root[data-theme=dark][data-theme=dark] .ap-empty:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-disabled); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] .ap-dom--lost .ap-dom-name:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-disabled); }
+:root[data-theme=dark][data-theme=dark] .ap-dom-n:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-muted); }
+:root[data-theme=dark][data-theme=dark] .ap-pill:not(.email-html-body *):not(.rich-editor-content *) { background: var(--danger-light); color: var(--danger); }
+:root[data-theme=dark][data-theme=dark] .ap-link--bad:not(.email-html-body *):not(.rich-editor-content *) { color: var(--danger); }
+:root[data-theme=dark][data-theme=dark] .ap-chk:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-secondary); }
+:root[data-theme=dark][data-theme=dark] .ap-err:not(.email-html-body *):not(.rich-editor-content *) { color: var(--danger); }
+:root[data-theme=dark][data-theme=dark] .ap-btn--primary:not(.email-html-body *):not(.rich-editor-content *) { background: var(--brand-bg); border-color: var(--brand-fg); }
 
 /* app/shared/components/activity-composer/activity-composer.component.ts */
 :root[data-theme=dark][data-theme=dark] .gmail-docked-container:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
@@ -1337,6 +1369,16 @@
 :root[data-theme=dark][data-theme=dark][data-theme=dark] .rich-editor-content a:not(.email-html-body *):not(.rich-editor-content *) { color: var(--brand-fg); }
 :root[data-theme=dark][data-theme=dark][data-theme=dark] .rich-editor-content blockquote:not(.email-html-body *):not(.rich-editor-content *) { border-left: 2px solid var(--border-dark); color: var(--text-muted); }
 
+/* app/shared/components/signature-pad/signature-pad.component.ts */
+:root[data-theme=dark][data-theme=dark] .sp-tabs:not(.email-html-body *):not(.rich-editor-content *) { border: 1px solid var(--border); }
+:root[data-theme=dark][data-theme=dark] .sp-tab:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); color: var(--text-secondary); }
+:root[data-theme=dark][data-theme=dark] .sp-tab.on:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-50); color: var(--brand-fg); }
+:root[data-theme=dark][data-theme=dark] .sp-canvas:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); border: 1px dashed var(--green-200); }
+:root[data-theme=dark][data-theme=dark] .sp-hint:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-disabled); }
+:root[data-theme=dark][data-theme=dark] .sp-clear:not(.email-html-body *):not(.rich-editor-content *) { border: 1px solid var(--border); background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] .sp-input:not(.email-html-body *):not(.rich-editor-content *) { border: 1px solid var(--border); }
+:root[data-theme=dark][data-theme=dark] .sp-preview:not(.email-html-body *):not(.rich-editor-content *) { border: 1px dashed var(--green-200); background: var(--bg-surface); color: var(--text-primary); }
+
 /* app/shared/components/team-picker/team-picker.component.ts */
 :root[data-theme=dark][data-theme=dark] .picker-trigger:not(.email-html-body *):not(.rich-editor-content *) { border: 1px solid var(--border-dark); }
 :root[data-theme=dark][data-theme=dark] .picker-trigger:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--border-dark); }
@@ -1400,7 +1442,13 @@
 :root[data-theme=dark][data-theme=dark] crm-campaign-email-studio:not(.email-html-body *):not(.rich-editor-content *),
 :root[data-theme=dark][data-theme=dark] crm-journey-builder:not(.email-html-body *):not(.rich-editor-content *),
 :root[data-theme=dark][data-theme=dark] crm-journey-card:not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] crm-journey-chain:not(.email-html-body *):not(.rich-editor-content *) { --c-ink: var(--text-primary); --c-ink-2: var(--text-secondary); --c-muted: var(--text-muted); --c-faint: var(--text-disabled); --c-line: var(--border); --c-line-2: var(--border-light); --c-surface: var(--bg-surface); --c-surface-2: var(--bg-surface-subtle); --c-brand: #2bb68c; --c-brand-2: #2bb68c; --c-brand-3: #2bb68c; --c-brand-soft: var(--green-50); --c-send-soft: var(--green-50); --c-wait-soft: var(--warning-bg); --c-cond-soft: var(--green-50); --c-end-soft: var(--bg-surface-subtle); --c-danger-soft: var(--danger-light); --c-warn-soft: var(--warning-bg); --c-info-soft: var(--info-bg); }
+:root[data-theme=dark][data-theme=dark] crm-journey-chain:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] crm-contract-detail-page:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] crm-contract-documents-page:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] crm-contract-form-page:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] crm-contract-settings-page:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] crm-contracts-overview-page:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] crm-contracts-page:not(.email-html-body *):not(.rich-editor-content *) { --c-ink: var(--text-primary); --c-ink-2: var(--text-secondary); --c-muted: var(--text-muted); --c-faint: var(--text-disabled); --c-line: var(--border); --c-line-2: var(--border-light); --c-surface: var(--bg-surface); --c-surface-2: var(--bg-surface-subtle); --c-brand: #2bb68c; --c-brand-2: #2bb68c; --c-brand-3: #2bb68c; --c-brand-soft: var(--green-50); --c-send-soft: var(--green-50); --c-wait-soft: var(--warning-bg); --c-cond-soft: var(--green-50); --c-end-soft: var(--bg-surface-subtle); --c-danger-soft: var(--danger-light); --c-warn-soft: var(--warning-bg); --c-info-soft: var(--info-bg); }
 :root[data-theme=dark][data-theme=dark] .cmp-card--hover:hover:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--green-200); }
 :root[data-theme=dark][data-theme=dark] .cmp-btn:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--green-200); }
 :root[data-theme=dark][data-theme=dark] .cmp-btn--primary:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *) { background: linear-gradient(135deg, var(--brand-bg) 0%, var(--c-brand) 100%); }
@@ -1445,34 +1493,6 @@
 :root[data-theme=dark][data-theme=dark] .btn-delete-record:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--danger-light); }
 
 /* styles.css */
-:root[data-theme=dark][data-theme=dark] .btn-secondary:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--border-dark); }
-:root[data-theme=dark][data-theme=dark] .btn-secondary:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--border-dark); }
-:root[data-theme=dark][data-theme=dark] .input:not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .filter-select:not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .search-input:not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .crm-form-input:not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .crm-form-select:not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .crm-input:not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .crm-select:not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .form-input:not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .form-control:not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .field-input:not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .crm-compact-input:not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .crm-compact-select:not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .form-select:not(.email-html-body *):not(.rich-editor-content *) { border: 1px solid var(--border-dark); }
-:root[data-theme=dark][data-theme=dark] .input:hover:not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .filter-select:hover:not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .search-input:hover:not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .crm-form-input:hover:not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .crm-form-select:hover:not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .crm-input:hover:not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .crm-select:hover:not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .form-input:hover:not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .form-control:hover:not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .field-input:hover:not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .crm-compact-input:hover:not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .crm-compact-select:hover:not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .form-select:hover:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--border-dark); }
 :root[data-theme=dark][data-theme=dark] .input:focus:not(.email-html-body *):not(.rich-editor-content *),
 :root[data-theme=dark][data-theme=dark] .filter-select:focus:not(.email-html-body *):not(.rich-editor-content *),
 :root[data-theme=dark][data-theme=dark] .search-input:focus:not(.email-html-body *):not(.rich-editor-content *),
@@ -1511,7 +1531,6 @@
 :root[data-theme=dark][data-theme=dark] .crm-modal-footer:not(.email-html-body *):not(.rich-editor-content *) { border-top: 1px solid var(--border-light); }
 :root[data-theme=dark][data-theme=dark] .app-shell:not(.email-html-body *):not(.rich-editor-content *) { background-color: var(--bg-base); }
 :root[data-theme=dark][data-theme=dark] .app-content:not(.email-html-body *):not(.rich-editor-content *) { background-color: var(--bg-base); }
-:root[data-theme=dark][data-theme=dark] .filter-select:not(.email-html-body *):not(.rich-editor-content *) { border: 1px solid var(--border-dark); }
 :root[data-theme=dark][data-theme=dark] .filter-select:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--border-dark); }
 :root[data-theme=dark][data-theme=dark] .badge-green:not(.email-html-body *):not(.rich-editor-content *),
 :root[data-theme=dark][data-theme=dark] .badge-won:not(.email-html-body *):not(.rich-editor-content *),
@@ -1539,8 +1558,6 @@
 :root[data-theme=dark][data-theme=dark] .badge-purple:not(.email-html-body *):not(.rich-editor-content *),
 :root[data-theme=dark][data-theme=dark] .badge-indigo:not(.email-html-body *):not(.rich-editor-content *),
 :root[data-theme=dark][data-theme=dark] .badge-teal:not(.email-html-body *):not(.rich-editor-content *) { background-color: var(--border); color: #4fd8ab; border-color: var(--border-dark); }
-:root[data-theme=dark][data-theme=dark] .modal-box:not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .crm-modal-container:not(.email-html-body *):not(.rich-editor-content *) { border: 1px solid var(--border); }
 :root[data-theme=dark][data-theme=dark] .details-header:not(.email-html-body *):not(.rich-editor-content *),
 :root[data-theme=dark][data-theme=dark] .crm-modal-header:not(.email-html-body *):not(.rich-editor-content *) { border-bottom: 1px solid var(--border-light); background-color: var(--bg-surface); }
 :root[data-theme=dark][data-theme=dark] .crm-modal-close-btn:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }

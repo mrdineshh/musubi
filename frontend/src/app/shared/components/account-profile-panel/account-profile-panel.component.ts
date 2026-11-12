@@ -121,7 +121,7 @@ import {
     .ap-k { color: #64748b; flex: none; }
     .ap-v { text-align: right; font-weight: 600; word-break: break-word; }
     .ap-f { display: flex; flex-direction: column; gap: 2px; font-size: 9.5px; color: #64748b; font-weight: 600; }
-    .ap-f input, .ap-f select, .ap-f textarea { font: inherit; font-size: 10.5px; color: inherit; background: transparent; border: 1px solid rgba(100, 116, 139, .35); border-radius: 6px; padding: 4px 7px; }
+    .ap-f input, .ap-f select, .ap-f textarea { font: inherit; font-size: 10.5px; color: inherit; background: transparent; border: 1px solid rgba(100, 116, 139, .35); border-radius: 8px; padding: 4px 7px; }
     .ap-title { font-size: 9.5px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: .04em; }
     .ap-empty { font-size: 10px; color: #94a3b8; }
     .ap-dom { display: flex; align-items: center; gap: 6px; font-size: 10.5px; flex-wrap: wrap; }
@@ -132,11 +132,11 @@ import {
     .ap-pill { background: #fef2f2; color: #b91c1c; border-radius: 999px; padding: 0 6px; font-size: 9px; font-weight: 800; }
     .ap-link--bad { color: #b91c1c; }
     .ap-add { display: flex; gap: 6px; }
-    .ap-in { flex: 1; min-width: 0; font: inherit; font-size: 10.5px; color: inherit; background: transparent; border: 1px solid rgba(100, 116, 139, .35); border-radius: 6px; padding: 4px 7px; }
+    .ap-in { flex: 1; min-width: 0; font: inherit; font-size: 10.5px; color: inherit; background: transparent; border: 1px solid rgba(100, 116, 139, .35); border-radius: 8px; padding: 4px 7px; }
     .ap-chk { display: flex; align-items: center; gap: 6px; font-size: 10px; color: #475569; font-weight: 600; }
     .ap-err { font-style: normal; font-weight: 600; font-size: 9.5px; color: #b91c1c; }
     .ap-actions { display: flex; justify-content: flex-end; gap: 6px; }
-    .ap-btn { border: 1px solid rgba(100, 116, 139, .35); background: transparent; color: inherit; border-radius: 6px; padding: 4px 10px; font-size: 10px; font-weight: 700; cursor: pointer; }
+    .ap-btn { border: 1px solid rgba(100, 116, 139, .35); background: transparent; color: inherit; border-radius: 8px; padding: 4px 10px; font-size: 10px; font-weight: 700; cursor: pointer; }
     .ap-btn--primary { background: #104b7f; border-color: #104b7f; color: #fff; }
     .ap-btn:disabled { opacity: .5; cursor: default; }
   `]

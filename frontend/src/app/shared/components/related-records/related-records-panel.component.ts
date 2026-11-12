@@ -329,7 +329,7 @@ import { CrmCurrencyPipe } from '../../pipes/crm-currency.pipe';
     .related-section-card {
       background: var(--bg-surface);
       border: 1px solid var(--border);
-      border-radius: var(--radius-sm, 4px);
+      border-radius: var(--radius-lg, 11px);
       padding: 6px 8px;
       box-shadow: var(--shadow-sm);
     }
@@ -368,7 +368,7 @@ import { CrmCurrencyPipe } from '../../pipes/crm-currency.pipe';
       padding: 3px 6px;
       background: var(--bg-surface);
       border: 1px solid var(--border-light);
-      border-radius: var(--radius-sm, 4px);
+      border-radius: var(--radius-lg, 11px);
       transition: all var(--transition);
       cursor: pointer;
       user-select: none;

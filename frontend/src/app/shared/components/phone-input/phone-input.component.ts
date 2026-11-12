@@ -60,7 +60,7 @@ import { COMMON_COUNTRIES, CountryCallingCode, parsePhoneNumber } from '../../ut
       height: 28px;
       background: #ffffff;
       border: 1px solid var(--border-dark, #d4d8dc);
-      border-radius: 6px;
+      border-radius: 8px;
       transition: border-color var(--transition, 0.15s ease), box-shadow var(--transition, 0.15s ease), background-color var(--transition, 0.15s ease);
       position: relative;
       overflow: hidden;
@@ -97,8 +97,8 @@ import { COMMON_COUNTRIES, CountryCallingCode, parsePhoneNumber } from '../../ut
       display: flex;
       align-items: center;
       background: #f8f9fa;
-      border-top-left-radius: 5px;
-      border-bottom-left-radius: 5px;
+      border-top-left-radius: 7px;
+      border-bottom-left-radius: 7px;
       transition: background-color var(--transition, 0.15s ease);
     }
 

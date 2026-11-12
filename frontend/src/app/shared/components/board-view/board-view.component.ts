@@ -127,7 +127,7 @@ const PAGE_SIZE = 20;
     .board-note-error { color: var(--danger); }
     .board-note a { text-decoration: underline; cursor: pointer; }
     .board-card {
-      background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-md);
+      background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-lg, 11px);
       padding: 8px 9px 6px; box-shadow: var(--shadow-xs); cursor: pointer;
       transition: box-shadow var(--transition), border-color var(--transition);
     }

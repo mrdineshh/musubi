@@ -313,7 +313,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
 
     .modal-dialog {
       background: var(--card-bg, #ffffff);
-      border-radius: 8px;
+      border-radius: 10px;
       box-shadow: 0 20px 48px -12px rgba(15, 23, 42, 0.22), 0 0 1px 1px rgba(15, 23, 42, 0.05);
       border: 1px solid var(--border-color, #e2e8f0);
       width: 100%;
@@ -346,7 +346,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     .type-icon-box {
       width: 22px;
       height: 22px;
-      border-radius: 4px;
+      border-radius: 6px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -377,7 +377,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       text-transform: uppercase;
       letter-spacing: 0.3px;
       padding: 1px 5px;
-      border-radius: 3px;
+      border-radius: 5px;
     }
     .badge-note { background: #eef6fb; color: #104b7f; }
     .badge-call { background: #ecf5fb; color: #0b3a6c; }
@@ -389,7 +389,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       font-size: 8.5px;
       font-weight: 600;
       padding: 1px 5px;
-      border-radius: 3px;
+      border-radius: 5px;
     }
     .direction-sent { background: #edf5fb; color: #0f4679; }
     .direction-received { background: #edf5fa; color: #1d658f; }
@@ -400,14 +400,14 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       background: #eef6fb;
       color: #104b7f;
       padding: 1px 5px;
-      border-radius: 3px;
+      border-radius: 5px;
     }
 
     .badge-priority {
       font-size: 8.5px;
       font-weight: 600;
       padding: 1px 5px;
-      border-radius: 3px;
+      border-radius: 5px;
     }
     .priority-high, .priority-urgent { background: #fdf2f2; color: #9c2727; }
     .priority-medium { background: #fdf7eb; color: #8a5806; }
@@ -428,7 +428,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       color: var(--text-muted, #77828e);
       cursor: pointer;
       padding: 2px;
-      border-radius: 4px;
+      border-radius: 6px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -479,7 +479,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     .email-details-panel, .meeting-details-panel {
       background: #fbfaf7;
       border: 1px solid #edeff2;
-      border-radius: 4px;
+      border-radius: var(--radius-lg, 11px);
       padding: 6px 10px;
       display: flex;
       flex-direction: column;
@@ -507,7 +507,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     .address-tag {
       background: #eef6fb;
       padding: 1px 5px;
-      border-radius: 3px;
+      border-radius: 5px;
       font-size: 9px;
     }
     .tech-id-row {
@@ -527,7 +527,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       gap: 6px;
       background: #fbfaf7;
       border: 1px solid #edeff2;
-      border-radius: 4px;
+      border-radius: 6px;
       padding: 6px 10px;
     }
     .grid-cell {
@@ -593,7 +593,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
     .content-box {
       background: #ffffff;
       border: 1px solid #e2e5e8;
-      border-radius: 4px;
+      border-radius: var(--radius-lg, 11px);
       padding: 8px 10px;
       min-height: 55px;
       max-height: 220px;
@@ -633,7 +633,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       align-items: center;
       gap: 4px;
       padding: 2px 6px;
-      border-radius: 3px;
+      border-radius: 5px;
       font-size: 9.5px;
       font-weight: 500;
       text-decoration: none;
@@ -682,7 +682,7 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
       height: 24px;
       font-size: 9.5px;
       font-weight: 600;
-      border-radius: 4px;
+      border-radius: 6px;
       cursor: pointer;
       transition: all 0.15s ease;
       border: 1px solid transparent;

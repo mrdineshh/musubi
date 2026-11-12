@@ -154,7 +154,7 @@ import { ToastService, Toast } from '../../../core/services/toast.service';
       color: var(--text-muted, #94a3b8);
       cursor: pointer;
       padding: 4px;
-      border-radius: 6px;
+      border-radius: 8px;
       transition: all 0.12s ease;
       flex-shrink: 0;
     }

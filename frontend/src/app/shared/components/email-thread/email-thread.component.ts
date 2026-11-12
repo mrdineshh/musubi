@@ -344,7 +344,7 @@ export interface ReplyContext {
       background: #eef6fb;
       color: #104b7f;
       border: 1px solid #e1eff8;
-      border-radius: 3px;
+      border-radius: 5px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -367,7 +367,7 @@ export interface ReplyContext {
       color: #104b7f;
       border: 1px solid #e1eff8;
       padding: 0.5px 5px;
-      border-radius: 8px;
+      border-radius: 10px;
       cursor: pointer;
       user-select: none;
       white-space: nowrap;
@@ -415,7 +415,7 @@ export interface ReplyContext {
       background: #eef6fb;
       border: 1px solid #e1eff8;
       padding: 0.5px 4.5px;
-      border-radius: 4px;
+      border-radius: 6px;
       cursor: pointer;
       transition: all 0.15s ease;
     }
@@ -443,7 +443,7 @@ export interface ReplyContext {
       font-size: 9px;
       letter-spacing: 1px;
       padding: 1px 3px;
-      border-radius: 3px;
+      border-radius: 5px;
       line-height: 1;
     }
     .btn-menu-trigger:hover {
@@ -456,7 +456,7 @@ export interface ReplyContext {
       top: 100%;
       background: #ffffff;
       border: 1px solid var(--border, #e2e5e8);
-      border-radius: 4px;
+      border-radius: 6px;
       box-shadow: 0 4px 12px rgba(0, 31, 62, 0.08);
       z-index: 20;
       min-width: 110px;
@@ -474,7 +474,7 @@ export interface ReplyContext {
       background: none;
       font-size: 9.5px;
       color: var(--text-secondary, #47515d);
-      border-radius: 3px;
+      border-radius: 5px;
       cursor: pointer;
       text-align: left;
     }
@@ -517,7 +517,7 @@ export interface ReplyContext {
       padding: 4px 7px;
       background: #f2f8fc;
       border: 1px solid #e4e8ed;
-      border-radius: 3px;
+      border-radius: 5px;
       cursor: pointer;
       user-select: none;
       transition: background 0.15s ease, border-color 0.15s ease;
@@ -625,7 +625,7 @@ export interface ReplyContext {
     .email-meta-block {
       background: #f9fafb;
       border: 1px solid #e6eaee;
-      border-radius: 3px;
+      border-radius: 5px;
       padding: 3px 6px;
       margin-bottom: 4px;
       display: flex;
@@ -669,7 +669,7 @@ export interface ReplyContext {
       background: #ffffff;
       border: 1px solid #e1eff8;
       padding: 2px 6px;
-      border-radius: 3px;
+      border-radius: 5px;
       font-size: 9px;
       font-weight: 550;
       color: #104b7f;

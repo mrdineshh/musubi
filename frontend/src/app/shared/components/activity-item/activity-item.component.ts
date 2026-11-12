@@ -524,7 +524,7 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       background: #eef6fb;
       border: 1px solid #e1eff8;
       padding: 1px 4px;
-      border-radius: 3px;
+      border-radius: 5px;
       white-space: nowrap;
     }
 
@@ -582,7 +582,7 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       background: none;
       font-size: 9.5px;
       color: var(--text-primary, #001f3e);
-      border-radius: 3px;
+      border-radius: 5px;
       cursor: pointer;
       text-align: left;
       transition: background var(--transition);

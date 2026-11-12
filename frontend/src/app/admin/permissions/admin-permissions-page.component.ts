@@ -388,16 +388,17 @@ interface GroupedPermissions {
     }
 
     .page-title {
-      font-size: 14px;
-      font-weight: 700;
+      font-size: 21px;
+      font-weight: 800;
       color: var(--text-primary, #0a2342);
       margin: 0 0 2px;
-      letter-spacing: -0.015em;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
     }
 
     .page-subtitle {
-      font-size: 10px;
-      color: var(--text-secondary, #334155);
+      font-size: 10.5px;
+      color: var(--text-muted, #64748b);
       margin: 0;
     }
 
@@ -417,7 +418,7 @@ interface GroupedPermissions {
       font-size: 10px;
       font-weight: 550;
       color: var(--text-secondary, #334155);
-      border-radius: 3px;
+      border-radius: 5px;
       cursor: pointer;
       transition: all var(--transition, 0.15s ease);
       font-family: inherit;
@@ -433,7 +434,7 @@ interface GroupedPermissions {
     .card {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e5e8);
-      border-radius: var(--radius-md, 5px);
+      border-radius: var(--radius-lg, 11px);
       box-shadow: var(--shadow-sm);
       margin-bottom: 8px;
     }
@@ -723,7 +724,7 @@ interface GroupedPermissions {
     .status-badge-custom {
       display: inline-flex;
       padding: 2px 7px;
-      border-radius: 4px;
+      border-radius: 6px;
       font-size: 9px;
       font-weight: 650;
       letter-spacing: 0.02em;
@@ -839,7 +840,7 @@ interface GroupedPermissions {
       padding: 1px 5px;
       background: #eef0f3;
       color: #2d3845;
-      border-radius: 3px;
+      border-radius: 5px;
     }
 
     .category-items {
@@ -921,7 +922,7 @@ interface GroupedPermissions {
       display: inline-flex;
       align-items: center;
       padding: 1.5px 6px;
-      border-radius: 4px;
+      border-radius: 6px;
       font-size: 8.5px;
       font-weight: 600;
       white-space: nowrap;
@@ -955,7 +956,7 @@ interface GroupedPermissions {
     .badge {
       display: inline-flex;
       padding: 1.5px 6px;
-      border-radius: 4px;
+      border-radius: 6px;
       font-size: 9px;
       font-weight: 600;
     }

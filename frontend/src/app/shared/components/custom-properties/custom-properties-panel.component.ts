@@ -143,7 +143,7 @@ import { DateInputComponent } from '../date-input/date-input.component';
     .custom-props-card {
       background: var(--bg-surface);
       border: 1px solid var(--border);
-      border-radius: var(--radius-sm, 4px);
+      border-radius: var(--radius-lg, 11px);
       padding: 6px 8px;
       box-shadow: var(--shadow-sm);
       width: 100%;
@@ -239,7 +239,7 @@ import { DateInputComponent } from '../date-input/date-input.component';
       box-sizing: border-box;
       padding: 0 8px;
       border: 1px solid #d4d8dc;
-      border-radius: 6px;
+      border-radius: 8px;
       background: #ffffff;
       font-size: 10px;
       color: var(--text-primary, #0a2342);

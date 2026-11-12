@@ -327,7 +327,7 @@ function escapeForHtml(s: string): string {
       background: #ffffff;
       border: 1px solid #cbd5e1;
       border-right: none;
-      border-radius: 6px 0 0 6px;
+      border-radius: 8px 0 0 8px;
       box-shadow: -2px 2px 8px rgba(0, 0, 0, 0.08);
       cursor: grab;
       touch-action: none;
@@ -362,7 +362,7 @@ function escapeForHtml(s: string): string {
     .ai-trigger-icon-wrap {
       width: 22px;
       height: 22px;
-      border-radius: 4px;
+      border-radius: 6px;
       background: #f0f7fb;
       color: #114f83;
       display: flex;
@@ -433,7 +433,7 @@ function escapeForHtml(s: string): string {
     .ai-avatar-badge {
       width: 28px;
       height: 28px;
-      border-radius: 6px;
+      border-radius: 8px;
       background: #f0f7fb;
       color: #114f83;
       border: 1px solid #ddecf7;
@@ -463,7 +463,7 @@ function escapeForHtml(s: string): string {
       color: #114f83;
       background: #ebf4fa;
       padding: 1px 4px;
-      border-radius: 3px;
+      border-radius: 5px;
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
@@ -484,7 +484,7 @@ function escapeForHtml(s: string): string {
     .ai-header-btn {
       width: 24px;
       height: 24px;
-      border-radius: 4px;
+      border-radius: 6px;
       background: transparent;
       border: 1px solid transparent;
       color: #64748b;
@@ -577,7 +577,7 @@ function escapeForHtml(s: string): string {
       padding: 6px 10px;
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 6px;
+      border-radius: 8px;
       font-size: 10.5px;
       color: #0a2342;
       text-align: left;
@@ -629,7 +629,7 @@ function escapeForHtml(s: string): string {
     }
     .ai-msg-bubble {
       padding: 7px 10px;
-      border-radius: 6px;
+      border-radius: 8px;
       font-size: 11px;
       line-height: 1.45;
       display: flex;
@@ -639,13 +639,13 @@ function escapeForHtml(s: string): string {
     .user-message .ai-msg-bubble {
       background: #104b7f;
       color: #ffffff;
-      border-radius: 8px 2px 8px 8px;
+      border-radius: 10px 2px 10px 10px;
     }
     .assistant-message .ai-msg-bubble {
       background: #ffffff;
       color: #0a2342;
       border: 1px solid #e2e8f0;
-      border-radius: 2px 8px 8px 8px;
+      border-radius: 2px 10px 10px 10px;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
     }
     .ai-msg-text {
@@ -671,7 +671,7 @@ function escapeForHtml(s: string): string {
     .ai-metric-box {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
-      border-radius: 4px;
+      border-radius: var(--radius-lg, 11px);
       padding: 6px 8px;
       display: flex;
       flex-direction: column;
@@ -707,7 +707,7 @@ function escapeForHtml(s: string): string {
       padding: 5px 8px;
       background: #f8fafc;
       border: 1px solid #e2e8f0;
-      border-radius: 4px;
+      border-radius: var(--radius-lg, 11px);
       cursor: pointer;
       transition: all 0.15s;
     }
@@ -719,7 +719,7 @@ function escapeForHtml(s: string): string {
     .ai-card-type-icon {
       width: 18px;
       height: 18px;
-      border-radius: 4px;
+      border-radius: 6px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -757,7 +757,7 @@ function escapeForHtml(s: string): string {
       font-size: 8px;
       font-weight: 600;
       padding: 0 4px;
-      border-radius: 3px;
+      border-radius: 5px;
       flex-shrink: 0;
     }
     .badge-green { background: #ebf4fa; color: #0d4173; }
@@ -826,7 +826,7 @@ function escapeForHtml(s: string): string {
       gap: 6px;
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      border-radius: 6px;
+      border-radius: var(--radius-lg, 11px);
       padding: 3px 6px 3px 10px;
       transition: border-color 0.15s;
     }
@@ -849,7 +849,7 @@ function escapeForHtml(s: string): string {
     .ai-send-btn {
       width: 24px;
       height: 24px;
-      border-radius: 4px;
+      border-radius: 6px;
       background: #104b7f;
       color: #ffffff;
       border: none;
@@ -885,25 +885,25 @@ function escapeForHtml(s: string): string {
     .ai-history-empty { font-size: 10.5px; color: #64748b; padding: 14px 4px; text-align: center; }
     .ai-history-item {
       display: flex; align-items: center; gap: 2px;
-      background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 2px;
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 2px;
     }
     .ai-history-item.current { border-color: #ddecf7; background: #f0f7fb; }
     .ai-history-open {
       flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; text-align: left;
-      background: none; border: none; cursor: pointer; padding: 6px 8px; border-radius: 4px;
+      background: none; border: none; cursor: pointer; padding: 6px 8px; border-radius: 6px;
     }
     .ai-history-open:hover { background: #f8fafc; }
     .ai-history-title { font-size: 11px; font-weight: 600; color: #0a2342; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .ai-history-time { font-size: 9px; color: #94a3b8; }
     .ai-history-act {
-      width: 24px; height: 24px; flex-shrink: 0; background: none; border: none; border-radius: 4px;
+      width: 24px; height: 24px; flex-shrink: 0; background: none; border: none; border-radius: 6px;
       color: #64748b; font-size: 11px; cursor: pointer;
     }
     .ai-history-act:hover { background: #f1f5f9; color: #0a2342; }
     .ai-history-act.danger:hover { background: #fef2f2; color: #dc2626; }
     .ai-rename-input {
       flex: 1; min-width: 0; font-size: 11px; font-family: inherit; padding: 5px 8px;
-      border: 1px solid #cbd5e1; border-radius: 4px; outline: none;
+      border: 1px solid #cbd5e1; border-radius: 6px; outline: none;
     }
     .ai-rename-input:focus { border-color: #104b7f; }
 
@@ -916,12 +916,12 @@ function escapeForHtml(s: string): string {
     .ai-actions-row { display: flex; flex-wrap: wrap; gap: 5px; }
     .ai-action-btn {
       font-size: 10.5px; font-weight: 600; font-family: inherit; color: #114f83; background: #f0f7fb;
-      border: 1px solid #ddecf7; border-radius: 5px; padding: 4px 9px; cursor: pointer; transition: all 0.15s;
+      border: 1px solid #ddecf7; border-radius: 7px; padding: 4px 9px; cursor: pointer; transition: all 0.15s;
     }
     .ai-action-btn:hover { background: #104b7f; color: #fff; border-color: #104b7f; }
     .ai-sources-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
     .ai-sources-label { font-size: 8.5px; color: #94a3b8; text-transform: uppercase; font-weight: 600; letter-spacing: 0.03em; }
-    .ai-source-chip { font-size: 8.5px; color: #475569; background: #f1f5f9; border-radius: 3px; padding: 1px 5px; }
+    .ai-source-chip { font-size: 8.5px; color: #475569; background: #f1f5f9; border-radius: 5px; padding: 1px 5px; }
 
     /* ─── MARKDOWN CONTENT (rendered through innerHTML, hence ::ng-deep) ──── */
     .ai-msg-text { white-space: normal; }
@@ -933,8 +933,8 @@ function escapeForHtml(s: string): string {
     :host ::ng-deep .ai-msg-text .md-h { font-weight: 700; margin: 4px 0 3px; }
     :host ::ng-deep .ai-msg-text .md-h1, :host ::ng-deep .ai-msg-text .md-h2 { font-size: 12.5px; }
     :host ::ng-deep .ai-msg-text .md-h3, :host ::ng-deep .ai-msg-text .md-h4 { font-size: 11.5px; }
-    :host ::ng-deep .ai-msg-text code { background: #f1f5f9; border-radius: 3px; padding: 0 3px; font-size: 10px; }
-    :host ::ng-deep .ai-msg-text pre { background: #0a2342; color: #e2e8f0; border-radius: 5px; padding: 6px 8px; overflow-x: auto; margin: 0 0 6px; }
+    :host ::ng-deep .ai-msg-text code { background: #f1f5f9; border-radius: 5px; padding: 0 3px; font-size: 10px; }
+    :host ::ng-deep .ai-msg-text pre { background: #0a2342; color: #e2e8f0; border-radius: 7px; padding: 6px 8px; overflow-x: auto; margin: 0 0 6px; }
     :host ::ng-deep .ai-msg-text pre code { background: none; color: inherit; padding: 0; }
     :host ::ng-deep .ai-msg-text .md-table-wrap { overflow-x: auto; margin: 2px 0 6px; }
     :host ::ng-deep .ai-msg-text table { border-collapse: collapse; width: 100%; font-size: 10px; }

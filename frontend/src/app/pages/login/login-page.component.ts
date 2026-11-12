@@ -106,7 +106,10 @@ export class LoginPageComponent {
         }
 
         this.toast.success('Signed in successfully');
-        this.router.navigate(['/companies']);
+        // Back to the page they were on when the session ended, otherwise the usual landing page
+        const returnUrl = this.router.parseUrl(this.router.url).queryParams['returnUrl'];
+        const safe = typeof returnUrl === 'string' && returnUrl.startsWith('/') && !returnUrl.startsWith('//');
+        this.router.navigateByUrl(safe ? returnUrl : '/companies');
       } catch (profileErr: any) {
         // Controlled onboarding rejection
         await this.auth.signOut();

@@ -101,7 +101,7 @@ import { BugReportModalComponent } from '../../shared/components/bug-report-moda
       background: #d97706;
       color: #fff;
       border: none;
-      border-radius: 4px;
+      border-radius: 6px;
       padding: 4px 11px;
       font-size: 11px;
       font-weight: 600;
@@ -168,9 +168,8 @@ export class ShellComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.theme.activate();
     // Load RBAC profile once the shell mounts (user is authenticated at this point)
-    if (!this.rbac.isLoaded()) {
-      this.rbac.loadProfile();
-    }
+    // (route guards usually have it already; this covers pages with no guard)
+    this.rbac.ensureLoaded();
 
     // Check the server-side Google connection (Gmail + Calendar). No token handling in the browser:
     // the backend refreshes tokens itself and keeps syncing without the CRM being open.

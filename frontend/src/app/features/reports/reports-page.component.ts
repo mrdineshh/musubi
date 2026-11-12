@@ -652,16 +652,17 @@ export const REPORT_CATALOG: ReportDefinition[] = [
     }
 
     .page-title {
-      font-size: 13.5px;
-      font-weight: 700;
+      font-size: 21px;
+      font-weight: 800;
       color: var(--text-primary, #001f3e);
       margin: 0;
-      letter-spacing: -0.01em;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
     }
 
     .page-subtitle {
-      font-size: 9.5px;
-      color: var(--text-secondary, #5e6976);
+      font-size: 10.5px;
+      color: var(--text-muted, #64748b);
       margin: 1px 0 0 0;
     }
 
@@ -681,7 +682,7 @@ export const REPORT_CATALOG: ReportDefinition[] = [
       color: var(--text-secondary, #5e6976);
       background: transparent;
       border: none;
-      border-radius: 3px;
+      border-radius: 5px;
       cursor: pointer;
       transition: all 0.15s ease;
       display: inline-flex;
@@ -757,7 +758,7 @@ export const REPORT_CATALOG: ReportDefinition[] = [
     .reports-sidebar::-webkit-scrollbar-thumb,
     .reports-content::-webkit-scrollbar-thumb {
       background: #d0d7df;
-      border-radius: 4px;
+      border-radius: 6px;
     }
 
     .reports-sidebar::-webkit-scrollbar-thumb:hover,
@@ -822,7 +823,7 @@ export const REPORT_CATALOG: ReportDefinition[] = [
       background: var(--color-brand-mint, #e1e7ee);
       color: var(--color-brand-primary, #104b7f);
       padding: 1px 4px;
-      border-radius: 8px;
+      border-radius: 10px;
     }
 
     .chevron-icon {
@@ -849,7 +850,7 @@ export const REPORT_CATALOG: ReportDefinition[] = [
       padding: 2.5px 6px;
       background: transparent;
       border: none;
-      border-radius: 3px;
+      border-radius: 5px;
       font-size: 9.5px;
       color: var(--text-secondary, #5e6976);
       cursor: pointer;
@@ -900,7 +901,7 @@ export const REPORT_CATALOG: ReportDefinition[] = [
     .filter-card {
       background: #ffffff;
       border: 1px solid var(--border, #e2e5e8);
-      border-radius: var(--radius-md, 8px);
+      border-radius: var(--radius-lg, 11px);
       box-shadow: 0 1px 3px rgba(0,0,0,0.03);
       padding: 8px 12px;
     }
@@ -983,7 +984,7 @@ export const REPORT_CATALOG: ReportDefinition[] = [
     .results-card {
       background: #ffffff;
       border: 1px solid var(--border, #e2e5e8);
-      border-radius: var(--radius-md, 8px);
+      border-radius: var(--radius-lg, 11px);
       box-shadow: 0 1px 3px rgba(0,0,0,0.03);
       overflow: hidden;
       width: 100%;
@@ -1096,7 +1097,7 @@ export const REPORT_CATALOG: ReportDefinition[] = [
       height: 22px;
       padding: 1px 20px 1px 6px;
       font-size: 9.5px;
-      border-radius: 4px;
+      border-radius: 6px;
       border: 1px solid var(--border, #d4d8dc);
       background-position: right 5px center;
       transition: border-color 0.16s ease, box-shadow 0.16s ease;
@@ -1223,7 +1224,7 @@ export const REPORT_CATALOG: ReportDefinition[] = [
     .modal-icon-badge {
       background: var(--color-brand-mint, #e1e7ee);
       padding: 4px;
-      border-radius: 4px;
+      border-radius: 6px;
       border: 1px solid #c7d2de;
       display: flex;
       align-items: center;
@@ -1250,7 +1251,7 @@ export const REPORT_CATALOG: ReportDefinition[] = [
       color: var(--text-muted, #8d99a7);
       cursor: pointer;
       padding: 2px 4px;
-      border-radius: 3px;
+      border-radius: 5px;
       line-height: 1;
     }
 
@@ -1349,7 +1350,7 @@ export const REPORT_CATALOG: ReportDefinition[] = [
       text-decoration: none;
       padding: 3px 8px;
       border: 1px solid #c7d2de;
-      border-radius: 4px;
+      border-radius: 6px;
       background: var(--color-brand-mint, #e1e7ee);
       transition: all 0.12s ease;
     }

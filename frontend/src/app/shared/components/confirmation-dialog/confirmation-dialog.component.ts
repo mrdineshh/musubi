@@ -88,7 +88,7 @@ import { CommonModule } from '@angular/common';
     .global-dialog-box {
       background: #ffffff;
       border: 1px solid var(--border, #e2e5e8);
-      border-radius: var(--radius-md, 8px);
+      border-radius: var(--radius-lg, 11px);
       box-shadow: 0 20px 48px -12px rgba(15, 23, 42, 0.22);
       width: 100%;
       max-width: 380px;

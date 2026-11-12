@@ -444,7 +444,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     .card {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e5e8);
-      border-radius: var(--radius-md, 5px);
+      border-radius: var(--radius-lg, 11px);
       box-shadow: var(--shadow-sm);
       margin-bottom: 10px;
     }
@@ -705,7 +705,7 @@ import { TeamFormModalComponent } from './team-form-modal.component';
     .badge {
       display: inline-flex;
       padding: 1.5px 6px;
-      border-radius: 4px;
+      border-radius: 6px;
       font-size: 9px;
       font-weight: 600;
     }

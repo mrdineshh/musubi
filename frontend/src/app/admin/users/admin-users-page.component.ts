@@ -437,16 +437,17 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
     }
 
     .page-title {
-      font-size: 16px;
-      font-weight: 700;
+      font-size: 21px;
+      font-weight: 800;
       color: var(--text-primary, #0a2342);
       margin: 0 0 2px;
-      letter-spacing: -0.015em;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
     }
 
     .page-subtitle {
       font-size: 10.5px;
-      color: var(--text-secondary, #475569);
+      color: var(--text-muted, #64748b);
       margin: 0;
       line-height: 1.4;
     }
@@ -464,13 +465,13 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
     .stat-pill-card {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e5e8);
-      border-radius: var(--radius-md, 5px);
-      padding: 6px 12px;
+      border-radius: var(--radius-lg, 11px);
+      padding: 9px 14px;
       display: flex;
       flex-direction: column;
       align-items: flex-start;
       min-width: 90px;
-      box-shadow: var(--shadow-xs);
+      box-shadow: var(--shadow-sm);
       transition: border-color var(--transition);
     }
 
@@ -479,10 +480,11 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
     }
 
     .stat-pill-value {
-      font-size: 13.5px;
-      font-weight: 700;
+      font-size: 19px;
+      font-weight: 800;
       color: var(--text-primary, #0a2342);
       line-height: 1.2;
+      letter-spacing: -0.02em;
     }
 
     .stat-pill-value--active {
@@ -490,19 +492,19 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
     }
 
     .stat-pill-label {
-      font-size: 8.5px;
+      font-size: 9px;
       font-weight: 600;
       color: var(--text-muted, #64748b);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      margin-top: 1px;
+      text-transform: none;
+      letter-spacing: 0;
+      margin-top: 2px;
     }
 
     /* ── Toolbar Card ───────────────────────────────────────────────────── */
     .toolbar-card {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e5e8);
-      border-radius: var(--radius-md, 6px);
+      border-radius: var(--radius-lg, 11px);
       padding: 8px 12px;
       margin-bottom: 12px;
       box-shadow: var(--shadow-xs);
@@ -576,7 +578,7 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
     .table-card {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e5e8);
-      border-radius: var(--radius-md, 6px);
+      border-radius: var(--radius-lg, 11px);
       box-shadow: var(--shadow-sm);
       overflow: hidden;
     }
@@ -678,7 +680,7 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
       color: var(--primary, #104b7f);
       border: 1px solid #c7d2de;
       padding: 0.5px 4px;
-      border-radius: 3px;
+      border-radius: 5px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.02em;
@@ -693,7 +695,7 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
       height: 24px;
       padding: 1px 20px 1px 6px;
       font-size: 9.5px;
-      border-radius: 4px;
+      border-radius: 6px;
       min-width: 120px;
     }
 
@@ -833,7 +835,7 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
     .loading-state-card, .error-state-card {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e5e8);
-      border-radius: var(--radius-md, 6px);
+      border-radius: var(--radius-lg, 11px);
       padding: 32px 16px;
       text-align: center;
       box-shadow: var(--shadow-sm);

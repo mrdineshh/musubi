@@ -1448,16 +1448,17 @@ function applyBrandPalette(node: unknown): void {
     }
 
     .page-title {
-      font-size: 13.5px;
-      font-weight: 700;
+      font-size: 21px;
+      font-weight: 800;
       color: var(--text-primary);
-      letter-spacing: -0.015em;
+      letter-spacing: -0.025em;
       margin: 0;
+      line-height: 1.15;
     }
 
     .page-subtitle {
-      font-size: 9.5px;
-      color: var(--text-secondary);
+      font-size: 10.5px;
+      color: var(--text-muted, #64748b);
       margin: 0;
     }
 
@@ -1520,7 +1521,7 @@ function applyBrandPalette(node: unknown): void {
       height: 21px;
       font-size: 9.5px;
       border: 1px solid var(--border-light);
-      border-radius: 3px;
+      border-radius: 5px;
       padding: 0 4px;
       outline: none;
       color: var(--text-primary);
@@ -1540,7 +1541,7 @@ function applyBrandPalette(node: unknown): void {
       background: var(--primary, #104b7f);
       color: #ffffff;
       border: none;
-      border-radius: 3px;
+      border-radius: 5px;
       cursor: pointer;
       transition: background 0.15s ease;
     }
@@ -1687,7 +1688,7 @@ function applyBrandPalette(node: unknown): void {
     .kpi-card {
       background: #ffffff;
       border: 1px solid var(--border);
-      border-radius: var(--radius-sm, 4px);
+      border-radius: var(--radius-lg, 11px);
       padding: 6px 8px;
       display: flex;
       flex-direction: column;
@@ -1779,7 +1780,7 @@ function applyBrandPalette(node: unknown): void {
     .chart-card {
       background: #ffffff;
       border: 1px solid var(--border);
-      border-radius: var(--radius-sm, 4px);
+      border-radius: var(--radius-lg, 11px);
       padding: 7px 10px;
       display: flex;
       flex-direction: column;
@@ -2124,7 +2125,7 @@ function applyBrandPalette(node: unknown): void {
       justify-content: center;
       background: #ffffff;
       border: 1px solid var(--border);
-      border-radius: 3px;
+      border-radius: 5px;
       color: var(--text-secondary);
       cursor: pointer;
       transition: all 0.15s ease;
@@ -2254,7 +2255,7 @@ function applyBrandPalette(node: unknown): void {
     .dashboard-error-card {
       background: #ffffff;
       border: 1px solid #fee2e2;
-      border-radius: var(--radius-md, 8px);
+      border-radius: var(--radius-lg, 11px);
       padding: 20px 14px;
       display: flex;
       flex-direction: column;
@@ -2278,7 +2279,7 @@ function applyBrandPalette(node: unknown): void {
     .skeleton-card {
       background: #ffffff;
       border: 1px solid var(--border);
-      border-radius: var(--radius-md, 8px);
+      border-radius: var(--radius-lg, 11px);
       padding: 10px 12px;
     }
 
@@ -2286,7 +2287,7 @@ function applyBrandPalette(node: unknown): void {
       background: linear-gradient(90deg, #f0f2f4 25%, #e2e5e8 50%, #f0f2f4 75%);
       background-size: 200% 100%;
       animation: shimmer 1.5s infinite;
-      border-radius: 4px;
+      border-radius: 6px;
     }
 
     @keyframes shimmer {
@@ -2298,7 +2299,7 @@ function applyBrandPalette(node: unknown): void {
     .val-skel   { width: 40%; height: 16px; margin-bottom: 4px; }
     .sub-skel   { width: 80%; height: 8px; }
     .chart-header-skel { width: 40%; height: 12px; margin-bottom: 8px; }
-    .chart-body-skel   { width: 100%; height: 90px; border-radius: 4px; }
+    .chart-body-skel   { width: 100%; height: 90px; border-radius: 6px; }
   `]
 })
 export class DashboardPageComponent implements OnInit {
