@@ -120,4 +120,19 @@ class CrmEventWorkerTest {
         verify(calendarCommandWorker, times(1)).processMeetingCommand(any(CrmEventEnvelope.class));
         verify(processedEventRepository, times(1)).save(any(ProcessedEvent.class));
     }
+
+    @Test
+    void anEventNobodyReactsToYetIsStillMarkedAsProcessed() throws Exception {
+        for (CrmEventType type : new CrmEventType[] {CrmEventType.EMAIL_RECEIVED, CrmEventType.EMAIL_THREAD_CREATED}) {
+            UUID eventId = UUID.randomUUID();
+            CrmEventEnvelope envelope = CrmEventEnvelope.builder()
+                    .eventId(eventId).eventType(type.name()).version(1).occurredAt(Instant.now())
+                    .aggregateType("ACTIVITY").aggregateId(UUID.randomUUID()).payload(Map.of()).build();
+            when(processedEventRepository.existsByEventIdAndConsumerName(eventId, "activity-processing-sub")).thenReturn(false);
+
+            worker.processMessage(objectMapper.writeValueAsString(envelope));
+
+            verify(processedEventRepository).save(org.mockito.ArgumentMatchers.argThat(p -> p.getEventId().equals(eventId)));
+        }
+    }
 }

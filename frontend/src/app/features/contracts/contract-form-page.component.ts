@@ -103,6 +103,7 @@ const CURRENCY_CHIPS: { value: ContractCurrency; label: string }[] = [
 ];
 
 const DEFAULT_PHONE_CODE: Record<ContractRegion, string> = { IND: '+91', UAE: '+971', UK: '+44', US: '+1' };
+const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', UAE: 'AED', UK: 'GBP', US: 'USD' };
 
 const GST_FORMAT = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 const PAN_FORMAT = /^[A-Z]{5}\d{4}[A-Z]$/;
@@ -118,7 +119,7 @@ const PAN_FORMAT = /^[A-Z]{5}\d{4}[A-Z]$/;
       <header class="head">
         <div>
           <a class="back" [routerLink]="editingId ? ['/contracts', editingId] : ['/contracts', f.kind === 'ORDER' ? 'orders' : 'ndas']">← Back</a>
-          <h1 class="title">{{ editingId ? 'Edit ' + kindLabel().toLowerCase() : 'New ' + kindLabel().toLowerCase() }}</h1>
+          <h1 class="title">{{ editingId ? 'Edit ' : 'New ' }}{{ f.kind === 'NDA' ? 'NDA' : 'order' }}</h1>
           <p class="subtitle">Saved as a draft. Submit it for approval from the contract page.</p>
         </div>
         <div class="deal-total" *ngIf="f.kind === 'ORDER' && step() === 2">
@@ -182,7 +183,7 @@ const PAN_FORMAT = /^[A-Z]{5}\d{4}[A-Z]$/;
                 <button type="button" class="chip" *ngFor="let t of dealTypes()" [class.on]="f.dealType === t.code" (click)="f.dealType = t.code" [id]="'ctr-deal-type-' + t.code" role="radio" [attr.aria-checked]="f.dealType === t.code">{{ t.label }} ({{ t.partnerDiscount }}%)</button>
               </div>
             </div>
-            <div class="fld"><span class="lbl">Currency *</span>
+            <div class="fld" *ngIf="f.kind === 'ORDER'"><span class="lbl">Currency *</span>
               <div class="chips" role="radiogroup" aria-label="Currency">
                 <button type="button" class="chip" *ngFor="let c of currencyChips" [class.on]="f.currency === c.value" (click)="f.currency = c.value" [id]="'ctr-currency-' + c.value" role="radio" [attr.aria-checked]="f.currency === c.value">{{ c.label }}</button>
               </div>
@@ -220,10 +221,10 @@ const PAN_FORMAT = /^[A-Z]{5}\d{4}[A-Z]$/;
             <label class="fld"><span class="lbl">Customer company name *</span>
               <input class="cmp-input" name="customerName" [(ngModel)]="f.customerName" maxlength="255" id="ctr-customer-name" />
             </label>
-            <label class="fld"><span class="lbl">Company short name *</span>
+            <label class="fld"><span class="lbl">Company short name{{ star() }}</span>
               <input class="cmp-input" name="customerShortName" [(ngModel)]="f.customerShortName" maxlength="100" id="ctr-short-name" />
             </label>
-            <div class="fld"><span class="lbl">{{ f.region === 'IND' ? 'Tax number *' : 'VAT / tax number *' }}</span>
+            <div class="fld"><span class="lbl">{{ f.region === 'IND' ? 'Tax number' : 'VAT / tax number' }}{{ star() }}</span>
               <div class="taxrow">
                 <div class="radios" *ngIf="f.region === 'IND'" role="radiogroup" aria-label="Tax number type">
                   <label><input type="radio" name="taxType" value="PAN" [(ngModel)]="f.taxType" /> PAN</label>
@@ -234,13 +235,13 @@ const PAN_FORMAT = /^[A-Z]{5}\d{4}[A-Z]$/;
               </div>
               <span class="warn" *ngIf="taxFormatWarning()">{{ taxFormatWarning() }}</span>
             </div>
-            <label class="fld"><span class="lbl">Industry *</span>
+            <label class="fld"><span class="lbl">Industry{{ star() }}</span>
               <input class="cmp-input" name="customerIndustry" [(ngModel)]="f.customerIndustry" maxlength="100" id="ctr-industry" />
             </label>
-            <label class="fld span2"><span class="lbl">Customer company address *</span>
+            <label class="fld span2"><span class="lbl">Customer company address{{ star() }}</span>
               <input class="cmp-input" name="customerAddress" [(ngModel)]="f.customerAddress" maxlength="1000" id="ctr-address" />
             </label>
-            <label class="fld"><span class="lbl">VAT / GST %</span>
+            <label class="fld" *ngIf="f.kind === 'ORDER'"><span class="lbl">VAT / GST %</span>
               <input class="cmp-input" type="number" min="0" max="100" step="any" name="vatPercent" [(ngModel)]="f.vatPercent" />
             </label>
           </div>
@@ -261,7 +262,7 @@ const PAN_FORMAT = /^[A-Z]{5}\d{4}[A-Z]$/;
             <label class="fld"><span class="lbl">POC email *</span>
               <input class="cmp-input" type="email" name="signatoryEmail" [(ngModel)]="f.signatoryEmail" maxlength="255" id="ctr-sig-email" />
             </label>
-            <div class="fld"><span class="lbl">POC mobile number *</span>
+            <div class="fld"><span class="lbl">POC mobile number{{ star() }}</span>
               <div class="phone">
                 <select class="cmp-select" name="phoneCode" [(ngModel)]="f.phoneCode" aria-label="Country code">
                   <option *ngFor="let p of phoneCodes" [value]="p.code">{{ p.label }}</option>
@@ -269,7 +270,7 @@ const PAN_FORMAT = /^[A-Z]{5}\d{4}[A-Z]$/;
                 <input class="cmp-input" name="phoneNumber" [(ngModel)]="f.phoneNumber" maxlength="30" inputmode="tel" id="ctr-sig-phone" />
               </div>
             </div>
-            <label class="fld"><span class="lbl">Designation *</span>
+            <label class="fld"><span class="lbl">Designation{{ star() }}</span>
               <input class="cmp-input" name="signatoryDesignation" [(ngModel)]="f.signatoryDesignation" maxlength="255" id="ctr-sig-designation" />
             </label>
             <label class="fld span2"><span class="lbl">CC email</span>
@@ -392,26 +393,37 @@ const PAN_FORMAT = /^[A-Z]{5}\d{4}[A-Z]$/;
           </div>
         </section>
 
-        <section class="cmp-card block" *ngIf="f.kind === 'NDA'" [hidden]="step() !== 2">
-          <h2 class="sec">NDA terms</h2>
-          <div class="two">
-            <label class="fld"><span class="lbl">Effective from *</span>
-              <crm-date-input class="cmp-input" name="ndaStart" [(ngModel)]="f.startDate" inputId="ctr-start"></crm-date-input>
-            </label>
-            <label class="fld"><span class="lbl">Type *</span>
-              <select class="cmp-select" name="ndaMutual" [(ngModel)]="f.ndaMutual" id="ctr-nda-mutual">
-                <option [ngValue]="true">Mutual (both parties disclose)</option>
-                <option [ngValue]="false">One-way (we disclose / they disclose)</option>
-              </select>
-            </label>
-            <label class="fld"><span class="lbl">Confidentiality period (years) *</span>
-              <input class="cmp-input" type="number" min="1" name="ndaYears" [(ngModel)]="f.ndaConfidentialityYears" id="ctr-nda-years" />
-            </label>
-            <label class="fld"><span class="lbl">Governing law / jurisdiction</span>
-              <input class="cmp-input" name="ndaLaw" [(ngModel)]="f.ndaGoverningLaw" maxlength="255" />
-            </label>
-            <label class="fld span2"><span class="lbl">Purpose</span>
-              <textarea class="cmp-input area" rows="2" name="ndaPurpose" [(ngModel)]="f.ndaPurpose" maxlength="1000"></textarea>
+        <section *ngIf="f.kind === 'NDA'" [hidden]="step() !== 2">
+          <h2 class="step-title">Agreement terms</h2>
+          <div class="cmp-card block product">
+            <div class="product-head"><h3>Non-disclosure terms</h3></div>
+
+            <div class="fld" style="margin-top:12px"><span class="lbl">Type *</span>
+              <div class="chips" role="radiogroup" aria-label="NDA type">
+                <button type="button" class="chip" [class.on]="f.ndaMutual === true" (click)="f.ndaMutual = true" id="ctr-nda-mutual" role="radio" [attr.aria-checked]="f.ndaMutual === true">Mutual: both sides share confidential information</button>
+                <button type="button" class="chip" [class.on]="f.ndaMutual === false" (click)="f.ndaMutual = false" id="ctr-nda-oneway" role="radio" [attr.aria-checked]="f.ndaMutual === false">One-way: one side discloses</button>
+              </div>
+            </div>
+
+            <div class="fld" style="margin-top:16px"><span class="lbl">Confidentiality period *</span>
+              <div class="chips" role="radiogroup" aria-label="Confidentiality period">
+                <button type="button" class="chip" *ngFor="let y of ndaYears" [class.on]="f.ndaConfidentialityYears === y" (click)="f.ndaConfidentialityYears = y" [id]="'ctr-nda-years-' + y" role="radio" [attr.aria-checked]="f.ndaConfidentialityYears === y">{{ y }} year{{ y === 1 ? '' : 's' }}</button>
+                <input class="cmp-input years-other" type="number" min="1" max="99" name="ndaYears" [(ngModel)]="f.ndaConfidentialityYears" placeholder="Other" aria-label="Other number of years" id="ctr-nda-years" />
+              </div>
+            </div>
+
+            <div class="two dates">
+              <label class="fld"><span class="lbl">Effective from *</span>
+                <crm-date-input class="cmp-input" name="ndaStart" [(ngModel)]="f.startDate" inputId="ctr-start"></crm-date-input>
+              </label>
+              <label class="fld"><span class="lbl">Governing law / jurisdiction</span>
+                <input class="cmp-input" name="ndaLaw" [(ngModel)]="f.ndaGoverningLaw" maxlength="255" placeholder="For example: laws of India, courts of Bengaluru" />
+              </label>
+            </div>
+            <p class="warn" *ngIf="!f.startDate">Please select the effective date</p>
+
+            <label class="fld" style="margin-top:14px"><span class="lbl">Purpose</span>
+              <textarea class="cmp-input area" rows="3" name="ndaPurpose" [(ngModel)]="f.ndaPurpose" maxlength="1000" placeholder="What the two sides will share information for"></textarea>
             </label>
           </div>
         </section>
@@ -538,6 +550,7 @@ const PAN_FORMAT = /^[A-Z]{5}\d{4}[A-Z]$/;
     .calc-foot { margin-top: 12px; } .calc-foot strong { font-size: 15px; }
     .dates { border-top: 1px solid var(--c-line-2); margin-top: 16px; padding-top: 14px; }
     .loss { color: #b91c1c; }
+    .years-other { width: 100px; border-radius: 999px; text-align: center; }
     .add-product { width: 100%; padding: 12px; border: 1.5px dashed var(--c-line); border-radius: 14px; background: transparent; font: inherit; font-weight: 700; color: var(--c-muted); cursor: pointer; margin-bottom: 14px; }
     .add-product:hover { border-color: var(--c-brand-3); color: var(--c-brand); }
     .totals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
@@ -586,6 +599,7 @@ export class ContractFormPageComponent implements OnInit {
   readonly paymentPlans = PAYMENT_PLANS;
   readonly creditDays = CREDIT_DAYS;
   readonly phoneCodes = PHONE_CODES;
+  readonly ndaYears = [1, 2, 3, 5, 7, 10];
 
   editingId: string | null = null;
   canChangeOwner = false;
@@ -614,6 +628,9 @@ export class ContractFormPageComponent implements OnInit {
   lines: LineDraft[] = [this.blankLine()];
 
   kindLabel(): string { return CONTRACT_KIND_LABELS[this.f.kind]; }
+
+  /** The asterisk of a field an order needs before it can be submitted; an NDA only needs the customer and the signer's name and email. */
+  star(): string { return this.f.kind === 'ORDER' ? ' *' : ''; }
 
   // ─── Steps ─────────────────────────────────────────────────────────────────
 
@@ -826,6 +843,7 @@ export class ContractFormPageComponent implements OnInit {
   setRegion(region: ContractRegion): void {
     const previous = this.f.region;
     this.f.region = region;
+    if (this.f.kind === 'NDA') this.f.currency = REGION_CURRENCY[region]; // an NDA has no money: its currency just follows the entity
     if (!this.f.phoneNumber.trim() || this.f.phoneCode === DEFAULT_PHONE_CODE[previous]) this.f.phoneCode = DEFAULT_PHONE_CODE[region];
     if (region !== 'IND') this.f.taxType = 'VAT'; else if (this.f.taxType === 'VAT') this.f.taxType = 'GST';
   }

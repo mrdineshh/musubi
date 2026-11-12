@@ -1,6 +1,7 @@
 package com.econz.crm.worker;
 
 import com.econz.crm.event.CrmEventEnvelope;
+import com.econz.crm.event.CrmEventType;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.cloud.spring.pubsub.core.PubSubTemplate;
 import com.google.cloud.spring.pubsub.support.BasicAcknowledgeablePubsubMessage;
@@ -157,9 +158,24 @@ public class CrmEventWorker {
                     handleEmailSentEvent(envelope);
             case "MEETING_CREATED", "MEETING_UPDATED", "MEETING_CANCELLED" ->
                     calendarCommandWorker.processMeetingCommand(envelope);
-            default ->
-                    log.warn("[CrmEventWorker] Unknown event type='{}' — no handler registered", type);
+            default -> {
+                // Most email events (received, thread created, stored, ...) are published for future consumers and nothing
+                // reacts to them yet. That is normal, not a problem, so it is only noted at debug level. A type that is not
+                // in CrmEventType at all is still worth a warning: it means a typo or a version mismatch.
+                if (isKnownType(type)) {
+                    log.debug("[CrmEventWorker] Event type='{}' has no consumer yet; nothing to do", type);
+                } else {
+                    log.warn("[CrmEventWorker] Unknown event type='{}' — not a CrmEventType", type);
+                }
+            }
         }
+    }
+
+    private static boolean isKnownType(String type) {
+        for (CrmEventType t : CrmEventType.values()) {
+            if (t.name().equals(type)) return true;
+        }
+        return false;
     }
 
     // ── Handlers (Phase 6 foundation — real effects added in future phases) ────
