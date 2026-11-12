@@ -284,6 +284,13 @@ function niceMax(v: number): number {
     .muted { color: var(--viz-muted); margin: 0; }
     .rates { margin: 0; font-size: 12px; color: var(--viz-muted); } .rates small { opacity: .85; margin-left: 3px; }
     .skeleton { color: var(--viz-muted); padding: 24px; text-align: center; }
+    /* Every box has a fixed height; when the data grows the box scrolls, the layout does not move. */
+    .grid { align-items: stretch; }
+    .card { display: flex; flex-direction: column; height: 340px; }
+    .card.wide { height: auto; }
+    .card > .bars { flex: 1; min-height: 0; overflow-y: auto; padding-right: 6px; }
+    .card > .exp { max-height: 230px; overflow-y: auto; padding-right: 6px; }
+    .card > .tbl { display: block; max-height: 300px; overflow: auto; }
     @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
     @media (max-width: 640px) { .bars li { grid-template-columns: 1fr auto; } .bars .b-track { grid-column: 1 / -1; order: 3; } .exp li { grid-template-columns: 1fr auto; } }
   `]

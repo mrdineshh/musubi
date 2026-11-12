@@ -49,27 +49,31 @@ import { ContractKind, ContractStatus, ContractSummary, StatusCount, formatMoney
       <div class="cols">
         <section class="cmp-card block" *ngIf="rbac.can('contract.approve')">
           <h2 class="sec">Waiting for your approval</h2>
+          <div class="scroll">
           <a *ngFor="let c of pending()" class="item" [routerLink]="['/contracts', c.id]">
             <span class="it-main"><span class="num">{{ c.contractNumber }}</span> {{ c.title }}</span>
             <span class="it-sub">{{ c.customerName }}<ng-container *ngIf="c.owner"> · from {{ c.owner.name }}</ng-container></span>
             <span class="it-amt" *ngIf="c.kind === 'ORDER'">{{ money(c) }}</span>
           </a>
           <p class="muted" *ngIf="!pending().length">Nothing is waiting for you.</p>
+          </div>
         </section>
 
         <section class="cmp-card block">
           <h2 class="sec">Recently updated</h2>
+          <div class="scroll">
           <a *ngFor="let c of recent()" class="item" [routerLink]="['/contracts', c.id]">
             <span class="it-main"><span class="num">{{ c.contractNumber }}</span> {{ c.title }}</span>
             <span class="it-sub">{{ c.customerName }} · {{ c.updatedAt | crmDate: 'datetime' }}</span>
             <ctr-status-pill [status]="c.status" />
           </a>
           <p class="muted" *ngIf="!recent().length && !loading()">No contracts yet. <a *ngIf="rbac.can('contract.create')" routerLink="/contracts/new" [queryParams]="{ kind: 'ORDER' }">Create the first order</a>.</p>
+          </div>
         </section>
 
         <section class="cmp-card block span">
           <h2 class="sec">By stage</h2>
-          <div class="stages">
+          <div class="stages scroll">
             <div class="stage" *ngFor="let s of stages()">
               <ctr-status-pill [status]="s.status" />
               <span class="stage-n">{{ s.count }}</span>
@@ -82,7 +86,7 @@ import { ContractKind, ContractStatus, ContractSummary, StatusCount, formatMoney
     </div>
   `,
   styles: [`
-    .page { padding: 18px 22px 60px; max-width: 1200px; margin: 0 auto; }
+    .page { padding: 4px 4px 28px; max-width: 1200px; margin: 0 auto; zoom: 0.8; }
     .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 12px; flex-wrap: wrap; }
     .head-actions { display: flex; gap: 8px; }
     .title { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
@@ -93,9 +97,11 @@ import { ContractKind, ContractStatus, ContractSummary, StatusCount, formatMoney
     .kpi-value { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
     .kpi-sub { font-size: 11px; color: var(--c-faint); }
     .kpi-blue { color: var(--c-brand-3); } .kpi-warn { color: var(--c-warn); } .kpi-violet { color: #7c3aed; } .kpi-good { color: #15803d; }
-    .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; align-items: start; }
+    .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; align-items: stretch; }
     .span { grid-column: 1 / -1; }
-    .block { padding: 16px 18px; }
+    .block { padding: 16px 18px; display: flex; flex-direction: column; height: 340px; }
+    .scroll { flex: 1; min-height: 0; overflow-y: auto; margin-right: -6px; padding-right: 6px; }
+    .block.span { height: auto; max-height: 200px; }
     .sec { margin: 0 0 10px; font-size: 14px; font-weight: 800; }
     .item { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 9px 4px; border-top: 1px solid var(--c-line-2); text-decoration: none; color: inherit; }
     .item:first-of-type { border-top: 0; }
@@ -122,9 +128,9 @@ export class ContractsOverviewPageComponent implements OnInit {
   ngOnInit(): void {
     const calls: Record<string, ReturnType<ContractApiService['list']> | ReturnType<ContractApiService['overview']>> = {
       overview: this.api.overview(),
-      recent: this.api.list({ size: 6, sort: 'updatedAt', direction: 'desc' })
+      recent: this.api.list({ size: 15, sort: 'updatedAt', direction: 'desc' })
     };
-    if (this.rbac.can('contract.approve')) calls['pending'] = this.api.list({ status: 'PENDING_APPROVAL', size: 6, sort: 'updatedAt', direction: 'asc' });
+    if (this.rbac.can('contract.approve')) calls['pending'] = this.api.list({ status: 'PENDING_APPROVAL', size: 15, sort: 'updatedAt', direction: 'asc' });
     forkJoin(calls).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: r => {
         this.byKind.set((r['overview'] as { data: { byKind: Record<ContractKind, StatusCount[]> } }).data.byKind);

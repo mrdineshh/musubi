@@ -1,9 +1,8 @@
-import { Component, ChangeDetectionStrategy, Input, Output, EventEmitter, effect, inject, signal } from '@angular/core';
+import { Component, ChangeDetectionStrategy, Input, Output, EventEmitter, effect, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { RbacService } from '../../core/auth/rbac.service';
 import { BugReportUiService } from '../../core/services/bug-report-ui.service';
-import { CONTRACT_NAV, ContractNavItem } from '../../features/contracts/contracts-nav';
 
 @Component({
   selector: 'crm-sidebar',
@@ -85,10 +84,9 @@ import { CONTRACT_NAV, ContractNavItem } from '../../features/contracts/contract
           Sales
         </div>
 
-        <div class="nav-group" *ngIf="rbac.can('contract.view')"
-             (mouseenter)="openFlyout($event)" (mouseleave)="closeFlyout()" (focusin)="openFlyout($event)" (focusout)="onFocusOut($event)">
+        <div class="nav-group" *ngIf="rbac.can('contract.view')">
           <a routerLink="/contracts" routerLinkActive="active" class="nav-item" id="nav-contracts" title="Contracts"
-             aria-haspopup="true" [attr.aria-expanded]="flyout()" (click)="closeFlyout(); onNavigate()">
+             (click)="onNavigate()">
             <svg class="nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect>
             <line x1="9" y1="6" x2="15" y2="6"></line>
@@ -97,17 +95,6 @@ import { CONTRACT_NAV, ContractNavItem } from '../../features/contracts/contract
           </svg>
             <span *ngIf="!collapsed">Contracts</span>
           </a>
-          <div class="flyout" *ngIf="flyout()" [style.top.px]="flyTop" [style.left.px]="flyLeft" role="menu" aria-label="Contracts sections">
-            <div class="fly-title">Contracts</div>
-            <ng-container *ngFor="let it of contractNav(); let i = index">
-              <div class="fly-sep" *ngIf="i > 0 && contractNav()[i - 1].group !== it.group" aria-hidden="true"></div>
-              <a class="fly-item" role="menuitem" [routerLink]="it.link" [queryParams]="it.query" routerLinkActive="fly-on"
-                 [routerLinkActiveOptions]="{ exact: !!it.exact || !!it.query }" (click)="closeFlyout(); onNavigate()" [id]="'fly-' + it.id">
-                <span class="fly-label"><span *ngIf="it.group === 'create'" aria-hidden="true">+ </span>{{ it.label }}</span>
-                <span class="fly-hint" *ngIf="it.hint">{{ it.hint }}</span>
-              </a>
-            </ng-container>
-          </div>
         </div>
 
         <ng-container *ngIf="!rbac.isRevOps()">
@@ -230,20 +217,6 @@ import { CONTRACT_NAV, ContractNavItem } from '../../features/contracts/contract
   `,
   styles: [`
     .nav-group { position: relative; }
-    .flyout {
-      position: fixed; z-index: 1200; min-width: 236px; padding: 8px; border-radius: 12px;
-      background: linear-gradient(180deg, #0c3a63 0%, #082b4a 100%); border: 1px solid rgba(255, 255, 255, .12);
-      box-shadow: 0 18px 40px -12px rgba(0, 20, 40, .55); animation: flyIn .14s ease-out;
-    }
-    .fly-title { padding: 6px 10px 8px; font-size: 10.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #8fb4d3; }
-    .fly-item { display: flex; flex-direction: column; gap: 1px; padding: 7px 10px; border-radius: 8px; text-decoration: none; color: #e6f0f8; }
-    .fly-item:hover, .fly-item:focus-visible { background: rgba(92, 200, 240, .14); outline: none; }
-    .fly-on { background: rgba(92, 200, 240, .2); }
-    .fly-label { font-size: 12.5px; font-weight: 700; }
-    .fly-hint { font-size: 10.5px; color: #8fb4d3; }
-    .fly-sep { height: 1px; margin: 6px 4px; background: rgba(255, 255, 255, .12); }
-    @keyframes flyIn { from { opacity: 0; transform: translateX(-4px); } to { opacity: 1; transform: none; } }
-    @media (prefers-reduced-motion: reduce) { .flyout { animation: none; } }
   `]
 })
 export class SidebarComponent {
@@ -261,33 +234,6 @@ export class SidebarComponent {
   @Input() mobileOpen = false;
   @Output() toggle = new EventEmitter<void>();
   @Output() navigate = new EventEmitter<void>();
-
-  readonly flyout = signal(false);
-  flyTop = 0;
-  flyLeft = 0;
-
-  contractNav(): ContractNavItem[] {
-    return CONTRACT_NAV.filter(i => !i.permission || this.rbac.can(i.permission));
-  }
-
-  /** Opens beside the Contracts icon (the sidebar clips its own children, so the panel is positioned by hand). */
-  openFlyout(event: Event): void {
-    const group = event.currentTarget as HTMLElement;
-    const rect = group.getBoundingClientRect();
-    const bar = group.closest('.sidebar') as HTMLElement | null;
-    this.flyLeft = (bar ? bar.getBoundingClientRect().right : rect.right) + 2;
-    this.flyTop = Math.max(8, Math.min(rect.top - 6, window.innerHeight - 380));
-    this.flyout.set(true);
-  }
-
-  closeFlyout(): void {
-    this.flyout.set(false);
-  }
-
-  onFocusOut(event: FocusEvent): void {
-    const group = event.currentTarget as HTMLElement;
-    if (!group.contains(event.relatedTarget as Node | null)) this.closeFlyout();
-  }
 
   onNavigate() {
     this.navigate.emit();

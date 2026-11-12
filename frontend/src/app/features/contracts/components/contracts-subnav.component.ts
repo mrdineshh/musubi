@@ -4,7 +4,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { RbacService } from '../../../core/auth/rbac.service';
 import { CONTRACT_NAV, ContractNavItem } from '../contracts-nav';
 
-/** The bar at the top of every contracts page: the same sections as the sidebar flyout, always reachable. */
+/** The bar at the top of every contracts page: the the sections of Contracts, always reachable. */
 @Component({
   selector: 'ctr-subnav',
   standalone: true,
@@ -14,9 +14,9 @@ import { CONTRACT_NAV, ContractNavItem } from '../contracts-nav';
     <nav class="subnav" aria-label="Contracts sections">
       <ng-container *ngFor="let it of items(); let i = index">
         <span class="sep" *ngIf="i > 0 && items()[i - 1].group !== it.group" aria-hidden="true"></span>
-        <a class="sn" [class.sn--create]="it.group === 'create'" [routerLink]="it.link" [queryParams]="it.query"
+        <a class="sn" [routerLink]="it.link" [queryParams]="it.query"
            routerLinkActive="sn--on" [routerLinkActiveOptions]="{ exact: !!it.exact || !!it.query }" [id]="'subnav-' + it.id">
-          <span *ngIf="it.group === 'create'" aria-hidden="true">+</span>{{ it.label }}
+          {{ it.label }}
         </a>
       </ng-container>
     </nav>
@@ -27,8 +27,6 @@ import { CONTRACT_NAV, ContractNavItem } from '../contracts-nav';
     .sn { padding: 6px 12px; border-radius: 9px; font-size: 12.5px; font-weight: 700; color: #475569; text-decoration: none; transition: background .15s, color .15s; }
     .sn:hover { background: #eef6fb; color: #104b7f; }
     .sn--on { background: #eef6fb; color: #104b7f; box-shadow: inset 0 -2px 0 #1a6fa7; }
-    .sn--create { color: #104b7f; }
-    .sn--create span { margin-right: 4px; font-weight: 800; }
     .sep { width: 1px; height: 18px; background: #e4e7eb; margin: 0 6px; }
   `]
 })

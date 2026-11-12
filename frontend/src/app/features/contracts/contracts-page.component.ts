@@ -40,27 +40,22 @@ type ViewMode = 'list' | 'board';
     <div class="page">
       <header class="head fade-up">
         <div>
-          <h1 class="title">{{ view() === 'board' ? 'Board view' : kindPlural() }}</h1>
-          <p class="subtitle">{{ view() === 'board' ? 'Every contract in its stage.' : (kind() === 'ORDER' ? 'Customer orders from first draft to the last signature.' : 'Non-disclosure agreements from first draft to the last signature.') }}</p>
+          <h1 class="title">{{ kindPlural() }}</h1>
+          <p class="subtitle">{{ kind() === 'ORDER' ? 'Customer orders from first draft to the last signature.' : 'Non-disclosure agreements from first draft to the last signature.' }}</p>
         </div>
         <div class="head-actions">
           <a *ngIf="rbac.can('contract.create')" class="cmp-btn cmp-btn--primary" routerLink="/contracts/new" [queryParams]="{ kind: kind() }" id="btn-new-contract">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-            New {{ kindLabel() | lowercase }}
+            New {{ kindLabel() }}
           </a>
         </div>
       </header>
 
       <ctr-subnav />
 
-      <nav class="tabs fade-up" style="--i: 1" aria-label="Contract kind" *ngIf="view() === 'board'">
-        <button type="button" class="tab" [class.tab--on]="kind() === 'ORDER'" (click)="setKind('ORDER')" id="tab-orders">Orders <span class="tab-n">{{ total('ORDER') }}</span></button>
-        <button type="button" class="tab" [class.tab--on]="kind() === 'NDA'" (click)="setKind('NDA')" id="tab-ndas">NDAs <span class="tab-n">{{ total('NDA') }}</span></button>
-      </nav>
-
       <section class="kpis">
         <article class="kpi cmp-card fade-up" style="--i: 2">
-          <span class="kpi-label">All {{ kindPlural() | lowercase }}</span>
+          <span class="kpi-label">All {{ kindPlural() }}</span>
           <span class="kpi-value">{{ total(kind()) }}</span>
         </article>
         <article class="kpi cmp-card fade-up" style="--i: 3">
@@ -140,9 +135,9 @@ type ViewMode = 'list' | 'board';
 
         <div *ngIf="!loading() && rows().length === 0" class="cmp-card empty">
           <div class="cmp-empty">
-            <h3 class="cmp-empty-title">{{ loadError() ? 'Could not load contracts' : (hasFilters() ? 'No contracts match' : 'No ' + (kindPlural() | lowercase) + ' yet') }}</h3>
+            <h3 class="cmp-empty-title">{{ loadError() ? 'Could not load contracts' : (hasFilters() ? 'No contracts match' : 'No ' + kindPlural() + ' yet') }}</h3>
             <p class="cmp-empty-text">{{ loadError() ? 'Something went wrong. Try again in a moment.' : (hasFilters() ? 'Try a different search or clear the filters.' : 'Create the first one to start tracking it through approval and signature.') }}</p>
-            <a *ngIf="!loadError() && !hasFilters() && rbac.can('contract.create')" class="cmp-btn cmp-btn--primary" routerLink="/contracts/new" [queryParams]="{ kind: kind() }">New {{ kindLabel() | lowercase }}</a>
+            <a *ngIf="!loadError() && !hasFilters() && rbac.can('contract.create')" class="cmp-btn cmp-btn--primary" routerLink="/contracts/new" [queryParams]="{ kind: kind() }">New {{ kindLabel() }}</a>
             <button *ngIf="loadError()" class="cmp-btn" (click)="load()">Try again</button>
             <button *ngIf="!loadError() && hasFilters()" class="cmp-btn" (click)="clearFilters()">Clear filters</button>
           </div>
@@ -177,7 +172,7 @@ type ViewMode = 'list' | 'board';
     </div>
   `,
   styles: [`
-    .page { padding: 18px 22px 40px; max-width: 1400px; margin: 0 auto; }
+    .page { padding: 4px 4px 28px; max-width: 1400px; margin: 0 auto; zoom: 0.8; }
     .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 14px; flex-wrap: wrap; }
     .head-actions { display: flex; gap: 8px; }
     .title { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
@@ -203,7 +198,7 @@ type ViewMode = 'list' | 'board';
     .fchip { border: 1px solid var(--c-line); background: var(--c-surface); border-radius: 999px; padding: 4px 11px; font: inherit; font-size: 12px; font-weight: 600; color: var(--c-ink-2); cursor: pointer; }
     .fchip--on { background: var(--c-brand-soft); border-color: var(--c-brand-3); color: var(--c-brand); }
     .fchip-n { margin-left: 3px; color: var(--c-faint); font-weight: 700; }
-    .list { display: flex; flex-direction: column; gap: 8px; }
+    .list { display: flex; flex-direction: column; gap: 8px; max-height: 620px; overflow-y: auto; padding: 2px 4px 2px 2px; }
     .row { display: flex; align-items: center; gap: 16px; padding: 12px 16px; text-decoration: none; color: inherit; }
     .r-main { flex: 1; min-width: 0; }
     .r-name { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -215,11 +210,11 @@ type ViewMode = 'list' | 'board';
     .r-amount { font-weight: 800; font-size: 15px; }
     .stat-l { font-size: 11px; color: var(--c-faint); }
     .empty { padding: 28px; }
-    .board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(235px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 10px; align-items: start; }
-    .col { background: var(--c-surface-2); border: 1px solid var(--c-line-2); border-radius: 12px; padding: 10px; min-height: 120px; }
+    .board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(235px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 10px; align-items: stretch; }
+    .col { background: var(--c-surface-2); border: 1px solid var(--c-line-2); border-radius: 12px; padding: 10px; height: 560px; display: flex; flex-direction: column; }
     .col-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
     .col-n { font-weight: 800; color: var(--c-muted); font-size: 12px; }
-    .col-body { display: flex; flex-direction: column; gap: 8px; }
+    .col-body { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; overflow-y: auto; }
     .card { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; text-decoration: none; color: inherit; }
     .card-number { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; color: var(--c-muted); }
     .card-title { font-weight: 700; font-size: 13px; }

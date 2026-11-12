@@ -37,121 +37,151 @@ interface SkuDraft {
       <p class="subtitle">Changing a discount or a price applies to contracts made or edited afterwards. Contracts already out keep the values they were made with.</p>
       <ctr-subnav />
 
-      <section class="cmp-card block">
-        <h2 class="sec">Deal types and partner discount</h2>
-        <p class="hint">The percentage a deal type takes off the list price, which gives the partner price on an order. It applies to the products marked "partner discount applies".</p>
-        <div class="row" *ngFor="let t of dealTypes()">
-          <strong class="name">{{ t.label }}</strong>
-          <label class="rate"><input class="cmp-input" type="number" min="0" max="100" step="any" [(ngModel)]="t.partnerDiscount" [id]="'rate-' + t.code" /><span>%</span></label>
-          <label class="chk"><input type="checkbox" [(ngModel)]="t.active" /> In use</label>
-          <button class="cmp-btn cmp-btn--sm" (click)="saveType(t)" [disabled]="busy()" [id]="'save-rate-' + t.code">Save</button>
-        </div>
-      </section>
+      <div class="top">
+        <section class="cmp-card box">
+          <h2 class="sec">Deal types and partner discount</h2>
+          <p class="hint">The percentage a deal type takes off the list price. It applies to the products marked "partner discount".</p>
+          <div class="scroll">
+            <div class="line" *ngFor="let t of dealTypes()">
+              <strong class="line-name">{{ t.label }}</strong>
+              <label class="rate"><input class="cmp-input" type="number" min="0" max="100" step="any" [(ngModel)]="t.partnerDiscount" [id]="'rate-' + t.code" /><span>%</span></label>
+              <label class="chk"><input type="checkbox" [(ngModel)]="t.active" /> In use</label>
+              <button class="cmp-btn cmp-btn--sm" (click)="saveType(t)" [disabled]="busy()" [id]="'save-rate-' + t.code">Save</button>
+            </div>
+          </div>
+        </section>
 
-      <section class="cmp-card block" id="exchange-rates">
-        <h2 class="sec">Exchange rates to INR</h2>
-        <p class="hint">The dashboard shows everything in INR. Rates refresh by themselves once a day. A rate you set by hand is kept until you switch it back to automatic. A contract keeps the rate of the day it was completed.</p>
-        <div class="row" *ngFor="let r of otherRates()">
-          <strong class="name">{{ r.currency }}</strong>
-          <span class="fx-now" *ngIf="r.rateToInr !== null">1 {{ r.currency }} = {{ r.rateToInr }} INR</span>
-          <span class="fx-now fx-none" *ngIf="r.rateToInr === null">No rate yet</span>
-          <span class="fx-src" *ngIf="r.source">{{ r.source === 'MANUAL' ? 'Set by hand' : 'Automatic' }}<ng-container *ngIf="r.updatedAt"> · {{ r.updatedAt | crmDate: 'datetime' }}</ng-container></span>
-          <ng-container *ngIf="canManage()">
-            <input class="cmp-input fx-in" type="number" min="0" step="any" [(ngModel)]="fxDraft[r.currency]" placeholder="INR per 1 {{ r.currency }}" [attr.aria-label]="r.currency + ' rate'" />
-            <button class="cmp-btn cmp-btn--sm" (click)="setRate(r.currency)" [disabled]="busy() || !fxDraft[r.currency]" [id]="'fx-set-' + r.currency">Set rate</button>
-            <button class="cmp-btn cmp-btn--ghost cmp-btn--sm" (click)="useAutomatic(r.currency)" [disabled]="busy() || r.source === 'AUTO'" [id]="'fx-auto-' + r.currency">Use automatic</button>
-          </ng-container>
-        </div>
-        <div class="row add" *ngIf="canManage()">
-          <button class="cmp-btn cmp-btn--sm" (click)="refreshRates()" [disabled]="busy()" id="fx-refresh">Refresh now</button>
-          <span class="hint">Fetches today's rates for every currency that is not set by hand.</span>
-        </div>
-      </section>
+        <section class="cmp-card box" id="exchange-rates">
+          <h2 class="sec">Exchange rates to INR</h2>
+          <p class="hint">Refreshed once a day. A rate set by hand stays until switched back to automatic. A contract keeps the rate of the day it was completed.</p>
+          <div class="scroll">
+            <div class="fx" *ngFor="let r of otherRates()">
+              <div class="fx-top">
+                <strong class="line-name">{{ r.currency }}</strong>
+                <span class="fx-now" *ngIf="r.rateToInr !== null">1 {{ r.currency }} = {{ r.rateToInr }} INR</span>
+                <span class="fx-now fx-none" *ngIf="r.rateToInr === null">No rate yet</span>
+                <span class="fx-src" *ngIf="r.source">{{ r.source === 'MANUAL' ? 'Set by hand' : 'Automatic' }}<ng-container *ngIf="r.updatedAt"> · {{ r.updatedAt | crmDate: 'datetime' }}</ng-container></span>
+              </div>
+              <div class="fx-edit" *ngIf="canManage()">
+                <input class="cmp-input fx-in" type="number" min="0" step="any" [(ngModel)]="fxDraft[r.currency]" placeholder="INR per 1 {{ r.currency }}" [attr.aria-label]="r.currency + ' rate'" />
+                <button class="cmp-btn cmp-btn--sm" (click)="setRate(r.currency)" [disabled]="busy() || !fxDraft[r.currency]" [id]="'fx-set-' + r.currency">Set rate</button>
+                <button class="cmp-btn cmp-btn--ghost cmp-btn--sm" (click)="useAutomatic(r.currency)" [disabled]="busy() || r.source === 'AUTO'" [id]="'fx-auto-' + r.currency">Use automatic</button>
+              </div>
+            </div>
+          </div>
+          <div class="foot" *ngIf="canManage()">
+            <button class="cmp-btn cmp-btn--sm" (click)="refreshRates()" [disabled]="busy()" id="fx-refresh">Refresh now</button>
+            <span class="hint">Fetches today's rates for every currency not set by hand.</span>
+          </div>
+        </section>
+      </div>
 
-      <section class="cmp-card block">
-        <h2 class="sec">Product catalogue</h2>
+      <section class="cmp-card box catalogue">
+        <div class="cat-top">
+          <div>
+            <h2 class="sec">Product catalogue</h2>
+            <p class="hint">Category, then family, then SKU. Prices are the list price of one unit for the period chosen on the SKU. What a product costs Econz is worked out on each order: list price, less the partner discount, less the Google discount.</p>
+          </div>
+          <div class="add-inline">
+            <input class="cmp-input" [(ngModel)]="newCategory" maxlength="200" placeholder="New category name" (keyup.enter)="addCategory()" id="new-category" />
+            <button class="cmp-btn cmp-btn--primary cmp-btn--sm" (click)="addCategory()" [disabled]="busy() || !newCategory.trim()" id="add-category">Add category</button>
+          </div>
+        </div>
+
         <p class="hint" *ngIf="!categories().length">The catalogue is empty. Start with a category (for example Google Workspace), then add a family and its SKUs.</p>
 
-        <div class="cat" *ngFor="let c of categories()">
-          <div class="row cat-head">
-            <input class="cmp-input name-in" [(ngModel)]="c.name" maxlength="200" aria-label="Category name" />
-            <label class="chk"><input type="checkbox" [(ngModel)]="c.active" /> In use</label>
-            <button class="cmp-btn cmp-btn--sm" (click)="saveCategory(c)" [disabled]="busy() || !c.name.trim()">Save category</button>
-          </div>
-
-          <div class="fam" *ngFor="let fam of c.families">
-            <div class="row">
-              <input class="cmp-input name-in" [(ngModel)]="fam.name" maxlength="200" aria-label="Family name" />
-              <label class="chk"><input type="checkbox" [(ngModel)]="fam.active" /> In use</label>
-              <button class="cmp-btn cmp-btn--sm" (click)="saveFamily(fam)" [disabled]="busy() || !fam.name.trim()">Save family</button>
+        <div class="scroll cat-scroll">
+          <div class="cat" *ngFor="let c of categories()">
+            <div class="cat-head">
+              <span class="tag">Category</span>
+              <input class="cmp-input name-in" [(ngModel)]="c.name" maxlength="200" aria-label="Category name" />
+              <label class="chk"><input type="checkbox" [(ngModel)]="c.active" /> In use</label>
+              <button class="cmp-btn cmp-btn--sm" (click)="saveCategory(c)" [disabled]="busy() || !c.name.trim()">Save</button>
             </div>
 
-            <div class="sku" *ngFor="let s of skuDrafts()[fam.id] ?? []">
-              <div class="sku-top">
-                <input class="cmp-input code" [(ngModel)]="s.code" maxlength="80" placeholder="SKU code" aria-label="SKU code" />
-                <input class="cmp-input sku-name" [(ngModel)]="s.name" maxlength="255" placeholder="SKU name" aria-label="SKU name" />
-                <input class="cmp-input unit" [(ngModel)]="s.unit" maxlength="40" placeholder="Unit (user/yr)" aria-label="Unit" />
-                <label class="chk"><input type="checkbox" [(ngModel)]="s.active" /> In use</label>
+            <div class="fam" *ngFor="let fam of c.families">
+              <div class="fam-head">
+                <span class="tag tag--fam">Family</span>
+                <input class="cmp-input name-in" [(ngModel)]="fam.name" maxlength="200" aria-label="Family name" />
+                <label class="chk"><input type="checkbox" [(ngModel)]="fam.active" /> In use</label>
+                <button class="cmp-btn cmp-btn--sm" (click)="saveFamily(fam)" [disabled]="busy() || !fam.name.trim()">Save</button>
               </div>
-              <div class="sku-top sku-terms">
-                <label class="chk-col"><span class="cur">The prices below are</span>
+
+              <div class="tbl-wrap">
+                <div class="sku-grid sku-h" *ngIf="(skuDrafts()[fam.id] ?? []).length">
+                  <span>SKU code</span><span>SKU name</span><span>Unit</span><span>Price covers</span><span>Partner disc.</span>
+                  <span class="r" *ngFor="let cur of currencies">{{ cur }} list</span><span>In use</span><span></span>
+                </div>
+                <div class="sku-grid sku-r" *ngFor="let s of skuDrafts()[fam.id] ?? []">
+                  <input class="cmp-input" [(ngModel)]="s.code" maxlength="80" placeholder="Code" aria-label="SKU code" />
+                  <input class="cmp-input" [(ngModel)]="s.name" maxlength="255" placeholder="SKU name" aria-label="SKU name" />
+                  <input class="cmp-input" [(ngModel)]="s.unit" maxlength="40" placeholder="user/yr" aria-label="Unit" />
                   <select class="cmp-select" [(ngModel)]="s.pricePeriod" [attr.aria-label]="'What the price of ' + s.name + ' covers'">
                     <option *ngFor="let p of pricePeriods" [value]="p.value">{{ p.label }}</option>
                   </select>
-                </label>
-                <label class="chk"><input type="checkbox" [(ngModel)]="s.partnerDiscount" /> Partner discount applies</label>
-              </div>
-              <div class="prices">
-                <div class="price" *ngFor="let cur of currencies">
-                  <span class="cur">{{ cur }}</span>
-                  <input class="cmp-input" type="number" min="0" step="any" [(ngModel)]="s.prices[cur].price" placeholder="List price" [attr.aria-label]="cur + ' list price'" />
+                  <label class="chk c"><input type="checkbox" [(ngModel)]="s.partnerDiscount" aria-label="Partner discount applies" /></label>
+                  <input class="cmp-input r" *ngFor="let cur of currencies" type="number" min="0" step="any" [(ngModel)]="s.prices[cur].price" placeholder="0" [attr.aria-label]="cur + ' list price'" />
+                  <label class="chk c"><input type="checkbox" [(ngModel)]="s.active" aria-label="In use" /></label>
+                  <button class="cmp-btn cmp-btn--sm cmp-btn--primary" (click)="saveSku(s)" [disabled]="busy() || !s.code.trim() || !s.name.trim()">{{ s.id ? 'Save' : 'Add' }}</button>
                 </div>
-                <button class="cmp-btn cmp-btn--sm cmp-btn--primary" (click)="saveSku(s)" [disabled]="busy() || !s.code.trim() || !s.name.trim()">{{ s.id ? 'Save SKU' : 'Add SKU' }}</button>
               </div>
+              <div class="fam-foot"><button class="cmp-btn cmp-btn--ghost cmp-btn--sm" (click)="newSku(fam.id)">+ Add SKU to {{ fam.name }}</button></div>
             </div>
-            <button class="cmp-btn cmp-btn--ghost cmp-btn--sm" (click)="newSku(fam.id)">+ Add SKU to {{ fam.name }}</button>
-          </div>
 
-          <div class="row add">
-            <input class="cmp-input name-in" [(ngModel)]="newFamily[c.id]" maxlength="200" placeholder="New family in {{ c.name }}" (keyup.enter)="addFamily(c)" />
-            <button class="cmp-btn cmp-btn--sm" (click)="addFamily(c)" [disabled]="busy() || !(newFamily[c.id] || '').trim()">Add family</button>
+            <div class="fam-add">
+              <input class="cmp-input name-in" [(ngModel)]="newFamily[c.id]" maxlength="200" placeholder="New family in {{ c.name }}" (keyup.enter)="addFamily(c)" />
+              <button class="cmp-btn cmp-btn--sm" (click)="addFamily(c)" [disabled]="busy() || !(newFamily[c.id] || '').trim()">Add family</button>
+            </div>
           </div>
         </div>
-
-        <div class="row add">
-          <input class="cmp-input name-in" [(ngModel)]="newCategory" maxlength="200" placeholder="New category name" (keyup.enter)="addCategory()" id="new-category" />
-          <button class="cmp-btn cmp-btn--primary cmp-btn--sm" (click)="addCategory()" [disabled]="busy() || !newCategory.trim()" id="add-category">Add category</button>
-        </div>
-        <p class="hint">Prices are the list price of one unit for the period chosen above. What a product costs Econz is worked out on each order: list price, less the partner discount, less the Google discount.</p>
       </section>
     </div>
   `,
   styles: [`
-    .page { padding: 18px 22px 60px; max-width: 980px; margin: 0 auto; }
-    .back { font-size: 12px; color: var(--c-muted); text-decoration: none; }
+    .page { padding: 4px 4px 28px; max-width: 1200px; margin: 0 auto; zoom: 0.8; }
     .title { margin: 4px 0 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
     .subtitle { margin: 3px 0 14px; color: var(--c-muted); }
-    .block { padding: 16px 18px; margin-bottom: 14px; }
-    .sec { margin: 0 0 12px; font-size: 14px; font-weight: 800; }
+    .top { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 14px; margin-bottom: 14px; }
+    .box { padding: 16px 18px; display: flex; flex-direction: column; }
+    .top .box { height: 330px; }
+    .catalogue { height: 640px; }
+    .scroll { flex: 1; min-height: 0; overflow-y: auto; padding-right: 6px; }
+    .sec { margin: 0 0 4px; font-size: 14px; font-weight: 800; }
     .hint { color: var(--c-muted); margin: 0 0 10px; font-size: 12px; }
-    .row { display: flex; align-items: center; gap: 12px; padding: 6px 0; flex-wrap: wrap; }
-    .name { width: 110px; }
-    .name-in { flex: 1; min-width: 200px; }
+    .line { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--c-line-2); flex-wrap: wrap; }
+    .line:first-child { border-top: 0; }
+    .line-name { width: 120px; }
     .rate { display: flex; align-items: center; gap: 5px; } .rate .cmp-input { width: 90px; }
-    .chk { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--c-ink-2); }
-    .add { border-top: 1px solid var(--c-line-2); margin-top: 8px; padding-top: 12px; }
-    .cat { border: 1px solid var(--c-line-2); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; }
-    .cat-head .cmp-input { font-weight: 700; }
-    .fam { margin: 8px 0 0 14px; padding-left: 12px; border-left: 2px solid var(--c-line); }
-    .sku { margin: 8px 0; padding: 10px; background: var(--c-surface-2); border-radius: 10px; }
-    .sku-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
-    .code { width: 130px; } .sku-name { flex: 1; min-width: 180px; } .unit { width: 130px; }
-    .prices { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
-    .price { display: flex; flex-direction: column; gap: 3px; width: 112px; }
-    .sku-terms { align-items: flex-end; } .chk-col { display: flex; flex-direction: column; gap: 3px; min-width: 190px; }
-    .cur { font-size: 11px; font-weight: 800; color: var(--c-muted); }
-    .fx-now { min-width: 190px; font-weight: 700; } .fx-none { color: var(--c-warn); }
-    .fx-src { font-size: 12px; color: var(--c-muted); min-width: 190px; } .fx-in { width: 150px; }
+    .chk { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--c-ink-2); white-space: nowrap; }
+    .chk.c { justify-content: center; }
+    .fx { padding: 9px 0; border-top: 1px solid var(--c-line-2); } .fx:first-child { border-top: 0; }
+    .fx-top { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+    .fx-now { font-weight: 700; } .fx-none { color: var(--c-warn); }
+    .fx-src { font-size: 12px; color: var(--c-muted); }
+    .fx-edit { display: flex; gap: 8px; align-items: center; margin-top: 6px; flex-wrap: wrap; } .fx-in { width: 160px; }
+    .foot { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--c-line-2); padding-top: 10px; margin-top: 6px; }
+    .foot .hint { margin: 0; }
+    .cat-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+    .cat-top .hint { max-width: 640px; }
+    .add-inline { display: flex; gap: 8px; align-items: center; }
+    .add-inline .cmp-input { width: 220px; }
+    .cat-scroll { border-top: 1px solid var(--c-line-2); padding-top: 12px; }
+    .cat { border: 1px solid var(--c-line-2); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; }
+    .cat-head, .fam-head, .fam-add { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .cat-head .cmp-input { font-weight: 800; }
+    .name-in { flex: 1; min-width: 200px; max-width: 420px; }
+    .tag { width: 64px; font-size: 10.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--c-brand); }
+    .tag--fam { color: var(--c-muted); }
+    .fam { margin: 12px 0 0 10px; padding: 10px 0 0 14px; border-left: 2px solid var(--c-line); }
+    .fam-add { margin: 12px 0 0 10px; padding-left: 14px; }
+    .fam-foot { margin-top: 8px; }
+    .tbl-wrap { margin-top: 10px; overflow-x: auto; padding-bottom: 4px; }
+    .sku-grid { display: grid; gap: 8px; align-items: center; min-width: 1040px;
+      grid-template-columns: 110px minmax(160px, 1.5fr) 90px 150px 70px repeat(4, 96px) 56px 64px; }
+    .sku-h { font-size: 10.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--c-muted); padding: 0 0 6px; }
+    .sku-r { padding: 4px 0; border-top: 1px solid var(--c-line-2); }
+    .sku-h .r, .sku-r .r { text-align: right; }
+    .sku-r .cmp-input, .sku-r .cmp-select { min-width: 0; width: 100%; }
   `]
 })
 export class ContractSettingsPageComponent implements OnInit {

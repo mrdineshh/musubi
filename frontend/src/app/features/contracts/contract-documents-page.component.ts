@@ -36,7 +36,7 @@ import { CONTRACT_KIND_LABELS, DocumentRow } from './models/contract.model';
         </select>
       </section>
 
-      <div class="cmp-card">
+      <div class="cmp-card tbl-box">
         <table class="tbl" *ngIf="rows().length">
           <thead><tr><th>Contract</th><th>Customer</th><th>Document</th><th>Stage</th><th>Made</th><th></th></tr></thead>
           <tbody>
@@ -60,14 +60,15 @@ import { CONTRACT_KIND_LABELS, DocumentRow } from './models/contract.model';
     </div>
   `,
   styles: [`
-    .page { padding: 18px 22px 60px; max-width: 1200px; margin: 0 auto; }
+    .page { padding: 4px 4px 28px; max-width: 1200px; margin: 0 auto; zoom: 0.8; }
     .title { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
     .subtitle { margin: 3px 0 12px; color: var(--c-muted); }
     .toolbar { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
     .search { flex: 1 1 280px; display: flex; align-items: center; height: 34px; padding: 0 12px; background: var(--c-surface); border: 1px solid var(--c-line); border-radius: 9px; }
     .search-input { flex: 1; border: 0; outline: 0; background: transparent; font: inherit; color: var(--c-ink); }
+    .tbl-box { max-height: 600px; overflow: auto; }
     .tbl { width: 100%; border-collapse: collapse; }
-    .tbl th { text-align: left; font-size: 11.5px; color: var(--c-muted); padding: 10px 14px; border-bottom: 1px solid var(--c-line); }
+    .tbl th { position: sticky; top: 0; background: var(--c-surface); z-index: 1; text-align: left; font-size: 11.5px; color: var(--c-muted); padding: 10px 14px; border-bottom: 1px solid var(--c-line); }
     .tbl td { padding: 10px 14px; border-bottom: 1px solid var(--c-line-2); vertical-align: top; }
     .num { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; font-weight: 700; color: var(--c-brand); text-decoration: none; }
     .sub { font-size: 11.5px; color: var(--c-muted); margin-top: 2px; }

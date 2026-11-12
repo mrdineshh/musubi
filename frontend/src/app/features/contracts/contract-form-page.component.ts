@@ -491,7 +491,7 @@ const PAN_FORMAT = /^[A-Z]{5}\d{4}[A-Z]$/;
     </div>
   `,
   styles: [`
-    .page { padding: 18px 22px 60px; max-width: 980px; margin: 0 auto; }
+    .page { padding: 4px 4px 28px; max-width: 980px; margin: 0 auto; zoom: 0.8; }
     .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
     .back { font-size: 12px; color: var(--c-muted); text-decoration: none; }
     .title { margin: 4px 0 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
