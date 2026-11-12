@@ -42,5 +42,3 @@ works, deploy history) is in the project memory notes, not here.
 
 ## Housekeeping
 
-- [ ] Push `main` to GitHub (`origin`). The branch was merged locally; pushing needs Pardhesh's go-ahead.
-- [ ] Delete the merged `feature/contracts` branch once main is pushed.
