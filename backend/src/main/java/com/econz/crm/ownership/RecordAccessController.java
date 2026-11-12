@@ -16,8 +16,8 @@ import java.util.UUID;
  * REST controller for CRM record primary ownership and reassignment.
  *
  * URL pattern: /api/v1/{objectType}/{id}/...
- * Supported objectType values: companies, contacts, deals
- * (mapped to canonical types: COMPANY, CONTACT, DEAL in services)
+ * Supported objectType values: companies, contacts, deals, campaigns, contracts
+ * (mapped to canonical types: COMPANY, CONTACT, DEAL, CAMPAIGN, CONTRACT in services)
  */
 @RestController
 @RequiredArgsConstructor
@@ -80,6 +80,7 @@ public class RecordAccessController {
             case "CONTACT" -> "contact.view";
             case "DEAL"    -> "deal.view";
             case "CAMPAIGN" -> "campaign.view";
+            case "CONTRACT" -> "contract.view";
             default -> throw new IllegalArgumentException("Unsupported object type: " + objectType);
         };
     }
@@ -90,6 +91,7 @@ public class RecordAccessController {
             case "CONTACT" -> "contact.assign_owner";
             case "DEAL"    -> "deal.assign_owner";
             case "CAMPAIGN" -> "campaign.manage"; // handing a campaign to someone else
+            case "CONTRACT" -> "contract.manage"; // handing contracts on in bulk
             default -> throw new IllegalArgumentException("Unsupported object type: " + objectType);
         };
     }

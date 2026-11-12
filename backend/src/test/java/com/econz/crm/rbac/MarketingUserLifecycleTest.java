@@ -30,6 +30,7 @@ import static org.mockito.Mockito.when;
 class MarketingUserLifecycleTest {
 
     private CampaignRepository campaigns;
+    private com.econz.crm.contract.ContractOwnership contracts;
     private UserRepository users;
     private User marketing;
     private User otherMarketing;
@@ -44,6 +45,7 @@ class MarketingUserLifecycleTest {
     @BeforeEach
     void setUp() {
         campaigns = mock(CampaignRepository.class);
+        contracts = mock(com.econz.crm.contract.ContractOwnership.class);
         users = mock(UserRepository.class);
         marketing = user("MARKETING", "m1@econz.net");
         otherMarketing = user("MARKETING", "m2@econz.net");
@@ -55,7 +57,7 @@ class MarketingUserLifecycleTest {
     private AdminService adminService(RbacService rbac) {
         return new AdminService(users, null, null, null, mock(com.econz.crm.team.TeamMemberRepository.class),
                 mock(TeamRepository.class), rbac, null, null, mock(AuditLogService.class),
-                mock(com.econz.crm.campaign.CampaignOffboardingService.class), campaigns);
+                mock(com.econz.crm.campaign.CampaignOffboardingService.class), campaigns, contracts);
     }
 
     @Test
@@ -76,10 +78,23 @@ class MarketingUserLifecycleTest {
                 new com.econz.crm.rbac.dto.UpdateUserRoleRequest(null, null, false, null, null), admin));
     }
 
+    @Test
+    @DisplayName("A user who owns contracts cannot be deleted, deactivated or made a Marketing user until the contracts are reassigned")
+    void cannotRemoveWhileOwningContracts() {
+        when(contracts.countOwnedBy(sales.getId())).thenReturn(3L);
+        AdminService svc = adminService(mock(RbacService.class));
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> svc.deleteUser(sales.getId(), admin));
+        assertTrue(e.getMessage().contains("own 3 contracts") && e.getMessage().contains("reassign"), e.getMessage());
+
+        assertThrows(IllegalArgumentException.class, () -> svc.updateUser(sales.getId(),
+                new com.econz.crm.rbac.dto.UpdateUserRoleRequest(null, null, false, null, null), admin));
+    }
+
     private OwnershipService ownership(RbacService rbac, CompanyRepository companies) {
         return new OwnershipService(companies, mock(ContactRepository.class), mock(DealRepository.class), campaigns, users,
                 mock(RecordOwnerHistoryRepository.class), rbac, mock(AuditLogService.class),
-                mock(com.econz.crm.notification.NotificationService.class));
+                mock(com.econz.crm.notification.NotificationService.class), contracts);
     }
 
     @Test

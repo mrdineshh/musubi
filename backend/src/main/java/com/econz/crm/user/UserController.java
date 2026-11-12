@@ -164,6 +164,17 @@ public class UserController {
         return ApiResponse.of(users);
     }
 
+    /** GET /api/v1/users/contract-owners — the active users who may own a contract: admins and people who can work on contracts, never Marketing. */
+    @GetMapping("/contract-owners")
+    public ApiResponse<List<UserDto>> getContractOwners(@CurrentUser User currentUser) {
+        rbacService.requirePermission(currentUser, "contract.view");
+        List<UserDto> users = userRepository.findByIsActiveTrueOrderByNameAsc().stream()
+                .filter(rbacService::canOwnContracts)
+                .map(u -> new UserDto(u.getId().toString(), u.getDisplayName(), u.getEmail(), u.isActive(), u.getRole() != null ? u.getRole().getName() : null))
+                .toList();
+        return ApiResponse.of(users);
+    }
+
     /**
      * GET /api/v1/users/assignable — returns users eligible for record ownership assignment,
      * scoped by the current user's role:

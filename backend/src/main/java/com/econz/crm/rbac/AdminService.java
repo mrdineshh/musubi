@@ -40,6 +40,7 @@ public class AdminService {
     private final AuditLogService auditLogService;
     private final com.econz.crm.campaign.CampaignOffboardingService campaignOffboardingService;
     private final com.econz.crm.campaign.CampaignRepository campaignRepository;
+    private final com.econz.crm.contract.ContractOwnership contractOwnership;
 
     // ─── Users ────────────────────────────────────────────────────────────────
 
@@ -120,7 +121,10 @@ public class AdminService {
                         "Cannot deactivate '" + user.getDisplayName() + "' because they are currently managing one or more active teams. " +
                         "Please reassign the team(s) to another manager first.");
             }
-            if (Boolean.FALSE.equals(req.isActive())) requireNoCampaigns(user, "deactivate");
+            if (Boolean.FALSE.equals(req.isActive())) {
+                requireNoCampaigns(user, "deactivate");
+                requireNoContracts(user, "deactivate");
+            }
             boolean wasActive = user.isActive();
             user.setActive(req.isActive());
             if (wasActive && Boolean.FALSE.equals(req.isActive())) {
@@ -156,6 +160,11 @@ public class AdminService {
                 throw new IllegalArgumentException(
                         "Cannot change the role of '" + user.getDisplayName() + "' because they own campaigns, and only admins and Marketing users can. " +
                         "Please reassign their campaigns to another Marketing user or an admin first.");
+            }
+            if ("MARKETING".equalsIgnoreCase(role.getName()) && contractOwnership.countOwnedBy(user.getId()) > 0) {
+                throw new IllegalArgumentException(
+                        "Cannot make '" + user.getDisplayName() + "' a Marketing user because they own contracts, which Marketing users cannot own. " +
+                        "Please reassign their contracts to another user first (Reassignment).");
             }
             if ("MARKETING".equalsIgnoreCase(role.getName()) && !teamMemberRepository.findByUserId(user.getId()).isEmpty()) {
                 throw new IllegalArgumentException(
@@ -210,6 +219,7 @@ public class AdminService {
         }
 
         requireNoCampaigns(user, "delete");
+        requireNoContracts(user, "delete");
 
         // Find fallback primary administrator
         UUID fallbackAdminId = userRepository.findByEmailIgnoreCase("pardhesh.m@econz.net")
@@ -270,6 +280,19 @@ public class AdminService {
             throw new IllegalArgumentException(
                     "Cannot " + what + " '" + user.getDisplayName() + "' because they own " + owned + " campaign" + (owned == 1 ? "" : "s") + ". " +
                     "Please reassign their campaigns to another Marketing user or an admin first (Reassignment).");
+        }
+    }
+
+    /**
+     * The same for contracts: a contract always has an owner (and the database will not let its owner be deleted), so someone who
+     * owns contracts cannot be removed until they are handed on.
+     */
+    private void requireNoContracts(User user, String what) {
+        long owned = contractOwnership.countOwnedBy(user.getId());
+        if (owned > 0) {
+            throw new IllegalArgumentException(
+                    "Cannot " + what + " '" + user.getDisplayName() + "' because they own " + owned + " contract" + (owned == 1 ? "" : "s") + ". " +
+                    "Please reassign their contracts to another user first (Reassignment).");
         }
     }
 

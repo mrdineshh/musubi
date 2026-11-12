@@ -115,6 +115,11 @@ export class UserApiService {
     return this.api.get<ApiResponse<UserDto[]>>('/users/campaign-senders');
   }
 
+  /** Active users who may own a contract: admins and people who can work on contracts, never Marketing */
+  listContractOwners(): Observable<ApiResponse<UserDto[]>> {
+    return this.api.get<ApiResponse<UserDto[]>>('/users/contract-owners');
+  }
+
   /** List active users only (for owner assignment and user selection) */
   listActive(): Observable<ApiResponse<UserDto[]>> {
     return this.list(true);

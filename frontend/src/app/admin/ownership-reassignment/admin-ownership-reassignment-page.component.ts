@@ -80,6 +80,7 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
                     <option value="CONTACT">Contacts</option>
                     <option value="DEAL">Deals</option>
                     <option value="CAMPAIGN">Campaigns</option>
+                    <option value="CONTRACT">Contracts (orders and NDAs)</option>
                   </select>
                 </div>
 
@@ -96,7 +97,7 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
                 <div class="form-group form-group-full">
                   <label class="form-label" for="bulk-target-owner">New Owner (Destination)</label>
                   <select id="bulk-target-owner" class="filter-select" [(ngModel)]="bulkTargetOwnerId">
-                    <option value="">— Unassign (Remove Owner) —</option>
+                    <option value="">{{ ownerRequired() ? '— Choose the new owner —' : '— Unassign (Remove Owner) —' }}</option>
                     <option *ngFor="let u of destinationUsers()" [value]="u.id">
                       👤 {{ u.name }} ({{ u.email }})
                     </option>
@@ -104,7 +105,11 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
                   <span class="form-hint" *ngIf="bulkObjectType === 'CAMPAIGN'">
                     Campaigns can only go to admins and Marketing users, and always need an owner.
                   </span>
-                  <span class="form-hint" *ngIf="bulkObjectType !== 'CAMPAIGN'">
+                  <span class="form-hint" *ngIf="bulkObjectType === 'CONTRACT'">
+                    Contracts always need an owner, and can only go to admins and people who can work on contracts. A contract
+                    already out for signature keeps its sender unless that person has left.
+                  </span>
+                  <span class="form-hint" *ngIf="bulkObjectType !== 'CAMPAIGN' && bulkObjectType !== 'CONTRACT'">
                     Leave unselected to clear the owner field across matched records. Marketing users cannot own companies, contacts or deals.
                   </span>
                 </div>
@@ -129,7 +134,7 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
                   type="button"
                   class="btn btn-secondary"
                   (click)="runBulkDryRun()"
-                  [disabled]="isExecuting() || isDryRunning() || !bulkSourceOwnerId">
+                  [disabled]="isExecuting() || isDryRunning() || !bulkSourceOwnerId || (ownerRequired() && !bulkTargetOwnerId)">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                   </svg>
@@ -139,7 +144,7 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
                   type="button"
                   class="btn btn-primary"
                   (click)="executeBulkReassign()"
-                  [disabled]="isExecuting() || isDryRunning() || !bulkSourceOwnerId">
+                  [disabled]="isExecuting() || isDryRunning() || !bulkSourceOwnerId || (ownerRequired() && !bulkTargetOwnerId)">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
                   </svg>
@@ -197,7 +202,7 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
                 </div>
                 <div>
                   <h3 class="form-card-title">User Offboarding Record Transfer</h3>
-                  <p class="form-card-subtitle">Transfer all active Companies, Contacts, Deals, and Campaigns owned by a departing user to a successor in one operation.</p>
+                  <p class="form-card-subtitle">Transfer all active Companies, Contacts, Deals, Campaigns and Contracts owned by a departing user to a successor in one operation.</p>
                 </div>
               </div>
             </div>
@@ -223,11 +228,14 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
                   <span class="form-hint" *ngIf="transferSourceIsMarketing()">
                     Campaigns can only go to another Marketing user or an admin.
                   </span>
+                  <span class="form-hint" *ngIf="!transferSourceIsMarketing()">
+                    If they own contracts, the successor must be an admin or someone who can work on contracts.
+                  </span>
                 </div>
 
                 <!-- A Marketing user's companies, contacts and deals cannot go to Marketing -->
                 <div class="form-group" *ngIf="transferSourceIsMarketing()">
-                  <label class="form-label" for="transfer-records-user">Companies, Contacts &amp; Deals go to</label>
+                  <label class="form-label" for="transfer-records-user">Companies, Contacts, Deals &amp; Contracts go to</label>
                   <select id="transfer-records-user" class="filter-select" [(ngModel)]="transferRecordsUserId">
                     <option value="">— Same as successor (admins only) —</option>
                     <option *ngFor="let u of salesOwners()" [value]="u.id">👤 {{ u.name }} ({{ u.email }})</option>
@@ -665,7 +673,12 @@ export class AdminBulkOwnershipPageComponent implements OnInit {
   /** A Marketing user's campaigns go to admins and Marketing users; anyone else's records go to everyone but Marketing. */
   successorUsers = () => (this.transferSourceIsMarketing() ? this.campaignOwners() : this.salesOwners())
     .filter(u => u.id !== this.transferSourceUserId);
-  destinationUsers = () => this.bulkObjectType === 'CAMPAIGN' ? this.campaignOwners() : this.salesOwners();
+  /** Who can receive contracts: admins and people who can work on contracts. */
+  contractOwners = signal<UserDto[]>([]);
+  destinationUsers = () => this.bulkObjectType === 'CAMPAIGN' ? this.campaignOwners()
+    : this.bulkObjectType === 'CONTRACT' ? this.contractOwners() : this.salesOwners();
+  /** A campaign or a contract always has an owner, so it can be handed on but not left without one. */
+  ownerRequired = () => this.bulkObjectType === 'CAMPAIGN' || this.bulkObjectType === 'CONTRACT';
 
   // Bulk tab
   bulkObjectType = 'COMPANY';
@@ -687,6 +700,7 @@ export class AdminBulkOwnershipPageComponent implements OnInit {
   ngOnInit(): void {
     this.userApi.listAssignable().subscribe({ next: res => this.salesOwners.set(res.data || []), error: () => {} });
     this.userApi.listCampaignSenders().subscribe({ next: res => this.campaignOwners.set(res.data || []), error: () => {} });
+    this.userApi.listContractOwners().subscribe({ next: res => this.contractOwners.set(res.data || []), error: () => {} });
     this.userApi.list().subscribe({
       next: (res) => {
         const all = res.data || [];
@@ -771,7 +785,7 @@ export class AdminBulkOwnershipPageComponent implements OnInit {
 
     const confirmed = await this.confirmDialog.confirm({
       title: 'Execute Full Offboarding Transfer?',
-      message: 'Are you sure you want to transfer all Companies, Contacts, Deals, and Campaigns to the successor? This action will reassign all record ownership and permissions.',
+      message: 'Are you sure you want to transfer all Companies, Contacts, Deals, Campaigns and Contracts to the successor? This action will reassign all record ownership and permissions.',
       confirmText: 'Transfer All Records',
       confirmTheme: 'danger'
     });

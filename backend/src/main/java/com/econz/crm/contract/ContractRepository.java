@@ -77,6 +77,10 @@ public interface ContractRepository extends JpaRepository<Contract, UUID> {
 
     long countByCompanyId(UUID companyId);
 
+    /** Everything a person owns, for ownership transfer and for the checks before a user is deactivated or deleted. */
+    List<Contract> findByOwnerId(UUID ownerId);
+
+    long countByOwnerId(UUID ownerId);
 
     /** Visible orders in the given statuses with their lines, for the dashboard's figures. */
     @Query("SELECT DISTINCT c FROM Contract c JOIN FETCH c.company LEFT JOIN FETCH c.domain LEFT JOIN FETCH c.lineItems "

@@ -125,7 +125,8 @@ class ContractServiceTest {
 
         service = new ContractService(contracts, events, dealTypes, skus, domains, renewals, mock(ContractFxService.class), documentService, profiles, companies,
                 mock(ContactRepository.class), mock(DealRepository.class), users, rbac, access,
-                mock(VisibilityScopeHelper.class), mock(AuditLogService.class), notifications, jdbc);
+                mock(VisibilityScopeHelper.class), mock(AuditLogService.class), notifications, jdbc,
+                mock(com.econz.crm.ownership.OwnershipService.class));
     }
 
     private ProductSku sku(ProductFamily fam, String code, String name, ContractCurrency cur, String price, PricePeriod period, boolean partnerDiscount) {

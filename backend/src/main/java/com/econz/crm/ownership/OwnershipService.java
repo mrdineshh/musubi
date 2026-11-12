@@ -9,6 +9,8 @@ import com.econz.crm.company.Company;
 import com.econz.crm.company.CompanyRepository;
 import com.econz.crm.contact.Contact;
 import com.econz.crm.contact.ContactRepository;
+import com.econz.crm.contract.Contract;
+import com.econz.crm.contract.ContractOwnership;
 import com.econz.crm.deal.Deal;
 import com.econz.crm.deal.DealRepository;
 import com.econz.crm.ownership.dto.*;
@@ -27,14 +29,17 @@ import java.util.*;
  * and deal_owner_id for Deals — normalized as "owner" in all responses.
  *
  * All ownership changes are transactional and recorded in record_owner_history.
- * Supported objectType values: company, contact, deal (case-insensitive input, stored as UPPER).
+ * Supported objectType values: company, contact, deal, campaign, contract (case-insensitive input, stored as UPPER).
+ *
+ * <p>Campaigns and contracts always have an owner, so they can be handed on but never unassigned. Campaigns go only to admins and
+ * Marketing; contracts go to admins and people who can work on contracts, never to Marketing.
  */
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class OwnershipService {
 
-    private static final List<String> VALID_OBJECT_TYPES = List.of("COMPANY", "CONTACT", "DEAL", "CAMPAIGN");
+    private static final List<String> VALID_OBJECT_TYPES = List.of("COMPANY", "CONTACT", "DEAL", "CAMPAIGN", "CONTRACT");
 
     private final CompanyRepository companyRepository;
     private final ContactRepository contactRepository;
@@ -45,6 +50,7 @@ public class OwnershipService {
     private final RbacService rbacService;
     private final AuditLogService auditLogService;
     private final com.econz.crm.notification.NotificationService notificationService;
+    private final ContractOwnership contractOwnership;
 
     // ─── Assign / Reassign Owner ──────────────────────────────────────────────
 
@@ -59,8 +65,10 @@ public class OwnershipService {
         boolean isAdminOrSuper = rbacService.isSuperAdmin(actor) || rbacService.isAdmin(actor);
         boolean isCreator = creator != null && actor != null && creator.getId().equals(actor.getId());
         boolean isCurrentOwner = previousOwner != null && actor != null && previousOwner.getId().equals(actor.getId());
+        // People who manage contracts may hand any contract on, as they may on the contract form.
+        boolean managesContracts = "CONTRACT".equals(type) && rbacService.hasPermission(actor, "contract.manage");
 
-        if (!isAdminOrSuper && !isCreator && !isCurrentOwner) {
+        if (!isAdminOrSuper && !isCreator && !isCurrentOwner && !managesContracts) {
             throw new ForbiddenException(
                     "Only administrators, the record creator, or the current primary owner can change or reassign its ownership.");
         }
@@ -76,6 +84,8 @@ public class OwnershipService {
             }
             requireCanOwn(type, newOwner);
         }
+
+        String changeReason = req.getChangeReason() != null ? req.getChangeReason() : "Owner update";
 
         // Apply ownership change
         switch (type) {
@@ -106,6 +116,12 @@ public class OwnershipService {
                 cp.setOwner(newOwner);
                 campaignRepository.save(cp);
             }
+            case "CONTRACT" -> {
+                Contract ct = contractOwnership.require(recordId);
+                // A contract out for signature keeps going out from its sender's Gmail, unless that person can no longer send.
+                contractOwnership.reassign(ct, previousOwner, newOwner, actor, changeReason,
+                        previousOwner != null && !previousOwner.isActive());
+            }
         }
 
         // Record history transactionally
@@ -115,7 +131,7 @@ public class OwnershipService {
                 .previousOwner(previousOwner)
                 .newOwner(newOwner)
                 .changedBy(actor)
-                .changeReason(req.getChangeReason() != null ? req.getChangeReason() : "Owner update")
+                .changeReason(changeReason)
                 .build();
         ownerHistoryRepository.save(history);
         log.info("Ownership changed: type={} record={} prevOwner={} newOwner={} by={}",
@@ -286,6 +302,34 @@ public class OwnershipService {
                     }
                 }
             }
+            case "CONTRACT" -> {
+                List<Contract> list;
+                if (req.recordIds() != null && !req.recordIds().isEmpty()) {
+                    list = contractOwnership.find(req.recordIds());
+                } else if (req.currentOwnerId() != null) {
+                    list = contractOwnership.ownedBy(req.currentOwnerId());
+                } else {
+                    list = List.of();
+                }
+
+                matched = list.size();
+                for (Contract ct : list) {
+                    summaries.add(contractOwnership.label(ct) + " (" + ct.getId() + ")");
+                    if (!req.dryRun()) {
+                        User prev = ct.getOwner();
+                        contractOwnership.reassign(ct, prev, newOwner, actor, reason, prev != null && !prev.isActive());
+                        ownerHistoryRepository.save(RecordOwnerHistory.builder()
+                                .objectType("CONTRACT")
+                                .recordId(ct.getId())
+                                .previousOwner(prev)
+                                .newOwner(newOwner)
+                                .changedBy(actor)
+                                .changeReason(reason)
+                                .build());
+                        updated++;
+                    }
+                }
+            }
         }
 
         if (!req.dryRun() && updated > 0) {
@@ -316,7 +360,7 @@ public class OwnershipService {
             }
         }
 
-        // Campaigns go to the target; companies, contacts and deals go to recordsOwnerId when given, else to the target.
+        // Campaigns go to the target; companies, contacts, deals and contracts go to recordsOwnerId when given, else to the target.
         User recordsTarget = targetUser;
         if (req.recordsOwnerId() != null) {
             recordsTarget = userRepository.findById(req.recordsOwnerId())
@@ -330,12 +374,18 @@ public class OwnershipService {
                 ? req.changeReason()
                 : "Ownership transfer upon user deactivation (" + sourceUser.getEmail() + ")";
         // Check everything first so a transfer never moves half of someone's records.
+        List<Contract> contracts = contractOwnership.ownedBy(sourceUserId);
         int sales = companyRepository.findByOwnerId(sourceUserId).size() + contactRepository.findByOwnerId(sourceUserId).size()
-                + dealRepository.findByDealOwnerId(sourceUserId).size();
+                + dealRepository.findByDealOwnerId(sourceUserId).size() + contracts.size();
         if (sales > 0 && recordsTarget != null && rbacService.isMarketing(recordsTarget)) {
             throw new IllegalArgumentException(sourceUser.getDisplayName() + " owns " + sales
-                    + " compan" + (sales == 1 ? "y, contact or deal" : "ies, contacts or deals")
+                    + " compan" + (sales == 1 ? "y, contact, deal or contract" : "ies, contacts, deals or contracts")
                     + ", which Marketing users cannot own. Choose a sales user or an admin for them.");
+        }
+        if (!contracts.isEmpty() && recordsTarget != null && !rbacService.canOwnContracts(recordsTarget)) {
+            throw new IllegalArgumentException(sourceUser.getDisplayName() + " owns " + contracts.size() + " contract"
+                    + (contracts.size() == 1 ? "" : "s") + ", and " + recordsTarget.getDisplayName()
+                    + " cannot own contracts: only admins and people who can work on contracts can. Choose someone else.");
         }
         if (targetUser != null && !rbacService.canRunCampaigns(targetUser) && !campaignRepository.findByOwnerId(sourceUserId).isEmpty()) {
             throw new IllegalArgumentException(sourceUser.getDisplayName()
@@ -421,6 +471,25 @@ public class OwnershipService {
                 updated++;
             }
             matched += campaigns.size();
+        }
+
+        // 5. Contracts (a contract always has an owner, so they only move to a real user). One that is out for signature
+        //    was sent from the leaving person's Gmail, so its signing emails and reminders move to the new owner too.
+        if (recordsTarget != null) {
+            for (Contract ct : contracts) {
+                contractOwnership.reassign(ct, sourceUser, recordsTarget, actor, reason, true);
+                ownerHistoryRepository.save(RecordOwnerHistory.builder()
+                        .objectType("CONTRACT")
+                        .recordId(ct.getId())
+                        .previousOwner(sourceUser)
+                        .newOwner(recordsTarget)
+                        .changedBy(actor)
+                        .changeReason(reason)
+                        .build());
+                summaries.add("Contract: " + contractOwnership.label(ct));
+                updated++;
+            }
+            matched += contracts.size();
         }
 
         log.info("Ownership transfer complete: source={} target={} totalTransferred={}",
@@ -511,27 +580,37 @@ public class OwnershipService {
         if ("CONTACTS".equals(upper)) upper = "CONTACT";
         if ("DEALS".equals(upper)) upper = "DEAL";
         if ("CAMPAIGNS".equals(upper)) upper = "CAMPAIGN";
+        if ("CONTRACTS".equals(upper)) upper = "CONTRACT";
         if (!VALID_OBJECT_TYPES.contains(upper)) {
             throw new IllegalArgumentException(
-                    "Unsupported object type: '" + objectType + "'. Valid types: company, contact, deal, campaign.");
+                    "Unsupported object type: '" + objectType + "'. Valid types: company, contact, deal, campaign, contract.");
         }
         return upper;
     }
 
-    /** Campaigns go to admins and Marketing only; companies, contacts and deals never go to Marketing. */
+    /**
+     * Campaigns go to admins and Marketing only; contracts to admins and people who can work on contracts;
+     * companies, contacts and deals never go to Marketing.
+     */
     private void requireCanOwn(String type, User owner) {
         if ("CAMPAIGN".equals(type)) {
             if (!rbacService.canRunCampaigns(owner)) {
                 throw new IllegalArgumentException(owner.getDisplayName() + " cannot own a campaign: only admins and Marketing users can.");
+            }
+        } else if ("CONTRACT".equals(type)) {
+            if (!rbacService.canOwnContracts(owner)) {
+                throw new IllegalArgumentException(owner.getDisplayName()
+                        + " cannot own a contract: only admins and people who can work on contracts can.");
             }
         } else if (rbacService.isMarketing(owner)) {
             throw new IllegalArgumentException("Marketing users cannot own " + type.toLowerCase() + "s: " + owner.getDisplayName() + " works on campaigns.");
         }
     }
 
+    /** A campaign or a contract is never left without an owner. */
     private static void requireOwnerForCampaign(String type, boolean hasOwner) {
-        if ("CAMPAIGN".equals(type) && !hasOwner) {
-            throw new IllegalArgumentException("A campaign must have an owner: choose who it goes to.");
+        if (!hasOwner && ("CAMPAIGN".equals(type) || "CONTRACT".equals(type))) {
+            throw new IllegalArgumentException("A " + type.toLowerCase() + " must have an owner: choose who it goes to.");
         }
     }
 
@@ -557,6 +636,7 @@ public class OwnershipService {
                         .orElseThrow(() -> new ResourceNotFoundException("Campaign not found: " + recordId));
                 yield cp.getOwner();
             }
+            case "CONTRACT" -> contractOwnership.require(recordId).getOwner();
             default -> null;
         };
     }
@@ -583,6 +663,7 @@ public class OwnershipService {
                         .orElseThrow(() -> new ResourceNotFoundException("Campaign not found: " + recordId));
                 yield cp.getCreatedBy();
             }
+            case "CONTRACT" -> contractOwnership.require(recordId).getCreatedBy();
             default -> null;
         };
     }

@@ -850,7 +850,8 @@ export class ContractFormPageComponent implements OnInit {
       },
       error: err => this.toast.error(err, 'Could not load deal types and products')
     });
-    this.userApi.list(true).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: r => this.users.set(r.data ?? []) });
+    // Only people who can own a contract are offered: admins and anyone who can work on contracts.
+    this.userApi.listContractOwners().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: r => this.users.set(r.data ?? []) });
 
     this.companyText$.pipe(
       debounceTime(250),

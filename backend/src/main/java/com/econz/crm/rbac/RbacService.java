@@ -181,6 +181,14 @@ public class RbacService {
         return isAdmin(user) || isMarketing(user);
     }
 
+    /**
+     * Who may own a contract: admins, and anyone else who can work on contracts (edit them). Marketing never owns one, and neither
+     * does a role that can only look at contracts.
+     */
+    public boolean canOwnContracts(User user) {
+        return user != null && (isAdmin(user) || (!isMarketing(user) && hasPermission(user, "contract.edit")));
+    }
+
     // ─── Helpers ──────────────────────────────────────────────────────────────
 
     private String getRoleName(User user) {

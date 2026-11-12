@@ -14,6 +14,8 @@ import com.econz.crm.deal.Deal;
 import com.econz.crm.deal.DealRepository;
 import com.econz.crm.notification.NotificationService;
 import com.econz.crm.notification.NotificationType;
+import com.econz.crm.ownership.OwnershipService;
+import com.econz.crm.ownership.dto.AssignOwnerRequest;
 import com.econz.crm.rbac.RbacService;
 import com.econz.crm.user.User;
 import com.econz.crm.user.UserRepository;
@@ -70,6 +72,7 @@ public class ContractService {
     private final AuditLogService audit;
     private final NotificationService notifications;
     private final JdbcTemplate jdbc;
+    private final OwnershipService ownership;
 
     // ─── Read ──────────────────────────────────────────────────────────────────
 
@@ -149,7 +152,12 @@ public class ContractService {
             if (!rbac.isAdmin(actor) && !rbac.hasPermission(actor, "contract.manage")) {
                 throw new ForbiddenException("Only administrators can change the owner of a contract.");
             }
-            c.setOwner(resolveOwner(req.ownerId(), actor, actor));
+            // The same path as the Reassignment page: who may own a contract is checked, the change goes into the ownership
+            // history and the contract's timeline, and the new owner is told.
+            AssignOwnerRequest handOver = new AssignOwnerRequest();
+            handOver.setOwnerId(req.ownerId());
+            handOver.setChangeReason("Changed on the contract form");
+            ownership.assignOwner("CONTRACT", c.getId(), handOver, actor);
         }
         apply(c, req, actor);
         Contract saved = contracts.save(c);
@@ -610,6 +618,10 @@ public class ContractService {
         User owner = userRepository.findById(ownerId)
                 .orElseThrow(() -> ResourceNotFoundException.of("User", "id", ownerId));
         if (!owner.isActive()) throw new IllegalArgumentException("The owner is not an active user.");
+        if (!owner.getId().equals(actor.getId()) && !rbac.canOwnContracts(owner)) {
+            throw new IllegalArgumentException(owner.getDisplayName()
+                    + " cannot own a contract: only admins and people who can work on contracts can.");
+        }
         return owner;
     }
 
