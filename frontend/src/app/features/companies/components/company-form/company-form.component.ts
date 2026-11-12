@@ -216,12 +216,8 @@ export interface CompanyFormPayload extends CompanyCreateRequest {
         </div>
       </div>
 
-      <!-- ── Section 6: Dynamic Custom Properties ── -->
+      <!-- ── Section 6: Dynamic Custom Properties (the component draws its own heading, and nothing at all when there are none) ── -->
       <div class="crm-form-section">
-        <div class="crm-section-header">
-          <span class="crm-section-title">Custom Properties</span>
-          <span class="crm-section-line"></span>
-        </div>
         <crm-custom-property-form-fields
           entityType="COMPANY"
           [entityId]="initialData?.id"
