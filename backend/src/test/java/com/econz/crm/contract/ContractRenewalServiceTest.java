@@ -286,14 +286,11 @@ class ContractRenewalServiceTest {
 
     @Test
     void onlyTheAccountAndRenewalManagersCountAsManagers() {
-        User technical = User.builder().id(UUID.randomUUID()).name("Tech").email("t@econz.net").build();
         member(AccountTeamRole.ACCOUNT_MANAGER, accountMgr);
         member(AccountTeamRole.RENEWAL_MANAGER, renewalMgr);
-        member(AccountTeamRole.TECHNICAL_MANAGER, technical);
         Contract c = order();
         assertTrue(service.isManager(c, accountMgr));
         assertTrue(service.isManager(c, renewalMgr));
-        assertFalse(service.isManager(c, technical), "the technical manager does not run the commercial side");
         assertFalse(service.isManager(c, contractOwner));
         assertFalse(service.isManager(c, null));
     }

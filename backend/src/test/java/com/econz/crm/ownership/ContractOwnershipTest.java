@@ -134,19 +134,19 @@ class ContractOwnershipTest {
     }
 
     @Test
-    @DisplayName("Admins, the creator, the owner and people who manage contracts may hand a contract on; others may not")
-    void whoMayHandOn() {
-        assertThrows(ForbiddenException.class, () -> service.assignOwner("CONTRACT", contract.getId(), to(successor), stranger));
+    @DisplayName("A contract stays with its creator: only an admin can hand it on, not its owner, creator or a contract manager")
+    void onlyAnAdminMovesAContract() {
+        when(rbac.hasPermission(leaver, "contract.manage")).thenReturn(true);
+        for (User who : List.of(leaver, stranger, successor)) {   // leaver is both owner and creator
+            ForbiddenException e = assertThrows(ForbiddenException.class,
+                    () -> service.assignOwner("CONTRACT", contract.getId(), to(successor), who));
+            assertTrue(e.getMessage().contains("stays with the person who created it"), e.getMessage());
+        }
         assertSame(leaver, contract.getOwner());
+        verify(contractRepository, never()).save(any());
 
-        when(rbac.hasPermission(stranger, "contract.manage")).thenReturn(true);
-        service.assignOwner("CONTRACT", contract.getId(), to(successor), stranger);
+        service.assignOwner("CONTRACT", contract.getId(), to(successor), admin);
         assertSame(successor, contract.getOwner());
-
-        // the new owner can pass it on again as the current owner
-        when(rbac.canOwnContracts(leaver)).thenReturn(true);
-        service.assignOwner("CONTRACT", contract.getId(), to(leaver), successor);
-        assertSame(leaver, contract.getOwner());
     }
 
     @Test

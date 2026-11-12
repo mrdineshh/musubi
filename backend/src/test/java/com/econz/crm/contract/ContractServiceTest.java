@@ -125,8 +125,7 @@ class ContractServiceTest {
 
         service = new ContractService(contracts, events, dealTypes, skus, domains, renewals, mock(ContractFxService.class), documentService, profiles, companies,
                 mock(ContactRepository.class), mock(DealRepository.class), users, rbac, access,
-                mock(VisibilityScopeHelper.class), mock(AuditLogService.class), notifications, jdbc,
-                mock(com.econz.crm.ownership.OwnershipService.class));
+                mock(VisibilityScopeHelper.class), mock(AuditLogService.class), notifications, jdbc);
     }
 
     private ProductSku sku(ProductFamily fam, String code, String name, ContractCurrency cur, String price, PricePeriod period, boolean partnerDiscount) {
@@ -159,14 +158,14 @@ class ContractServiceTest {
     }
 
     private ContractRequest order(List<LineItemRequest> lines) {
-        return new ContractRequest(ContractKind.ORDER, " Annual licence ", company.getId(), null, null, ContractRegion.IND,
+        return new ContractRequest(ContractKind.ORDER, " Annual licence ", company.getId(), null, ContractRegion.IND,
                 "PSNB", ContractCurrency.INR, null, null, null,
                 null, null, "1 Main Road, Pune", "27ABCDE1234F1Z5", null, null, "Jane Doe", "jane@acme.com", "+91 9876543210", "CFO", null,
                 null, null, null, null, null, "ACME", null, null, null, lines);
     }
 
     private ContractRequest orderWith(String customerShortName, String taxId, String taxType, BillTo billTo, String cc, List<LineItemRequest> lines) {
-        return new ContractRequest(ContractKind.ORDER, "Licence", company.getId(), null, null, ContractRegion.IND,
+        return new ContractRequest(ContractKind.ORDER, "Licence", company.getId(), null, ContractRegion.IND,
                 "PSNB", ContractCurrency.INR, null, null, null,
                 null, null, null, taxId, null, null, "Jane Doe", "jane@acme.com", null, "CFO", null,
                 null, null, null, null, null, customerShortName, taxType, billTo, cc, lines);
@@ -394,7 +393,7 @@ class ContractServiceTest {
 
     @Test
     void anOrderNeedsTheCustomerAndSigningDetailsOfTheFormToBeSubmitted() {
-        ContractRequest bare = new ContractRequest(ContractKind.ORDER, "Licence", company.getId(), null, null, ContractRegion.IND,
+        ContractRequest bare = new ContractRequest(ContractKind.ORDER, "Licence", company.getId(), null, ContractRegion.IND,
                 "PSNB", ContractCurrency.INR, null, null, null,
                 null, null, null, null, null, null, "Jane Doe", "jane@acme.com", null, null, null,
                 null, null, null, null, null, null, null, null, null, twoLines());
@@ -515,7 +514,7 @@ class ContractServiceTest {
 
     @Test
     void ndaNeedsItsOwnTermsAndHasNoLines() {
-        ContractRequest nda = new ContractRequest(ContractKind.NDA, "Mutual NDA", company.getId(), null, null,
+        ContractRequest nda = new ContractRequest(ContractKind.NDA, "Mutual NDA", company.getId(), null,
                 ContractRegion.US, null, ContractCurrency.USD, LocalDate.of(2026, 5, 1), null, null,
                 null, null, null, null, null, null, "Jane Doe", "jane@acme.com", null, null, null,
                 null, null, null, null, null, null, null, null, null, List.of(line(workspace, "1", "100")));

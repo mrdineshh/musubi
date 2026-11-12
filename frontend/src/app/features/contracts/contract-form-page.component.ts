@@ -10,7 +10,6 @@ import { ContractApiService } from '../../core/services/api/contract-api.service
 import { CompanyApiService, Company } from '../../core/services/api/company-api.service';
 import { ContactApiService, Contact } from '../../core/services/api/contact-api.service';
 import { DealApiService, Deal } from '../../core/services/api/deal-api.service';
-import { UserApiService, UserDto } from '../../core/services/api/user-api.service';
 import { RbacService } from '../../core/auth/rbac.service';
 import { ToastService } from '../../core/services/toast.service';
 import { DateInputComponent } from '../../shared/components/date-input/date-input.component';
@@ -63,7 +62,6 @@ interface FormState {
   companyId: string;
   companyName: string;
   dealId: string;
-  ownerId: string;
   region: ContractRegion;
   dealType: string;
   currency: ContractCurrency;
@@ -224,12 +222,6 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
           <div class="two more">
             <label class="fld"><span class="lbl">Title</span>
               <input class="cmp-input" name="title" [(ngModel)]="f.title" maxlength="255" [placeholder]="defaultTitle()" id="ctr-title" />
-            </label>
-            <label class="fld"><span class="lbl">Owner</span>
-              <select class="cmp-select" name="owner" [(ngModel)]="f.ownerId" [disabled]="!canChangeOwner">
-                <option value="">Me</option>
-                <option *ngFor="let u of users()" [value]="u.id">{{ u.name }}</option>
-              </select>
             </label>
             <label class="fld"><span class="lbl">Linked deal (optional)</span>
               <select class="cmp-select" name="deal" [(ngModel)]="f.dealId" [disabled]="!f.companyId">
@@ -611,7 +603,6 @@ export class ContractFormPageComponent implements OnInit {
   private companyApi = inject(CompanyApiService);
   private contactApi = inject(ContactApiService);
   private dealApi = inject(DealApiService);
-  private userApi = inject(UserApiService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private toast = inject(ToastService);
@@ -629,7 +620,6 @@ export class ContractFormPageComponent implements OnInit {
   readonly ndaYears = [1, 2, 3, 5, 7, 10];
 
   editingId: string | null = null;
-  canChangeOwner = false;
   ncName = '';
   ncDomain = '';
   ncLegalName = '';
@@ -649,7 +639,6 @@ export class ContractFormPageComponent implements OnInit {
   readonly creatingCustomer = signal(false);
   readonly loading = signal(true);
   readonly saving = signal(false);
-  readonly users = signal<UserDto[]>([]);
   readonly catalog = signal<ContractCatalog>({ dealTypes: [], categories: [] });
   readonly companyMatches = signal<Company[]>([]);
   readonly showCompanyMenu = signal(false);
@@ -841,7 +830,6 @@ export class ContractFormPageComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.canChangeOwner = this.rbac.isAdmin() || this.rbac.can('contract.manage');
     this.api.catalog().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: r => {
         this.catalog.set(r.data);
@@ -850,8 +838,6 @@ export class ContractFormPageComponent implements OnInit {
       },
       error: err => this.toast.error(err, 'Could not load deal types and products')
     });
-    // Only people who can own a contract are offered: admins and anyone who can work on contracts.
-    this.userApi.listContractOwners().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: r => this.users.set(r.data ?? []) });
 
     this.companyText$.pipe(
       debounceTime(250),
@@ -889,7 +875,7 @@ export class ContractFormPageComponent implements OnInit {
 
   private emptyForm(kind: ContractKind): FormState {
     return {
-      kind, title: '', companyId: '', companyName: '', dealId: '', ownerId: '', region: 'IND', dealType: '', currency: 'INR', billTo: 'DIRECT',
+      kind, title: '', companyId: '', companyName: '', dealId: '', region: 'IND', dealType: '', currency: 'INR', billTo: 'DIRECT',
       startDate: '', customerName: '', customerShortName: '', customerIndustry: '', customerAddress: '', customerTaxId: '', taxType: 'GST',
       vatPercent: null, signatoryContactId: '', signatoryName: '', signatoryEmail: '', phoneCode: '+91', phoneNumber: '',
       signatoryDesignation: '', ccEmails: '', ndaMutual: true, ndaConfidentialityYears: null, ndaGoverningLaw: '', ndaPurpose: '', description: ''
@@ -908,7 +894,7 @@ export class ContractFormPageComponent implements OnInit {
     const phone = this.splitPhone(c.signatoryPhone ?? '', s.region);
     this.f = {
       kind: s.kind, title: s.title, companyId: s.companyId, companyName: s.companyName, dealId: c.dealId ?? '',
-      ownerId: s.owner?.id ?? '', region: s.region, dealType: s.dealType ?? '', currency: s.currency, billTo: c.billTo ?? 'DIRECT',
+      region: s.region, dealType: s.dealType ?? '', currency: s.currency, billTo: c.billTo ?? 'DIRECT',
       startDate: s.startDate ?? '', customerName: s.customerName, customerShortName: c.customerShortName ?? '',
       customerIndustry: c.customerIndustry ?? '', customerAddress: c.customerAddress ?? '', customerTaxId: c.customerTaxId ?? '',
       taxType: c.customerTaxType ?? (s.region === 'IND' ? 'GST' : 'VAT'), vatPercent: c.vatPercent,
@@ -1234,7 +1220,7 @@ export class ContractFormPageComponent implements OnInit {
       : [];
     const body: ContractRequest = {
       kind: f.kind, title: f.title.trim() || this.defaultTitle(), companyId: f.companyId,
-      dealId: nn(f.dealId), ownerId: nn(f.ownerId),
+      dealId: nn(f.dealId),
       region: f.region, dealType: isOrder ? nn(f.dealType) : null, currency: f.currency,
       startDate: isOrder ? null : nn(f.startDate), endDate: null, termMonths: null,
       customerName: nn(f.customerName), customerIndustry: nn(f.customerIndustry), customerAddress: nn(f.customerAddress),

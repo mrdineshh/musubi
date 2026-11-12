@@ -46,7 +46,6 @@ public final class ContractDtos {
             @NotBlank @Size(max = 255) String title,
             @NotNull UUID companyId,
             UUID dealId,
-            UUID ownerId,
             @NotNull ContractRegion region,
             String dealType,
             @NotNull ContractCurrency currency,

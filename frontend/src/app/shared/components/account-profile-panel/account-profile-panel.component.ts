@@ -18,7 +18,7 @@ import {
 } from '../../../features/contracts/models/contract.model';
 
 /**
- * A customer company's Econz account team (account, technical and renewal manager) and its legal and tax details.
+ * A customer company's Econz account team (account and renewal manager) and its legal and tax details.
  * These fill in the customer block of new contracts; contracts already made keep their own copy.
  */
 @Component({
@@ -159,7 +159,7 @@ export class AccountProfilePanelComponent implements OnChanges {
 
   newDomain = '';
   sameManager = true;
-  team: Record<AccountTeamRole, string> = { ACCOUNT_MANAGER: '', TECHNICAL_MANAGER: '', RENEWAL_MANAGER: '' };
+  team: Record<AccountTeamRole, string> = { ACCOUNT_MANAGER: '', RENEWAL_MANAGER: '' };
   form = this.blankForm();
 
   ngOnChanges(): void {

@@ -13,7 +13,7 @@ export type ContractStatus =
 
 export type ContractRegion = 'IND' | 'US' | 'UAE' | 'UK';
 export type ContractCurrency = 'INR' | 'USD' | 'AED' | 'GBP';
-export type AccountTeamRole = 'ACCOUNT_MANAGER' | 'TECHNICAL_MANAGER' | 'RENEWAL_MANAGER';
+export type AccountTeamRole = 'ACCOUNT_MANAGER' | 'RENEWAL_MANAGER';
 
 export type SubscriptionPlan = 'M12' | 'M24' | 'M36' | 'FLEX' | 'ONE_TIME';
 export type PaymentPlan = 'YEARLY' | 'HALF_YEARLY' | 'QUARTERLY' | 'MONTHLY' | 'ONE_TIME';
@@ -83,7 +83,6 @@ export const CURRENCIES: ContractCurrency[] = ['INR', 'USD', 'AED', 'GBP'];
 
 export const ACCOUNT_TEAM_ROLES: { value: AccountTeamRole; label: string }[] = [
   { value: 'ACCOUNT_MANAGER', label: 'Account manager' },
-  { value: 'TECHNICAL_MANAGER', label: 'Technical manager' },
   { value: 'RENEWAL_MANAGER', label: 'Renewal manager' }
 ];
 
@@ -278,7 +277,6 @@ export interface ContractRequest {
   title: string;
   companyId: string;
   dealId: string | null;
-  ownerId: string | null;
   region: ContractRegion;
   dealType: string | null;
   currency: ContractCurrency;

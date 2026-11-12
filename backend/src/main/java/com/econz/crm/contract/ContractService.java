@@ -14,8 +14,6 @@ import com.econz.crm.deal.Deal;
 import com.econz.crm.deal.DealRepository;
 import com.econz.crm.notification.NotificationService;
 import com.econz.crm.notification.NotificationType;
-import com.econz.crm.ownership.OwnershipService;
-import com.econz.crm.ownership.dto.AssignOwnerRequest;
 import com.econz.crm.rbac.RbacService;
 import com.econz.crm.user.User;
 import com.econz.crm.user.UserRepository;
@@ -72,7 +70,6 @@ public class ContractService {
     private final AuditLogService audit;
     private final NotificationService notifications;
     private final JdbcTemplate jdbc;
-    private final OwnershipService ownership;
 
     // ─── Read ──────────────────────────────────────────────────────────────────
 
@@ -129,7 +126,7 @@ public class ContractService {
         c.setKind(req.kind());
         c.setStatus(ContractStatus.DRAFT);
         c.setCreatedBy(actor);
-        c.setOwner(resolveOwner(req.ownerId(), actor, actor));
+        c.setOwner(actor);   // whoever creates a contract owns it, and that does not change
         apply(c, req, actor);
         c.setContractNumber(nextNumber(c.getKind(), c.getRegion()));
         Contract saved = contracts.save(c);
@@ -148,17 +145,6 @@ public class ContractService {
             throw new IllegalArgumentException("A contract can be changed only while it is a draft or rejected.");
         }
         if (req.kind() != c.getKind()) throw new IllegalArgumentException("The kind of a contract cannot be changed.");
-        if (req.ownerId() != null && !req.ownerId().equals(c.getOwner().getId())) {
-            if (!rbac.isAdmin(actor) && !rbac.hasPermission(actor, "contract.manage")) {
-                throw new ForbiddenException("Only administrators can change the owner of a contract.");
-            }
-            // The same path as the Reassignment page: who may own a contract is checked, the change goes into the ownership
-            // history and the contract's timeline, and the new owner is told.
-            AssignOwnerRequest handOver = new AssignOwnerRequest();
-            handOver.setOwnerId(req.ownerId());
-            handOver.setChangeReason("Changed on the contract form");
-            ownership.assignOwner("CONTRACT", c.getId(), handOver, actor);
-        }
         apply(c, req, actor);
         Contract saved = contracts.save(c);
         event(saved, "UPDATED", saved.getStatus(), saved.getStatus(), actor, "Details updated");
@@ -611,18 +597,6 @@ public class ContractService {
         c.setEndDate(end);
         c.setTermMonths(monthsBetween(start, end));
         c.setDomain(c.getLineItems().get(0).getDomain());
-    }
-
-    private User resolveOwner(UUID ownerId, User actor, User fallback) {
-        if (ownerId == null) return fallback;
-        User owner = userRepository.findById(ownerId)
-                .orElseThrow(() -> ResourceNotFoundException.of("User", "id", ownerId));
-        if (!owner.isActive()) throw new IllegalArgumentException("The owner is not an active user.");
-        if (!owner.getId().equals(actor.getId()) && !rbac.canOwnContracts(owner)) {
-            throw new IllegalArgumentException(owner.getDisplayName()
-                    + " cannot own a contract: only admins and people who can work on contracts can.");
-        }
-        return owner;
     }
 
     /** ORD-IN-2026-0001: one running number per kind, region and year, taken atomically in the database. */

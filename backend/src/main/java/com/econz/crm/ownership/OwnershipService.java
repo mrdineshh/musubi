@@ -32,7 +32,8 @@ import java.util.*;
  * Supported objectType values: company, contact, deal, campaign, contract (case-insensitive input, stored as UPPER).
  *
  * <p>Campaigns and contracts always have an owner, so they can be handed on but never unassigned. Campaigns go only to admins and
- * Marketing; contracts go to admins and people who can work on contracts, never to Marketing.
+ * Marketing. A contract is owned by whoever created it and only an admin moves it, to an admin or someone who can work on
+ * contracts (never Marketing).
  */
 @Service
 @RequiredArgsConstructor
@@ -65,10 +66,12 @@ public class OwnershipService {
         boolean isAdminOrSuper = rbacService.isSuperAdmin(actor) || rbacService.isAdmin(actor);
         boolean isCreator = creator != null && actor != null && creator.getId().equals(actor.getId());
         boolean isCurrentOwner = previousOwner != null && actor != null && previousOwner.getId().equals(actor.getId());
-        // People who manage contracts may hand any contract on, as they may on the contract form.
-        boolean managesContracts = "CONTRACT".equals(type) && rbacService.hasPermission(actor, "contract.manage");
+        // A contract belongs to the person who created it; only an admin moves it (when that person leaves).
+        if ("CONTRACT".equals(type) && !isAdminOrSuper) {
+            throw new ForbiddenException("A contract stays with the person who created it. Only an administrator can hand it on.");
+        }
 
-        if (!isAdminOrSuper && !isCreator && !isCurrentOwner && !managesContracts) {
+        if (!isAdminOrSuper && !isCreator && !isCurrentOwner) {
             throw new ForbiddenException(
                     "Only administrators, the record creator, or the current primary owner can change or reassign its ownership.");
         }
