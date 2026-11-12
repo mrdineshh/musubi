@@ -28,7 +28,7 @@ public class DashboardService {
     private final CampaignReportService campaignReportService;
 
     private static final DateTimeFormatter ISO_FMT = DateTimeFormatter.ISO_LOCAL_DATE;
-    private static final DateTimeFormatter AS_OF_FMT = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm:ss");
+    private static final DateTimeFormatter AS_OF_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy, HH:mm:ss");
 
     public DashboardResponse getDashboardData(LocalDate from, LocalDate to, User currentUser) {
         rbacService.requirePermission(currentUser, "dashboard.view");
@@ -193,6 +193,15 @@ public class DashboardService {
                 companiesByIndustry = queryService.computeCompaniesByIndustry(effectiveFrom, effectiveTo, currentUser);
             }
 
+            case "REVOPS", "REVOPS_ADMIN" -> {
+                // Companies, contacts and deals: what they created, lifecycle and industry.
+                compCreatedByMe = queryService.computeCompaniesCreatedByMeOverTime(effectiveFrom, effectiveTo, currentUser);
+                contCreatedByMe = queryService.computeContactsCreatedByMeOverTime(effectiveFrom, effectiveTo, currentUser);
+                dealsCreatedByMe = queryService.computeDealsCreatedByMeOverTime(effectiveFrom, effectiveTo, currentUser);
+                contactsByLifecycleStage = queryService.computeContactsByLifecycleStage(effectiveFrom, effectiveTo, currentUser);
+                companiesByIndustry = queryService.computeCompaniesByIndustry(effectiveFrom, effectiveTo, currentUser);
+            }
+
             case "VIEWER" -> {
                 // Viewer General Visualizations
                 actByType = queryService.computeActivitiesByType(effectiveFrom, effectiveTo, currentUser);
@@ -286,6 +295,8 @@ public class DashboardService {
                 "Sales Representative Dashboard. Metrics and personal creation analytics reflect your assigned pipeline and activity.";
             case "MARKETING" ->
                 "Marketing Dashboard. Metrics reflect all companies and contacts, and campaign results.";
+            case "REVOPS", "REVOPS_ADMIN" ->
+                "RevOps Dashboard. Metrics reflect all companies, contacts and deals.";
             case "VIEWER" ->
                 "Viewer Dashboard. Metrics and distribution analytics reflect read-only records within your visibility scope.";
             default ->

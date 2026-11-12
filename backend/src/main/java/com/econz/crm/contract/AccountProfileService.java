@@ -1,0 +1,222 @@
+package com.econz.crm.contract;
+
+import com.econz.crm.access.RecordAccessService;
+import com.econz.crm.audit.AuditLogService;
+import com.econz.crm.common.exception.DuplicateResourceException;
+import com.econz.crm.common.exception.ForbiddenException;
+import com.econz.crm.common.exception.ResourceNotFoundException;
+import com.econz.crm.company.Company;
+import com.econz.crm.company.CompanyRepository;
+import com.econz.crm.contract.dto.ContractDtos.*;
+import com.econz.crm.rbac.RbacService;
+import com.econz.crm.user.User;
+import com.econz.crm.user.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.*;
+
+/**
+ * A company's legal and tax details and its Econz account team (account, technical and renewal manager).
+ * Anyone who can see the company can read them; changing them needs company.edit and edit access to the company.
+ * A change applies to contracts made afterwards: existing contracts keep the copy they were made with.
+ */
+@Service
+@RequiredArgsConstructor
+public class AccountProfileService {
+
+    private final CompanyAccountProfileRepository profiles;
+    private final CompanyAccountTeamRepository team;
+    private final CompanyDomainRepository domains;
+    private final ContractLineItemRepository lines;
+    private final com.econz.crm.deal.DealRepository deals;
+    private final com.econz.crm.notification.NotificationService notifications;
+    private final CompanyRepository companyRepository;
+    private final UserRepository userRepository;
+    private final RbacService rbac;
+    private final RecordAccessService access;
+    private final AuditLogService audit;
+
+    @Transactional(readOnly = true)
+    public AccountProfileView get(UUID companyId, User actor) {
+        Company company = requireViewable(companyId, actor);
+        return view(company, actor);
+    }
+
+    @Transactional
+    public AccountProfileView save(UUID companyId, AccountProfileRequest req, User actor) {
+        Company company = requireEditable(companyId, actor);
+        CompanyAccountProfile p = profiles.findById(companyId).orElseGet(() -> {
+            CompanyAccountProfile n = new CompanyAccountProfile();
+            n.setCompanyId(companyId);
+            return n;
+        });
+        p.setLegalName(clean(req.legalName()));
+        p.setShortName(clean(req.shortName()));
+        p.setGstNumber(clean(req.gstNumber()));
+        p.setVatNumber(clean(req.vatNumber()));
+        p.setPanNumber(clean(req.panNumber()));
+        p.setTaxNotes(clean(req.taxNotes()));
+        p.setLegalAddress(clean(req.legalAddress()));
+        p.setIndustry(clean(req.industry()));
+        p.setRegion(req.region());
+        p.setDefaultCurrency(req.defaultCurrency());
+        p.setDefaultVatPercent(req.defaultVatPercent());
+        p.setUpdatedBy(actor);
+        profiles.save(p);
+        audit.log(actor, "COMPANY_ACCOUNT_PROFILE_UPDATED", "COMPANY", companyId,
+                "Legal and tax details updated for " + company.getCompanyName(), null, null, null);
+        return view(company, actor);
+    }
+
+    @Transactional
+    public AccountProfileView saveTeam(UUID companyId, AccountTeamRequest req, User actor) {
+        Company company = requireEditable(companyId, actor);
+        Map<AccountTeamRole, UUID> wanted = req.members() == null ? Map.of() : req.members();
+        for (AccountTeamRole role : AccountTeamRole.values()) {
+            if (!wanted.containsKey(role)) continue;
+            UUID userId = wanted.get(role);
+            team.deleteByCompanyIdAndRole(companyId, role);
+            team.flush();
+            if (userId == null) continue;
+            User user = userRepository.findById(userId)
+                    .orElseThrow(() -> ResourceNotFoundException.of("User", "id", userId));
+            if (!user.isActive()) throw new IllegalArgumentException(user.getDisplayName() + " is not an active user.");
+            CompanyAccountTeamMember m = new CompanyAccountTeamMember();
+            m.setCompanyId(companyId);
+            m.setRole(role);
+            m.setUser(user);
+            m.setAssignedBy(actor);
+            team.save(m);
+        }
+        audit.log(actor, "COMPANY_ACCOUNT_TEAM_UPDATED", "COMPANY", companyId,
+                "Account team updated for " + company.getCompanyName(), null, null, null);
+        return view(company, actor);
+    }
+
+    // ─── Domains ───────────────────────────────────────────────────────────────
+
+    private static final java.util.regex.Pattern DOMAIN =
+            java.util.regex.Pattern.compile("^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$");
+
+    /** ficknet.com from " https://www.FickNet.com/about ": no scheme, path or leading www, lower case. */
+    static String normalizeDomain(String raw) {
+        String d = raw == null ? "" : raw.trim().toLowerCase();
+        d = d.replaceFirst("^[a-z]+://", "").replaceFirst("/.*$", "").replaceFirst("^www\\.", "");
+        return d;
+    }
+
+    @Transactional
+    public AccountProfileView addDomain(UUID companyId, String raw, User actor) {
+        Company company = requireEditable(companyId, actor);
+        String d = normalizeDomain(raw);
+        if (!DOMAIN.matcher(d).matches()) {
+            throw new IllegalArgumentException("\"" + raw.trim() + "\" is not a valid domain. Use a form like ficknet.com.");
+        }
+        Optional<CompanyDomain> existing = domains.findByDomain(d);
+        if (existing.isPresent()) {
+            throw new DuplicateResourceException(existing.get().getCompanyId().equals(companyId)
+                    ? d + " is already on this company." : d + " is already registered to another company.");
+        }
+        CompanyDomain cd = new CompanyDomain();
+        cd.setCompanyId(companyId);
+        cd.setDomain(d);
+        cd.setCreatedBy(actor.getId());
+        domains.save(cd);
+        audit.log(actor, "COMPANY_DOMAIN_ADDED", "COMPANY", companyId, "Domain " + d + " added to " + company.getCompanyName(), null, null, null);
+        return view(company, actor);
+    }
+
+    @Transactional
+    public AccountProfileView removeDomain(UUID companyId, UUID domainId, User actor) {
+        Company company = requireEditable(companyId, actor);
+        CompanyDomain cd = domainOf(companyId, domainId);
+        if (lines.countContractsOfDomain(domainId) > 0) {
+            throw new IllegalArgumentException(cd.getDomain() + " has contracts, so it cannot be removed. Mark it as lost instead.");
+        }
+        domains.delete(cd);
+        audit.log(actor, "COMPANY_DOMAIN_REMOVED", "COMPANY", companyId, "Domain " + cd.getDomain() + " removed from " + company.getCompanyName(), null, null, null);
+        return view(company, actor);
+    }
+
+    /** ACTIVE or LOST (churned, not renewed). */
+    @Transactional
+    public AccountProfileView setDomainStatus(UUID companyId, UUID domainId, CompanyDomain.Status status, String reason, User actor) {
+        Company company = requireEditable(companyId, actor);
+        CompanyDomain cd = domainOf(companyId, domainId);
+        cd.setStatus(status);
+        cd.setLostReason(status == CompanyDomain.Status.LOST && reason != null && !reason.isBlank() ? reason.trim() : null);
+        domains.save(cd);
+        audit.log(actor, "COMPANY_DOMAIN_STATUS_CHANGED", "COMPANY", companyId,
+                "Domain " + cd.getDomain() + " marked " + status.name().toLowerCase(), null, null, null);
+        if (status == CompanyDomain.Status.LOST) closeRenewalDeals(cd, actor);
+        return view(company, actor);
+    }
+
+    /** A domain that will not renew leaves the forecast: the renewal Deals of its product lines are closed as lost. */
+    private void closeRenewalDeals(CompanyDomain cd, User actor) {
+        for (ContractLineItem line : lines.findRenewalLinesOfDomain(cd.getId())) {
+            deals.findById(line.getRenewalDealId()).ifPresent(deal -> {
+                String stage = deal.getDealStage();
+                if ("Closed Won".equalsIgnoreCase(stage) || "Closed Lost".equalsIgnoreCase(stage)) return;
+                deal.setDealStage("Closed Lost");
+                deal.setUpdatedBy(actor);
+                deals.save(deal);
+                audit.log(actor, "DEAL_STAGE_CHANGED", "DEAL", deal.getId(),
+                        "Renewal deal closed as lost because " + cd.getDomain() + " was marked lost", null, null, null);
+                notifications.notify(deal.getDealOwner(), actor, com.econz.crm.notification.NotificationService.Draft.of(
+                        com.econz.crm.notification.NotificationType.DEAL_UPDATED, "DEAL", "Renewal deal closed as lost",
+                        cd.getDomain() + " was marked as lost, so its renewal deal was closed.", deal.getId(), deal.getDealName(),
+                        com.econz.crm.notification.NotificationService.linkFor("DEAL", deal.getId())));
+            });
+        }
+    }
+
+    private CompanyDomain domainOf(UUID companyId, UUID domainId) {
+        CompanyDomain cd = domains.findById(domainId).orElseThrow(() -> ResourceNotFoundException.of("Domain", "id", domainId));
+        if (!cd.getCompanyId().equals(companyId)) throw ResourceNotFoundException.of("Domain", "id", domainId);
+        return cd;
+    }
+
+    private AccountProfileView view(Company company, User actor) {
+        CompanyAccountProfile p = profiles.findById(company.getId()).orElse(null);
+        List<AccountTeamEntry> entries = new ArrayList<>();
+        for (CompanyAccountTeamMember m : team.findByCompanyId(company.getId())) {
+            entries.add(new AccountTeamEntry(m.getRole(), new PersonRef(m.getUser().getId(), m.getUser().getDisplayName(), m.getUser().getEmail())));
+        }
+        entries.sort(Comparator.comparing(AccountTeamEntry::role));
+        boolean canEdit = canEdit(company, actor);
+        List<DomainView> domainViews = domains.findByCompanyIdOrderByDomainAsc(company.getId()).stream()
+                .map(d -> new DomainView(d.getId(), d.getDomain(), d.getStatus(), d.getLostReason(), lines.countContractsOfDomain(d.getId())))
+                .toList();
+        if (p == null) {
+            return new AccountProfileView(company.getId(), null, null, null, null, null, null, null, null, null, null, null, null, entries, domainViews, canEdit);
+        }
+        return new AccountProfileView(company.getId(), p.getLegalName(), p.getShortName(), p.getGstNumber(), p.getVatNumber(), p.getPanNumber(),
+                p.getTaxNotes(), p.getLegalAddress(), p.getIndustry(), p.getRegion(), p.getDefaultCurrency(),
+                p.getDefaultVatPercent(), p.getUpdatedAt(), entries, domainViews, canEdit);
+    }
+
+    private Company requireViewable(UUID companyId, User actor) {
+        rbac.requirePermission(actor, "company.view");
+        Company company = companyRepository.findById(companyId)
+                .orElseThrow(() -> ResourceNotFoundException.of("Company", "id", companyId));
+        if (!rbac.isAdmin(actor) && !access.canViewCompany(actor, company)) {
+            throw new ForbiddenException("You do not have access to this company.");
+        }
+        return company;
+    }
+
+    private Company requireEditable(UUID companyId, User actor) {
+        Company company = requireViewable(companyId, actor);
+        if (!canEdit(company, actor)) throw new ForbiddenException("You do not have permission to change this company.");
+        return company;
+    }
+
+    private boolean canEdit(Company company, User actor) {
+        return rbac.hasPermission(actor, "company.edit") && (rbac.isAdmin(actor) || access.canEditCompany(actor, company));
+    }
+
+    private static String clean(String s) { return s == null || s.isBlank() ? null : s.trim(); }
+}

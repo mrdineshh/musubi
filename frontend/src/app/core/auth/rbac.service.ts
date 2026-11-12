@@ -30,6 +30,7 @@ export class RbacService {
   readonly isSalesManager = computed(() => this._profile()?.role === 'SALES_MANAGER');
   readonly isSalesRepresentative = computed(() => this._profile()?.role === 'SALES_REPRESENTATIVE');
   readonly isMarketing = computed(() => this._profile()?.role === 'MARKETING');
+  readonly isRevOps = computed(() => this._profile()?.role === 'REVOPS' || this._profile()?.role === 'REVOPS_ADMIN');
   readonly isViewer = computed(() => this._profile()?.role === 'VIEWER');
   readonly isUser = computed(() => this._profile()?.role === 'SALES_REPRESENTATIVE');
 

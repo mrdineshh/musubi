@@ -165,6 +165,17 @@ public class RbacService {
         return user != null && user.getRole() != null && "MARKETING".equalsIgnoreCase(user.getRole().getName());
     }
 
+    /** RevOps prepares contracts; RevOps Admin also approves and signs them. */
+    public boolean isRevOps(User user) {
+        return user != null && user.getRole() != null
+                && ("REVOPS".equalsIgnoreCase(user.getRole().getName()) || "REVOPS_ADMIN".equalsIgnoreCase(user.getRole().getName()));
+    }
+
+    /** Roles that always see every company, contact and deal, whatever a stored visibility row says. */
+    public boolean seesEverything(User user) {
+        return isMarketing(user) || isRevOps(user);
+    }
+
     /** Only admins and Marketing may own a campaign or send its emails, whatever else they were granted. */
     public boolean canRunCampaigns(User user) {
         return isAdmin(user) || isMarketing(user);

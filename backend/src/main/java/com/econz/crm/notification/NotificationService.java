@@ -45,6 +45,7 @@ public class NotificationService {
     private final ContactRepository contactRepository;
     private final DealRepository dealRepository;
     private final CampaignRepository campaignRepository;
+    private final com.econz.crm.contract.ContractRepository contractRepository;
 
     /** What to say; who it goes to is a separate argument. */
     public record Draft(NotificationType type, String module, String title, String message, String priority,
@@ -68,6 +69,7 @@ public class NotificationService {
             case "CONTACT" -> "/contacts/" + id;
             case "DEAL" -> "/deals/" + id;
             case "CAMPAIGN" -> "/campaigns/" + id;
+            case "CONTRACT" -> "/contracts/" + id;
             default -> null;
         };
     }
@@ -82,6 +84,7 @@ public class NotificationService {
                         .map(c -> (c.getFirstName() + " " + c.getLastName()).trim()).orElse("a contact");
                 case "DEAL" -> dealRepository.findById(id).map(d -> d.getDealName()).orElse("a deal");
                 case "CAMPAIGN" -> campaignRepository.findById(id).map(c -> c.getName()).orElse("a campaign");
+                case "CONTRACT" -> contractRepository.findById(id).map(c -> c.getContractNumber()).orElse("a contract");
                 default -> objectType.toLowerCase();
             };
         } catch (Exception e) {

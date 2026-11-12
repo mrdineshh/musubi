@@ -1,0 +1,94 @@
+package com.econz.crm.contract;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * The visibility rule is the JPQL form of the CRM's record access (RecordAccessService / VisibilityScopeHelper), the
+ * same as for campaigns: all, owned, created, shared with the user, or shared with one of the user's teams.
+ */
+@Repository
+public interface ContractRepository extends JpaRepository<Contract, UUID> {
+
+    String VISIBLE = """
+            (:canAll = true
+             OR (:canOwned = true AND c.owner.id = :actorId)
+             OR (:canCreated = true AND c.createdBy.id = :actorId)
+             OR EXISTS (SELECT 1 FROM CompanyAccountTeamMember m WHERE m.companyId = c.company.id AND m.user.id = :actorId
+                    AND m.role IN (com.econz.crm.contract.AccountTeamRole.ACCOUNT_MANAGER, com.econz.crm.contract.AccountTeamRole.RENEWAL_MANAGER))
+             OR (:canShared = true AND EXISTS (SELECT 1 FROM RecordUserShare s
+                    WHERE s.objectType = 'CONTRACT' AND s.recordId = c.id AND s.user.id = :actorId))
+             OR (:canTeam = true AND EXISTS (SELECT 1 FROM RecordTeamAccess t
+                    WHERE t.objectType = 'CONTRACT' AND t.recordId = c.id AND t.team.isActive = true
+                    AND t.team.id IN (SELECT tm.team.id FROM TeamMember tm WHERE tm.user.id = :actorId))))
+            """;
+
+    String FILTERS = """
+            (CAST(:search AS string) IS NULL
+               OR LOWER(c.title) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+               OR LOWER(c.contractNumber) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+               OR LOWER(c.customerName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
+            AND (:kind IS NULL OR c.kind = :kind)
+            AND (:status IS NULL OR c.status = :status)
+            AND (:region IS NULL OR c.region = :region)
+            AND (CAST(:companyId AS uuid) IS NULL OR c.company.id = :companyId)
+            AND (CAST(:ownerId AS uuid) IS NULL OR c.owner.id = :ownerId)
+            """;
+
+    @EntityGraph(attributePaths = {"owner", "company"})
+    @Query("SELECT c FROM Contract c WHERE " + FILTERS + " AND " + VISIBLE)
+    Page<Contract> search(
+            @Param("search") String search,
+            @Param("kind") ContractKind kind,
+            @Param("status") ContractStatus status,
+            @Param("region") ContractRegion region,
+            @Param("companyId") UUID companyId,
+            @Param("ownerId") UUID ownerId,
+            @Param("canAll") boolean canAll,
+            @Param("canOwned") boolean canOwned,
+            @Param("canCreated") boolean canCreated,
+            @Param("canShared") boolean canShared,
+            @Param("canTeam") boolean canTeam,
+            @Param("actorId") UUID actorId,
+            Pageable pageable);
+
+    /** Number of visible contracts per status, for the board column headers and the overview. */
+    @Query("SELECT c.status, COUNT(c) FROM Contract c WHERE (:kind IS NULL OR c.kind = :kind) AND " + VISIBLE
+            + " GROUP BY c.status")
+    List<Object[]> countByStatus(
+            @Param("kind") ContractKind kind,
+            @Param("canAll") boolean canAll,
+            @Param("canOwned") boolean canOwned,
+            @Param("canCreated") boolean canCreated,
+            @Param("canShared") boolean canShared,
+            @Param("canTeam") boolean canTeam,
+            @Param("actorId") UUID actorId);
+
+    @EntityGraph(attributePaths = {"owner", "company"})
+    List<Contract> findByCompanyIdOrderByCreatedAtDesc(UUID companyId);
+
+    long countByCompanyId(UUID companyId);
+
+
+    /** Visible orders in the given statuses with their lines, for the dashboard's figures. */
+    @Query("SELECT DISTINCT c FROM Contract c JOIN FETCH c.company LEFT JOIN FETCH c.domain LEFT JOIN FETCH c.lineItems "
+            + "WHERE c.kind = com.econz.crm.contract.ContractKind.ORDER AND c.status IN :statuses "
+            + "AND (:region IS NULL OR c.region = :region) AND " + VISIBLE)
+    List<Contract> forDashboard(
+            @Param("statuses") java.util.Collection<ContractStatus> statuses,
+            @Param("region") ContractRegion region,
+            @Param("canAll") boolean canAll,
+            @Param("canOwned") boolean canOwned,
+            @Param("canCreated") boolean canCreated,
+            @Param("canShared") boolean canShared,
+            @Param("canTeam") boolean canTeam,
+            @Param("actorId") UUID actorId);
+}

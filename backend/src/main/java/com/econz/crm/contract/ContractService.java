@@ -1,0 +1,760 @@
+package com.econz.crm.contract;
+
+import com.econz.crm.access.RecordAccessService;
+import com.econz.crm.access.VisibilityScopeHelper;
+import com.econz.crm.audit.AuditLogService;
+import com.econz.crm.common.exception.ForbiddenException;
+import com.econz.crm.common.exception.ResourceNotFoundException;
+import com.econz.crm.company.Company;
+import com.econz.crm.company.CompanyRepository;
+import com.econz.crm.contact.Contact;
+import com.econz.crm.contact.ContactRepository;
+import com.econz.crm.contract.dto.ContractDtos.*;
+import com.econz.crm.deal.Deal;
+import com.econz.crm.deal.DealRepository;
+import com.econz.crm.notification.NotificationService;
+import com.econz.crm.notification.NotificationType;
+import com.econz.crm.rbac.RbacService;
+import com.econz.crm.user.User;
+import com.econz.crm.user.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.Period;
+import java.util.*;
+
+/**
+ * Orders and NDAs: create, edit, list, and the preparation part of the workflow (draft, approval, rejection,
+ * cancellation). Sending for signature and signing arrive with the e-signature release.
+ *
+ * <ul>
+ *   <li>Seeing a contract follows the CRM's record visibility. People with contract.approve (the Head of RevOps)
+ *       see every contract, because they must be able to open whatever is sent to them.</li>
+ *   <li>Details can be changed only while the contract is a draft or rejected; changing, deleting or submitting needs
+ *       the matching contract.* permission plus edit access to the record (or contract.manage).</li>
+ *   <li>The customer and signatory details are copied onto the contract; empty fields are filled from the company's
+ *       account profile and the chosen contact.</li>
+ *   <li>Every change of status is written to the contract's timeline and the audit log.</li>
+ * </ul>
+ */
+@Service
+@RequiredArgsConstructor
+public class ContractService {
+
+    private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
+    private static final int EXPIRING_SOON_DAYS = 60;
+
+    private final ContractRepository contracts;
+    private final ContractEventRepository events;
+    private final ContractDealTypeRepository dealTypes;
+    private final ProductSkuRepository skus;
+    private final CompanyDomainRepository domains;
+    private final ContractRenewalService renewals;
+    private final ContractFxService fx;
+    private final ContractDocumentService documentService;
+    private final CompanyAccountProfileRepository profiles;
+    private final CompanyRepository companyRepository;
+    private final ContactRepository contactRepository;
+    private final DealRepository dealRepository;
+    private final UserRepository userRepository;
+    private final RbacService rbac;
+    private final RecordAccessService access;
+    private final VisibilityScopeHelper visibilityScope;
+    private final AuditLogService audit;
+    private final NotificationService notifications;
+    private final JdbcTemplate jdbc;
+
+    // ─── Read ──────────────────────────────────────────────────────────────────
+
+    @Transactional(readOnly = true)
+    public Page<ContractSummary> list(String search, ContractKind kind, ContractStatus status, ContractRegion region,
+                                      UUID companyId, UUID ownerId, Pageable pageable, User actor) {
+        String q = search == null || search.isBlank() ? null : search.trim();
+        VisibilityScopeHelper.VisibilityFlags vf = visibilityScope.resolveFlags(actor);
+        boolean all = vf.canSeeAll() || canApprove(actor);
+        return contracts.search(q, kind, status, region, companyId, ownerId, all, vf.canSeeOwned(), vf.canSeeCreated(),
+                vf.canSeeShared(), vf.canSeeTeam(), vf.actorId(), pageable).map(this::toSummary);
+    }
+
+    @Transactional(readOnly = true)
+    public Overview overview(User actor) {
+        VisibilityScopeHelper.VisibilityFlags vf = visibilityScope.resolveFlags(actor);
+        boolean all = vf.canSeeAll() || canApprove(actor);
+        Map<ContractKind, List<StatusCount>> byKind = new EnumMap<>(ContractKind.class);
+        for (ContractKind kind : ContractKind.values()) {
+            Map<ContractStatus, Long> counts = new EnumMap<>(ContractStatus.class);
+            for (Object[] row : contracts.countByStatus(kind, all, vf.canSeeOwned(), vf.canSeeCreated(),
+                    vf.canSeeShared(), vf.canSeeTeam(), vf.actorId())) {
+                counts.put((ContractStatus) row[0], (Long) row[1]);
+            }
+            List<StatusCount> list = new ArrayList<>();
+            for (ContractStatus s : ContractStatus.values()) list.add(new StatusCount(s, s.label(), counts.getOrDefault(s, 0L)));
+            byKind.put(kind, list);
+        }
+        return new Overview(byKind);
+    }
+
+    @Transactional(readOnly = true)
+    public ContractView get(UUID id, User actor) {
+        return toView(requireView(id, actor), actor);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ContractSummary> forCompany(UUID companyId, User actor) {
+        Company company = companyRepository.findById(companyId)
+                .orElseThrow(() -> ResourceNotFoundException.of("Company", "id", companyId));
+        if (!rbac.isAdmin(actor) && !access.canViewCompany(actor, company)) {
+            throw new ForbiddenException("You do not have access to this company.");
+        }
+        return contracts.findByCompanyIdOrderByCreatedAtDesc(companyId).stream()
+                .filter(c -> canView(actor, c)).map(this::toSummary).toList();
+    }
+
+    // ─── Create / update / delete ──────────────────────────────────────────────
+
+    @Transactional
+    public ContractView create(ContractRequest req, User actor) {
+        rbac.requirePermission(actor, "contract.create");
+        Contract c = new Contract();
+        c.setKind(req.kind());
+        c.setStatus(ContractStatus.DRAFT);
+        c.setCreatedBy(actor);
+        c.setOwner(resolveOwner(req.ownerId(), actor, actor));
+        apply(c, req, actor);
+        c.setContractNumber(nextNumber(c.getKind(), c.getRegion()));
+        Contract saved = contracts.save(c);
+        event(saved, "CREATED", null, ContractStatus.DRAFT, actor, saved.getContractNumber() + " created");
+        audit.log(actor, "CONTRACT_CREATED", "CONTRACT", saved.getId(),
+                "Contract created: " + saved.getContractNumber() + " (" + saved.getTitle() + ")", null,
+                Map.of("kind", saved.getKind().name(), "company", saved.getCustomerName()), null);
+        return toView(saved, actor);
+    }
+
+    @Transactional
+    public ContractView update(UUID id, ContractRequest req, User actor) {
+        Contract c = requireView(id, actor);
+        requireCanEdit(c, actor);
+        if (!c.getStatus().isEditable()) {
+            throw new IllegalArgumentException("A contract can be changed only while it is a draft or rejected.");
+        }
+        if (req.kind() != c.getKind()) throw new IllegalArgumentException("The kind of a contract cannot be changed.");
+        if (req.ownerId() != null && !req.ownerId().equals(c.getOwner().getId())) {
+            if (!rbac.isAdmin(actor) && !rbac.hasPermission(actor, "contract.manage")) {
+                throw new ForbiddenException("Only administrators can change the owner of a contract.");
+            }
+            c.setOwner(resolveOwner(req.ownerId(), actor, actor));
+        }
+        apply(c, req, actor);
+        Contract saved = contracts.save(c);
+        event(saved, "UPDATED", saved.getStatus(), saved.getStatus(), actor, "Details updated");
+        audit.log(actor, "CONTRACT_UPDATED", "CONTRACT", saved.getId(),
+                "Contract updated: " + saved.getContractNumber(), null, null, null);
+        return toView(saved, actor);
+    }
+
+    @Transactional
+    public void delete(UUID id, User actor) {
+        Contract c = requireView(id, actor);
+        rbac.requirePermission(actor, "contract.delete");
+        requireCanEdit(c, actor);
+        if (c.getStatus() != ContractStatus.DRAFT && c.getStatus() != ContractStatus.CANCELLED) {
+            throw new IllegalArgumentException("Only a draft or cancelled contract can be deleted. Cancel it first.");
+        }
+        contracts.delete(c);
+        audit.log(actor, "CONTRACT_DELETED", "CONTRACT", id, "Contract deleted: " + c.getContractNumber(), null, null, null);
+    }
+
+    // ─── Workflow ──────────────────────────────────────────────────────────────
+
+    @Transactional
+    public ContractView submit(UUID id, User actor) {
+        Contract c = requireView(id, actor);
+        requireCanEdit(c, actor);
+        requireTransition(c, ContractStatus.PENDING_APPROVAL);
+        validateReadyToSubmit(c);
+        changeStatus(c, ContractStatus.PENDING_APPROVAL, actor, "Submitted for approval");
+        c.setRejectionReason(null);
+        documentService.generate(c, actor, "Submitted for approval");
+        for (User approver : userRepository.findByIsActiveTrue()) {
+            if (rbac.hasPermission(approver, "contract.approve")) {
+                notifications.notify(approver, actor, NotificationService.Draft.of(NotificationType.CONTRACT_SUBMITTED, "CONTRACT",
+                        "Contract waiting for your approval",
+                        actor.getDisplayName() + " submitted " + c.getContractNumber() + " (" + c.getCustomerName() + ").",
+                        c.getId(), c.getContractNumber(), NotificationService.linkFor("CONTRACT", c.getId())));
+            }
+        }
+        return toView(contracts.save(c), actor);
+    }
+
+    @Transactional
+    public ContractView approve(UUID id, User actor) {
+        Contract c = requireView(id, actor);
+        requireApprover(actor);
+        requireTransition(c, ContractStatus.APPROVED);
+        changeStatus(c, ContractStatus.APPROVED, actor, "Approved");
+        notifyOwner(c, actor, "Contract approved", actor.getDisplayName() + " approved " + c.getContractNumber() + ".");
+        return toView(contracts.save(c), actor);
+    }
+
+    @Transactional
+    public ContractView reject(UUID id, String reason, User actor) {
+        Contract c = requireView(id, actor);
+        requireApprover(actor);
+        if (c.getStatus() != ContractStatus.PENDING_APPROVAL) {
+            throw new IllegalArgumentException("Only a contract that is waiting for approval can be rejected.");
+        }
+        requireTransition(c, ContractStatus.REJECTED);
+        c.setRejectionReason(reason.trim());
+        changeStatus(c, ContractStatus.REJECTED, actor, "Rejected: " + reason.trim());
+        notifyOwner(c, actor, "Contract rejected",
+                actor.getDisplayName() + " rejected " + c.getContractNumber() + ": " + reason.trim());
+        return toView(contracts.save(c), actor);
+    }
+
+    /** Back to draft: the owner pulls a submitted contract back, an approver sends it back, or a rejected one is reopened. */
+    @Transactional
+    public ContractView reopen(UUID id, User actor) {
+        Contract c = requireView(id, actor);
+        if (!(canApprove(actor) && c.getStatus() != ContractStatus.REJECTED)) requireCanEdit(c, actor);
+        requireTransition(c, ContractStatus.DRAFT);
+        documentService.clearSigners(c.getId()); // signatures given on an earlier version no longer apply
+        changeStatus(c, ContractStatus.DRAFT, actor, c.getStatus() == ContractStatus.REJECTED ? "Reopened for changes" : "Returned to draft");
+        return toView(contracts.save(c), actor);
+    }
+
+    /** Everything that follows a completed contract. Called whenever a contract reaches COMPLETED. */
+    void afterCompleted(Contract c, User actor) {
+        fx.lockOn(c); // the contract keeps the exchange rate of the day it was completed
+        ContractRenewalService.Result r = renewals.createRenewals(c, actor);
+        boolean first = true;
+        for (Deal d : r.deals()) {
+            event(c, "RENEWAL_DEAL_CREATED", c.getStatus(), c.getStatus(), actor,
+                    "Renewal deal created: " + d.getDealName() + (first && r.contactCreated() ? " (new contact made from the signing authority)" : ""));
+            first = false;
+        }
+        if (r.deals().isEmpty() && r.reason() != null) {
+            event(c, "RENEWAL_DEAL_SKIPPED", c.getStatus(), c.getStatus(), actor, "No renewal deal was created: " + r.reason() + ".");
+        }
+    }
+
+    @Transactional
+    public ContractView cancel(UUID id, String note, User actor) {
+        Contract c = requireView(id, actor);
+        if (!canApprove(actor) && !rbac.hasPermission(actor, "contract.manage")) requireCanEdit(c, actor);
+        requireTransition(c, ContractStatus.CANCELLED);
+        changeStatus(c, ContractStatus.CANCELLED, actor, note == null || note.isBlank() ? "Cancelled" : "Cancelled: " + note.trim());
+        notifyOwner(c, actor, "Contract cancelled", actor.getDisplayName() + " cancelled " + c.getContractNumber() + ".");
+        return toView(contracts.save(c), actor);
+    }
+
+    // ─── Access ────────────────────────────────────────────────────────────────
+
+    boolean canApprove(User actor) {
+        return rbac.hasPermission(actor, "contract.approve");
+    }
+
+    boolean canView(User actor, Contract c) {
+        if (!rbac.hasPermission(actor, "contract.view")) return false;
+        return rbac.isAdmin(actor) || canApprove(actor) || access.canViewContract(actor, c) || renewals.isManager(c, actor);
+    }
+
+    /**
+     * Switching a contract to the customer's own signing tool, uploading their signed copy and recording a decline:
+     * the company's account manager or renewal manager, an administrator, or someone who manages contracts.
+     */
+    boolean canUseExternalSigning(User actor, Contract c) {
+        return rbac.hasPermission(actor, "contract.view")
+                && (rbac.isAdmin(actor) || rbac.hasPermission(actor, "contract.manage") || renewals.isManager(c, actor));
+    }
+
+    boolean canEdit(User actor, Contract c) {
+        if (!rbac.hasPermission(actor, "contract.edit")) return false;
+        return rbac.isAdmin(actor) || rbac.hasPermission(actor, "contract.manage") || access.canEditContract(actor, c);
+    }
+
+    /** A contract the user may not see answers "not found", so its existence is not revealed. */
+    Contract requireView(UUID id, User actor) {
+        rbac.requirePermission(actor, "contract.view");
+        Contract c = contracts.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Contract", "id", id));
+        if (!canView(actor, c)) throw ResourceNotFoundException.of("Contract", "id", id);
+        return c;
+    }
+
+    void requireCanEdit(Contract c, User actor) {
+        if (!canEdit(actor, c)) throw new ForbiddenException("You do not have permission to change this contract.");
+    }
+
+    void requireApprover(User actor) {
+        if (!canApprove(actor)) throw new ForbiddenException("Only the Head of RevOps can approve or reject contracts.");
+    }
+
+    // ─── Workflow helpers ──────────────────────────────────────────────────────
+
+    void requireTransition(Contract c, ContractStatus target) {
+        if (!c.getStatus().allowedNext().contains(target)) {
+            throw new IllegalArgumentException("A contract that is " + c.getStatus().label().toLowerCase()
+                    + " cannot move to " + target.label().toLowerCase() + ".");
+        }
+    }
+
+    void changeStatus(Contract c, ContractStatus target, User actor, String detail) {
+        changeStatus(c, target, actor, actor == null ? null : actor.getDisplayName(), detail);
+    }
+
+    /** actorName is written on the timeline; it differs from the user for someone who signs without a CRM account. */
+    void changeStatus(Contract c, ContractStatus target, User actor, String actorName, String detail) {
+        ContractStatus from = c.getStatus();
+        c.setStatus(target);
+        if (actor != null) c.setUpdatedBy(actor);
+        event(c, "STATUS_CHANGED", from, target, actor, actorName, detail);
+        audit.log(actor, "CONTRACT_STATUS_CHANGED", "CONTRACT", c.getId(),
+                c.getContractNumber() + ": " + from.label() + " -> " + target.label(), null,
+                Map.of("from", from.name(), "to", target.name()), null);
+    }
+
+    void event(Contract c, String type, ContractStatus from, ContractStatus to, User actor, String detail) {
+        event(c, type, from, to, actor, actor == null ? null : actor.getDisplayName(), detail);
+    }
+
+    void event(Contract c, String type, ContractStatus from, ContractStatus to, User actor, String actorName, String detail) {
+        ContractEvent e = new ContractEvent();
+        e.setContractId(c.getId());
+        e.setEventType(type);
+        e.setFromStatus(from);
+        e.setToStatus(to);
+        e.setActorId(actor != null ? actor.getId() : null);
+        e.setActorName(actorName);
+        e.setDetail(detail);
+        events.save(e);
+    }
+
+    void notifyOwner(Contract c, User actor, String title, String message) {
+        notifications.notify(c.getOwner(), actor, NotificationService.Draft.of(NotificationType.CONTRACT_UPDATED, "CONTRACT",
+                title, message, c.getId(), c.getContractNumber(), NotificationService.linkFor("CONTRACT", c.getId())));
+    }
+
+    /** What must be filled in before a contract may go for approval. */
+    private void validateReadyToSubmit(Contract c) {
+        List<String> missing = new ArrayList<>();
+        if (blank(c.getSignatoryName())) missing.add("signing authority name");
+        if (blank(c.getSignatoryEmail())) missing.add("signing authority email");
+        if (c.getKind() == ContractKind.ORDER) {
+            if (blank(c.getCustomerName())) missing.add("customer company name");
+            if (blank(c.getCustomerShortName())) missing.add("company short name");
+            if (blank(c.getCustomerTaxId())) missing.add(c.getRegion() == ContractRegion.IND ? "PAN or GST number" : "VAT / tax number");
+            if (blank(c.getCustomerIndustry())) missing.add("industry");
+            if (blank(c.getCustomerAddress())) missing.add("customer company address");
+            if (blank(c.getSignatoryPhone())) missing.add("signing authority mobile number");
+            if (blank(c.getSignatoryDesignation())) missing.add("signing authority designation");
+            if (blank(c.getDealType())) missing.add("deal type");
+            if (c.getLineItems().isEmpty()) {
+                missing.add("at least one product");
+            } else {
+                for (ContractLineItem l : c.getLineItems()) {
+                    String what = l.getProductName();
+                    if (l.getDomain() == null) missing.add("the domain of " + what);
+                    if (l.getStartDate() == null) missing.add("the start date of " + what);
+                    if (l.getSubscriptionPlan().recurring()) {
+                        if (l.getEndDate() == null) missing.add("the end date of " + what);
+                        if (l.getRenewalDate() == null) missing.add("the renewal date of " + what);
+                    }
+                }
+                if (c.getTotalValue() == null || c.getTotalValue().signum() <= 0) missing.add("a selling price above zero");
+            }
+        } else {
+            if (c.getStartDate() == null) missing.add("start date");
+            if (c.getNdaMutual() == null) missing.add("whether the NDA is mutual or one-way");
+            if (c.getNdaConfidentialityYears() == null) missing.add("confidentiality period");
+        }
+        if (!missing.isEmpty()) {
+            throw new IllegalArgumentException("Before submitting, add: " + String.join(", ", missing) + ".");
+        }
+    }
+
+    // ─── Applying a request ────────────────────────────────────────────────────
+
+    private void apply(Contract c, ContractRequest req, User actor) {
+        Company company = companyRepository.findById(req.companyId())
+                .orElseThrow(() -> ResourceNotFoundException.of("Company", "id", req.companyId()));
+        if (!rbac.isAdmin(actor) && !access.canViewCompany(actor, company)) {
+            throw new ForbiddenException("You do not have access to this company.");
+        }
+        c.setCompany(company);
+        c.setTitle(req.title().trim());
+        c.setRegion(req.region());
+        c.setCurrency(req.currency());
+        c.setStartDate(req.startDate());
+        c.setEndDate(req.endDate());
+        if (req.startDate() != null && req.endDate() != null && req.endDate().isBefore(req.startDate())) {
+            throw new IllegalArgumentException("The end date cannot be before the start date.");
+        }
+        c.setTermMonths(req.termMonths() != null ? req.termMonths() : monthsBetween(req.startDate(), req.endDate()));
+        c.setDescription(blankToNull(req.description()));
+        c.setUpdatedBy(actor);
+
+        // Deal link (optional): the deal must belong to the same company and be visible to the user.
+        if (req.dealId() == null) {
+            c.setDeal(null);
+        } else {
+            Deal deal = dealRepository.findById(req.dealId())
+                    .orElseThrow(() -> ResourceNotFoundException.of("Deal", "id", req.dealId()));
+            if (!deal.getCompany().getId().equals(company.getId())) {
+                throw new IllegalArgumentException("The deal belongs to a different company.");
+            }
+            if (!rbac.isAdmin(actor) && !(rbac.hasPermission(actor, "deal.view") && access.canViewDeal(actor, deal))) {
+                throw new ForbiddenException("You do not have access to this deal.");
+            }
+            c.setDeal(deal);
+        }
+
+        // Deal type and its partner discount, the percent off the list price (orders only).
+        if (req.kind() == ContractKind.ORDER && !blank(req.dealType())) {
+            ContractDealType type = dealTypes.findById(req.dealType().trim().toUpperCase())
+                    .filter(ContractDealType::isActive)
+                    .orElseThrow(() -> new IllegalArgumentException("Unknown deal type: " + req.dealType()));
+            c.setDealType(type.getCode());
+            c.setPartnerDiscount(type.getPartnerDiscount());
+        } else {
+            c.setDealType(null);
+            c.setPartnerDiscount(null);
+        }
+
+        applyCustomer(c, req, company);
+        applySignatory(c, req, company);
+
+        if (req.kind() == ContractKind.NDA) {
+            c.setNdaMutual(req.ndaMutual());
+            c.setNdaConfidentialityYears(req.ndaConfidentialityYears());
+            c.setNdaGoverningLaw(blankToNull(req.ndaGoverningLaw()));
+            c.setNdaPurpose(blankToNull(req.ndaPurpose()));
+            c.getLineItems().clear();
+            c.setBillTo(null);
+            recalculate(c);
+        } else {
+            c.setNdaMutual(null);
+            c.setNdaConfidentialityYears(null);
+            c.setNdaGoverningLaw(null);
+            c.setNdaPurpose(null);
+            applyLineItems(c, req.lineItems());
+            recalculate(c);
+        }
+    }
+
+    /** Customer details: what the request says, otherwise the company's account profile, otherwise the company itself. */
+    private void applyCustomer(Contract c, ContractRequest req, Company company) {
+        CompanyAccountProfile p = profiles.findById(company.getId()).orElse(null);
+        String name = firstNonBlank(req.customerName(), p != null ? p.getLegalName() : null, company.getCompanyName());
+        c.setCustomerName(name);
+        c.setCustomerShortName(firstNonBlank(req.customerShortName(), p != null ? p.getShortName() : null, null));
+        c.setCustomerIndustry(firstNonBlank(req.customerIndustry(), p != null ? p.getIndustry() : null, company.getIndustry()));
+        c.setCustomerAddress(firstNonBlank(req.customerAddress(), p != null ? p.getLegalAddress() : null, null));
+        String profileTax = p == null ? null : (c.getRegion() == ContractRegion.IND
+                ? firstNonBlank(p.getGstNumber(), p.getVatNumber(), null) : firstNonBlank(p.getVatNumber(), p.getGstNumber(), null));
+        c.setCustomerTaxId(firstNonBlank(req.customerTaxId(), profileTax, null));
+        c.setCustomerTaxType(taxType(req.customerTaxType(), c.getRegion(), c.getCustomerTaxId(), p));
+        c.setVatPercent(req.vatPercent() != null ? req.vatPercent() : (p != null ? p.getDefaultVatPercent() : null));
+        c.setBillTo(req.kind() == ContractKind.ORDER ? (req.billTo() != null ? req.billTo() : BillTo.DIRECT) : null);
+        c.setCcEmails(normalizeEmails(req.ccEmails()));
+    }
+
+    private void applySignatory(Contract c, ContractRequest req, Company company) {
+        Contact contact = null;
+        if (req.signatoryContactId() != null) {
+            contact = contactRepository.findById(req.signatoryContactId())
+                    .orElseThrow(() -> ResourceNotFoundException.of("Contact", "id", req.signatoryContactId()));
+            if (contact.getCompany() == null || !contact.getCompany().getId().equals(company.getId())) {
+                throw new IllegalArgumentException("The signing authority must be a contact of this company.");
+            }
+        }
+        c.setSignatoryContact(contact);
+        String contactName = contact == null ? null : (contact.getFirstName() + " " + contact.getLastName()).trim();
+        c.setSignatoryName(firstNonBlank(req.signatoryName(), contactName, null));
+        c.setSignatoryEmail(firstNonBlank(req.signatoryEmail(), contact != null ? contact.getEmail() : null, null));
+        c.setSignatoryPhone(firstNonBlank(req.signatoryPhone(), contact != null ? firstNonBlank(contact.getPhone(), contact.getMobilePhone(), null) : null, null));
+        c.setSignatoryDesignation(firstNonBlank(req.signatoryDesignation(), contact != null ? contact.getJobTitle() : null, null));
+        c.setSignatoryAddress(firstNonBlank(req.signatoryAddress(), contact != null ? contact.getAddress() : null, null));
+    }
+
+    /**
+     * Replaces the lines. Each line takes its names and its list price (in the contract's currency) from the catalogue and
+     * works out the rest with {@link LinePricing}; all of it is copied onto the line, so a later catalogue or deal type change
+     * never alters a contract. End and renewal dates fill themselves in from the plan. The contract's value, cost, ACV and
+     * dates are then the totals of the lines.
+     */
+    private void applyLineItems(Contract c, List<LineItemRequest> items) {
+        Set<UUID> keptDomains = new HashSet<>();
+        for (ContractLineItem old : c.getLineItems()) if (old.getDomain() != null) keptDomains.add(old.getDomain().getId());
+        c.getLineItems().clear();
+        if (items == null) return;
+        BigDecimal dealTypeDiscount = c.getPartnerDiscount() == null ? BigDecimal.ZERO : c.getPartnerDiscount();
+        int pos = 0;
+        for (LineItemRequest r : items) {
+            ProductSku sku = skus.findById(r.skuId()).orElseThrow(() -> ResourceNotFoundException.of("SKU", "id", r.skuId()));
+            ProductSkuPrice price = sku.priceIn(c.getCurrency());
+            if (price == null) throw new IllegalArgumentException(sku.getCode() + " has no price in " + c.getCurrency() + ".");
+            int creditDays = r.creditDays() == null ? 0 : r.creditDays();
+            if (!LinePricing.CREDIT_DAYS.contains(creditDays)) {
+                throw new IllegalArgumentException("Credit limit must be one of " + LinePricing.CREDIT_DAYS + " days.");
+            }
+
+            SubscriptionPlan plan = r.subscriptionPlan();
+            LocalDate start = r.startDate();
+            LocalDate end = r.endDate();
+            LocalDate renewal = r.renewalDate();
+            if (!plan.recurring()) {
+                end = null;
+                renewal = null;
+            } else {
+                if (end == null && start != null && plan.fixedMonths() != null) end = start.plusMonths(plan.fixedMonths()).minusDays(1);
+                if (renewal == null && end != null) renewal = end.plusDays(1);
+            }
+            if (start != null && end != null && end.isBefore(start)) {
+                throw new IllegalArgumentException("The end date of " + sku.getName() + " cannot be before its start date.");
+            }
+            Integer months = LinePricing.termMonths(plan, start, end);
+
+            ContractLineItem li = new ContractLineItem();
+            li.setContract(c);
+            li.setPosition(pos++);
+            li.setSkuId(sku.getId());
+            li.setSkuCode(sku.getCode());
+            li.setProductName(sku.getName());
+            li.setFamilyName(sku.getFamily().getName());
+            li.setCategoryName(sku.getFamily().getCategory().getName());
+            li.setQuantity(r.quantity());
+            li.setSubscriptionPlan(plan);
+            li.setPaymentPlan(r.paymentPlan());
+            li.setCreditDays(creditDays);
+            li.setDomain(lineDomain(r.domainId(), c, keptDomains));
+            li.setStartDate(start);
+            li.setEndDate(end);
+            li.setRenewalDate(renewal);
+            li.setTermMonths(months);
+
+            BigDecimal partner = sku.isPartnerDiscount() ? dealTypeDiscount : BigDecimal.ZERO;
+            BigDecimal google = r.googleDiscountPercent() == null ? BigDecimal.ZERO : r.googleDiscountPercent();
+            LinePricing.Result res = LinePricing.compute(price.getUnitPrice(), sku.getPricePeriod(), plan, months, r.quantity(),
+                    partner, google, r.sellingPrice());
+            li.setUnitPrice(price.getUnitPrice());
+            li.setListTotal(res.listTotal());
+            li.setPartnerDiscountPercent(partner);
+            li.setGoogleDiscountPercent(google);
+            li.setBuyPrice(res.buyPrice());
+            li.setLineTotal(r.sellingPrice().setScale(2, RoundingMode.HALF_UP));
+            BigDecimal discount = res.customerDiscountPercent() == null ? BigDecimal.ZERO : res.customerDiscountPercent();
+            li.setDiscountPercent(discount.max(BigDecimal.ZERO).min(HUNDRED));
+            c.getLineItems().add(li);
+        }
+    }
+
+    /** The domain a line is for: it must belong to the contract's company and must not be lost (unless the line already had it). */
+    private CompanyDomain lineDomain(UUID domainId, Contract c, Set<UUID> keptDomains) {
+        if (domainId == null) return null;
+        CompanyDomain d = domains.findById(domainId).orElseThrow(() -> ResourceNotFoundException.of("Domain", "id", domainId));
+        if (!d.getCompanyId().equals(c.getCompany().getId())) throw new IllegalArgumentException("The domain belongs to a different company.");
+        if (d.getStatus() == CompanyDomain.Status.LOST && !keptDomains.contains(d.getId())) {
+            throw new IllegalArgumentException(d.getDomain() + " is marked as lost. Mark it active again before making a contract for it.");
+        }
+        return d;
+    }
+
+    /**
+     * Contract value = sum of the selling prices; cost = sum of the buy prices; ACV = sum of the lines' annual values (a
+     * one-time line has none). The contract runs from the first start date to the last end date, and its domain is the
+     * first line's.
+     */
+    private void recalculate(Contract c) {
+        if (c.getKind() != ContractKind.ORDER || c.getLineItems().isEmpty()) {
+            c.setTotalValue(c.getKind() == ContractKind.ORDER ? BigDecimal.ZERO : null);
+            c.setTotalCost(null);
+            c.setAcv(null);
+            if (c.getKind() == ContractKind.ORDER) {
+                c.setStartDate(null);
+                c.setEndDate(null);
+                c.setTermMonths(null);
+                c.setDomain(null);
+            }
+            return;
+        }
+        BigDecimal total = BigDecimal.ZERO;
+        BigDecimal cost = BigDecimal.ZERO;
+        BigDecimal acv = BigDecimal.ZERO;
+        LocalDate start = null;
+        LocalDate end = null;
+        for (ContractLineItem l : c.getLineItems()) {
+            total = total.add(l.getLineTotal());
+            cost = cost.add(l.getBuyPrice() == null ? BigDecimal.ZERO : l.getBuyPrice());
+            acv = acv.add(LinePricing.acv(l.getSubscriptionPlan(), l.getTermMonths(), l.getLineTotal()));
+            if (l.getStartDate() != null && (start == null || l.getStartDate().isBefore(start))) start = l.getStartDate();
+            LocalDate last = l.getEndDate() != null ? l.getEndDate() : l.getStartDate();
+            if (last != null && (end == null || last.isAfter(end))) end = last;
+        }
+        c.setTotalValue(total);
+        c.setTotalCost(cost.setScale(2, RoundingMode.HALF_UP));
+        c.setAcv(acv.setScale(2, RoundingMode.HALF_UP));
+        c.setStartDate(start);
+        c.setEndDate(end);
+        c.setTermMonths(monthsBetween(start, end));
+        c.setDomain(c.getLineItems().get(0).getDomain());
+    }
+
+    private User resolveOwner(UUID ownerId, User actor, User fallback) {
+        if (ownerId == null) return fallback;
+        User owner = userRepository.findById(ownerId)
+                .orElseThrow(() -> ResourceNotFoundException.of("User", "id", ownerId));
+        if (!owner.isActive()) throw new IllegalArgumentException("The owner is not an active user.");
+        return owner;
+    }
+
+    /** ORD-IN-2026-0001: one running number per kind, region and year, taken atomically in the database. */
+    private String nextNumber(ContractKind kind, ContractRegion region) {
+        int year = LocalDate.now().getYear();
+        Integer value = jdbc.queryForObject(
+                "INSERT INTO contract_number_counters (kind, region, year, last_value) VALUES (?, ?, ?, 1) "
+                        + "ON CONFLICT (kind, region, year) DO UPDATE SET last_value = contract_number_counters.last_value + 1 "
+                        + "RETURNING last_value",
+                Integer.class, kind.name(), region.name(), year);
+        String regionCode = region == ContractRegion.IND ? "IN" : region.name();
+        return String.format("%s-%s-%d-%04d", kind.numberPrefix(), regionCode, year, value == null ? 1 : value);
+    }
+
+    // ─── Mapping ───────────────────────────────────────────────────────────────
+
+    private ContractSummary toSummary(Contract c) {
+        return new ContractSummary(c.getId(), c.getContractNumber(), c.getKind(), c.getTitle(), c.getStatus(),
+                c.getStatus().label(), c.getCompany().getId(), c.getCompany().getCompanyName(), c.getCustomerName(),
+                c.getDomain() != null ? c.getDomain().getDomain() : null, c.getRegion(), c.getDealType(), c.getCurrency(), c.getTotalValue(), c.getStartDate(), c.getEndDate(),
+                person(c.getOwner()), c.getSignatoryName(), c.getCreatedAt(), c.getUpdatedAt(), lifecycle(c));
+    }
+
+    /**
+     * What a contract costs Econz (buy price, profit, margin) is shown to the people who work on it or decide on it: whoever can
+     * edit it, its owner, and the people who approve or manage contracts.
+     */
+    boolean canSeeCosts(User actor, Contract c) {
+        if (rbac.isAdmin(actor) || canApprove(actor) || rbac.hasPermission(actor, "contract.manage")) return true;
+        return canEdit(actor, c) || (c.getOwner() != null && c.getOwner().getId().equals(actor.getId()));
+    }
+
+    ContractView toView(Contract c, User actor) {
+        boolean costs = canSeeCosts(actor, c);
+        BigDecimal total = c.getTotalValue();
+        List<LineItemView> lines = c.getLineItems().stream().map(l -> lineView(l, total, costs)).toList();
+        BigDecimal margin = costs && total != null && c.getTotalCost() != null ? total.subtract(c.getTotalCost()) : null;
+        BigDecimal marginPct = margin != null && total.signum() > 0 ? margin.multiply(HUNDRED).divide(total, 2, RoundingMode.HALF_UP) : null;
+        List<EventView> timeline = events.findByContractIdOrderByCreatedAtDesc(c.getId()).stream()
+                .map(e -> new EventView(e.getId(), e.getEventType(), e.getFromStatus(), e.getToStatus(), e.getActorName(),
+                        e.getDetail(), e.getCreatedAt())).toList();
+        boolean editable = c.getStatus().isEditable() && canEdit(actor, c);
+        boolean deletable = (c.getStatus() == ContractStatus.DRAFT || c.getStatus() == ContractStatus.CANCELLED)
+                && rbac.hasPermission(actor, "contract.delete") && canEdit(actor, c);
+        return new ContractView(toSummary(c),
+                c.getDomain() != null ? c.getDomain().getId() : null,
+                c.getDeal() != null ? c.getDeal().getId() : null, c.getDeal() != null ? c.getDeal().getDealName() : null,
+                c.getPartnerDiscount(), c.getAcv(),
+                costs ? c.getTotalCost() : null, margin, marginPct, margin == null ? null : margin.signum() < 0,
+                c.getFxRateToInr(), c.getTermMonths(),
+                c.getCustomerShortName(), c.getCustomerIndustry(), c.getCustomerAddress(), c.getCustomerTaxId(), c.getCustomerTaxType(),
+                c.getVatPercent(), c.getBillTo(), c.getCcEmails(),
+                c.getSignatoryContact() != null ? c.getSignatoryContact().getId() : null, c.getSignatoryEmail(),
+                c.getSignatoryPhone(), c.getSignatoryDesignation(), c.getSignatoryAddress(),
+                c.getNdaMutual(), c.getNdaConfidentialityYears(), c.getNdaGoverningLaw(), c.getNdaPurpose(),
+                c.getDescription(), c.getRejectionReason(), c.getSentAt(), c.getCompletedAt(),
+                lines, timeline, List.copyOf(c.getStatus().allowedNext()),
+                editable, canApprove(actor) && c.getStatus() == ContractStatus.PENDING_APPROVAL, deletable,
+                c.getDomain() != null ? c.getDomain().getStatus().name() : null,
+                documentService.signersOf(c.getId()), documentService.forContract(c.getId()),
+                canApprove(actor) && c.getStatus() == ContractStatus.APPROVED,
+                c.getStatus() == ContractStatus.INTERNAL_SIGNED && canSendOrRemind(actor, c),
+                c.getStatus() == ContractStatus.SENT_FOR_SIGNATURE
+                        && (canSendOrRemind(actor, c) || (c.getSigningMethod() == SigningMethod.EXTERNAL && canUseExternalSigning(actor, c))),
+                c.getSigningMethod(),
+                c.getSigningMethod() == SigningMethod.ONLINE && canUseExternalSigning(actor, c)
+                        && (c.getStatus() == ContractStatus.INTERNAL_SIGNED || c.getStatus() == ContractStatus.SENT_FOR_SIGNATURE),
+                c.getSigningMethod() == SigningMethod.EXTERNAL && c.getStatus() == ContractStatus.SENT_FOR_SIGNATURE && canUseExternalSigning(actor, c));
+    }
+
+    private LineItemView lineView(ContractLineItem l, BigDecimal total, boolean costs) {
+        BigDecimal partnerPrice = costs && l.getListTotal() != null ? LinePricing.afterDiscount(l.getListTotal(), l.getPartnerDiscountPercent()) : null;
+        BigDecimal buy = costs ? l.getBuyPrice() : null;
+        BigDecimal profit = buy != null ? l.getLineTotal().subtract(buy) : null;
+        BigDecimal share = total != null && total.signum() > 0 ? l.getLineTotal().multiply(HUNDRED).divide(total, 2, RoundingMode.HALF_UP) : null;
+        return new LineItemView(l.getId(), l.getSkuId(), l.getSkuCode(), l.getProductName(), l.getCategoryName(), l.getFamilyName(),
+                l.getQuantity(), l.getSubscriptionPlan(), l.getPaymentPlan(), l.getCreditDays(),
+                l.getDomain() == null ? null : l.getDomain().getId(), l.getDomain() == null ? null : l.getDomain().getDomain(),
+                l.getDomain() == null ? null : l.getDomain().getStatus().name(),
+                l.getStartDate(), l.getEndDate(), l.getRenewalDate(), l.getTermMonths(), l.getUnitPrice(), l.getListTotal(),
+                costs ? l.getPartnerDiscountPercent() : null, partnerPrice, costs ? l.getGoogleDiscountPercent() : null, buy,
+                l.getLineTotal(), profit, profit == null ? null : LinePricing.margin(profit, l.getLineTotal()),
+                LinePricing.customerDiscount(l.getListTotal(), l.getLineTotal()),
+                LinePricing.acv(l.getSubscriptionPlan(), l.getTermMonths(), l.getLineTotal()), l.getRenewalDealId(), share);
+    }
+
+    /** What the tax number is: what was chosen, else GST for India and VAT elsewhere, else the profile's. */
+    private static String taxType(String requested, ContractRegion region, String taxId, CompanyAccountProfile p) {
+        if (blank(taxId)) return null;
+        String t = blank(requested) ? "" : requested.trim().toUpperCase();
+        if (t.equals("PAN") || t.equals("GST") || t.equals("VAT")) return t;
+        if (region == ContractRegion.IND) return p != null && blank(p.getGstNumber()) && !blank(p.getPanNumber()) ? "PAN" : "GST";
+        return "VAT";
+    }
+
+    private static final java.util.regex.Pattern EMAIL = java.util.regex.Pattern.compile("^[^\\s@,;]+@[^\\s@,;]+\\.[^\\s@,;]+$");
+
+    /** "A@x.com; b@y.com" becomes "a@x.com,b@y.com". At most five, each a plausible address. */
+    static String normalizeEmails(String raw) {
+        if (blank(raw)) return null;
+        List<String> out = new ArrayList<>();
+        for (String part : raw.split("[,;\\s]+")) {
+            String e = part.trim().toLowerCase();
+            if (e.isEmpty()) continue;
+            if (!EMAIL.matcher(e).matches()) throw new IllegalArgumentException("\"" + part.trim() + "\" is not a valid email address in the CC list.");
+            if (!out.contains(e)) out.add(e);
+        }
+        if (out.size() > 5) throw new IllegalArgumentException("The CC list can have at most 5 addresses.");
+        return out.isEmpty() ? null : String.join(",", out);
+    }
+
+    /** Sending a contract to the customer and nudging them: contract.send plus a hand in the contract. */
+    boolean canSendOrRemind(User actor, Contract c) {
+        return rbac.hasPermission(actor, "contract.send")
+                && (canEdit(actor, c) || canApprove(actor) || rbac.hasPermission(actor, "contract.manage") || rbac.isAdmin(actor));
+    }
+
+    private static PersonRef person(User u) {
+        return u == null ? null : new PersonRef(u.getId(), u.getDisplayName(), u.getEmail());
+    }
+
+    /** For a completed contract: ACTIVE, EXPIRING_SOON or EXPIRED, from its end date. */
+    private static String lifecycle(Contract c) {
+        if (c.getStatus() != ContractStatus.COMPLETED) return null;
+        if (c.getEndDate() == null) return "ACTIVE";
+        LocalDate today = LocalDate.now();
+        if (c.getEndDate().isBefore(today)) return "EXPIRED";
+        return c.getEndDate().isBefore(today.plusDays(EXPIRING_SOON_DAYS + 1L)) ? "EXPIRING_SOON" : "ACTIVE";
+    }
+
+    private static Integer monthsBetween(LocalDate start, LocalDate end) {
+        if (start == null || end == null) return null;
+        Period p = Period.between(start, end.plusDays(1));
+        int months = p.getYears() * 12 + p.getMonths();
+        return months > 0 ? months : null;
+    }
+
+    private static boolean blank(String s) { return s == null || s.isBlank(); }
+
+    private static String blankToNull(String s) { return blank(s) ? null : s.trim(); }
+
+    private static String firstNonBlank(String a, String b, String c) {
+        if (!blank(a)) return a.trim();
+        if (!blank(b)) return b.trim();
+        return blank(c) ? null : c.trim();
+    }
+}

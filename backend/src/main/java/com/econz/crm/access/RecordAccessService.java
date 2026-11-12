@@ -222,6 +222,20 @@ public class RecordAccessService {
         return evaluate(actor, Action.VIEW, "CAMPAIGN", campaign.getId(), campaign.getOwner(), campaign.getCreatedBy());
     }
 
+    // ─── Public API — Contract ────────────────────────────────────────────────
+
+    /** True if the actor may VIEW this contract (contract.view plus owned / created / all / team / shared). */
+    @Transactional(readOnly = true)
+    public boolean canViewContract(User actor, com.econz.crm.contract.Contract contract) {
+        return evaluate(actor, Action.VIEW, "CONTRACT", contract.getId(), contract.getOwner(), contract.getCreatedBy());
+    }
+
+    /** True if the actor may EDIT this contract (contract.edit plus the same visibility paths). */
+    @Transactional(readOnly = true)
+    public boolean canEditContract(User actor, com.econz.crm.contract.Contract contract) {
+        return evaluate(actor, Action.EDIT, "CONTRACT", contract.getId(), contract.getOwner(), contract.getCreatedBy());
+    }
+
     // ─── Core 5-step evaluation engine ───────────────────────────────────────
 
     private boolean evaluate(User actor, Action action, String type,

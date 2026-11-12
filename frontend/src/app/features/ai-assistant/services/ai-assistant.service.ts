@@ -50,6 +50,14 @@ const MODULE_PROMPTS: Partial<Record<NonNullable<AiContext['moduleName']>, AiSug
     { label: 'My running campaigns', query: 'Which of my campaigns are running now?' },
     { label: 'How do I design a journey?', query: 'How do I design a campaign journey with branches?' }
   ],
+  contracts: [
+    { label: 'How is our ARR?', query: 'What is our ARR now, how has it grown over the last 12 months, and what is the trend? Show it as a chart.' },
+    { label: 'ARR by product', query: 'Show ARR by product category as a chart and say which products drive it.' },
+    { label: 'Renewals coming up', query: 'Which contracts end in the next 60 days, and which customers have said they will not renew?' },
+    { label: 'Waiting for approval', query: 'Which orders and NDAs are waiting for approval or signature right now?' },
+    { label: 'Biggest customers', query: 'Who are our biggest customers by ARR?' },
+    { label: 'About this contract', query: 'Summarise this contract: value, products, who has signed and what happened so far.' }
+  ],
   dashboard: DEFAULT_PROMPTS,
   reports: [
     { label: 'Which report shows deals by owner?', query: 'Which report shows deals by owner, and can you run it?' },
@@ -124,7 +132,8 @@ export class AiAssistantService {
       if (parts.includes(m)) {
         moduleName = m;
         const next = parts[parts.indexOf(m) + 1];
-        if (next) recordId = next;
+        // /contracts/orders, /contracts/board ... are sections, not records
+        if (next && (m !== 'contracts' || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(next))) recordId = next;
         break;
       }
     }

@@ -357,7 +357,7 @@ interface VisibilityDimension {
                   <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
                   <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
                 </svg>
-                {{ user.role === 'MARKETING' ? 'Marketing Access' : 'Admin Policy Override Active' }}
+                {{ user.role === 'MARKETING' ? 'Marketing Access' : (user.role === 'REVOPS' || user.role === 'REVOPS_ADMIN' ? 'RevOps Access' : 'Admin Policy Override Active') }}
               </div>
             </div>
 
@@ -369,11 +369,14 @@ interface VisibilityDimension {
                 </svg>
               </div>
               <div class="admin-notice-text">
-                <div class="admin-notice-title">{{ user.role === 'MARKETING' ? 'All Companies and Contacts' : 'Unrestricted Organization Visibility' }}</div>
+                <div class="admin-notice-title">{{ user.role === 'MARKETING' ? 'All Companies and Contacts' : (user.role === 'REVOPS' || user.role === 'REVOPS_ADMIN' ? 'All Companies, Contacts and Deals' : 'Unrestricted Organization Visibility') }}</div>
                 <p *ngIf="user.role === 'MARKETING'">
                   Because your role is <strong>{{ formatRole(user.role) }}</strong>, you see every company and contact in the CRM, whoever owns them, so you can build campaign audiences from all of them. Deals are not part of your access.
                 </p>
-                <p *ngIf="user.role !== 'MARKETING'">
+                <p *ngIf="user.role === 'REVOPS' || user.role === 'REVOPS_ADMIN'">
+                  Because your role is <strong>{{ formatRole(user.role) }}</strong>, you see every company, contact, deal and contract in the CRM, whoever owns them, so you can prepare and review contracts for any customer.
+                </p>
+                <p *ngIf="user.role !== 'MARKETING' && user.role !== 'REVOPS' && user.role !== 'REVOPS_ADMIN'">
                   Because your role is <strong>{{ formatRole(user.role) }}</strong>, you automatically receive full visibility into all records across the CRM regardless of assignment or ownership.
                 </p>
               </div>
@@ -2938,6 +2941,8 @@ export class ProfilePageComponent implements OnInit {
       case 'SALES_MANAGER': return 'Sales Manager';
       case 'SALES_REPRESENTATIVE': return 'Sales Representative';
       case 'MARKETING': return 'Marketing';
+      case 'REVOPS': return 'RevOps';
+      case 'REVOPS_ADMIN': return 'RevOps Admin';
       case 'VIEWER': return 'Viewer';
       default: return role.replace(/_/g, ' ');
     }

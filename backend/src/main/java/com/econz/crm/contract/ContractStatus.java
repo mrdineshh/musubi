@@ -1,0 +1,49 @@
+package com.econz.crm.contract;
+
+import java.util.EnumSet;
+import java.util.Set;
+
+/**
+ * Contract workflow. Econz signs first (the Head of RevOps), then the contract goes to the customer:
+ * DRAFT -> PENDING_APPROVAL -> APPROVED -> INTERNAL_SIGNED -> SENT_FOR_SIGNATURE -> CUSTOMER_SIGNED -> COMPLETED.
+ * A rejected contract goes back to DRAFT for changes. Anything not finished can be cancelled.
+ */
+public enum ContractStatus {
+    DRAFT("Draft"),
+    PENDING_APPROVAL("Pending approval"),
+    APPROVED("Approved"),
+    INTERNAL_SIGNED("Signed by Econz"),
+    SENT_FOR_SIGNATURE("Sent for signature"),
+    CUSTOMER_SIGNED("Customer signed"),
+    COMPLETED("Completed"),
+    REJECTED("Rejected"),
+    CANCELLED("Cancelled");
+
+    private final String label;
+
+    ContractStatus(String label) { this.label = label; }
+
+    public String label() { return label; }
+
+    public Set<ContractStatus> allowedNext() {
+        return switch (this) {
+            case DRAFT -> EnumSet.of(PENDING_APPROVAL, CANCELLED);
+            case PENDING_APPROVAL -> EnumSet.of(APPROVED, REJECTED, DRAFT, CANCELLED);
+            case APPROVED -> EnumSet.of(INTERNAL_SIGNED, DRAFT, CANCELLED);
+            case INTERNAL_SIGNED -> EnumSet.of(SENT_FOR_SIGNATURE, CANCELLED);
+            // REJECTED from here is the customer declining; reject() itself accepts only a contract awaiting approval
+            case SENT_FOR_SIGNATURE -> EnumSet.of(CUSTOMER_SIGNED, REJECTED, CANCELLED);
+            case CUSTOMER_SIGNED -> EnumSet.of(COMPLETED);
+            case REJECTED -> EnumSet.of(DRAFT, CANCELLED);
+            case COMPLETED, CANCELLED -> EnumSet.noneOf(ContractStatus.class);
+        };
+    }
+
+    /** Contract details can be changed only while the contract is still being prepared. */
+    public boolean isEditable() { return this == DRAFT || this == REJECTED; }
+
+    /** Between the first draft and the last signature: counts as pipeline. */
+    public boolean isInFlight() {
+        return this != COMPLETED && this != CANCELLED && this != REJECTED;
+    }
+}

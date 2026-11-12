@@ -1,12 +1,22 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
 import { adminGuard } from './core/auth/admin.guard';
-import { permissionGuard, notMarketingGuard } from './core/auth/permission.guard';
+import { permissionGuard, notMarketingGuard, supportGuard } from './core/auth/permission.guard';
 
 export const routes: Routes = [
   {
     path: 'login',
     loadComponent: () => import('./pages/login/login-page.component').then(m => m.LoginPageComponent)
+  },
+  {
+    // The customer's signing page, opened from an emailed link: no CRM sign-in
+    path: 'sign/:token',
+    loadComponent: () => import('./pages/sign/sign-page.component').then(m => m.SignPageComponent)
+  },
+  {
+    // New links carry the token after a "#", which the browser never sends to any server
+    path: 'sign',
+    loadComponent: () => import('./pages/sign/sign-page.component').then(m => m.SignPageComponent)
   },
   {
     path: '',
@@ -58,18 +68,56 @@ export const routes: Routes = [
       // ─── Sales / Contracts Showcase ──────────────────────────────────
       {
         path: 'contracts',
-        canActivate: [notMarketingGuard],
+        canActivate: [permissionGuard('contract.view')],
+        loadComponent: () => import('./features/contracts/contracts-overview-page.component').then(m => m.ContractsOverviewPageComponent)
+      },
+      {
+        path: 'contracts/orders',
+        canActivate: [permissionGuard('contract.view')],
+        data: { kind: 'ORDER', view: 'list' },
         loadComponent: () => import('./features/contracts/contracts-page.component').then(m => m.ContractsPageComponent)
       },
       {
+        path: 'contracts/ndas',
+        canActivate: [permissionGuard('contract.view')],
+        data: { kind: 'NDA', view: 'list' },
+        loadComponent: () => import('./features/contracts/contracts-page.component').then(m => m.ContractsPageComponent)
+      },
+      {
+        path: 'contracts/board',
+        canActivate: [permissionGuard('contract.view')],
+        data: { view: 'board' },
+        loadComponent: () => import('./features/contracts/contracts-page.component').then(m => m.ContractsPageComponent)
+      },
+      {
+        path: 'contracts/documents',
+        canActivate: [permissionGuard('contract.view')],
+        loadComponent: () => import('./features/contracts/contract-documents-page.component').then(m => m.ContractDocumentsPageComponent)
+      },
+      {
+        path: 'contracts/settings',
+        canActivate: [permissionGuard('contract.manage')],
+        loadComponent: () => import('./features/contracts/contract-settings-page.component').then(m => m.ContractSettingsPageComponent)
+      },
+      {
+        path: 'contracts/new',
+        canActivate: [permissionGuard('contract.create')],
+        loadComponent: () => import('./features/contracts/contract-form-page.component').then(m => m.ContractFormPageComponent)
+      },
+      {
+        path: 'contracts/:id/edit',
+        canActivate: [permissionGuard('contract.edit')],
+        loadComponent: () => import('./features/contracts/contract-form-page.component').then(m => m.ContractFormPageComponent)
+      },
+      {
         path: 'contracts/:id',
-        canActivate: [notMarketingGuard],
+        canActivate: [permissionGuard('contract.view')],
         loadComponent: () => import('./features/contracts/contract-detail-page.component').then(m => m.ContractDetailPageComponent)
       },
       // ─── Service / Support Showcase ──────────────────────────────────
       {
         path: 'support',
-        canActivate: [notMarketingGuard],
+        canActivate: [supportGuard],
         children: [
           { path: '', redirectTo: 'tickets', pathMatch: 'full' },
           {

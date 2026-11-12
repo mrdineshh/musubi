@@ -1,0 +1,551 @@
+package com.econz.crm.contract;
+
+import com.econz.crm.access.RecordAccessService;
+import com.econz.crm.access.VisibilityScopeHelper;
+import com.econz.crm.audit.AuditLogService;
+import com.econz.crm.common.exception.ForbiddenException;
+import com.econz.crm.common.exception.ResourceNotFoundException;
+import com.econz.crm.company.Company;
+import com.econz.crm.company.CompanyRepository;
+import com.econz.crm.contact.ContactRepository;
+import com.econz.crm.contract.dto.ContractDtos.*;
+import com.econz.crm.deal.DealRepository;
+import com.econz.crm.notification.NotificationService;
+import com.econz.crm.rbac.RbacService;
+import com.econz.crm.user.User;
+import com.econz.crm.user.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.*;
+
+class ContractServiceTest {
+
+    private ContractRepository contracts;
+    private ContractEventRepository events;
+    private ContractDealTypeRepository dealTypes;
+    private ProductSkuRepository skus;
+    private CompanyDomainRepository domains;
+    private CompanyAccountProfileRepository profiles;
+    private ContractRenewalService renewals;
+    private ContractDocumentService documentService;
+    private CompanyRepository companies;
+    private UserRepository users;
+    private RbacService rbac;
+    private RecordAccessService access;
+    private NotificationService notifications;
+    private JdbcTemplate jdbc;
+    private ContractService service;
+
+    private final User owner = User.builder().id(UUID.randomUUID()).name("Owner").email("o@econz.net").build();
+    private final User head = User.builder().id(UUID.randomUUID()).name("Head").email("h@econz.net").build();
+    private final User viewer = User.builder().id(UUID.randomUUID()).name("Viewer").email("v@econz.net").build();
+    private final Company company = Company.builder().id(UUID.randomUUID()).companyName("Acme Corp").industry("Retail").build();
+
+    private ProductSku workspace;   // list price 1000 per user per year, partner discount applies
+    private ProductSku loss;        // list price 500 per user per year
+    private ProductSku usdOnly;     // no INR price
+    private ProductSku monthly;     // 100 per user per month
+    private ProductSku oneTime;     // 5000 once
+    private ProductSku noDiscount;  // 1000 per year, the partner discount does not apply
+    private CompanyDomain domain;
+
+    @BeforeEach
+    void setUp() {
+        contracts = mock(ContractRepository.class);
+        events = mock(ContractEventRepository.class);
+        dealTypes = mock(ContractDealTypeRepository.class);
+        skus = mock(ProductSkuRepository.class);
+        domains = mock(CompanyDomainRepository.class);
+        profiles = mock(CompanyAccountProfileRepository.class);
+        renewals = mock(ContractRenewalService.class);
+        documentService = mock(ContractDocumentService.class);
+        when(renewals.createRenewals(any(), any())).thenReturn(new ContractRenewalService.Result(List.of(), false, null));
+        companies = mock(CompanyRepository.class);
+        users = mock(UserRepository.class);
+        rbac = mock(RbacService.class);
+        access = mock(RecordAccessService.class);
+        notifications = mock(NotificationService.class);
+        jdbc = mock(JdbcTemplate.class);
+
+        when(contracts.save(any(Contract.class))).thenAnswer(i -> {
+            Contract c = i.getArgument(0);
+            if (c.getId() == null) c.setId(UUID.randomUUID());
+            return c;
+        });
+        when(events.findByContractIdOrderByCreatedAtDesc(any())).thenReturn(List.of());
+        when(companies.findById(company.getId())).thenReturn(Optional.of(company));
+        when(profiles.findById(any())).thenReturn(Optional.empty());
+        ContractDealType psnb = new ContractDealType();
+        psnb.setCode("PSNB");
+        psnb.setLabel("PSNB");
+        psnb.setPartnerDiscount(new BigDecimal("20.00"));
+        when(dealTypes.findById("PSNB")).thenReturn(Optional.of(psnb));
+        when(jdbc.queryForObject(anyString(), eq(Integer.class), any(), any(), any())).thenReturn(1);
+        when(users.findByIsActiveTrue()).thenReturn(List.of(owner, head));
+
+        ProductCategory cat = new ProductCategory();
+        cat.setName("Google");
+        ProductFamily fam = new ProductFamily();
+        fam.setName("Workspace");
+        fam.setCategory(cat);
+        workspace = sku(fam, "GWS-BIZ", "Workspace Business", ContractCurrency.INR, "1000", PricePeriod.YEAR, true);
+        loss = sku(fam, "GWS-LOSS", "Loss leader", ContractCurrency.INR, "500", PricePeriod.YEAR, true);
+        usdOnly = sku(fam, "GWS-USD", "Dollar only", ContractCurrency.USD, "10", PricePeriod.YEAR, true);
+        monthly = sku(fam, "GWS-MON", "Monthly seat", ContractCurrency.INR, "100", PricePeriod.MONTH, true);
+        oneTime = sku(fam, "GWS-ONE", "Setup", ContractCurrency.INR, "5000", PricePeriod.ONE_TIME, true);
+        noDiscount = sku(fam, "GWS-NOD", "Third party", ContractCurrency.INR, "1000", PricePeriod.YEAR, false);
+
+        domain = new CompanyDomain();
+        domain.setId(UUID.randomUUID());
+        domain.setCompanyId(company.getId());
+        domain.setDomain("acme.com");
+        when(domains.findById(domain.getId())).thenReturn(Optional.of(domain));
+
+        // head: everything including approve; owner: everything except approve; viewer: only viewing
+        when(rbac.hasPermission(any(), anyString())).thenAnswer(i ->
+                i.getArgument(0) == head || (i.getArgument(0) == viewer ? "contract.view".equals(i.getArgument(1)) : !"contract.approve".equals(i.getArgument(1))));
+        doAnswer(i -> {
+            if (!rbac.hasPermission(i.getArgument(0), i.getArgument(1))) throw new ForbiddenException("no");
+            return null;
+        }).when(rbac).requirePermission(any(), anyString());
+        when(access.canViewContract(any(), any())).thenReturn(true);
+        when(access.canEditContract(any(), any())).thenAnswer(i -> i.getArgument(0) != viewer);
+        when(access.canViewCompany(any(), any())).thenReturn(true);
+
+        service = new ContractService(contracts, events, dealTypes, skus, domains, renewals, mock(ContractFxService.class), documentService, profiles, companies,
+                mock(ContactRepository.class), mock(DealRepository.class), users, rbac, access,
+                mock(VisibilityScopeHelper.class), mock(AuditLogService.class), notifications, jdbc);
+    }
+
+    private ProductSku sku(ProductFamily fam, String code, String name, ContractCurrency cur, String price, PricePeriod period, boolean partnerDiscount) {
+        ProductSku s = new ProductSku();
+        s.setId(UUID.randomUUID());
+        s.setFamily(fam);
+        s.setCode(code);
+        s.setName(name);
+        s.setPricePeriod(period);
+        s.setPartnerDiscount(partnerDiscount);
+        ProductSkuPrice p = new ProductSkuPrice();
+        p.setId(new ProductSkuPrice.Key(s.getId(), cur));
+        p.setSku(s);
+        p.setUnitPrice(new BigDecimal(price));
+        s.getPrices().add(p);
+        when(skus.findById(s.getId())).thenReturn(Optional.of(s));
+        return s;
+    }
+
+    private static final LocalDate START = LocalDate.of(2026, 4, 1);
+
+    /** A 12 month yearly line starting on 1 April 2026 for the test domain, with the given quantity and selling price. */
+    private LineItemRequest line(ProductSku s, String qty, String selling) {
+        return plan(s, qty, SubscriptionPlan.M12, selling, null, domain.getId());
+    }
+
+    private LineItemRequest plan(ProductSku s, String qty, SubscriptionPlan plan, String selling, String google, UUID domainId) {
+        return new LineItemRequest(s.getId(), new BigDecimal(qty), plan, PaymentPlan.YEARLY, 30, domainId, START, null, null,
+                google == null ? null : new BigDecimal(google), new BigDecimal(selling));
+    }
+
+    private ContractRequest order(List<LineItemRequest> lines) {
+        return new ContractRequest(ContractKind.ORDER, " Annual licence ", company.getId(), null, null, ContractRegion.IND,
+                "PSNB", ContractCurrency.INR, null, null, null,
+                null, null, "1 Main Road, Pune", "27ABCDE1234F1Z5", null, null, "Jane Doe", "jane@acme.com", "+91 9876543210", "CFO", null,
+                null, null, null, null, null, "ACME", null, null, null, lines);
+    }
+
+    private ContractRequest orderWith(String customerShortName, String taxId, String taxType, BillTo billTo, String cc, List<LineItemRequest> lines) {
+        return new ContractRequest(ContractKind.ORDER, "Licence", company.getId(), null, null, ContractRegion.IND,
+                "PSNB", ContractCurrency.INR, null, null, null,
+                null, null, null, taxId, null, null, "Jane Doe", "jane@acme.com", null, "CFO", null,
+                null, null, null, null, null, customerShortName, taxType, billTo, cc, lines);
+    }
+
+    private ContractView draft(List<LineItemRequest> lines) {
+        return service.create(order(lines), owner);
+    }
+
+    /** 2 x workspace sold for 1800 (list 2000, partner price 1600) and 1 x loss leader sold for 500 (list 500, buy 400). */
+    private List<LineItemRequest> twoLines() {
+        return List.of(line(workspace, "2", "1800"), line(loss, "1", "500"));
+    }
+
+    @Test
+    void createsADraftWithNumberSnapshotsAndTotalsFromTheLines() {
+        ContractView v = draft(twoLines());
+        assertEquals(ContractStatus.DRAFT, v.summary().status());
+        assertEquals("ORD-IN-" + LocalDate.now().getYear() + "-0001", v.summary().contractNumber());
+        assertEquals("Acme Corp", v.summary().customerName());
+        assertEquals("acme.com", v.summary().domain(), "the contract shows the first line's domain");
+        assertEquals(new BigDecimal("1800.00"), v.lineItems().get(0).sellingPrice());
+        assertEquals(new BigDecimal("2300.00"), v.summary().totalValue());
+        assertEquals(new BigDecimal("2300.00"), v.acv());
+        assertEquals(12, v.termMonths());
+        assertEquals(START, v.summary().startDate());
+        assertEquals(LocalDate.of(2027, 3, 31), v.summary().endDate(), "the end date follows from the 12 month plan");
+        assertEquals("GWS-BIZ", v.lineItems().get(0).skuCode());
+        assertEquals("Google", v.lineItems().get(0).categoryName());
+        assertEquals(new BigDecimal("78.26"), v.lineItems().get(0).sharePercent());
+        assertEquals(new BigDecimal("20.00"), v.partnerDiscountPercent());
+        assertEquals(BillTo.DIRECT, v.billTo(), "direct unless said otherwise");
+    }
+
+    @Test
+    void thePriceChainOfALineFollowsListPartnerBuySellingAndProfit() {
+        ContractView v = draft(List.of(plan(workspace, "2", SubscriptionPlan.M12, "1800", "10", domain.getId())));
+        LineItemView l = v.lineItems().get(0);
+        assertEquals(new BigDecimal("2000.00"), l.listTotal(), "1000 x 2 users x 1 year");
+        assertEquals(new BigDecimal("1600.00"), l.partnerPrice(), "20% off list");
+        assertEquals(new BigDecimal("1440.00"), l.buyPrice(), "10% Google discount on the partner price");
+        assertEquals(new BigDecimal("360.00"), l.profit());
+        assertEquals(new BigDecimal("20.00"), l.marginPercent(), "profit / selling price");
+        assertEquals(new BigDecimal("10.00"), l.customerDiscountPercent(), "list vs selling");
+        assertEquals(new BigDecimal("1440.00"), v.totalCost());
+    }
+
+    @Test
+    void theListPriceFollowsThePlanAndWhatTheCatalogueSaysThePriceCovers() {
+        ContractView v = draft(List.of(
+                plan(workspace, "1", SubscriptionPlan.M24, "1900", null, domain.getId()),   // 1000 a year for 2 years
+                plan(monthly, "5", SubscriptionPlan.M12, "6000", null, domain.getId()),     // 100 a month x 5 x 12
+                plan(oneTime, "2", SubscriptionPlan.M36, "10000", null, domain.getId())));  // a once-only price, whatever the plan
+        assertEquals(new BigDecimal("2000.00"), v.lineItems().get(0).listTotal());
+        assertEquals(new BigDecimal("6000.00"), v.lineItems().get(1).listTotal());
+        assertEquals(new BigDecimal("10000.00"), v.lineItems().get(2).listTotal());
+    }
+
+    @Test
+    void thePartnerDiscountAppliesOnlyToProductsThatTheCatalogueSaysItAppliesTo() {
+        ContractView v = draft(List.of(line(workspace, "1", "1000"), line(noDiscount, "1", "1000")));
+        assertEquals(new BigDecimal("800.00"), v.lineItems().get(0).buyPrice());
+        assertEquals(new BigDecimal("1000.00"), v.lineItems().get(1).buyPrice());
+        assertEquals(new BigDecimal("0"), v.lineItems().get(1).partnerDiscountPercent().stripTrailingZeros());
+    }
+
+    @Test
+    void buyPriceProfitAndMarginAreShownToThePeopleWhoWorkOnTheContractAndHiddenFromOthers() {
+        ContractView forOwner = draft(twoLines());
+        assertEquals(new BigDecimal("2000.00"), forOwner.totalCost(), "1600 + 400: the owner fills in the form and sees it");
+        assertEquals(new BigDecimal("300.00"), forOwner.marginAmount());
+        assertNotNull(forOwner.lineItems().get(0).buyPrice());
+
+        Contract c = stored();
+        ContractView forHead = service.get(c.getId(), head);
+        assertEquals(new BigDecimal("13.04"), forHead.marginPercent());
+        assertFalse(forHead.belowCost());
+
+        ContractView forViewer = service.get(c.getId(), viewer);
+        assertNull(forViewer.totalCost());
+        assertNull(forViewer.marginAmount());
+        assertNull(forViewer.belowCost());
+        assertNull(forViewer.lineItems().get(0).buyPrice());
+        assertNull(forViewer.lineItems().get(0).partnerPrice());
+        assertNull(forViewer.lineItems().get(0).profit());
+        assertNull(forViewer.lineItems().get(0).partnerDiscountPercent());
+        assertEquals(new BigDecimal("1800.00"), forViewer.lineItems().get(0).sellingPrice(), "what the customer pays is not secret");
+    }
+
+    @Test
+    void sellingBelowTheBuyPriceIsFlagged() {
+        draft(List.of(line(loss, "3", "1000")));   // buy 3 x 500 x 0.8 = 1200
+        ContractView forHead = service.get(stored().getId(), head);
+        assertTrue(forHead.belowCost());
+        assertEquals(new BigDecimal("-200.00"), forHead.marginAmount());
+    }
+
+    @Test
+    void acvIsTheSellingPriceSpreadOverAYearAndAOneTimeLineIsNotPartOfIt() {
+        ContractView twoYears = draft(List.of(plan(workspace, "1", SubscriptionPlan.M24, "2300", null, domain.getId())));
+        assertEquals(new BigDecimal("2300.00"), twoYears.summary().totalValue());
+        assertEquals(new BigDecimal("1150.00"), twoYears.acv());
+        assertEquals(24, twoYears.termMonths());
+        assertEquals(LocalDate.of(2028, 3, 31), twoYears.summary().endDate());
+
+        ContractView mixed = draft(List.of(line(workspace, "1", "1000"), plan(oneTime, "1", SubscriptionPlan.ONE_TIME, "5000", null, domain.getId())));
+        assertEquals(new BigDecimal("6000.00"), mixed.summary().totalValue());
+        assertEquals(new BigDecimal("1000.00"), mixed.acv(), "the one-time purchase is not annual recurring value");
+        LineItemView once = mixed.lineItems().get(1);
+        assertNull(once.endDate());
+        assertNull(once.renewalDate(), "a one-time purchase has no renewal");
+    }
+
+    @Test
+    void flexTakesItsLengthFromTheDatesAndEndAndRenewalDatesFillThemselvesIn() {
+        LineItemRequest flex = new LineItemRequest(workspace.getId(), BigDecimal.ONE, SubscriptionPlan.FLEX, PaymentPlan.MONTHLY, 0,
+                domain.getId(), START, LocalDate.of(2026, 9, 30), null, null, new BigDecimal("500"));
+        ContractView v = draft(List.of(flex));
+        LineItemView l = v.lineItems().get(0);
+        assertEquals(6, l.termMonths());
+        assertEquals(LocalDate.of(2026, 10, 1), l.renewalDate(), "the renewal date is the day after the end date unless changed");
+        assertEquals(new BigDecimal("500.00"), l.listTotal(), "1000 a year for half a year");
+        assertEquals(new BigDecimal("1000.00"), l.acv());
+
+        LineItemRequest custom = new LineItemRequest(workspace.getId(), BigDecimal.ONE, SubscriptionPlan.M12, PaymentPlan.YEARLY, 0,
+                domain.getId(), START, null, LocalDate.of(2027, 3, 1), null, new BigDecimal("900"));
+        assertEquals(LocalDate.of(2027, 3, 1), draft(List.of(custom)).lineItems().get(0).renewalDate());
+    }
+
+    @Test
+    void theContractRunsFromTheFirstStartToTheLastEndOfItsLines() {
+        LineItemRequest later = new LineItemRequest(loss.getId(), BigDecimal.ONE, SubscriptionPlan.M12, PaymentPlan.QUARTERLY, 15,
+                domain.getId(), LocalDate.of(2026, 10, 1), null, null, null, new BigDecimal("500"));
+        ContractView v = draft(List.of(line(workspace, "1", "1000"), later));
+        assertEquals(START, v.summary().startDate());
+        assertEquals(LocalDate.of(2027, 9, 30), v.summary().endDate());
+    }
+
+    @Test
+    void aSkuWithoutAPriceInTheContractCurrencyIsRefused() {
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> draft(List.of(line(usdOnly, "1", "10"))));
+        assertTrue(e.getMessage().contains("GWS-USD") && e.getMessage().contains("INR"), e.getMessage());
+    }
+
+    @Test
+    void onlyTheCreditPeriodsOfTheFormAreAccepted() {
+        LineItemRequest odd = new LineItemRequest(workspace.getId(), BigDecimal.ONE, SubscriptionPlan.M12, PaymentPlan.YEARLY, 25,
+                domain.getId(), START, null, null, null, new BigDecimal("900"));
+        assertThrows(IllegalArgumentException.class, () -> draft(List.of(odd)));
+        for (int days : new int[] {0, 7, 10, 15, 20, 30, 45, 60}) {
+            LineItemRequest ok = new LineItemRequest(workspace.getId(), BigDecimal.ONE, SubscriptionPlan.M12, PaymentPlan.YEARLY, days,
+                    domain.getId(), START, null, null, null, new BigDecimal("900"));
+            assertEquals(days, draft(List.of(ok)).lineItems().get(0).creditDays());
+        }
+    }
+
+    @Test
+    void anEndDateBeforeTheStartDateIsRefused() {
+        LineItemRequest bad = new LineItemRequest(workspace.getId(), BigDecimal.ONE, SubscriptionPlan.FLEX, PaymentPlan.YEARLY, 0,
+                domain.getId(), START, START.minusDays(1), null, null, new BigDecimal("900"));
+        assertThrows(IllegalArgumentException.class, () -> draft(List.of(bad)));
+    }
+
+    @Test
+    void customerDetailsComeFromTheAccountProfileWhenNotGiven() {
+        CompanyAccountProfile p = new CompanyAccountProfile();
+        p.setCompanyId(company.getId());
+        p.setLegalName("Acme Corporation Pvt Ltd");
+        p.setShortName("ACME");
+        p.setGstNumber("27ABCDE1234F1Z5");
+        p.setLegalAddress("1 Main Road, Pune");
+        p.setDefaultVatPercent(new BigDecimal("18"));
+        when(profiles.findById(company.getId())).thenReturn(Optional.of(p));
+        ContractView v = service.create(orderWith(null, null, null, null, null, twoLines()), owner); // none of those details typed in
+        assertEquals("Acme Corporation Pvt Ltd", v.summary().customerName());
+        assertEquals("ACME", v.customerShortName());
+        assertEquals("27ABCDE1234F1Z5", v.customerTaxId());
+        assertEquals("GST", v.customerTaxType());
+        assertEquals("1 Main Road, Pune", v.customerAddress());
+        assertEquals(new BigDecimal("18"), v.vatPercent());
+    }
+
+    @Test
+    void theTaxNumberTypeAndBillToAreKeptAndTheCcListIsCleanedUp() {
+        ContractView v = service.create(orderWith("ACME", "AAACA1234A", "pan", BillTo.RESELLER, " A@x.com; b@y.com ,a@x.com ", twoLines()), owner);
+        assertEquals("PAN", v.customerTaxType());
+        assertEquals("ACME", v.customerShortName());
+        assertEquals(BillTo.RESELLER, v.billTo());
+        assertEquals("a@x.com,b@y.com", v.ccEmails(), "lower case, no duplicates");
+        assertThrows(IllegalArgumentException.class, () -> service.create(orderWith(null, null, null, null, "not an address", twoLines()), owner));
+        assertThrows(IllegalArgumentException.class,
+                () -> service.create(orderWith(null, null, null, null, "a@x.com,b@x.com,c@x.com,d@x.com,e@x.com,f@x.com", twoLines()), owner));
+    }
+
+    @Test
+    void aDomainOfAnotherCompanyOrALostOneIsRefused() {
+        CompanyDomain other = new CompanyDomain();
+        other.setId(UUID.randomUUID());
+        other.setCompanyId(UUID.randomUUID());
+        other.setDomain("other.com");
+        when(domains.findById(other.getId())).thenReturn(Optional.of(other));
+        assertThrows(IllegalArgumentException.class,
+                () -> service.create(order(List.of(plan(workspace, "1", SubscriptionPlan.M12, "900", null, other.getId()))), owner));
+
+        domain.setStatus(CompanyDomain.Status.LOST);
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> draft(twoLines()));
+        assertTrue(e.getMessage().contains("lost"), e.getMessage());
+    }
+
+    @Test
+    void aLostDomainThatAnExistingLineAlreadyUsesStaysWhenTheContractIsEdited() {
+        Contract c = stored(draft(twoLines()));
+        domain.setStatus(CompanyDomain.Status.LOST);
+        service.update(c.getId(), order(twoLines()), owner);
+        assertEquals(domain, stored().getLineItems().get(0).getDomain());
+    }
+
+    @Test
+    void everyLineNeedsItsDomainToBeSubmitted() {
+        service.create(order(List.of(line(workspace, "1", "1000"), plan(loss, "1", SubscriptionPlan.M12, "500", null, null))), owner);
+        Contract c = stored();
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> service.submit(c.getId(), owner));
+        assertTrue(e.getMessage().contains("domain") && e.getMessage().contains("Loss leader"), e.getMessage());
+    }
+
+    @Test
+    void anOrderNeedsTheCustomerAndSigningDetailsOfTheFormToBeSubmitted() {
+        ContractRequest bare = new ContractRequest(ContractKind.ORDER, "Licence", company.getId(), null, null, ContractRegion.IND,
+                "PSNB", ContractCurrency.INR, null, null, null,
+                null, null, null, null, null, null, "Jane Doe", "jane@acme.com", null, null, null,
+                null, null, null, null, null, null, null, null, null, twoLines());
+        service.create(bare, owner);
+        Contract c = stored();
+        String message = assertThrows(IllegalArgumentException.class, () -> service.submit(c.getId(), owner)).getMessage();
+        for (String needed : new String[] {"company short name", "PAN or GST number", "customer company address", "mobile number", "designation"}) {
+            assertTrue(message.contains(needed), needed + " in: " + message);
+        }
+        assertFalse(message.contains("customer company name"), "the name falls back to the company: " + message);
+    }
+
+    @Test
+    void anOrderNeedsAProductAndASellingPriceToBeSubmitted() {
+        service.create(order(List.of()), owner);
+        Contract empty = stored();
+        assertTrue(assertThrows(IllegalArgumentException.class, () -> service.submit(empty.getId(), owner)).getMessage().contains("product"));
+        service.create(order(List.of(line(workspace, "1", "0"))), owner);
+        Contract free = stored();
+        assertTrue(assertThrows(IllegalArgumentException.class, () -> service.submit(free.getId(), owner)).getMessage().contains("selling price"));
+    }
+
+    @Test
+    void submitMovesToPendingAndTellsTheApprover() {
+        Contract c = stored(draft(twoLines()));
+        ContractView v = service.submit(c.getId(), owner);
+        assertEquals(ContractStatus.PENDING_APPROVAL, v.summary().status());
+        verify(notifications).notify(eq(head), eq(owner), any());
+        verify(notifications, never()).notify(eq(owner), any(), any());
+    }
+
+    @Test
+    void onlyAnApproverCanApproveOrReject() {
+        Contract c = stored(draft(twoLines()));
+        service.submit(c.getId(), owner);
+        assertThrows(ForbiddenException.class, () -> service.approve(c.getId(), owner));
+        assertThrows(ForbiddenException.class, () -> service.reject(c.getId(), "no", owner));
+        assertEquals(ContractStatus.APPROVED, service.approve(c.getId(), head).summary().status());
+    }
+
+    @Test
+    void rejectedContractKeepsTheReasonAndCanBeReopenedAndEdited() {
+        Contract c = stored(draft(twoLines()));
+        service.submit(c.getId(), owner);
+        ContractView rejected = service.reject(c.getId(), "Wrong price", head);
+        assertEquals("Wrong price", rejected.rejectionReason());
+        assertTrue(rejected.canEdit());
+        assertEquals(ContractStatus.DRAFT, service.reopen(c.getId(), owner).summary().status());
+    }
+
+    @Test
+    void anApprovedContractCannotBeEdited() {
+        Contract c = stored(draft(twoLines()));
+        service.submit(c.getId(), owner);
+        service.approve(c.getId(), head);
+        assertThrows(IllegalArgumentException.class,
+                () -> service.update(c.getId(), order(twoLines()), owner));
+    }
+
+    @Test
+    void aCompletedContractCannotBeCancelled() {
+        Contract c = stored(draft(twoLines()));
+        c.setStatus(ContractStatus.COMPLETED);
+        assertThrows(IllegalArgumentException.class, () -> service.cancel(c.getId(), null, head));
+    }
+
+    private Contract approved() {
+        Contract c = stored(draft(twoLines()));
+        service.submit(c.getId(), owner);
+        service.approve(c.getId(), head);
+        return c;
+    }
+
+    @Test
+    void aSkippedRenewalIsWrittenOnTheTimeline() {
+        Contract c = approved();
+        when(renewals.createRenewals(any(), any())).thenReturn(new ContractRenewalService.Result(List.of(), false, "no email"));
+        service.afterCompleted(c, head);
+        verify(events, atLeastOnce()).save(org.mockito.ArgumentMatchers.argThat(e ->
+                e.getEventType().equals("RENEWAL_DEAL_SKIPPED") && e.getDetail().contains("no email")));
+    }
+
+    @Test
+    void onlyAContractAwaitingApprovalCanBeRejectedByAnApprover() {
+        Contract c = approved();
+        assertThrows(IllegalArgumentException.class, () -> service.reject(c.getId(), "changed my mind", head));
+        assertTrue(ContractStatus.SENT_FOR_SIGNATURE.allowedNext().contains(ContractStatus.REJECTED), "the customer declining");
+    }
+
+    @Test
+    void nothingCanBeCompletedWithoutBothSignatures() {
+        for (ContractStatus s : new ContractStatus[] {ContractStatus.DRAFT, ContractStatus.APPROVED,
+                ContractStatus.INTERNAL_SIGNED, ContractStatus.SENT_FOR_SIGNATURE}) {
+            assertFalse(s.allowedNext().contains(ContractStatus.COMPLETED), s + " must not jump to completed");
+        }
+        assertTrue(ContractStatus.CUSTOMER_SIGNED.allowedNext().contains(ContractStatus.COMPLETED));
+    }
+
+    @Test
+    void aContractTheUserCannotSeeLooksNotFound() {
+        Contract c = stored(draft(twoLines()));
+        when(access.canViewContract(any(), any())).thenReturn(false);
+        User stranger = User.builder().id(UUID.randomUUID()).name("S").email("s@econz.net").build();
+        assertThrows(ResourceNotFoundException.class, () -> service.get(c.getId(), stranger));
+        // the Head of RevOps can open whatever is sent to them
+        assertNotNull(service.get(c.getId(), head));
+    }
+
+    @Test
+    void theCompanysAccountOrRenewalManagerCanOpenItsContracts() {
+        Contract c = stored(draft(twoLines()));
+        when(access.canViewContract(any(), any())).thenReturn(false);
+        User manager = User.builder().id(UUID.randomUUID()).name("M").email("m@econz.net").build();
+        assertThrows(ResourceNotFoundException.class, () -> service.get(c.getId(), manager));
+        when(renewals.isManager(c, manager)).thenReturn(true);
+        assertNotNull(service.get(c.getId(), manager));
+    }
+
+    @Test
+    void ndaNeedsItsOwnTermsAndHasNoLines() {
+        ContractRequest nda = new ContractRequest(ContractKind.NDA, "Mutual NDA", company.getId(), null, null,
+                ContractRegion.US, null, ContractCurrency.USD, LocalDate.of(2026, 5, 1), null, null,
+                null, null, null, null, null, null, "Jane Doe", "jane@acme.com", null, null, null,
+                null, null, null, null, null, null, null, null, null, List.of(line(workspace, "1", "100")));
+        ContractView v = service.create(nda, owner);
+        assertTrue(v.summary().contractNumber().startsWith("NDA-US-"));
+        assertTrue(v.lineItems().isEmpty());
+        assertNull(v.summary().totalValue());
+        Contract c = stored();
+        assertThrows(IllegalArgumentException.class, () -> service.submit(c.getId(), owner));
+    }
+
+    @Test
+    void statusMachineEndsAtCompletedAndCancelled() {
+        assertTrue(ContractStatus.COMPLETED.allowedNext().isEmpty());
+        assertTrue(ContractStatus.CANCELLED.allowedNext().isEmpty());
+        assertTrue(ContractStatus.APPROVED.allowedNext().contains(ContractStatus.INTERNAL_SIGNED));
+        assertFalse(ContractStatus.APPROVED.allowedNext().contains(ContractStatus.SENT_FOR_SIGNATURE));
+        assertTrue(ContractStatus.INTERNAL_SIGNED.allowedNext().contains(ContractStatus.SENT_FOR_SIGNATURE));
+    }
+
+    private Contract stored() {
+        org.mockito.ArgumentCaptor<Contract> cap = org.mockito.ArgumentCaptor.forClass(Contract.class);
+        verify(contracts, atLeastOnce()).save(cap.capture());
+        Contract c = cap.getAllValues().get(cap.getAllValues().size() - 1);
+        when(contracts.findById(c.getId())).thenReturn(Optional.of(c));
+        return c;
+    }
+
+    private Contract stored(ContractView ignored) {
+        return stored();
+    }
+
+    private static <T> T eq(T value) { return org.mockito.ArgumentMatchers.eq(value); }
+}

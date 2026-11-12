@@ -21,9 +21,6 @@ listed further down; they are repeated here so the whole go-live set is in one p
 - [ ] **Dedicated Cloud Run service account.** The backend runs as the default compute service account, which has
       project-wide Editor. Create one that can only reach Cloud SQL, the three secrets (`GOOGLE_TOKEN_ENC_KEY`,
       `GOOGLE_OAUTH_STATE_SECRET`, DB password) and Pub/Sub; deploy with `--service-account`.
-- [ ] **Fix the 403 on `GET /api/v1/admin/properties`.** Custom-property fields on contact/company pages call an
-      admin-only endpoint (`property.view`), so roles without it probably get no custom fields. Use a view endpoint
-      that every role with `contact.view` / `company.view` can read, or grant the permission.
 - [ ] **Second project owner.** Only `pardhesh.m@econz.net` is owner, so the secrets cannot be recovered if that account
       is lost.
 - [ ] **Remove the legacy browser-supplied Google token path** (`GoogleTokenService.resolveForRequest` /

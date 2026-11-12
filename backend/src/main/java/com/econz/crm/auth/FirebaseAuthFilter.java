@@ -66,6 +66,13 @@ public class FirebaseAuthFilter extends OncePerRequestFilter {
             return;
         }
 
+        // The customer's signing page (opened from an emailed link, no CRM account): the link token, the emailed code and
+        // the signing session are the credentials, all checked in the signing service
+        if (path != null && (path.equals("/api/v1/public/sign") || path.startsWith("/api/v1/public/sign/"))) {
+            chain.doFilter(request, response);
+            return;
+        }
+
         // Google Calendar push notification endpoint — validated by channel_id + token in controller
         if ("/api/v1/integrations/google/calendar/webhook".equals(path)) {
             chain.doFilter(request, response);

@@ -21,6 +21,12 @@ spring:
     init:
       mode: never
 
+  # Signed contract copies uploaded by account managers (PDF, up to 15 MB). The only multipart endpoint.
+  servlet:
+    multipart:
+      max-file-size: 15MB
+      max-request-size: 16MB
+
   # Schema migrations: src/main/resources/db/migration (V36+). Databases that predate Flyway are adopted
   # at baseline version 35 (everything the old DatabaseMigrationRunner managed). Flyway takes a Postgres
   # advisory lock, so several Cloud Run instances starting together cannot apply a migration twice.
