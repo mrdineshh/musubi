@@ -10,7 +10,7 @@ import java.util.UUID;
 
 /**
  * Immutable audit record of every ownership change on a Company, Contact, or Deal.
- * object_type values: COMPANY | CONTACT | DEAL
+ * object_type values: COMPANY | CONTACT | DEAL | CAMPAIGN | CONTRACT (see the check constraint, V55)
  */
 @Entity
 @Table(name = "record_owner_history")
