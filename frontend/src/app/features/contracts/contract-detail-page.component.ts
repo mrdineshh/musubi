@@ -273,6 +273,7 @@ const FLOW: ContractStatus[] = [
         <aside class="col-side">
           <section class="cmp-card block" *ngIf="c.signers.length || c.summary.status === 'APPROVED'">
             <h2 class="sec">Signatures</h2>
+            <div class="side-scroll side-scroll--short">
             <div class="sg" *ngFor="let s of c.signers">
               <div class="sg-top"><strong>{{ s.role === 'INTERNAL' ? 'Econz' : 'Customer' }}</strong>
                 <span class="sg-pill" [class.sg-pill--ok]="s.status === 'SIGNED'">{{ s.status === 'SIGNED' ? 'Signed' : 'Waiting' }}</span></div>
@@ -283,16 +284,19 @@ const FLOW: ContractStatus[] = [
               <div class="sg-sub" *ngIf="s.status === 'PENDING' && s.lastViewedAt">Opened the link {{ s.lastViewedAt | crmDate: 'datetime' }}</div>
               <div class="sg-sub" *ngIf="s.status === 'PENDING' && s.remindersSent">{{ s.remindersSent }} reminder{{ s.remindersSent === 1 ? '' : 's' }} sent</div>
             </div>
+            </div>
             <p class="muted small" *ngIf="!c.signers.length">Econz signs first, then the contract goes to the customer.</p>
           </section>
 
           <section class="cmp-card block">
             <h2 class="sec">Documents</h2>
+            <div class="side-scroll">
             <div class="dc" *ngFor="let d of c.documents">
               <div class="dc-main"><span class="dc-label">{{ d.label }}</span>
                 <span class="dc-sub">{{ d.createdAt | crmDate: 'datetime' }} · {{ sizeText(d) }}</span></div>
               <button class="cmp-btn cmp-btn--sm" (click)="openDocument(c, d)">View</button>
               <button class="cmp-btn cmp-btn--sm" (click)="downloadDocument(c, d)">Download</button>
+            </div>
             </div>
             <p class="muted small" *ngIf="!c.documents.length">No document yet. One is made when the contract is submitted for approval.</p>
             <button class="cmp-btn cmp-btn--sm gen" (click)="generatePreview(c)" [disabled]="busy()" id="btn-generate-preview">Generate preview</button>
@@ -300,7 +304,7 @@ const FLOW: ContractStatus[] = [
 
           <section class="cmp-card block">
             <h2 class="sec">Timeline</h2>
-            <ol class="tl">
+            <ol class="tl side-scroll side-scroll--tall">
               <li *ngFor="let e of c.events">
                 <span class="tl-dot"></span>
                 <div>
@@ -360,6 +364,11 @@ const FLOW: ContractStatus[] = [
     .dc { display: flex; align-items: center; gap: 6px; padding: 7px 0; border-top: 1px solid var(--c-line-2); } .dc:first-of-type { border-top: 0; }
     .dc-main { flex: 1; min-width: 0; display: flex; flex-direction: column; } .dc-label { font-weight: 700; font-size: 12.5px; } .dc-sub { font-size: 11px; color: var(--c-muted); }
     .gen { margin-top: 10px; }
+    /* A box keeps its size; a long list scrolls inside it. */
+    .side-scroll { max-height: 250px; overflow-y: auto; padding-right: 6px; }
+    .side-scroll--short { max-height: 230px; }
+    .side-scroll--tall { max-height: 360px; }
+    .tbl-wrap { max-height: 380px; overflow: auto; }
     .tbl-wrap { overflow-x: auto; } .bad { color: #b91c1c; }
     .rn { padding: 9px 0; border-top: 1px solid var(--c-line-2); } .rn:first-of-type { border-top: 0; } .rn-main { margin-bottom: 2px; }
     .rn-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }

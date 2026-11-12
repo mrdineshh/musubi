@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, inject, signal, computed } from '@angular/core';
-import { gstProblem, panProblem } from '../../shared/utils/tax-ids';
+import { gstProblem, normalizeTaxId, panProblem, taxMismatch } from '../../shared/utils/tax-ids';
+import { STANDARD_INDUSTRY_OPTIONS } from '../../shared/constants/industry-options';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -142,35 +143,61 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
         <!-- ═══ Step 1: deal settings, customer, signing authority ═══ -->
         <section class="cmp-card block" [hidden]="step() !== 1">
           <div class="sec-head">
-            <h2 class="sec">Deal settings</h2>
+            <h2 class="sec">Account</h2>
             <div class="typeahead search">
               <input class="cmp-input" name="company" [ngModel]="f.companyName" (ngModelChange)="onCompanyText($event)" autocomplete="off"
-                     placeholder="Search accounts…" id="ctr-company" [disabled]="!!editingId" aria-label="Search accounts" />
+                     placeholder="Search accounts…" id="ctr-company" [disabled]="!!editingId || newCustomerOpen()" aria-label="Search accounts" />
               <ul class="menu cmp-card" *ngIf="companyMatches().length && showCompanyMenu()">
                 <li *ngFor="let c of companyMatches()" (mousedown)="pickCompany(c)">{{ c.companyName }}<small *ngIf="c.domain"> · {{ c.domain }}</small></li>
               </ul>
               <ul class="menu cmp-card" *ngIf="!companyMatches().length && showCompanyMenu() && canOfferNewCustomer()">
-                <li class="menu-new" (mousedown)="openNewCustomer()">+ Create new customer "{{ f.companyName.trim() }}"</li>
+                <li class="menu-new" (mousedown)="openNewCustomer()">+ Create new company "{{ f.companyName.trim() }}"</li>
               </ul>
             </div>
           </div>
-          <p class="hint tight">Search an existing account to fill in the customer details, or type a new customer below.
-            <button type="button" class="newlink" *ngIf="!editingId && !f.companyId && !newCustomerOpen() && rbac.can('company.create')" (click)="openNewCustomer()" id="ctr-new-customer">+ New customer</button></p>
+          <p class="hint tight" *ngIf="!accountChosen() && !newCustomerOpen()">Start by searching for the customer's account. The customer details then fill in from the company record. A new customer is added as a company first.
+            <button type="button" class="newlink" *ngIf="rbac.can('company.create')" (click)="openNewCustomer()" id="ctr-new-customer">+ New company</button></p>
+          <p class="hint tight" *ngIf="accountChosen() && !editingId">Details below come from the company record, so a contract can never differ from it.
+            <a class="newlink" [routerLink]="['/companies', f.companyId]" target="_blank" rel="noopener">Open the company</a></p>
 
           <div class="newcust cmp-card" *ngIf="newCustomerOpen()">
-            <strong>New customer</strong>
+            <strong>New company</strong>
+            <p class="hint tight">The company is created with its legal and tax details, so contracts for it always match the record.</p>
+            <div class="chips" role="radiogroup" aria-label="Customer's country">
+              <button type="button" class="chip" *ngFor="let r of regionChips" [class.on]="f.region === r.value" (click)="setRegion(r.value)" [id]="'ctr-nc-region-' + r.value" role="radio" [attr.aria-checked]="f.region === r.value">{{ r.label }}</button>
+            </div>
             <div class="newcust-row">
-              <input class="cmp-input" name="ncName" [(ngModel)]="ncName" placeholder="Company name" maxlength="255" id="ctr-nc-name" />
-              <input class="cmp-input" name="ncDomain" [(ngModel)]="ncDomain" placeholder="Main domain, e.g. acme.com" maxlength="255" id="ctr-nc-domain" />
+              <label class="fld"><span class="lbl">Company name *</span><input class="cmp-input" name="ncName" [(ngModel)]="ncName" maxlength="255" id="ctr-nc-name" /></label>
+              <label class="fld"><span class="lbl">Main domain *</span><input class="cmp-input" name="ncDomain" [(ngModel)]="ncDomain" placeholder="acme.com" maxlength="255" id="ctr-nc-domain" /></label>
+              <label class="fld"><span class="lbl">Legal name</span><input class="cmp-input" name="ncLegal" [(ngModel)]="ncLegalName" placeholder="As on the registration (defaults to the company name)" maxlength="255" id="ctr-nc-legal" /></label>
+              <label class="fld"><span class="lbl">Company short name *</span><input class="cmp-input" name="ncShort" [(ngModel)]="ncShort" maxlength="100" id="ctr-nc-short" /></label>
+              <ng-container *ngIf="f.region === 'IND'">
+                <label class="fld"><span class="lbl">GST number{{ ncPan.trim() ? '' : ' *' }}</span><input class="cmp-input" name="ncGst" [(ngModel)]="ncGst" maxlength="20" placeholder="27AAPFU0939F1ZV" id="ctr-nc-gst" />
+                  <span class="warn" *ngIf="ncGstError()">{{ ncGstError() }}</span></label>
+                <label class="fld"><span class="lbl">PAN{{ ncGst.trim() ? '' : ' *' }}</span><input class="cmp-input" name="ncPan" [(ngModel)]="ncPan" maxlength="12" placeholder="AAPFU0939F" id="ctr-nc-pan" />
+                  <span class="warn" *ngIf="ncPanError()">{{ ncPanError() }}</span></label>
+                <span class="warn span2" *ngIf="ncMismatch()">{{ ncMismatch() }}</span>
+              </ng-container>
+              <label class="fld" *ngIf="f.region !== 'IND'"><span class="lbl">VAT / tax number *</span><input class="cmp-input" name="ncVat" [(ngModel)]="ncVat" maxlength="50" id="ctr-nc-vat" /></label>
+              <label class="fld"><span class="lbl">Industry *</span>
+                <select class="cmp-select" name="ncIndustry" [(ngModel)]="ncIndustry" id="ctr-nc-industry">
+                  <option value="">Select industry…</option>
+                  <option *ngFor="let i of industries" [value]="i">{{ i }}</option>
+                </select>
+              </label>
+              <label class="fld span2"><span class="lbl">Registered address *</span><input class="cmp-input" name="ncAddress" [(ngModel)]="ncAddress" maxlength="1000" id="ctr-nc-address" /></label>
             </div>
             <div class="newcust-actions">
-              <button type="button" class="cmp-btn cmp-btn--sm" (click)="newCustomerOpen.set(false)">Cancel</button>
-              <button type="button" class="cmp-btn cmp-btn--sm cmp-btn--primary" (click)="createCustomer()" [disabled]="creatingCustomer() || !ncName.trim() || !ncDomain.trim()" id="ctr-nc-create">
-                {{ creatingCustomer() ? 'Creating…' : 'Create customer' }}
+              <button type="button" class="cmp-btn cmp-btn--sm" (click)="cancelNewCustomer()">Cancel</button>
+              <button type="button" class="cmp-btn cmp-btn--sm cmp-btn--primary" (click)="createCustomer()" [disabled]="creatingCustomer() || !newCustomerReady()" id="ctr-nc-create">
+                {{ creatingCustomer() ? 'Creating…' : 'Create company' }}
               </button>
             </div>
           </div>
+        </section>
 
+        <section class="cmp-card block" [hidden]="step() !== 1 || !accountChosen()">
+          <h2 class="sec">Deal settings</h2>
           <div class="two">
             <div class="fld"><span class="lbl">Econz entity *</span>
               <div class="chips" role="radiogroup" aria-label="Econz entity">
@@ -213,32 +240,32 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
           </div>
         </section>
 
-        <section class="cmp-card block" [hidden]="step() !== 1">
+        <section class="cmp-card block" [hidden]="step() !== 1 || !accountChosen()">
           <h2 class="sec">Customer</h2>
-          <p class="hint tight" *ngIf="!f.companyId">Choose an account above and these fill in from its legal profile.</p>
+          <p class="warn" *ngIf="lockedMissing().length">The company record has no {{ lockedMissing().join(', ') }}. <a [routerLink]="['/companies', f.companyId]" target="_blank" rel="noopener">Add it on the company</a>, then pick the account again.</p>
           <div class="two">
             <label class="fld"><span class="lbl">Customer company name *</span>
-              <input class="cmp-input" name="customerName" [(ngModel)]="f.customerName" maxlength="255" id="ctr-customer-name" />
+              <input class="cmp-input" name="customerName" [(ngModel)]="f.customerName" maxlength="255" id="ctr-customer-name" [readOnly]="locked()" [class.locked]="locked()" />
             </label>
             <label class="fld"><span class="lbl">Company short name{{ star() }}</span>
-              <input class="cmp-input" name="customerShortName" [(ngModel)]="f.customerShortName" maxlength="100" id="ctr-short-name" />
+              <input class="cmp-input" name="customerShortName" [(ngModel)]="f.customerShortName" maxlength="100" id="ctr-short-name" [readOnly]="locked()" [class.locked]="locked()" />
             </label>
             <div class="fld"><span class="lbl">{{ f.region === 'IND' ? 'Tax number' : 'VAT / tax number' }}{{ star() }}</span>
               <div class="taxrow">
                 <div class="radios" *ngIf="f.region === 'IND'" role="radiogroup" aria-label="Tax number type">
-                  <label><input type="radio" name="taxType" value="PAN" [(ngModel)]="f.taxType" /> PAN</label>
-                  <label><input type="radio" name="taxType" value="GST" [(ngModel)]="f.taxType" /> GST</label>
+                  <label><input type="radio" name="taxType" value="PAN" [ngModel]="f.taxType" (ngModelChange)="setTaxType($event)" /> PAN</label>
+                  <label><input type="radio" name="taxType" value="GST" [ngModel]="f.taxType" (ngModelChange)="setTaxType($event)" /> GST</label>
                 </div>
-                <input class="cmp-input" name="customerTaxId" [(ngModel)]="f.customerTaxId" maxlength="100" id="ctr-tax-id"
+                <input class="cmp-input" name="customerTaxId" [(ngModel)]="f.customerTaxId" maxlength="100" id="ctr-tax-id" [readOnly]="locked()" [class.locked]="locked()"
                        [placeholder]="f.region !== 'IND' ? 'VAT / tax number' : (f.taxType === 'PAN' ? 'ABCDE1234F' : '27AAPFU0939F1ZV')" />
               </div>
               <span class="warn" *ngIf="taxFormatWarning()">{{ taxFormatWarning() }}</span>
             </div>
             <label class="fld"><span class="lbl">Industry{{ star() }}</span>
-              <input class="cmp-input" name="customerIndustry" [(ngModel)]="f.customerIndustry" maxlength="100" id="ctr-industry" />
+              <input class="cmp-input" name="customerIndustry" [(ngModel)]="f.customerIndustry" maxlength="100" id="ctr-industry" [readOnly]="locked()" [class.locked]="locked()" />
             </label>
             <label class="fld span2"><span class="lbl">Customer company address{{ star() }}</span>
-              <input class="cmp-input" name="customerAddress" [(ngModel)]="f.customerAddress" maxlength="1000" id="ctr-address" />
+              <input class="cmp-input" name="customerAddress" [(ngModel)]="f.customerAddress" maxlength="1000" id="ctr-address" [readOnly]="locked()" [class.locked]="locked()" />
             </label>
             <label class="fld" *ngIf="f.kind === 'ORDER'"><span class="lbl">VAT / GST %</span>
               <input class="cmp-input" type="number" min="0" max="100" step="any" name="vatPercent" [(ngModel)]="f.vatPercent" />
@@ -246,7 +273,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
           </div>
         </section>
 
-        <section class="cmp-card block" [hidden]="step() !== 1">
+        <section class="cmp-card block" [hidden]="step() !== 1 || !accountChosen()">
           <h2 class="sec">Signing authority</h2>
           <div class="two">
             <label class="fld span2"><span class="lbl">Pick from the company's contacts</span>
@@ -261,7 +288,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
             <label class="fld"><span class="lbl">POC email *</span>
               <input class="cmp-input" type="email" name="signatoryEmail" [(ngModel)]="f.signatoryEmail" maxlength="255" id="ctr-sig-email" />
             </label>
-            <div class="fld"><span class="lbl">POC mobile number{{ star() }}</span>
+            <div class="fld"><span class="lbl">POC mobile number *</span>
               <div class="phone">
                 <select class="cmp-select" name="phoneCode" [(ngModel)]="f.phoneCode" aria-label="Country code">
                   <option *ngFor="let p of phoneCodes" [value]="p.code">{{ p.label }}</option>
@@ -269,7 +296,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
                 <input class="cmp-input" name="phoneNumber" [(ngModel)]="f.phoneNumber" maxlength="30" inputmode="tel" id="ctr-sig-phone" />
               </div>
             </div>
-            <label class="fld"><span class="lbl">Designation{{ star() }}</span>
+            <label class="fld"><span class="lbl">Designation *</span>
               <input class="cmp-input" name="signatoryDesignation" [(ngModel)]="f.signatoryDesignation" maxlength="255" id="ctr-sig-designation" />
             </label>
             <label class="fld span2"><span class="lbl">CC email</span>
@@ -527,9 +554,10 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
     .menu li { padding: 7px 10px; border-radius: 7px; cursor: pointer; font-size: 13px; }
     .menu li:hover { background: var(--c-brand-soft); } .menu li.lost { color: var(--c-muted); } .menu small { color: var(--c-muted); }
     .menu-new { font-weight: 700; color: var(--c-brand); }
+    .locked { background: var(--c-surface-2); color: var(--c-ink-2); cursor: not-allowed; }
     .newlink { border: 0; background: none; padding: 0 0 0 6px; font: inherit; font-size: 12px; font-weight: 700; color: var(--c-brand); cursor: pointer; }
     .newcust { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; background: var(--c-surface-2); margin-top: 10px; }
-    .newcust-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .newcust-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
     .newcust-actions { display: flex; justify-content: flex-end; gap: 8px; }
     .product { border-radius: 16px; }
     .product-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--c-line-2); padding-bottom: 10px; margin-bottom: 4px; }
@@ -604,6 +632,16 @@ export class ContractFormPageComponent implements OnInit {
   canChangeOwner = false;
   ncName = '';
   ncDomain = '';
+  ncLegalName = '';
+  ncShort = '';
+  ncGst = '';
+  ncPan = '';
+  ncVat = '';
+  ncIndustry = '';
+  ncAddress = '';
+  readonly industries = STANDARD_INDUSTRY_OPTIONS;
+  /** The GST number and the PAN of the company, so switching between them shows the right one. */
+  private taxStash: Record<string, string> = { GST: '', PAN: '' };
   private pickedCompanyDomain = '';
 
   readonly step = signal(1);
@@ -677,14 +715,14 @@ export class ContractFormPageComponent implements OnInit {
     const out: string[] = [];
     if (!f.signatoryName.trim()) out.push('Signing authority name');
     if (!f.signatoryEmail.trim()) out.push('Signing authority email');
+    if (!f.phoneNumber.trim()) out.push('Signing authority mobile number');
+    if (!f.signatoryDesignation.trim()) out.push('Signing authority designation');
     if (f.kind === 'ORDER') {
       if (!f.customerName.trim()) out.push('Customer company name');
       if (!f.customerShortName.trim()) out.push('Company short name');
       if (!f.customerTaxId.trim()) out.push(f.region === 'IND' ? 'PAN or GST number' : 'VAT / tax number');
       if (!f.customerIndustry.trim()) out.push('Industry');
       if (!f.customerAddress.trim()) out.push('Customer company address');
-      if (!f.phoneNumber.trim()) out.push('Signing authority mobile number');
-      if (!f.signatoryDesignation.trim()) out.push('Signing authority designation');
       if (!f.dealType) out.push('Deal type');
       const lines = this.filledLines();
       if (!lines.length) out.push('At least one product');
@@ -708,6 +746,42 @@ export class ContractFormPageComponent implements OnInit {
 
   // ─── New customer ──────────────────────────────────────────────────────────
 
+  /** Nothing but the account search is open until a company is chosen (or a contract is being edited). */
+  accountChosen(): boolean { return !!this.f.companyId || !!this.editingId; }
+
+  /** A new contract copies the company record and cannot change it, so the two can never differ. */
+  locked(): boolean { return !this.editingId && !!this.f.companyId; }
+
+  /** Which of the required details the company record lacks, for a contract that cannot fix them itself. */
+  lockedMissing(): string[] {
+    if (!this.locked() || !this.profile()) return [];
+    const f = this.f, out: string[] = [];
+    if (!f.customerShortName.trim()) out.push('short name');
+    if (!f.customerTaxId.trim()) out.push(f.region === 'IND' ? 'GST number or PAN' : 'VAT / tax number');
+    if (!f.customerIndustry.trim()) out.push('industry');
+    if (!f.customerAddress.trim()) out.push('address');
+    return out;
+  }
+
+  setTaxType(t: string): void {
+    if (t === this.f.taxType) return;
+    this.taxStash[this.f.taxType] = this.f.customerTaxId;
+    this.f.taxType = t as TaxType;
+    this.f.customerTaxId = this.taxStash[t] ?? '';
+  }
+
+  ncGstError(): string { return gstProblem(this.ncGst); }
+  ncPanError(): string { return panProblem(this.ncPan); }
+  ncMismatch(): string { return this.ncGstError() || this.ncPanError() ? '' : taxMismatch(this.ncGst, this.ncPan); }
+
+  newCustomerReady(): boolean {
+    const india = this.f.region === 'IND';
+    const tax = india ? !!(this.ncGst.trim() || this.ncPan.trim()) && !this.ncGstError() && !this.ncPanError() && !this.ncMismatch() : !!this.ncVat.trim();
+    return !!(this.ncName.trim() && this.ncDomain.trim() && this.ncShort.trim() && this.ncIndustry && this.ncAddress.trim() && tax);
+  }
+
+  cancelNewCustomer(): void { this.newCustomerOpen.set(false); }
+
   canOfferNewCustomer(): boolean {
     return !this.editingId && !this.f.companyId && this.f.companyName.trim().length >= 2 && this.rbac.can('company.create');
   }
@@ -715,25 +789,46 @@ export class ContractFormPageComponent implements OnInit {
   openNewCustomer(): void {
     this.ncName = this.f.companyName.trim();
     this.ncDomain = '';
+    this.ncShort = this.ncName.split(/\s+/)[0] ?? '';
     this.showCompanyMenu.set(false);
     this.newCustomerOpen.set(true);
   }
 
   /** Creates the company with its main domain, then continues the contract with it selected. */
   createCustomer(): void {
+    if (this.creatingCustomer() || !this.newCustomerReady()) return;
     const name = this.ncName.trim();
     const domain = this.ncDomain.trim();
-    if (!name || !domain || this.creatingCustomer()) return;
+    const india = this.f.region === 'IND';
+    const gst = india ? normalizeTaxId(this.ncGst) : '';
+    const pan = india ? normalizeTaxId(this.ncPan) : '';
+    const vat = india ? '' : this.ncVat.trim();
     this.creatingCustomer.set(true);
-    this.companyApi.create({ companyName: name, domain }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.companyApi.create({
+      companyName: name, domain, industry: this.ncIndustry, address: this.ncAddress.trim(),
+      gstNumber: gst || undefined, panNumber: pan || undefined, vatNumber: vat || undefined
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: r => {
         const company = r.data;
-        this.api.addDomain(company.id, domain).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-          next: () => this.finishNewCustomer(company),
-          error: () => this.finishNewCustomer(company) // the company exists; a domain can be added on the product
+        // The legal profile is what contracts copy from, so it gets the rest of the details right away.
+        const profile = {
+          legalName: this.ncLegalName.trim() || name, shortName: this.ncShort.trim(), gstNumber: gst || null, vatNumber: vat || null, panNumber: pan || null,
+          taxNotes: null, legalAddress: this.ncAddress.trim(), industry: this.ncIndustry, region: this.f.region,
+          defaultCurrency: REGION_CURRENCY[this.f.region], defaultVatPercent: india ? 18 : null
+        };
+        this.api.saveAccountProfile(company.id, profile).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+          next: () => this.addDomainThenFinish(company, domain),
+          error: err => { this.toast.error(err, 'The company was created, but its legal details were not saved. Add them on the company.'); this.addDomainThenFinish(company, domain); }
         });
       },
-      error: err => { this.creatingCustomer.set(false); this.toast.error(err, 'Could not create the customer'); this.cdr.markForCheck(); }
+      error: err => { this.creatingCustomer.set(false); this.toast.error(err, 'Could not create the company'); this.cdr.markForCheck(); }
+    });
+  }
+
+  private addDomainThenFinish(company: Company, domain: string): void {
+    this.api.addDomain(company.id, domain).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => this.finishNewCustomer(company),
+      error: () => this.finishNewCustomer(company) // the company exists; a domain can be added on the product
     });
   }
 
@@ -741,6 +836,7 @@ export class ContractFormPageComponent implements OnInit {
     this.creatingCustomer.set(false);
     this.newCustomerOpen.set(false);
     this.toast.success(`${company.companyName} created`);
+    this.ncName = this.ncDomain = this.ncLegalName = this.ncShort = this.ncGst = this.ncPan = this.ncVat = this.ncIndustry = this.ncAddress = '';
     this.pickCompany(company);
   }
 
@@ -827,6 +923,8 @@ export class ContractFormPageComponent implements OnInit {
           endAuto: false, renewalAuto: false, googlePercent: l.googleDiscountPercent || null, sellingPrice: l.sellingPrice
         }))
       : [this.blankLine()];
+    this.taxStash = { GST: '', PAN: '' };
+    this.taxStash[this.f.taxType] = this.f.customerTaxId;
     this.loadCompanyData(s.companyId);
     this.cdr.markForCheck();
   }
@@ -882,6 +980,7 @@ export class ContractFormPageComponent implements OnInit {
           this.f.customerAddress = p.legalAddress || '';
           if (p.region) this.setRegion(p.region);
           const gst = p.gstNumber, pan = p.panNumber, vat = p.vatNumber;
+          this.taxStash = { GST: gst || '', PAN: pan || '' };
           if (this.f.region === 'IND') {
             this.f.taxType = gst || !pan ? 'GST' : 'PAN';
             this.f.customerTaxId = (this.f.taxType === 'GST' ? gst : pan) || vat || '';
@@ -894,6 +993,10 @@ export class ContractFormPageComponent implements OnInit {
           const active = p.domains.filter(d => d.status === 'ACTIVE');
           const only = active.length === 1 ? active[0] : null;
           if (only) this.lines.forEach(l => { if (!l.domainId) { l.domainId = only.id; l.domainText = only.domain; } });
+        } else {
+          // Editing: the contract keeps its own number, the company's other number is there if the type is switched.
+          if (p.gstNumber && !this.taxStash['GST']) this.taxStash['GST'] = p.gstNumber;
+          if (p.panNumber && !this.taxStash['PAN']) this.taxStash['PAN'] = p.panNumber;
         }
         this.cdr.markForCheck();
       },

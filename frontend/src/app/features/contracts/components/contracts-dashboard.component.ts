@@ -224,7 +224,12 @@ function niceMax(v: number): number {
     .dash-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
     .dash-title { margin: 0; font-size: 16px; font-weight: 800; }
     .dash-sub { margin: 3px 0 0; color: var(--viz-muted); font-size: 12.5px; max-width: 640px; }
-    .region { display: flex; flex-direction: column; gap: 3px; } .lbl { font-size: 11px; font-weight: 700; color: var(--viz-muted); }
+    .region { display: flex; flex-direction: column; gap: 3px; }
+    .region .cmp-input { appearance: none; -webkit-appearance: none; height: 34px; min-width: 150px; padding: 0 34px 0 12px; font: inherit; font-size: 13px; font-weight: 600; color: var(--viz-ink);
+      background: var(--viz-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;
+      border: 1px solid var(--c-line, #d9dee5); border-radius: 9px; cursor: pointer; }
+    .region .cmp-input:hover { border-color: #b8c2cf; }
+    .region .cmp-input:focus-visible { outline: 0; border-color: var(--c-brand-3, #1a6fa7); box-shadow: 0 0 0 3px var(--c-brand-ring, rgba(26, 111, 167, .18)); } .lbl { font-size: 11px; font-weight: 700; color: var(--viz-muted); }
     .notice { padding: 10px 14px; border-radius: 10px; background: #fffbeb; border: 1px solid #f3e0a8; color: #6b4a06; font-size: 13px; }
     :host-context([data-theme='dark']) .notice { background: #3a2e0f; border-color: #6b5316; color: #f2d58a; }
     .err { color: var(--viz-bad); margin: 0; }

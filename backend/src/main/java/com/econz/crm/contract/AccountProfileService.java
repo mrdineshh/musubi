@@ -233,12 +233,26 @@ public class AccountProfileService {
         List<DomainView> domainViews = domains.findByCompanyIdOrderByDomainAsc(company.getId()).stream()
                 .map(d -> new DomainView(d.getId(), d.getDomain(), d.getStatus(), d.getLostReason(), lines.countContractsOfDomain(d.getId())))
                 .toList();
+        // What the legal profile does not have yet is taken from the company's own record, so a form is never left empty
+        // for something the company already says (its industry, its address).
+        String industry = p != null && p.getIndustry() != null && !p.getIndustry().isBlank() ? p.getIndustry() : blankToNull(company.getIndustry());
+        String address = p != null && p.getLegalAddress() != null && !p.getLegalAddress().isBlank() ? p.getLegalAddress() : companyAddress(company);
         if (p == null) {
-            return new AccountProfileView(company.getId(), null, null, null, null, null, null, null, null, null, null, null, null, entries, domainViews, canEdit);
+            return new AccountProfileView(company.getId(), null, null, null, null, null, null, address, industry, null, null, null, null, entries, domainViews, canEdit);
         }
         return new AccountProfileView(company.getId(), p.getLegalName(), p.getShortName(), p.getGstNumber(), p.getVatNumber(), p.getPanNumber(),
-                p.getTaxNotes(), p.getLegalAddress(), p.getIndustry(), p.getRegion(), p.getDefaultCurrency(),
+                p.getTaxNotes(), address, industry, p.getRegion(), p.getDefaultCurrency(),
                 p.getDefaultVatPercent(), p.getUpdatedAt(), entries, domainViews, canEdit);
+    }
+
+    private static String blankToNull(String s) { return s == null || s.isBlank() ? null : s.trim(); }
+
+    private static String companyAddress(Company c) {
+        List<String> parts = new ArrayList<>();
+        for (String x : new String[] {c.getAddress(), c.getCity(), c.getStateRegion(), c.getPostalCode(), c.getCountryRegion()}) {
+            if (x != null && !x.isBlank()) parts.add(x.trim());
+        }
+        return parts.isEmpty() ? null : String.join(", ", parts);
     }
 
     private Company requireViewable(UUID companyId, User actor) {

@@ -345,14 +345,14 @@ public class ContractService {
         List<String> missing = new ArrayList<>();
         if (blank(c.getSignatoryName())) missing.add("signing authority name");
         if (blank(c.getSignatoryEmail())) missing.add("signing authority email");
+        if (blank(c.getSignatoryPhone())) missing.add("signing authority mobile number");
+        if (blank(c.getSignatoryDesignation())) missing.add("signing authority designation");
         if (c.getKind() == ContractKind.ORDER) {
             if (blank(c.getCustomerName())) missing.add("customer company name");
             if (blank(c.getCustomerShortName())) missing.add("company short name");
             if (blank(c.getCustomerTaxId())) missing.add(c.getRegion() == ContractRegion.IND ? "PAN or GST number" : "VAT / tax number");
             if (blank(c.getCustomerIndustry())) missing.add("industry");
             if (blank(c.getCustomerAddress())) missing.add("customer company address");
-            if (blank(c.getSignatoryPhone())) missing.add("signing authority mobile number");
-            if (blank(c.getSignatoryDesignation())) missing.add("signing authority designation");
             if (blank(c.getDealType())) missing.add("deal type");
             if (c.getLineItems().isEmpty()) {
                 missing.add("at least one product");

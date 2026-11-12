@@ -47,7 +47,7 @@ import { ContractKind, ContractStatus, ContractSummary, StatusCount, formatMoney
       </section>
 
       <div class="cols">
-        <section class="cmp-card block" *ngIf="rbac.can('contract.approve')">
+        <section class="cmp-card block" *ngIf="rbac.can('contract.approve'); else todoTpl">
           <h2 class="sec">Waiting for your approval</h2>
           <div class="scroll">
           <a *ngFor="let c of pending()" class="item" [routerLink]="['/contracts', c.id]">
@@ -59,15 +59,41 @@ import { ContractKind, ContractStatus, ContractSummary, StatusCount, formatMoney
           </div>
         </section>
 
+        <ng-template #todoTpl>
+          <section class="cmp-card block">
+            <h2 class="sec">To be completed</h2>
+            <div class="scroll">
+            <a *ngFor="let c of todo()" class="item" [routerLink]="['/contracts', c.id]">
+              <span class="it-main"><span class="num">{{ c.contractNumber }}</span> {{ c.title }}</span>
+              <span class="it-sub">{{ c.customerName }} · {{ c.kind === 'ORDER' ? 'Order' : 'NDA' }}</span>
+              <ctr-status-pill [status]="c.status" />
+            </a>
+            <p class="muted" *ngIf="!todo().length && !loading()">Nothing is waiting on you. Your open orders and NDAs show here.</p>
+            </div>
+          </section>
+        </ng-template>
+
         <section class="cmp-card block">
-          <h2 class="sec">Recently updated</h2>
+          <h2 class="sec">Recent orders</h2>
           <div class="scroll">
-          <a *ngFor="let c of recent()" class="item" [routerLink]="['/contracts', c.id]">
+          <a *ngFor="let c of recentOrders()" class="item" [routerLink]="['/contracts', c.id]">
             <span class="it-main"><span class="num">{{ c.contractNumber }}</span> {{ c.title }}</span>
             <span class="it-sub">{{ c.customerName }} · {{ c.updatedAt | crmDate: 'datetime' }}</span>
             <ctr-status-pill [status]="c.status" />
           </a>
-          <p class="muted" *ngIf="!recent().length && !loading()">No contracts yet. <a *ngIf="rbac.can('contract.create')" routerLink="/contracts/new" [queryParams]="{ kind: 'ORDER' }">Create the first order</a>.</p>
+          <p class="muted" *ngIf="!recentOrders().length && !loading()">No orders yet. <a *ngIf="rbac.can('contract.create')" routerLink="/contracts/new" [queryParams]="{ kind: 'ORDER' }">Create the first order</a>.</p>
+          </div>
+        </section>
+
+        <section class="cmp-card block">
+          <h2 class="sec">Recent NDAs</h2>
+          <div class="scroll">
+          <a *ngFor="let c of recentNdas()" class="item" [routerLink]="['/contracts', c.id]">
+            <span class="it-main"><span class="num">{{ c.contractNumber }}</span> {{ c.title }}</span>
+            <span class="it-sub">{{ c.customerName }} · {{ c.updatedAt | crmDate: 'datetime' }}</span>
+            <ctr-status-pill [status]="c.status" />
+          </a>
+          <p class="muted" *ngIf="!recentNdas().length && !loading()">No NDAs yet.</p>
           </div>
         </section>
 
@@ -122,20 +148,29 @@ export class ContractsOverviewPageComponent implements OnInit {
 
   readonly byKind = signal<Record<ContractKind, StatusCount[]>>({ ORDER: [], NDA: [] });
   readonly pending = signal<ContractSummary[]>([]);
-  readonly recent = signal<ContractSummary[]>([]);
+  readonly recentOrders = signal<ContractSummary[]>([]);
+  readonly recentNdas = signal<ContractSummary[]>([]);
+  readonly todo = signal<ContractSummary[]>([]);
   readonly loading = signal(true);
 
   ngOnInit(): void {
+    const me = this.rbac.profile()?.id;
     const calls: Record<string, ReturnType<ContractApiService['list']> | ReturnType<ContractApiService['overview']>> = {
       overview: this.api.overview(),
-      recent: this.api.list({ size: 15, sort: 'updatedAt', direction: 'desc' })
+      orders: this.api.list({ kind: 'ORDER', size: 15, sort: 'updatedAt', direction: 'desc' }),
+      ndas: this.api.list({ kind: 'NDA', size: 15, sort: 'updatedAt', direction: 'desc' })
     };
     if (this.rbac.can('contract.approve')) calls['pending'] = this.api.list({ status: 'PENDING_APPROVAL', size: 15, sort: 'updatedAt', direction: 'asc' });
+    else if (me) calls['todo'] = this.api.list({ ownerId: me, size: 60, sort: 'updatedAt', direction: 'desc' });
     forkJoin(calls).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: r => {
+        const rows = (k: string) => (r[k] as { data: { content: ContractSummary[] } }).data.content;
         this.byKind.set((r['overview'] as { data: { byKind: Record<ContractKind, StatusCount[]> } }).data.byKind);
-        this.recent.set((r['recent'] as { data: { content: ContractSummary[] } }).data.content);
-        if (r['pending']) this.pending.set((r['pending'] as { data: { content: ContractSummary[] } }).data.content);
+        this.recentOrders.set(rows('orders'));
+        this.recentNdas.set(rows('ndas'));
+        if (r['pending']) this.pending.set(rows('pending'));
+        // Their own orders and NDAs that are not finished: not completed, rejected or cancelled.
+        if (r['todo']) this.todo.set(rows('todo').filter(c => !['COMPLETED', 'REJECTED', 'CANCELLED'].includes(c.status)).slice(0, 10));
         this.loading.set(false);
       },
       error: () => this.loading.set(false)
