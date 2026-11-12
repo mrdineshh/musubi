@@ -60,8 +60,10 @@
 :root[data-theme=dark][data-theme=dark] .entity-tab:hover:not(.email-html-body *):not(.rich-editor-content *) { color: var(--brand-fg); background: var(--bg-surface-hover); }
 :root[data-theme=dark][data-theme=dark] .entity-tab.active:not(.email-html-body *):not(.rich-editor-content *) { color: var(--brand-fg); border-bottom-color: var(--brand-fg); }
 :root[data-theme=dark][data-theme=dark] .tab-dot:not(.email-html-body *):not(.rich-editor-content *) { background: var(--brand-bg); }
-:root[data-theme=dark][data-theme=dark] .tab-count:not(.email-html-body *):not(.rich-editor-content *) { background: var(--border); }
-:root[data-theme=dark][data-theme=dark][data-theme=dark] .entity-tab.active .tab-count:not(.email-html-body *):not(.rich-editor-content *) { background: var(--border); color: var(--brand-fg); }
+:root[data-theme=dark][data-theme=dark] crm-admin-properties-page .tab-count:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .tab-count:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--border); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] crm-admin-properties-page .entity-tab.active .tab-count:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark][data-theme=dark] .entity-tab.active .tab-count:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--border); color: var(--brand-fg); }
 :root[data-theme=dark][data-theme=dark] .spinner:not(.email-html-body *):not(.rich-editor-content *) { border: 2px solid var(--border); border-top-color: var(--brand-fg); }
 :root[data-theme=dark][data-theme=dark] .props-card:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
 :root[data-theme=dark][data-theme=dark][data-theme=dark] .props-table th:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
@@ -138,9 +140,12 @@
 :root[data-theme=dark][data-theme=dark] .breadcrumb-current:not(.email-html-body *):not(.rich-editor-content *) { color: var(--brand-fg); }
 :root[data-theme=dark][data-theme=dark] .users-count:not(.email-html-body *):not(.rich-editor-content *) { color: var(--brand-fg); background: var(--border); }
 :root[data-theme=dark][data-theme=dark] .search-box:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .search-input:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .search-input:hover:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--border-dark); }
-:root[data-theme=dark][data-theme=dark] .search-input:focus:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--brand-fg); background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-admin-visibility-page .search-input:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .search-input:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-admin-visibility-page .search-input:hover:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .search-input:hover:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { border-color: var(--border-dark); }
+:root[data-theme=dark][data-theme=dark] crm-admin-visibility-page .search-input:focus:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .search-input:focus:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { border-color: var(--brand-fg); background: var(--bg-surface); }
 :root[data-theme=dark][data-theme=dark] .user-list-item:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-hover); }
 :root[data-theme=dark][data-theme=dark] .user-list-item.selected:not(.email-html-body *):not(.rich-editor-content *) { background: var(--border); border-color: var(--border-dark); }
 :root[data-theme=dark][data-theme=dark] .badge-super-admin:not(.email-html-body *):not(.rich-editor-content *) { background: var(--border); color: var(--brand-fg); border: 1px solid var(--border-dark); }
@@ -162,8 +167,10 @@
 :root[data-theme=dark][data-theme=dark] .toggle-slider:not(.email-html-body *):not(.rich-editor-content *) { background-color: var(--bg-surface-subtle); }
 :root[data-theme=dark][data-theme=dark] .toggle-slider:not(.email-html-body *):not(.rich-editor-content *):before { background-color: var(--bg-surface); }
 :root[data-theme=dark][data-theme=dark][data-theme=dark][data-theme=dark] .toggle-switch input:checked + .toggle-slider:not(.email-html-body *):not(.rich-editor-content *) { background-color: var(--brand-bg); }
-:root[data-theme=dark][data-theme=dark] .btn-primary:not(.email-html-body *):not(.rich-editor-content *) { background: var(--brand-bg); }
-:root[data-theme=dark][data-theme=dark] .btn-primary:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *) { background: var(--brand-bg); }
+:root[data-theme=dark][data-theme=dark] crm-admin-visibility-page .btn-primary:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .btn-primary:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--brand-bg); }
+:root[data-theme=dark][data-theme=dark] crm-admin-visibility-page .btn-primary:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .btn-primary:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--brand-bg); }
 :root[data-theme=dark][data-theme=dark] .spinner:not(.email-html-body *):not(.rich-editor-content *) { border-top-color: var(--brand-fg); }
 
 /* app/features/ai-assistant/ai-assistant-drawer.component.ts */
@@ -216,7 +223,8 @@
 :root[data-theme=dark][data-theme=dark] .ai-card-subtitle:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-muted); }
 :root[data-theme=dark][data-theme=dark] .ai-card-arrow:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-disabled); }
 :root[data-theme=dark][data-theme=dark][data-theme=dark] .ai-result-card:hover .ai-card-arrow:not(.email-html-body *):not(.rich-editor-content *) { color: var(--brand-fg); }
-:root[data-theme=dark][data-theme=dark] .dot:not(.email-html-body *):not(.rich-editor-content *) { background: var(--brand-bg); }
+:root[data-theme=dark][data-theme=dark] crm-ai-assistant-drawer .dot:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .dot:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--brand-bg); }
 :root[data-theme=dark][data-theme=dark] .thinking-text:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-muted); }
 :root[data-theme=dark][data-theme=dark] .ai-panel-composer:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); border-top: 1px solid var(--border); }
 :root[data-theme=dark][data-theme=dark] .composer-container:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); border: 1px solid var(--border-dark); }
@@ -255,139 +263,142 @@
 :root[data-theme=dark][data-theme=dark] .chart-card:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); border: 1px solid var(--border); }
 :root[data-theme=dark][data-theme=dark] .chart-title:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-primary); }
 :root[data-theme=dark][data-theme=dark] .axis-text:not(.email-html-body *):not(.rich-editor-content *) { fill: var(--text-muted); }
-:root[data-theme=dark][data-theme=dark][data-theme=dark] .legend li:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-secondary); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] crm-ai-chart .legend li:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark][data-theme=dark] .legend li:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { color: var(--text-secondary); }
 
 /* app/features/bugs/bugs-page.component.ts */
-:root[data-theme=dark][data-theme=dark] .seg-btn.on:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .search:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-bugs-page .seg-btn.on:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .seg-btn.on:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-bugs-page .search:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .search:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--bg-surface); }
 :root[data-theme=dark][data-theme=dark] .resolved:not(.email-html-body *):not(.rich-editor-content *) { color: var(--brand-fg); }
 :root[data-theme=dark][data-theme=dark][data-theme=dark] .lightbox img:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
 
 /* app/features/campaigns/campaign-detail-page.component.ts */
-:root[data-theme=dark][data-theme=dark] .google-warning:not(.email-html-body *):not(.rich-editor-content *) { border: 1px solid var(--warning-border); color: var(--warning); }
-:root[data-theme=dark][data-theme=dark] .life-dot:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); border: 3px solid var(--border); }
-:root[data-theme=dark][data-theme=dark][data-theme=dark] .life-step--now .life-dot:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark][data-theme=dark] .life-step--paused .life-dot:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--warning-border); }
-:root[data-theme=dark][data-theme=dark] .life-line:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
-:root[data-theme=dark][data-theme=dark] .tabs:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
-:root[data-theme=dark][data-theme=dark] .ink:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .gauge-ring:not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .ring:not(.email-html-body *):not(.rich-editor-content *) { background: conic-gradient(var(--tone, var(--c-brand-3)) calc(var(--p) * 1%), var(--bg-surface-subtle) 0); }
-:root[data-theme=dark][data-theme=dark] .gauge-ring:not(.email-html-body *):not(.rich-editor-content *)::before,
-:root[data-theme=dark][data-theme=dark] .ring:not(.email-html-body *):not(.rich-editor-content *)::before { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .tick:not(.email-html-body *):not(.rich-editor-content *) { border: 2px solid var(--border); }
-:root[data-theme=dark][data-theme=dark][data-theme=dark] .mini-search input:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .ecard--new:not(.email-html-body *):not(.rich-editor-content *) { border: 2px dashed var(--green-200); }
-:root[data-theme=dark][data-theme=dark][data-theme=dark] .ecard--new:hover .plus:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .ethumb:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
-:root[data-theme=dark][data-theme=dark] .fbar:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
-:root[data-theme=dark][data-theme=dark][data-theme=dark] .fbar i:not(.email-html-body *):not(.rich-editor-content *) { background: linear-gradient(90deg, #3f9bd0, var(--brand-bg)); }
-:root[data-theme=dark][data-theme=dark] .donut:not(.email-html-body *):not(.rich-editor-content *)::before { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .mbar:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
-:root[data-theme=dark][data-theme=dark] .lbar:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
-:root[data-theme=dark][data-theme=dark] .echip:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .mtile:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .jp-bar:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
-:root[data-theme=dark][data-theme=dark][data-theme=dark] .jp-bar i:not(.email-html-body *):not(.rich-editor-content *) { background: linear-gradient(90deg, #3f9bd0, var(--brand-bg)); }
-:root[data-theme=dark][data-theme=dark] .seg:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-detail-page .google-warning:not(.email-html-body *):not(.rich-editor-content *) { border: 1px solid var(--warning-border); color: var(--warning); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-detail-page .life-dot:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); border: 3px solid var(--border); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] crm-campaign-detail-page .life-step--now .life-dot:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] crm-campaign-detail-page .life-step--paused .life-dot:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--warning-border); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-detail-page .life-line:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-detail-page .tabs:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-detail-page .ink:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-detail-page .gauge-ring:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] crm-campaign-detail-page .ring:not(.email-html-body *):not(.rich-editor-content *) { background: conic-gradient(var(--tone, var(--c-brand-3)) calc(var(--p) * 1%), var(--bg-surface-subtle) 0); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-detail-page .gauge-ring:not(.email-html-body *):not(.rich-editor-content *)::before,
+:root[data-theme=dark][data-theme=dark] crm-campaign-detail-page .ring:not(.email-html-body *):not(.rich-editor-content *)::before { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-detail-page .tick:not(.email-html-body *):not(.rich-editor-content *) { border: 2px solid var(--border); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] crm-campaign-detail-page .mini-search input:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-detail-page .ecard--new:not(.email-html-body *):not(.rich-editor-content *) { border: 2px dashed var(--green-200); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] crm-campaign-detail-page .ecard--new:hover .plus:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-detail-page .ethumb:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-detail-page .fbar:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] crm-campaign-detail-page .fbar i:not(.email-html-body *):not(.rich-editor-content *) { background: linear-gradient(90deg, #3f9bd0, var(--brand-bg)); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-detail-page .donut:not(.email-html-body *):not(.rich-editor-content *)::before { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-detail-page .mbar:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-detail-page .lbar:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-detail-page .echip:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-detail-page .mtile:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-detail-page .jp-bar:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] crm-campaign-detail-page .jp-bar i:not(.email-html-body *):not(.rich-editor-content *) { background: linear-gradient(90deg, #3f9bd0, var(--brand-bg)); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-detail-page .seg:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
 
 /* app/features/campaigns/campaigns-page.component.ts */
-:root[data-theme=dark][data-theme=dark] .r-prog-bar:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
-:root[data-theme=dark][data-theme=dark][data-theme=dark] .r-prog-bar i:not(.email-html-body *):not(.rich-editor-content *) { background: linear-gradient(90deg, #3f9bd0, var(--brand-bg)); }
-:root[data-theme=dark][data-theme=dark] .search-input:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .search-clear:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
-:root[data-theme=dark][data-theme=dark] .search-clear:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-hover); }
-:root[data-theme=dark][data-theme=dark] .fchip:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .fchip:hover:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--green-200); }
-:root[data-theme=dark][data-theme=dark] .fchip--on:hover:not(.email-html-body *):not(.rich-editor-content *) { background: linear-gradient(135deg, var(--brand-bg) 0%, var(--c-brand) 100%); }
-:root[data-theme=dark][data-theme=dark] .meter:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
-:root[data-theme=dark][data-theme=dark][data-theme=dark] .meter i:not(.email-html-body *):not(.rich-editor-content *) { background: linear-gradient(90deg, #3f9bd0, var(--brand-bg)); }
+:root[data-theme=dark][data-theme=dark] crm-campaigns-page .r-prog-bar:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] crm-campaigns-page .r-prog-bar i:not(.email-html-body *):not(.rich-editor-content *) { background: linear-gradient(90deg, #3f9bd0, var(--brand-bg)); }
+:root[data-theme=dark][data-theme=dark] crm-campaigns-page .search-input:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-campaigns-page .search-clear:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
+:root[data-theme=dark][data-theme=dark] crm-campaigns-page .search-clear:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-hover); }
+:root[data-theme=dark][data-theme=dark] crm-campaigns-page .fchip:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-campaigns-page .fchip:hover:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--green-200); }
+:root[data-theme=dark][data-theme=dark] crm-campaigns-page .fchip--on:hover:not(.email-html-body *):not(.rich-editor-content *) { background: linear-gradient(135deg, var(--brand-bg) 0%, var(--c-brand) 100%); }
+:root[data-theme=dark][data-theme=dark] crm-campaigns-page .meter:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] crm-campaigns-page .meter i:not(.email-html-body *):not(.rich-editor-content *) { background: linear-gradient(90deg, #3f9bd0, var(--brand-bg)); }
 
 /* app/features/campaigns/components/campaign-audience-import/campaign-audience-import.component.ts */
-:root[data-theme=dark][data-theme=dark] .drop:hover:not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .drop--over:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-base); }
-:root[data-theme=dark][data-theme=dark] .problems:not(.email-html-body *):not(.rich-editor-content *) { background: var(--danger-light); border: 1px solid var(--danger-border); color: var(--danger); }
-:root[data-theme=dark][data-theme=dark][data-theme=dark] .how pre:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-base); }
-:root[data-theme=dark][data-theme=dark] .link:not(.email-html-body *):not(.rich-editor-content *) { color: var(--brand-fg); }
-:root[data-theme=dark][data-theme=dark] .tile:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark][data-theme=dark] .tile--ok b:not(.email-html-body *):not(.rich-editor-content *) { color: var(--brand-fg); }
-:root[data-theme=dark][data-theme=dark][data-theme=dark] .tile--warn b:not(.email-html-body *):not(.rich-editor-content *) { color: var(--warning); }
-:root[data-theme=dark][data-theme=dark] .fix-line:not(.email-html-body *):not(.rich-editor-content *) { background: var(--warning-bg); border: 1px solid var(--warning-border); color: var(--warning); }
-:root[data-theme=dark][data-theme=dark] .trow--head:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-base); }
-:root[data-theme=dark][data-theme=dark] .trow--off:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .why:not(.email-html-body *):not(.rich-editor-content *) { color: var(--danger); }
-:root[data-theme=dark][data-theme=dark] .why--warn:not(.email-html-body *):not(.rich-editor-content *) { color: var(--warning); }
-:root[data-theme=dark][data-theme=dark] .pill:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: var(--text-secondary); }
-:root[data-theme=dark][data-theme=dark] .pill--ok:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-50); color: var(--brand-fg); }
-:root[data-theme=dark][data-theme=dark] .pill--warn:not(.email-html-body *):not(.rich-editor-content *) { background: var(--warning-bg); color: var(--warning); }
-:root[data-theme=dark][data-theme=dark] .pill--bad:not(.email-html-body *):not(.rich-editor-content *) { background: var(--danger-light); color: var(--danger); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-audience-import .drop:hover:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] crm-campaign-audience-import .drop--over:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-base); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-audience-import .problems:not(.email-html-body *):not(.rich-editor-content *) { background: var(--danger-light); border: 1px solid var(--danger-border); color: var(--danger); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] crm-campaign-audience-import .how pre:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-base); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-audience-import .link:not(.email-html-body *):not(.rich-editor-content *) { color: var(--brand-fg); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-audience-import .tile:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] crm-campaign-audience-import .tile--ok b:not(.email-html-body *):not(.rich-editor-content *) { color: var(--brand-fg); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] crm-campaign-audience-import .tile--warn b:not(.email-html-body *):not(.rich-editor-content *) { color: var(--warning); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-audience-import .fix-line:not(.email-html-body *):not(.rich-editor-content *) { background: var(--warning-bg); border: 1px solid var(--warning-border); color: var(--warning); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-audience-import .trow--head:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-base); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-audience-import .trow--off:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-audience-import .why:not(.email-html-body *):not(.rich-editor-content *) { color: var(--danger); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-audience-import .why--warn:not(.email-html-body *):not(.rich-editor-content *) { color: var(--warning); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-audience-import .pill:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: var(--text-secondary); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-audience-import .pill--ok:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-50); color: var(--brand-fg); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-audience-import .pill--warn:not(.email-html-body *):not(.rich-editor-content *) { background: var(--warning-bg); color: var(--warning); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-audience-import .pill--bad:not(.email-html-body *):not(.rich-editor-content *) { background: var(--danger-light); color: var(--danger); }
 
 /* app/features/campaigns/components/campaign-audience-picker/campaign-audience-picker.component.ts */
-:root[data-theme=dark][data-theme=dark] .mode:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-base); }
-:root[data-theme=dark][data-theme=dark][data-theme=dark] .mode .mode--on:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .btn--on:not(.email-html-body *):not(.rich-editor-content *) { color: hsl(149 57% 72%); }
-:root[data-theme=dark][data-theme=dark] .link:not(.email-html-body *):not(.rich-editor-content *) { color: hsl(149 57% 72%); }
-:root[data-theme=dark][data-theme=dark] .picker-row:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-base); }
-:root[data-theme=dark][data-theme=dark] .confirm-all:not(.email-html-body *):not(.rich-editor-content *) { background: var(--warning-bg); border: 1px solid var(--warning-border); color: var(--warning); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-audience-picker .mode:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-base); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] crm-campaign-audience-picker .mode .mode--on:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-audience-picker .btn--on:not(.email-html-body *):not(.rich-editor-content *) { color: hsl(149 57% 72%); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-audience-picker .link:not(.email-html-body *):not(.rich-editor-content *) { color: hsl(149 57% 72%); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-audience-picker .picker-row:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-base); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-audience-picker .confirm-all:not(.email-html-body *):not(.rich-editor-content *) { background: var(--warning-bg); border: 1px solid var(--warning-border); color: var(--warning); }
 
 /* app/features/campaigns/components/campaign-clone-dialog/campaign-clone-dialog.component.ts */
-:root[data-theme=dark][data-theme=dark] .opt:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-base); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-clone-dialog .opt:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-base); }
 
 /* app/features/campaigns/components/campaign-email-followup/campaign-email-followup.component.ts */
-:root[data-theme=dark][data-theme=dark] .chip:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .gone:not(.email-html-body *):not(.rich-editor-content *) { color: var(--warning); }
-:root[data-theme=dark][data-theme=dark] .link:not(.email-html-body *):not(.rich-editor-content *) { color: hsl(149 57% 72%); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-email-followup .chip:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-email-followup .gone:not(.email-html-body *):not(.rich-editor-content *) { color: var(--warning); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-email-followup .link:not(.email-html-body *):not(.rich-editor-content *) { color: hsl(149 57% 72%); }
 
 /* app/features/campaigns/components/campaign-email-studio/campaign-email-studio.component.ts */
-:root[data-theme=dark][data-theme=dark] .panel:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .seg:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
-:root[data-theme=dark][data-theme=dark] .seg-ink:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .pane--preview:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
-:root[data-theme=dark][data-theme=dark] .field:not(.email-html-body *):not(.rich-editor-content *) { border: 1px dashed var(--green-200); background: var(--bg-surface-subtle); }
-:root[data-theme=dark][data-theme=dark] .code:not(.email-html-body *):not(.rich-editor-content *) { color: #4fd8ab; background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .code:focus:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark][data-theme=dark] .code-wrap--hot .code:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-50); }
-:root[data-theme=dark][data-theme=dark] .pv-bar:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .pv-empty:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
-:root[data-theme=dark][data-theme=dark] .attach:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .achip:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); border: 1px solid var(--border); }
-:root[data-theme=dark][data-theme=dark] .achip--new:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); border-color: var(--green-200); }
-:root[data-theme=dark][data-theme=dark] .checks:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .chk:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
-:root[data-theme=dark][data-theme=dark] .foot:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-email-studio .panel:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-email-studio .seg:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-email-studio .seg-ink:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-email-studio .pane--preview:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-email-studio .field:not(.email-html-body *):not(.rich-editor-content *) { border: 1px dashed var(--green-200); background: var(--bg-surface-subtle); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-email-studio .code:not(.email-html-body *):not(.rich-editor-content *) { color: #4fd8ab; background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-email-studio .code:focus:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] crm-campaign-email-studio .code-wrap--hot .code:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-50); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-email-studio .pv-bar:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-email-studio .pv-empty:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-email-studio .attach:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-email-studio .achip:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); border: 1px solid var(--border); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-email-studio .achip--new:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); border-color: var(--green-200); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-email-studio .checks:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-email-studio .chk:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
+:root[data-theme=dark][data-theme=dark] crm-campaign-email-studio .foot:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
 
 /* app/features/campaigns/journey/journey-builder.component.ts */
-:root[data-theme=dark][data-theme=dark] .bar:not(.email-html-body *):not(.rich-editor-content *) { background: linear-gradient(180deg, var(--bg-surface), var(--bg-surface-subtle)); }
-:root[data-theme=dark][data-theme=dark] .seg:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .track:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
-:root[data-theme=dark][data-theme=dark] .thumb:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .tile:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .canvas:not(.email-html-body *):not(.rich-editor-content *) { background-color: var(--bg-surface-subtle); background-image: radial-gradient(circle, var(--bg-surface-subtle) 1.2px, transparent 1.4px); }
+:root[data-theme=dark][data-theme=dark] crm-journey-builder .bar:not(.email-html-body *):not(.rich-editor-content *) { background: linear-gradient(180deg, var(--bg-surface), var(--bg-surface-subtle)); }
+:root[data-theme=dark][data-theme=dark] crm-journey-builder .seg:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-journey-builder .track:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
+:root[data-theme=dark][data-theme=dark] crm-journey-builder .thumb:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-journey-builder .tile:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-journey-builder .canvas:not(.email-html-body *):not(.rich-editor-content *) { background-color: var(--bg-surface-subtle); background-image: radial-gradient(circle, var(--bg-surface-subtle) 1.2px, transparent 1.4px); }
 
 /* app/features/campaigns/journey/journey-card.component.ts */
-:root[data-theme=dark][data-theme=dark] .card--error:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--danger-border); }
-:root[data-theme=dark][data-theme=dark] .ico:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .reach:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .x:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-journey-card .card--error:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--danger-border); }
+:root[data-theme=dark][data-theme=dark] crm-journey-card .ico:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-journey-card .reach:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-journey-card .x:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
 
 /* app/features/campaigns/journey/journey-chain.component.ts */
 :root[data-theme=dark][data-theme=dark] crm-journey-chain:not(.email-html-body *):not(.rich-editor-content *) { --line: var(--green-200); }
-:root[data-theme=dark][data-theme=dark] .drop-pill:not(.email-html-body *):not(.rich-editor-content *) { border: 2px dashed var(--green-200); background: var(--bg-surface-subtle); }
-:root[data-theme=dark][data-theme=dark][data-theme=dark] .slot--over .drop-pill:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-50); }
-:root[data-theme=dark][data-theme=dark] .add:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark][data-theme=dark] .slot--empty .add:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--green-200); }
-:root[data-theme=dark][data-theme=dark] .add-label:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
-:root[data-theme=dark][data-theme=dark] .menu:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .end-cap:not(.email-html-body *):not(.rich-editor-content *) { border: 1px solid var(--border); }
-:root[data-theme=dark][data-theme=dark] .tag--no:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: hsl(0 53% 72%); }
+:root[data-theme=dark][data-theme=dark] crm-journey-chain .drop-pill:not(.email-html-body *):not(.rich-editor-content *) { border: 2px dashed var(--green-200); background: var(--bg-surface-subtle); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] crm-journey-chain .slot--over .drop-pill:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-50); }
+:root[data-theme=dark][data-theme=dark] crm-journey-chain .add:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] crm-journey-chain .slot--empty .add:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--green-200); }
+:root[data-theme=dark][data-theme=dark] crm-journey-chain .add-label:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
+:root[data-theme=dark][data-theme=dark] crm-journey-chain .menu:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-journey-chain .end-cap:not(.email-html-body *):not(.rich-editor-content *) { border: 1px solid var(--border); }
+:root[data-theme=dark][data-theme=dark] crm-journey-chain .tag--no:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: hsl(0 53% 72%); }
 
 /* app/features/campaigns/ui/status-pill.component.ts */
-:root[data-theme=dark][data-theme=dark] .pill:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: var(--text-secondary); }
-:root[data-theme=dark][data-theme=dark] .pill[data-status='ACTIVE']:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-50); color: var(--brand-fg); }
-:root[data-theme=dark][data-theme=dark] .pill[data-status='SCHEDULED']:not(.email-html-body *):not(.rich-editor-content *) { background: var(--info-bg); color: #5fd0b0; }
-:root[data-theme=dark][data-theme=dark] .pill[data-status='PAUSED']:not(.email-html-body *):not(.rich-editor-content *) { background: var(--warning-bg); color: var(--warning); }
-:root[data-theme=dark][data-theme=dark] .pill[data-status='COMPLETED']:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-50); color: hsl(243 75% 72%); }
-:root[data-theme=dark][data-theme=dark] .pill[data-status='ARCHIVED']:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: var(--text-disabled); }
+:root[data-theme=dark][data-theme=dark] cmp-status-pill .pill:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: var(--text-secondary); }
+:root[data-theme=dark][data-theme=dark] cmp-status-pill .pill[data-status='ACTIVE']:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-50); color: var(--brand-fg); }
+:root[data-theme=dark][data-theme=dark] cmp-status-pill .pill[data-status='SCHEDULED']:not(.email-html-body *):not(.rich-editor-content *) { background: var(--info-bg); color: #5fd0b0; }
+:root[data-theme=dark][data-theme=dark] cmp-status-pill .pill[data-status='PAUSED']:not(.email-html-body *):not(.rich-editor-content *) { background: var(--warning-bg); color: var(--warning); }
+:root[data-theme=dark][data-theme=dark] cmp-status-pill .pill[data-status='COMPLETED']:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-50); color: hsl(243 75% 72%); }
+:root[data-theme=dark][data-theme=dark] cmp-status-pill .pill[data-status='ARCHIVED']:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: var(--text-disabled); }
 
 /* app/features/companies/company-detail-page.component.ts */
 :root[data-theme=dark][data-theme=dark] .btn-delete-record:not(.email-html-body *):not(.rich-editor-content *) { color: var(--danger); }
@@ -399,55 +410,55 @@
 :root[data-theme=dark][data-theme=dark] .record-avatar:not(.email-html-body *):not(.rich-editor-content *) { background: var(--border); color: var(--brand-fg); border: 1px solid var(--border-dark); }
 
 /* app/features/contracts/components/contract-status-pill.component.ts */
-:root[data-theme=dark][data-theme=dark] .pill:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: var(--text-secondary); }
-:root[data-theme=dark][data-theme=dark] .pill[data-status='PENDING_APPROVAL']:not(.email-html-body *):not(.rich-editor-content *) { background: var(--warning-bg); color: var(--warning); }
-:root[data-theme=dark][data-theme=dark] .pill[data-status='APPROVED']:not(.email-html-body *):not(.rich-editor-content *) { background: var(--info-bg); color: #5fd0b0; }
-:root[data-theme=dark][data-theme=dark] .pill[data-status='INTERNAL_SIGNED']:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-50); color: hsl(243 75% 72%); }
-:root[data-theme=dark][data-theme=dark] .pill[data-status='SENT_FOR_SIGNATURE']:not(.email-html-body *):not(.rich-editor-content *) { background: hsl(262 28% 24%); color: hsl(262 83% 72%); }
-:root[data-theme=dark][data-theme=dark] .pill[data-status='CUSTOMER_SIGNED']:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-50); color: #4fd8ab; }
-:root[data-theme=dark][data-theme=dark] .pill[data-status='COMPLETED']:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: hsl(142 72% 72%); }
-:root[data-theme=dark][data-theme=dark] .pill[data-status='REJECTED']:not(.email-html-body *):not(.rich-editor-content *) { background: var(--danger-light); color: var(--danger); }
-:root[data-theme=dark][data-theme=dark] .pill[data-status='CANCELLED']:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: var(--text-disabled); }
+:root[data-theme=dark][data-theme=dark] ctr-status-pill .pill:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: var(--text-secondary); }
+:root[data-theme=dark][data-theme=dark] ctr-status-pill .pill[data-status='PENDING_APPROVAL']:not(.email-html-body *):not(.rich-editor-content *) { background: var(--warning-bg); color: var(--warning); }
+:root[data-theme=dark][data-theme=dark] ctr-status-pill .pill[data-status='APPROVED']:not(.email-html-body *):not(.rich-editor-content *) { background: var(--info-bg); color: #5fd0b0; }
+:root[data-theme=dark][data-theme=dark] ctr-status-pill .pill[data-status='INTERNAL_SIGNED']:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-50); color: hsl(243 75% 72%); }
+:root[data-theme=dark][data-theme=dark] ctr-status-pill .pill[data-status='SENT_FOR_SIGNATURE']:not(.email-html-body *):not(.rich-editor-content *) { background: hsl(262 28% 24%); color: hsl(262 83% 72%); }
+:root[data-theme=dark][data-theme=dark] ctr-status-pill .pill[data-status='CUSTOMER_SIGNED']:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-50); color: #4fd8ab; }
+:root[data-theme=dark][data-theme=dark] ctr-status-pill .pill[data-status='COMPLETED']:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: hsl(142 72% 72%); }
+:root[data-theme=dark][data-theme=dark] ctr-status-pill .pill[data-status='REJECTED']:not(.email-html-body *):not(.rich-editor-content *) { background: var(--danger-light); color: var(--danger); }
+:root[data-theme=dark][data-theme=dark] ctr-status-pill .pill[data-status='CANCELLED']:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: var(--text-disabled); }
 
 /* app/features/contracts/components/contracts-dashboard.component.ts */
 :root[data-theme=dark][data-theme=dark] ctr-dashboard:not(.email-html-body *):not(.rich-editor-content *) { --viz-ink: var(--text-primary); --viz-ink-2: var(--text-secondary); --viz-muted: var(--text-muted); }
-:root[data-theme=dark][data-theme=dark][data-theme=dark] .region .cmp-input:hover:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--green-200); }
-:root[data-theme=dark][data-theme=dark] .notice:not(.email-html-body *):not(.rich-editor-content *) { background: var(--warning-bg); border: 1px solid var(--warning-border); color: hsl(40 85% 72%); }
-:root[data-theme=dark][data-theme=dark] .chip:not(.email-html-body *):not(.rich-editor-content *) { background: var(--danger-light); color: var(--danger); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] ctr-dashboard .region .cmp-input:hover:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--green-200); }
+:root[data-theme=dark][data-theme=dark] ctr-dashboard .notice:not(.email-html-body *):not(.rich-editor-content *) { background: var(--warning-bg); border: 1px solid var(--warning-border); color: hsl(40 85% 72%); }
+:root[data-theme=dark][data-theme=dark] ctr-dashboard .chip:not(.email-html-body *):not(.rich-editor-content *) { background: var(--danger-light); color: var(--danger); }
 
 /* app/features/contracts/components/contracts-subnav.component.ts */
-:root[data-theme=dark][data-theme=dark] .subnav:not(.email-html-body *):not(.rich-editor-content *) { border-bottom: 1px solid var(--border); }
-:root[data-theme=dark][data-theme=dark] .sn:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-secondary); }
-:root[data-theme=dark][data-theme=dark] .sn:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-50); color: var(--brand-fg); }
-:root[data-theme=dark][data-theme=dark] .sn--on:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-50); color: var(--brand-fg); }
-:root[data-theme=dark][data-theme=dark] .sep:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
+:root[data-theme=dark][data-theme=dark] ctr-subnav .subnav:not(.email-html-body *):not(.rich-editor-content *) { border-bottom: 1px solid var(--border); }
+:root[data-theme=dark][data-theme=dark] ctr-subnav .sn:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-secondary); }
+:root[data-theme=dark][data-theme=dark] ctr-subnav .sn:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-50); color: var(--brand-fg); }
+:root[data-theme=dark][data-theme=dark] ctr-subnav .sn--on:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-50); color: var(--brand-fg); }
+:root[data-theme=dark][data-theme=dark] ctr-subnav .sep:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
 
 /* app/features/contracts/contract-detail-page.component.ts */
-:root[data-theme=dark][data-theme=dark] .banner--bad:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--danger-border); color: var(--danger); }
-:root[data-theme=dark][data-theme=dark][data-theme=dark] .flow li.done:not(.email-html-body *):not(.rich-editor-content *) { color: hsl(142 72% 72%); }
-:root[data-theme=dark][data-theme=dark][data-theme=dark][data-theme=dark] .flow li.done .dot:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: hsl(142 72% 72%); }
-:root[data-theme=dark][data-theme=dark] .sg-pill--ok:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: hsl(142 72% 72%); }
-:root[data-theme=dark][data-theme=dark] .bad:not(.email-html-body *):not(.rich-editor-content *) { color: var(--danger); }
-:root[data-theme=dark][data-theme=dark] .lost-note:not(.email-html-body *):not(.rich-editor-content *) { background: var(--danger-light); color: var(--danger); }
-:root[data-theme=dark][data-theme=dark] .margin--bad:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--danger-border); }
+:root[data-theme=dark][data-theme=dark] crm-contract-detail-page .banner--bad:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--danger-border); color: var(--danger); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] crm-contract-detail-page .flow li.done:not(.email-html-body *):not(.rich-editor-content *) { color: hsl(142 72% 72%); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark][data-theme=dark] crm-contract-detail-page .flow li.done .dot:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: hsl(142 72% 72%); }
+:root[data-theme=dark][data-theme=dark] crm-contract-detail-page .sg-pill--ok:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: hsl(142 72% 72%); }
+:root[data-theme=dark][data-theme=dark] crm-contract-detail-page .bad:not(.email-html-body *):not(.rich-editor-content *) { color: var(--danger); }
+:root[data-theme=dark][data-theme=dark] crm-contract-detail-page .lost-note:not(.email-html-body *):not(.rich-editor-content *) { background: var(--danger-light); color: var(--danger); }
+:root[data-theme=dark][data-theme=dark] crm-contract-detail-page .margin--bad:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--danger-border); }
 
 /* app/features/contracts/contract-form-page.component.ts */
-:root[data-theme=dark][data-theme=dark] .lbl--profit:not(.email-html-body *):not(.rich-editor-content *) { color: var(--warning); }
-:root[data-theme=dark][data-theme=dark] .note:not(.email-html-body *):not(.rich-editor-content *) { color: #4fd8ab; }
-:root[data-theme=dark][data-theme=dark] .ro--profit:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: hsl(143 64% 72%); }
-:root[data-theme=dark][data-theme=dark] .ro--profit.loss:not(.email-html-body *):not(.rich-editor-content *) { color: var(--danger); }
-:root[data-theme=dark][data-theme=dark] .loss:not(.email-html-body *):not(.rich-editor-content *) { color: var(--danger); }
-:root[data-theme=dark][data-theme=dark][data-theme=dark][data-theme=dark] .stepper .done .st-dot:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: hsl(142 72% 72%); }
-:root[data-theme=dark][data-theme=dark] .todo:not(.email-html-body *):not(.rich-editor-content *) { color: var(--warning); }
-:root[data-theme=dark][data-theme=dark] .ok:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: hsl(143 64% 72%); }
+:root[data-theme=dark][data-theme=dark] crm-contract-form-page .lbl--profit:not(.email-html-body *):not(.rich-editor-content *) { color: var(--warning); }
+:root[data-theme=dark][data-theme=dark] crm-contract-form-page .note:not(.email-html-body *):not(.rich-editor-content *) { color: #4fd8ab; }
+:root[data-theme=dark][data-theme=dark] crm-contract-form-page .ro--profit:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: hsl(143 64% 72%); }
+:root[data-theme=dark][data-theme=dark] crm-contract-form-page .ro--profit.loss:not(.email-html-body *):not(.rich-editor-content *) { color: var(--danger); }
+:root[data-theme=dark][data-theme=dark] crm-contract-form-page .loss:not(.email-html-body *):not(.rich-editor-content *) { color: var(--danger); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark][data-theme=dark] crm-contract-form-page .stepper .done .st-dot:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: hsl(142 72% 72%); }
+:root[data-theme=dark][data-theme=dark] crm-contract-form-page .todo:not(.email-html-body *):not(.rich-editor-content *) { color: var(--warning); }
+:root[data-theme=dark][data-theme=dark] crm-contract-form-page .ok:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: hsl(143 64% 72%); }
 
 /* app/features/contracts/contracts-overview-page.component.ts */
-:root[data-theme=dark][data-theme=dark] .kpi-violet:not(.email-html-body *):not(.rich-editor-content *) { color: hsl(262 83% 72%); }
-:root[data-theme=dark][data-theme=dark] .kpi-good:not(.email-html-body *):not(.rich-editor-content *) { color: hsl(142 72% 72%); }
+:root[data-theme=dark][data-theme=dark] crm-contracts-overview-page .kpi-violet:not(.email-html-body *):not(.rich-editor-content *) { color: hsl(262 83% 72%); }
+:root[data-theme=dark][data-theme=dark] crm-contracts-overview-page .kpi-good:not(.email-html-body *):not(.rich-editor-content *) { color: hsl(142 72% 72%); }
 
 /* app/features/contracts/contracts-page.component.ts */
-:root[data-theme=dark][data-theme=dark] .kpi-violet:not(.email-html-body *):not(.rich-editor-content *) { color: hsl(262 83% 72%); }
-:root[data-theme=dark][data-theme=dark] .kpi-good:not(.email-html-body *):not(.rich-editor-content *) { color: hsl(142 72% 72%); }
+:root[data-theme=dark][data-theme=dark] crm-contracts-page .kpi-violet:not(.email-html-body *):not(.rich-editor-content *) { color: hsl(262 83% 72%); }
+:root[data-theme=dark][data-theme=dark] crm-contracts-page .kpi-good:not(.email-html-body *):not(.rich-editor-content *) { color: hsl(142 72% 72%); }
 
 /* app/features/dashboard/dashboard-page.component.ts */
 :root[data-theme=dark][data-theme=dark] .preset-select:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
@@ -537,7 +548,8 @@
 :root[data-theme=dark][data-theme=dark][data-theme=dark] .rb-seg button:hover:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--border-dark); }
 :root[data-theme=dark][data-theme=dark] .rb-icon-btn.danger:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *) { background: var(--danger-light); color: var(--danger); }
 :root[data-theme=dark][data-theme=dark] .rb-stat:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark][data-theme=dark] .rb-kinds button.on:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] crm-report-builder .rb-kinds button.on:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark][data-theme=dark] .rb-kinds button.on:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--bg-surface); }
 :root[data-theme=dark][data-theme=dark] .rb-pager:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
 :root[data-theme=dark][data-theme=dark] .rb-alert:not(.email-html-body *):not(.rich-editor-content *) { background: var(--danger-light); border: 1px solid var(--danger-border); color: var(--danger); }
 :root[data-theme=dark][data-theme=dark] .rb-empty:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
@@ -545,11 +557,14 @@
 
 /* app/features/reports/builder/report-chart.component.ts */
 :root[data-theme=dark][data-theme=dark] .axis-text:not(.email-html-body *):not(.rich-editor-content *) { fill: var(--text-muted); }
-:root[data-theme=dark][data-theme=dark] .axis-text.strong:not(.email-html-body *):not(.rich-editor-content *) { fill: var(--text-secondary); }
-:root[data-theme=dark][data-theme=dark] .axis-text.value:not(.email-html-body *):not(.rich-editor-content *) { fill: var(--text-primary); }
+:root[data-theme=dark][data-theme=dark] crm-report-chart .axis-text.strong:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .axis-text.strong:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { fill: var(--text-secondary); }
+:root[data-theme=dark][data-theme=dark] crm-report-chart .axis-text.value:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .axis-text.value:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { fill: var(--text-primary); }
 :root[data-theme=dark][data-theme=dark] .donut-total:not(.email-html-body *):not(.rich-editor-content *) { fill: var(--text-primary); }
 :root[data-theme=dark][data-theme=dark] .donut-caption:not(.email-html-body *):not(.rich-editor-content *) { fill: var(--text-muted); }
-:root[data-theme=dark][data-theme=dark] .tip:not(.email-html-body *):not(.rich-editor-content *) { background: var(--brand-deep); }
+:root[data-theme=dark][data-theme=dark] crm-report-chart .tip:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .tip:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--brand-deep); }
 
 /* app/features/reports/builder/report-filter-editor.component.ts */
 :root[data-theme=dark][data-theme=dark] .fe-link.danger:not(.email-html-body *):not(.rich-editor-content *) { color: var(--danger); }
@@ -598,7 +613,8 @@
 
 /* app/features/support/components/ticket-form/ticket-form.component.ts */
 :root[data-theme=dark][data-theme=dark] .section-title:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-primary); border-bottom: 1px solid var(--border-light); }
-:root[data-theme=dark][data-theme=dark] .crm-form-label:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-label); }
+:root[data-theme=dark][data-theme=dark] crm-ticket-form .crm-form-label:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .crm-form-label:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { color: var(--text-label); }
 :root[data-theme=dark][data-theme=dark] .required:not(.email-html-body *):not(.rich-editor-content *) { color: var(--danger); }
 :root[data-theme=dark][data-theme=dark] .crm-compact-input:not(.email-html-body *):not(.rich-editor-content *),
 :root[data-theme=dark][data-theme=dark] .crm-compact-select:not(.email-html-body *):not(.rich-editor-content *),
@@ -607,10 +623,14 @@
 :root[data-theme=dark][data-theme=dark] .crm-compact-select:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *),
 :root[data-theme=dark][data-theme=dark] .crm-compact-textarea:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--border-dark); }
 :root[data-theme=dark][data-theme=dark] .form-actions:not(.email-html-body *):not(.rich-editor-content *) { border-top: 1px solid var(--border); }
-:root[data-theme=dark][data-theme=dark] .btn-primary:not(.email-html-body *):not(.rich-editor-content *) { background: var(--brand-bg); }
-:root[data-theme=dark][data-theme=dark] .btn-primary:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *) { background: var(--brand-bg); }
-:root[data-theme=dark][data-theme=dark] .btn-secondary:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); border-color: var(--border-dark); color: var(--text-primary); }
-:root[data-theme=dark][data-theme=dark] .btn-secondary:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
+:root[data-theme=dark][data-theme=dark] crm-ticket-form .btn-primary:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .btn-primary:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--brand-bg); }
+:root[data-theme=dark][data-theme=dark] crm-ticket-form .btn-primary:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .btn-primary:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--brand-bg); }
+:root[data-theme=dark][data-theme=dark] crm-ticket-form .btn-secondary:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .btn-secondary:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--bg-surface); border-color: var(--border-dark); color: var(--text-primary); }
+:root[data-theme=dark][data-theme=dark] crm-ticket-form .btn-secondary:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .btn-secondary:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--bg-surface-subtle); }
 
 /* app/features/support/ticket-detail-page.component.ts */
 :root[data-theme=dark][data-theme=dark] .record-avatar.avatar-ticket:not(.email-html-body *):not(.rich-editor-content *) { background: var(--info-bg); color: #5fd0b0; }
@@ -641,8 +661,10 @@
 :root[data-theme=dark][data-theme=dark] .badge-resolved:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: var(--brand-fg); border: 1px solid var(--green-100); }
 :root[data-theme=dark][data-theme=dark] .badge-closed:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: var(--text-secondary); border: 1px solid var(--border-dark); }
 :root[data-theme=dark][data-theme=dark] .badge-green:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: var(--brand-fg); border: 1px solid var(--green-100); }
-:root[data-theme=dark][data-theme=dark] .btn-primary:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *) { background: var(--brand-bg); }
-:root[data-theme=dark][data-theme=dark] .btn-secondary:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
+:root[data-theme=dark][data-theme=dark] crm-ticket-detail-page .btn-primary:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .btn-primary:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--brand-bg); }
+:root[data-theme=dark][data-theme=dark] crm-ticket-detail-page .btn-secondary:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .btn-secondary:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--bg-surface-subtle); }
 
 /* app/features/support/tickets-page.component.ts */
 :root[data-theme=dark][data-theme=dark] .workspace-page-container:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-base); }
@@ -676,15 +698,22 @@
 :root[data-theme=dark][data-theme=dark] .crm-compact-select:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
 :root[data-theme=dark][data-theme=dark] .crm-compact-input:focus:not(.email-html-body *):not(.rich-editor-content *),
 :root[data-theme=dark][data-theme=dark] .crm-compact-select:focus:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--brand-fg); }
-:root[data-theme=dark][data-theme=dark] .crm-modal-container:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); border: 1px solid var(--border); }
-:root[data-theme=dark][data-theme=dark] .crm-modal-header:not(.email-html-body *):not(.rich-editor-content *) { border-bottom: 1px solid var(--border); }
+:root[data-theme=dark][data-theme=dark] crm-tickets-page .crm-modal-container:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .crm-modal-container:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--bg-surface); border: 1px solid var(--border); }
+:root[data-theme=dark][data-theme=dark] crm-tickets-page .crm-modal-header:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .crm-modal-header:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { border-bottom: 1px solid var(--border); }
 :root[data-theme=dark][data-theme=dark] .crm-modal-main-title:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-primary); }
 :root[data-theme=dark][data-theme=dark] .crm-modal-main-subtitle:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-muted); }
-:root[data-theme=dark][data-theme=dark] .crm-modal-close-btn:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-muted); }
-:root[data-theme=dark][data-theme=dark] .btn-primary:not(.email-html-body *):not(.rich-editor-content *) { background: var(--brand-bg); }
-:root[data-theme=dark][data-theme=dark] .btn-primary:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--brand-bg); }
-:root[data-theme=dark][data-theme=dark] .btn-secondary:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); border-color: var(--border-dark); color: var(--text-primary); }
-:root[data-theme=dark][data-theme=dark] .btn-secondary:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
+:root[data-theme=dark][data-theme=dark] crm-tickets-page .crm-modal-close-btn:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .crm-modal-close-btn:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { color: var(--text-muted); }
+:root[data-theme=dark][data-theme=dark] crm-tickets-page .btn-primary:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .btn-primary:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--brand-bg); }
+:root[data-theme=dark][data-theme=dark] crm-tickets-page .btn-primary:hover:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .btn-primary:hover:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--brand-bg); }
+:root[data-theme=dark][data-theme=dark] crm-tickets-page .btn-secondary:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .btn-secondary:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--bg-surface); border-color: var(--border-dark); color: var(--text-primary); }
+:root[data-theme=dark][data-theme=dark] crm-tickets-page .btn-secondary:hover:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .btn-secondary:hover:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--bg-surface-subtle); }
 :root[data-theme=dark][data-theme=dark] .btn-ghost:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-secondary); }
 :root[data-theme=dark][data-theme=dark] .btn-ghost:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
 
@@ -783,22 +812,34 @@
 :root[data-theme=dark][data-theme=dark] crm-sign-page:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-primary); background: radial-gradient(1100px 520px at 12% -8%, var(--green-100) 0%, rgba(207,230,245,0) 60%),
                   radial-gradient(900px 480px at 100% 0%, var(--success-bg) 0%, rgba(214,241,232,0) 55%), var(--bg-surface-subtle); }
 :root[data-theme=dark][data-theme=dark] .logo:not(.email-html-body *):not(.rich-editor-content *) { color: var(--brand-fg); }
-:root[data-theme=dark][data-theme=dark] .tag:not(.email-html-body *):not(.rich-editor-content *) { color: var(--brand-fg); background: var(--bg-surface); border: 1px solid var(--green-200); }
-:root[data-theme=dark][data-theme=dark] .card:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); border: 1px solid var(--border); }
-:root[data-theme=dark][data-theme=dark] .steps:not(.email-html-body *):not(.rich-editor-content *) { background: linear-gradient(135deg, #061c36 0%, var(--brand-bg) 55%, #1b8fc4 100%); }
-:root[data-theme=dark][data-theme=dark][data-theme=dark] .step.on .dot:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); color: var(--brand-fg); }
-:root[data-theme=dark][data-theme=dark][data-theme=dark] .step.done .dot:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--success-border); color: hsl(164 85% 72%); }
+:root[data-theme=dark][data-theme=dark] crm-sign-page .tag:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .tag:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { color: var(--brand-fg); background: var(--bg-surface); border: 1px solid var(--green-200); }
+:root[data-theme=dark][data-theme=dark] crm-sign-page .card:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .card:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--bg-surface); border: 1px solid var(--border); }
+:root[data-theme=dark][data-theme=dark] crm-sign-page .steps:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .steps:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: linear-gradient(135deg, #061c36 0%, var(--brand-bg) 55%, #1b8fc4 100%); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] crm-sign-page .step.on .dot:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark][data-theme=dark] .step.on .dot:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--bg-surface); color: var(--brand-fg); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] crm-sign-page .step.done .dot:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark][data-theme=dark] .step.done .dot:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { border-color: var(--success-border); color: hsl(164 85% 72%); }
 :root[data-theme=dark][data-theme=dark] h1:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-primary); }
 :root[data-theme=dark][data-theme=dark] h2:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-primary); }
-:root[data-theme=dark][data-theme=dark] .sub:not(.email-html-body *):not(.rich-editor-content *) { color: #5fd0b0; }
+:root[data-theme=dark][data-theme=dark] crm-sign-page .sub:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .sub:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { color: #5fd0b0; }
 :root[data-theme=dark][data-theme=dark] .facts:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); border: 1px solid var(--border); }
 :root[data-theme=dark][data-theme=dark][data-theme=dark] .facts dt:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-muted); }
-:root[data-theme=dark][data-theme=dark] .notice:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-50); border: 1px solid var(--green-200); color: #4fd8ab; }
-:root[data-theme=dark][data-theme=dark] .btn:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-primary); border: 1px solid var(--green-200); background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .btn.primary:not(.email-html-body *):not(.rich-editor-content *) { background: linear-gradient(135deg, var(--brand-bg) 0%, #1b8fc4 100%); border-color: var(--brand-fg); }
-:root[data-theme=dark][data-theme=dark] .btn.link:not(.email-html-body *):not(.rich-editor-content *) { color: #5fd0b0; }
-:root[data-theme=dark][data-theme=dark] .code:not(.email-html-body *):not(.rich-editor-content *) { border: 1.5px solid var(--green-200); color: var(--brand-fg); background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .code:focus:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-sign-page .notice:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .notice:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--green-50); border: 1px solid var(--green-200); color: #4fd8ab; }
+:root[data-theme=dark][data-theme=dark] crm-sign-page .btn:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .btn:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { color: var(--text-primary); border: 1px solid var(--green-200); background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-sign-page .btn.primary:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .btn.primary:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: linear-gradient(135deg, var(--brand-bg) 0%, #1b8fc4 100%); border-color: var(--brand-fg); }
+:root[data-theme=dark][data-theme=dark] crm-sign-page .btn.link:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .btn.link:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { color: #5fd0b0; }
+:root[data-theme=dark][data-theme=dark] crm-sign-page .code:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .code:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { border: 1.5px solid var(--green-200); color: var(--brand-fg); background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-sign-page .code:focus:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .code:focus:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--bg-surface); }
 :root[data-theme=dark][data-theme=dark] .resend:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-muted); }
 :root[data-theme=dark][data-theme=dark] .docfile:not(.email-html-body *):not(.rich-editor-content *) { border: 1px solid var(--green-200); background: var(--bg-surface-subtle); color: var(--text-primary); }
 :root[data-theme=dark][data-theme=dark] .docfile:hover:not(.email-html-body *):not(.rich-editor-content *),
@@ -808,19 +849,27 @@
 :root[data-theme=dark][data-theme=dark] .docfile-act:not(.email-html-body *):not(.rich-editor-content *) { background: var(--brand-bg); }
 :root[data-theme=dark][data-theme=dark] .consent:not(.email-html-body *):not(.rich-editor-content *) { border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-secondary); }
 :root[data-theme=dark][data-theme=dark][data-theme=dark] .msg p:not(.email-html-body *):not(.rich-editor-content *) { color: #5fd0b0; }
-:root[data-theme=dark][data-theme=dark] .badge.ok:not(.email-html-body *):not(.rich-editor-content *) { background: var(--success-bg); color: hsl(142 72% 72%); }
-:root[data-theme=dark][data-theme=dark] .badge.bad:not(.email-html-body *):not(.rich-editor-content *) { background: var(--danger-light); color: var(--danger); }
-:root[data-theme=dark][data-theme=dark] .badge.warn:not(.email-html-body *):not(.rich-editor-content *) { background: var(--warning-bg); color: var(--warning); }
-:root[data-theme=dark][data-theme=dark] .badge.info:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-50); color: var(--brand-fg); }
+:root[data-theme=dark][data-theme=dark] crm-sign-page .badge.ok:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .badge.ok:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--success-bg); color: hsl(142 72% 72%); }
+:root[data-theme=dark][data-theme=dark] crm-sign-page .badge.bad:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .badge.bad:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--danger-light); color: var(--danger); }
+:root[data-theme=dark][data-theme=dark] crm-sign-page .badge.warn:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .badge.warn:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--warning-bg); color: var(--warning); }
+:root[data-theme=dark][data-theme=dark] crm-sign-page .badge.info:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .badge.info:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--green-50); color: var(--brand-fg); }
 :root[data-theme=dark][data-theme=dark] .decline-box:not(.email-html-body *):not(.rich-editor-content *) { border: 1px solid var(--danger-border); background: var(--bg-surface); }
 :root[data-theme=dark][data-theme=dark][data-theme=dark] .decline-box label:not(.email-html-body *):not(.rich-editor-content *) { color: hsl(0 18% 82%); }
 :root[data-theme=dark][data-theme=dark][data-theme=dark] .decline-box textarea:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--danger-border); }
 :root[data-theme=dark][data-theme=dark][data-theme=dark] .decline-box textarea:not(.email-html-body *):not(.rich-editor-content *)::placeholder,
-:root[data-theme=dark][data-theme=dark] .code:not(.email-html-body *):not(.rich-editor-content *)::placeholder { color: hsl(214 18% 72%); }
-:root[data-theme=dark][data-theme=dark] .btn.danger:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--danger); }
+:root[data-theme=dark][data-theme=dark] crm-sign-page .code:not(.email-html-body *):not(.rich-editor-content *)::placeholder,
+:root[data-theme=dark][data-theme=dark] .code:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *)::placeholder { color: hsl(214 18% 72%); }
+:root[data-theme=dark][data-theme=dark] crm-sign-page .btn.danger:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .btn.danger:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { border-color: var(--danger); }
 :root[data-theme=dark][data-theme=dark] .error:not(.email-html-body *):not(.rich-editor-content *) { background: var(--danger-light); border: 1px solid var(--danger-border); color: var(--danger); }
-:root[data-theme=dark][data-theme=dark] .foot:not(.email-html-body *):not(.rich-editor-content *) { color: hsl(214 18% 72%); }
-:root[data-theme=dark][data-theme=dark] .spin:not(.email-html-body *):not(.rich-editor-content *) { border: 3px solid var(--border); border-top-color: var(--brand-fg); }
+:root[data-theme=dark][data-theme=dark] crm-sign-page .foot:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .foot:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { color: hsl(214 18% 72%); }
+:root[data-theme=dark][data-theme=dark] crm-sign-page .spin:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .spin:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { border: 3px solid var(--border); border-top-color: var(--brand-fg); }
 
 /* app/shared/components/account-profile-panel/account-profile-panel.component.ts */
 :root[data-theme=dark][data-theme=dark] .ap-k:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-muted); }
@@ -907,8 +956,10 @@
 :root[data-theme=dark][data-theme=dark] .sig-card-preview-content:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
 :root[data-theme=dark][data-theme=dark] .btn-sidebar-manage-sig:not(.email-html-body *):not(.rich-editor-content *) { color: var(--brand-fg); background: var(--bg-surface); border: 1px dashed var(--border-dark); }
 :root[data-theme=dark][data-theme=dark] .btn-sidebar-manage-sig:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-50); border-color: var(--brand-fg); color: var(--brand-fg); }
-:root[data-theme=dark][data-theme=dark] .crm-modal-container:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); border: 1px solid var(--border); }
-:root[data-theme=dark][data-theme=dark] .crm-modal-header:not(.email-html-body *):not(.rich-editor-content *) { border-bottom: 1px solid var(--border-light); background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-activity-composer .crm-modal-container:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .crm-modal-container:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--bg-surface); border: 1px solid var(--border); }
+:root[data-theme=dark][data-theme=dark] crm-activity-composer .crm-modal-header:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .crm-modal-header:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { border-bottom: 1px solid var(--border-light); background: var(--bg-surface); }
 :root[data-theme=dark][data-theme=dark] .crm-type-badge-icon.icon--meeting:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-50); color: var(--brand-fg); }
 :root[data-theme=dark][data-theme=dark] .crm-type-badge-icon.icon--call:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: var(--brand-fg); }
 :root[data-theme=dark][data-theme=dark] .crm-type-badge-icon.icon--note:not(.email-html-body *):not(.rich-editor-content *) { background: var(--warning-bg); color: hsl(41 85% 72%); }
@@ -1029,7 +1080,8 @@
 :root[data-theme=dark][data-theme=dark] .crm-btn-assoc-action:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); border: 1px dashed var(--border-dark); color: var(--brand-fg); }
 :root[data-theme=dark][data-theme=dark] .crm-btn-assoc-action:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); border-color: var(--green-200); color: var(--brand-fg); }
 :root[data-theme=dark][data-theme=dark] .crm-assoc-dropdown-menu:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); border: 1px solid var(--border-dark); }
-:root[data-theme=dark][data-theme=dark] .crm-modal-footer:not(.email-html-body *):not(.rich-editor-content *) { border-top: 1px solid var(--border-light); background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-activity-composer .crm-modal-footer:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .crm-modal-footer:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { border-top: 1px solid var(--border-light); background: var(--bg-surface); }
 :root[data-theme=dark][data-theme=dark] .crm-btn-delete-outline:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); border: 1px solid var(--danger-border); color: var(--danger); }
 :root[data-theme=dark][data-theme=dark] .crm-btn-delete-outline:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *) { background: var(--danger-light); }
 :root[data-theme=dark][data-theme=dark] .crm-btn-ghost-cancel:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); border: 1px solid var(--border); color: var(--text-secondary); }
@@ -1073,12 +1125,16 @@
 :root[data-theme=dark][data-theme=dark] .assoc-pill:hover:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--border-dark); background: var(--green-50); color: var(--text-heading); }
 :root[data-theme=dark][data-theme=dark] .assoc-type-badge:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-50); color: var(--brand-fg); }
 :root[data-theme=dark][data-theme=dark] .modal-footer:not(.email-html-body *):not(.rich-editor-content *) { border-top: 1px solid var(--border-light); background: var(--bg-surface-subtle); }
-:root[data-theme=dark][data-theme=dark] .btn-primary:not(.email-html-body *):not(.rich-editor-content *) { background: var(--brand-bg); }
-:root[data-theme=dark][data-theme=dark] .btn-primary:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--brand-deep); }
+:root[data-theme=dark][data-theme=dark] crm-activity-detail-modal .btn-primary:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .btn-primary:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--brand-bg); }
+:root[data-theme=dark][data-theme=dark] crm-activity-detail-modal .btn-primary:hover:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .btn-primary:hover:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--brand-deep); }
 :root[data-theme=dark][data-theme=dark] .btn-outline:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
 :root[data-theme=dark][data-theme=dark] .btn-outline:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-50); border-color: var(--brand-fg); color: var(--text-heading); }
-:root[data-theme=dark][data-theme=dark] .btn-secondary:not(.email-html-body *):not(.rich-editor-content *) { background: var(--border); border-color: var(--border-dark); }
-:root[data-theme=dark][data-theme=dark] .btn-secondary:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-hover); }
+:root[data-theme=dark][data-theme=dark] crm-activity-detail-modal .btn-secondary:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .btn-secondary:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--border); border-color: var(--border-dark); }
+:root[data-theme=dark][data-theme=dark] crm-activity-detail-modal .btn-secondary:hover:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .btn-secondary:hover:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--bg-surface-hover); }
 
 /* app/shared/components/activity-item/activity-item.component.ts */
 :root[data-theme=dark][data-theme=dark] .node-note:not(.email-html-body *):not(.rich-editor-content *) { background: var(--border); color: #4fd8ab; }
@@ -1153,21 +1209,29 @@
 
 /* app/shared/components/ai-draft-chat/ai-draft-chat.component.ts */
 :root[data-theme=dark][data-theme=dark] .bubble:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border); }
-:root[data-theme=dark][data-theme=dark] .head:not(.email-html-body *):not(.rich-editor-content *) { border-bottom: 1px solid var(--border-light); background: linear-gradient(180deg, var(--bg-surface), var(--bg-surface-subtle)); }
+:root[data-theme=dark][data-theme=dark] crm-ai-draft-chat .head:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .head:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { border-bottom: 1px solid var(--border-light); background: linear-gradient(180deg, var(--bg-surface), var(--bg-surface-subtle)); }
 :root[data-theme=dark][data-theme=dark][data-theme=dark] .head-t small:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-muted); }
-:root[data-theme=dark][data-theme=dark] .ico:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-muted); }
-:root[data-theme=dark][data-theme=dark] .ico:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: var(--text-primary); }
+:root[data-theme=dark][data-theme=dark] crm-ai-draft-chat .ico:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .ico:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { color: var(--text-muted); }
+:root[data-theme=dark][data-theme=dark] crm-ai-draft-chat .ico:hover:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .ico:hover:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--bg-surface-subtle); color: var(--text-primary); }
 :root[data-theme=dark][data-theme=dark][data-theme=dark] .intro p:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-secondary); }
 :root[data-theme=dark][data-theme=dark] .idea:not(.email-html-body *):not(.rich-editor-content *) { border: 1px solid var(--border); background: var(--bg-surface); color: #4fd8ab; }
 :root[data-theme=dark][data-theme=dark] .idea:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
 :root[data-theme=dark][data-theme=dark] .b:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: #4fd8ab; }
 :root[data-theme=dark][data-theme=dark][data-theme=dark] .msg--error .b:not(.email-html-body *):not(.rich-editor-content *) { background: var(--danger-light); color: var(--danger); border: 1px solid var(--danger-border); }
-:root[data-theme=dark][data-theme=dark] .tag:not(.email-html-body *):not(.rich-editor-content *) { color: hsl(142 72% 72%); }
+:root[data-theme=dark][data-theme=dark] crm-ai-draft-chat .tag:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .tag:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { color: hsl(142 72% 72%); }
 :root[data-theme=dark][data-theme=dark] .tag--off:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-muted); }
-:root[data-theme=dark][data-theme=dark] .act:not(.email-html-body *):not(.rich-editor-content *) { border: 1px solid var(--border-dark); background: var(--bg-surface); color: #4fd8ab; }
-:root[data-theme=dark][data-theme=dark] .act:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--info-bg); border-color: var(--green-200); }
-:root[data-theme=dark][data-theme=dark] .chip:not(.email-html-body *):not(.rich-editor-content *) { border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-secondary); }
-:root[data-theme=dark][data-theme=dark] .chip:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); border-color: var(--green-200); }
+:root[data-theme=dark][data-theme=dark] crm-ai-draft-chat .act:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .act:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { border: 1px solid var(--border-dark); background: var(--bg-surface); color: #4fd8ab; }
+:root[data-theme=dark][data-theme=dark] crm-ai-draft-chat .act:hover:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .act:hover:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--info-bg); border-color: var(--green-200); }
+:root[data-theme=dark][data-theme=dark] crm-ai-draft-chat .chip:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .chip:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-secondary); }
+:root[data-theme=dark][data-theme=dark] crm-ai-draft-chat .chip:hover:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .chip:hover:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--bg-surface-subtle); border-color: var(--green-200); }
 :root[data-theme=dark][data-theme=dark] .composer:not(.email-html-body *):not(.rich-editor-content *) { border-top: 1px solid var(--border-light); background: var(--bg-surface); }
 :root[data-theme=dark][data-theme=dark][data-theme=dark] .composer textarea:not(.email-html-body *):not(.rich-editor-content *) { border: 1px solid var(--border-dark); color: var(--text-primary); background: var(--bg-surface); }
 :root[data-theme=dark][data-theme=dark][data-theme=dark] .composer textarea:focus:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
@@ -1190,8 +1254,10 @@
 :root[data-theme=dark][data-theme=dark] .candidates-loading:not(.email-html-body *):not(.rich-editor-content *),
 :root[data-theme=dark][data-theme=dark] .candidates-empty:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-muted); }
 :root[data-theme=dark][data-theme=dark] .assoc-modal-footer:not(.email-html-body *):not(.rich-editor-content *) { border-top: 1px solid var(--border-light); }
-:root[data-theme=dark][data-theme=dark][data-theme=dark] .assoc-modal-footer .btn-primary:not(.email-html-body *):not(.rich-editor-content *) { background: var(--brand-bg); border: 1px solid var(--brand-fg); }
-:root[data-theme=dark][data-theme=dark][data-theme=dark] .assoc-modal-footer .btn-primary:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *) { background: var(--brand-bg); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] crm-add-association-dialog .assoc-modal-footer .btn-primary:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark][data-theme=dark] .assoc-modal-footer .btn-primary:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--brand-bg); border: 1px solid var(--brand-fg); }
+:root[data-theme=dark][data-theme=dark][data-theme=dark] crm-add-association-dialog .assoc-modal-footer .btn-primary:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark][data-theme=dark] .assoc-modal-footer .btn-primary:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--brand-bg); }
 
 /* app/shared/components/bug-report-modal/bug-report-modal.component.ts */
 :root[data-theme=dark][data-theme=dark] .br-card:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
@@ -1322,22 +1388,31 @@
 :root[data-theme=dark][data-theme=dark] .set-primary-chip:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); color: var(--text-secondary); }
 :root[data-theme=dark][data-theme=dark] .set-primary-chip:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-hover); color: var(--text-label); }
 :root[data-theme=dark][data-theme=dark] .perm-checkbox:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .perm-checkbox:hover:not(.locked):not(.readonly-chip):not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--border-dark); }
+:root[data-theme=dark][data-theme=dark] app-ownership-panel .perm-checkbox:hover:not(.locked):not(.readonly-chip):not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .perm-checkbox:hover:not(.locked):not(.readonly-chip):not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { border-color: var(--border-dark); }
 :root[data-theme=dark][data-theme=dark] .btn-remove:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *) { background: var(--danger-light); border-color: var(--danger-border); color: var(--danger); }
 :root[data-theme=dark][data-theme=dark] .spinner-sm:not(.email-html-body *):not(.rich-editor-content *) { border-top-color: var(--brand-fg); }
 :root[data-theme=dark][data-theme=dark] .history-dot:not(.email-html-body *):not(.rich-editor-content *) { background: var(--brand-bg); }
-:root[data-theme=dark][data-theme=dark] .crm-modal-container:not(.email-html-body *):not(.rich-editor-content *) { border: 1px solid var(--border); }
-:root[data-theme=dark][data-theme=dark] .crm-modal-header:not(.email-html-body *):not(.rich-editor-content *) { border-bottom: 1px solid var(--border-light); background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .crm-modal-close-btn:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
+:root[data-theme=dark][data-theme=dark] app-ownership-panel .crm-modal-container:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .crm-modal-container:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { border: 1px solid var(--border); }
+:root[data-theme=dark][data-theme=dark] app-ownership-panel .crm-modal-header:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .crm-modal-header:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { border-bottom: 1px solid var(--border-light); background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] app-ownership-panel .crm-modal-close-btn:hover:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .crm-modal-close-btn:hover:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--bg-surface-subtle); }
 :root[data-theme=dark][data-theme=dark] .input:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); border: 1px solid var(--border-dark); }
 :root[data-theme=dark][data-theme=dark] .input:hover:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--border-dark); }
 :root[data-theme=dark][data-theme=dark] .input:focus:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--brand-fg); }
 :root[data-theme=dark][data-theme=dark] .modal-perm-chip:not(.email-html-body *):not(.rich-editor-content *) { border: 1px solid var(--border-dark); background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .crm-modal-footer:not(.email-html-body *):not(.rich-editor-content *) { border-top: 1px solid var(--border-light); background: var(--bg-surface-subtle); }
-:root[data-theme=dark][data-theme=dark] .btn-secondary:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); border: 1px solid var(--border-dark); }
-:root[data-theme=dark][data-theme=dark] .btn-secondary:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); border-color: var(--border-dark); color: var(--text-primary); }
-:root[data-theme=dark][data-theme=dark] .btn-primary:not(.email-html-body *):not(.rich-editor-content *) { background: var(--brand-bg); border: 1px solid var(--brand-fg); }
-:root[data-theme=dark][data-theme=dark] .btn-primary:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *) { background: var(--brand-bg); border-color: var(--brand-fg); }
+:root[data-theme=dark][data-theme=dark] app-ownership-panel .crm-modal-footer:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .crm-modal-footer:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { border-top: 1px solid var(--border-light); background: var(--bg-surface-subtle); }
+:root[data-theme=dark][data-theme=dark] app-ownership-panel .btn-secondary:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .btn-secondary:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--bg-surface); border: 1px solid var(--border-dark); }
+:root[data-theme=dark][data-theme=dark] app-ownership-panel .btn-secondary:hover:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .btn-secondary:hover:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--bg-surface-subtle); border-color: var(--border-dark); color: var(--text-primary); }
+:root[data-theme=dark][data-theme=dark] app-ownership-panel .btn-primary:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .btn-primary:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--brand-bg); border: 1px solid var(--brand-fg); }
+:root[data-theme=dark][data-theme=dark] app-ownership-panel .btn-primary:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .btn-primary:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--brand-bg); border-color: var(--brand-fg); }
 
 /* app/shared/components/phone-input/phone-input.component.ts */
 :root[data-theme=dark][data-theme=dark] .phone-input-group:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
@@ -1372,7 +1447,8 @@
 /* app/shared/components/signature-pad/signature-pad.component.ts */
 :root[data-theme=dark][data-theme=dark] .sp-tabs:not(.email-html-body *):not(.rich-editor-content *) { border: 1px solid var(--border); }
 :root[data-theme=dark][data-theme=dark] .sp-tab:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); color: var(--text-secondary); }
-:root[data-theme=dark][data-theme=dark] .sp-tab.on:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-50); color: var(--brand-fg); }
+:root[data-theme=dark][data-theme=dark] crm-signature-pad .sp-tab.on:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .sp-tab.on:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--green-50); color: var(--brand-fg); }
 :root[data-theme=dark][data-theme=dark] .sp-canvas:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); border: 1px dashed var(--green-200); }
 :root[data-theme=dark][data-theme=dark] .sp-hint:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-disabled); }
 :root[data-theme=dark][data-theme=dark] .sp-clear:not(.email-html-body *):not(.rich-editor-content *) { border: 1px solid var(--border); background: var(--bg-surface); }
@@ -1430,9 +1506,12 @@
 :root[data-theme=dark][data-theme=dark] .manage-card-row:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
 :root[data-theme=dark][data-theme=dark] .btn-pin-active:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-100); color: var(--text-heading); border: 1px solid var(--green-200); }
 :root[data-theme=dark][data-theme=dark] .btn-pin-active:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--green-100); }
-:root[data-theme=dark][data-theme=dark] .btn-primary:disabled:not(.email-html-body *):not(.rich-editor-content *) { background: var(--border-dark); }
-:root[data-theme=dark][data-theme=dark] .btn-secondary:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
-:root[data-theme=dark][data-theme=dark] .btn-secondary:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-hover); }
+:root[data-theme=dark][data-theme=dark] crm-view-tabs .btn-primary:disabled:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .btn-primary:disabled:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--border-dark); }
+:root[data-theme=dark][data-theme=dark] crm-view-tabs .btn-secondary:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .btn-secondary:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--bg-surface); }
+:root[data-theme=dark][data-theme=dark] crm-view-tabs .btn-secondary:hover:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .btn-secondary:hover:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--bg-surface-hover); }
 :root[data-theme=dark][data-theme=dark] .btn-danger-ghost:hover:not(.email-html-body *):not(.rich-editor-content *) { color: var(--danger); border-color: var(--danger-border); background: var(--danger-light); }
 
 /* app/features/campaigns/ui/campaign-theme.css */
@@ -1449,13 +1528,13 @@
 :root[data-theme=dark][data-theme=dark] crm-contract-settings-page:not(.email-html-body *):not(.rich-editor-content *),
 :root[data-theme=dark][data-theme=dark] crm-contracts-overview-page:not(.email-html-body *):not(.rich-editor-content *),
 :root[data-theme=dark][data-theme=dark] crm-contracts-page:not(.email-html-body *):not(.rich-editor-content *) { --c-ink: var(--text-primary); --c-ink-2: var(--text-secondary); --c-muted: var(--text-muted); --c-faint: var(--text-disabled); --c-line: var(--border); --c-line-2: var(--border-light); --c-surface: var(--bg-surface); --c-surface-2: var(--bg-surface-subtle); --c-brand: #2bb68c; --c-brand-2: #2bb68c; --c-brand-3: #2bb68c; --c-brand-soft: var(--green-50); --c-send-soft: var(--green-50); --c-wait-soft: var(--warning-bg); --c-cond-soft: var(--green-50); --c-end-soft: var(--bg-surface-subtle); --c-danger-soft: var(--danger-light); --c-warn-soft: var(--warning-bg); --c-info-soft: var(--info-bg); }
-:root[data-theme=dark][data-theme=dark] .cmp-card--hover:hover:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--green-200); }
-:root[data-theme=dark][data-theme=dark] .cmp-btn:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--green-200); }
-:root[data-theme=dark][data-theme=dark] .cmp-btn--primary:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *) { background: linear-gradient(135deg, var(--brand-bg) 0%, var(--c-brand) 100%); }
-:root[data-theme=dark][data-theme=dark] .cmp-btn--danger:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--danger-border); }
-:root[data-theme=dark][data-theme=dark] .cmp-input:hover:not(.email-html-body *):not(.rich-editor-content *),
-:root[data-theme=dark][data-theme=dark] .cmp-select:hover:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--green-200); }
-:root[data-theme=dark][data-theme=dark] .cmp-skeleton:not(.email-html-body *):not(.rich-editor-content *) { background: linear-gradient(90deg, var(--bg-surface-subtle) 0%, var(--bg-surface-subtle) 40%, var(--bg-surface-subtle) 80%); }
+:root[data-theme=dark][data-theme=dark] :is(crm-bugs-page, crm-campaign-detail-page, crm-campaign-email-studio, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page, crm-journey-builder, crm-journey-card, crm-journey-chain) .cmp-card--hover:hover:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--green-200); }
+:root[data-theme=dark][data-theme=dark] :is(crm-bugs-page, crm-campaign-detail-page, crm-campaign-email-studio, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page, crm-journey-builder, crm-journey-card, crm-journey-chain) .cmp-btn:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--green-200); }
+:root[data-theme=dark][data-theme=dark] :is(crm-bugs-page, crm-campaign-detail-page, crm-campaign-email-studio, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page, crm-journey-builder, crm-journey-card, crm-journey-chain) .cmp-btn--primary:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *) { background: linear-gradient(135deg, var(--brand-bg) 0%, var(--c-brand) 100%); }
+:root[data-theme=dark][data-theme=dark] :is(crm-bugs-page, crm-campaign-detail-page, crm-campaign-email-studio, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page, crm-journey-builder, crm-journey-card, crm-journey-chain) .cmp-btn--danger:hover:not(:disabled):not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--danger-border); }
+:root[data-theme=dark][data-theme=dark] :is(crm-bugs-page, crm-campaign-detail-page, crm-campaign-email-studio, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page, crm-journey-builder, crm-journey-card, crm-journey-chain) .cmp-input:hover:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] :is(crm-bugs-page, crm-campaign-detail-page, crm-campaign-email-studio, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page, crm-journey-builder, crm-journey-card, crm-journey-chain) .cmp-select:hover:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--green-200); }
+:root[data-theme=dark][data-theme=dark] :is(crm-bugs-page, crm-campaign-detail-page, crm-campaign-email-studio, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page, crm-journey-builder, crm-journey-card, crm-journey-chain) .cmp-skeleton:not(.email-html-body *):not(.rich-editor-content *) { background: linear-gradient(90deg, var(--bg-surface-subtle) 0%, var(--bg-surface-subtle) 40%, var(--bg-surface-subtle) 80%); }
 
 /* app/shared/styles/record-detail-workspace.css */
 :root[data-theme=dark][data-theme=dark] .workspace-col:not(.email-html-body *):not(.rich-editor-content *)::-webkit-scrollbar-thumb { background: var(--bg-surface-subtle); }
@@ -1480,13 +1559,18 @@
 :root[data-theme=dark][data-theme=dark] .crm-compact-select:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); }
 :root[data-theme=dark][data-theme=dark] .crm-compact-input:focus:not(.email-html-body *):not(.rich-editor-content *),
 :root[data-theme=dark][data-theme=dark] .crm-compact-select:focus:not(.email-html-body *):not(.rich-editor-content *) { border-color: var(--brand-fg); }
-:root[data-theme=dark][data-theme=dark] .crm-modal-container:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); border: 1px solid var(--border); }
-:root[data-theme=dark][data-theme=dark] .crm-modal-header:not(.email-html-body *):not(.rich-editor-content *) { border-bottom: 1px solid var(--border); }
+:root[data-theme=dark][data-theme=dark] crm-ticket-detail-page .crm-modal-container:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .crm-modal-container:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--bg-surface); border: 1px solid var(--border); }
+:root[data-theme=dark][data-theme=dark] crm-ticket-detail-page .crm-modal-header:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .crm-modal-header:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { border-bottom: 1px solid var(--border); }
 :root[data-theme=dark][data-theme=dark] .crm-modal-main-title:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-primary); }
 :root[data-theme=dark][data-theme=dark] .crm-modal-main-subtitle:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-muted); }
-:root[data-theme=dark][data-theme=dark] .crm-modal-close-btn:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-muted); }
-:root[data-theme=dark][data-theme=dark] .btn-primary:not(.email-html-body *):not(.rich-editor-content *) { background: var(--brand-bg); }
-:root[data-theme=dark][data-theme=dark] .btn-secondary:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface); border-color: var(--border-dark); color: var(--text-primary); }
+:root[data-theme=dark][data-theme=dark] crm-ticket-detail-page .crm-modal-close-btn:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .crm-modal-close-btn:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { color: var(--text-muted); }
+:root[data-theme=dark][data-theme=dark] crm-ticket-detail-page .btn-primary:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .btn-primary:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--brand-bg); }
+:root[data-theme=dark][data-theme=dark] crm-ticket-detail-page .btn-secondary:not(.email-html-body *):not(.rich-editor-content *),
+:root[data-theme=dark][data-theme=dark] .btn-secondary:not(.email-html-body *):not(.rich-editor-content *):not(:is(crm-campaign-detail-page, crm-campaigns-page, crm-contract-detail-page, crm-contract-documents-page, crm-contract-form-page, crm-contract-settings-page, crm-contracts-overview-page, crm-contracts-page) *) { background: var(--bg-surface); border-color: var(--border-dark); color: var(--text-primary); }
 :root[data-theme=dark][data-theme=dark] .btn-ghost:not(.email-html-body *):not(.rich-editor-content *) { color: var(--text-secondary); }
 :root[data-theme=dark][data-theme=dark] .btn-ghost:hover:not(.email-html-body *):not(.rich-editor-content *) { background: var(--bg-surface-subtle); }
 :root[data-theme=dark][data-theme=dark] .btn-delete-record:not(.email-html-body *):not(.rich-editor-content *) { color: var(--danger); }
