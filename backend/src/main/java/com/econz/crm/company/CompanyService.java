@@ -58,6 +58,7 @@ public class CompanyService {
     private final SavedViewService savedViewService;
     private final SavedViewAccessService savedViewAccessService;
     private final ViewFilterExecutor viewFilterExecutor;
+    private final com.econz.crm.contract.AccountProfileService accountProfileService;
 
     // ─── Create ──────────────────────────────────────────────────────────────
 
@@ -96,6 +97,9 @@ public class CompanyService {
                 .build();
 
         Company saved = companyRepository.save(company);
+        if (req.getGstNumber() != null || req.getPanNumber() != null || req.getVatNumber() != null) {
+            accountProfileService.saveTaxIds(saved.getId(), req.getGstNumber(), req.getPanNumber(), req.getVatNumber(), actor);
+        }
         // Record initial ownership in history
         ownershipService.recordInitialOwnership("COMPANY", saved.getId(), owner, actor);
         CompanyResponse response = CompanyResponse.from(saved);
@@ -310,6 +314,9 @@ public class CompanyService {
         company.setUpdatedBy(actor);
 
         Company updatedCompany = companyRepository.save(company);
+        if (req.getGstNumber() != null || req.getPanNumber() != null || req.getVatNumber() != null) {
+            accountProfileService.saveTaxIds(id, req.getGstNumber(), req.getPanNumber(), req.getVatNumber(), actor);
+        }
         CompanyResponse response = CompanyResponse.from(updatedCompany);
         outboxService.appendEvent(
                 CrmEventType.COMPANY_UPDATED, "COMPANY", response.getId(),

@@ -39,6 +39,9 @@ export interface Company {
 
 export interface CompanyCreateRequest {
   companyName: string;
+  gstNumber?: string;
+  panNumber?: string;
+  vatNumber?: string;
   domain?: string;
   website?: string;
   industry?: string;

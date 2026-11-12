@@ -1,7 +1,9 @@
-import { Component, Input, Output, EventEmitter, OnInit, inject, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, inject, ViewChild, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Company, CompanyCreateRequest } from '../../../../core/services/api/company-api.service';
+import { ContractApiService } from '../../../../core/services/api/contract-api.service';
+import { gstProblem, normalizeTaxId, panProblem, taxMismatch } from '../../../../shared/utils/tax-ids';
 import { STANDARD_INDUSTRY_OPTIONS } from '../../../../shared/constants/industry-options';
 import { CustomPropertyFormFieldsComponent } from '../../../../shared/components/custom-properties/custom-property-form-fields.component';
 import { OwnerPickerComponent } from '../../../../shared/components/owner-picker/owner-picker.component';
@@ -135,6 +137,32 @@ export interface CompanyFormPayload extends CompanyCreateRequest {
         </div>
       </div>
 
+      <!-- ── Legal and tax ── -->
+      <div class="crm-form-section">
+        <div class="crm-section-header">
+          <span class="crm-section-title">Legal &amp; Tax</span>
+          <span class="crm-section-line"></span>
+        </div>
+        <p style="margin:0 0 10px;font-size:12px;color:var(--text-secondary,#64748b)">Contracts take these numbers from here, so they need to be right. The GST number and PAN are checked as you type.</p>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="gstNumber">GST Number</label>
+            <input id="gstNumber" type="text" formControlName="gstNumber" class="input" maxlength="20" placeholder="27AAPFU0939F1ZV" autocomplete="off" />
+            <div class="form-error" *ngIf="gstError()">{{ gstError() }}</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="panNumber">PAN</label>
+            <input id="panNumber" type="text" formControlName="panNumber" class="input" maxlength="12" placeholder="ABCDE1234F" autocomplete="off" />
+            <div class="form-error" *ngIf="panError()">{{ panError() }}</div>
+          </div>
+          <div class="form-group form-group--full">
+            <label class="form-label" for="vatNumber">VAT / other tax number</label>
+            <input id="vatNumber" type="text" formControlName="vatNumber" class="input" maxlength="50" placeholder="For companies outside India" autocomplete="off" />
+          </div>
+          <div class="form-error form-group--full" *ngIf="mismatchError()">{{ mismatchError() }}</div>
+        </div>
+      </div>
+
       <!-- ── Section 4: Address ── -->
       <div class="crm-form-section">
         <div class="crm-section-header">
@@ -220,6 +248,8 @@ export class CompanyFormComponent implements OnInit {
   @ViewChild('customFields') customFieldsComponent?: CustomPropertyFormFieldsComponent;
 
   private fb = inject(FormBuilder);
+  private contractApi = inject(ContractApiService);
+  private cdr = inject(ChangeDetectorRef);
   rbac = inject(RbacService);
 
   industries = STANDARD_INDUSTRY_OPTIONS;
@@ -243,7 +273,14 @@ export class CompanyFormComponent implements OnInit {
     assignedTeamId: [null],
     description: [''],
     linkedinCompanyPage: [''],
+    gstNumber: [''],
+    panNumber: [''],
+    vatNumber: [''],
   });
+
+  gstError(): string { return gstProblem(this.form.value.gstNumber); }
+  panError(): string { return panProblem(this.form.value.panNumber); }
+  mismatchError(): string { return this.gstError() || this.panError() ? '' : taxMismatch(this.form.value.gstNumber, this.form.value.panNumber); }
 
   ngOnInit(): void {
     if (this.initialData) {
@@ -252,12 +289,28 @@ export class CompanyFormComponent implements OnInit {
         ownerId: this.initialData.owner?.id || null,
         assignedTeamId: this.initialData.assignedTeam?.id || null
       });
+      // The tax numbers live on the company's legal profile, so they are fetched separately.
+      if (this.initialData.id && this.rbac.can('contract.view')) {
+        this.contractApi.accountProfile(this.initialData.id).subscribe({
+          next: r => {
+            this.form.patchValue({ gstNumber: r.data.gstNumber ?? '', panNumber: r.data.panNumber ?? '', vatNumber: r.data.vatNumber ?? '' });
+            this.cdr.markForCheck();
+          },
+          error: () => { /* no access to the legal details: the fields stay empty and are left alone */ }
+        });
+      }
     }
   }
 
   onSubmit(): void {
+    if (this.gstError() || this.panError() || this.mismatchError()) {
+      this.form.markAllAsTouched();
+      return;
+    }
     if (this.form.valid) {
-      const raw = this.form.value;
+      const raw = { ...this.form.value };
+      raw.gstNumber = normalizeTaxId(raw.gstNumber);
+      raw.panNumber = normalizeTaxId(raw.panNumber);
       const cleaned: any = {};
       Object.keys(raw).forEach(k => {
         if (raw[k] !== null && raw[k] !== '') {

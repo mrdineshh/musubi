@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, inject, signal, computed } from '@angular/core';
+import { gstProblem, panProblem } from '../../shared/utils/tax-ids';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -105,8 +106,6 @@ const CURRENCY_CHIPS: { value: ContractCurrency; label: string }[] = [
 const DEFAULT_PHONE_CODE: Record<ContractRegion, string> = { IND: '+91', UAE: '+971', UK: '+44', US: '+1' };
 const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', UAE: 'AED', UK: 'GBP', US: 'USD' };
 
-const GST_FORMAT = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
-const PAN_FORMAT = /^[A-Z]{5}\d{4}[A-Z]$/;
 
 @Component({
   selector: 'crm-contract-form-page',
@@ -231,7 +230,7 @@ const PAN_FORMAT = /^[A-Z]{5}\d{4}[A-Z]$/;
                   <label><input type="radio" name="taxType" value="GST" [(ngModel)]="f.taxType" /> GST</label>
                 </div>
                 <input class="cmp-input" name="customerTaxId" [(ngModel)]="f.customerTaxId" maxlength="100" id="ctr-tax-id"
-                       [placeholder]="f.region !== 'IND' ? 'VAT / tax number' : (f.taxType === 'PAN' ? 'ABCDE1234F' : '22AAAAA0000A1Z5')" />
+                       [placeholder]="f.region !== 'IND' ? 'VAT / tax number' : (f.taxType === 'PAN' ? 'ABCDE1234F' : '27AAPFU0939F1ZV')" />
               </div>
               <span class="warn" *ngIf="taxFormatWarning()">{{ taxFormatWarning() }}</span>
             </div>
@@ -661,12 +660,12 @@ export class ContractFormPageComponent implements OnInit {
     return this.f.kind === 'NDA' ? `NDA - ${who}` : `${who} - ${t ? t.label : 'Order'}`;
   }
 
-  /** A soft hint, never a block: the format Indian PAN and GST numbers have. */
+  /** A soft hint, never a block: the same checks the company record makes on Indian PAN and GST numbers. */
   taxFormatWarning(): string {
-    const v = this.f.customerTaxId.trim().toUpperCase();
-    if (!v || this.f.region !== 'IND') return '';
-    if (this.f.taxType === 'GST' && !GST_FORMAT.test(v)) return 'A GST number has 15 characters, for example 22AAAAA0000A1Z5. Please check it.';
-    if (this.f.taxType === 'PAN' && !PAN_FORMAT.test(v)) return 'A PAN has 10 characters, for example ABCDE1234F. Please check it.';
+    const v = this.f.customerTaxId;
+    if (!v.trim() || this.f.region !== 'IND') return '';
+    if (this.f.taxType === 'GST') { const p = gstProblem(v); return p ? p + ' Please check it.' : ''; }
+    if (this.f.taxType === 'PAN') { const p = panProblem(v); return p ? p + ' Please check it.' : ''; }
     return '';
   }
 

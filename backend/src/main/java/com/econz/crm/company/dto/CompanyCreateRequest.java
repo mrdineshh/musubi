@@ -47,4 +47,9 @@ public class CompanyCreateRequest {
      * Optional. Assigned team ID.
      */
     private java.util.UUID assignedTeamId;
+
+    /** Optional legal and tax numbers. They are kept on the company's account profile and checked there. */
+    @jakarta.validation.constraints.Size(max = 50) private String gstNumber;
+    @jakarta.validation.constraints.Size(max = 50) private String panNumber;
+    @jakarta.validation.constraints.Size(max = 50) private String vatNumber;
 }

@@ -54,9 +54,7 @@ public class AccountProfileService {
         });
         p.setLegalName(clean(req.legalName()));
         p.setShortName(clean(req.shortName()));
-        p.setGstNumber(clean(req.gstNumber()));
-        p.setVatNumber(clean(req.vatNumber()));
-        p.setPanNumber(clean(req.panNumber()));
+        applyTaxIds(p, req.gstNumber(), req.panNumber(), req.vatNumber());
         p.setTaxNotes(clean(req.taxNotes()));
         p.setLegalAddress(clean(req.legalAddress()));
         p.setIndustry(clean(req.industry()));
@@ -68,6 +66,51 @@ public class AccountProfileService {
         audit.log(actor, "COMPANY_ACCOUNT_PROFILE_UPDATED", "COMPANY", companyId,
                 "Legal and tax details updated for " + company.getCompanyName(), null, null, null);
         return view(company, actor);
+    }
+
+    /**
+     * Sets the GST, PAN and VAT numbers from the company form. Only these three change; the rest of the profile is left alone.
+     * Blank values are ignored here: a number is cleared from the legal details panel.
+     */
+    @Transactional
+    public void saveTaxIds(UUID companyId, String gst, String pan, String vat, User actor) {
+        // The company service has already checked that this person may create or edit the company.
+        Company company = companyRepository.findById(companyId).orElseThrow(() -> ResourceNotFoundException.of("Company", "id", companyId));
+        CompanyAccountProfile p = profiles.findById(companyId).orElseGet(() -> {
+            CompanyAccountProfile n = new CompanyAccountProfile();
+            n.setCompanyId(companyId);
+            return n;
+        });
+        applyTaxIds(p, TaxIds.normalize(gst) != null ? gst : p.getGstNumber(),
+                TaxIds.normalize(pan) != null ? pan : p.getPanNumber(),
+                clean(vat) != null ? vat : p.getVatNumber());
+        p.setUpdatedBy(actor);
+        profiles.save(p);
+        audit.log(actor, "COMPANY_ACCOUNT_PROFILE_UPDATED", "COMPANY", companyId,
+                "Tax numbers updated for " + company.getCompanyName(), null, null, null);
+    }
+
+    /** Stores the tax numbers in their clean form. A number that did not change is not re-checked, so old data never blocks an unrelated edit. */
+    private void applyTaxIds(CompanyAccountProfile p, String gstRaw, String panRaw, String vatRaw) {
+        String gst = TaxIds.normalize(gstRaw);
+        String pan = TaxIds.normalize(panRaw);
+        boolean gstChanged = gst != null && !gst.equals(p.getGstNumber());
+        boolean panChanged = pan != null && !pan.equals(p.getPanNumber());
+        if (gstChanged) {
+            String problem = TaxIds.gstProblem(gst);
+            if (problem != null) throw new IllegalArgumentException(problem);
+        }
+        if (panChanged) {
+            String problem = TaxIds.panProblem(pan);
+            if (problem != null) throw new IllegalArgumentException(problem);
+        }
+        if (gstChanged || panChanged) {
+            String problem = TaxIds.mismatch(gst, pan);
+            if (problem != null) throw new IllegalArgumentException(problem);
+        }
+        p.setGstNumber(gst);
+        p.setPanNumber(pan);
+        p.setVatNumber(clean(vatRaw));
     }
 
     @Transactional

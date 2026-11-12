@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ContractApiService } from '../../../core/services/api/contract-api.service';
 import { UserApiService, UserDto } from '../../../core/services/api/user-api.service';
+import { gstProblem, normalizeTaxId, panProblem, taxMismatch } from '../../utils/tax-ids';
 import { ToastService } from '../../../core/services/toast.service';
 import {
   ACCOUNT_TEAM_ROLES,
@@ -85,9 +86,12 @@ import {
         <div class="ap-group">
           <label class="ap-f"><span>Legal name</span><input [(ngModel)]="form.legalName" name="legalName" maxlength="255" /></label>
           <label class="ap-f"><span>Short name</span><input [(ngModel)]="form.shortName" name="shortName" maxlength="100" /></label>
-          <label class="ap-f"><span>GST number</span><input [(ngModel)]="form.gstNumber" name="gst" maxlength="50" /></label>
+          <label class="ap-f"><span>GST number</span><input [(ngModel)]="form.gstNumber" name="gst" maxlength="20" placeholder="27AAPFU0939F1ZV" />
+            <em class="ap-err" *ngIf="gstError()">{{ gstError() }}</em></label>
           <label class="ap-f"><span>VAT number</span><input [(ngModel)]="form.vatNumber" name="vat" maxlength="50" /></label>
-          <label class="ap-f"><span>PAN</span><input [(ngModel)]="form.panNumber" name="pan" maxlength="50" /></label>
+          <label class="ap-f"><span>PAN</span><input [(ngModel)]="form.panNumber" name="pan" maxlength="12" placeholder="ABCDE1234F" />
+            <em class="ap-err" *ngIf="panError()">{{ panError() }}</em></label>
+          <em class="ap-err" *ngIf="mismatchError()">{{ mismatchError() }}</em>
           <label class="ap-f"><span>Default VAT %</span><input type="number" min="0" max="100" step="any" [(ngModel)]="form.defaultVatPercent" name="vatp" /></label>
           <label class="ap-f"><span>Region</span>
             <select [(ngModel)]="form.region" name="region"><option [ngValue]="null">Not set</option><option *ngFor="let r of regions" [ngValue]="r.value">{{ r.label }}</option></select>
@@ -101,7 +105,7 @@ import {
         </div>
         <div class="ap-actions">
           <button type="button" class="ap-btn" (click)="editing.set(false)">Cancel</button>
-          <button type="submit" class="ap-btn ap-btn--primary" [disabled]="saving()" id="btn-save-account-profile">{{ saving() ? 'Saving…' : 'Save' }}</button>
+          <button type="submit" class="ap-btn ap-btn--primary" [disabled]="saving() || hasTaxError()" id="btn-save-account-profile">{{ saving() ? 'Saving…' : 'Save' }}</button>
         </div>
       </form>
     </div>
@@ -130,6 +134,7 @@ import {
     .ap-add { display: flex; gap: 6px; }
     .ap-in { flex: 1; min-width: 0; font: inherit; font-size: 10.5px; color: inherit; background: transparent; border: 1px solid rgba(100, 116, 139, .35); border-radius: 6px; padding: 4px 7px; }
     .ap-chk { display: flex; align-items: center; gap: 6px; font-size: 10px; color: #475569; font-weight: 600; }
+    .ap-err { font-style: normal; font-weight: 600; font-size: 9.5px; color: #b91c1c; }
     .ap-actions { display: flex; justify-content: flex-end; gap: 6px; }
     .ap-btn { border: 1px solid rgba(100, 116, 139, .35); background: transparent; color: inherit; border-radius: 6px; padding: 4px 10px; font-size: 10px; font-weight: 700; cursor: pointer; }
     .ap-btn--primary { background: #104b7f; border-color: #104b7f; color: #fff; }
@@ -210,6 +215,11 @@ export class AccountProfilePanelComponent implements OnChanges {
     };
   }
 
+  gstError(): string { return gstProblem(this.form.gstNumber); }
+  panError(): string { return panProblem(this.form.panNumber); }
+  mismatchError(): string { return this.gstError() || this.panError() ? '' : taxMismatch(this.form.gstNumber, this.form.panNumber); }
+  hasTaxError(): boolean { return !!(this.gstError() || this.panError() || this.mismatchError()); }
+
   onSameChange(): void {
     if (this.sameManager) this.team.RENEWAL_MANAGER = this.team.ACCOUNT_MANAGER;
   }
@@ -230,6 +240,9 @@ export class AccountProfilePanelComponent implements OnChanges {
   }
 
   save(p: AccountProfile): void {
+    if (this.hasTaxError()) return;
+    this.form.gstNumber = normalizeTaxId(this.form.gstNumber) || null;
+    this.form.panNumber = normalizeTaxId(this.form.panNumber) || null;
     this.saving.set(true);
     const members: Partial<Record<AccountTeamRole, string | null>> = {};
     for (const r of this.roles) members[r.value] = this.team[r.value] || null;
