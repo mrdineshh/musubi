@@ -701,7 +701,7 @@ public class GmailService {
     private static final Set<String> SKIPPED_LABELS = Set.of("DRAFT", "SPAM");
 
     private static final List<String> HEADER_NAMES = List.of(
-            "From", "To", "Cc", "Bcc", "Subject", "Message-ID", "Message-Id", "In-Reply-To", "References", "Date");
+            "From", "To", "Cc", "Bcc", "Subject", "Message-ID", "Message-Id", "In-Reply-To", "References", "Date", "X-Econz-Contract");
 
     private static boolean hasSkippedLabel(List<String> labelIds) {
         if (labelIds == null) return false;
@@ -874,7 +874,8 @@ public class GmailService {
                 bodyHtml,
                 rawHeaders,
                 attachments,
-                msg.getLabelIds() != null ? msg.getLabelIds() : List.of());
+                msg.getLabelIds() != null ? msg.getLabelIds() : List.of(),
+                h.containsKey("X-Econz-Contract"));
     }
 
     /** Outcome of importing a whole Gmail conversation into the CRM. */
@@ -914,7 +915,7 @@ public class GmailService {
                 if (r.threadId() != null) crmThreadId = r.threadId();
                 switch (r.outcome()) {
                     case CREATED, REACTIVATED -> created++;
-                    case IGNORED_NO_CONTACT -> ignored++;
+                    case IGNORED_NO_CONTACT, IGNORED_CONTRACT_MAIL -> ignored++;
                     default -> existing++;
                 }
             }

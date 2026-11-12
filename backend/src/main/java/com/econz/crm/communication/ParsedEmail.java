@@ -33,7 +33,16 @@ public record ParsedEmail(
         String bodyHtml,
         String rawHeadersJson,
         String attachmentMetadataJson,
-        List<String> labelIds) {
+        List<String> labelIds,
+        boolean contractMail) {
+
+    /** The usual form: an email that is not a contract email. */
+    public ParsedEmail(String gmailMessageId, String gmailThreadId, String rfcMessageId, String inReplyTo, List<String> references,
+                       String from, String to, String cc, String bcc, String subject, LocalDateTime sentAt, String snippet,
+                       String bodyText, String bodyHtml, String rawHeadersJson, String attachmentMetadataJson, List<String> labelIds) {
+        this(gmailMessageId, gmailThreadId, rfcMessageId, inReplyTo, references, from, to, cc, bcc, subject, sentAt, snippet,
+                bodyText, bodyHtml, rawHeadersJson, attachmentMetadataJson, labelIds, false);
+    }
 
     /** Normalises an RFC Message-ID to the form {@code <id>}; null/blank stays null. */
     public static String normalizeRfc(String id) {

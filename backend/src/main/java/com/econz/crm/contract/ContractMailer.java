@@ -27,6 +27,10 @@ public class ContractMailer {
 
     private final GmailService gmail;
     private final GoogleOAuthProperties properties;
+    private final ContractMailThreadRepository mailThreads;
+
+    /** Every contract email carries this header. The mail sync recognises it and never logs the message on a timeline. */
+    public static final String MARKER_HEADER = "X-Econz-Contract";
 
     /** The page the customer opens. The token is the only secret in it. */
     public String signingLink(String token) {
@@ -156,8 +160,17 @@ public class ContractMailer {
         SendEmailRequest req = SendEmailRequest.builder()
                 .to(to).cc(cc == null || cc.isBlank() ? null : cc).subject(subject).body(plain).bodyHtml(html)
                 .attachments(attachment == null ? null : List.of(attachment))
+                .extraHeaders(java.util.Map.of(MARKER_HEADER, "1"))
                 .build();
-        gmail.sendUnlogged(req, sender);
+        GmailService.UnloggedSend sent = gmail.sendUnloggedWithThread(req, sender);
+        // The conversation is remembered too, so a customer's reply (which quotes the link and does not carry the header)
+        // is skipped as well.
+        if (sent != null && sent.threadId() != null && !mailThreads.existsByUserIdAndGmailThreadId(sender.getId(), sent.threadId())) {
+            ContractMailThread t = new ContractMailThread();
+            t.setUserId(sender.getId());
+            t.setGmailThreadId(sent.threadId());
+            mailThreads.save(t);
+        }
     }
 
     private static EmailAttachmentDto attachment(ContractDocument doc, byte[] pdf) {

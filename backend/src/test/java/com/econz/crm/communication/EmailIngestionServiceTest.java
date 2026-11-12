@@ -61,6 +61,7 @@ class EmailIngestionServiceTest {
     @Mock EmailThreadAssociationRepository threadAssociationRepository;
     @Mock EmailMessageMailboxRepository messageMailboxRepository;
     @Mock EmailThreadMailboxRepository threadMailboxRepository;
+    @Mock com.econz.crm.contract.ContractMailThreadRepository contractMailThreads;
     @Mock ContactRepository contactRepository;
     @Mock UserRepository userRepository;
     @Mock ActivityService activityService;
@@ -384,5 +385,30 @@ class EmailIngestionServiceTest {
                 email("m", "t", RFC, null, List.of(), "Bob <bob@econz.net>", "alice@econz.net"), List.of(colleagueContact)));
         assertEquals("SENT", service.direction(alice,
                 email("m", "t", RFC, null, List.of(), "alice@econz.net", "bob@econz.net"), List.of(colleagueContact)));
+    }
+
+    @Test
+    void aSigningEmailIsNeverLoggedEvenWhenAContactIsInIt() {
+        ParsedEmail plain = email("A-sign", "A-thread", "<sign@x>", null, List.of(), "alice@econz.net", "client@client.example");
+        ParsedEmail marked = new ParsedEmail(plain.gmailMessageId(), plain.gmailThreadId(), plain.rfcMessageId(), null, List.of(),
+                plain.from(), plain.to(), "", "", "Please sign", plain.sentAt(), "link", "text", "<p>link</p>", "{}", null, List.of("SENT"), true);
+        when(contactRepository.findByEmailIgnoreCase("client@client.example")).thenReturn(Optional.of(client));
+
+        assertFalse(service.isRelevant(alice, marked));
+        EmailIngestionService.Result r = service.ingest(alice, marked, List.of());
+
+        assertEquals(EmailIngestionService.Outcome.IGNORED_CONTRACT_MAIL, r.outcome());
+        verify(activityService, never()).create(any(), any());
+    }
+
+    @Test
+    void aReplyInAConversationTheSigningProcessStartedIsNeverLogged() {
+        ParsedEmail reply = email("A-reply", "A-contract-thread", "<reply@x>", "<sign@x>", List.of("<sign@x>"), "client@client.example", "alice@econz.net");
+        when(contactRepository.findByEmailIgnoreCase("client@client.example")).thenReturn(Optional.of(client));
+        when(contractMailThreads.existsByUserIdAndGmailThreadId(alice.getId(), "A-contract-thread")).thenReturn(true);
+
+        assertFalse(service.isRelevant(alice, reply));
+        assertEquals(EmailIngestionService.Outcome.IGNORED_CONTRACT_MAIL, service.ingest(alice, reply, List.of()).outcome());
+        verify(activityService, never()).create(any(), any());
     }
 }

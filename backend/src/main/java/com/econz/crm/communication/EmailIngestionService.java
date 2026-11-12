@@ -70,6 +70,8 @@ import java.util.UUID;
 public class EmailIngestionService {
 
     public enum Outcome {
+        /** A signing-process email (it holds the signing link or the code): never put on a timeline. */
+        IGNORED_CONTRACT_MAIL,
         /** A new CRM message (and activity) was created. */
         CREATED,
         /** The email was already in the CRM (through another mailbox); this mailbox was linked to it. */
@@ -90,6 +92,7 @@ public class EmailIngestionService {
     private final EmailThreadRepository threadRepository;
     private final EmailThreadAssociationRepository threadAssociationRepository;
     private final EmailMessageMailboxRepository messageMailboxRepository;
+    private final com.econz.crm.contract.ContractMailThreadRepository contractMailThreads;
     private final EmailThreadMailboxRepository threadMailboxRepository;
     private final ContactRepository contactRepository;
     private final UserRepository userRepository;
@@ -107,12 +110,23 @@ public class EmailIngestionService {
     /** True if this message belongs in the CRM: already known, part of a known thread, or involving a known Contact. */
     @Transactional(readOnly = true)
     public boolean isRelevant(User owner, ParsedEmail p) {
+        if (isContractMail(owner, p)) return false;
         if (messageMailboxRepository.findByUserIdAndGmailMessageId(owner.getId(), p.gmailMessageId()).isPresent()) return true;
         if (p.rfcMessageId() != null && messageRepository.findFirstByRfcMessageId(p.rfcMessageId()).isPresent()) return true;
         if (threadMailboxRepository.findByUserIdAndGmailThreadId(owner.getId(), p.gmailThreadId()).isPresent()) return true;
         Set<String> ancestors = p.ancestorIds();
         if (!ancestors.isEmpty() && !messageRepository.findByRfcMessageIdIn(ancestors).isEmpty()) return true;
         return !matchContacts(owner, p).isEmpty();
+    }
+
+    /**
+     * An email of the signing process holds the signing link or the one-time code, so whoever can open a contact's timeline
+     * could otherwise sign as the customer. It is recognised by the header every contract email carries, or by being in a
+     * conversation the signing process started in this mailbox (which also covers the customer's replies that quote it).
+     */
+    boolean isContractMail(User owner, ParsedEmail p) {
+        if (p.contractMail()) return true;
+        return p.gmailThreadId() != null && contractMailThreads.existsByUserIdAndGmailThreadId(owner.getId(), p.gmailThreadId());
     }
 
     // ─── Ingestion ─────────────────────────────────────────────────────────────────────────────────────
@@ -125,6 +139,10 @@ public class EmailIngestionService {
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public Result ingest(User owner, ParsedEmail p, List<Contact> forcedContacts) {
+        if (isContractMail(owner, p)) {
+            log.debug("[EmailIngestion] Signing-process email {} is not logged on any timeline", p.gmailMessageId());
+            return new Result(Outcome.IGNORED_CONTRACT_MAIL, null, null);
+        }
         lockConversation(p.conversationKey());
 
         // 1. This mailbox already has the message.
