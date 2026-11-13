@@ -176,6 +176,10 @@ public class ContractService {
         boolean managerFirst = manager != null && !manager.getId().equals(actor.getId());
         ContractStatus target = managerFirst ? ContractStatus.PENDING_MANAGER_APPROVAL : ContractStatus.PENDING_APPROVAL;
         requireTransition(c, target);
+        c.setManagerApproverId(managerFirst ? manager.getId() : null);
+        c.setManagerWaitSince(managerFirst ? java.time.LocalDateTime.now(java.time.ZoneOffset.UTC) : null);
+        c.setManagerRemindedAt(null);
+        c.setManagerEscalatedAt(null);
         String role = "RENEWAL".equalsIgnoreCase(c.getDealType()) ? "renewal manager" : "account manager";
         changeStatus(c, target, actor, managerFirst ? "Submitted for approval by the " + role + ", " + manager.getDisplayName() : "Submitted for approval");
         if (manager == null) {
@@ -196,7 +200,16 @@ public class ContractService {
         return toView(contracts.save(c), actor);
     }
 
-    private void notifyApprovers(Contract c, User actor) {
+    void notifyApprovers(Contract c, User actor, String title, String message) {
+        for (User approver : userRepository.findByIsActiveTrue()) {
+            if (rbac.hasPermission(approver, "contract.approve")) {
+                notifications.notify(approver, actor, NotificationService.Draft.of(NotificationType.CONTRACT_SUBMITTED, "CONTRACT",
+                        title, message, c.getId(), c.getContractNumber(), NotificationService.linkFor("CONTRACT", c.getId())));
+            }
+        }
+    }
+
+    void notifyApprovers(Contract c, User actor) {
         for (User approver : userRepository.findByIsActiveTrue()) {
             if (rbac.hasPermission(approver, "contract.approve")) {
                 notifications.notify(approver, actor, NotificationService.Draft.of(NotificationType.CONTRACT_SUBMITTED, "CONTRACT",

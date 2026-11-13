@@ -180,6 +180,19 @@ public class Contract {
     @Column(name = "sent_at")
     private LocalDateTime sentAt;
 
+    /** While the contract waits for the company's manager: who, since when, and which nudges have gone out. */
+    @Column(name = "manager_approver_id")
+    private UUID managerApproverId;
+
+    @Column(name = "manager_wait_since")
+    private LocalDateTime managerWaitSince;
+
+    @Column(name = "manager_reminded_at")
+    private LocalDateTime managerRemindedAt;
+
+    @Column(name = "manager_escalated_at")
+    private LocalDateTime managerEscalatedAt;
+
     @Column(name = "completed_at")
     private LocalDateTime completedAt;
 

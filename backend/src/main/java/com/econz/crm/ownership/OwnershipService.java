@@ -157,6 +157,24 @@ public class OwnershipService {
                 : null;
     }
 
+    /**
+     * A renewal Deal follows its company's renewal manager. The system moves it, so the usual "who may reassign" check does not
+     * apply; the change is written to the deal's ownership history and the audit log, and both people are told.
+     */
+    @Transactional
+    public void reassignDealToManager(Deal d, User newOwner, User actor, String reason) {
+        User previous = d.getDealOwner();
+        d.setDealOwner(newOwner);
+        d.setUpdatedBy(actor);
+        dealRepository.save(d);
+        ownerHistoryRepository.save(RecordOwnerHistory.builder().objectType("DEAL").recordId(d.getId())
+                .previousOwner(previous).newOwner(newOwner).changedBy(actor).changeReason(reason).build());
+        auditLogService.log(actor, "OWNERSHIP_CHANGED", "DEAL", d.getId(),
+                "Renewal deal " + d.getDealName() + " moved from " + (previous != null ? previous.getDisplayName() : "nobody")
+                        + " to " + newOwner.getDisplayName() + " (" + reason + ")", null, null, null);
+        notifyOwnerChange("DEAL", d.getId(), previous, newOwner, actor);
+    }
+
     // ─── Bulk Reassignment ───────────────────────────────────────────────────
 
     @Transactional

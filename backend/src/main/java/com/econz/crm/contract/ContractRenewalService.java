@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * What follows a completed order: a Deal for the next term of each recurring product line, owned by the company's renewal
@@ -103,6 +104,17 @@ public class ContractRenewalService {
     /** Who owns the renewal Deal: renewal manager, else account manager, else the contract owner. */
     public User renewalOwner(Contract c) {
         return pick(c, List.of(AccountTeamRole.RENEWAL_MANAGER, AccountTeamRole.ACCOUNT_MANAGER));
+    }
+
+    /** The company's renewal manager, else its account manager (active people only); null when there is neither. */
+    public User renewalOwnerOf(UUID companyId) {
+        List<CompanyAccountTeamMember> team = accountTeam.findByCompanyId(companyId);
+        for (AccountTeamRole role : List.of(AccountTeamRole.RENEWAL_MANAGER, AccountTeamRole.ACCOUNT_MANAGER)) {
+            for (CompanyAccountTeamMember m : team) {
+                if (m.getRole() == role && m.getUser() != null && m.getUser().isActive()) return m.getUser();
+            }
+        }
+        return null;
     }
 
     private User pick(Contract c, List<AccountTeamRole> order) {

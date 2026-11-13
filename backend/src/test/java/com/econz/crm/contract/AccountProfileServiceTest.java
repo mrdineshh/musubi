@@ -52,7 +52,7 @@ class AccountProfileServiceTest {
         RecordAccessService access = mock(RecordAccessService.class);
         service = new AccountProfileService(profiles, team, mock(CompanyDomainRepository.class), mock(ContractLineItemRepository.class),
                 mock(com.econz.crm.deal.DealRepository.class), mock(com.econz.crm.notification.NotificationService.class),
-                companies, users, rbac, access, mock(AuditLogService.class));
+                companies, users, rbac, access, mock(AuditLogService.class), mock(ContractManagerFollowUp.class), mock(ContractRenewalService.class));
         when(companies.findById(company.getId())).thenReturn(Optional.of(company));
         when(profiles.findById(any())).thenReturn(Optional.empty());
         when(rbac.isAdmin(admin)).thenReturn(true);

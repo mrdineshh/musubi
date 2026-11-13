@@ -15,6 +15,10 @@ public interface ContractLineItemRepository extends JpaRepository<ContractLineIt
     @Query("SELECT l FROM ContractLineItem l WHERE l.domain.id = :domainId AND l.renewalDealId IS NOT NULL")
     List<ContractLineItem> findRenewalLinesOfDomain(@Param("domainId") UUID domainId);
 
+    /** The renewal Deals made from a company's orders. */
+    @Query("SELECT DISTINCT l.renewalDealId FROM ContractLineItem l WHERE l.contract.company.id = :companyId AND l.renewalDealId IS NOT NULL")
+    List<UUID> findRenewalDealIdsOfCompany(@Param("companyId") UUID companyId);
+
     /** How many contracts use a domain. */
     @Query("SELECT COUNT(DISTINCT l.contract.id) FROM ContractLineItem l WHERE l.domain.id = :domainId")
     long countContractsOfDomain(@Param("domainId") UUID domainId);

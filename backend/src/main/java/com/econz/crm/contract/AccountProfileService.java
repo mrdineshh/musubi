@@ -37,6 +37,8 @@ public class AccountProfileService {
     private final RbacService rbac;
     private final RecordAccessService access;
     private final AuditLogService audit;
+    private final ContractManagerFollowUp followUp;
+    private final ContractRenewalService renewals;
 
     @Transactional(readOnly = true)
     public AccountProfileView get(UUID companyId, User actor) {
@@ -121,6 +123,7 @@ public class AccountProfileService {
     @Transactional
     public AccountProfileView saveTeam(UUID companyId, AccountTeamRequest req, User actor) {
         Company company = requireEditable(companyId, actor);
+        User previousRenewalOwner = renewals.renewalOwnerOf(companyId);
         Map<AccountTeamRole, UUID> wanted = req.members() == null ? Map.of() : req.members();
         for (AccountTeamRole role : AccountTeamRole.values()) {
             if (!wanted.containsKey(role)) continue;
@@ -143,6 +146,8 @@ public class AccountProfileService {
         }
         audit.log(actor, "COMPANY_ACCOUNT_TEAM_UPDATED", "COMPANY", companyId,
                 "Account team updated for " + company.getCompanyName(), null, null, null);
+        // Contracts waiting for the manager follow the new team, and open renewal deals follow the renewal manager.
+        followUp.teamChanged(companyId, previousRenewalOwner, actor);
         return view(company, actor);
     }
 

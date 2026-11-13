@@ -47,6 +47,7 @@ public class JobRegistry {
     private final GoogleConnectionChecker googleConnectionChecker;
     private final com.econz.crm.meeting.MeetingNotifier meetingNotifier;
     private final com.econz.crm.contract.ContractSigningService contractSigning;
+    private final com.econz.crm.contract.ContractManagerFollowUp contractManagerFollowUp;
     private final com.econz.crm.contract.ContractFxService contractFx;
     // These exist only when their feature flag is on
     private final ObjectProvider<EmailSyncRetryScheduler> emailSyncRetry;
@@ -63,7 +64,7 @@ public class JobRegistry {
             case "google-connection-check" -> { googleConnectionChecker.checkAll(); yield Result.RAN; }
             case "campaign-journey-tick" -> { campaignJourneyEngine.tick(); yield Result.RAN; }
             case "meeting-reminders" -> { meetingNotifier.sendReminders(); yield Result.RAN; }
-            case "contract-reminders" -> { contractSigning.sendDueReminders(); contractFx.refreshIfStale(); yield Result.RAN; }
+            case "contract-reminders" -> { contractSigning.sendDueReminders(); contractManagerFollowUp.run(); contractFx.refreshIfStale(); yield Result.RAN; }
             case "campaign-send" -> { campaignSendWorker.processQueue(); yield Result.RAN; }
             case "calendar-watch-renewal" -> { calendarWatchRenewal.renewExpiringChannels(); yield Result.RAN; }
             case "email-sync-retry" -> {
