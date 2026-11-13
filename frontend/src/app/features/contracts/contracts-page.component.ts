@@ -60,7 +60,7 @@ type ViewMode = 'list' | 'board';
         </article>
         <article class="kpi cmp-card fade-up" style="--i: 3">
           <span class="kpi-label">Waiting for approval</span>
-          <span class="kpi-value kpi-warn">{{ count('PENDING_APPROVAL') }}</span>
+          <span class="kpi-value kpi-warn">{{ count('PENDING_MANAGER_APPROVAL') + count('PENDING_APPROVAL') }}</span>
         </article>
         <article class="kpi cmp-card fade-up" style="--i: 4">
           <span class="kpi-label">Out for signature</span>

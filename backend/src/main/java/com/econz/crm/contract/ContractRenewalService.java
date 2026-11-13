@@ -78,6 +78,28 @@ public class ContractRenewalService {
         return false;
     }
 
+    /**
+     * The person whose approval comes before RevOps: the company's renewal manager for a Renewal contract, otherwise its
+     * account manager. Null when none is set (or the person is no longer active); the contract then goes straight to RevOps.
+     */
+    public User approvalManager(Contract c) {
+        if (c.getCompany() == null) return null;
+        AccountTeamRole role = "RENEWAL".equalsIgnoreCase(c.getDealType()) ? AccountTeamRole.RENEWAL_MANAGER : AccountTeamRole.ACCOUNT_MANAGER;
+        for (CompanyAccountTeamMember m : accountTeam.findByCompanyId(c.getCompany().getId())) {
+            if (m.getRole() == role && m.getUser() != null && m.getUser().isActive()) return m.getUser();
+        }
+        return null;
+    }
+
+    /** What to tell the person preparing a contract when its company has nobody to approve it first. */
+    public String missingManagerWarning(Contract c) {
+        if (approvalManager(c) != null) return null;
+        boolean renewal = "RENEWAL".equalsIgnoreCase(c.getDealType());
+        String who = renewal ? "renewal manager" : "account manager";
+        return "This company has no " + who + ", so this " + (c.getKind() == ContractKind.NDA ? "NDA" : "order")
+                + " goes straight to RevOps for approval. Add a " + who + " on the company page to have them approve it first.";
+    }
+
     /** Who owns the renewal Deal: renewal manager, else account manager, else the contract owner. */
     public User renewalOwner(Contract c) {
         return pick(c, List.of(AccountTeamRole.RENEWAL_MANAGER, AccountTeamRole.ACCOUNT_MANAGER));

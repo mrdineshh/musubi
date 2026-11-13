@@ -159,7 +159,7 @@ public class ContractDocumentService {
     static String watermark(ContractStatus status) {
         return switch (status) {
             case DRAFT, REJECTED -> "DRAFT";
-            case PENDING_APPROVAL -> "PENDING APPROVAL";
+            case PENDING_MANAGER_APPROVAL, PENDING_APPROVAL -> "PENDING APPROVAL";
             case APPROVED, INTERNAL_SIGNED, SENT_FOR_SIGNATURE, CUSTOMER_SIGNED -> "AWAITING SIGNATURE";
             case CANCELLED -> "CANCELLED";
             case COMPLETED -> null;

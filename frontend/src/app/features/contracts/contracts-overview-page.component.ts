@@ -38,8 +38,8 @@ import { ContractKind, ContractStatus, ContractSummary, StatusCount, formatMoney
           <span class="kpi-sub">{{ kindTotal('ORDER') }} orders · {{ kindTotal('NDA') }} NDAs</span></article>
         <article class="kpi cmp-card"><span class="kpi-label">In progress</span><span class="kpi-value kpi-blue">{{ inFlight() }}</span>
           <span class="kpi-sub">From draft to signature</span></article>
-        <article class="kpi cmp-card"><span class="kpi-label">Waiting for approval</span><span class="kpi-value kpi-warn">{{ count('PENDING_APPROVAL') }}</span>
-          <span class="kpi-sub">With RevOps Admin</span></article>
+        <article class="kpi cmp-card"><span class="kpi-label">Waiting for approval</span><span class="kpi-value kpi-warn">{{ count('PENDING_MANAGER_APPROVAL') + count('PENDING_APPROVAL') }}</span>
+          <span class="kpi-sub">Manager, then RevOps Admin</span></article>
         <article class="kpi cmp-card"><span class="kpi-label">Out for signature</span><span class="kpi-value kpi-violet">{{ count('INTERNAL_SIGNED') + count('SENT_FOR_SIGNATURE') }}</span>
           <span class="kpi-sub">Econz or customer to sign</span></article>
         <article class="kpi cmp-card"><span class="kpi-label">Completed</span><span class="kpi-value kpi-good">{{ count('COMPLETED') }}</span>
@@ -155,8 +155,9 @@ export class ContractsOverviewPageComponent implements OnInit {
 
   ngOnInit(): void {
     const me = this.rbac.profile()?.id;
-    const calls: Record<string, ReturnType<ContractApiService['list']> | ReturnType<ContractApiService['overview']>> = {
+    const calls: Record<string, ReturnType<ContractApiService['list']> | ReturnType<ContractApiService['overview']> | ReturnType<ContractApiService['awaitingManager']>> = {
       overview: this.api.overview(),
+      mine: this.api.awaitingManager(),
       orders: this.api.list({ kind: 'ORDER', size: 15, sort: 'updatedAt', direction: 'desc' }),
       ndas: this.api.list({ kind: 'NDA', size: 15, sort: 'updatedAt', direction: 'desc' })
     };
@@ -168,9 +169,11 @@ export class ContractsOverviewPageComponent implements OnInit {
         this.byKind.set((r['overview'] as { data: { byKind: Record<ContractKind, StatusCount[]> } }).data.byKind);
         this.recentOrders.set(rows('orders'));
         this.recentNdas.set(rows('ndas'));
-        if (r['pending']) this.pending.set(rows('pending'));
+        const mine = (r['mine'] as { data: ContractSummary[] }).data;
+        // Contracts waiting for the person as the company's manager come first, then those waiting for RevOps.
+        if (r['pending']) this.pending.set([...mine, ...rows('pending')]);
         // Their own orders and NDAs that are not finished: not completed, rejected or cancelled.
-        if (r['todo']) this.todo.set(rows('todo').filter(c => !['COMPLETED', 'REJECTED', 'CANCELLED'].includes(c.status)).slice(0, 10));
+        if (r['todo']) this.todo.set([...mine, ...rows('todo').filter(c => c.status !== 'PENDING_MANAGER_APPROVAL')].filter(c => !['COMPLETED', 'REJECTED', 'CANCELLED'].includes(c.status)).slice(0, 10));
         this.loading.set(false);
       },
       error: () => this.loading.set(false)
@@ -192,12 +195,12 @@ export class ContractsOverviewPageComponent implements OnInit {
   total(): number { return this.kindTotal('ORDER') + this.kindTotal('NDA'); }
 
   inFlight(): number {
-    return (['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'INTERNAL_SIGNED', 'SENT_FOR_SIGNATURE', 'CUSTOMER_SIGNED'] as ContractStatus[])
+    return (['DRAFT', 'PENDING_MANAGER_APPROVAL', 'PENDING_APPROVAL', 'APPROVED', 'INTERNAL_SIGNED', 'SENT_FOR_SIGNATURE', 'CUSTOMER_SIGNED'] as ContractStatus[])
       .reduce((n, s) => n + this.count(s), 0);
   }
 
   stages(): { status: ContractStatus; count: number }[] {
-    return (['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'INTERNAL_SIGNED', 'SENT_FOR_SIGNATURE', 'CUSTOMER_SIGNED', 'COMPLETED', 'REJECTED', 'CANCELLED'] as ContractStatus[])
+    return (['DRAFT', 'PENDING_MANAGER_APPROVAL', 'PENDING_APPROVAL', 'APPROVED', 'INTERNAL_SIGNED', 'SENT_FOR_SIGNATURE', 'CUSTOMER_SIGNED', 'COMPLETED', 'REJECTED', 'CANCELLED'] as ContractStatus[])
       .map(status => ({ status, count: this.count(status) }));
   }
 

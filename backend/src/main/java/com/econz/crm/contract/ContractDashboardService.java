@@ -31,7 +31,7 @@ public class ContractDashboardService {
 
     static final int EXPIRING_SOON_DAYS = 60;
     private static final int TOP = 8;
-    private static final List<ContractStatus> PIPELINE = List.of(ContractStatus.PENDING_APPROVAL, ContractStatus.APPROVED,
+    private static final List<ContractStatus> PIPELINE = List.of(ContractStatus.PENDING_MANAGER_APPROVAL, ContractStatus.PENDING_APPROVAL, ContractStatus.APPROVED,
             ContractStatus.INTERNAL_SIGNED, ContractStatus.SENT_FOR_SIGNATURE, ContractStatus.CUSTOMER_SIGNED);
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 

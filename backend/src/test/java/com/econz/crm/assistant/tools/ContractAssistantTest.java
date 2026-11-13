@@ -63,7 +63,7 @@ class ContractAssistantTest {
                 cost, margin, null, null, new BigDecimal("1"), 12, "ACME", null, null, null, null, null, BillTo.DIRECT, "cc@x.com",
                 null, "jane@acme.com", "999", "CFO", null,
                 null, null, null, null, null, null, null, LocalDateTime.now(), List.of(line), List.of(ev), List.of(), false, false, false,
-                "ACTIVE", List.of(customer), List.of(), false, false, false, SigningMethod.ONLINE, false, false);
+                "ACTIVE", List.of(customer), List.of(), false, false, false, SigningMethod.ONLINE, false, false, null, null);
     }
 
     @Test

@@ -171,11 +171,32 @@ public class ContractService {
     public ContractView submit(UUID id, User actor) {
         Contract c = requireView(id, actor);
         requireCanEdit(c, actor);
-        requireTransition(c, ContractStatus.PENDING_APPROVAL);
         validateReadyToSubmit(c);
-        changeStatus(c, ContractStatus.PENDING_APPROVAL, actor, "Submitted for approval");
+        User manager = renewals.approvalManager(c);
+        boolean managerFirst = manager != null && !manager.getId().equals(actor.getId());
+        ContractStatus target = managerFirst ? ContractStatus.PENDING_MANAGER_APPROVAL : ContractStatus.PENDING_APPROVAL;
+        requireTransition(c, target);
+        String role = "RENEWAL".equalsIgnoreCase(c.getDealType()) ? "renewal manager" : "account manager";
+        changeStatus(c, target, actor, managerFirst ? "Submitted for approval by the " + role + ", " + manager.getDisplayName() : "Submitted for approval");
+        if (manager == null) {
+            event(c, "MANAGER_APPROVAL_SKIPPED", c.getStatus(), c.getStatus(), actor, "The company has no " + role + ", so there was no manager approval.");
+        } else if (!managerFirst) {
+            event(c, "MANAGER_APPROVAL_SKIPPED", c.getStatus(), c.getStatus(), actor, "Sent by the " + role + ", so there was no separate manager approval.");
+        }
         c.setRejectionReason(null);
         documentService.generate(c, actor, "Submitted for approval");
+        if (managerFirst) {
+            notifications.notify(manager, actor, NotificationService.Draft.of(NotificationType.CONTRACT_SUBMITTED, "CONTRACT",
+                    "Contract waiting for your approval",
+                    actor.getDisplayName() + " submitted " + c.getContractNumber() + " (" + c.getCustomerName() + ") for your approval as " + role + ".",
+                    c.getId(), c.getContractNumber(), NotificationService.linkFor("CONTRACT", c.getId())));
+        } else {
+            notifyApprovers(c, actor);
+        }
+        return toView(contracts.save(c), actor);
+    }
+
+    private void notifyApprovers(Contract c, User actor) {
         for (User approver : userRepository.findByIsActiveTrue()) {
             if (rbac.hasPermission(approver, "contract.approve")) {
                 notifications.notify(approver, actor, NotificationService.Draft.of(NotificationType.CONTRACT_SUBMITTED, "CONTRACT",
@@ -184,12 +205,32 @@ public class ContractService {
                         c.getId(), c.getContractNumber(), NotificationService.linkFor("CONTRACT", c.getId())));
             }
         }
-        return toView(contracts.save(c), actor);
+    }
+
+    /** True when the user may decide at the manager step: the approving manager, an administrator or a contract manager. */
+    boolean canDecideAsManager(User actor, Contract c) {
+        if (c.getStatus() != ContractStatus.PENDING_MANAGER_APPROVAL) return false;
+        User m = renewals.approvalManager(c);
+        return (m != null && m.getId().equals(actor.getId())) || rbac.isAdmin(actor) || rbac.hasPermission(actor, "contract.manage");
+    }
+
+    private void requireManagerDecision(Contract c, User actor) {
+        if (!canDecideAsManager(actor, c)) {
+            throw new ForbiddenException("Only the company's account manager (renewal manager for a renewal) can approve or reject this at this step.");
+        }
     }
 
     @Transactional
     public ContractView approve(UUID id, User actor) {
         Contract c = requireView(id, actor);
+        if (c.getStatus() == ContractStatus.PENDING_MANAGER_APPROVAL) {
+            requireManagerDecision(c, actor);
+            requireTransition(c, ContractStatus.PENDING_APPROVAL);
+            changeStatus(c, ContractStatus.PENDING_APPROVAL, actor, "Approved by " + actor.getDisplayName() + " as the company's manager; now with RevOps");
+            notifyApprovers(c, actor);
+            notifyOwner(c, actor, "Manager approved", actor.getDisplayName() + " approved " + c.getContractNumber() + ". It is now with RevOps.");
+            return toView(contracts.save(c), actor);
+        }
         requireApprover(actor);
         requireTransition(c, ContractStatus.APPROVED);
         changeStatus(c, ContractStatus.APPROVED, actor, "Approved");
@@ -200,9 +241,12 @@ public class ContractService {
     @Transactional
     public ContractView reject(UUID id, String reason, User actor) {
         Contract c = requireView(id, actor);
-        requireApprover(actor);
-        if (c.getStatus() != ContractStatus.PENDING_APPROVAL) {
-            throw new IllegalArgumentException("Only a contract that is waiting for approval can be rejected.");
+        if (c.getStatus() == ContractStatus.PENDING_MANAGER_APPROVAL) requireManagerDecision(c, actor);
+        else {
+            requireApprover(actor);
+            if (c.getStatus() != ContractStatus.PENDING_APPROVAL) {
+                throw new IllegalArgumentException("Only a contract that is waiting for approval can be rejected.");
+            }
         }
         requireTransition(c, ContractStatus.REJECTED);
         c.setRejectionReason(reason.trim());
@@ -212,11 +256,20 @@ public class ContractService {
         return toView(contracts.save(c), actor);
     }
 
+    /** Contracts waiting for this person as the company's manager (an administrator or contract manager sees all of them). */
+    @Transactional(readOnly = true)
+    public List<ContractSummary> awaitingManager(User actor) {
+        rbac.requirePermission(actor, "contract.view");
+        return contracts.findByStatusOrderByUpdatedAtAsc(ContractStatus.PENDING_MANAGER_APPROVAL).stream()
+                .filter(c -> canDecideAsManager(actor, c)).map(this::toSummary).toList();
+    }
+
     /** Back to draft: the owner pulls a submitted contract back, an approver sends it back, or a rejected one is reopened. */
     @Transactional
     public ContractView reopen(UUID id, User actor) {
         Contract c = requireView(id, actor);
-        if (!(canApprove(actor) && c.getStatus() != ContractStatus.REJECTED)) requireCanEdit(c, actor);
+        boolean managerSendsBack = c.getStatus() == ContractStatus.PENDING_MANAGER_APPROVAL && canDecideAsManager(actor, c);
+        if (!managerSendsBack && !(canApprove(actor) && c.getStatus() != ContractStatus.REJECTED)) requireCanEdit(c, actor);
         requireTransition(c, ContractStatus.DRAFT);
         documentService.clearSigners(c.getId()); // signatures given on an earlier version no longer apply
         changeStatus(c, ContractStatus.DRAFT, actor, c.getStatus() == ContractStatus.REJECTED ? "Reopened for changes" : "Returned to draft");
@@ -654,7 +707,7 @@ public class ContractService {
                 c.getNdaMutual(), c.getNdaConfidentialityYears(), c.getNdaGoverningLaw(), c.getNdaPurpose(),
                 c.getDescription(), c.getRejectionReason(), c.getSentAt(), c.getCompletedAt(),
                 lines, timeline, List.copyOf(c.getStatus().allowedNext()),
-                editable, canApprove(actor) && c.getStatus() == ContractStatus.PENDING_APPROVAL, deletable,
+                editable, (canApprove(actor) && c.getStatus() == ContractStatus.PENDING_APPROVAL) || canDecideAsManager(actor, c), deletable,
                 c.getDomain() != null ? c.getDomain().getStatus().name() : null,
                 documentService.signersOf(c.getId()), documentService.forContract(c.getId()),
                 canApprove(actor) && c.getStatus() == ContractStatus.APPROVED,
@@ -664,7 +717,9 @@ public class ContractService {
                 c.getSigningMethod(),
                 c.getSigningMethod() == SigningMethod.ONLINE && canUseExternalSigning(actor, c)
                         && (c.getStatus() == ContractStatus.INTERNAL_SIGNED || c.getStatus() == ContractStatus.SENT_FOR_SIGNATURE),
-                c.getSigningMethod() == SigningMethod.EXTERNAL && c.getStatus() == ContractStatus.SENT_FOR_SIGNATURE && canUseExternalSigning(actor, c));
+                c.getSigningMethod() == SigningMethod.EXTERNAL && c.getStatus() == ContractStatus.SENT_FOR_SIGNATURE && canUseExternalSigning(actor, c),
+                c.getStatus().isEditable() ? renewals.missingManagerWarning(c) : null,
+                c.getStatus() == ContractStatus.PENDING_MANAGER_APPROVAL ? person(renewals.approvalManager(c)) : null);
     }
 
     private LineItemView lineView(ContractLineItem l, BigDecimal total, boolean costs) {

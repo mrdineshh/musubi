@@ -306,4 +306,41 @@ class ContractRenewalServiceTest {
         psnb.setDealType("PSNB");
         assertEquals(accountMgr, service.managerFor(psnb));
     }
+
+    @Test
+    void theApprovingManagerIsTheRenewalManagerForARenewalAndTheAccountManagerOtherwise() {
+        member(AccountTeamRole.ACCOUNT_MANAGER, accountMgr);
+        member(AccountTeamRole.RENEWAL_MANAGER, renewalMgr);
+        Contract renewal = order();
+        renewal.setDealType("RENEWAL");
+        assertEquals(renewalMgr, service.approvalManager(renewal));
+        Contract psnb = order();
+        psnb.setDealType("PSNB");
+        assertEquals(accountMgr, service.approvalManager(psnb));
+        Contract nda = order();
+        nda.setKind(ContractKind.NDA);
+        nda.setDealType(null);
+        assertEquals(accountMgr, service.approvalManager(nda));
+    }
+
+    @Test
+    void noApprovingManagerMeansAWarningThatNamesTheMissingRole() {
+        Contract psnb = order();
+        psnb.setDealType("PSNB");
+        assertNull(service.approvalManager(psnb));
+        assertTrue(service.missingManagerWarning(psnb).contains("no account manager"));
+        Contract renewal = order();
+        renewal.setDealType("RENEWAL");
+        assertTrue(service.missingManagerWarning(renewal).contains("no renewal manager"));
+        Contract nda = order();
+        nda.setKind(ContractKind.NDA);
+        assertTrue(service.missingManagerWarning(nda).contains("NDA"));
+        // an account manager does not stand in for a missing renewal manager, and an inactive one does not count
+        User gone = User.builder().id(UUID.randomUUID()).name("Gone").email("g@econz.net").isActive(false).build();
+        member(AccountTeamRole.ACCOUNT_MANAGER, gone);
+        assertNull(service.approvalManager(psnb));
+        member(AccountTeamRole.ACCOUNT_MANAGER, accountMgr);
+        assertNull(service.approvalManager(renewal));
+        assertNull(service.missingManagerWarning(psnb));
+    }
 }

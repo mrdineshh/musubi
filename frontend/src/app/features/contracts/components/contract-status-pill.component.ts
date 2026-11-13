@@ -15,6 +15,7 @@ import { CONTRACT_STATUS_LABELS, ContractStatus } from '../models/contract.model
       background: #f1f5f9; color: #475569;
     }
     .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+    .pill[data-status='PENDING_MANAGER_APPROVAL'] { background: #fdf2e0; color: #9a5b0b; }
     .pill[data-status='PENDING_APPROVAL'] { background: #fff3df; color: #b45309; }
     .pill[data-status='APPROVED'] { background: #eff6ff; color: #2563eb; }
     .pill[data-status='INTERNAL_SIGNED'] { background: #eceeff; color: #4f46e5; }

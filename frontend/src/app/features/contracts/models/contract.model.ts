@@ -2,6 +2,7 @@ export type ContractKind = 'ORDER' | 'NDA';
 
 export type ContractStatus =
   | 'DRAFT'
+  | 'PENDING_MANAGER_APPROVAL'
   | 'PENDING_APPROVAL'
   | 'APPROVED'
   | 'INTERNAL_SIGNED'
@@ -53,12 +54,13 @@ export function planLabel(p: SubscriptionPlan): string { return SUBSCRIPTION_PLA
 export function paymentLabel(p: PaymentPlan): string { return PAYMENT_PLANS.find(x => x.value === p)?.label ?? p; }
 
 export const CONTRACT_STATUSES: ContractStatus[] = [
-  'DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'INTERNAL_SIGNED', 'SENT_FOR_SIGNATURE',
+  'DRAFT', 'PENDING_MANAGER_APPROVAL', 'PENDING_APPROVAL', 'APPROVED', 'INTERNAL_SIGNED', 'SENT_FOR_SIGNATURE',
   'CUSTOMER_SIGNED', 'COMPLETED', 'REJECTED', 'CANCELLED'
 ];
 
 export const CONTRACT_STATUS_LABELS: Record<ContractStatus, string> = {
   DRAFT: 'Draft',
+  PENDING_MANAGER_APPROVAL: 'Waiting for account manager',
   PENDING_APPROVAL: 'Pending approval',
   APPROVED: 'Approved',
   INTERNAL_SIGNED: 'Signed by Econz',
@@ -88,7 +90,7 @@ export const ACCOUNT_TEAM_ROLES: { value: AccountTeamRole; label: string }[] = [
 
 /** Statuses a board shows as columns, left to right. Rejected and cancelled are at the end. */
 export const BOARD_STATUSES: ContractStatus[] = [
-  'DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'INTERNAL_SIGNED', 'SENT_FOR_SIGNATURE', 'CUSTOMER_SIGNED', 'COMPLETED', 'REJECTED', 'CANCELLED'
+  'DRAFT', 'PENDING_MANAGER_APPROVAL', 'PENDING_APPROVAL', 'APPROVED', 'INTERNAL_SIGNED', 'SENT_FOR_SIGNATURE', 'CUSTOMER_SIGNED', 'COMPLETED', 'REJECTED', 'CANCELLED'
 ];
 
 export interface PersonRef {
@@ -270,6 +272,10 @@ export interface Contract {
   canSignInternal: boolean;
   canSend: boolean;
   canRemind: boolean;
+  /** Set on a draft whose company has nobody to approve it before RevOps. */
+  managerWarning: string | null;
+  /** Who the contract is waiting for while it is with the account or renewal manager. */
+  approvalManager: PersonRef | null;
 }
 
 export interface ContractRequest {

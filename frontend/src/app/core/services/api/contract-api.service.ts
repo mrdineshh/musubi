@@ -82,6 +82,10 @@ export class ContractApiService {
     return this.api.post<ApiResponse<Contract>>(`${this.base}/${id}/submit`, {});
   }
 
+  awaitingManager(): Observable<ApiResponse<ContractSummary[]>> {
+    return this.api.get<ApiResponse<ContractSummary[]>>(`${this.base}/awaiting-manager`);
+  }
+
   approve(id: string): Observable<ApiResponse<Contract>> {
     return this.api.post<ApiResponse<Contract>>(`${this.base}/${id}/approve`, {});
   }

@@ -548,4 +548,81 @@ class ContractServiceTest {
     }
 
     private static <T> T eq(T value) { return org.mockito.ArgumentMatchers.eq(value); }
+
+    // ─── The company's manager approves before RevOps ─────────────────────────
+
+    private final User acctMgr = User.builder().id(UUID.randomUUID()).name("Account Mgr").email("am@econz.net").build();
+
+    /** Owner and manager are ordinary people: they may edit and view, but they neither manage contracts nor approve. */
+    private void ordinaryPeople() {
+        when(rbac.hasPermission(any(User.class), anyString())).thenAnswer(i ->
+                i.getArgument(0) == head || !("contract.manage".equals(i.getArgument(1)) || "contract.approve".equals(i.getArgument(1))));
+        when(renewals.isManager(any(), eq(acctMgr))).thenReturn(true);
+        when(renewals.approvalManager(any())).thenReturn(acctMgr);
+    }
+
+    @Test
+    void aSubmittedContractWaitsForTheAccountManagerBeforeRevOps() {
+        ordinaryPeople();
+        Contract c = stored(draft(twoLines()));
+        ContractView v = service.submit(c.getId(), owner);
+        assertEquals(ContractStatus.PENDING_MANAGER_APPROVAL, v.summary().status());
+        verify(notifications).notify(eq(acctMgr), eq(owner), any());
+        verify(notifications, never()).notify(eq(head), any(), any());
+
+        // RevOps cannot jump the queue and the owner cannot approve their own contract
+        assertThrows(ForbiddenException.class, () -> service.approve(c.getId(), owner));
+        ContractView afterManager = service.approve(c.getId(), acctMgr);
+        assertEquals(ContractStatus.PENDING_APPROVAL, afterManager.summary().status());
+        verify(notifications).notify(eq(head), eq(acctMgr), any());
+        assertEquals(ContractStatus.APPROVED, service.approve(c.getId(), head).summary().status());
+    }
+
+    @Test
+    void theManagerCanRejectAndTheOwnerCanReopen() {
+        ordinaryPeople();
+        Contract c = stored(draft(twoLines()));
+        service.submit(c.getId(), owner);
+        ContractView rejected = service.reject(c.getId(), "Price too low", acctMgr);
+        assertEquals(ContractStatus.REJECTED, rejected.summary().status());
+        assertEquals("Price too low", rejected.rejectionReason());
+        assertEquals(ContractStatus.DRAFT, service.reopen(c.getId(), owner).summary().status());
+    }
+
+    @Test
+    void theManagerCanSendItBackToDraft() {
+        ordinaryPeople();
+        Contract c = stored(draft(twoLines()));
+        service.submit(c.getId(), owner);
+        assertEquals(ContractStatus.DRAFT, service.reopen(c.getId(), acctMgr).summary().status());
+    }
+
+    @Test
+    void aManagerWhoSendsItNeedsNoSeparateApproval() {
+        ordinaryPeople();
+        Contract c = stored(draft(twoLines()));
+        when(access.canEditContract(any(), any())).thenReturn(true);
+        assertEquals(ContractStatus.PENDING_APPROVAL, service.submit(c.getId(), acctMgr).summary().status());
+        verify(notifications).notify(eq(head), eq(acctMgr), any());
+    }
+
+    @Test
+    void withoutAManagerItGoesStraightToRevOpsAndTheDraftSaysSo() {
+        Contract c = stored(draft(twoLines()));
+        when(renewals.approvalManager(any())).thenReturn(null);
+        when(renewals.missingManagerWarning(any())).thenReturn("This company has no account manager");
+        assertEquals("This company has no account manager", service.get(c.getId(), owner).managerWarning());
+        assertEquals(ContractStatus.PENDING_APPROVAL, service.submit(c.getId(), owner).summary().status());
+        assertNull(service.get(c.getId(), owner).managerWarning(), "no warning once it is past the draft");
+    }
+
+    @Test
+    void onlyThePeopleWhoseTurnItIsSeeItInTheirList() {
+        ordinaryPeople();
+        Contract c = stored(draft(twoLines()));
+        service.submit(c.getId(), owner);
+        when(contracts.findByStatusOrderByUpdatedAtAsc(ContractStatus.PENDING_MANAGER_APPROVAL)).thenReturn(List.of(c));
+        assertEquals(1, service.awaitingManager(acctMgr).size());
+        assertTrue(service.awaitingManager(owner).isEmpty());
+    }
 }

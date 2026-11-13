@@ -5,11 +5,13 @@ import java.util.Set;
 
 /**
  * Contract workflow. Econz signs first (the Head of RevOps), then the contract goes to the customer:
- * DRAFT -> PENDING_APPROVAL -> APPROVED -> INTERNAL_SIGNED -> SENT_FOR_SIGNATURE -> CUSTOMER_SIGNED -> COMPLETED.
+ * DRAFT -> PENDING_MANAGER_APPROVAL (the company's account manager, or its renewal manager for a renewal; skipped
+ * when there is none or when that person sent it) -> PENDING_APPROVAL -> APPROVED -> INTERNAL_SIGNED -> SENT_FOR_SIGNATURE -> CUSTOMER_SIGNED -> COMPLETED.
  * A rejected contract goes back to DRAFT for changes. Anything not finished can be cancelled.
  */
 public enum ContractStatus {
     DRAFT("Draft"),
+    PENDING_MANAGER_APPROVAL("Waiting for account manager"),
     PENDING_APPROVAL("Pending approval"),
     APPROVED("Approved"),
     INTERNAL_SIGNED("Signed by Econz"),
@@ -27,7 +29,8 @@ public enum ContractStatus {
 
     public Set<ContractStatus> allowedNext() {
         return switch (this) {
-            case DRAFT -> EnumSet.of(PENDING_APPROVAL, CANCELLED);
+            case DRAFT -> EnumSet.of(PENDING_MANAGER_APPROVAL, PENDING_APPROVAL, CANCELLED);
+            case PENDING_MANAGER_APPROVAL -> EnumSet.of(PENDING_APPROVAL, REJECTED, DRAFT, CANCELLED);
             case PENDING_APPROVAL -> EnumSet.of(APPROVED, REJECTED, DRAFT, CANCELLED);
             case APPROVED -> EnumSet.of(INTERNAL_SIGNED, DRAFT, CANCELLED);
             case INTERNAL_SIGNED -> EnumSet.of(SENT_FOR_SIGNATURE, CANCELLED);

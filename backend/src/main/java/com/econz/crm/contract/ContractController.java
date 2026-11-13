@@ -95,6 +95,11 @@ public class ContractController {
         return ResponseEntity.ok(ApiResponse.of(service.forCompany(companyId, user)));
     }
 
+    @GetMapping("/awaiting-manager")
+    public ResponseEntity<ApiResponse<List<ContractSummary>>> awaitingManager(@CurrentUser User user) {
+        return ResponseEntity.ok(ApiResponse.of(service.awaitingManager(user)));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<ContractView>> get(@PathVariable UUID id, @CurrentUser User user) {
         return ResponseEntity.ok(ApiResponse.of(service.get(id, user)));

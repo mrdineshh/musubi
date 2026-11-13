@@ -128,7 +128,8 @@ public final class ContractDtos {
             List<ContractStatus> nextStatuses, boolean canEdit, boolean canApprove, boolean canDelete,
             String domainStatus, List<SignerView> signers, List<DocumentView> documents,
             boolean canSignInternal, boolean canSend, boolean canRemind,
-            SigningMethod signingMethod, boolean canSwitchToOwnTool, boolean canUploadSignedCopy) {}
+            SigningMethod signingMethod, boolean canSwitchToOwnTool, boolean canUploadSignedCopy,
+            String managerWarning, PersonRef approvalManager) {}
 
     // ─── Documents and signing ─────────────────────────────────────────────────
 

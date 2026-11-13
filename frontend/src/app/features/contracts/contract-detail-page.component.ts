@@ -32,7 +32,7 @@ import {
 
 /** The path a contract follows when everything goes well. */
 const FLOW: ContractStatus[] = [
-  'DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'INTERNAL_SIGNED', 'SENT_FOR_SIGNATURE', 'CUSTOMER_SIGNED', 'COMPLETED'
+  'DRAFT', 'PENDING_MANAGER_APPROVAL', 'PENDING_APPROVAL', 'APPROVED', 'INTERNAL_SIGNED', 'SENT_FOR_SIGNATURE', 'CUSTOMER_SIGNED', 'COMPLETED'
 ];
 
 @Component({
@@ -126,6 +126,10 @@ const FLOW: ContractStatus[] = [
         </ng-container>
       </div>
 
+      <div class="banner banner--warn cmp-card" *ngIf="c.managerWarning" id="ctr-manager-warning"><strong>No manager to approve first.</strong> {{ c.managerWarning }}</div>
+      <div class="banner cmp-card" *ngIf="c.summary.status === 'PENDING_MANAGER_APPROVAL'" id="ctr-waiting-manager">
+        Waiting for <strong>{{ c.approvalManager?.name || 'the account manager' }}</strong> to approve it. After that it goes to RevOps.
+      </div>
       <div class="banner banner--bad cmp-card" *ngIf="c.summary.status === 'REJECTED' && c.rejectionReason">
         <strong>Rejected:</strong> {{ c.rejectionReason }}
       </div>
@@ -338,6 +342,7 @@ const FLOW: ContractStatus[] = [
     .own-text { margin: 0; line-height: 1.5; } .chk { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; line-height: 1.4; } .file { font-size: 12.5px; }
     .banner { padding: 10px 14px; margin-bottom: 12px; font-size: 13px; }
     .banner--bad { background: var(--c-danger-soft); border-color: #fbcfd0; color: #991b1b; }
+    .banner--warn { background: #fff7e6; border-color: #f5d9a8; color: #92400e; }
     .flow { display: flex; list-style: none; margin: 0 0 14px; padding: 14px 16px; gap: 6px; overflow-x: auto; }
     .flow li { flex: 1; min-width: 96px; display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative; color: var(--c-faint); font-size: 11.5px; font-weight: 700; text-align: center; }
     .flow li::before { content: ''; position: absolute; top: 12px; left: -50%; right: 50%; height: 2px; background: var(--c-line); z-index: 0; }
@@ -433,20 +438,20 @@ export class ContractDetailPageComponent implements OnInit {
   /** Position on the happy path; a rejected contract sits at "Pending approval" while a cancelled one shows nothing reached. */
   stepIndex(c: Contract): number {
     const s = c.summary.status;
-    if (s === 'REJECTED') return 1;
+    if (s === 'REJECTED') return FLOW.indexOf('PENDING_APPROVAL');
     const i = FLOW.indexOf(s);
     return i < 0 ? -1 : i;
   }
 
   canPullBack(c: Contract): boolean {
     const s = c.summary.status;
-    return (s === 'PENDING_APPROVAL' && (c.canEdit || this.rbac.can('contract.approve'))) || (s === 'APPROVED' && this.rbac.can('contract.approve'));
+    return ((s === 'PENDING_APPROVAL' || s === 'PENDING_MANAGER_APPROVAL') && (c.canEdit || c.canApprove || this.rbac.can('contract.approve'))) || (s === 'APPROVED' && this.rbac.can('contract.approve'));
   }
 
   canCancel(c: Contract): boolean {
     const s = c.summary.status;
     if (!c.nextStatuses.includes('CANCELLED')) return false;
-    if (s === 'DRAFT' || s === 'PENDING_APPROVAL' || s === 'REJECTED') return this.rbac.can('contract.edit') || this.rbac.can('contract.approve');
+    if (s === 'DRAFT' || s === 'PENDING_MANAGER_APPROVAL' || s === 'PENDING_APPROVAL' || s === 'REJECTED') return this.rbac.can('contract.edit') || this.rbac.can('contract.approve');
     return this.rbac.can('contract.approve') || this.rbac.can('contract.manage');
   }
 

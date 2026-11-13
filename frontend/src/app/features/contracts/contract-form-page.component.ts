@@ -126,6 +126,8 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
         </div>
       </header>
 
+      <div class="banner banner--warn cmp-card" *ngIf="managerWarning() as w" id="ctr-manager-warning"><strong>No manager to approve first.</strong> {{ w }}</div>
+
       <ol class="stepper" *ngIf="!loading()" aria-label="Steps">
         <li *ngFor="let st of steps(); let i = index" [class.on]="step() === i + 1" [class.done]="step() > i + 1">
           <button type="button" class="st-btn" (click)="goTo(i + 1)" [disabled]="i + 1 > step() && !canSave()" [id]="'step-' + (i + 1)">
@@ -510,6 +512,8 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
   `,
   styles: [`
     .page { padding: 4px 4px 28px; max-width: 980px; margin: 0 auto; zoom: 0.8; }
+    .banner { padding: 10px 14px; margin-bottom: 12px; font-size: 13px; }
+    .banner--warn { background: #fff7e6; border-color: #f5d9a8; color: #92400e; }
     .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
     .back { font-size: 12px; color: var(--c-muted); text-decoration: none; }
     .title { margin: 4px 0 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
@@ -647,6 +651,17 @@ export class ContractFormPageComponent implements OnInit {
   readonly deals = signal<Deal[]>([]);
   readonly profile = signal<AccountProfile | null>(null);
   readonly domains = computed<CompanyDomain[]>(() => this.profile()?.domains ?? []);
+
+  /** Shown once a company is chosen: who approves before RevOps is its account manager (renewal manager for a renewal). */
+  managerWarning(): string | null {
+    const p = this.profile();
+    if (!p || !this.f.companyId) return null;
+    const renewal = this.f.kind === 'ORDER' && this.f.dealType === 'RENEWAL';
+    const role = renewal ? 'RENEWAL_MANAGER' : 'ACCOUNT_MANAGER';
+    if (p.team.some(m => m.role === role)) return null;
+    const who = renewal ? 'renewal manager' : 'account manager';
+    return `This company has no ${who}, so this ${this.f.kind === 'NDA' ? 'NDA' : 'order'} goes straight to RevOps for approval. Add a ${who} on the company page to have them approve it first.`;
+  }
   readonly dealTypes = computed(() => this.catalog().dealTypes.filter(t => t.active));
   private readonly companyText$ = new Subject<string>();
 
