@@ -27,13 +27,14 @@ import {
   imports: [CommonModule, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="info-card" *ngIf="profile() as p">
-      <div class="info-card-header ap-head">
-        <h3 class="info-card-title">Account team &amp; legal</h3>
+    <div class="ap-card" *ngIf="profile() as p">
+      <div class="ap-head">
+        <h3 class="ap-card-title">Account team &amp; legal</h3>
         <button *ngIf="p.canEdit && !editing()" type="button" class="ap-link" (click)="startEdit(p)" id="btn-edit-account-profile">Edit</button>
       </div>
 
       <div class="ap-body" *ngIf="!editing()">
+        <p class="ap-note" *ngIf="!p.canEdit" id="ap-readonly-note">Only the company's account manager, a RevOps admin or an admin can change these details.</p>
         <div class="ap-group">
           <div class="ap-title">Domains</div>
           <div class="ap-empty" *ngIf="!p.domains.length">No domains yet.</div>
@@ -112,33 +113,41 @@ import {
   `,
   styles: [`
     :host { display: block; }
-    .ap-head { display: flex; align-items: center; justify-content: space-between; }
-    .ap-link { border: 0; background: none; color: var(--c-brand, #104b7f); font-weight: 700; font-size: 10px; cursor: pointer; }
-    .ap-body { display: flex; flex-direction: column; gap: 10px; padding: 8px 12px 12px; }
-    .ap-group { display: flex; flex-direction: column; gap: 5px; }
-    .ap-group + .ap-group { border-top: 1px solid rgba(100, 116, 139, .18); padding-top: 8px; }
-    .ap-row { display: flex; justify-content: space-between; gap: 10px; font-size: 10px; }
-    .ap-k { color: #64748b; flex: none; }
-    .ap-v { text-align: right; font-weight: 600; word-break: break-word; }
-    .ap-f { display: flex; flex-direction: column; gap: 2px; font-size: 9.5px; color: #64748b; font-weight: 600; }
-    .ap-f input, .ap-f select, .ap-f textarea { font: inherit; font-size: 10.5px; color: inherit; background: transparent; border: 1px solid rgba(100, 116, 139, .35); border-radius: 8px; padding: 4px 7px; }
-    .ap-title { font-size: 9.5px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: .04em; }
-    .ap-empty { font-size: 10px; color: #94a3b8; }
-    .ap-dom { display: flex; align-items: center; gap: 6px; font-size: 10.5px; flex-wrap: wrap; }
-    .ap-dom-name { font-weight: 700; }
-    .ap-dom--lost .ap-dom-name { text-decoration: line-through; color: #94a3b8; }
-    .ap-dom-n { color: #64748b; font-size: 9.5px; }
+    /* Same card as the other panels on a record: theme tokens only, so light and dark both follow. */
+    .ap-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-lg, 11px); padding: 6px 8px; box-shadow: var(--shadow-sm); width: 100%; box-sizing: border-box; }
+    .ap-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; padding-bottom: 3.5px; border-bottom: 1px solid var(--border-light); }
+    .ap-card-title { font-size: 10px; font-weight: 650; color: var(--text-primary); margin: 0; }
+    .ap-link { border: 0; background: none; padding: 0; color: var(--primary); font-weight: 600; font-size: 9.5px; cursor: pointer; font-family: inherit; }
+    .ap-link:hover { text-decoration: underline; }
+    .ap-link--bad { color: var(--danger); }
+    .ap-body { display: flex; flex-direction: column; gap: 6px; }
+    .ap-note { margin: 0; font-size: 9.5px; color: var(--text-muted); font-style: italic; }
+    .ap-group { display: flex; flex-direction: column; gap: 3px; }
+    .ap-group + .ap-group { border-top: 1px solid var(--border-light); padding-top: 6px; }
+    .ap-row { display: flex; justify-content: space-between; align-items: center; gap: 4px; font-size: 9.5px; padding: 1px 0; }
+    .ap-k { color: var(--text-secondary); font-weight: 500; flex: none; }
+    .ap-v { color: var(--text-primary); text-align: right; word-break: break-word; min-width: 0; }
+    .ap-title { font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
+    .ap-empty { font-size: 9.5px; color: var(--text-muted); font-style: italic; }
+    .ap-dom { display: flex; align-items: center; gap: 6px; font-size: 9.5px; flex-wrap: wrap; }
+    .ap-dom-name { color: var(--text-primary); font-weight: 600; }
+    .ap-dom--lost .ap-dom-name { text-decoration: line-through; color: var(--text-muted); }
+    .ap-dom-n { color: var(--text-muted); font-size: 9px; }
     .ap-dom-act { margin-left: auto; display: flex; gap: 8px; }
-    .ap-pill { background: #fef2f2; color: #b91c1c; border-radius: 999px; padding: 0 6px; font-size: 9px; font-weight: 800; }
-    .ap-link--bad { color: #b91c1c; }
-    .ap-add { display: flex; gap: 6px; }
-    .ap-in { flex: 1; min-width: 0; font: inherit; font-size: 10.5px; color: inherit; background: transparent; border: 1px solid rgba(100, 116, 139, .35); border-radius: 8px; padding: 4px 7px; }
-    .ap-chk { display: flex; align-items: center; gap: 6px; font-size: 10px; color: #475569; font-weight: 600; }
-    .ap-err { font-style: normal; font-weight: 600; font-size: 9.5px; color: #b91c1c; }
+    .ap-pill { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); border-radius: 999px; padding: 0 6px; font-size: 9px; font-weight: 700; }
+    .ap-add { display: flex; gap: 6px; margin-top: 2px; }
+    .ap-f { display: flex; flex-direction: column; gap: 2px; font-size: 9px; color: var(--text-secondary); font-weight: 600; }
+    .ap-f input, .ap-f select, .ap-f textarea, .ap-in { font: inherit; font-size: 9.5px; color: var(--text-primary); background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-sm, 6px); padding: 3px 6px; box-sizing: border-box; }
+    .ap-f input:focus, .ap-f select:focus, .ap-f textarea:focus, .ap-in:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 22%, transparent); }
+    .ap-in { flex: 1; min-width: 0; }
+    .ap-chk { display: flex; align-items: center; gap: 6px; font-size: 9.5px; color: var(--text-secondary); font-weight: 500; }
+    .ap-err { font-style: normal; font-weight: 600; font-size: 9px; color: var(--danger); }
     .ap-actions { display: flex; justify-content: flex-end; gap: 6px; }
-    .ap-btn { border: 1px solid rgba(100, 116, 139, .35); background: transparent; color: inherit; border-radius: 8px; padding: 4px 10px; font-size: 10px; font-weight: 700; cursor: pointer; }
-    .ap-btn--primary { background: #104b7f; border-color: #104b7f; color: #fff; }
-    .ap-btn:disabled { opacity: .5; cursor: default; }
+    .ap-btn { border: 1px solid var(--border); background: transparent; color: var(--text-primary); border-radius: var(--radius-sm, 6px); padding: 0 8px; height: 20px; font-size: 9.5px; font-weight: 600; cursor: pointer; font-family: inherit; }
+    .ap-btn:hover:not(:disabled) { border-color: var(--primary); }
+    .ap-btn--primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .ap-btn--primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
+    .ap-btn:disabled { opacity: .5; cursor: not-allowed; }
   `]
 })
 export class AccountProfilePanelComponent implements OnChanges {
@@ -234,7 +243,7 @@ export class AccountProfilePanelComponent implements OnChanges {
     // Most accounts have one person doing both jobs, so that is the starting point unless they differ today.
     this.sameManager = this.team.ACCOUNT_MANAGER === this.team.RENEWAL_MANAGER;
     if (!this.users().length) {
-      this.userApi.list(true).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: r => this.users.set(r.data ?? []) });
+      this.userApi.list(true).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: r => this.users.set((r.data ?? []).filter(u => u.roleName !== 'MARKETING')) });
     }
     this.editing.set(true);
   }

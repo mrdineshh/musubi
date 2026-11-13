@@ -164,6 +164,11 @@ public class RbacService {
                 && ("REVOPS".equalsIgnoreCase(user.getRole().getName()) || "REVOPS_ADMIN".equalsIgnoreCase(user.getRole().getName()));
     }
 
+    /** The Head of RevOps role: approves and signs contracts, and looks after every account's details. */
+    public boolean isRevOpsAdmin(User user) {
+        return user != null && user.getRole() != null && "REVOPS_ADMIN".equalsIgnoreCase(user.getRole().getName());
+    }
+
     /** Roles that always see every company, contact and deal, whatever a stored visibility row says. */
     public boolean seesEverything(User user) {
         return isMarketing(user) || isRevOps(user);

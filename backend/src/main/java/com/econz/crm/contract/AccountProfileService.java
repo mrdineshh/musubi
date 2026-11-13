@@ -74,16 +74,21 @@ public class AccountProfileService {
      */
     @Transactional
     public void saveTaxIds(UUID companyId, String gst, String pan, String vat, User actor) {
-        // The company service has already checked that this person may create or edit the company.
         Company company = companyRepository.findById(companyId).orElseThrow(() -> ResourceNotFoundException.of("Company", "id", companyId));
         CompanyAccountProfile p = profiles.findById(companyId).orElseGet(() -> {
             CompanyAccountProfile n = new CompanyAccountProfile();
             n.setCompanyId(companyId);
             return n;
         });
-        applyTaxIds(p, TaxIds.normalize(gst) != null ? gst : p.getGstNumber(),
-                TaxIds.normalize(pan) != null ? pan : p.getPanNumber(),
-                clean(vat) != null ? vat : p.getVatNumber());
+        String newGst = TaxIds.normalize(gst) != null ? gst : p.getGstNumber();
+        String newPan = TaxIds.normalize(pan) != null ? pan : p.getPanNumber();
+        String newVat = clean(vat) != null ? vat : p.getVatNumber();
+        boolean changes = !Objects.equals(TaxIds.normalize(newGst), p.getGstNumber())
+                || !Objects.equals(TaxIds.normalize(newPan), p.getPanNumber())
+                || !Objects.equals(clean(newVat), p.getVatNumber());
+        // Tax numbers are account details: someone who may edit the company but is not its manager cannot change them here.
+        if (changes && !canEdit(company, actor)) throw new ForbiddenException(ONLY_MANAGERS);
+        applyTaxIds(p, newGst, newPan, newVat);
         p.setUpdatedBy(actor);
         profiles.save(p);
         audit.log(actor, "COMPANY_ACCOUNT_PROFILE_UPDATED", "COMPANY", companyId,
@@ -126,6 +131,9 @@ public class AccountProfileService {
             User user = userRepository.findById(userId)
                     .orElseThrow(() -> ResourceNotFoundException.of("User", "id", userId));
             if (!user.isActive()) throw new IllegalArgumentException(user.getDisplayName() + " is not an active user.");
+            if (rbac.isMarketing(user)) {
+                throw new IllegalArgumentException(user.getDisplayName() + " is in Marketing, and Marketing users cannot be an account or renewal manager.");
+            }
             CompanyAccountTeamMember m = new CompanyAccountTeamMember();
             m.setCompanyId(companyId);
             m.setRole(role);
@@ -265,14 +273,29 @@ public class AccountProfileService {
         return company;
     }
 
+    static final String ONLY_MANAGERS = "Only the company's account manager, a RevOps admin or an admin can change its account team, legal and tax details and domains.";
+
     private Company requireEditable(UUID companyId, User actor) {
         Company company = requireViewable(companyId, actor);
-        if (!canEdit(company, actor)) throw new ForbiddenException("You do not have permission to change this company.");
+        if (!canEdit(company, actor)) throw new ForbiddenException(ONLY_MANAGERS);
         return company;
     }
 
+    /**
+     * Who may change a company's account details (team, legal and tax numbers, domains): the company's account manager, a RevOps
+     * admin or an administrator. A company that has no account manager yet can also be set up by the person who created it, so a
+     * new customer made from a contract form can be completed; once there is an account manager, only the people above can.
+     */
     private boolean canEdit(Company company, User actor) {
-        return rbac.hasPermission(actor, "company.edit") && (rbac.isAdmin(actor) || access.canEditCompany(actor, company));
+        if (rbac.isAdmin(actor) || rbac.isRevOpsAdmin(actor)) return true;
+        List<CompanyAccountTeamMember> members = team.findByCompanyId(company.getId());
+        boolean hasAccountManager = false;
+        for (CompanyAccountTeamMember m : members) {
+            if (m.getRole() != AccountTeamRole.ACCOUNT_MANAGER) continue;
+            hasAccountManager = true;
+            if (m.getUser() != null && m.getUser().getId().equals(actor.getId())) return true;
+        }
+        return !hasAccountManager && company.getCreatedBy() != null && company.getCreatedBy().getId().equals(actor.getId());
     }
 
     private static String clean(String s) { return s == null || s.isBlank() ? null : s.trim(); }
