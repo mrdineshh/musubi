@@ -564,8 +564,11 @@ public class ContractService {
         int pos = 0;
         for (LineItemRequest r : items) {
             ProductSku sku = skus.findById(r.skuId()).orElseThrow(() -> ResourceNotFoundException.of("SKU", "id", r.skuId()));
-            ProductSkuPrice price = sku.priceIn(c.getCurrency());
-            if (price == null) throw new IllegalArgumentException(sku.getCode() + " has no price in " + c.getCurrency() + ".");
+            ProductSkuPrice price = sku.priceFor(c.getCurrency(), r.subscriptionPlan());
+            if (price == null) {
+                throw new IllegalArgumentException(sku.getName() + " has no " + r.subscriptionPlan().label() + " price in " + c.getCurrency()
+                        + ". Add it in Contracts > Products & rates, or choose another plan.");
+            }
             int creditDays = r.creditDays() == null ? 0 : r.creditDays();
             if (!LinePricing.CREDIT_DAYS.contains(creditDays)) {
                 throw new IllegalArgumentException("Credit limit must be one of " + LinePricing.CREDIT_DAYS + " days.");
@@ -610,14 +613,14 @@ public class ContractService {
             BigDecimal partner = sku.isPartnerDiscount() ? dealTypeDiscount : BigDecimal.ZERO;
             BigDecimal google = r.googleDiscountPercent() == null ? BigDecimal.ZERO : r.googleDiscountPercent();
             BigDecimal unitSell = r.unitSellPrice().setScale(2, RoundingMode.HALF_UP);
-            LinePricing.Result res = LinePricing.compute(price.getUnitPrice(), sku.getPricePeriod(), plan, r.quantity(),
-                    partner, google, unitSell);
-            li.setUnitPrice(price.getUnitPrice());
+            LinePricing.Result res = LinePricing.compute(price.getUnitPrice(), plan, r.quantity(), partner, google, unitSell);
+            li.setUnitPrice(res.unitList());
             li.setListTotal(res.listTotal());
             li.setPartnerDiscountPercent(partner);
             li.setGoogleDiscountPercent(google);
             li.setBuyPrice(res.buyPrice());
             li.setUnitSellPrice(unitSell);
+            li.setSchedule(sku.getSchedule());
             li.setLineTotal(res.sell());
             BigDecimal discount = res.customerDiscountPercent() == null ? BigDecimal.ZERO : res.customerDiscountPercent();
             li.setDiscountPercent(discount.max(BigDecimal.ZERO).min(HUNDRED));
@@ -761,7 +764,7 @@ public class ContractService {
                 LinePricing.customerDiscount(l.getListTotal(), l.getLineTotal()),
                 LinePricing.acv(l.getSubscriptionPlan(), l.getLineTotal()), l.getRenewalDealId(), share,
                 unitSell(l), buy != null && l.getQuantity().signum() > 0 ? buy.divide(l.getQuantity(), 2, RoundingMode.HALF_UP) : null,
-                LinePricing.basis(l.getSubscriptionPlan()).name());
+                l.getSchedule(), l.getUnitPrice());
     }
 
     /** The unit selling price of a line; older lines without one get what their total implies. */

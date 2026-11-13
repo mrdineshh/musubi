@@ -278,7 +278,7 @@ public final class ContractTools {
                     if (l.domain() != null) n.put("domain", l.domain());
                     if (l.startDate() != null) n.put("start", l.startDate().toString());
                     if (l.endDate() != null) n.put("end", l.endDate().toString());
-                    n.put("unitSellPrice", num(l.unitSellPrice())).put("priceBasis", l.basis()).put("sellingPrice", num(l.sellingPrice())).put("annualValue", num(l.acv()));
+                    n.put("unitSellPrice", num(l.unitSellPrice())).put("schedule", l.schedule().name()).put("sellingPrice", num(l.sellingPrice())).put("annualValue", num(l.acv()));
                     if (l.customerDiscountPercent() != null) n.put("customerDiscountPercent", num(l.customerDiscountPercent()));
                     // The service fills these only for people who may see costs
                     if (l.buyPrice() != null) n.put("buyPrice", num(l.buyPrice()));

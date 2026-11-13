@@ -10,7 +10,7 @@ import java.io.Serializable;
 import java.math.BigDecimal;
 import java.util.UUID;
 
-/** A SKU's price and cost in one currency. */
+/** A SKU's list price for one subscription plan in one currency, as in Orbit (a price per plan, never converted). */
 @Entity
 @Table(name = "product_sku_prices")
 @Getter
@@ -31,9 +31,14 @@ public class ProductSkuPrice {
         @Column(length = 3)
         private ContractCurrency currency;
 
-        public Key(UUID skuId, ContractCurrency currency) {
+        @Enumerated(EnumType.STRING)
+        @Column(name = "subscription_plan", length = 10)
+        private SubscriptionPlan plan;
+
+        public Key(UUID skuId, ContractCurrency currency, SubscriptionPlan plan) {
             this.skuId = skuId;
             this.currency = currency;
+            this.plan = plan;
         }
     }
 

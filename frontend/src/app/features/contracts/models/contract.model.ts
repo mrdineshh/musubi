@@ -18,7 +18,8 @@ export type AccountTeamRole = 'ACCOUNT_MANAGER' | 'RENEWAL_MANAGER';
 
 export type SubscriptionPlan = 'M12' | 'M24' | 'M36' | 'FLEX' | 'ONE_TIME';
 export type PaymentPlan = 'YEARLY' | 'HALF_YEARLY' | 'QUARTERLY' | 'MONTHLY' | 'ONE_TIME';
-export type PricePeriod = 'YEAR' | 'MONTH' | 'ONE_TIME';
+/** Which schedule of the agreement's Annexure A a product is listed in. */
+export type ProductSchedule = 'LICENCE' | 'PROFESSIONAL_SERVICE' | 'SUPPORT';
 export type BillTo = 'DIRECT' | 'RESELLER' | 'NUCLEI' | 'AGENT' | 'CUSTOMER';
 export type TaxType = 'PAN' | 'GST' | 'VAT';
 
@@ -48,7 +49,9 @@ export const BILL_TO_OPTIONS: { value: BillTo; label: string }[] = [
   { value: 'CUSTOMER', label: 'Customer' }
 ];
 
-export const PRICE_PERIOD_LABELS: Record<PricePeriod, string> = { YEAR: 'per unit per year', MONTH: 'per unit per month', ONE_TIME: 'one-time price' };
+export const PRODUCT_SCHEDULES: { value: ProductSchedule; label: string }[] = [
+  { value: 'LICENCE', label: 'A1 Licence' }, { value: 'PROFESSIONAL_SERVICE', label: 'A2 Professional service' }, { value: 'SUPPORT', label: 'A3 Technical support' }
+];
 
 export function planLabel(p: SubscriptionPlan): string { return SUBSCRIPTION_PLANS.find(x => x.value === p)?.label ?? p; }
 export function paymentLabel(p: PaymentPlan): string { return PAYMENT_PLANS.find(x => x.value === p)?.label ?? p; }
@@ -158,14 +161,13 @@ export interface LineItem {
   acv: number;
   renewalDealId: string | null;
   sharePercent: number | null;
-  /** What one unit costs the customer on the line's basis; the selling price (line total) is this x quantity. */
+  /** What one unit costs the customer; the selling price (line total) is this x quantity. */
   unitSellPrice: number;
   unitBuyPrice: number | null;
-  /** A committed plan is priced per year, Flex per month, a one-time purchase once. */
-  basis: PriceBasis;
+  schedule: ProductSchedule;
+  /** The catalogue list price of one unit for the line's plan. */
+  unitListPrice: number;
 }
-
-export type PriceBasis = 'YEAR' | 'MONTH' | 'ONCE';
 
 export interface LineItemRequest {
   skuId: string;
@@ -385,20 +387,21 @@ export interface DealType {
   active: boolean;
 }
 
+/** The list price of one unit on one subscription plan in one currency (Orbit keeps a price per plan). */
 export interface SkuPrice {
   currency: ContractCurrency;
-  /** The list price of one unit for one price period (see the SKU). */
+  plan: SubscriptionPlan;
   unitPrice: number;
 }
 
 export interface Sku {
   id: string;
   familyId: string;
-  code: string;
+  code: string | null;
   name: string;
   unit: string | null;
   active: boolean;
-  pricePeriod: PricePeriod;
+  schedule: ProductSchedule;
   /** Whether the deal type's partner discount applies to this product. */
   partnerDiscount: boolean;
   prices: SkuPrice[];
@@ -426,13 +429,13 @@ export interface ContractCatalog {
 
 export interface SkuRequest {
   familyId: string;
-  code: string;
+  code: string | null;
   name: string;
   unit: string | null;
   active: boolean;
-  pricePeriod: PricePeriod;
+  schedule: ProductSchedule;
   partnerDiscount: boolean;
-  prices: { currency: ContractCurrency; unitPrice: number }[];
+  prices: SkuPrice[];
 }
 
 export interface AccountTeamEntry {

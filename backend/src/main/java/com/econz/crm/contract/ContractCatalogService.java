@@ -125,15 +125,15 @@ public class ContractCatalogService {
         rbac.requirePermission(actor, "contract.manage");
         ProductFamily family = families.findById(req.familyId())
                 .orElseThrow(() -> ResourceNotFoundException.of("Family", "id", req.familyId()));
-        String code = req.code().trim();
+        String code = req.code() == null || req.code().isBlank() ? null : req.code().trim();
         ProductSku s;
         if (id == null) {
-            if (skus.existsByCodeIgnoreCase(code)) throw new DuplicateResourceException("A SKU with code \"" + code + "\" already exists.");
+            if (code != null && skus.existsByCodeIgnoreCase(code)) throw new DuplicateResourceException("A SKU with code \"" + code + "\" already exists.");
             s = new ProductSku();
             s.setPosition((int) skus.count());
         } else {
             s = skus.findById(id).orElseThrow(() -> ResourceNotFoundException.of("SKU", "id", id));
-            if (!s.getCode().equalsIgnoreCase(code) && skus.existsByCodeIgnoreCase(code)) {
+            if (code != null && !code.equalsIgnoreCase(s.getCode()) && skus.existsByCodeIgnoreCase(code)) {
                 throw new DuplicateResourceException("A SKU with code \"" + code + "\" already exists.");
             }
         }
@@ -142,26 +142,26 @@ public class ContractCatalogService {
         s.setName(req.name().trim());
         s.setUnit(req.unit() == null || req.unit().isBlank() ? null : req.unit().trim());
         if (req.active() != null) s.setActive(req.active());
-        if (req.pricePeriod() != null) s.setPricePeriod(req.pricePeriod());
+        if (req.schedule() != null) s.setSchedule(req.schedule());
         if (req.partnerDiscount() != null) s.setPartnerDiscount(req.partnerDiscount());
         if (id == null) skus.save(s); // gets its id before the price rows reference it
 
         if (req.prices() != null) applyPrices(s, req.prices());
         skus.save(s);
-        audit.log(actor, "CONTRACT_CATALOG_CHANGED", "CONTRACT", s.getId(), "SKU saved: " + code + " " + s.getName(), null, null, null);
+        audit.log(actor, "CONTRACT_CATALOG_CHANGED", "CONTRACT", s.getId(), "SKU saved: " + s.getName(), null, null, null);
         return skuView(s);
     }
 
-    /** Replaces the currencies a SKU is sold in. */
+    /** Replaces the plans and currencies a SKU is sold in: one list price per plan and currency. */
     private void applyPrices(ProductSku sku, List<PriceRequest> requested) {
-        Map<ContractCurrency, PriceRequest> wanted = new EnumMap<>(ContractCurrency.class);
-        for (PriceRequest p : requested) wanted.put(p.currency(), p);
-        sku.getPrices().removeIf(existing -> !wanted.containsKey(existing.getId().getCurrency()));
+        Map<String, PriceRequest> wanted = new LinkedHashMap<>();
+        for (PriceRequest p : requested) wanted.put(p.currency() + "/" + p.plan(), p);
+        sku.getPrices().removeIf(existing -> !wanted.containsKey(existing.getId().getCurrency() + "/" + existing.getId().getPlan()));
         for (PriceRequest p : wanted.values()) {
-            ProductSkuPrice row = sku.priceIn(p.currency());
+            ProductSkuPrice row = sku.priceFor(p.currency(), p.plan());
             if (row == null) {
                 row = new ProductSkuPrice();
-                row.setId(new ProductSkuPrice.Key(sku.getId(), p.currency()));
+                row.setId(new ProductSkuPrice.Key(sku.getId(), p.currency(), p.plan()));
                 row.setSku(sku);
                 sku.getPrices().add(row);
             }
@@ -171,9 +171,9 @@ public class ContractCatalogService {
 
     private static SkuView skuView(ProductSku s) {
         List<PriceView> prices = s.getPrices().stream()
-                .sorted(Comparator.comparing(p -> p.getId().getCurrency()))
-                .map(p -> new PriceView(p.getId().getCurrency(), p.getUnitPrice())).toList();
+                .sorted(Comparator.comparing((ProductSkuPrice p) -> p.getId().getCurrency()).thenComparing(p -> p.getId().getPlan()))
+                .map(p -> new PriceView(p.getId().getCurrency(), p.getId().getPlan(), p.getUnitPrice())).toList();
         return new SkuView(s.getId(), s.getFamily().getId(), s.getCode(), s.getName(), s.getUnit(), s.isActive(),
-                s.getPricePeriod(), s.isPartnerDiscount(), prices);
+                s.getSchedule(), s.isPartnerDiscount(), prices);
     }
 }

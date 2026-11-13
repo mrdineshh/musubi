@@ -34,7 +34,7 @@ public final class ContractDtos {
             LocalDate endDate,
             LocalDate renewalDate,
             @DecimalMin("0") @DecimalMax("99.99") BigDecimal googleDiscountPercent,
-            /** Per unit for the line's basis: a year (12/24/36 months), a month (Flex) or once (One-time). */
+            /** What the customer pays per unit; the line total is this x quantity. */
             @NotNull @DecimalMin("0") BigDecimal unitSellPrice) {}
 
     /**
@@ -95,7 +95,7 @@ public final class ContractDtos {
                                BigDecimal partnerDiscountPercent, BigDecimal partnerPrice, BigDecimal googleDiscountPercent,
                                BigDecimal buyPrice, BigDecimal sellingPrice, BigDecimal profit, BigDecimal marginPercent,
                                BigDecimal customerDiscountPercent, BigDecimal acv, UUID renewalDealId, BigDecimal sharePercent,
-                               BigDecimal unitSellPrice, BigDecimal unitBuyPrice, String basis) {}
+                               BigDecimal unitSellPrice, BigDecimal unitBuyPrice, ProductSchedule schedule, BigDecimal unitListPrice) {}
 
     public record EventView(UUID id, String eventType, ContractStatus fromStatus, ContractStatus toStatus,
                             String actorName, String detail, LocalDateTime createdAt) {}
@@ -162,10 +162,10 @@ public final class ContractDtos {
                                   Boolean active) {}
 
     /** The list price of one unit for one price period. */
-    public record PriceView(ContractCurrency currency, BigDecimal unitPrice) {}
+    public record PriceView(ContractCurrency currency, SubscriptionPlan plan, BigDecimal unitPrice) {}
 
     public record SkuView(UUID id, UUID familyId, String code, String name, String unit, boolean active,
-                          PricePeriod pricePeriod, boolean partnerDiscount, List<PriceView> prices) {}
+                          ProductSchedule schedule, boolean partnerDiscount, List<PriceView> prices) {}
 
     public record FamilyView(UUID id, UUID categoryId, String name, boolean active, List<SkuView> skus) {}
 
@@ -177,12 +177,12 @@ public final class ContractDtos {
 
     public record FamilyRequest(@NotNull UUID categoryId, @NotBlank @Size(max = 200) String name, Boolean active) {}
 
-    public record PriceRequest(@NotNull ContractCurrency currency, @NotNull @DecimalMin("0") BigDecimal unitPrice) {}
+    public record PriceRequest(@NotNull ContractCurrency currency, @NotNull SubscriptionPlan plan, @NotNull @DecimalMin("0") BigDecimal unitPrice) {}
 
-    /** pricePeriod: what the prices cover (a unit for a year, a month, or once). partnerDiscount: whether the deal type's discount applies. */
-    public record SkuRequest(@NotNull UUID familyId, @NotBlank @Size(max = 80) String code,
+    /** code is optional. schedule: where the product is listed in the agreement. partnerDiscount: whether the deal type's discount applies. */
+    public record SkuRequest(@NotNull UUID familyId, @Size(max = 80) String code,
                              @NotBlank @Size(max = 255) String name, @Size(max = 40) String unit, Boolean active,
-                             PricePeriod pricePeriod, Boolean partnerDiscount, @Valid List<PriceRequest> prices) {}
+                             ProductSchedule schedule, Boolean partnerDiscount, @Valid List<PriceRequest> prices) {}
 
     // ─── Account profile, team and domains ─────────────────────────────────────
 

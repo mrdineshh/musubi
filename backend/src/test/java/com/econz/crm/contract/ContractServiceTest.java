@@ -55,7 +55,8 @@ class ContractServiceTest {
     private ProductSku workspace;   // list price 1000 per user per year, partner discount applies
     private ProductSku loss;        // list price 500 per user per year
     private ProductSku usdOnly;     // no INR price
-    private ProductSku monthly;     // 100 per user per month
+    private ProductSku monthly;     // 100 on every plan
+    private ProductSku flexOnly;    // only sold on Flex
     private ProductSku oneTime;     // 5000 once
     private ProductSku noDiscount;  // 1000 per year, the partner discount does not apply
     private CompanyDomain domain;
@@ -99,12 +100,13 @@ class ContractServiceTest {
         ProductFamily fam = new ProductFamily();
         fam.setName("Workspace");
         fam.setCategory(cat);
-        workspace = sku(fam, "GWS-BIZ", "Workspace Business", ContractCurrency.INR, "1000", PricePeriod.YEAR, true);
-        loss = sku(fam, "GWS-LOSS", "Loss leader", ContractCurrency.INR, "500", PricePeriod.YEAR, true);
-        usdOnly = sku(fam, "GWS-USD", "Dollar only", ContractCurrency.USD, "10", PricePeriod.YEAR, true);
-        monthly = sku(fam, "GWS-MON", "Monthly seat", ContractCurrency.INR, "100", PricePeriod.MONTH, true);
-        oneTime = sku(fam, "GWS-ONE", "Setup", ContractCurrency.INR, "5000", PricePeriod.ONE_TIME, true);
-        noDiscount = sku(fam, "GWS-NOD", "Third party", ContractCurrency.INR, "1000", PricePeriod.YEAR, false);
+        workspace = sku(fam, "GWS-BIZ", "Workspace Business", ContractCurrency.INR, "1000", true);
+        loss = sku(fam, "GWS-LOSS", "Loss leader", ContractCurrency.INR, "500", true);
+        usdOnly = sku(fam, "GWS-USD", "Dollar only", ContractCurrency.USD, "10", true);
+        monthly = sku(fam, "GWS-MON", "Monthly seat", ContractCurrency.INR, "100", true);
+        flexOnly = sku(fam, "GWS-FLX", "Flex only", ContractCurrency.INR, "325", true, SubscriptionPlan.FLEX);
+        oneTime = sku(fam, "GWS-ONE", "Setup", ContractCurrency.INR, "5000", true);
+        noDiscount = sku(fam, "GWS-NOD", "Third party", ContractCurrency.INR, "1000", false);
 
         domain = new CompanyDomain();
         domain.setId(UUID.randomUUID());
@@ -128,19 +130,22 @@ class ContractServiceTest {
                 mock(VisibilityScopeHelper.class), mock(AuditLogService.class), notifications, jdbc);
     }
 
-    private ProductSku sku(ProductFamily fam, String code, String name, ContractCurrency cur, String price, PricePeriod period, boolean partnerDiscount) {
+    /** A SKU with the same list price on every plan, unless a plan is left out. */
+    private ProductSku sku(ProductFamily fam, String code, String name, ContractCurrency cur, String price, boolean partnerDiscount,
+                           SubscriptionPlan... plans) {
         ProductSku s = new ProductSku();
         s.setId(UUID.randomUUID());
         s.setFamily(fam);
         s.setCode(code);
         s.setName(name);
-        s.setPricePeriod(period);
         s.setPartnerDiscount(partnerDiscount);
-        ProductSkuPrice p = new ProductSkuPrice();
-        p.setId(new ProductSkuPrice.Key(s.getId(), cur));
-        p.setSku(s);
-        p.setUnitPrice(new BigDecimal(price));
-        s.getPrices().add(p);
+        for (SubscriptionPlan plan : plans.length == 0 ? SubscriptionPlan.values() : plans) {
+            ProductSkuPrice p = new ProductSkuPrice();
+            p.setId(new ProductSkuPrice.Key(s.getId(), cur, plan));
+            p.setSku(s);
+            p.setUnitPrice(new BigDecimal(price));
+            s.getPrices().add(p);
+        }
         when(skus.findById(s.getId())).thenReturn(Optional.of(s));
         return s;
     }
@@ -215,14 +220,23 @@ class ContractServiceTest {
     }
 
     @Test
-    void theListPriceFollowsThePlanAndWhatTheCatalogueSaysThePriceCovers() {
+    void theListPriceIsTheCataloguePriceForThePlanUsedAsItIs() {
         ContractView v = draft(List.of(
-                plan(workspace, "1", SubscriptionPlan.M24, "1900", null, domain.getId()),   // 1000 a year: a line is priced per year
-                plan(monthly, "5", SubscriptionPlan.M12, "6000", null, domain.getId()),     // 100 a month x 12 x 5
-                plan(oneTime, "2", SubscriptionPlan.M36, "10000", null, domain.getId())));  // a once-only price, whatever the plan
-        assertEquals(new BigDecimal("1000.00"), v.lineItems().get(0).listTotal());
-        assertEquals(new BigDecimal("6000.00"), v.lineItems().get(1).listTotal());
+                plan(workspace, "1", SubscriptionPlan.M24, "1900", null, domain.getId()),
+                plan(monthly, "5", SubscriptionPlan.M12, "600", null, domain.getId()),
+                plan(oneTime, "2", SubscriptionPlan.M36, "10000", null, domain.getId())));
+        assertEquals(new BigDecimal("1000.00"), v.lineItems().get(0).unitListPrice(), "no doubling for 24 months");
+        assertEquals(new BigDecimal("500.00"), v.lineItems().get(1).listTotal(), "100 x 5, no conversion to a year");
         assertEquals(new BigDecimal("10000.00"), v.lineItems().get(2).listTotal());
+    }
+
+    @Test
+    void aSkuWithoutAPriceForThePlanIsRefused() {
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> draft(List.of(plan(flexOnly, "1", SubscriptionPlan.M12, "300", null, domain.getId()))));
+        assertTrue(e.getMessage().contains("12 months"), e.getMessage());
+        assertEquals(new BigDecimal("325.00"), draft(List.of(plan(flexOnly, "1", SubscriptionPlan.FLEX, "300", null, domain.getId())))
+                .lineItems().get(0).unitListPrice());
     }
 
     @Test
@@ -283,7 +297,7 @@ class ContractServiceTest {
     }
 
     @Test
-    void flexIsPricedPerMonthNeedsNoEndDateAndRenewsAYearAfterItStarts() {
+    void flexNeedsNoEndDateAndRenewsAYearAfterItStarts() {
         // 14 users at 325 a month, as in an Orbit Flex order
         LineItemRequest flex = new LineItemRequest(workspace.getId(), new BigDecimal("14"), SubscriptionPlan.FLEX, PaymentPlan.MONTHLY, 0,
                 domain.getId(), START, null, null, null, new BigDecimal("325"));
@@ -292,9 +306,8 @@ class ContractServiceTest {
         assertNull(l.endDate(), "Flex runs month to month");
         assertEquals(LocalDate.of(2027, 3, 31), l.renewalDate());
         assertEquals(new BigDecimal("4550.00"), l.sellingPrice(), "14 x 325");
-        assertEquals("MONTH", l.basis());
-        assertEquals(new BigDecimal("1166.67"), l.listTotal(), "1,000 a year is 83.33 a month, for 14 users");
-        assertEquals(new BigDecimal("54600.00"), l.acv(), "twelve months of it");
+        assertEquals(new BigDecimal("14000.00"), l.listTotal(), "the Flex list price as it is, 1,000 x 14");
+        assertEquals(new BigDecimal("4550.00"), l.acv(), "a recurring line's sell");
 
         LineItemRequest custom = new LineItemRequest(workspace.getId(), BigDecimal.ONE, SubscriptionPlan.M12, PaymentPlan.YEARLY, 0,
                 domain.getId(), START, null, LocalDate.of(2027, 3, 1), null, new BigDecimal("900"));
@@ -313,7 +326,7 @@ class ContractServiceTest {
     @Test
     void aSkuWithoutAPriceInTheContractCurrencyIsRefused() {
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> draft(List.of(line(usdOnly, "1", "10"))));
-        assertTrue(e.getMessage().contains("GWS-USD") && e.getMessage().contains("INR"), e.getMessage());
+        assertTrue(e.getMessage().contains("Dollar only") && e.getMessage().contains("INR"), e.getMessage());
     }
 
     @Test

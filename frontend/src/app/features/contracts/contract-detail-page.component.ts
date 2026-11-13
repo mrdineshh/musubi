@@ -184,14 +184,14 @@ const FLOW: ContractStatus[] = [
                   <tr *ngFor="let l of c.lineItems">
                     <td>
                       <div class="p-name">{{ l.productName }}</div>
-                      <div class="p-sub">{{ l.skuCode }}<ng-container *ngIf="l.categoryName"> · {{ l.categoryName }} / {{ l.familyName }}</ng-container></div>
+                      <div class="p-sub"><ng-container *ngIf="l.skuCode">{{ l.skuCode }} · </ng-container>{{ l.categoryName }}<ng-container *ngIf="l.familyName"> / {{ l.familyName }}</ng-container></div>
                       <div class="p-sub">Payment {{ paymentLabel(l.paymentPlan) }} · {{ l.creditDays ? l.creditDays + ' days credit' : 'no credit' }}</div>
                     </td>
                     <td>{{ l.domain || '—' }}</td>
                     <td>{{ planLabel(l.subscriptionPlan) }}<div class="p-sub" *ngIf="l.renewalDate">Renews {{ l.renewalDate | crmDate }}</div></td>
                     <td class="r">{{ l.quantity }}</td>
                     <td>{{ l.startDate | crmDate }}<ng-container *ngIf="l.endDate"> to {{ l.endDate | crmDate }}</ng-container></td>
-                    <td class="r">{{ money(c, l.unitSellPrice) }}<div class="p-sub">{{ basisLabel(l) }}</div></td>
+                    <td class="r">{{ money(c, l.unitSellPrice) }}<div class="p-sub">list {{ money(c, l.unitListPrice) }}</div></td>
                     <td class="r strong">{{ money(c, l.sellingPrice) }}<div class="p-sub" *ngIf="l.customerDiscountPercent">{{ l.customerDiscountPercent }}% below list</div></td>
                     <ng-container *ngIf="showCosts(c)">
                       <td class="r">{{ money(c, l.unitBuyPrice) }}</td>
@@ -606,8 +606,6 @@ export class ContractDetailPageComponent implements OnInit {
     for (const l of this.renewalLines(c)) if (l.domainId && l.domain && l.domainStatus !== 'LOST') seen.set(l.domainId, l.domain);
     return [...seen.entries()].map(([id, name]) => ({ id, name }));
   }
-
-  basisLabel(l: { basis: 'YEAR' | 'MONTH' | 'ONCE' }): string { return l.basis === 'MONTH' ? 'per month' : l.basis === 'ONCE' ? 'once' : 'per year'; }
 
   showCosts(c: Contract): boolean { return c.lineItems.some(l => l.buyPrice !== null); }
 

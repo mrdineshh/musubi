@@ -8,7 +8,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { RbacService } from '../../core/auth/rbac.service';
 import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
 import { ContractsSubnavComponent } from './components/contracts-subnav.component';
-import { CURRENCIES, ContractCurrency, DealType, FxRate, PricePeriod, ProductCategory, ProductFamily, Sku } from './models/contract.model';
+import { CURRENCIES, ContractCurrency, DealType, FxRate, PRODUCT_SCHEDULES, ProductCategory, ProductFamily, ProductSchedule, SUBSCRIPTION_PLANS, Sku, SkuPrice, SubscriptionPlan } from './models/contract.model';
 
 interface PriceDraft { price: number | null; }
 
@@ -19,9 +19,11 @@ interface SkuDraft {
   name: string;
   unit: string;
   active: boolean;
-  pricePeriod: PricePeriod;
+  schedule: ProductSchedule;
   partnerDiscount: boolean;
-  prices: Record<ContractCurrency, PriceDraft>;
+  /** A list price per plan and currency, as in Orbit; blank means the SKU is not sold that way. */
+  prices: Record<SubscriptionPlan, Record<ContractCurrency, PriceDraft>>;
+  open: boolean;
 }
 
 /** Partner discount per deal type, exchange rates, and the product catalogue (category > family > SKU) that orders are built from. */
@@ -109,21 +111,29 @@ interface SkuDraft {
 
               <div class="tbl-wrap">
                 <div class="sku-grid sku-h" *ngIf="(skuDrafts()[fam.id] ?? []).length">
-                  <span>SKU code</span><span>SKU name</span><span>Unit</span><span>Price covers</span><span>Partner disc.</span>
-                  <span class="r" *ngFor="let cur of currencies">{{ cur }} list</span><span>In use</span><span></span>
+                  <span>SKU name</span><span>Code (optional)</span><span>Schedule</span><span>Partner disc.</span><span>List prices</span><span>In use</span><span></span>
                 </div>
-                <div class="sku-grid sku-r" *ngFor="let s of skuDrafts()[fam.id] ?? []">
-                  <input class="cmp-input" [(ngModel)]="s.code" maxlength="80" placeholder="Code" aria-label="SKU code" />
-                  <input class="cmp-input" [(ngModel)]="s.name" maxlength="255" placeholder="SKU name" aria-label="SKU name" />
-                  <input class="cmp-input" [(ngModel)]="s.unit" maxlength="40" placeholder="user/yr" aria-label="Unit" />
-                  <select class="cmp-select" [(ngModel)]="s.pricePeriod" [attr.aria-label]="'What the price of ' + s.name + ' covers'">
-                    <option *ngFor="let p of pricePeriods" [value]="p.value">{{ p.label }}</option>
-                  </select>
-                  <label class="chk c"><input type="checkbox" [(ngModel)]="s.partnerDiscount" aria-label="Partner discount applies" /></label>
-                  <input class="cmp-input r" *ngFor="let cur of currencies" type="number" min="0" step="any" [(ngModel)]="s.prices[cur].price" placeholder="0" [attr.aria-label]="cur + ' list price'" />
-                  <label class="chk c"><input type="checkbox" [(ngModel)]="s.active" aria-label="In use" /></label>
-                  <button class="cmp-btn cmp-btn--sm cmp-btn--primary" (click)="saveSku(s)" [disabled]="busy() || !s.code.trim() || !s.name.trim()">{{ s.id ? 'Save' : 'Add' }}</button>
-                </div>
+                <ng-container *ngFor="let s of skuDrafts()[fam.id] ?? []">
+                  <div class="sku-grid sku-r">
+                    <input class="cmp-input" [(ngModel)]="s.name" maxlength="255" placeholder="SKU name" aria-label="SKU name" />
+                    <input class="cmp-input" [(ngModel)]="s.code" maxlength="80" placeholder="—" aria-label="SKU code" />
+                    <select class="cmp-select" [(ngModel)]="s.schedule" [attr.aria-label]="'Schedule of ' + s.name">
+                      <option *ngFor="let o of schedules" [value]="o.value">{{ o.label }}</option>
+                    </select>
+                    <label class="chk c"><input type="checkbox" [(ngModel)]="s.partnerDiscount" aria-label="Partner discount applies" /></label>
+                    <button type="button" class="price-sum" (click)="s.open = !s.open" [attr.aria-expanded]="s.open">{{ priceSummary(s) }} <span aria-hidden="true">{{ s.open ? '▴' : '▾' }}</span></button>
+                    <label class="chk c"><input type="checkbox" [(ngModel)]="s.active" aria-label="In use" /></label>
+                    <button class="cmp-btn cmp-btn--sm cmp-btn--primary" (click)="saveSku(s)" [disabled]="busy() || !s.name.trim()">{{ s.id ? 'Save' : 'Add' }}</button>
+                  </div>
+                  <div class="price-grid" *ngIf="s.open">
+                    <span class="pg-h">Plan</span><span class="pg-h r" *ngFor="let cur of currencies">{{ cur }} list price</span>
+                    <ng-container *ngFor="let p of plans">
+                      <span class="pg-plan">{{ p.label }}</span>
+                      <input class="cmp-input r" *ngFor="let cur of currencies" type="number" min="0" step="any" [(ngModel)]="s.prices[p.value][cur].price" placeholder="not sold" [attr.aria-label]="cur + ' ' + p.label + ' list price of ' + s.name" />
+                    </ng-container>
+                    <p class="pg-note">The list price of one unit, as Orbit has it for each plan. Leave a plan blank if the SKU is not sold on it. Save the SKU to keep the prices.</p>
+                  </div>
+                </ng-container>
               </div>
               <div class="fam-foot"><button class="cmp-btn cmp-btn--ghost cmp-btn--sm" (click)="newSku(fam.id)">+ Add SKU to {{ fam.name }}</button></div>
             </div>
@@ -177,7 +187,12 @@ interface SkuDraft {
     .fam-foot { margin-top: 8px; }
     .tbl-wrap { margin-top: 10px; overflow-x: auto; padding-bottom: 4px; }
     .sku-grid { display: grid; gap: 8px; align-items: center; min-width: 1040px;
-      grid-template-columns: 110px minmax(160px, 1.5fr) 90px 150px 70px repeat(4, 96px) 56px 64px; }
+      grid-template-columns: minmax(240px, 2fr) 110px 190px 80px minmax(200px, 1.2fr) 56px 64px; min-width: 960px; }
+    .price-sum { text-align: left; font: inherit; font-size: 12px; color: var(--c-text, inherit); background: var(--c-surface-2, transparent); border: 1px solid var(--c-line-2); border-radius: 8px; padding: 6px 9px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .price-grid { display: grid; grid-template-columns: 120px repeat(4, minmax(90px, 140px)); gap: 6px 8px; align-items: center; margin: 4px 0 10px 12px; padding: 10px 12px; border: 1px dashed var(--c-line-2); border-radius: 10px; }
+    .pg-h { font-size: 10.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--c-muted); }
+    .pg-plan { font-size: 12.5px; font-weight: 600; }
+    .pg-note { grid-column: 1 / -1; margin: 4px 0 0; font-size: 11.5px; color: var(--c-muted); }
     .sku-h { font-size: 10.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--c-muted); padding: 0 0 6px; }
     .sku-r { padding: 4px 0; border-top: 1px solid var(--c-line-2); }
     .sku-h .r, .sku-r .r { text-align: right; }
@@ -195,9 +210,8 @@ export class ContractSettingsPageComponent implements OnInit {
   readonly dealTypes = signal<DealType[]>([]);
   readonly categories = signal<ProductCategory[]>([]);
   readonly skuDrafts = signal<Record<string, SkuDraft[] | undefined>>({});
-  readonly pricePeriods: { value: PricePeriod; label: string }[] = [
-    { value: 'YEAR', label: 'per unit per year' }, { value: 'MONTH', label: 'per unit per month' }, { value: 'ONE_TIME', label: 'a one-time price' }
-  ];
+  readonly schedules = PRODUCT_SCHEDULES;
+  readonly plans = SUBSCRIPTION_PLANS;
   readonly busy = signal(false);
   readonly rates = signal<FxRate[]>([]);
   fxDraft: Record<string, number | null> = {};
@@ -246,14 +260,30 @@ export class ContractSettingsPageComponent implements OnInit {
     this.run(this.api.refreshFxRates(), 'Rates refreshed', () => this.loadRates());
   }
 
-  private blankPrices(): Record<ContractCurrency, PriceDraft> {
-    return { INR: { price: null }, USD: { price: null }, AED: { price: null }, GBP: { price: null } };
+  private blankPrices(): Record<SubscriptionPlan, Record<ContractCurrency, PriceDraft>> {
+    const row = (): Record<ContractCurrency, PriceDraft> => ({ INR: { price: null }, USD: { price: null }, AED: { price: null }, GBP: { price: null } });
+    return { M12: row(), M24: row(), M36: row(), FLEX: row(), ONE_TIME: row() };
   }
 
   private toDraft(s: Sku): SkuDraft {
     const prices = this.blankPrices();
-    for (const p of s.prices) prices[p.currency] = { price: p.unitPrice };
-    return { id: s.id, familyId: s.familyId, code: s.code, name: s.name, unit: s.unit ?? '', active: s.active, pricePeriod: s.pricePeriod, partnerDiscount: s.partnerDiscount, prices };
+    for (const p of s.prices) prices[p.plan][p.currency] = { price: p.unitPrice };
+    return { id: s.id, familyId: s.familyId, code: s.code ?? '', name: s.name, unit: s.unit ?? '', active: s.active, schedule: s.schedule,
+      partnerDiscount: s.partnerDiscount, prices, open: false };
+  }
+
+  /** "INR · 12 Months 3,240 · Flex 325", or a prompt when no price is set yet. */
+  priceSummary(s: SkuDraft): string {
+    const parts: string[] = [];
+    for (const cur of this.currencies) {
+      const set = this.plans.filter(p => this.filled(s.prices[p.value][cur].price)).map(p => `${p.label} ${Number(s.prices[p.value][cur].price).toLocaleString('en-IN')}`);
+      if (set.length) parts.push(`${cur} · ${set.join(' · ')}`);
+    }
+    return parts.length ? parts.join('  |  ') : 'No prices yet: set them';
+  }
+
+  private filled(v: number | null | undefined): boolean {
+    return v !== null && v !== undefined && `${v}` !== '';
   }
 
   // ─── Deal types ────────────────────────────────────────────────────────────
@@ -288,17 +318,21 @@ export class ContractSettingsPageComponent implements OnInit {
 
   newSku(familyId: string): void {
     const drafts = { ...this.skuDrafts() };
-    drafts[familyId] = [...(drafts[familyId] ?? []), { id: null, familyId, code: '', name: '', unit: '', active: true, pricePeriod: 'YEAR', partnerDiscount: true, prices: this.blankPrices() }];
+    drafts[familyId] = [...(drafts[familyId] ?? []), { id: null, familyId, code: '', name: '', unit: '', active: true, schedule: 'LICENCE', partnerDiscount: true, prices: this.blankPrices(), open: true }];
     this.skuDrafts.set(drafts);
   }
 
   saveSku(s: SkuDraft): void {
-    const prices = this.currencies
-      .filter(cur => s.prices[cur].price !== null && s.prices[cur].price !== undefined && `${s.prices[cur].price}` !== '')
-      .map(cur => ({ currency: cur, unitPrice: Number(s.prices[cur].price) }));
+    const prices: SkuPrice[] = [];
+    for (const p of this.plans) {
+      for (const cur of this.currencies) {
+        const v = s.prices[p.value][cur].price;
+        if (this.filled(v)) prices.push({ currency: cur, plan: p.value, unitPrice: Number(v) });
+      }
+    }
     this.run(this.api.saveSku(s.id, {
-      familyId: s.familyId, code: s.code.trim(), name: s.name.trim(), unit: s.unit.trim() || null, active: s.active,
-      pricePeriod: s.pricePeriod, partnerDiscount: s.partnerDiscount, prices
+      familyId: s.familyId, code: s.code.trim() || null, name: s.name.trim(), unit: s.unit.trim() || null, active: s.active,
+      schedule: s.schedule, partnerDiscount: s.partnerDiscount, prices
     }), s.id ? 'SKU saved' : 'SKU added', () => this.load());
   }
 

@@ -104,6 +104,11 @@ public class ContractLineItem {
     @Column(name = "line_total", nullable = false, precision = 19, scale = 2)
     private BigDecimal lineTotal;
 
+    /** The schedule the product was sold under, kept with the line like its other catalogue details. */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private ProductSchedule schedule = ProductSchedule.LICENCE;
+
     /** What the customer pays for one unit on the line's basis (a year, a month or once): the line total is this x quantity. */
     @Column(name = "unit_sell_price", precision = 19, scale = 2)
     private BigDecimal unitSellPrice;

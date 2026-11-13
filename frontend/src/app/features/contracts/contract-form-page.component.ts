@@ -14,7 +14,7 @@ import { RbacService } from '../../core/auth/rbac.service';
 import { ToastService } from '../../core/services/toast.service';
 import { DateInputComponent } from '../../shared/components/date-input/date-input.component';
 import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
-import { BASIS_LABELS, LinePrices, basisOf, endOfPlan, priceLine, renewalOf } from './contract-pricing';
+import { LinePrices, endOfPlan, priceLine, renewalOf } from './contract-pricing';
 import {
   AccountProfile,
   BILL_TO_OPTIONS,
@@ -53,7 +53,7 @@ interface LineDraft {
   endAuto: boolean;
   renewalAuto: boolean;
   googlePercent: number | null;
-  /** Per unit for the line's basis: a year (12/24/36 months), a month (Flex) or once (One-time). */
+  /** What the customer pays per unit; the line total is this x quantity. */
   unitSell: number | null;
 }
 
@@ -330,8 +330,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
               </label>
             </div>
             <p class="note" *ngIf="l.plan === 'ONE_TIME'" [id]="'ctr-onetime-note-' + i">One-time purchase: no renewal deal is created for it, and it is not counted in ARR.</p>
-            <p class="note" *ngIf="l.plan === 'FLEX'">Flex: month to month. Prices are per month; an end date is optional.</p>
-            <p class="note" *ngIf="l.plan === 'M24' || l.plan === 'M36'">Prices are per year, as on the agreement; the {{ planName(l.plan) }} is the commitment.</p>
+            <p class="note" *ngIf="l.plan === 'FLEX'">Flex: month to month. An end date is optional.</p>
 
             <div class="sku-row">
               <div class="fld typeahead"><span class="lbl">Domain</span>
@@ -347,7 +346,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
                   <option value="">Select a SKU…</option>
                   <ng-container *ngFor="let g of skuGroups()">
                     <optgroup [label]="g.label">
-                      <option *ngFor="let s of g.skus" [value]="s.id" [disabled]="!priceOf(s)">{{ s.code }} · {{ s.name }}{{ priceOf(s) ? '' : ' (no ' + f.currency + ' price)' }}</option>
+                      <option *ngFor="let s of g.skus" [value]="s.id" [disabled]="!soldIn(s)">{{ s.code ? s.code + ' · ' : '' }}{{ s.name }}{{ soldIn(s) ? '' : ' (no ' + f.currency + ' price)' }}</option>
                     </optgroup>
                   </ng-container>
                 </select>
@@ -363,11 +362,11 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
 
             <div class="two">
               <div class="fld"><span class="lbl">List price</span>
-                <div class="ro" [id]="'ctr-list-' + i">{{ amount(calc(l)?.listTotal) }}</div>
-                <span class="hint tight" *ngIf="calc(l) as p">{{ money(p.unitList) }} {{ basisText(l) }}</span>
+                <div class="ro" [id]="'ctr-list-' + i">{{ amount(calc(l)?.unitList) }}</div>
+                <span class="warn tight" *ngIf="skuOf(l) && listPrice(l) === null" [id]="'ctr-noprice-' + i">No {{ planName(l.plan) }} price in {{ f.currency }} for this SKU. Choose another plan, or add the price in Products &amp; rates.</span>
               </div>
               <div class="fld"><span class="lbl">Partner discount</span>
-                <div class="ro ro--split" [id]="'ctr-partner-' + i"><span>{{ amount(calc(l)?.partnerPrice) }}</span><em>{{ partnerNote(l) }}</em></div>
+                <div class="ro ro--split" [id]="'ctr-partner-' + i"><span>{{ amount(calc(l)?.unitPartner) }}</span><em>{{ partnerNote(l) }}</em></div>
               </div>
             </div>
 
@@ -377,11 +376,10 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
             </label>
 
             <div class="calc">
-              <div class="fld"><span class="lbl">Buy price / net</span><div class="ro ro--plain" [id]="'ctr-buy-' + i">{{ amount(calc(l)?.buyPrice) }}</div>
-                <span class="hint tight" *ngIf="calc(l) as p">Unit buy {{ money(p.unitBuy) }}</span></div>
-              <div class="fld"><span class="lbl lbl--sell">Unit sell price</span>
+              <div class="fld"><span class="lbl">Buy price / net</span><div class="ro ro--plain" [id]="'ctr-buy-' + i">{{ amount(calc(l)?.unitBuy) }}</div></div>
+              <div class="fld"><span class="lbl lbl--sell">Selling price</span>
                 <input class="cmp-input" type="number" min="0" step="any" [name]="'sell' + i" [(ngModel)]="l.unitSell" placeholder="Type here…" [id]="'ctr-sell-' + i" />
-                <span class="hint tight">{{ basisText(l) }} · Sell {{ amount(calc(l)?.sell) || money(0) }}</span>
+                <span class="hint tight">Per unit · {{ l.quantity || 0 }} × = {{ amount(calc(l)?.sell) || money(0) }}</span>
               </div>
               <div class="fld"><span class="lbl lbl--profit">Total profit</span>
                 <div class="ro ro--profit" [class.loss]="(calc(l)?.profit ?? 0) < 0" [id]="'ctr-profit-' + i">{{ amount(calc(l)?.profit) }}</div>
@@ -743,7 +741,8 @@ export class ContractFormPageComponent implements OnInit {
           if (l.plan !== 'FLEX' && !l.endDate) out.push(`${what}: end date`);
           if (!l.renewalDate) out.push(`${what}: renewal date`);
         }
-        if (!l.unitSell || l.unitSell <= 0) out.push(`${what}: unit sell price`);
+        if (this.skuOf(l) && this.listPrice(l) === null) out.push(`${what}: a ${this.planName(l.plan)} price for this SKU`);
+        if (!l.unitSell || l.unitSell <= 0) out.push(`${what}: selling price`);
       });
     } else {
       if (!f.startDate) out.push('Effective date');
@@ -1107,16 +1106,16 @@ export class ContractFormPageComponent implements OnInit {
     return undefined;
   }
 
-  priceOf(s: Sku): number | null {
-    return s.prices.find(p => p.currency === this.f.currency)?.unitPrice ?? null;
+  /** True when the SKU has a price in the contract's currency on at least one plan. */
+  soldIn(s: Sku): boolean {
+    return s.prices.some(p => p.currency === this.f.currency);
   }
 
-  unitPrice(l: LineDraft): number | null {
+  /** The catalogue list price of the line's SKU for its plan, or null when it is not sold on that plan. */
+  listPrice(l: LineDraft): number | null {
     const s = this.skuOf(l);
-    return s ? this.priceOf(s) : null;
+    return s?.prices.find(p => p.currency === this.f.currency && p.plan === l.plan)?.unitPrice ?? null;
   }
-
-  basisText(l: LineDraft): string { return BASIS_LABELS[basisOf(l.plan)]; }
 
   private partnerPercent(l: LineDraft): number {
     const s = this.skuOf(l);
@@ -1135,9 +1134,9 @@ export class ContractFormPageComponent implements OnInit {
   /** The price chain of a line, or null until it has a SKU with a price in the contract's currency. */
   calc(l: LineDraft): LinePrices | null {
     const s = this.skuOf(l);
-    const unit = s ? this.priceOf(s) : null;
-    if (!s || unit === null || !l.quantity || l.quantity <= 0) return null;
-    return priceLine(unit, s.pricePeriod, l.plan, Number(l.quantity), this.partnerPercent(l), l.googlePercent, Number(l.unitSell ?? 0));
+    const list = this.listPrice(l);
+    if (!s || list === null || !l.quantity || l.quantity <= 0) return null;
+    return priceLine(list, l.plan, Number(l.quantity), this.partnerPercent(l), l.googlePercent, Number(l.unitSell ?? 0));
   }
 
   addLine(): void {

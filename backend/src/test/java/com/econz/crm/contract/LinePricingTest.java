@@ -7,74 +7,68 @@ import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** The price chain of the Orbit order form. The figures come from real Orbit orders. */
+/** The price chain of the Orbit order form. Every figure here was read off Orbit's own form or a real Orbit order. */
 class LinePricingTest {
 
     private static BigDecimal d(String v) { return new BigDecimal(v); }
 
     @Test
-    void aCommittedPlanIsPricedPerYearWhateverThePaymentFrequency() {
-        // Samuthkarsh: 24 months paid yearly, 20 x 1,884 = 37,680 (one year)
-        LinePricing.Result r = LinePricing.compute(d("2000"), PricePeriod.YEAR, SubscriptionPlan.M24, d("20"), BigDecimal.ZERO,
-                BigDecimal.ZERO, d("1884"));
-        assertEquals(d("37680.00"), r.sell());
-        assertEquals(d("37680.00"), r.acv());
-        assertEquals(d("40000.00"), r.listTotal(), "the list price is for a year too");
-        // Ceigall: 12 months paid monthly, 234 x 3,180 = 7,44,120 (still the year)
-        assertEquals(d("744120.00"), LinePricing.compute(d("3500"), PricePeriod.YEAR, SubscriptionPlan.M12, d("234"),
-                BigDecimal.ZERO, BigDecimal.ZERO, d("3180")).sell());
+    void microsoftBusinessBasicWorksOutAsInOrbit() {
+        // list 2,088, PSNB 20% -> 1,670.40; qty 2 sold at 4,000 each
+        LinePricing.Result r = LinePricing.compute(d("2088"), SubscriptionPlan.M24, d("2"), d("20"), BigDecimal.ZERO, d("4000"));
+        assertEquals(d("2088.00"), r.unitList());
+        assertEquals(d("1670.40"), r.unitPartner());
+        assertEquals(d("1670.40"), r.unitBuy());
+        assertEquals(d("8000.00"), r.sell(), "Total Deal Value");
+        assertEquals(d("4659.20"), r.profit());
+        assertEquals(d("58.24"), r.marginPercent());
+        assertEquals(d("-91.57"), r.customerDiscountPercent());
+
+        // with a 15% Google discount on top
+        LinePricing.Result g = LinePricing.compute(d("2088"), SubscriptionPlan.M24, d("2"), d("20"), d("15"), d("4000"));
+        assertEquals(d("1419.84"), g.unitBuy());
+        assertEquals(d("5160.32"), g.profit());
+        assertEquals(d("64.50"), g.marginPercent());
     }
 
     @Test
-    void flexIsPricedPerMonthAndOneTimeOnce() {
-        // Nexenstial: Flex, 14 x 325 = 4,550 a month
-        LinePricing.Result flex = LinePricing.compute(d("300"), PricePeriod.MONTH, SubscriptionPlan.FLEX, d("14"), BigDecimal.ZERO,
-                BigDecimal.ZERO, d("325"));
-        assertEquals(d("4550.00"), flex.sell());
-        assertEquals(d("54600.00"), flex.acv(), "twelve months of it");
-        // Codesmotech: data migration, 20 x 1,450 = 29,000 once
-        LinePricing.Result once = LinePricing.compute(d("0"), PricePeriod.ONE_TIME, SubscriptionPlan.ONE_TIME, d("20"), BigDecimal.ZERO,
-                BigDecimal.ZERO, d("1450"));
-        assertEquals(d("29000.00"), once.sell());
-        assertEquals(d("0.00"), once.acv(), "a one-time purchase is not recurring value");
+    void nothingSoldYetIsALossOfTheBuyPrice() {
+        // Orbit: qty 2, no selling price -> total profit -3,340.80, customer discount 100%
+        LinePricing.Result r = LinePricing.compute(d("2088"), SubscriptionPlan.M24, d("2"), d("20"), BigDecimal.ZERO, BigDecimal.ZERO);
+        assertEquals(d("-3340.80"), r.profit());
+        assertNull(r.marginPercent());
+        assertEquals(d("100.00"), r.customerDiscountPercent());
     }
 
     @Test
-    void theCataloguePriceIsBroughtToTheLineBasis() {
-        assertEquals(d("1200.00"), LinePricing.unitList(d("100"), PricePeriod.MONTH, SubscriptionPlan.M36).setScale(2), "a monthly price for a year");
-        assertEquals(d("100.00"), LinePricing.unitList(d("1200"), PricePeriod.YEAR, SubscriptionPlan.FLEX).setScale(2), "a yearly price for a month");
-        assertEquals(d("5000"), LinePricing.unitList(d("5000"), PricePeriod.ONE_TIME, SubscriptionPlan.M24), "a one-time price stays");
-        assertEquals(d("1000"), LinePricing.unitList(d("1000"), PricePeriod.YEAR, SubscriptionPlan.ONE_TIME));
+    void twoLinesFromOneOrbitForm() {
+        // Business Starter, 24 months, list 3,240: 2 x 5,000 -> profit 4,816.00, 48.16%, -54.32%
+        LinePricing.Result a = LinePricing.compute(d("3240"), SubscriptionPlan.M24, d("2"), d("20"), BigDecimal.ZERO, d("5000"));
+        assertEquals(d("2592.00"), a.unitBuy());
+        assertEquals(d("4816.00"), a.profit());
+        assertEquals(d("48.16"), a.marginPercent());
+        assertEquals(d("-54.32"), a.customerDiscountPercent());
+        // Microsoft 365 Business Standard on Flex, list 10,440: 1 x 4,000 -> -4,352.00, -108.80%, 61.69%
+        LinePricing.Result b = LinePricing.compute(d("10440"), SubscriptionPlan.FLEX, BigDecimal.ONE, d("20"), BigDecimal.ZERO, d("4000"));
+        assertEquals(d("8352.00"), b.unitBuy());
+        assertEquals(d("-4352.00"), b.profit());
+        assertEquals(d("-108.80"), b.marginPercent());
+        assertEquals(d("61.69"), b.customerDiscountPercent());
     }
 
     @Test
-    void partnerAndGoogleDiscountsGiveTheBuyPriceAndTheUnitBuy() {
-        // list 20,400 for one unit, PSNB 20% off, then 5% Google discount, sold at 20,000
-        LinePricing.Result r = LinePricing.compute(d("20400"), PricePeriod.YEAR, SubscriptionPlan.M12, BigDecimal.ONE,
-                d("20"), d("5"), d("20000"));
-        assertEquals(d("16320.00"), r.partnerPrice());
-        assertEquals(d("15504.00"), r.buyPrice());
-        assertEquals(d("15504.00"), r.unitBuy());
-        assertEquals(d("4496.00"), r.profit());
-        assertEquals(d("22.48"), r.marginPercent());
-        assertEquals(d("1.96"), r.customerDiscountPercent());
+    void theAnnualValueIsTheSellOfARecurringLineAndNothingForAOneTimePurchase() {
+        assertEquals(d("37680.00"), LinePricing.acv(SubscriptionPlan.M24, d("37680")));
+        assertEquals(d("4550.00"), LinePricing.acv(SubscriptionPlan.FLEX, d("4550")));
+        assertEquals(d("0.00"), LinePricing.acv(SubscriptionPlan.ONE_TIME, d("29000")));
     }
 
     @Test
     void sellingBelowTheBuyPriceGivesANegativeMargin() {
         // dpcpallc: unit buy 1,812.07 and unit sell 1,800 for 10 users
-        LinePricing.Result r = LinePricing.compute(d("1812.07"), PricePeriod.YEAR, SubscriptionPlan.M12, d("10"), BigDecimal.ZERO,
-                BigDecimal.ZERO, d("1800"));
+        LinePricing.Result r = LinePricing.compute(d("1812.07"), SubscriptionPlan.M12, d("10"), BigDecimal.ZERO, BigDecimal.ZERO, d("1800"));
         assertEquals(d("-120.70"), r.profit());
         assertEquals(d("-0.67"), r.marginPercent());
-    }
-
-    @Test
-    void nothingSoldMeansNoMarginAndNoListPriceMeansNoDiscount() {
-        assertNull(LinePricing.compute(d("1000"), PricePeriod.YEAR, SubscriptionPlan.M12, BigDecimal.ONE, BigDecimal.ZERO, BigDecimal.ZERO,
-                BigDecimal.ZERO).marginPercent());
-        assertNull(LinePricing.compute(BigDecimal.ZERO, PricePeriod.YEAR, SubscriptionPlan.M12, BigDecimal.ONE, BigDecimal.ZERO, BigDecimal.ZERO,
-                d("10")).customerDiscountPercent());
     }
 
     @Test

@@ -25,7 +25,8 @@ public class ProductSku {
     @JoinColumn(name = "family_id", nullable = false)
     private ProductFamily family;
 
-    @Column(nullable = false, length = 80)
+    /** Optional: Orbit's SKUs have names only. */
+    @Column(length = 80)
     private String code;
 
     @Column(nullable = false, length = 255)
@@ -37,10 +38,10 @@ public class ProductSku {
     @Column(nullable = false)
     private boolean active = true;
 
-    /** What the catalogue price covers: one unit for a year, for a month, or once. */
+    /** Which schedule of the agreement the product is listed in (licences, professional services, support). */
     @Enumerated(EnumType.STRING)
-    @Column(name = "price_period", nullable = false, length = 10)
-    private PricePeriod pricePeriod = PricePeriod.YEAR;
+    @Column(nullable = false, length = 30)
+    private ProductSchedule schedule = ProductSchedule.LICENCE;
 
     /** Whether the deal type's partner discount applies to this product. */
     @Column(name = "partner_discount", nullable = false)
@@ -52,9 +53,10 @@ public class ProductSku {
     @OneToMany(mappedBy = "sku", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ProductSkuPrice> prices = new ArrayList<>();
 
-    public ProductSkuPrice priceIn(ContractCurrency currency) {
+    /** The list price for a plan in a currency, or null when the SKU is not sold that way. */
+    public ProductSkuPrice priceFor(ContractCurrency currency, SubscriptionPlan plan) {
         for (ProductSkuPrice p : prices) {
-            if (p.getId().getCurrency() == currency) return p;
+            if (p.getId().getCurrency() == currency && p.getId().getPlan() == plan) return p;
         }
         return null;
     }
