@@ -197,6 +197,16 @@ public class ContractController {
                 .body(d.data());
     }
 
+    /** The agreement as a Word document, made from the contract as it stands. */
+    @GetMapping("/{id}/agreement.docx")
+    public ResponseEntity<byte[]> wordCopy(@PathVariable UUID id, @CurrentUser User user) {
+        byte[] docx = service.wordCopy(id, user);
+        return ResponseEntity.ok()
+                .contentType(org.springframework.http.MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.wordprocessingml.document"))
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + service.numberOf(id, user) + ".docx\"")
+                .body(docx);
+    }
+
     /** Documents of all contracts the user can see (the Documents page). */
     @GetMapping("/documents")
     public ResponseEntity<PagedApiResponse<DocumentRow>> documents(

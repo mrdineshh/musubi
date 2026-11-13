@@ -421,12 +421,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
           <div class="cmp-card block product">
             <div class="product-head"><h3>Non-disclosure terms</h3></div>
 
-            <div class="fld" style="margin-top:12px"><span class="lbl">Type *</span>
-              <div class="chips" role="radiogroup" aria-label="NDA type">
-                <button type="button" class="chip" [class.on]="f.ndaMutual === true" (click)="f.ndaMutual = true" id="ctr-nda-mutual" role="radio" [attr.aria-checked]="f.ndaMutual === true">Mutual: both sides share confidential information</button>
-                <button type="button" class="chip" [class.on]="f.ndaMutual === false" (click)="f.ndaMutual = false" id="ctr-nda-oneway" role="radio" [attr.aria-checked]="f.ndaMutual === false">One-way: one side discloses</button>
-              </div>
-            </div>
+            <p class="note" id="ctr-nda-mutual-note">Econz NDAs are mutual: both sides share confidential information.</p>
 
             <div class="fld" style="margin-top:16px"><span class="lbl">Confidentiality period *</span>
               <div class="chips" role="radiogroup" aria-label="Confidentiality period">
@@ -439,14 +434,16 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
               <label class="fld"><span class="lbl">Effective from *</span>
                 <crm-date-input class="cmp-input" name="ndaStart" [(ngModel)]="f.startDate" inputId="ctr-start"></crm-date-input>
               </label>
-              <label class="fld"><span class="lbl">Governing law / jurisdiction</span>
-                <input class="cmp-input" name="ndaLaw" [(ngModel)]="f.ndaGoverningLaw" maxlength="255" placeholder="For example: laws of India, courts of Bengaluru" />
+              <label class="fld"><span class="lbl">Governing law</span>
+                <input class="cmp-input" name="ndaLaw" [(ngModel)]="f.ndaGoverningLaw" maxlength="255" placeholder="India" />
+                <span class="hint tight">Whose laws apply. Leave empty for the laws of India; disputes go to the courts in Bangalore.</span>
               </label>
             </div>
             <p class="warn" *ngIf="!f.startDate">Please select the effective date</p>
 
             <label class="fld" style="margin-top:14px"><span class="lbl">Purpose</span>
-              <textarea class="cmp-input area" rows="3" name="ndaPurpose" [(ngModel)]="f.ndaPurpose" maxlength="1000" placeholder="What the two sides will share information for"></textarea>
+              <textarea class="cmp-input area" rows="3" name="ndaPurpose" [(ngModel)]="f.ndaPurpose" maxlength="1000" placeholder="sharing business leads between the Parties"></textarea>
+              <span class="hint tight">Completes the sentence "…disclose confidential information during the course of ___". Leave empty for "sharing business leads between the Parties".</span>
             </label>
           </div>
         </section>
@@ -464,7 +461,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
             <div *ngIf="f.ccEmails.trim()"><dt>CC</dt><dd>{{ f.ccEmails }}</dd></div>
             <div *ngIf="f.kind === 'ORDER'"><dt>Contract value</dt><dd><strong>{{ money(totalValue()) }}</strong> · ACV {{ money(acv()) }}</dd></div>
             <div *ngIf="f.kind === 'ORDER'"><dt>Profit</dt><dd><strong [class.loss]="totalProfit() < 0">{{ money(totalProfit()) }}</strong> on a buy price of {{ money(totalBuy()) }}</dd></div>
-            <div *ngIf="f.kind === 'NDA'"><dt>NDA</dt><dd>{{ f.ndaMutual ? 'Mutual' : 'One-way' }}, {{ f.ndaConfidentialityYears || '—' }} years, from {{ f.startDate | crmDate }}</dd></div>
+            <div *ngIf="f.kind === 'NDA'"><dt>NDA</dt><dd>Mutual, {{ f.ndaConfidentialityYears || '—' }} years, from {{ f.startDate | crmDate }}</dd></div>
           </dl>
 
           <table class="rv-lines" *ngIf="f.kind === 'ORDER' && filledLines().length">
@@ -748,7 +745,6 @@ export class ContractFormPageComponent implements OnInit {
       });
     } else {
       if (!f.startDate) out.push('Effective date');
-      if (f.ndaMutual === null || f.ndaMutual === undefined) out.push('Mutual or one-way');
       if (!f.ndaConfidentialityYears) out.push('Confidentiality period');
     }
     return out;
@@ -1242,7 +1238,7 @@ export class ContractFormPageComponent implements OnInit {
       customerTaxId: nn(f.customerTaxId), vatPercent: f.vatPercent, signatoryContactId: nn(f.signatoryContactId),
       signatoryName: nn(f.signatoryName), signatoryEmail: nn(f.signatoryEmail), signatoryPhone: this.phone(),
       signatoryDesignation: nn(f.signatoryDesignation), signatoryAddress: null,
-      ndaMutual: isOrder ? null : f.ndaMutual, ndaConfidentialityYears: isOrder ? null : f.ndaConfidentialityYears,
+      ndaMutual: isOrder ? null : true, ndaConfidentialityYears: isOrder ? null : f.ndaConfidentialityYears,
       ndaGoverningLaw: isOrder ? null : nn(f.ndaGoverningLaw), ndaPurpose: isOrder ? null : nn(f.ndaPurpose),
       description: nn(f.description),
       customerShortName: nn(f.customerShortName), customerTaxType: nn(f.customerTaxId) ? f.taxType : null,

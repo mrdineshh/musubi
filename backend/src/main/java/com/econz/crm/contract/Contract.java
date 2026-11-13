@@ -196,6 +196,10 @@ public class Contract {
     @Column(name = "completed_at")
     private LocalDateTime completedAt;
 
+    /** The agreement template version the documents are drawn with, fixed when the first document is made. */
+    @Column(name = "template_id")
+    private UUID templateId;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "signing_method", nullable = false, length = 10)
     private SigningMethod signingMethod = SigningMethod.ONLINE;

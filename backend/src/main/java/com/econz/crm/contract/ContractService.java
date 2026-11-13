@@ -67,6 +67,7 @@ public class ContractService {
     private final RbacService rbac;
     private final RecordAccessService access;
     private final VisibilityScopeHelper visibilityScope;
+    private final com.econz.crm.contract.agreement.AgreementTemplateService agreementTemplates;
     private final AuditLogService audit;
     private final NotificationService notifications;
     private final JdbcTemplate jdbc;
@@ -292,8 +293,21 @@ public class ContractService {
         if (!managerSendsBack && !(canApprove(actor) && c.getStatus() != ContractStatus.REJECTED)) requireCanEdit(c, actor);
         requireTransition(c, ContractStatus.DRAFT);
         documentService.clearSigners(c.getId()); // signatures given on an earlier version no longer apply
+        c.setTemplateId(null);                     // the next documents use the latest wording
         changeStatus(c, ContractStatus.DRAFT, actor, c.getStatus() == ContractStatus.REJECTED ? "Reopened for changes" : "Returned to draft");
         return toView(contracts.save(c), actor);
+    }
+
+    @Transactional(readOnly = true)
+    public String numberOf(UUID id, User actor) {
+        return requireView(id, actor).getContractNumber();
+    }
+
+    /** The agreement as an editable Word document, drawn from the contract as it stands (no watermark, no signatures). */
+    @Transactional(readOnly = true)
+    public byte[] wordCopy(UUID id, User actor) {
+        Contract c = requireView(id, actor);
+        return com.econz.crm.contract.agreement.AgreementDocx.render(c, agreementTemplates.sourceFor(c));
     }
 
     /** Everything that follows a completed contract. Called whenever a contract reaches COMPLETED. */

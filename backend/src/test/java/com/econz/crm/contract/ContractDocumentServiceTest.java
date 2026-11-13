@@ -40,8 +40,11 @@ class ContractDocumentServiceTest {
             return d;
         });
         when(signers.findByContractId(any())).thenAnswer(i -> signed);
+        // the built-in templates stand in for the stored ones
+        var templates = mock(com.econz.crm.contract.agreement.AgreementTemplateService.class);
+        when(templates.sourceFor(any())).thenAnswer(i -> com.econz.crm.contract.agreement.AgreementSource.defaults(((Contract) i.getArgument(0)).getKind()));
         service = new ContractDocumentService(new ContractPdfRenderer(), documents, data, signers, mock(ContractRepository.class),
-                mock(ContractDocumentSearchRepository.class), mock(VisibilityScopeHelper.class), mock(RbacService.class));
+                mock(ContractDocumentSearchRepository.class), mock(VisibilityScopeHelper.class), mock(RbacService.class), templates);
     }
 
     private Contract contract(ContractStatus status) {
@@ -87,11 +90,12 @@ class ContractDocumentServiceTest {
     private String text(UUID unused) throws Exception {
         ArgumentCaptor<ContractDocumentData> cap = ArgumentCaptor.forClass(ContractDocumentData.class);
         verify(data, atLeastOnce()).save(cap.capture());
-        PdfReader r = new PdfReader(cap.getValue().getData());
-        PdfTextExtractor ex = new PdfTextExtractor(r);
-        StringBuilder sb = new StringBuilder();
-        for (int i = 1; i <= r.getNumberOfPages(); i++) sb.append(ex.getTextFromPage(i));
-        return sb.toString();
+        byte[] pdf = cap.getValue().getData();
+        try (var doc = org.apache.pdfbox.Loader.loadPDF(pdf)) {
+            String body = new org.apache.pdfbox.text.PDFTextStripper().getText(doc);
+            String first = new com.lowagie.text.pdf.parser.PdfTextExtractor(new PdfReader(pdf)).getTextFromPage(1);
+            return (body + " " + first).replaceAll("\\s+", " ");
+        }
     }
 
     @Test
@@ -122,7 +126,7 @@ class ContractDocumentServiceTest {
         ContractDocument d = service.generate(contract(ContractStatus.INTERNAL_SIGNED), null, "Signed by Econz");
         String t = text(d.getId());
         assertTrue(t.contains("Head Person") && t.contains("AWAITING SIGNATURE"), t);
-        assertTrue(t.contains("Signature pending"), "the customer has not signed");
+        assertTrue(t.contains("Jane Doe") || t.contains("Full Name"), "the customer's block is there, unsigned");
     }
 
     @Test

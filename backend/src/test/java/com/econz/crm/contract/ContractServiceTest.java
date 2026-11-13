@@ -127,7 +127,7 @@ class ContractServiceTest {
 
         service = new ContractService(contracts, events, dealTypes, skus, domains, renewals, mock(ContractFxService.class), documentService, profiles, companies,
                 mock(ContactRepository.class), mock(DealRepository.class), users, rbac, access,
-                mock(VisibilityScopeHelper.class), mock(AuditLogService.class), notifications, jdbc);
+                mock(VisibilityScopeHelper.class), mock(com.econz.crm.contract.agreement.AgreementTemplateService.class), mock(AuditLogService.class), notifications, jdbc);
     }
 
     /** A SKU with the same list price on every plan, unless a plan is left out. */

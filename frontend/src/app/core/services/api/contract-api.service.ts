@@ -1,6 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClientService, ApiResponse, PagedApiResponse } from './api-client.service';
+
+export interface TemplateVersion { id: string; kind: ContractKind; version: number; note: string | null; createdAt: string; createdBy: string | null; body: string | null; }
+export interface TemplateAnnexure { categoryId: string; category: string; text: string; }
+export interface TemplateReference { fields: { name: string; meaning: string }[]; blocks: string[]; }
 import {
   AccountProfile,
   AccountProfileRequest,
@@ -8,6 +12,7 @@ import {
   Contract,
   ContractCatalog,
   ContractFilter,
+  ContractKind,
   ContractsDashboard,
   ContractCurrency,
   ContractRegion,
@@ -130,6 +135,41 @@ export class ContractApiService {
   }
 
   /** The PDF itself (the request carries the sign-in, so it is fetched rather than linked). */
+  /** The agreement as an editable Word document, made from the contract as it stands. */
+  wordCopy(contractId: string): Observable<Blob> {
+    return this.api.getBlob(`${this.base}/${contractId}/agreement.docx`);
+  }
+
+  // ─── Agreement templates (people who manage contracts) ─────────────────────
+
+  templateReference(): Observable<ApiResponse<TemplateReference>> {
+    return this.api.get<ApiResponse<TemplateReference>>('/contract-templates/reference');
+  }
+
+  templateVersions(kind: ContractKind): Observable<ApiResponse<TemplateVersion[]>> {
+    return this.api.get<ApiResponse<TemplateVersion[]>>('/contract-templates', { kind });
+  }
+
+  templateVersion(id: string): Observable<ApiResponse<TemplateVersion>> {
+    return this.api.get<ApiResponse<TemplateVersion>>(`/contract-templates/${id}`);
+  }
+
+  saveTemplate(kind: ContractKind, body: string, note: string | null): Observable<ApiResponse<TemplateVersion>> {
+    return this.api.postWithQuery<ApiResponse<TemplateVersion>>('/contract-templates', { body, note }, { kind });
+  }
+
+  previewTemplate(kind: ContractKind, body: string | null): Observable<Blob> {
+    return this.api.postBlob('/contract-templates/preview', { body }, { kind });
+  }
+
+  templateAnnexures(): Observable<ApiResponse<TemplateAnnexure[]>> {
+    return this.api.get<ApiResponse<TemplateAnnexure[]>>('/contract-templates/annexures');
+  }
+
+  saveTemplateAnnexure(categoryId: string, text: string): Observable<ApiResponse<TemplateAnnexure>> {
+    return this.api.put<ApiResponse<TemplateAnnexure>>(`/contract-templates/annexures/${categoryId}`, { text });
+  }
+
   documentBlob(contractId: string, documentId: string): Observable<Blob> {
     return this.api.getBlob(`${this.base}/${contractId}/documents/${documentId}/download`);
   }

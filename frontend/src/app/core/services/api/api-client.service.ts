@@ -89,6 +89,10 @@ export class ApiClientService {
     return this.http.delete<T>(`${this.base}${path}`, { headers });
   }
 
+  postBlob(path: string, body: unknown, query?: QueryParams): Observable<Blob> {
+    return this.http.post(`${this.base}${path}`, body, { params: this.buildParams(query), responseType: 'blob' });
+  }
+
   getBlob(path: string, query?: QueryParams): Observable<Blob> {
     return this.http.get(`${this.base}${path}`, {
       params: this.buildParams(query),

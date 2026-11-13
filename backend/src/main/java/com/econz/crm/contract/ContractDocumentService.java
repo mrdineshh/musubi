@@ -37,6 +37,7 @@ public class ContractDocumentService {
     private final ContractDocumentSearchRepository documentSearch;
     private final VisibilityScopeHelper visibilityScope;
     private final RbacService rbac;
+    private final com.econz.crm.contract.agreement.AgreementTemplateService templates;
 
     /** Draws and stores the document for the contract as it stands (its status decides the watermark). */
     @Transactional
@@ -56,7 +57,7 @@ public class ContractDocumentService {
 
         SignatureBlock econz = internal != null && internal.getStatus() == ContractSigner.Status.SIGNED
                 ? signedBlock("For Econz", internal)
-                : new SignatureBlock("For Econz", "Head of RevOps", null, null, false, null, null, null, null);
+                : new SignatureBlock("For Econz", null, null, null, false, null, null, null, null);
         SignatureBlock cust = customer != null && customer.getStatus() == ContractSigner.Status.SIGNED
                 ? signedBlock("For the customer", customer)
                 : new SignatureBlock("For the customer", nz(c.getSignatoryName()), c.getSignatoryDesignation(),
@@ -67,7 +68,9 @@ public class ContractDocumentService {
             if (internal != null && internal.getStatus() == ContractSigner.Status.SIGNED) certificate.add(row("Econz", internal));
             if (customer != null && customer.getStatus() == ContractSigner.Status.SIGNED) certificate.add(row("Customer", customer));
         }
-        byte[] pdf = renderer.render(c, watermarked ? watermark(c.getStatus()) : null, econz, cust, certificate);
+        // the contract keeps the template version of its first document, so its wording never changes under it
+        templates.recordTemplate(c);
+        byte[] pdf = renderer.render(c, templates.sourceFor(c), watermarked ? watermark(c.getStatus()) : null, econz, cust, certificate);
 
         ContractDocument d = new ContractDocument();
         d.setContractId(c.getId());

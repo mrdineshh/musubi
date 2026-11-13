@@ -1,0 +1,129 @@
+{{block:title-box}}
+
+This Master Sales and Services Agreement (**"Agreement"**) is entered into by and between:
+
+**ECONZ IT SERVICES PRIVATE LIMITED**, a company incorporated under the Companies Act, 1956, CIN: U72900KA2011PTC061924, with its registered office at Ground Floor, No. 58, HM Towers, Brigade Road, Bengaluru, Karnataka – 560001, India (hereinafter referred to as **"Econz"**) which expression shall, unless repugnant to the context or meaning thereof, be deemed to include its directors, partners, officers, authorized personnel, successors, and permitted assigns; AND
+
+**{{customer.name}}**, {{customer.partyDescription}}, with its registered office at {{customer.address}} (hereinafter referred to as **"Client"**) which expression shall, unless repugnant to the context or meaning thereof, be deemed to include its directors, partners, officers, authorized personnel, successors, and permitted assigns.
+
+Econz and Client are hereinafter individually referred to as a **"Party"** and collectively as the **"Parties"**.
+
+## RECITALS
+**A.** Econz is a Google Cloud Premier Partner and an authorised reseller of Google Workspace / Google Cloud Platform, and other OEM products, including Microsoft and Amazon Web Services, engaged in providing cloud solutions and associated professional services to clients.
+
+**B.** The Client is {{#if customer.industry}}engaged in the business of {{customer.industry}} and is {{/if}}desirous of availing the Services provided by Econz.
+
+**BY EXECUTING THIS AGREEMENT, THE CLIENT CONSENTS TO BE BOUND BY ITS TERMS AND CONDITIONS, AND THE AUTHORISED SIGNATORY OF THE CLIENT REPRESENTS THAT THEY ARE DULY AUTHORISED TO EXECUTE THIS AGREEMENT ON BEHALF OF THE CLIENT.**
+
+## 1. DEFINITIONS
+{{#if customer.indian}}1.1 **"Billing Data"** shall mean and include the Client's name, registered office address, Permanent Account Number (PAN), Goods and Services Tax Identification Number (GSTIN), the contact number of the SPOC, and the Permanent Account Number (PAN) of the authorized signatory of the Client, which are collected by Econz solely for the purpose of billing and Know Your Customer (KYC) requirements as mandated by the regulations in India.{{else}}1.1 **"Billing Data"** shall mean and include the Client's name, registered office address, tax registration number ({{customer.taxLabel}}), the contact number of the SPOC, and the identity details of the authorized signatory of the Client, which are collected by Econz solely for the purpose of billing and Know Your Customer (KYC) requirements as mandated by applicable law.{{/if}}
+1.2 **"Fees"** means the charges payable by the Client to Econz as set out under schedule A1 of Annexure A.
+1.3 **"OEM"** means original equipment manufacturers, including *{{contract.productLine}}* whose products are resold by Econz.
+1.4 **"Services"** means the resale of OEM products, associated professional services, billing, and technical support as described in this Agreement and under schedule A2 and A3 of Annexure A.
+1.5 **"SPOC"** means the Single Point of Contact designated by each Party for the purposes of this Agreement.
+1.6 **"Term"** has the meaning assigned in Clause 3.
+
+## 2. SCOPE OF SERVICES
+2.1 Econz agrees to resell OEM products and provide associated Services to the Client on an as-required, non-exclusive basis as set out in this Agreement and under Annexure A of this Agreement. Econz acts solely as a reseller and billing partner for the OEMs. Except for Billing Data, Econz shall have no access to, and shall not process or store, any Client data. In the event any Client data is accessed and/or processed, it shall be stored exclusively by the relevant OEM in accordance with that OEM's applicable terms and policies. For the avoidance of doubt, Econz shall have no access to, and therefore no liability for any Client business data held by the OEM.
+2.2 Each OEM's current terms of Service/s and service level agreements are incorporated by reference and govern the Client's use of the respective OEM products. Econz shall notify the Client of any material changes to OEM terms with at least fifteen (15) days' written notice. The Client must accept the applicable OEM terms of service upon first login.
+2.3 The Services shall include any additional tasks that the Parties may mutually agree to in writing from time to time. Any additional Services agreed shall be documented in a written order form or amendment signed by both Parties.
+2.4 The Client must ensure and provide Econz with complete and uninterrupted access to the domain name credentials for OEM provisioning.
+2.5 Except with respect to any service-related and pricing-related terms expressly set out under the respective schedule/s mentioned in Annexure A, in the event of any inconsistency or conflict between the terms of this Agreement and any schedule/s mentioned under Annexure A, the terms of this Agreement shall prevail.
+
+## 3. EFFECTIVE DATE AND TERM
+3.1 The effective date of this Agreement shall be the date on which Econz first provides Services to the Client, which shall be {{contract.effectiveDate}} (**"Effective Date"**).
+3.2 This Agreement shall remain in full force and effect {{contract.termPhrase}} from the Effective Date, or until the expiry or termination of the last active schedule under Annexure A, whichever is later (**"Term"**). Each schedule under Annexure A shall independently specify the product-specific term applicable to that product line.
+3.3 Unless either Party provides written notice of non-renewal at least 7 Days prior to the expiry of the Term, this Agreement shall automatically renew for successive periods of one (1) year.
+
+## 4. FEES, INVOICING, AND PAYMENTS
+4.1 The Client shall pay Fees as set forth in schedule A1 of Annexure A for the Services rendered by Econz. All Fees are exclusive of applicable taxes, including {{customer.taxLabel}}, which shall be levied at the then-applicable statutory rates.
+4.2 Econz shall raise invoices in advance for all OEM products being resold. The Client shall make payment within {{contract.creditTerms}} from the date of receipt of the invoice. Econz shall issue a tax invoice{{#if customer.indian}} with applicable TDS rates{{/if}}.
+4.3 Any additional gateway charges (credit/debit card or digital payment platforms) or bank transaction charges shall be borne by the Client.
+4.4 In the event of failure or delay in payment beyond the stipulated due date, late payment charges shall accrue at the rate of one and a half percent (1.5%) per month on the outstanding amount, until the date of actual receipt of the delayed payment by Econz.
+4.5 In the event of non-payment beyond thirty (30) days from the invoice due date, Econz shall issue a written notice of suspension to the Client. In the event the Client fails to clear outstanding dues within fifteen (15) days of such notice, Econz shall be entitled to suspend access to the Services and, thereafter, to terminate the Services. Notwithstanding any suspension or termination, the Client shall remain liable for all outstanding amounts, including charges accruing during the period of suspension, until all dues are fully settled.
+4.6 Where the Client has committed to a specific product, stock keeping units (**"SKU"**), or user count for a defined period as mentioned under schedule A1 of Annexure A, the Client shall remain liable to pay for the entire committed quantity and period, irrespective of any mid-term reduction, termination, or suspension of the license/s. In cases where Econz has provided special pricing based on volume commitments, the Client shall be liable for the original committed quantity regardless of any mid-term changes.
+4.7 In the event of any conflict between the general payment terms in this Clause 4 and the product-specific payment terms as mentioned under schedule A1 of Annexure A, the terms of schedule A1 of Annexure A shall prevail solely with respect to product-specific billing mechanics (including billing frequency and pro-rata adjustments).
+
+## 5. REPRESENTATIONS AND WARRANTIES
+5.1 Each Party represents and warrants that: (a) it has full legal capacity and authority to enter into this Agreement; (b) this Agreement has been approved and executed by its duly authorised signatory; (c) it is duly incorporated, organised, and validly existing under applicable laws; and (d) it shall comply with all applicable laws, statutes, regulations, and governmental requirements in the jurisdiction(s) of its operation throughout the Term.
+5.2 The Client shall provide Econz with all documentation required for empanelment, KYC, or tax registration purposes ({{#if customer.indian}}including GSTIN, PAN, authorized signatory's Permanent Account Number, and/or Aadhar Card, TDS certificates, and incorporation documents{{else}}including its tax registration, trade licence or incorporation documents, and the identity documents of its authorized signatory{{/if}}) at the time of onboarding of the Client.
+5.3 Neither Party shall take any action that would have an adverse effect on the name, reputation, or public image of the other Party.
+5.4 The Parties shall ensure to fully and promptly observe and comply with such general and specific regulations, instructions, or requirements from time to time, consistent with the terms of this Agreement and the Annexures hereto.
+
+## 6. CONFIDENTIALITY OBLIGATIONS
+6.1 **"Confidential Information"** shall mean and include any non-public business, technical, financial or product related information disclosed by the disclosing Party, or the end customer in connection with this Agreement, including trade secrets, Confidential Information respecting Intellectual Property Rights, inventions, products, data, algorithms, designs, know-how, techniques, systems, processes, software programs, works of authorship, customer lists, projects, plans and proposals and any notes, memoranda, reports, lists, records, drawings, sketches, specifications, data, documentation, any information of any third party to whom disclosing Party is under an obligation to keep confidential that is maintained by disclosing Party as confidential or business information or relating to any matter within the scope of the business of disclosing Party or the client including but not limited to any of its dealings, affairs, pricing, client lists, methods, software, business plans, and personal data, whether in written, electronic, or oral form, that is identified as confidential or that a reasonable person would recognise as confidential given the nature of the information and circumstances of disclosure.
+6.2 The receiving Party shall hold the disclosing Party's Confidential Information in strict confidence, use it solely for the purposes of this Agreement, and disclose it only to those employees or authorised personnel who have a need to know and who are bound by confidentiality obligations no less protective than those in this Clause 6.
+6.3 Confidentiality obligations and restrictions shall not apply to Confidential Information that: (a) is or becomes publicly known through no fault of the receiving Party; (b) was already in the receiving Party's possession free of any confidentiality obligation at the time of disclosure; (c) is lawfully received from a third party free of any restriction; (d) is independently developed by the receiving Party without use of the Confidential Information; or (e) is required to be disclosed by applicable law, court order, or governmental authority, provided that the receiving Party gives prompt prior written notice to the disclosing Party and cooperates to limit the scope of such disclosure. The receiving Party shall notify the disclosing Party, promptly in writing, upon becoming aware of any improper unauthorised use or disclosure of confidential Information by a company or individual.
+6.4 The obligations of this Clause 6 shall survive for a period of one (1) year following the termination or expiry of this Agreement.
+
+## 7. INTELLECTUAL PROPERTY RIGHTS
+7.1 Each Party retains sole and exclusive ownership of all intellectual property rights in its pre-existing works, technology, software, data, and materials. No rights, title, or interest in either Party's intellectual property is transferred or licensed to the other Party under this Agreement except to the limited extent expressly necessary to perform the Services.
+7.2 OEM products (including Google Workspace, Google Cloud Products, Microsoft, and Amazon Web Services) remain the exclusive intellectual property of the respective OEM and are governed solely by the applicable OEM terms of service.
+
+## 8. DATA PRIVACY
+8.1 Econz hereby agrees to take all necessary precautions to protect the Client's Confidential Information, Billing Data, and the KYC details of the authorized signatory/ies of the Client, and implement reasonable security practices and measures that are commensurate with respect to the Confidential Information disclosure for the purpose of this Agreement.
+8.2 Econz shall take all reasonable steps to protect the confidential Information provided by the Client from loss, misuse, and unauthorized access, disclosure, alteration, or destruction, solely by Econz or its employees. Econz shall use strict procedures and security features that contain technical, operational, and physical security control measures to try to prevent unauthorized access with respect to the confidential Information provided by the Client. Econz shall comply with all the regulations provided under the Information Technology Act 2000, Information Technology (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011, and Digital Personal Data Protection Act, 2023, including the rules made thereunder, and other related regulations and laws with regard to the protection of the Client's personal data or Confidential Information from time to time.
+8.3 The provisions under Clauses 8.1 and 8.2 shall apply only if the Client provides Econz with privileged access to the Client data.
+
+## 9. INDEMNITY AND LIMITATION OF LIABILITY
+9.1 Without prejudice to any other rights and remedies available to the Parties under this Agreement or law, either Party (**"Indemnifying Party"**) shall indemnify, defend, and hold harmless the other Party and its directors, officers, employees, and permitted assigns (**"Indemnified Party"**) against any claims, damages, liabilities, losses, penalties, costs, and proceedings arising from: (a) infringement of a third party's intellectual property rights by the Indemnifying Party; (b) breach of any term, representation, warranty, or obligation of this Agreement including its Annexure/s by the Indemnifying Party; or (c) any act of negligence, fraud, discard of duties, misrepresentation, or unauthorised act by the Indemnifying Party or its employees.
+9.2 In no event shall either Party be liable to the other, whether in contract, tort, negligence, or otherwise, for any special, incidental, consequential, indirect, or punitive damages, including, without limitation, loss of profits, loss of revenue, loss of data, loss of goodwill, business interruption, or cost of substitute products or services, loss of data, costs of recreating lost data, howsoever arising out of or in connection with this Agreement.
+9.3 Notwithstanding any other provision, either Party's total aggregate liability to the other Party for direct damages arising under or in connection with any schedule under Annexure A shall not exceed the total Fees paid by the Client to Econz during the six (06) months immediately preceding the event giving rise to the claim under the respective schedule/s of Annexure A. This cap shall not apply to claims arising from (a) breach of Clause 6 (Confidentiality), (b) infringement of Intellectual Property Rights, or (c) death or personal injury caused by negligence.
+9.4 No claim, regardless of form, arising under or in connection with this Agreement may be brought by either Party more than three (3) years after the date on which the cause of action occurred.
+9.5 Econz shall have no liability for any loss, damage, or disruption to the Client's IT environment resulting from alterations, additions, repairs, or maintenance carried out by any party other than by Econz's authorised personnel.
+
+## 10. TERMINATION AND CONSEQUENCES
+10.1 Either Party may terminate this Agreement (and all active schedules under Annexure A) immediately upon written notice if the other Party:
+(a) commits a material breach of any term of this Agreement and fails to remedy such breach within thirty (30) days of written notice specifying the breach;
+(b) becomes insolvent, is wound up or dissolved, makes a general assignment for the benefit of creditors, or has a receiver appointed over a substantial part of its assets;
+(c) discontinues its business operations; or
+(d) in the case of the Client, delays payment beyond the timelines stipulated in Clause 4, as detailed in Clause 4.5.
+10.2 Where the Client has opted for a committed subscription (annual commit, two-year commit, or three-year commit), and terminates this Agreement or any schedule under this Agreement prior to the expiry of the committed term, Econz shall invoice the Client for the true-up amount, being the number of seats/licences at the date of termination (or the committed quantity under schedule A1 of Annexure A, whichever is higher), multiplied by the annual price of the applicable SKU for the remaining committed period. The true-up amount shall be payable within thirty (30) days of the invoice date. Where the Client has opted for flexible billing, no true-up applies and the Client may discontinue Services upon clearing all dues outstanding to the date of disconnection.
+10.3 Upon termination or expiry of this Agreement or any schedule under Annexure A, the Client shall remain obligated to pay all amounts due to Econz for the Services rendered, including all charges accrued up to the date on which the relevant OEM suspends or terminates access to the Client. The provisions of Clauses 4.5 and 4.6 (Fees, Invoicing and Payments), Clause 6 (Confidentiality), Clause 7 (Intellectual Property Rights), Clause 8 (Data Privacy), Clause 9 (Indemnity and Limitation of Liability), and this Clause 10.3 shall survive the termination or expiry of this Agreement.
+10.4 Upon expiry or termination, either Party shall promptly return to the other all property, documentation, and confidential Information of the disclosing Party in its possession.
+
+## 11. DISPUTE RESOLUTION, GOVERNING LAW AND JURISDICTION
+11.1 The Parties shall first attempt to resolve any dispute through mutual consultation. If unresolved within thirty (30) days, either Party may resort to arbitration, wherein the Parties shall mutually appoint a sole arbitrator, in accordance with the Indian Arbitration and Conciliation Act, 1996 (as amended). The arbitral award shall be final and binding and may be entered as a judgment in any court of competent jurisdiction. The seat for arbitration shall be Bengaluru, Karnataka, and the language of arbitration shall be English.
+11.2 This Agreement and all matters arising under it shall be governed by and construed in accordance with the laws of India. The Parties submit to the exclusive jurisdiction of the competent courts in Bengaluru, Karnataka, India.
+
+## 12. FORCE MAJEURE
+12.1 Neither Party shall be liable for any delay or failure to perform its obligations under this Agreement to the extent that such delay or failure is caused by circumstances beyond that Party's reasonable control, including acts of God, natural disasters, war, civil unrest, epidemic or pandemic, acts of government, or power or internet outages. The Party affected shall notify the other Party in writing within seven (7) days of the occurrence of such event. If the force majeure event continues for more than thirty (30) days, either Party may terminate this Agreement by written notice without any monetary liability arising from such termination.
+
+## 13. GENERAL PROVISIONS
+13.1 **Non-Solicitation:** During the Term and for one (01) year thereafter, neither Party shall directly or indirectly solicit, recruit, or offer employment to any employee of the other Party without prior written consent.
+13.2 **Publicity:** Either Party may use, with prior written consent, the other Party's name and logo in connection with this Agreement in accordance with applicable trademark guidelines. Either Party may revoke this right on forty-five (45) days' written notice. Joint marketing activities (testimonials, press, speaking events) require prior written consent of both Parties.
+13.3 **Relationship:** Nothing in this Agreement creates a relationship of principal and agent, employer and employee, partnership, or joint venture between the Parties.
+13.4 **Assignment:** Neither Party may assign this Agreement or any rights or obligations hereunder without the prior written consent of the other Party. Any purported assignment in violation of this Clause shall be null and void.
+13.5 **Notices:** All notices under this Agreement shall be in writing in English and delivered by: (a) personal delivery; (b) confirmed email; (c) commercial courier with receipt confirmation; or (d) registered post to the addresses set out in this Agreement. Notices shall be deemed received on actual receipt or five (5) days after posting, whichever is earlier.
+13.6 **Waiver:** No failure or delay by either Party in exercising any right under this Agreement shall constitute a waiver of that right or any other right. A waiver of any breach shall not constitute a waiver of any subsequent breach.
+13.7 **Severability:** If any provision of this Agreement is held to be invalid or unenforceable by a court of competent jurisdiction, such provision shall be modified to the minimum extent necessary to make it enforceable, and the remaining provisions shall continue in full force and effect.
+13.8 **Entire Agreement:** This Agreement (including all Annexures) constitutes the entire agreement between the Parties with respect to its subject matter and supersedes all prior and contemporaneous agreements, representations, and understandings. No amendment or variation of this Agreement shall be valid unless made in writing and signed by authorised representatives of both Parties.
+13.9 **Counterparts:** This Agreement may be executed in counterparts (including electronic or digital signatures), each of which shall be deemed an original, and all of which together shall constitute one and the same instrument.
+
+**IN WITNESS WHEREOF**, the Parties have caused this Agreement to be executed by their duly authorised representatives as of the Execution Date first written above.
+
+{{block:signatures}}
+
+{{pagebreak}}
+# ANNEXURE A
+>> Commercial Terms, Pricing & Product-Specific Conditions
+This Annexure A forms an integral part of the Master Sales and Services Agreement executed between the Parties and sets out the commercial terms specific to the OEM products and Services selected by the Client.
+
+{{block:schedule-A1}}
+
+{{block:schedule-A2}}
+
+Details of any Econz professional or managed services (data migration, deployment, training, managed support) shall be documented in a separate Statement of Work (SOW) appended to this Annexure A, which shall include scope, timelines, deliverables, payment milestones, and acceptance criteria.
+
+### Client's Obligations
+| Sl. No. | Obligation |
+| 1. | The Client shall ensure participation of key stakeholders (including the project sponsor) in project kick off and periodic review meetings. |
+| 2. | The Client shall designate a SPOC for this Agreement and comply with applicable OEM terms of service and all applicable laws. |
+| 3. | In the event of data migration, the Client shall provide necessary IT infrastructure (compute, bandwidth, third-party tools). Ensure PST files are not corrupted prior to migration. Bear travel, stay, and food expenses for any agreed on-site engagement outside Bengaluru. For the purposes of the same, Econz shall provide the Client with a prerequisites list for OEM product access and a recommended tools list for data migration where applicable. |
+
+{{block:schedule-A3}}
+
+{{block:product-annexures}}
+
+### EXECUTION OF ANNEXURE A
+{{block:signatures}}

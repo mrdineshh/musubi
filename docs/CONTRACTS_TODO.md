@@ -1,19 +1,17 @@
 # Contracts: what is left
 
-Last updated 2026-11-12. Delete an item once it is done and checked. Everything else about the module (decisions, how it
+Last updated 2026-11-13. Delete an item once it is done and checked. Everything else about the module (decisions, how it
 works, deploy history) is in the project memory notes, not here.
 
 ## Waiting on Pardhesh
 
-- [ ] **Agreement templates (orders and NDAs), as PDF or Word.** The PDF only has a placeholder paragraph where the legal
-      terms go (`ContractPdfRenderer.terms()`). When they arrive: put the terms in, and add a Word (DOCX) download next to the
-      PDF. Decide at the same time where **Bill To** (Direct, Reseller, Nuclei, Agent, Customer) belongs in the template;
-      today it is only printed in the order facts.
-- [ ] **The real product list.** For each SKU: category, family, code, name, list price per currency, what the price
-      covers (per unit per year, per month, or once) and whether the partner discount applies. Enter it in
-      Contracts > Products & rates. The catalogue only has test entries today.
-- [ ] **Confirm how the selling price works.** It is treated as the total for the whole product line (quantity and plan
-      length included), not a price per unit. Say so if Orbit does it differently.
+- [ ] **Real list prices.** The 78 Orbit SKUs are loaded with SAMPLE prices (marked as sample on Products & rates and the
+      order form). Replace them with Econz's real list price per plan and currency before go-live. Google Cloud SKUs
+      (e.g. Compute Engine) are not in the list yet.
+- [ ] **Check the agreement wording.** The order and NDA templates were written from the Orbit agreements, with Orbit's
+      mistakes fixed (legal form from the PAN, foreign customers by country, no "business of Other", Flex reads
+      "month-to-month", NDA term filled in). Read the preview on Contracts > Templates and edit if needed. Bill To is not
+      printed, as in Orbit's agreements.
 - [ ] **Sales incentive.** The deal type percentage (PSNB 20, BT 2, Renewal 5) is treated as the partner discount off the
       list price, as in the Orbit form. If there is also a separate sales incentive, give the rule and it will be added.
 

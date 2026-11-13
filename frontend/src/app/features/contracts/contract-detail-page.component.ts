@@ -314,6 +314,7 @@ const FLOW: ContractStatus[] = [
             </div>
             <p class="muted small" *ngIf="!c.documents.length">No document yet. One is made when the contract is submitted for approval.</p>
             <button class="cmp-btn cmp-btn--sm gen" (click)="generatePreview(c)" [disabled]="busy()" id="btn-generate-preview">Generate preview</button>
+            <button class="cmp-btn cmp-btn--sm gen" (click)="downloadWord(c)" [disabled]="busy()" id="btn-word-copy" title="An editable Word copy of the agreement as it stands (no watermark, no signatures)">Word copy</button>
           </section>
 
           <section class="cmp-card block">
@@ -566,6 +567,20 @@ export class ContractDetailPageComponent implements OnInit {
         setTimeout(() => URL.revokeObjectURL(url), 10_000);
       },
       error: err => this.toast.error(err, 'Could not download the document')
+    });
+  }
+
+  downloadWord(c: Contract): void {
+    this.api.wordCopy(c.summary.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: blob => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${c.summary.contractNumber}.docx`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      },
+      error: err => this.toast.error(err, 'Could not make the Word copy')
     });
   }
 

@@ -14,7 +14,6 @@ import java.util.List;
 import java.util.UUID;
 
 import com.lowagie.text.pdf.PdfReader;
-import com.lowagie.text.pdf.parser.PdfTextExtractor;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -91,11 +90,12 @@ class ContractPdfRendererTest {
     }
 
     private static String text(byte[] pdf) throws Exception {
-        PdfReader reader = new PdfReader(pdf);
-        PdfTextExtractor ex = new PdfTextExtractor(reader);
-        StringBuilder sb = new StringBuilder();
-        for (int i = 1; i <= reader.getNumberOfPages(); i++) sb.append(ex.getTextFromPage(i)).append('\n');
-        return sb.toString();
+        // PDFBox reads the body (OpenPDF's own extractor skips text inside some tables); OpenPDF's reads the rotated watermark
+        try (var doc = org.apache.pdfbox.Loader.loadPDF(pdf)) {
+            String body = new org.apache.pdfbox.text.PDFTextStripper().getText(doc);
+            String first = new com.lowagie.text.pdf.parser.PdfTextExtractor(new PdfReader(pdf)).getTextFromPage(1);
+            return (body + " " + first).replaceAll("\\s+", " ");
+        }
     }
 
     private static int pages(byte[] pdf) throws Exception {
@@ -111,26 +111,26 @@ class ContractPdfRendererTest {
     }
 
     @Test
-    void anOrderWaitingForApprovalIsWatermarked() throws Exception {
+    void anOrderWaitingForApprovalIsDrawnFromTheTemplateAndWatermarked() throws Exception {
         byte[] pdf = renderer.render(order(), "PENDING APPROVAL", pending("For Econz", "Head of RevOps", "RevOps Admin"),
                 pending("For the customer", "Jane Doe", "CFO"), null);
         check(pdf, "order-pending.pdf");
         String t = text(pdf);
-        assertTrue(t.contains("Order Form") && t.contains("ORD-IN-2026-0001"), t);
-        assertTrue(t.contains("Acme Corporation Pvt Ltd") && t.contains("27ABCDE1234F1Z5"), t);
-        assertTrue(t.contains("Workspace Business") && t.contains("GWS-BIZ"), t);
-        assertTrue(t.contains("1,800.00") && t.contains("2,300.00"), "line and contract totals");
-        assertTrue(t.contains("414.00") && t.contains("2,714.00"), "18% tax and the total including tax: " + t);
-        assertTrue(t.contains("acme.com") && t.contains("01/04/2026") && t.contains("31/03/2027"), "domain and term");
-        assertTrue(t.contains("12 months") && t.contains("One-time"), "the plan of each line");
-        assertTrue(t.contains("Yearly") && t.contains("Quarterly") && t.contains("30 days") && t.contains("none"), "payment plan and credit: " + t);
-        assertTrue(t.contains("Bill to") && t.contains("Reseller") && t.contains("(ACME)") && t.contains("GST: 27ABCDE1234F1Z5"), t);
-        assertFalse(t.contains("Unit price") || t.contains("2,000.00") || t.contains("1,600.00"), "list and buy prices are never printed");
-        assertTrue(t.contains("PENDING APPROVAL"), "watermark");
-        assertTrue(t.contains("Signature pending"), "unsigned blocks say so");
-        assertTrue(t.contains("Terms and conditions"), "the terms placeholder");
+        assertTrue(t.contains("MASTER SALES AND SERVICES AGREEMENT") && t.contains("ORD-IN-2026-0001"), t);
+        assertTrue(t.contains("Acme Corporation Pvt Ltd") && t.contains("GSTIN: 27ABCDE1234F1Z5"), t);
+        assertTrue(t.contains("a company incorporated under the Companies Act"), "the legal form follows the PAN");
+        assertTrue(t.contains("engaged in the business of Retail"), t);
+        assertTrue(t.contains("Workspace Business") && t.contains("Onboarding") && t.contains("acme.com"), t);
+        assertTrue(t.contains("900.00") && t.contains("1,800.00"), "unit price x quantity = total, as in Orbit");
+        assertTrue(t.contains("2,300.00") && t.contains("414.00") && t.contains("2,714.00"), "subtotal, 18% GST and grand total: " + t);
+        assertTrue(t.contains("12 Months") && t.contains("One - time"), "the commitment of each line");
+        assertTrue(t.contains("Yearly") && t.contains("Quarterly") && t.contains("30 Days"), "payment frequency and credit: " + t);
+        assertTrue(t.contains("Schedule A1") && t.contains("Schedule A2") && t.contains("Schedule A3"), "all three schedules are printed");
+        assertFalse(t.contains("Schedule A5"), "the lines have no product category, so no product annexures");
+        assertFalse(t.contains("2,000.00") || t.contains("1,600.00"), "list and buy prices are never printed");
         assertFalse(t.contains("incentive"), "internal sales incentive is never printed");
-        assertEquals(1, pages(pdf));
+        assertTrue(t.contains("PENDING APPROVAL"), "watermark");
+        assertTrue(t.contains("Page 1 of " + pages(pdf)), "page x of y in the footer");
     }
 
     @Test
@@ -140,37 +140,41 @@ class ContractPdfRendererTest {
                         "10.0.0.1", "Mozilla/5.0", "Drawn signature", "ab".repeat(32)),
                 new ContractPdfRenderer.CertificateRow("Customer", "Jane Doe", "jane@acme.com", LocalDateTime.of(2026, 3, 12, 10, 30),
                         "203.0.113.9", "Mozilla/5.0 (Windows NT 10.0)", "Typed name", "cd".repeat(32)));
+        byte[] without = renderer.render(order(), null, signed("For Econz", "Head Person", "Head of RevOps", true),
+                signed("For the customer", "Jane Doe", "CFO", false), List.of());
         byte[] pdf = renderer.render(order(), null, signed("For Econz", "Head Person", "Head of RevOps", true),
                 signed("For the customer", "Jane Doe", "CFO", false), cert);
         check(pdf, "order-signed.pdf");
         String t = text(pdf);
-        assertEquals(2, pages(pdf), "the document and its certificate page");
+        assertEquals(pages(without) + 1, pages(pdf), "the document and its certificate page");
         assertTrue(t.contains("Certificate of signing") && t.contains("jane@acme.com") && t.contains("203.0.113.9"), t);
         assertTrue(t.contains("ab".repeat(32)) && t.contains("cd".repeat(32)), "document fingerprints");
-        assertTrue(t.contains("Jane Doe") && t.contains("Head Person"));
-        assertFalse(t.contains("Signature pending"));
+        assertTrue(t.contains("Jane Doe") && t.contains("Head Person") && t.contains("Head - Revenue Operations"));
         assertFalse(t.contains("AWAITING") || t.contains("PENDING APPROVAL") || t.contains("DRAFT"), "the final copy has no watermark");
     }
 
     @Test
-    void anNdaShowsItsTermsInsteadOfProducts() throws Exception {
+    void anNdaIsMutualAndDescribesAForeignCustomerByItsCountry() throws Exception {
         Contract nda = order();
         nda.setKind(ContractKind.NDA);
         nda.setContractNumber("NDA-US-2026-0002");
         nda.setRegion(ContractRegion.US);
+        nda.setCustomerTaxId(null);
         nda.getLineItems().clear();
         nda.setNdaMutual(true);
         nda.setNdaConfidentialityYears(3);
         nda.setNdaGoverningLaw("Laws of the State of Delaware");
-        nda.setNdaPurpose("Evaluating a possible Workspace migration.");
+        nda.setNdaPurpose("evaluating a possible Workspace migration");
         byte[] pdf = renderer.render(nda, "AWAITING SIGNATURE", signed("For Econz", "Head Person", "Head of RevOps", false),
                 pending("For the customer", "Jane Doe", "CFO"), null);
         check(pdf, "nda-awaiting.pdf");
         String t = text(pdf);
-        assertTrue(t.contains("Non-Disclosure Agreement") && t.contains("NDA-US-2026-0002"), t);
-        assertTrue(t.contains("Mutual") && t.contains("3 years") && t.contains("Delaware"), t);
-        assertTrue(t.contains("Evaluating a possible Workspace migration"), t);
-        assertFalse(t.contains("Unit price"), "no product table on an NDA");
+        assertTrue(t.contains("MUTUAL NON-DISCLOSURE AGREEMENT"), t);
+        assertTrue(t.contains("incorporated under the laws of the United States of America"), "no Companies Act for a foreign customer: " + t);
+        assertFalse(t.contains("#VALUE") || t.contains("{{"), "no broken or unfilled fields");
+        assertTrue(t.contains("three (3) years") && t.contains("the Laws of the State of Delaware"), t);
+        assertTrue(t.contains("evaluating a possible Workspace migration"), t);
+        assertFalse(t.contains("Schedule A1"), "no product schedules on an NDA");
         assertTrue(t.contains("AWAITING SIGNATURE"));
     }
 }

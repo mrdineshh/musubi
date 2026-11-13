@@ -27,4 +27,8 @@ public class ProductCategory {
 
     @Column(nullable = false)
     private int position;
+
+    /** The annexures the category's products bring to an order agreement (template text; empty for none). */
+    @Column(name = "annexure_text", columnDefinition = "TEXT")
+    private String annexureText;
 }

@@ -18,5 +18,6 @@ export const CONTRACT_NAV: ContractNavItem[] = [
   { id: 'orders', label: 'Orders', link: ['/contracts', 'orders'], group: 'browse', hint: 'All customer orders' },
   { id: 'ndas', label: 'NDAs', link: ['/contracts', 'ndas'], group: 'browse', hint: 'Non-disclosure agreements' },
   { id: 'documents', label: 'Documents', link: ['/contracts', 'documents'], group: 'browse', hint: 'Generated contract documents' },
+  { id: 'templates', label: 'Templates', link: ['/contracts', 'templates'], permission: 'contract.manage', group: 'admin', hint: 'Agreement wording for orders and NDAs' },
   { id: 'settings', label: 'Products & rates', link: ['/contracts', 'settings'], permission: 'contract.manage', group: 'admin', hint: 'Catalogue, prices and partner discounts' }
 ];

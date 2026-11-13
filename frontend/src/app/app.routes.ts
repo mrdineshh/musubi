@@ -95,6 +95,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/contracts/contract-documents-page.component').then(m => m.ContractDocumentsPageComponent)
       },
       {
+        path: 'contracts/templates',
+        canActivate: [permissionGuard('contract.manage')],
+        loadComponent: () => import('./features/contracts/contract-templates-page.component').then(m => m.ContractTemplatesPageComponent)
+      },
+      {
         path: 'contracts/settings',
         canActivate: [permissionGuard('contract.manage')],
         loadComponent: () => import('./features/contracts/contract-settings-page.component').then(m => m.ContractSettingsPageComponent)
