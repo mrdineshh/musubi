@@ -129,7 +129,7 @@ public class ContractDashboardService {
 
             for (ContractLineItem l : c.getLineItems()) {
                 if (!l.getSubscriptionPlan().recurring()) continue;
-                BigDecimal acvInr = LinePricing.acv(l.getSubscriptionPlan(), l.getTermMonths(), l.getLineTotal()).multiply(rate);
+                BigDecimal acvInr = LinePricing.acv(l.getSubscriptionPlan(), l.getLineTotal()).multiply(rate);
                 for (YearMonth m : months) {
                     LocalDate at = m.atEndOfMonth().isAfter(today) ? today : m.atEndOfMonth();
                     if (inForce(l, completedOn, at)) trendArr.merge(m, acvInr, BigDecimal::add);
@@ -184,9 +184,11 @@ public class ContractDashboardService {
 
     /** A line of a completed order is in force on a date when the order was completed by then and the date lies inside the line's term. */
     static boolean inForce(ContractLineItem l, LocalDate completedOn, LocalDate on) {
-        if (l.getStartDate() == null || l.getEndDate() == null) return false;
+        // a Flex line without an end date runs month to month: it counts until its renewal date
+        LocalDate end = l.getEndDate() != null ? l.getEndDate() : l.getRenewalDate();
+        if (l.getStartDate() == null || end == null) return false;
         if (completedOn != null && completedOn.isAfter(on)) return false;
-        return !l.getStartDate().isAfter(on) && !l.getEndDate().isBefore(on);
+        return !l.getStartDate().isAfter(on) && !end.isBefore(on);
     }
 
     /** What a completed contract is converted at: the rate it was locked at, else today's. In-progress ones use today's. */

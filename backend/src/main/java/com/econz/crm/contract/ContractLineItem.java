@@ -104,6 +104,10 @@ public class ContractLineItem {
     @Column(name = "line_total", nullable = false, precision = 19, scale = 2)
     private BigDecimal lineTotal;
 
+    /** What the customer pays for one unit on the line's basis (a year, a month or once): the line total is this x quantity. */
+    @Column(name = "unit_sell_price", precision = 19, scale = 2)
+    private BigDecimal unitSellPrice;
+
     @Column(nullable = false)
     private int position;
 }

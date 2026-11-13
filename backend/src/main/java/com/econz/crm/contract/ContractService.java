@@ -429,7 +429,7 @@ public class ContractService {
                     if (l.getDomain() == null) missing.add("the domain of " + what);
                     if (l.getStartDate() == null) missing.add("the start date of " + what);
                     if (l.getSubscriptionPlan().recurring()) {
-                        if (l.getEndDate() == null) missing.add("the end date of " + what);
+                        if (l.getSubscriptionPlan().fixedMonths() != null && l.getEndDate() == null) missing.add("the end date of " + what);
                         if (l.getRenewalDate() == null) missing.add("the renewal date of " + what);
                     }
                 }
@@ -579,8 +579,10 @@ public class ContractService {
                 end = null;
                 renewal = null;
             } else {
+                // a committed plan ends when the commitment does; Flex runs month to month and has an end date only if given
                 if (end == null && start != null && plan.fixedMonths() != null) end = start.plusMonths(plan.fixedMonths()).minusDays(1);
-                if (renewal == null && end != null) renewal = end.plusDays(1);
+                // as in Orbit, every recurring line comes up for renewal a year after it starts
+                if (renewal == null) renewal = LinePricing.renewalDate(plan, start);
             }
             if (start != null && end != null && end.isBefore(start)) {
                 throw new IllegalArgumentException("The end date of " + sku.getName() + " cannot be before its start date.");
@@ -607,14 +609,16 @@ public class ContractService {
 
             BigDecimal partner = sku.isPartnerDiscount() ? dealTypeDiscount : BigDecimal.ZERO;
             BigDecimal google = r.googleDiscountPercent() == null ? BigDecimal.ZERO : r.googleDiscountPercent();
-            LinePricing.Result res = LinePricing.compute(price.getUnitPrice(), sku.getPricePeriod(), plan, months, r.quantity(),
-                    partner, google, r.sellingPrice());
+            BigDecimal unitSell = r.unitSellPrice().setScale(2, RoundingMode.HALF_UP);
+            LinePricing.Result res = LinePricing.compute(price.getUnitPrice(), sku.getPricePeriod(), plan, r.quantity(),
+                    partner, google, unitSell);
             li.setUnitPrice(price.getUnitPrice());
             li.setListTotal(res.listTotal());
             li.setPartnerDiscountPercent(partner);
             li.setGoogleDiscountPercent(google);
             li.setBuyPrice(res.buyPrice());
-            li.setLineTotal(r.sellingPrice().setScale(2, RoundingMode.HALF_UP));
+            li.setUnitSellPrice(unitSell);
+            li.setLineTotal(res.sell());
             BigDecimal discount = res.customerDiscountPercent() == null ? BigDecimal.ZERO : res.customerDiscountPercent();
             li.setDiscountPercent(discount.max(BigDecimal.ZERO).min(HUNDRED));
             c.getLineItems().add(li);
@@ -658,7 +662,7 @@ public class ContractService {
         for (ContractLineItem l : c.getLineItems()) {
             total = total.add(l.getLineTotal());
             cost = cost.add(l.getBuyPrice() == null ? BigDecimal.ZERO : l.getBuyPrice());
-            acv = acv.add(LinePricing.acv(l.getSubscriptionPlan(), l.getTermMonths(), l.getLineTotal()));
+            acv = acv.add(LinePricing.acv(l.getSubscriptionPlan(), l.getLineTotal()));
             if (l.getStartDate() != null && (start == null || l.getStartDate().isBefore(start))) start = l.getStartDate();
             LocalDate last = l.getEndDate() != null ? l.getEndDate() : l.getStartDate();
             if (last != null && (end == null || last.isAfter(end))) end = last;
@@ -755,7 +759,15 @@ public class ContractService {
                 costs ? l.getPartnerDiscountPercent() : null, partnerPrice, costs ? l.getGoogleDiscountPercent() : null, buy,
                 l.getLineTotal(), profit, profit == null ? null : LinePricing.margin(profit, l.getLineTotal()),
                 LinePricing.customerDiscount(l.getListTotal(), l.getLineTotal()),
-                LinePricing.acv(l.getSubscriptionPlan(), l.getTermMonths(), l.getLineTotal()), l.getRenewalDealId(), share);
+                LinePricing.acv(l.getSubscriptionPlan(), l.getLineTotal()), l.getRenewalDealId(), share,
+                unitSell(l), buy != null && l.getQuantity().signum() > 0 ? buy.divide(l.getQuantity(), 2, RoundingMode.HALF_UP) : null,
+                LinePricing.basis(l.getSubscriptionPlan()).name());
+    }
+
+    /** The unit selling price of a line; older lines without one get what their total implies. */
+    static BigDecimal unitSell(ContractLineItem l) {
+        if (l.getUnitSellPrice() != null) return l.getUnitSellPrice();
+        return l.getQuantity().signum() > 0 ? l.getLineTotal().divide(l.getQuantity(), 2, RoundingMode.HALF_UP) : l.getLineTotal();
     }
 
     /** What the tax number is: what was chosen, else GST for India and VAT elsewhere, else the profile's. */

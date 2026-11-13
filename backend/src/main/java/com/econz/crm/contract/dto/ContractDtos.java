@@ -34,7 +34,8 @@ public final class ContractDtos {
             LocalDate endDate,
             LocalDate renewalDate,
             @DecimalMin("0") @DecimalMax("99.99") BigDecimal googleDiscountPercent,
-            @NotNull @DecimalMin("0") BigDecimal sellingPrice) {}
+            /** Per unit for the line's basis: a year (12/24/36 months), a month (Flex) or once (One-time). */
+            @NotNull @DecimalMin("0") BigDecimal unitSellPrice) {}
 
     /**
      * Create and update share this shape. Customer and signatory fields left empty are filled from the company's
@@ -93,7 +94,8 @@ public final class ContractDtos {
                                LocalDate renewalDate, Integer termMonths, BigDecimal unitPrice, BigDecimal listTotal,
                                BigDecimal partnerDiscountPercent, BigDecimal partnerPrice, BigDecimal googleDiscountPercent,
                                BigDecimal buyPrice, BigDecimal sellingPrice, BigDecimal profit, BigDecimal marginPercent,
-                               BigDecimal customerDiscountPercent, BigDecimal acv, UUID renewalDealId, BigDecimal sharePercent) {}
+                               BigDecimal customerDiscountPercent, BigDecimal acv, UUID renewalDealId, BigDecimal sharePercent,
+                               BigDecimal unitSellPrice, BigDecimal unitBuyPrice, String basis) {}
 
     public record EventView(UUID id, String eventType, ContractStatus fromStatus, ContractStatus toStatus,
                             String actorName, String detail, LocalDateTime createdAt) {}

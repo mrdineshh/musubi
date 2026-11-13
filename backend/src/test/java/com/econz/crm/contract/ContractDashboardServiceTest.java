@@ -40,10 +40,10 @@ class ContractDashboardServiceTest {
         ContractLineItem l = new ContractLineItem();
         l.setCategoryName("Workspace");
         l.setFamilyName("Standard");
-        l.setLineTotal(new BigDecimal(total));
+        // a committed line is priced per year, so its total is the annual value given
+        l.setLineTotal(new BigDecimal(acv));
         l.setSubscriptionPlan(SubscriptionPlan.M12);
-        // the line runs for the contract's dates; its length in months makes its annual value equal the acv given
-        l.setTermMonths(new BigDecimal(acv).signum() == 0 ? 12 : new BigDecimal(total).multiply(BigDecimal.valueOf(12)).divide(new BigDecimal(acv), 0, java.math.RoundingMode.HALF_UP).intValue());
+        l.setTermMonths(12);
         l.setStartDate(start);
         l.setEndDate(end);
         c.getLineItems().add(l);
@@ -115,7 +115,7 @@ class ContractDashboardServiceTest {
         ContractLineItem a = new ContractLineItem();
         a.setCategoryName("Workspace");
         a.setFamilyName("Standard");
-        a.setLineTotal(new BigDecimal("2000"));
+        a.setLineTotal(new BigDecimal("1000"));
         a.setSubscriptionPlan(SubscriptionPlan.M24);
         a.setTermMonths(24);
         a.setStartDate(LocalDate.of(2026, 1, 1));
@@ -123,7 +123,7 @@ class ContractDashboardServiceTest {
         ContractLineItem b = new ContractLineItem();
         b.setCategoryName("Security");
         b.setFamilyName("Vault");
-        b.setLineTotal(new BigDecimal("1000"));
+        b.setLineTotal(new BigDecimal("500"));
         b.setSubscriptionPlan(SubscriptionPlan.M24);
         b.setTermMonths(24);
         b.setStartDate(LocalDate.of(2026, 1, 1));

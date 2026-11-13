@@ -58,7 +58,8 @@ class ContractAssistantTest {
                 LocalDate.of(2026, 11, 11), LocalDate.of(2027, 11, 10), LocalDate.of(2027, 11, 11), 12, new BigDecimal("1000"),
                 new BigDecimal("2000"), costs ? new BigDecimal("20") : null, costs ? new BigDecimal("1600") : null, costs ? BigDecimal.ZERO : null,
                 costs ? new BigDecimal("1600") : null, new BigDecimal("1800"), costs ? new BigDecimal("200") : null,
-                costs ? new BigDecimal("11.11") : null, new BigDecimal("10.00"), new BigDecimal("1800"), UUID.randomUUID(), new BigDecimal("78.26"));
+                costs ? new BigDecimal("11.11") : null, new BigDecimal("10.00"), new BigDecimal("1800"), UUID.randomUUID(), new BigDecimal("78.26"),
+                new BigDecimal("900"), costs ? new BigDecimal("800") : null, "YEAR");
         return new ContractView(summary(), null, null, null, new BigDecimal("20"), new BigDecimal("2300"),
                 cost, margin, null, null, new BigDecimal("1"), 12, "ACME", null, null, null, null, null, BillTo.DIRECT, "cc@x.com",
                 null, "jane@acme.com", "999", "CFO", null,

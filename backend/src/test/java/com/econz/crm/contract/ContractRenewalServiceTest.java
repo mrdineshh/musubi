@@ -145,14 +145,14 @@ class ContractRenewalServiceTest {
     }
 
     @Test
-    void theAnnualValueOfALongerPlanIsWhatTheRenewalDealCarries() {
+    void aLongerPlanIsPricedPerYearSoTheRenewalDealCarriesTheLineTotal() {
         Contract c = order();
         ContractLineItem two = line("Workspace", SubscriptionPlan.M24, c.getLineItems().get(0).getDomain(), "2400000.00", LocalDate.of(2028, 4, 1));
         two.setTermMonths(24);
         c.getLineItems().clear();
         c.getLineItems().add(two);
         ContractRenewalService.Result r = service.createRenewals(c, actor);
-        assertEquals(new BigDecimal("1200000.00"), r.deals().get(0).getAmount());
+        assertEquals(new BigDecimal("2400000.00"), r.deals().get(0).getAmount());
     }
 
     @Test

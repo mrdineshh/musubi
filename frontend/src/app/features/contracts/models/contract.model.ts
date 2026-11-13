@@ -158,7 +158,14 @@ export interface LineItem {
   acv: number;
   renewalDealId: string | null;
   sharePercent: number | null;
+  /** What one unit costs the customer on the line's basis; the selling price (line total) is this x quantity. */
+  unitSellPrice: number;
+  unitBuyPrice: number | null;
+  /** A committed plan is priced per year, Flex per month, a one-time purchase once. */
+  basis: PriceBasis;
 }
+
+export type PriceBasis = 'YEAR' | 'MONTH' | 'ONCE';
 
 export interface LineItemRequest {
   skuId: string;
@@ -171,7 +178,7 @@ export interface LineItemRequest {
   endDate: string | null;
   renewalDate: string | null;
   googleDiscountPercent: number | null;
-  sellingPrice: number;
+  unitSellPrice: number;
 }
 
 export interface ContractEvent {

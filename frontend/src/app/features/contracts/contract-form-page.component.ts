@@ -14,7 +14,7 @@ import { RbacService } from '../../core/auth/rbac.service';
 import { ToastService } from '../../core/services/toast.service';
 import { DateInputComponent } from '../../shared/components/date-input/date-input.component';
 import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
-import { LinePrices, addDays, endOfPlan, priceLine, termMonths } from './contract-pricing';
+import { BASIS_LABELS, LinePrices, basisOf, endOfPlan, priceLine, renewalOf } from './contract-pricing';
 import {
   AccountProfile,
   BILL_TO_OPTIONS,
@@ -53,7 +53,8 @@ interface LineDraft {
   endAuto: boolean;
   renewalAuto: boolean;
   googlePercent: number | null;
-  sellingPrice: number | null;
+  /** Per unit for the line's basis: a year (12/24/36 months), a month (Flex) or once (One-time). */
+  unitSell: number | null;
 }
 
 interface FormState {
@@ -329,7 +330,8 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
               </label>
             </div>
             <p class="note" *ngIf="l.plan === 'ONE_TIME'" [id]="'ctr-onetime-note-' + i">One-time purchase: no renewal deal is created for it, and it is not counted in ARR.</p>
-            <p class="note" *ngIf="l.plan === 'FLEX'">Flex: choose the start and end dates. The price follows the number of months between them.</p>
+            <p class="note" *ngIf="l.plan === 'FLEX'">Flex: month to month. Prices are per month; an end date is optional.</p>
+            <p class="note" *ngIf="l.plan === 'M24' || l.plan === 'M36'">Prices are per year, as on the agreement; the {{ planName(l.plan) }} is the commitment.</p>
 
             <div class="sku-row">
               <div class="fld typeahead"><span class="lbl">Domain</span>
@@ -362,7 +364,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
             <div class="two">
               <div class="fld"><span class="lbl">List price</span>
                 <div class="ro" [id]="'ctr-list-' + i">{{ amount(calc(l)?.listTotal) }}</div>
-                <span class="hint tight" *ngIf="skuOf(l)">{{ money(unitPrice(l)) }} {{ periodText(l) }}</span>
+                <span class="hint tight" *ngIf="calc(l) as p">{{ money(p.unitList) }} {{ basisText(l) }}</span>
               </div>
               <div class="fld"><span class="lbl">Partner discount</span>
                 <div class="ro ro--split" [id]="'ctr-partner-' + i"><span>{{ amount(calc(l)?.partnerPrice) }}</span><em>{{ partnerNote(l) }}</em></div>
@@ -375,9 +377,11 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
             </label>
 
             <div class="calc">
-              <div class="fld"><span class="lbl">Buy price / net</span><div class="ro ro--plain" [id]="'ctr-buy-' + i">{{ amount(calc(l)?.buyPrice) }}</div></div>
-              <div class="fld"><span class="lbl lbl--sell">Selling price</span>
-                <input class="cmp-input" type="number" min="0" step="any" [name]="'sell' + i" [(ngModel)]="l.sellingPrice" placeholder="Type here…" [id]="'ctr-sell-' + i" />
+              <div class="fld"><span class="lbl">Buy price / net</span><div class="ro ro--plain" [id]="'ctr-buy-' + i">{{ amount(calc(l)?.buyPrice) }}</div>
+                <span class="hint tight" *ngIf="calc(l) as p">Unit buy {{ money(p.unitBuy) }}</span></div>
+              <div class="fld"><span class="lbl lbl--sell">Unit sell price</span>
+                <input class="cmp-input" type="number" min="0" step="any" [name]="'sell' + i" [(ngModel)]="l.unitSell" placeholder="Type here…" [id]="'ctr-sell-' + i" />
+                <span class="hint tight">{{ basisText(l) }} · Sell {{ amount(calc(l)?.sell) || money(0) }}</span>
               </div>
               <div class="fld"><span class="lbl lbl--profit">Total profit</span>
                 <div class="ro ro--profit" [class.loss]="(calc(l)?.profit ?? 0) < 0" [id]="'ctr-profit-' + i">{{ amount(calc(l)?.profit) }}</div>
@@ -393,7 +397,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
               <label class="fld"><span class="lbl">Start date</span>
                 <crm-date-input class="cmp-input" [name]="'start' + i" [ngModel]="l.startDate" (ngModelChange)="onStart(l, $event)" [inputId]="'ctr-start-' + i"></crm-date-input>
               </label>
-              <label class="fld" *ngIf="l.plan !== 'ONE_TIME'"><span class="lbl">End date</span>
+              <label class="fld" *ngIf="l.plan !== 'ONE_TIME'"><span class="lbl">End date{{ l.plan === 'FLEX' ? ' (optional)' : '' }}</span>
                 <crm-date-input class="cmp-input" [name]="'end' + i" [ngModel]="l.endDate" (ngModelChange)="onEnd(l, $event)" [inputId]="'ctr-end-' + i"></crm-date-input>
               </label>
               <label class="fld" *ngIf="l.plan !== 'ONE_TIME'"><span class="lbl">Renewal date</span>
@@ -465,7 +469,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
           </dl>
 
           <table class="rv-lines" *ngIf="f.kind === 'ORDER' && filledLines().length">
-            <thead><tr><th>Product</th><th>Domain</th><th>Plan</th><th class="r">Qty</th><th>Period</th><th class="r">Selling price</th></tr></thead>
+            <thead><tr><th>Product</th><th>Domain</th><th>Plan</th><th class="r">Qty</th><th>Period</th><th class="r">Unit price</th><th class="r">Sell</th></tr></thead>
             <tbody>
               <tr *ngFor="let l of filledLines()">
                 <td>{{ skuOf(l)?.name }}</td>
@@ -473,7 +477,8 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
                 <td>{{ planName(l.plan) }} · {{ paymentName(l.payment) }}</td>
                 <td class="r">{{ l.quantity }}</td>
                 <td>{{ l.startDate | crmDate }}<ng-container *ngIf="l.endDate"> to {{ l.endDate | crmDate }}</ng-container></td>
-                <td class="r">{{ money(l.sellingPrice) }}</td>
+                <td class="r">{{ money(l.unitSell) }}</td>
+                <td class="r">{{ amount(calc(l)?.sell) }}</td>
               </tr>
             </tbody>
           </table>
@@ -735,10 +740,10 @@ export class ContractFormPageComponent implements OnInit {
         if (!l.domainId) out.push(`${what}: domain`);
         if (!l.startDate) out.push(`${what}: start date`);
         if (l.plan !== 'ONE_TIME') {
-          if (!l.endDate) out.push(`${what}: end date`);
+          if (l.plan !== 'FLEX' && !l.endDate) out.push(`${what}: end date`);
           if (!l.renewalDate) out.push(`${what}: renewal date`);
         }
-        if (!l.sellingPrice || l.sellingPrice <= 0) out.push(`${what}: selling price`);
+        if (!l.unitSell || l.unitSell <= 0) out.push(`${what}: unit sell price`);
       });
     } else {
       if (!f.startDate) out.push('Effective date');
@@ -900,7 +905,7 @@ export class ContractFormPageComponent implements OnInit {
   private blankLine(): LineDraft {
     return {
       skuId: '', quantity: 1, plan: 'M12', payment: 'YEARLY', creditDays: 0, domainId: '', domainText: '', startDate: '', endDate: '', renewalDate: '',
-      endAuto: true, renewalAuto: true, googlePercent: null, sellingPrice: null
+      endAuto: true, renewalAuto: true, googlePercent: null, unitSell: null
     };
   }
 
@@ -922,7 +927,7 @@ export class ContractFormPageComponent implements OnInit {
       ? c.lineItems.map(l => ({
           skuId: l.skuId ?? '', quantity: l.quantity, plan: l.subscriptionPlan, payment: l.paymentPlan, creditDays: l.creditDays,
           domainId: l.domainId ?? '', domainText: l.domain ?? '', startDate: l.startDate ?? '', endDate: l.endDate ?? '', renewalDate: l.renewalDate ?? '',
-          endAuto: false, renewalAuto: false, googlePercent: l.googleDiscountPercent || null, sellingPrice: l.sellingPrice
+          endAuto: false, renewalAuto: false, googlePercent: l.googleDiscountPercent || null, unitSell: l.unitSellPrice
         }))
       : [this.blankLine()];
     this.taxStash = { GST: '', PAN: '' };
@@ -1111,10 +1116,7 @@ export class ContractFormPageComponent implements OnInit {
     return s ? this.priceOf(s) : null;
   }
 
-  periodText(l: LineDraft): string {
-    const p = this.skuOf(l)?.pricePeriod;
-    return p === 'YEAR' ? 'per unit per year' : p === 'MONTH' ? 'per unit per month' : p === 'ONE_TIME' ? 'one-time' : '';
-  }
+  basisText(l: LineDraft): string { return BASIS_LABELS[basisOf(l.plan)]; }
 
   private partnerPercent(l: LineDraft): number {
     const s = this.skuOf(l);
@@ -1130,16 +1132,12 @@ export class ContractFormPageComponent implements OnInit {
     return t ? `${t.partnerDiscount}% * ${t.code}` : 'choose a deal type';
   }
 
-  private months(l: LineDraft): number | null {
-    return termMonths(l.plan, SUBSCRIPTION_PLANS.find(p => p.value === l.plan)?.months ?? null, l.startDate, l.endDate);
-  }
-
   /** The price chain of a line, or null until it has a SKU with a price in the contract's currency. */
   calc(l: LineDraft): LinePrices | null {
     const s = this.skuOf(l);
     const unit = s ? this.priceOf(s) : null;
     if (!s || unit === null || !l.quantity || l.quantity <= 0) return null;
-    return priceLine(unit, s.pricePeriod, l.plan, this.months(l), Number(l.quantity), this.partnerPercent(l), l.googlePercent, Number(l.sellingPrice ?? 0));
+    return priceLine(unit, s.pricePeriod, l.plan, Number(l.quantity), this.partnerPercent(l), l.googlePercent, Number(l.unitSell ?? 0));
   }
 
   addLine(): void {
@@ -1159,7 +1157,8 @@ export class ContractFormPageComponent implements OnInit {
     l.quantity = Math.max(1, Math.round(Number(l.quantity || 1)) + by);
   }
 
-  // Dates follow the plan until the seller types one: 12 months from 1 Apr ends on 31 Mar and renews on 1 Apr.
+  // Dates follow the plan until the seller types one: 12 or 24 months from 1 Apr 2026 end on 31 Mar 2027 or 2028, and, as in
+  // Orbit, every recurring line renews the day before its first anniversary (31 Mar 2027). Flex has no end date unless typed.
 
   onPlan(l: LineDraft, plan: SubscriptionPlan): void {
     l.plan = plan;
@@ -1179,8 +1178,8 @@ export class ContractFormPageComponent implements OnInit {
   private recompute(l: LineDraft): void {
     if (l.plan === 'ONE_TIME') return;
     const months = SUBSCRIPTION_PLANS.find(p => p.value === l.plan)?.months ?? null;
-    if (l.endAuto && months && l.startDate) l.endDate = endOfPlan(l.startDate, months) ?? l.endDate;
-    if (l.renewalAuto && l.endDate) l.renewalDate = addDays(l.endDate, 1) ?? l.renewalDate;
+    if (l.endAuto) l.endDate = months && l.startDate ? endOfPlan(l.startDate, months) ?? l.endDate : (months ? l.endDate : '');
+    if (l.renewalAuto && l.startDate) l.renewalDate = renewalOf(l.startDate) ?? l.renewalDate;
   }
 
   planName(p: SubscriptionPlan): string { return SUBSCRIPTION_PLANS.find(x => x.value === p)?.label ?? p; }
@@ -1193,7 +1192,7 @@ export class ContractFormPageComponent implements OnInit {
 
   totalValue(): number | null {
     const rows = this.lines.filter(l => this.calc(l));
-    return rows.length ? Math.round(rows.reduce((n, l) => n + Number(l.sellingPrice ?? 0), 0) * 100) / 100 : null;
+    return rows.length ? this.sum(c => c.sell) : null;
   }
 
   acv(): number | null { return this.lines.some(l => this.calc(l)) ? this.sum(c => c.acv) : null; }
@@ -1230,7 +1229,7 @@ export class ContractFormPageComponent implements OnInit {
           skuId: l.skuId, quantity: Number(l.quantity), subscriptionPlan: l.plan, paymentPlan: l.payment, creditDays: l.creditDays,
           domainId: nn(l.domainId), startDate: nn(l.startDate), endDate: l.plan === 'ONE_TIME' ? null : nn(l.endDate),
           renewalDate: l.plan === 'ONE_TIME' ? null : nn(l.renewalDate), googleDiscountPercent: l.googlePercent ? Number(l.googlePercent) : null,
-          sellingPrice: Number(l.sellingPrice ?? 0)
+          unitSellPrice: Number(l.unitSell ?? 0)
         }))
       : [];
     const body: ContractRequest = {

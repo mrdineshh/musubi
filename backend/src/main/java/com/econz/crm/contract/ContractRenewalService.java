@@ -162,7 +162,7 @@ public class ContractRenewalService {
     private Deal renewalDeal(Contract c, ContractLineItem l, Contact contact, User owner, User actor) {
         String domain = l.getDomain().getDomain();
         int year = l.getRenewalDate().getYear();
-        BigDecimal annual = LinePricing.acv(l.getSubscriptionPlan(), l.getTermMonths(), l.getLineTotal());
+        BigDecimal annual = LinePricing.acv(l.getSubscriptionPlan(), l.getLineTotal());
         Deal deal = Deal.builder()
                 .dealName(c.getCustomerName() + " - " + domain + " - " + l.getProductName() + " renewal " + year)
                 .company(c.getCompany())

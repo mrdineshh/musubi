@@ -4,15 +4,22 @@ import { PricePeriod, SubscriptionPlan } from './models/contract.model';
  * The price chain of one product line, the same arithmetic the server does when the contract is saved (LinePricing in the
  * backend), so the form can show the numbers while the seller types. The server's figures are the ones that are kept.
  *
- *   list price     = catalogue price per unit x quantity x (the plan's length in price periods)
- *   partner price  = list price less the deal type's percentage (only for products the discount applies to)
- *   buy price      = partner price less the extra Google discount
- *   profit         = selling price - buy price        margin % = profit / selling price
- *   customer discount % = (list price - selling price) / list price
- *   ACV            = selling price spread over a year (none for a one-time purchase)
+ * As in Orbit, every amount on a line is for one basis: a year for a committed plan (12/24/36 months, whatever the payment
+ * frequency), a month for Flex, once for a one-time purchase.
+ *
+ *   unit list   = catalogue price brought to the basis           list price = unit list x quantity
+ *   partner     = list price less the deal type's percentage (only for products the discount applies to)
+ *   buy price   = partner price less the extra Google discount   unit buy = buy price / quantity
+ *   sell        = unit sell (typed) x quantity
+ *   profit      = sell - buy price        margin % = profit / sell
+ *   customer discount % = (list price - sell) / list price
+ *   ACV         = sell for a committed plan, 12 x sell for Flex, nothing for a one-time purchase
  */
 export interface LinePrices {
+  unitList: number;
   listTotal: number;
+  unitBuy: number;
+  sell: number;
   partnerPrice: number;
   buyPrice: number;
   profit: number;
@@ -79,9 +86,27 @@ export function termMonths(plan: SubscriptionPlan, fixedMonths: number | null, s
   return Math.max(1, months);
 }
 
-function periods(period: PricePeriod, plan: SubscriptionPlan, months: number | null): number {
-  if (plan === 'ONE_TIME' || period === 'ONE_TIME' || months === null) return 1;
-  return period === 'YEAR' ? months / 12 : months;
+export type Basis = 'YEAR' | 'MONTH' | 'ONCE';
+
+export function basisOf(plan: SubscriptionPlan): Basis {
+  return plan === 'ONE_TIME' ? 'ONCE' : plan === 'FLEX' ? 'MONTH' : 'YEAR';
+}
+
+export const BASIS_LABELS: Record<Basis, string> = { YEAR: 'per unit per year', MONTH: 'per unit per month', ONCE: 'per unit, once' };
+
+/** The day before the first anniversary of the start: Orbit's renewal date for every recurring plan. */
+export function renewalOf(start: string): string | null {
+  const next = addMonths(start, 12);
+  return next ? addDays(next, -1) : null;
+}
+
+/** The catalogue price of one unit brought to the line's basis. */
+export function unitListPrice(cataloguePrice: number, period: PricePeriod, plan: SubscriptionPlan): number {
+  const b = basisOf(plan);
+  if (period === 'ONE_TIME' || b === 'ONCE') return cataloguePrice;
+  if (b === 'YEAR' && period === 'MONTH') return cataloguePrice * 12;
+  if (b === 'MONTH' && period === 'YEAR') return cataloguePrice / 12;
+  return cataloguePrice;
 }
 
 export function afterDiscount(amount: number, percent: number | null | undefined): number {
@@ -89,16 +114,18 @@ export function afterDiscount(amount: number, percent: number | null | undefined
 }
 
 export function priceLine(
-  unitListPrice: number, period: PricePeriod, plan: SubscriptionPlan, months: number | null, quantity: number,
-  partnerPercent: number, googlePercent: number | null, sellingPrice: number
+  cataloguePrice: number, period: PricePeriod, plan: SubscriptionPlan, quantity: number,
+  partnerPercent: number, googlePercent: number | null, unitSell: number
 ): LinePrices {
-  const listTotal = round2(unitListPrice * quantity * periods(period, plan, months));
+  const unitList = unitListPrice(cataloguePrice, period, plan);
+  const listTotal = round2(unitList * quantity);
   const partnerPrice = afterDiscount(listTotal, partnerPercent);
   const buyPrice = afterDiscount(partnerPrice, googlePercent);
-  const selling = round2(sellingPrice);
-  const profit = round2(selling - buyPrice);
-  const marginPercent = selling > 0 ? round2((profit * 100) / selling) : null;
-  const customerDiscountPercent = listTotal > 0 ? round2(((listTotal - selling) * 100) / listTotal) : null;
-  const acv = plan === 'ONE_TIME' ? 0 : months && months > 0 ? round2((selling * 12) / months) : selling;
-  return { listTotal, partnerPrice, buyPrice, profit, marginPercent, customerDiscountPercent, acv };
+  const unitBuy = quantity > 0 ? round2(buyPrice / quantity) : 0;
+  const sell = round2(round2(unitSell) * quantity);
+  const profit = round2(sell - buyPrice);
+  const marginPercent = sell > 0 ? round2((profit * 100) / sell) : null;
+  const customerDiscountPercent = listTotal > 0 ? round2(((listTotal - sell) * 100) / listTotal) : null;
+  const acv = plan === 'ONE_TIME' ? 0 : plan === 'FLEX' ? round2(sell * 12) : sell;
+  return { unitList: round2(unitList), listTotal, partnerPrice, buyPrice, unitBuy, sell, profit, marginPercent, customerDiscountPercent, acv };
 }

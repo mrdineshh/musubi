@@ -153,8 +153,9 @@ class ContractServiceTest {
     }
 
     private LineItemRequest plan(ProductSku s, String qty, SubscriptionPlan plan, String selling, String google, UUID domainId) {
-        return new LineItemRequest(s.getId(), new BigDecimal(qty), plan, PaymentPlan.YEARLY, 30, domainId, START, null, null,
-                google == null ? null : new BigDecimal(google), new BigDecimal(selling));
+        BigDecimal q = new BigDecimal(qty);
+        return new LineItemRequest(s.getId(), q, plan, PaymentPlan.YEARLY, 30, domainId, START, null, null,
+                google == null ? null : new BigDecimal(google), new BigDecimal(selling).divide(q, 2, java.math.RoundingMode.HALF_UP));
     }
 
     private ContractRequest order(List<LineItemRequest> lines) {
@@ -216,10 +217,10 @@ class ContractServiceTest {
     @Test
     void theListPriceFollowsThePlanAndWhatTheCatalogueSaysThePriceCovers() {
         ContractView v = draft(List.of(
-                plan(workspace, "1", SubscriptionPlan.M24, "1900", null, domain.getId()),   // 1000 a year for 2 years
-                plan(monthly, "5", SubscriptionPlan.M12, "6000", null, domain.getId()),     // 100 a month x 5 x 12
+                plan(workspace, "1", SubscriptionPlan.M24, "1900", null, domain.getId()),   // 1000 a year: a line is priced per year
+                plan(monthly, "5", SubscriptionPlan.M12, "6000", null, domain.getId()),     // 100 a month x 12 x 5
                 plan(oneTime, "2", SubscriptionPlan.M36, "10000", null, domain.getId())));  // a once-only price, whatever the plan
-        assertEquals(new BigDecimal("2000.00"), v.lineItems().get(0).listTotal());
+        assertEquals(new BigDecimal("1000.00"), v.lineItems().get(0).listTotal());
         assertEquals(new BigDecimal("6000.00"), v.lineItems().get(1).listTotal());
         assertEquals(new BigDecimal("10000.00"), v.lineItems().get(2).listTotal());
     }
@@ -257,17 +258,19 @@ class ContractServiceTest {
 
     @Test
     void sellingBelowTheBuyPriceIsFlagged() {
-        draft(List.of(line(loss, "3", "1000")));   // buy 3 x 500 x 0.8 = 1200
+        draft(List.of(line(loss, "4", "1400")));   // buy 4 x 500 x 0.8 = 1600, sold at 350 each
         ContractView forHead = service.get(stored().getId(), head);
         assertTrue(forHead.belowCost());
         assertEquals(new BigDecimal("-200.00"), forHead.marginAmount());
     }
 
     @Test
-    void acvIsTheSellingPriceSpreadOverAYearAndAOneTimeLineIsNotPartOfIt() {
+    void acvIsAYearOfTheLineAndAOneTimeLineIsNotPartOfIt() {
+        // as in Orbit, a 24-month line is priced per year: 2,300 is one year of it
         ContractView twoYears = draft(List.of(plan(workspace, "1", SubscriptionPlan.M24, "2300", null, domain.getId())));
         assertEquals(new BigDecimal("2300.00"), twoYears.summary().totalValue());
-        assertEquals(new BigDecimal("1150.00"), twoYears.acv());
+        assertEquals(new BigDecimal("2300.00"), twoYears.acv());
+        assertEquals(LocalDate.of(2027, 3, 31), twoYears.lineItems().get(0).renewalDate(), "renewal comes a year after the start");
         assertEquals(24, twoYears.termMonths());
         assertEquals(LocalDate.of(2028, 3, 31), twoYears.summary().endDate());
 
@@ -280,15 +283,18 @@ class ContractServiceTest {
     }
 
     @Test
-    void flexTakesItsLengthFromTheDatesAndEndAndRenewalDatesFillThemselvesIn() {
-        LineItemRequest flex = new LineItemRequest(workspace.getId(), BigDecimal.ONE, SubscriptionPlan.FLEX, PaymentPlan.MONTHLY, 0,
-                domain.getId(), START, LocalDate.of(2026, 9, 30), null, null, new BigDecimal("500"));
+    void flexIsPricedPerMonthNeedsNoEndDateAndRenewsAYearAfterItStarts() {
+        // 14 users at 325 a month, as in an Orbit Flex order
+        LineItemRequest flex = new LineItemRequest(workspace.getId(), new BigDecimal("14"), SubscriptionPlan.FLEX, PaymentPlan.MONTHLY, 0,
+                domain.getId(), START, null, null, null, new BigDecimal("325"));
         ContractView v = draft(List.of(flex));
         LineItemView l = v.lineItems().get(0);
-        assertEquals(6, l.termMonths());
-        assertEquals(LocalDate.of(2026, 10, 1), l.renewalDate(), "the renewal date is the day after the end date unless changed");
-        assertEquals(new BigDecimal("500.00"), l.listTotal(), "1000 a year for half a year");
-        assertEquals(new BigDecimal("1000.00"), l.acv());
+        assertNull(l.endDate(), "Flex runs month to month");
+        assertEquals(LocalDate.of(2027, 3, 31), l.renewalDate());
+        assertEquals(new BigDecimal("4550.00"), l.sellingPrice(), "14 x 325");
+        assertEquals("MONTH", l.basis());
+        assertEquals(new BigDecimal("1166.67"), l.listTotal(), "1,000 a year is 83.33 a month, for 14 users");
+        assertEquals(new BigDecimal("54600.00"), l.acv(), "twelve months of it");
 
         LineItemRequest custom = new LineItemRequest(workspace.getId(), BigDecimal.ONE, SubscriptionPlan.M12, PaymentPlan.YEARLY, 0,
                 domain.getId(), START, null, LocalDate.of(2027, 3, 1), null, new BigDecimal("900"));
