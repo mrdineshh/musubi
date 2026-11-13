@@ -20,7 +20,6 @@ import java.util.UUID;
  *   SUPER_ADMIN / ADMIN      → all five flags = TRUE
  *   SALES_MANAGER            → created, owned, shared, team = TRUE; all = FALSE
  *   SALES_REPRESENTATIVE     → created, owned, shared = TRUE; team, all = FALSE
- *   VIEWER                   → owned, shared = TRUE; created, team, all = FALSE
  */
 @Entity
 @Table(name = "user_visibility_config")

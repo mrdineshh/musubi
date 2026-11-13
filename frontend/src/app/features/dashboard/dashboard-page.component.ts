@@ -735,9 +735,9 @@ function applyBrandPalette(node: unknown): void {
         </section>
 
         <!-- ═══════════════════════════════════════════════════════════════ -->
-        <!-- 5. VIEWER SPECIFIC VISUALIZATIONS                               -->
+        <!-- 5. MARKETING VISUALIZATIONS                         -->
         <!-- ═══════════════════════════════════════════════════════════════ -->
-        <section class="charts-2col" *ngIf="d.userRole === 'VIEWER' || d.userRole === 'MARKETING'">
+        <section class="charts-2col" *ngIf="d.userRole === 'MARKETING'">
           <!-- Contacts by Lifecycle Stage -->
           <div class="chart-card" *ngIf="d.contactsByLifecycleStage">
             <div class="chart-card-header">

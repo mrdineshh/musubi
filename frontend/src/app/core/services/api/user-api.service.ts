@@ -127,7 +127,7 @@ export class UserApiService {
 
   /**
    * List users eligible for ownership assignment, scoped by the current user's role.
-   * Backend returns: ADMIN=all users, SALES_MANAGER=their team members, REP/VIEWER=self only.
+   * Backend returns: ADMIN=all users, SALES_MANAGER=their team members, REP=self only.
    */
   listAssignable(): Observable<ApiResponse<UserDto[]>> {
     return this.api.get<ApiResponse<UserDto[]>>('/users/assignable');

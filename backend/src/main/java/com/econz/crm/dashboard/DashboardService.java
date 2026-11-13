@@ -202,13 +202,6 @@ public class DashboardService {
                 companiesByIndustry = queryService.computeCompaniesByIndustry(effectiveFrom, effectiveTo, currentUser);
             }
 
-            case "VIEWER" -> {
-                // Viewer General Visualizations
-                actByType = queryService.computeActivitiesByType(effectiveFrom, effectiveTo, currentUser);
-                contactsByLifecycleStage = queryService.computeContactsByLifecycleStage(effectiveFrom, effectiveTo, currentUser);
-                companiesByIndustry = queryService.computeCompaniesByIndustry(effectiveFrom, effectiveTo, currentUser);
-            }
-
             default -> {
                 log.warn("Unrecognized role: {}", userRole);
             }
@@ -234,7 +227,7 @@ public class DashboardService {
                 .companiesCreatedByMeOverTime(compCreatedByMe)
                 .contactsCreatedByMeOverTime(contCreatedByMe)
                 .dealsCreatedByMeOverTime(dealsCreatedByMe)
-                // Viewer Specific
+                // Lifecycle and industry
                 .contactsByLifecycleStage(contactsByLifecycleStage)
                 .companiesByIndustry(companiesByIndustry)
                 // Role Analytics
@@ -297,8 +290,6 @@ public class DashboardService {
                 "Marketing Dashboard. Metrics reflect all companies and contacts, and campaign results.";
             case "REVOPS", "REVOPS_ADMIN" ->
                 "RevOps Dashboard. Metrics reflect all companies, contacts and deals.";
-            case "VIEWER" ->
-                "Viewer Dashboard. Metrics and distribution analytics reflect read-only records within your visibility scope.";
             default ->
                 "Dashboard data is based on your role, permissions, and record visibility settings. Only records you are authorized to access are included in these metrics and visualizations.";
         };

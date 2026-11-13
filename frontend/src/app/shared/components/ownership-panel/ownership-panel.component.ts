@@ -1410,7 +1410,7 @@ export class OwnershipPanelComponent implements OnInit, OnChanges {
    * Assigned team can be changed by Super Admin, Admin, Sales Manager, or user with {type}.edit permission.
    */
   get canChangeTeam(): boolean {
-    if (this.rbac.isSalesRepresentative() || this.rbac.isViewer()) return false;
+    if (this.rbac.isSalesRepresentative()) return false;
     return this.rbac.isAdmin() || this.rbac.isSalesManager() || this.rbac.can(`${this.objectType}.edit`);
   }
 

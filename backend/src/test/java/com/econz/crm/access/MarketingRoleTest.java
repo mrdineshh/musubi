@@ -126,7 +126,6 @@ class MarketingRoleTest {
         assertTrue(real.canRunCampaigns(user("SUPER_ADMIN")));
         assertFalse(real.canRunCampaigns(rep));
         assertFalse(real.canRunCampaigns(user("SALES_MANAGER")));
-        assertFalse(real.canRunCampaigns(user("VIEWER")));
     }
 
     @Test

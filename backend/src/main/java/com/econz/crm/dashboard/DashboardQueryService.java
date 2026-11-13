@@ -1246,7 +1246,6 @@ public class DashboardQueryService {
             case "MARKETING" -> "Marketing";
             case "REVOPS" -> "RevOps";
             case "REVOPS_ADMIN" -> "RevOps Admin";
-            case "VIEWER" -> "Viewer";
             default -> roleName;
         };
     }

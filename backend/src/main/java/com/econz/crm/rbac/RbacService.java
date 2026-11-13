@@ -153,13 +153,6 @@ public class RbacService {
         return user != null && user.getRole() != null && "SALES_REPRESENTATIVE".equalsIgnoreCase(user.getRole().getName());
     }
 
-    /**
-     * Convenience: checks whether the user holds the VIEWER role.
-     */
-    public boolean isViewer(User user) {
-        return user != null && user.getRole() != null && "VIEWER".equalsIgnoreCase(user.getRole().getName());
-    }
-
     /** Convenience: checks whether the user holds the MARKETING role. */
     public boolean isMarketing(User user) {
         return user != null && user.getRole() != null && "MARKETING".equalsIgnoreCase(user.getRole().getName());

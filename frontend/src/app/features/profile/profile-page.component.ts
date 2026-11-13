@@ -2943,7 +2943,6 @@ export class ProfilePageComponent implements OnInit {
       case 'MARKETING': return 'Marketing';
       case 'REVOPS': return 'RevOps';
       case 'REVOPS_ADMIN': return 'RevOps Admin';
-      case 'VIEWER': return 'Viewer';
       default: return role.replace(/_/g, ' ');
     }
   }
