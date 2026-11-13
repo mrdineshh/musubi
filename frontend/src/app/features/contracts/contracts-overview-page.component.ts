@@ -65,7 +65,7 @@ import { ContractKind, ContractStatus, ContractSummary, StatusCount, formatMoney
             <div class="scroll">
             <a *ngFor="let c of todo()" class="item" [routerLink]="['/contracts', c.id]">
               <span class="it-main"><span class="num">{{ c.contractNumber }}</span> {{ c.title }}</span>
-              <span class="it-sub">{{ c.customerName }} · {{ c.kind === 'ORDER' ? 'Order' : 'NDA' }}</span>
+              <span class="it-sub"><ng-container *ngIf="c.status === 'PENDING_MANAGER_APPROVAL' && c.owner && c.owner.id !== rbac.profile()?.id; else plain">{{ c.owner?.name }} submitted it for your approval · </ng-container><ng-template #plain></ng-template>{{ c.customerName }} · {{ c.kind === 'ORDER' ? 'Order' : 'NDA' }}</span>
               <ctr-status-pill [status]="c.status" />
             </a>
             <p class="muted" *ngIf="!todo().length && !loading()">Nothing is waiting on you. Your open orders and NDAs show here.</p>

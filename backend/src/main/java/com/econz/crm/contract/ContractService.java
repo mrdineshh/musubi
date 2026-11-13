@@ -181,7 +181,9 @@ public class ContractService {
         c.setManagerRemindedAt(null);
         c.setManagerEscalatedAt(null);
         String role = "RENEWAL".equalsIgnoreCase(c.getDealType()) ? "renewal manager" : "account manager";
-        changeStatus(c, target, actor, managerFirst ? "Submitted for approval by the " + role + ", " + manager.getDisplayName() : "Submitted for approval");
+        changeStatus(c, target, actor, managerFirst
+                ? actor.getDisplayName() + " submitted it to " + manager.getDisplayName() + " for approval as the company's " + role + ". After that it goes to RevOps."
+                : "Submitted for approval");
         if (manager == null) {
             event(c, "MANAGER_APPROVAL_SKIPPED", c.getStatus(), c.getStatus(), actor, "The company has no " + role + ", so there was no manager approval.");
         } else if (!managerFirst) {
@@ -239,7 +241,12 @@ public class ContractService {
         if (c.getStatus() == ContractStatus.PENDING_MANAGER_APPROVAL) {
             requireManagerDecision(c, actor);
             requireTransition(c, ContractStatus.PENDING_APPROVAL);
-            changeStatus(c, ContractStatus.PENDING_APPROVAL, actor, "Approved by " + actor.getDisplayName() + " as the company's manager; now with RevOps");
+            User expected = renewals.approvalManager(c);
+            String role = "RENEWAL".equalsIgnoreCase(c.getDealType()) ? "renewal manager" : "account manager";
+            boolean inPlace = expected != null && !expected.getId().equals(actor.getId());
+            changeStatus(c, ContractStatus.PENDING_APPROVAL, actor, inPlace
+                    ? actor.getDisplayName() + " approved it in place of " + expected.getDisplayName() + ", the company's " + role + ". Now with RevOps."
+                    : actor.getDisplayName() + " approved it as the company's " + role + ". Now with RevOps.");
             notifyApprovers(c, actor);
             notifyOwner(c, actor, "Manager approved", actor.getDisplayName() + " approved " + c.getContractNumber() + ". It is now with RevOps.");
             return toView(contracts.save(c), actor);

@@ -128,7 +128,15 @@ const FLOW: ContractStatus[] = [
 
       <div class="banner banner--warn cmp-card" *ngIf="c.managerWarning" id="ctr-manager-warning"><strong>No manager to approve first.</strong> {{ c.managerWarning }}</div>
       <div class="banner cmp-card" *ngIf="c.summary.status === 'PENDING_MANAGER_APPROVAL'" id="ctr-waiting-manager">
-        Waiting for <strong>{{ c.approvalManager?.name || 'the account manager' }}</strong> to approve it. After that it goes to RevOps.
+        <ng-container *ngIf="isApprovingManager(c); else notMe">
+          <strong>{{ c.summary.owner?.name || 'Someone' }}</strong> submitted this {{ c.summary.kind === 'NDA' ? 'NDA' : 'order' }} for <strong>your approval</strong> as the company's {{ managerRole(c) }}.
+          Approve it to send it on to RevOps, or reject it with a reason.
+        </ng-container>
+        <ng-template #notMe>
+          Waiting for <strong>{{ c.approvalManager?.name || 'the ' + managerRole(c) }}</strong> to approve it as the company's {{ managerRole(c) }}.
+          <ng-container *ngIf="c.canApprove">You can approve or reject it in their place.</ng-container>
+          After that it goes to RevOps.
+        </ng-template>
       </div>
       <div class="banner banner--bad cmp-card" *ngIf="c.summary.status === 'REJECTED' && c.rejectionReason">
         <strong>Rejected:</strong> {{ c.rejectionReason }}
@@ -441,6 +449,15 @@ export class ContractDetailPageComponent implements OnInit {
     if (s === 'REJECTED') return FLOW.indexOf('PENDING_APPROVAL');
     const i = FLOW.indexOf(s);
     return i < 0 ? -1 : i;
+  }
+
+  /** True when this contract is waiting for the person looking at it, as the company's manager. */
+  isApprovingManager(c: Contract): boolean {
+    return !!c.approvalManager && c.approvalManager.id === this.rbac.profile()?.id;
+  }
+
+  managerRole(c: Contract): string {
+    return (c.summary.dealType || '').toUpperCase() === 'RENEWAL' ? 'renewal manager' : 'account manager';
   }
 
   canPullBack(c: Contract): boolean {
