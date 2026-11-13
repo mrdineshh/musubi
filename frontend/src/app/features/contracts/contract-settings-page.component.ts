@@ -82,7 +82,8 @@ interface SkuDraft {
         <div class="cat-top">
           <div>
             <h2 class="sec">Product catalogue</h2>
-            <p class="hint">Category, then family, then SKU. Prices are the list price of one unit for the period chosen on the SKU. What a product costs Econz is worked out on each order: list price, less the partner discount, less the Google discount.</p>
+            <p class="hint">Category, then family, then SKU. Each SKU has a list price of one unit for each plan it is sold on (12, 24, 36 months, Flex, One-time), as in Orbit. What a product costs Econz is worked out on each order: list price, less the partner discount, less the Google discount. The schedule says where the product is listed in the agreement.</p>
+            <p class="sample-note" id="sample-prices-note"><strong>Sample prices.</strong> The prices here are examples so orders can be tried out; they are not Econz's real prices. Replace them with the real list prices before go-live.</p>
           </div>
           <div class="add-inline">
             <input class="cmp-input" [(ngModel)]="newCategory" maxlength="200" placeholder="New category name" (keyup.enter)="addCategory()" id="new-category" />
@@ -173,6 +174,7 @@ interface SkuDraft {
     .foot .hint { margin: 0; }
     .cat-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
     .cat-top .hint { max-width: 640px; }
+    .sample-note { margin: 0 0 10px; max-width: 640px; padding: 8px 12px; border-radius: 9px; font-size: 12.5px; background: #fff7e6; border: 1px solid #f5d9a8; color: #92400e; }
     .add-inline { display: flex; gap: 8px; align-items: center; }
     .add-inline .cmp-input { width: 220px; }
     .cat-scroll { border-top: 1px solid var(--c-line-2); padding-top: 12px; }

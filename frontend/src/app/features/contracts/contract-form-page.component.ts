@@ -304,6 +304,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
         <!-- ═══ Step 2: products (orders) or NDA terms ═══ -->
         <section *ngIf="f.kind === 'ORDER'" [hidden]="step() !== 2">
           <h2 class="step-title">Commercials &amp; SKUs</h2>
+          <p class="sample-note" id="ctr-sample-prices">Sample prices: the catalogue holds example list prices for trying out orders, not Econz's real prices.</p>
           <p class="hint" *ngIf="!skuCount()">The catalogue has no SKUs yet. Someone with contract settings access needs to add them first.</p>
 
           <div class="cmp-card block product" *ngFor="let l of lines; let i = index" [attr.data-line]="i">
@@ -541,6 +542,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
     .area { height: auto; padding: 8px 12px; resize: vertical; }
     .hint { margin: 8px 0 0; font-size: 12px; color: var(--c-muted); } .hint.tight { margin: 2px 0 0; font-size: 11.5px; }
     .warn { margin: 4px 0 0; font-size: 12px; color: var(--c-danger); font-weight: 600; }
+    .sample-note { margin: 0 0 10px; padding: 6px 12px; border-radius: 9px; font-size: 12px; background: #fff7e6; border: 1px solid #f5d9a8; color: #92400e; }
     .note { margin: 10px 0 0; padding: 8px 12px; border-radius: 9px; background: var(--c-info-soft); color: #1e40af; font-size: 12.5px; }
     .chips { display: flex; flex-wrap: wrap; gap: 8px; }
     .chip { border: 1px solid var(--c-line); background: var(--c-surface); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--c-ink-2); cursor: pointer; transition: background .12s, border-color .12s; }
