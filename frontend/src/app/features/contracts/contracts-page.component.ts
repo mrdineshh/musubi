@@ -27,6 +27,7 @@ import {
   StatusCount,
   formatMoney
 } from './models/contract.model';
+import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
 
 type ViewMode = 'list' | 'board';
 
@@ -262,6 +263,16 @@ export class ContractsPageComponent implements OnInit {
   readonly search$ = new Subject<string>();
   private allCounts: Record<string, StatusCount[]> = {};
 
+  private live = inject(LiveUpdatesService);
+
+  constructor() {
+    // Board columns and list rows follow status changes made by others.
+    onLiveChanges(this.live.watchTypes('CONTRACT'), () => {
+      this.loadOverview();
+      this.load(true);
+    });
+  }
+
   ngOnInit(): void {
     this.search$.pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.applyFilters());
     // The path decides the view (orders, NDAs or board); on the board the kind comes from the address.
@@ -346,10 +357,14 @@ export class ContractsPageComponent implements OnInit {
     });
   }
 
-  load(): void {
+  /** @param quiet live update: keep the current rows on screen while reloading, no error toast */
+  load(quiet = false): void {
+    if (quiet && this.loading()) return;
     this.counts.set(this.allCounts[this.kind()] ?? this.counts());
-    this.loading.set(true);
-    this.loadError.set(false);
+    if (!quiet) {
+      this.loading.set(true);
+      this.loadError.set(false);
+    }
     const base = {
       kind: this.kind(),
       search: this.searchQuery.trim() || undefined,
@@ -365,7 +380,7 @@ export class ContractsPageComponent implements OnInit {
           this.columns.set(cols);
           this.loading.set(false);
         },
-        error: err => { this.loading.set(false); this.loadError.set(true); this.toast.error(err, 'Could not load contracts'); }
+        error: err => { this.loading.set(false); if (quiet) return; this.loadError.set(true); this.toast.error(err, 'Could not load contracts'); }
       });
       return;
     }
@@ -377,7 +392,7 @@ export class ContractsPageComponent implements OnInit {
           this.totalPages.set(r.data.totalPages);
           this.loading.set(false);
         },
-        error: err => { this.loading.set(false); this.loadError.set(true); this.toast.error(err, 'Could not load contracts'); }
+        error: err => { this.loading.set(false); if (quiet) return; this.loadError.set(true); this.toast.error(err, 'Could not load contracts'); }
       });
   }
 }

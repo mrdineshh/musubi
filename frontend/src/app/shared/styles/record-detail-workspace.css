@@ -29,8 +29,8 @@
 /* ─── 3-Column Workspace Grid (Compact Enterprise Scale) ────────────── */
     .workspace-grid {
       display: grid;
-      grid-template-columns: minmax(190px, 215px) minmax(300px, 1fr) minmax(165px, 195px);
-      gap: 8px;
+      grid-template-columns: minmax(210px, 240px) minmax(320px, 1fr) minmax(190px, 225px);
+      gap: 12px;
       align-items: stretch;
       flex: 1;
       min-height: 0;
@@ -40,20 +40,22 @@
 
 @media (max-width: 1200px) {
       .workspace-grid {
-        grid-template-columns: minmax(180px, 205px) minmax(280px, 1fr) minmax(155px, 185px);
-        gap: 6px;
+        grid-template-columns: minmax(195px, 220px) minmax(290px, 1fr) minmax(175px, 205px);
+        gap: 10px;
       }
     }
 
 .workspace-col {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 10px;
       min-height: 0;
       height: 100%;
       overflow-y: auto;
       overflow-x: hidden;
-      padding-right: 2px;
+      /* Room inside the scroll box: hover lifts, focus rings and the timeline's icon rings
+         would otherwise be cut off at the column's top and left edges. */
+      padding: 6px 6px 18px 6px;
     }
 
 .workspace-col::-webkit-scrollbar {
@@ -78,7 +80,7 @@
       background: var(--bg-surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg, 11px);
-      padding: 6px 9px;
+      padding: 10px 12px;
       box-shadow: var(--shadow-sm);
     }
 
@@ -122,7 +124,7 @@
       background: var(--bg-surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg, 11px);
-      padding: 6px 9px;
+      padding: 10px 12px;
       box-shadow: var(--shadow-sm);
     }
 
@@ -130,8 +132,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 5px;
-      padding-bottom: 3px;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
       border-bottom: 1px solid var(--border-light);
     }
 
@@ -148,16 +150,16 @@
 .property-rows-list {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 5px;
     }
 
 .property-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 4px;
+      gap: 8px;
       font-size: 9.5px;
-      padding: 1px 0;
+      padding: 2px 0;
     }
 
 .prop-label-wrap {

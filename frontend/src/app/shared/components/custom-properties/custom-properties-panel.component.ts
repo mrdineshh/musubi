@@ -8,6 +8,7 @@ import {
 import { ToastService } from '../../../core/services/toast.service';
 import { RbacService } from '../../../core/auth/rbac.service';
 import { DateInputComponent } from '../date-input/date-input.component';
+import { LiveUpdatesService, onLiveChanges } from '../../../core/services/live-updates.service';
 
 @Component({
   selector: 'crm-custom-properties-panel',
@@ -368,6 +369,14 @@ export class CustomPropertiesPanelComponent implements OnInit, OnChanges {
   private toast = inject(ToastService);
   private rbac = inject(RbacService);
   private cdr = inject(ChangeDetectorRef);
+  private live = inject(LiveUpdatesService);
+
+  constructor() {
+    // Values another user saved appear here, unless this user is in the middle of editing them.
+    onLiveChanges(
+      this.live.watch(c => c.kind === 'RECORD' && c.type === this.entityType && c.recordId === this.entityId),
+      () => { if (!this.hasChanges() && !this.isSaving()) this.loadProperties(true); });
+  }
 
   props = signal<CustomPropertyValue[]>([]);
   isLoading = signal(true);
@@ -395,9 +404,10 @@ export class CustomPropertiesPanelComponent implements OnInit, OnChanges {
     }
   }
 
-  loadProperties() {
+  /** @param quiet reload in the background (live update), without the loading placeholder */
+  loadProperties(quiet = false) {
     if (!this.entityId) return;
-    this.isLoading.set(true);
+    if (!quiet) this.isLoading.set(true);
     this.hasChanges.set(false);
     this.cdr.markForCheck();
 

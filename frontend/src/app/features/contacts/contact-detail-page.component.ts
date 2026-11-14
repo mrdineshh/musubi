@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { CommonModule, DatePipe, CurrencyPipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -7,6 +7,7 @@ import { deleteContactMessage } from '../../shared/utils/contact-delete.utils';
 import { Company } from '../../core/services/api/company-api.service';
 import { Deal } from '../../core/services/api/deal-api.service';
 import { ToastService } from '../../core/services/toast.service';
+import { LiveUpdatesService, LiveBatch, onLiveChanges } from '../../core/services/live-updates.service';
 import { ContactFormComponent } from './components/contact-form/contact-form.component';
 import { ConfirmationDialogComponent } from '../../shared/components/confirmation-dialog/confirmation-dialog.component';
 import { LoadingStateComponent, ErrorStateComponent } from '../../shared/components/states/states.component';
@@ -123,9 +124,9 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
                 <span class="prop-label">Email</span>
               </span>
               <span class="prop-value">
-                <a [href]="'mailto:' + contact()?.email" class="link-email">
+                <button type="button" class="link-email" (click)="emailContact()" title="Write an email from the CRM">
                   {{ contact()?.email }}
-                </a>
+                </button>
               </span>
             </div>
 
@@ -244,6 +245,7 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
       <!-- ─── CENTER COLUMN: ACTIVITY WORKSPACE ───────────────────────────── -->
       <div class="workspace-col workspace-col--center">
         <crm-activity-timeline
+          #timeline
           entityType="CONTACT"
           [entityId]="contactId"
           [entityDisplayName]="(contact()?.firstName || '') + ' ' + (contact()?.lastName || '')"
@@ -269,7 +271,7 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
 
     <!-- Edit Modal -->
     <div *ngIf="showEditModal()" class="modal-backdrop" (click)="closeEdit()">
-      <div class="crm-modal-container" style="max-width: 580px; max-height: 90vh; display: flex; flex-direction: column;" (click)="$event.stopPropagation()">
+      <div class="crm-modal-container rf-modal" (click)="$event.stopPropagation()">
         <div class="crm-modal-header">
           <div class="crm-header-left">
             <div class="crm-type-badge-icon" style="background: #f0f7fb; color: #114f83;">
@@ -282,7 +284,7 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
           </div>
           <button type="button" class="crm-modal-close-btn" (click)="closeEdit()" title="Close">×</button>
         </div>
-        <div style="padding: 14px 18px; overflow-y: auto;">
+        <div class="rf-modal-body">
           <crm-contact-form 
             [initialData]="contact()!"
             [submitting]="submitting()"
@@ -314,6 +316,7 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
       min-height: 0;
       height: 100%;
       overflow: hidden;
+      padding: 0 4px 12px 4px;
     }
 
     /* ─── Top Bar ───────────────────────────────────────────────────────── */
@@ -322,8 +325,8 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 5px;
-      padding-bottom: 4px;
+      margin-bottom: 8px;
+      padding: 2px 2px 4px 2px;
       border-bottom: 1px solid var(--border);
       flex-wrap: wrap;
       gap: 6px;
@@ -376,6 +379,13 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
       color: var(--green-700);
       text-decoration: none;
       font-weight: 550;
+      background: none;
+      border: none;
+      padding: 0;
+      font: inherit;
+      cursor: pointer;
+      text-align: right;
+      word-break: break-all;
     }
     .link-email:hover {
       text-decoration: underline;
@@ -390,6 +400,8 @@ export class ContactDetailPageComponent implements OnInit {
   private propApi = inject(CustomPropertyApiService);
   private toast = inject(ToastService);
 
+  @ViewChild('timeline') timeline?: ActivityTimelineComponent;
+
   contactId = '';
   contact = signal<Contact | undefined>(undefined);
   company = signal<Company | undefined>(undefined);
@@ -401,6 +413,15 @@ export class ContactDetailPageComponent implements OnInit {
   showEditModal = signal(false);
   showDeleteConfirm = signal(false);
   submitting = signal(false);
+
+  private live = inject(LiveUpdatesService);
+  /** Another user changed this contact while the edit dialog was open: reload once it closes. */
+  private refreshAfterEdit = false;
+
+  constructor() {
+    // Other users' edits (fields, owner, sharing, links) show up without a page refresh.
+    onLiveChanges(this.live.watchRecord('CONTACT', () => this.contactId), b => this.onLiveChange(b));
+  }
 
   ngOnInit() {
     this.route.paramMap.subscribe(params => {
@@ -485,12 +506,53 @@ export class ContactDetailPageComponent implements OnInit {
     });
   }
 
+  /** The address opens the CRM's own email composer (never the computer's mail program). */
+  emailContact() {
+    const email = this.contact()?.email;
+    if (this.timeline?.effectiveCanCreate) {
+      this.timeline.openComposerWithType('EMAIL');
+    } else if (email) {
+      navigator.clipboard?.writeText(email).then(() => this.toast.success(`Copied ${email}`));
+    }
+  }
+
   openEdit() {
     this.showEditModal.set(true);
   }
 
   closeEdit() {
     this.showEditModal.set(false);
+    if (this.refreshAfterEdit) {
+      this.refreshAfterEdit = false;
+      this.refreshRecord();
+    }
+  }
+
+  private onLiveChange(batch: LiveBatch): void {
+    if (!this.contact() || this.loading()) return;
+    const kinds = new Set(batch.changes.map(c => c.kind));
+    if (batch.overflow || kinds.has('RECORD')) this.refreshRecord();
+    if (batch.overflow || kinds.has('RELATED')) this.loadRelations();
+  }
+
+  /** Re-read the contact quietly (no spinner); while the edit dialog is open, wait until it closes. */
+  private refreshRecord(): void {
+    if (this.showEditModal()) {
+      this.refreshAfterEdit = true;
+      return;
+    }
+    this.api.get(this.contactId).subscribe({
+      next: (res) => this.contact.set(res.data),
+      error: (err: HttpErrorResponse) => {
+        if (err?.status === 404) {
+          this.contact.set(undefined);
+          this.error.set('This contact has been deleted.');
+        } else if (err?.status === 403) {
+          this.contact.set(undefined);
+          this.error.set("You no longer have access to this contact.");
+        }
+      }
+    });
   }
 
   updateContact(data: any) {

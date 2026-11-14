@@ -288,6 +288,11 @@ export class BoardViewComponent implements OnChanges {
     });
   }
 
+  /** Whether the card is on the board right now. */
+  hasCard(id: string): boolean {
+    return this.columns().some(c => c.cards.some(x => x.id === id));
+  }
+
   removeCard(id: string) {
     const current = this.columns().find(c => c.cards.some(x => x.id === id));
     if (current) {

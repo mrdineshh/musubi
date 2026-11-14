@@ -86,7 +86,8 @@ export function parsePhoneNumber(rawInput?: string | null, defaultDialCode = '+9
   }
 
   const e164 = nationalNumber ? `${dialCode}${nationalNumber}` : '';
-  const formatted = formatPhoneDisplay(e164);
+  // Not formatPhoneDisplay(e164): that parses again, and the two called each other forever (page crash).
+  const formatted = nationalNumber ? `${dialCode} ${groupNationalNumber(dialCode, nationalNumber)}` : '';
   const isValid = nationalNumber.length >= 7 && nationalNumber.length <= 15;
 
   return { dialCode, nationalNumber, e164, formatted, isValid };
@@ -103,22 +104,18 @@ export function formatPhoneDisplay(rawPhone?: string | null): string {
   const parsed = parsePhoneNumber(clean);
   if (!parsed.nationalNumber) return clean;
 
-  const nat = parsed.nationalNumber;
-  let grouped = nat;
-  if (nat.length === 10) {
-    // e.g. 90227 28543 (5-5 for India) or 555 123 4567
-    if (parsed.dialCode === '+91') {
-      grouped = `${nat.slice(0, 5)} ${nat.slice(5)}`;
-    } else {
-      grouped = `${nat.slice(0, 3)} ${nat.slice(3, 6)} ${nat.slice(6)}`;
-    }
-  } else if (nat.length === 9) {
-    grouped = `${nat.slice(0, 3)} ${nat.slice(3, 6)} ${nat.slice(6)}`;
-  } else if (nat.length === 8) {
-    grouped = `${nat.slice(0, 4)} ${nat.slice(4)}`;
-  } else if (nat.length === 11) {
-    grouped = `${nat.slice(0, 3)} ${nat.slice(3, 7)} ${nat.slice(7)}`;
-  }
+  return `${parsed.dialCode} ${groupNationalNumber(parsed.dialCode, parsed.nationalNumber)}`;
+}
 
-  return `${parsed.dialCode} ${grouped}`;
+/** Spaces a national number into readable groups, e.g. "90227 28543" for India or "555 123 4567". */
+function groupNationalNumber(dialCode: string, nat: string): string {
+  if (nat.length === 10) {
+    return dialCode === '+91'
+      ? `${nat.slice(0, 5)} ${nat.slice(5)}`
+      : `${nat.slice(0, 3)} ${nat.slice(3, 6)} ${nat.slice(6)}`;
+  }
+  if (nat.length === 9) return `${nat.slice(0, 3)} ${nat.slice(3, 6)} ${nat.slice(6)}`;
+  if (nat.length === 8) return `${nat.slice(0, 4)} ${nat.slice(4)}`;
+  if (nat.length === 11) return `${nat.slice(0, 3)} ${nat.slice(3, 7)} ${nat.slice(7)}`;
+  return nat;
 }

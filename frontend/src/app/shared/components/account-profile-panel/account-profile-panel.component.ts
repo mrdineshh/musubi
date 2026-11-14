@@ -16,6 +16,7 @@ import {
   ContractRegion,
   REGIONS
 } from '../../../features/contracts/models/contract.model';
+import { LiveUpdatesService, onLiveChanges } from '../../../core/services/live-updates.service';
 
 /**
  * A customer company's Econz account team (account and renewal manager) and its legal and tax details.
@@ -171,8 +172,21 @@ export class AccountProfilePanelComponent implements OnChanges {
   team: Record<AccountTeamRole, string> = { ACCOUNT_MANAGER: '', RENEWAL_MANAGER: '' };
   form = this.blankForm();
 
+  private live = inject(LiveUpdatesService);
+
+  constructor() {
+    // Account team, domains and legal details changed by someone else; not while this user is editing them.
+    onLiveChanges(
+      this.live.watch(c => c.kind === 'RECORD' && c.type === 'COMPANY' && c.recordId === this.companyId),
+      () => { if (!this.editing() && !this.saving()) this.reload(); });
+  }
+
   ngOnChanges(): void {
     this.editing.set(false);
+    this.reload();
+  }
+
+  private reload(): void {
     this.api.accountProfile(this.companyId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: r => this.profile.set(r.data),
       error: () => this.profile.set(null) // no access, or the module is off: the panel stays hidden

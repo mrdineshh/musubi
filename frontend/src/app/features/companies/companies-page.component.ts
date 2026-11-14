@@ -27,6 +27,7 @@ import { CompanyFormComponent } from './components/company-form/company-form.com
 import { BoardViewComponent } from '../../shared/components/board-view/board-view.component';
 import { ViewModeToggleComponent, ViewMode } from '../../shared/components/board-view/view-mode-toggle.component';
 import { LIFECYCLE_STAGES } from '../../shared/constants/lifecycle-stage-options';
+import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
 
 /** Matches the backend filter for records with no lifecycle stage. */
 const NO_STAGE = '__none__';
@@ -185,7 +186,7 @@ function getLifecycleBadgeClass(stage?: string): string {
 
       <!-- Create/Edit View (Rendered as inline or pseudo-modal) -->
       <div *ngSwitchCase="'create'" class="modal-backdrop">
-        <div class="crm-modal-container" style="max-width: 580px; max-height: 90vh; display: flex; flex-direction: column;">
+        <div class="crm-modal-container rf-modal">
           <div class="crm-modal-header">
             <div class="crm-header-left">
               <div class="crm-type-badge-icon" style="background: #f0f7fb; color: #114f83;">
@@ -198,7 +199,7 @@ function getLifecycleBadgeClass(stage?: string): string {
             </div>
             <button type="button" class="crm-modal-close-btn" (click)="closeModals()" title="Close">×</button>
           </div>
-          <div style="padding: 14px 18px; overflow-y: auto;">
+          <div class="rf-modal-body">
             <crm-company-form 
               [submitting]="submitting()"
               (save)="createCompany($event)" 
@@ -209,7 +210,7 @@ function getLifecycleBadgeClass(stage?: string): string {
       </div>
 
       <div *ngSwitchCase="'edit'" class="modal-backdrop">
-        <div class="crm-modal-container" style="max-width: 580px; max-height: 90vh; display: flex; flex-direction: column;">
+        <div class="crm-modal-container rf-modal">
           <div class="crm-modal-header">
             <div class="crm-header-left">
               <div class="crm-type-badge-icon" style="background: #f0f7fb; color: #114f83;">
@@ -222,7 +223,7 @@ function getLifecycleBadgeClass(stage?: string): string {
             </div>
             <button type="button" class="crm-modal-close-btn" (click)="closeModals()" title="Close">×</button>
           </div>
-          <div style="padding: 14px 18px; overflow-y: auto;">
+          <div class="rf-modal-body">
             <crm-company-form 
               [initialData]="selectedCompany()"
               [submitting]="submitting()"
@@ -384,6 +385,21 @@ export class CompaniesPageComponent implements OnInit {
     });
   }
 
+  private live = inject(LiveUpdatesService);
+
+  constructor() {
+    // Edits, new records and deletions by other users show up without a refresh.
+    onLiveChanges(this.live.watch(c => c.type === 'COMPANY' && c.kind === 'RECORD'), batch => {
+      const board = this.viewMode() === 'board' ? this.board() : undefined;
+      if (board && !batch.overflow) {
+        // Only cards already on the board: others' records may be outside this user's view or filters.
+        batch.changes.forEach(c => { if (board.hasCard(c.recordId)) board.refreshCard(c.recordId); });
+      } else {
+        this.loadData(true);
+      }
+    });
+  }
+
   ngOnInit() {
     this.loadOwnerOptions();
     this.loadCustomPropertyDefs();
@@ -501,13 +517,17 @@ export class CompaniesPageComponent implements OnInit {
     if (deleted) board.removeCard(id); else board.refreshCard(id);
   }
 
-  loadData() {
+  /** @param quiet live update: keep the current rows on screen while reloading */
+  loadData(quiet = false) {
     if (this.viewMode() === 'board') {
       this.boardReload.update(n => n + 1);
       return;
     }
-    this.loading.set(true);
-    this.error.set(null);
+    if (quiet && this.loading()) return;
+    if (!quiet) {
+      this.loading.set(true);
+      this.error.set(null);
+    }
 
     this.api.list({
       page: this.page(),
@@ -531,9 +551,10 @@ export class CompaniesPageComponent implements OnInit {
         this.loadCustomPropertyValues(mapped);
       },
       error: (err: HttpErrorResponse) => {
+        this.loading.set(false);
+        if (quiet) return;
         console.error('Failed to load companies:', err);
         this.error.set('Failed to load companies. Please try again.');
-        this.loading.set(false);
       }
     });
   }

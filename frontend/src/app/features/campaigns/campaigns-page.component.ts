@@ -23,6 +23,7 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
 import { CountUpDirective } from './ui/count-up.directive';
 import { StatusPillComponent } from './ui/status-pill.component';
 import { AvatarComponent } from './ui/avatar.component';
+import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
 
 @Component({
   selector: 'crm-campaigns-page',
@@ -347,8 +348,15 @@ export class CampaignsPageComponent implements OnInit {
   editingItem: Campaign | null = null;
   itemToDelete: Campaign | null = null;
 
+  private live = inject(LiveUpdatesService);
+
   constructor() {
     this.search$.pipe(debounceTime(300)).subscribe(() => this.applyFilters());
+    // Status changes (scheduled, running, completed) and new campaigns from others.
+    onLiveChanges(this.live.watch(c => c.type === 'CAMPAIGN' && c.kind === 'RECORD'), () => {
+      this.load(true);
+      this.loadSummary();
+    });
   }
 
   ngOnInit(): void {
@@ -359,9 +367,13 @@ export class CampaignsPageComponent implements OnInit {
 
   trackById = (_: number, c: Campaign) => c.id;
 
-  load(): void {
-    this.loading.set(true);
-    this.loadError.set(false);
+  /** @param quiet live update: keep the current rows on screen while reloading */
+  load(quiet = false): void {
+    if (quiet && this.loading()) return;
+    if (!quiet) {
+      this.loading.set(true);
+      this.loadError.set(false);
+    }
     this.api.list({
       page: this.page(),
       size: this.size,
@@ -376,8 +388,9 @@ export class CampaignsPageComponent implements OnInit {
         this.loading.set(false);
       },
       error: () => {
-        this.campaigns.set([]);
         this.loading.set(false);
+        if (quiet) return;
+        this.campaigns.set([]);
         this.loadError.set(true);
       }
     });

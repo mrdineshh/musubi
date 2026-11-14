@@ -47,6 +47,7 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
 import { CountUpDirective } from './ui/count-up.directive';
 import { StatusPillComponent } from './ui/status-pill.component';
 import { AvatarComponent } from './ui/avatar.component';
+import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
 
 type CampaignTab = 'overview' | 'audience' | 'emails' | 'journey' | 'analytics';
 
@@ -1021,6 +1022,21 @@ export class CampaignDetailPageComponent implements OnInit {
   audienceFilter = signal('');
   emailStartMode = signal<EmailContentType>('RICH_TEXT');
   private thumbCache = new Map<string, string>();
+
+  private live = inject(LiveUpdatesService);
+
+  constructor() {
+    // Status, progress and audience changed by someone else (or by the sending worker) appear without a refresh.
+    onLiveChanges(this.live.watch(c => c.type === 'CAMPAIGN' && c.recordId === this.campaign()?.id), b => {
+      const c = this.campaign();
+      if (!c) return;
+      this.loadCampaign(c.id, true);
+      if (this.tab() === 'analytics') this.loadAnalytics(true);
+      if (this.tab() === 'audience' && (b.overflow || b.changes.some(x => x.kind === 'RELATED'))) {
+        this.loadAudience(this.audiencePage());
+      }
+    });
+  }
 
   ngOnInit(): void {
     this.google.load();

@@ -376,9 +376,9 @@ import { ReplyContext } from '../email-thread/email-thread.component';
   styles: [`
     .timeline-entry {
       display: flex;
-      gap: 6px;
+      gap: 9px;
       position: relative;
-      padding-bottom: 8px;
+      padding-bottom: 10px;
     }
     .timeline-entry:last-child {
       padding-bottom: 2px;

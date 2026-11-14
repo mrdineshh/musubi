@@ -6,6 +6,7 @@ import { ContractApiService } from '../../../core/services/api/contract-api.serv
 import { RbacService } from '../../../core/auth/rbac.service';
 import { CrmDatePipe } from '../../../shared/pipes/crm-date.pipe';
 import { ContractRegion, ContractsDashboard, MixItem, REGIONS } from '../models/contract.model';
+import { LiveUpdatesService, onLiveChanges } from '../../../core/services/live-updates.service';
 
 type MixView = 'category' | 'family' | 'region' | 'dealType';
 
@@ -369,6 +370,12 @@ export class ContractsDashboardComponent implements OnInit {
 
   private points = computed(() => (this.d()?.trend ?? []).map((m, i) => ({ x: this.px(i), y: this.py(m.arr) })));
 
+  private live = inject(LiveUpdatesService);
+
+  constructor() {
+    onLiveChanges(this.live.watchTypes('CONTRACT'), () => this.load(true));
+  }
+
   ngOnInit(): void { this.load(); }
 
   px(i: number): number { return PAD.left + this.step() * (i + 0.5); }
@@ -379,9 +386,12 @@ export class ContractsDashboardComponent implements OnInit {
     this.load();
   }
 
-  private load(): void {
-    this.loading.set(true);
-    this.failed.set(false);
+  private load(quiet = false): void {
+    if (quiet && this.loading()) return;
+    if (!quiet) {
+      this.loading.set(true);
+      this.failed.set(false);
+    }
     this.api.dashboard(this.region() || undefined).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: r => { this.d.set(r.data); this.loading.set(false); },
       error: () => { this.loading.set(false); this.failed.set(true); }

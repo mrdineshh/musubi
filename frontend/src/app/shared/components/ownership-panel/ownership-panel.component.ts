@@ -39,6 +39,7 @@ import { ConfirmDialogService } from '../../../core/services/confirm-dialog.serv
 import { RbacService } from '../../../core/auth/rbac.service';
 import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
 import { CrmDatePipe } from '../../pipes/crm-date.pipe';
+import { LiveUpdatesService, onLiveChanges } from '../../../core/services/live-updates.service';
 
 export interface UnifiedTeamItem {
   teamId: string;
@@ -1326,6 +1327,14 @@ export class OwnershipPanelComponent implements OnInit, OnChanges {
   private confirmDialog = inject(ConfirmDialogService);
   private rbac = inject(RbacService);
   private cdr = inject(ChangeDetectorRef);
+  private live = inject(LiveUpdatesService);
+
+  constructor() {
+    // Owner history and sharing changed by someone else show up without a refresh.
+    onLiveChanges(
+      this.live.watch(c => c.kind === 'RECORD' && c.type === (this.objectType || '').toUpperCase() && c.recordId === this.recordId),
+      () => this.loadData());
+  }
 
   @Input({ required: true }) objectType!: 'company' | 'contact' | 'deal';
   @Input({ required: true }) recordId!: string;

@@ -21,13 +21,15 @@ export interface ContactFormPayload extends ContactCreateRequest {
   imports: [CommonModule, ReactiveFormsModule, CompanyFormComponent, CustomPropertyFormFieldsComponent, OwnerPickerComponent, TeamPickerComponent, PhoneInputComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="crm-form" *ngIf="!showCompanyForm()">
-      <!-- ── Section 1: Contact Information ── -->
-      <div class="crm-form-section">
-        <div class="crm-section-header">
-          <span class="crm-section-title">Contact Information</span>
-          <span class="crm-section-line"></span>
-        </div>
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="crm-form rf-form" *ngIf="!showCompanyForm()">
+      <section class="rf-section">
+        <header class="rf-section-head">
+          <span class="rf-section-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2M15 12h2M7 16h10"/></svg></span>
+          <div class="rf-section-text">
+            <h4 class="rf-section-title">Basic details</h4>
+            <p class="rf-section-sub">Who this person is and where they work</p>
+          </div>
+        </header>
         <div class="form-grid">
           <div class="form-group">
             <label class="form-label" for="firstName">First Name <span class="required-star">*</span></label>
@@ -46,6 +48,34 @@ export interface ContactFormPayload extends ContactCreateRequest {
           </div>
 
           <div class="form-group">
+            <label class="form-label" for="jobTitle">Job Title</label>
+            <input id="jobTitle" type="text" formControlName="jobTitle" class="input" placeholder="e.g. VP of Engineering" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="companyId">Company</label>
+            <div class="rf-inline">
+              <select id="companyId" formControlName="companyId" class="filter-select">
+                <option value="">Select Company...</option>
+                <option *ngFor="let company of companies()" [value]="company.id">
+                  {{ company.companyName }}
+                </option>
+              </select>
+              <button type="button" class="btn btn-ghost" (click)="openCompanyForm()">+ New</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="rf-section">
+        <header class="rf-section-head">
+          <span class="rf-section-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></span>
+          <div class="rf-section-text">
+            <h4 class="rf-section-title">Contact details</h4>
+            <p class="rf-section-sub">How to reach them</p>
+          </div>
+        </header>
+        <div class="form-grid">
+          <div class="form-group form-group--full">
             <label class="form-label" for="email">Email <span class="required-star">*</span></label>
             <input id="email" type="email" formControlName="email" class="input" placeholder="e.g. john@example.com" />
             <div *ngIf="form.get('email')?.invalid && form.get('email')?.touched" class="form-error">
@@ -53,43 +83,25 @@ export interface ContactFormPayload extends ContactCreateRequest {
             </div>
           </div>
 
-          <!-- Company Selection -->
-          <div class="form-group">
-            <label class="form-label" for="companyId">Company</label>
-            <div style="display: flex; gap: 6px;">
-              <select id="companyId" formControlName="companyId" class="filter-select" style="flex: 1;">
-                <option value="">Select Company...</option>
-                <option *ngFor="let company of companies()" [value]="company.id">
-                  {{ company.companyName }}
-                </option>
-              </select>
-              <button type="button" class="btn btn-ghost" (click)="openCompanyForm()" style="white-space: nowrap; height: 28px;">+ New</button>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="jobTitle">Job Title</label>
-            <input id="jobTitle" type="text" formControlName="jobTitle" class="input" placeholder="e.g. VP of Engineering" />
-          </div>
-
           <div class="form-group">
             <label class="form-label" for="phone">Phone</label>
             <crm-phone-input id="phone" formControlName="phone"></crm-phone-input>
           </div>
 
-          <div class="form-group form-group--full">
+          <div class="form-group">
             <label class="form-label" for="mobilePhone">Mobile Phone</label>
             <crm-phone-input id="mobilePhone" formControlName="mobilePhone"></crm-phone-input>
           </div>
         </div>
-      </div>
-
-      <!-- ── Section 2: CRM Information ── -->
-      <div class="crm-form-section">
-        <div class="crm-section-header">
-          <span class="crm-section-title">CRM Information</span>
-          <span class="crm-section-line"></span>
-        </div>
+      </section>
+      <section class="rf-section">
+        <header class="rf-section-head">
+          <span class="rf-section-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
+          <div class="rf-section-text">
+            <h4 class="rf-section-title">Sales status</h4>
+            <p class="rf-section-sub">Where this contact is in the sales process</p>
+          </div>
+        </header>
         <div class="form-grid">
           <div class="form-group">
             <label class="form-label" for="lifecycleStage">Lifecycle Stage</label>
@@ -116,7 +128,17 @@ export interface ContactFormPayload extends ContactCreateRequest {
               <option value="Unqualified drop">Unqualified drop</option>
             </select>
           </div>
-
+        </div>
+      </section>
+      <section class="rf-section">
+        <header class="rf-section-head">
+          <span class="rf-section-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+          <div class="rf-section-text">
+            <h4 class="rf-section-title">Ownership</h4>
+            <p class="rf-section-sub">Who looks after this contact</p>
+          </div>
+        </header>
+        <div class="form-grid">
           <div class="form-group">
             <label class="form-label">Primary Owner</label>
             <app-owner-picker
@@ -136,14 +158,15 @@ export interface ContactFormPayload extends ContactCreateRequest {
             ></app-team-picker>
           </div>
         </div>
-      </div>
-
-      <!-- ── Section 3: Address & Location ── -->
-      <div class="crm-form-section">
-        <div class="crm-section-header">
-          <span class="crm-section-title">Address & Location</span>
-          <span class="crm-section-line"></span>
-        </div>
+      </section>
+      <section class="rf-section">
+        <header class="rf-section-head">
+          <span class="rf-section-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
+          <div class="rf-section-text">
+            <h4 class="rf-section-title">Address & location</h4>
+            <p class="rf-section-sub">Where they are, and their time zone for meetings</p>
+          </div>
+        </header>
         <div class="form-grid">
           <div class="form-group form-group--full">
             <label class="form-label" for="address">Street Address</label>
@@ -172,33 +195,31 @@ export interface ContactFormPayload extends ContactCreateRequest {
 
           <div class="form-group form-group--full">
             <label class="form-label" for="timeZone">Time Zone</label>
-            <input id="timeZone" type="text" formControlName="timeZone" class="input" placeholder="e.g. America/Los_Angeles" />
+            <input id="timeZone" type="text" formControlName="timeZone" class="input" placeholder="e.g. Asia/Kolkata" />
           </div>
         </div>
-      </div>
-
-      <!-- ── Section 4: Dynamic Custom Properties ── -->
-      <div class="crm-form-section">
-        <crm-custom-property-form-fields
-          entityType="CONTACT"
-          [entityId]="initialData?.id"
-          #customFields>
-        </crm-custom-property-form-fields>
-      </div>
-
-      <div class="form-actions">
+      </section>
+      <!-- Custom properties: draws its own card, and nothing at all when there are none -->
+      <crm-custom-property-form-fields
+        entityType="CONTACT"
+        [entityId]="initialData?.id"
+        [card]="true"
+        #customFields>
+      </crm-custom-property-form-fields>
+      <div class="rf-actions">
+        <span class="rf-actions-hint"><span class="required-star">*</span> Required</span>
         <button type="button" class="btn btn-ghost" (click)="cancel.emit()" [disabled]="submitting">Cancel</button>
         <button type="submit" class="btn btn-primary" [disabled]="form.invalid || submitting">
-          {{ submitting ? 'Saving...' : (initialData ? 'Save Changes' : 'Create Contact') }}
+          {{ submitting ? 'Saving...' : (initialData?.id ? 'Save Changes' : 'Create Contact') }}
         </button>
       </div>
     </form>
 
     <!-- Inline Company Form -->
-    <div *ngIf="showCompanyForm()" class="inline-company-form">
-      <div style="margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 10px;">
-        <h3 style="font-size: 13.5px; margin-bottom: 3px; font-weight: 600;">Create New Company</h3>
-        <p style="font-size: 10.5px; color: var(--text-secondary);">Create a company to attach to this contact.</p>
+    <div *ngIf="showCompanyForm()" class="rf-inline-create">
+      <div class="rf-inline-create-head">
+        <h3>Create New Company</h3>
+        <p>Create a company to attach to this contact.</p>
       </div>
       <crm-company-form
         [submitting]="submittingCompany()"
@@ -207,14 +228,6 @@ export interface ContactFormPayload extends ContactCreateRequest {
       </crm-company-form>
     </div>
   `,
-  styles: [`
-    .inline-company-form {
-      background: var(--bg-surface-hover);
-      padding: 12px 14px;
-      border-radius: var(--radius-md);
-      border: 1px dashed var(--border);
-    }
-  `]
 })
 export class ContactFormComponent implements OnInit {
   @Input() initialData?: Contact;

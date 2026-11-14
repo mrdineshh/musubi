@@ -24,13 +24,15 @@ export interface DealFormPayload extends DealCreateRequest {
   imports: [DateInputComponent, CommonModule, ReactiveFormsModule, CompanyFormComponent, ContactFormComponent, CustomPropertyFormFieldsComponent, OwnerPickerComponent, TeamPickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="crm-form" *ngIf="!showCompanyForm() && !showContactForm()">
-      <!-- ── Section 1: Deal Information ── -->
-      <div class="crm-form-section">
-        <div class="crm-section-header">
-          <span class="crm-section-title">Deal Information</span>
-          <span class="crm-section-line"></span>
-        </div>
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="crm-form rf-form" *ngIf="!showCompanyForm() && !showContactForm()">
+      <section class="rf-section">
+        <header class="rf-section-head">
+          <span class="rf-section-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></span>
+          <div class="rf-section-text">
+            <h4 class="rf-section-title">Deal details</h4>
+            <p class="rf-section-sub">What is being sold and how far along it is</p>
+          </div>
+        </header>
         <div class="form-grid">
           <div class="form-group form-group--full">
             <label class="form-label" for="dealName">Deal Name <span class="required-star">*</span></label>
@@ -77,14 +79,15 @@ export interface DealFormPayload extends DealCreateRequest {
             </div>
           </div>
         </div>
-      </div>
-
-      <!-- ── Section 2: Financial Details ── -->
-      <div class="crm-form-section">
-        <div class="crm-section-header">
-          <span class="crm-section-title">Financial Details</span>
-          <span class="crm-section-line"></span>
-        </div>
+      </section>
+      <section class="rf-section">
+        <header class="rf-section-head">
+          <span class="rf-section-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
+          <div class="rf-section-text">
+            <h4 class="rf-section-title">Value</h4>
+            <p class="rf-section-sub">Amount, currency and margins</p>
+          </div>
+        </header>
         <div class="form-grid">
           <div class="form-group">
             <label class="form-label" for="amount">Amount <span class="required-star">*</span></label>
@@ -114,59 +117,66 @@ export interface DealFormPayload extends DealCreateRequest {
             <input id="bottomLine" type="number" formControlName="bottomLine" class="input" min="0" placeholder="e.g. 200000" />
           </div>
         </div>
-      </div>
-
-      <!-- ── Section 3: Associations & Ownership ── -->
-      <div class="crm-form-section">
-        <div class="crm-section-header">
-          <span class="crm-section-title">Associations & Ownership</span>
-          <span class="crm-section-line"></span>
-        </div>
+      </section>
+      <section class="rf-section">
+        <header class="rf-section-head">
+          <span class="rf-section-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+          <div class="rf-section-text">
+            <h4 class="rf-section-title">Company & contacts</h4>
+            <p class="rf-section-sub">Who the deal is with</p>
+          </div>
+        </header>
         <div class="form-grid">
-          <!-- Company Selection -->
-          <div class="form-group" style="display: flex; flex-direction: column;">
+          <div class="form-group">
             <label class="form-label" for="companyId">Company <span class="required-star">*</span></label>
-            <div style="display: flex; gap: 6px;">
-              <select id="companyId" formControlName="companyId" class="filter-select" style="flex: 1;" (change)="onCompanyChange()">
+            <div class="rf-inline">
+              <select id="companyId" formControlName="companyId" class="filter-select" (change)="onCompanyChange()">
                 <option value="">Select Company...</option>
                 <option *ngFor="let company of companies()" [value]="company.id">
                   {{ company.companyName }}
                 </option>
               </select>
-              <button type="button" class="btn btn-ghost" (click)="openCompanyForm()" style="white-space: nowrap; height: 28px;">+ New</button>
+              <button type="button" class="btn btn-ghost" (click)="openCompanyForm()">+ New</button>
             </div>
             <div *ngIf="form.get('companyId')?.invalid && form.get('companyId')?.touched" class="form-error">
               Company is required.
             </div>
           </div>
 
-          <!-- Contact Selection (Depends on Company) -->
-          <div class="form-group" style="display: flex; flex-direction: column;">
+          <div class="form-group">
             <label class="form-label" for="contactIds">Contacts <span class="required-star">*</span></label>
-            <div style="display: flex; gap: 6px;">
-              <select id="contactIds" formControlName="contactIds" class="filter-select" style="flex: 1; min-height: 65px;" multiple>
+            <div class="rf-inline">
+              <select id="contactIds" formControlName="contactIds" class="filter-select rf-multi" multiple>
                 <option *ngIf="!form.get('companyId')?.value" value="" disabled>Select a company first</option>
                 <option *ngFor="let contact of availableContacts()" [value]="contact.id">
                   {{ contact.firstName }} {{ contact.lastName }}
                 </option>
               </select>
-              <button type="button" class="btn btn-ghost" (click)="openContactForm()" [disabled]="!form.get('companyId')?.value" style="white-space: nowrap; height: 28px;">
-                + New
-              </button>
+              <button type="button" class="btn btn-ghost" (click)="openContactForm()" [disabled]="!form.get('companyId')?.value">+ New</button>
             </div>
-            <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">Hold Ctrl/Cmd to select multiple.</div>
+            <div class="form-hint">Hold Ctrl (Cmd on a Mac) to select more than one.</div>
             <div *ngIf="form.get('contactIds')?.invalid && form.get('contactIds')?.touched" class="form-error">
               At least one contact is required.
             </div>
           </div>
-
+        </div>
+      </section>
+      <section class="rf-section">
+        <header class="rf-section-head">
+          <span class="rf-section-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+          <div class="rf-section-text">
+            <h4 class="rf-section-title">Ownership</h4>
+            <p class="rf-section-sub">Who is working this deal</p>
+          </div>
+        </header>
+        <div class="form-grid">
           <div class="form-group">
-            <label class="form-label">Deal Owner</label>
+            <label class="form-label">Primary Owner</label>
             <app-owner-picker
               formControlName="dealOwnerId"
               [allowUnassigned]="true"
               unassignedLabel="Current User (Default)"
-              placeholder="Select deal owner..."
+              placeholder="Select owner..."
             ></app-owner-picker>
           </div>
 
@@ -179,32 +189,31 @@ export interface DealFormPayload extends DealCreateRequest {
             ></app-team-picker>
           </div>
         </div>
-      </div>
-
-      <!-- ── Section 4: Additional Information ── -->
-      <div class="crm-form-section">
-        <div class="crm-section-header">
-          <span class="crm-section-title">Additional Information</span>
-          <span class="crm-section-line"></span>
-        </div>
+      </section>
+      <section class="rf-section">
+        <header class="rf-section-head">
+          <span class="rf-section-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="17" y1="10" x2="3" y2="10"/><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="14" x2="3" y2="14"/><line x1="17" y1="18" x2="3" y2="18"/></svg></span>
+          <div class="rf-section-text">
+            <h4 class="rf-section-title">Notes</h4>
+            <p class="rf-section-sub">Summary or strategy for this deal</p>
+          </div>
+        </header>
         <div class="form-grid">
           <div class="form-group form-group--full">
             <label class="form-label" for="description">Description</label>
             <textarea id="description" formControlName="description" class="input" rows="3" placeholder="Brief deal summary or strategic notes..."></textarea>
           </div>
         </div>
-      </div>
-
-      <!-- ── Section 5: Dynamic Custom Properties (the component draws its own heading, and nothing at all when there are none) ── -->
-      <div class="crm-form-section">
-        <crm-custom-property-form-fields
-          entityType="DEAL"
-          [entityId]="initialData?.id"
-          #customFields>
-        </crm-custom-property-form-fields>
-      </div>
-
-      <div class="form-actions">
+      </section>
+      <!-- Custom properties: draws its own card, and nothing at all when there are none -->
+      <crm-custom-property-form-fields
+        entityType="DEAL"
+        [entityId]="initialData?.id"
+        [card]="true"
+        #customFields>
+      </crm-custom-property-form-fields>
+      <div class="rf-actions">
+        <span class="rf-actions-hint"><span class="required-star">*</span> Required</span>
         <button type="button" class="btn btn-ghost" (click)="cancel.emit()" [disabled]="submitting">Cancel</button>
         <button type="submit" class="btn btn-primary" [disabled]="form.invalid || submitting">
           {{ submitting ? 'Saving...' : 'Save Deal' }}
@@ -213,8 +222,8 @@ export interface DealFormPayload extends DealCreateRequest {
     </form>
 
     <!-- Inline Company Form -->
-    <div *ngIf="showCompanyForm()" class="inline-form-wrapper">
-      <div class="inline-form-header">
+    <div *ngIf="showCompanyForm()" class="rf-inline-create">
+      <div class="rf-inline-create-head">
         <h3>Create New Company</h3>
         <p>Create a company for this deal.</p>
       </div>
@@ -226,8 +235,8 @@ export interface DealFormPayload extends DealCreateRequest {
     </div>
 
     <!-- Inline Contact Form -->
-    <div *ngIf="showContactForm()" class="inline-form-wrapper">
-      <div class="inline-form-header">
+    <div *ngIf="showContactForm()" class="rf-inline-create">
+      <div class="rf-inline-create-head">
         <h3>Create New Contact</h3>
         <p>Create a contact under the selected company.</p>
       </div>
@@ -240,15 +249,7 @@ export interface DealFormPayload extends DealCreateRequest {
     </div>
   `,
   styles: [`
-    .inline-form-wrapper {
-      background: var(--bg-surface-hover);
-      padding: 8px 10px;
-      border-radius: var(--radius-sm, 4px);
-      border: 1px dashed var(--border);
-    }
-    .inline-form-header { margin-bottom: 8px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
-    .inline-form-header h3 { font-size: 11.5px; margin-bottom: 2px; font-weight: 600; }
-    .inline-form-header p { font-size: 9.5px; color: var(--text-secondary); }
+    .rf-multi { min-height: 72px; }
   `]
 })
 export class DealFormComponent implements OnInit {

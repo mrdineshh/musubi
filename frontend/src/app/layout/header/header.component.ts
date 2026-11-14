@@ -4,6 +4,7 @@ import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { RbacService } from '../../core/auth/rbac.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { LiveUpdatesService } from '../../core/services/live-updates.service';
 import { NotificationCenterComponent } from './notification-center.component';
 import { ThemeService } from '../../core/services/theme.service';
 
@@ -193,12 +194,17 @@ export class HeaderComponent implements OnDestroy {
   private router = inject(Router);
   private elementRef = inject(ElementRef);
 
+  private liveUpdates = inject(LiveUpdatesService);
+
   constructor() {
     this.notifService.start();
+    // Pages pick up other users' changes from this feed (see LiveUpdatesService).
+    this.liveUpdates.start();
   }
 
   ngOnDestroy(): void {
     this.notifService.stop();
+    this.liveUpdates.stop();
   }
 
   open = false;

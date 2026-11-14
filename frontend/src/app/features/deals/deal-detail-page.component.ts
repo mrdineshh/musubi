@@ -6,6 +6,7 @@ import { DealApiService, Deal } from '../../core/services/api/deal-api.service';
 import { Company } from '../../core/services/api/company-api.service';
 import { Contact } from '../../core/services/api/contact-api.service';
 import { ToastService } from '../../core/services/toast.service';
+import { LiveUpdatesService, LiveBatch, onLiveChanges } from '../../core/services/live-updates.service';
 import { DealFormComponent } from './components/deal-form/deal-form.component';
 import { ConfirmationDialogComponent } from '../../shared/components/confirmation-dialog/confirmation-dialog.component';
 import { LoadingStateComponent, ErrorStateComponent } from '../../shared/components/states/states.component';
@@ -277,7 +278,7 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
 
     <!-- Edit Modal -->
     <div *ngIf="showEditModal()" class="modal-backdrop" (click)="closeEdit()">
-      <div class="crm-modal-container" style="max-width: 580px; max-height: 90vh; display: flex; flex-direction: column;" (click)="$event.stopPropagation()">
+      <div class="crm-modal-container rf-modal" (click)="$event.stopPropagation()">
         <div class="crm-modal-header">
           <div class="crm-header-left">
             <div class="crm-type-badge-icon" style="background: #f0f7fb; color: #114f83;">
@@ -290,7 +291,7 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
           </div>
           <button type="button" class="crm-modal-close-btn" (click)="closeEdit()" title="Close">×</button>
         </div>
-        <div style="padding: 14px 18px; overflow-y: auto;">
+        <div class="rf-modal-body">
           <crm-deal-form 
             [initialData]="deal()!"
             [submitting]="submitting()"
@@ -422,6 +423,15 @@ export class DealDetailPageComponent implements OnInit {
   showDeleteConfirm = signal(false);
   submitting = signal(false);
 
+  private live = inject(LiveUpdatesService);
+  /** Another user changed this deal while the edit dialog was open: reload once it closes. */
+  private refreshAfterEdit = false;
+
+  constructor() {
+    // Other users' edits (fields, owner, sharing, links) show up without a page refresh.
+    onLiveChanges(this.live.watchRecord('DEAL', () => this.dealId), b => this.onLiveChange(b));
+  }
+
   ngOnInit() {
     this.route.paramMap.subscribe(params => {
       const id = params.get('id');
@@ -479,6 +489,37 @@ export class DealDetailPageComponent implements OnInit {
 
   closeEdit() {
     this.showEditModal.set(false);
+    if (this.refreshAfterEdit) {
+      this.refreshAfterEdit = false;
+      this.refreshRecord();
+    }
+  }
+
+  private onLiveChange(batch: LiveBatch): void {
+    if (!this.deal() || this.loading()) return;
+    const kinds = new Set(batch.changes.map(c => c.kind));
+    if (batch.overflow || kinds.has('RECORD')) this.refreshRecord();
+    if (batch.overflow || kinds.has('RELATED')) this.loadRelations();
+  }
+
+  /** Re-read the deal quietly (no spinner); while the edit dialog is open, wait until it closes. */
+  private refreshRecord(): void {
+    if (this.showEditModal()) {
+      this.refreshAfterEdit = true;
+      return;
+    }
+    this.api.get(this.dealId).subscribe({
+      next: (res) => this.deal.set(res.data),
+      error: (err: HttpErrorResponse) => {
+        if (err?.status === 404) {
+          this.deal.set(undefined);
+          this.error.set('This deal has been deleted.');
+        } else if (err?.status === 403) {
+          this.deal.set(undefined);
+          this.error.set("You no longer have access to this deal.");
+        }
+      }
+    });
   }
 
   updateDeal(data: any) {

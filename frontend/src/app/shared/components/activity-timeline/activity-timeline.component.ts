@@ -15,6 +15,7 @@ import { ToastService } from '../../../core/services/toast.service';
 import { RbacService } from '../../../core/auth/rbac.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { pickReplyAddress } from '../../utils/email.utils';
+import { LiveUpdatesService, onLiveChanges } from '../../../core/services/live-updates.service';
 
 /** A single item in the rendered timeline: either a standalone activity or an email thread group. */
 type TimelineItem =
@@ -273,7 +274,7 @@ type TimelineItem =
       <div *ngIf="!loading() && filteredActivities().length > 0" class="connected-timeline-list">
         
         <!-- Render timeline items -->
-        <ng-container *ngFor="let item of timelineItems()">
+        <ng-container *ngFor="let item of timelineItems(); trackBy: trackItem">
           
           <!-- Case A: Email Thread Group -->
           <crm-email-thread
@@ -349,7 +350,7 @@ type TimelineItem =
     .workspace-timeline-container {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
     }
 
     /* ─── Activity Tabs Header ─────────────────────────────────────────── */
@@ -430,8 +431,9 @@ type TimelineItem =
     .activity-creation-bar {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 6px;
+      gap: 8px;
       margin-bottom: 2px;
+      padding-top: 2px;
       width: 100%;
     }
 
@@ -439,8 +441,8 @@ type TimelineItem =
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
-      height: 27px;
+      gap: 6px;
+      height: 30px;
       padding: 0 8px;
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e5e8);
@@ -502,7 +504,7 @@ type TimelineItem =
       flex-direction: column;
       margin-top: 2px;
       /* The page column hides what overflows on the left, which shaved the rings of the timeline icons. */
-      padding: 2px 0 0 4px;
+      padding: 4px 0 0 6px;
     }
 
     .timeline-end-indicator {
@@ -679,6 +681,20 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
     return items.sort((a, b) => b.sortDate - a.sortDate);
   });
 
+  private live = inject(LiveUpdatesService);
+
+  constructor() {
+    // New notes, calls, meetings and emails (including ones the system logs from Gmail) appear without a refresh.
+    onLiveChanges(
+      this.live.watch(c => c.kind === 'ACTIVITY' && c.type === this.entityType && c.recordId === this.entityId),
+      () => this.loadActivities(true));
+  }
+
+  /** Keeps each card (and an expanded email thread) in place when the list is reloaded. */
+  trackItem(_: number, item: TimelineItem): string {
+    return item.kind === 'thread' ? 'thread:' + item.gmailThreadId : 'activity:' + item.activity.id;
+  }
+
   ngOnInit() {
     this.loadActivities();
   }
@@ -689,18 +705,20 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
     }
   }
 
-  loadActivities() {
+  /** @param quiet reload in the background (live update): no spinner, no error toast */
+  loadActivities(quiet = false) {
     if (!this.entityId) return;
-    this.loading.set(true);
+    if (quiet && this.loading()) return;
+    if (!quiet) this.loading.set(true);
 
     this.api.getActivities(this.entityType, this.entityId).subscribe({
       next: (res) => {
         this.allActivities.set(res.data || []);
         this.loading.set(false);
       },
-      error: (err) => {
+      error: () => {
         this.loading.set(false);
-        this.toast.error('Failed to load activity timeline.');
+        if (!quiet) this.toast.error('Failed to load activity timeline.');
       }
     });
   }

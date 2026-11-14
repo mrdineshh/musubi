@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { CompanyApiService, Company } from '../../core/services/api/company-api.service';
 import { ToastService } from '../../core/services/toast.service';
+import { LiveUpdatesService, LiveBatch, onLiveChanges } from '../../core/services/live-updates.service';
 import { CompanyFormComponent } from './components/company-form/company-form.component';
 import { ConfirmationDialogComponent } from '../../shared/components/confirmation-dialog/confirmation-dialog.component';
 import { LoadingStateComponent, ErrorStateComponent } from '../../shared/components/states/states.component';
@@ -272,7 +273,7 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
 
     <!-- Edit Modal -->
     <div *ngIf="showEditModal()" class="modal-backdrop" (click)="closeEdit()">
-      <div class="crm-modal-container" style="max-width: 580px; max-height: 90vh; display: flex; flex-direction: column;" (click)="$event.stopPropagation()">
+      <div class="crm-modal-container rf-modal" (click)="$event.stopPropagation()">
         <div class="crm-modal-header">
           <div class="crm-header-left">
             <div class="crm-type-badge-icon" style="background: #f0f7fb; color: #114f83;">
@@ -285,7 +286,7 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
           </div>
           <button type="button" class="crm-modal-close-btn" (click)="closeEdit()" title="Close">×</button>
         </div>
-        <div style="padding: 14px 18px; overflow-y: auto;">
+        <div class="rf-modal-body">
           <crm-company-form 
             [initialData]="company()!"
             [submitting]="submitting()"
@@ -410,6 +411,15 @@ export class CompanyDetailPageComponent implements OnInit {
   showDeleteConfirm = signal(false);
   submitting = signal(false);
 
+  private live = inject(LiveUpdatesService);
+  /** Another user changed this company while the edit dialog was open: reload once it closes. */
+  private refreshAfterEdit = false;
+
+  constructor() {
+    // Other users' edits (fields, owner, sharing, links) show up without a page refresh.
+    onLiveChanges(this.live.watchRecord('COMPANY', () => this.companyId), b => this.onLiveChange(b));
+  }
+
   ngOnInit() {
     this.route.paramMap.subscribe(params => {
       const id = params.get('id');
@@ -476,6 +486,37 @@ export class CompanyDetailPageComponent implements OnInit {
 
   closeEdit() {
     this.showEditModal.set(false);
+    if (this.refreshAfterEdit) {
+      this.refreshAfterEdit = false;
+      this.refreshRecord();
+    }
+  }
+
+  private onLiveChange(batch: LiveBatch): void {
+    if (!this.company() || this.loading()) return;
+    const kinds = new Set(batch.changes.map(c => c.kind));
+    if (batch.overflow || kinds.has('RECORD')) this.refreshRecord();
+    if (batch.overflow || kinds.has('RELATED')) this.loadRelations();
+  }
+
+  /** Re-read the company quietly (no spinner); while the edit dialog is open, wait until it closes. */
+  private refreshRecord(): void {
+    if (this.showEditModal()) {
+      this.refreshAfterEdit = true;
+      return;
+    }
+    this.api.get(this.companyId).subscribe({
+      next: (res) => this.company.set(res.data),
+      error: (err: HttpErrorResponse) => {
+        if (err?.status === 404) {
+          this.company.set(undefined);
+          this.error.set('This company has been deleted.');
+        } else if (err?.status === 403) {
+          this.company.set(undefined);
+          this.error.set("You no longer have access to this company.");
+        }
+      }
+    });
   }
 
   updateCompany(data: any) {

@@ -373,10 +373,10 @@ export class EmailHtmlRendererComponent implements OnInit, OnChanges, AfterViewI
     // Format plain text if no HTML tags
     if (!content.includes('<') && !content.includes('>')) {
       content = content.replace(/(?:^|\s)@([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/gi, (m, email) => {
-        return ` <a href="mailto:${email}" class="mention-tag-link mention-at">@${email}</a>`;
+        return ` <span class="mention-tag-link mention-at">@${email}</span>`;
       });
       content = content.replace(/(?:^|\s)\+([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/gi, (m, email) => {
-        return ` <a href="mailto:${email}" class="mention-tag-link mention-plus">+${email}</a>`;
+        return ` <span class="mention-tag-link mention-plus">+${email}</span>`;
       });
       content = content.replace(/\n/g, '<br/>');
     }

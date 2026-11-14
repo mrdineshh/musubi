@@ -29,6 +29,7 @@ import {
   paymentLabel,
   planLabel
 } from './models/contract.model';
+import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
 
 /** The path a contract follows when everything goes well. */
 const FLOW: ContractStatus[] = [
@@ -435,10 +436,29 @@ export class ContractDetailPageComponent implements OnInit {
   rejectReason = '';
   lossReason = '';
 
+  private live = inject(LiveUpdatesService);
+
+  constructor() {
+    // Someone approved, signed, sent or edited this contract: show it without a refresh.
+    onLiveChanges(
+      this.live.watch(c => c.type === 'CONTRACT' && c.recordId === this.contract()?.summary.id),
+      () => this.refreshQuietly());
+  }
+
   ngOnInit(): void {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(p => {
       const id = p.get('id');
       if (id) this.load(id);
+    });
+  }
+
+  /** Re-read the contract in place (no blank page); skipped while this user's own action is running. */
+  private refreshQuietly(): void {
+    const id = this.contract()?.summary.id;
+    if (!id || this.busy()) return;
+    this.api.get(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: r => { if (!this.busy()) this.contract.set(r.data); },
+      error: () => { /* keep what is shown; a deleted contract fails on the next action */ }
     });
   }
 

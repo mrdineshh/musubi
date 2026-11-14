@@ -1,0 +1,113 @@
+package com.econz.crm.realtime;
+
+import jakarta.annotation.PostConstruct;
+import jakarta.persistence.EntityManagerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.hibernate.engine.spi.SharedSessionContractImplementor;
+import org.hibernate.engine.spi.SessionFactoryImplementor;
+import org.hibernate.event.service.spi.EventListenerRegistry;
+import org.hibernate.event.spi.EventSource;
+import org.hibernate.event.spi.EventType;
+import org.hibernate.event.spi.PostDeleteEvent;
+import org.hibernate.event.spi.PostDeleteEventListener;
+import org.hibernate.event.spi.PostInsertEvent;
+import org.hibernate.event.spi.PostInsertEventListener;
+import org.hibernate.event.spi.PostUpdateEvent;
+import org.hibernate.event.spi.PostUpdateEventListener;
+import org.hibernate.persister.entity.EntityPersister;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Component;
+
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.WeakHashMap;
+
+/**
+ * Notes every insert, update and delete of the records users look at, whichever service made it, and hands the notes
+ * to {@link RecordChangeWriter} once the transaction has committed (a rolled-back save writes nothing). This is what
+ * lets open pages pick up other users' edits, logged emails, contract and campaign status changes without a reload.
+ */
+@Slf4j
+@Component
+@RequiredArgsConstructor
+@ConditionalOnProperty(name = "realtime.changes.enabled", havingValue = "true", matchIfMissing = true)
+class RecordChangeListener implements PostInsertEventListener, PostUpdateEventListener, PostDeleteEventListener {
+
+    private final EntityManagerFactory entityManagerFactory;
+    private final RecordChangeWriter writer;
+
+    /** What the current transaction of each session has changed so far. Weak keys: a session that never completes is not kept. */
+    private final Map<SharedSessionContractImplementor, Pending> pending = Collections.synchronizedMap(new WeakHashMap<>());
+
+    private static final class Pending {
+        final Set<RecordChange> changes = new LinkedHashSet<>();
+        final Set<UUID> activityIds = new LinkedHashSet<>();
+    }
+
+    @PostConstruct
+    void register() {
+        EventListenerRegistry registry = entityManagerFactory.unwrap(SessionFactoryImplementor.class)
+                .getServiceRegistry().getService(EventListenerRegistry.class);
+        if (registry == null) {
+            log.warn("[RecordChanges] No Hibernate event registry; live updates are off");
+            return;
+        }
+        registry.appendListeners(EventType.POST_INSERT, this);
+        registry.appendListeners(EventType.POST_UPDATE, this);
+        registry.appendListeners(EventType.POST_DELETE, this);
+    }
+
+    @Override
+    public void onPostInsert(PostInsertEvent event) {
+        note(event.getEntity(), event.getSession());
+    }
+
+    @Override
+    public void onPostUpdate(PostUpdateEvent event) {
+        note(event.getEntity(), event.getSession());
+    }
+
+    @Override
+    public void onPostDelete(PostDeleteEvent event) {
+        note(event.getEntity(), event.getSession());
+    }
+
+    @Override
+    public boolean requiresPostCommitHandling(EntityPersister persister) {
+        return false;
+    }
+
+    private void note(Object entity, EventSource session) {
+        try {
+            Pending p = pendingFor(session);
+            RecordChangeMapper.map(entity, p.changes::add, p.activityIds::add);
+        } catch (RuntimeException e) {
+            // Never let live updates break a save.
+            log.debug("[RecordChanges] Skipped a change note: {}", e.getMessage());
+        }
+    }
+
+    private Pending pendingFor(EventSource session) {
+        synchronized (pending) {
+            Pending p = pending.get(session);
+            if (p == null) {
+                p = new Pending();
+                pending.put(session, p);
+                // Runs once the transaction is over; Hibernate clears the process afterwards, so the next
+                // transaction of the same session registers a fresh one.
+                session.getActionQueue().registerProcess((success, s) -> complete(session, success));
+            }
+            return p;
+        }
+    }
+
+    private void complete(SharedSessionContractImplementor session, boolean success) {
+        Pending p = pending.remove(session);
+        if (p == null || !success) return;
+        writer.write(p.changes, p.activityIds);
+    }
+}

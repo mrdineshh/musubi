@@ -21,13 +21,15 @@ export interface CompanyFormPayload extends CompanyCreateRequest {
   imports: [CommonModule, ReactiveFormsModule, CustomPropertyFormFieldsComponent, OwnerPickerComponent, TeamPickerComponent, PhoneInputComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="crm-form">
-      <!-- ── Section 1: Company Information ── -->
-      <div class="crm-form-section">
-        <div class="crm-section-header">
-          <span class="crm-section-title">Company Information</span>
-          <span class="crm-section-line"></span>
-        </div>
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="crm-form rf-form">
+      <section class="rf-section">
+        <header class="rf-section-head">
+          <span class="rf-section-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1"/></svg></span>
+          <div class="rf-section-text">
+            <h4 class="rf-section-title">Company details</h4>
+            <p class="rf-section-sub">Name, web address and what kind of company it is</p>
+          </div>
+        </header>
         <div class="form-grid">
           <div class="form-group">
             <label class="form-label" for="companyName">Company Name <span class="required-star">*</span></label>
@@ -83,14 +85,45 @@ export interface CompanyFormPayload extends CompanyCreateRequest {
             </select>
           </div>
         </div>
-      </div>
+      </section>
+      <section class="rf-section">
+        <header class="rf-section-head">
+          <span class="rf-section-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
+          <div class="rf-section-text">
+            <h4 class="rf-section-title">Contact & size</h4>
+            <p class="rf-section-sub">Main phone line, headcount and revenue</p>
+          </div>
+        </header>
+        <div class="form-grid">
+          <div class="form-group form-group--full">
+            <label class="form-label" for="phone">Phone</label>
+            <crm-phone-input id="phone" formControlName="phone"></crm-phone-input>
+          </div>
 
-      <!-- ── Section 2: Ownership ── -->
-      <div class="crm-form-section">
-        <div class="crm-section-header">
-          <span class="crm-section-title">Ownership</span>
-          <span class="crm-section-line"></span>
+          <div class="form-group">
+            <label class="form-label" for="numberOfEmployees">Number of Employees</label>
+            <input id="numberOfEmployees" type="number" formControlName="numberOfEmployees" class="input" min="0" placeholder="e.g. 50" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="annualRevenue">Annual Revenue</label>
+            <input id="annualRevenue" type="number" formControlName="annualRevenue" class="input" min="0" placeholder="e.g. 1000000" />
+          </div>
+
+          <div class="form-group form-group--full">
+            <label class="form-label" for="linkedinCompanyPage">LinkedIn Page</label>
+            <input id="linkedinCompanyPage" type="text" formControlName="linkedinCompanyPage" class="input" placeholder="https://linkedin.com/company/..." />
+          </div>
         </div>
+      </section>
+      <section class="rf-section">
+        <header class="rf-section-head">
+          <span class="rf-section-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+          <div class="rf-section-text">
+            <h4 class="rf-section-title">Ownership</h4>
+            <p class="rf-section-sub">Who looks after this company</p>
+          </div>
+        </header>
         <div class="form-grid">
           <div class="form-group">
             <label class="form-label">Primary Owner</label>
@@ -111,39 +144,51 @@ export interface CompanyFormPayload extends CompanyCreateRequest {
             ></app-team-picker>
           </div>
         </div>
-      </div>
-
-      <!-- ── Section 3: Business Information ── -->
-      <div class="crm-form-section">
-        <div class="crm-section-header">
-          <span class="crm-section-title">Business Information</span>
-          <span class="crm-section-line"></span>
-        </div>
+      </section>
+      <section class="rf-section">
+        <header class="rf-section-head">
+          <span class="rf-section-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
+          <div class="rf-section-text">
+            <h4 class="rf-section-title">Address</h4>
+            <p class="rf-section-sub">Where the company is based</p>
+          </div>
+        </header>
         <div class="form-grid">
-          <div class="form-group">
-            <label class="form-label" for="numberOfEmployees">Number of Employees</label>
-            <input id="numberOfEmployees" type="number" formControlName="numberOfEmployees" class="input" min="0" placeholder="e.g. 50" />
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="annualRevenue">Annual Revenue</label>
-            <input id="annualRevenue" type="number" formControlName="annualRevenue" class="input" min="0" placeholder="e.g. 1000000" />
-          </div>
-          
           <div class="form-group form-group--full">
-            <label class="form-label" for="phone">Phone</label>
-            <crm-phone-input id="phone" formControlName="phone"></crm-phone-input>
+            <label class="form-label" for="address">Street Address</label>
+            <input id="address" type="text" formControlName="address" class="input" placeholder="Street address" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="city">City</label>
+            <input id="city" type="text" formControlName="city" class="input" placeholder="City" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="stateRegion">State / Region</label>
+            <input id="stateRegion" type="text" formControlName="stateRegion" class="input" placeholder="State or province" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="countryRegion">Country</label>
+            <input id="countryRegion" type="text" formControlName="countryRegion" class="input" placeholder="Country" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="postalCode">Postal Code</label>
+            <input id="postalCode" type="text" formControlName="postalCode" class="input" placeholder="Postal code" />
           </div>
         </div>
-      </div>
-
-      <!-- ── Legal and tax ── -->
-      <div class="crm-form-section">
-        <div class="crm-section-header">
-          <span class="crm-section-title">Legal &amp; Tax</span>
-          <span class="crm-section-line"></span>
-        </div>
-        <p style="margin:0 0 10px;font-size:12px;color:var(--text-secondary,#64748b)">Contracts take these numbers from here, so they need to be right. The GST number and PAN are checked as you type.</p>
+      </section>
+      <section class="rf-section">
+        <header class="rf-section-head">
+          <span class="rf-section-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
+          <div class="rf-section-text">
+            <h4 class="rf-section-title">Legal & tax</h4>
+            <p class="rf-section-sub">Printed on contracts, so they need to be right</p>
+          </div>
+        </header>
+        <p class="rf-note">The GST number and PAN are checked as you type.</p>
         <div class="form-grid">
           <div class="form-group">
             <label class="form-label" for="gstNumber">GST Number</label>
@@ -161,71 +206,31 @@ export interface CompanyFormPayload extends CompanyCreateRequest {
           </div>
           <div class="form-error form-group--full" *ngIf="mismatchError()">{{ mismatchError() }}</div>
         </div>
-      </div>
-
-      <!-- ── Section 4: Address ── -->
-      <div class="crm-form-section">
-        <div class="crm-section-header">
-          <span class="crm-section-title">Address & Location</span>
-          <span class="crm-section-line"></span>
-        </div>
+      </section>
+      <section class="rf-section">
+        <header class="rf-section-head">
+          <span class="rf-section-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="17" y1="10" x2="3" y2="10"/><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="14" x2="3" y2="14"/><line x1="17" y1="18" x2="3" y2="18"/></svg></span>
+          <div class="rf-section-text">
+            <h4 class="rf-section-title">Notes</h4>
+            <p class="rf-section-sub">A short description of the company</p>
+          </div>
+        </header>
         <div class="form-grid">
-          <div class="form-group form-group--full">
-            <label class="form-label" for="address">Address</label>
-            <input id="address" type="text" formControlName="address" class="input" placeholder="Street address" />
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="city">City</label>
-            <input id="city" type="text" formControlName="city" class="input" placeholder="City" />
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="stateRegion">State/Region</label>
-            <input id="stateRegion" type="text" formControlName="stateRegion" class="input" placeholder="State or Province" />
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="countryRegion">Country</label>
-            <input id="countryRegion" type="text" formControlName="countryRegion" class="input" placeholder="Country" />
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="postalCode">Postal Code</label>
-            <input id="postalCode" type="text" formControlName="postalCode" class="input" placeholder="Postal code" />
-          </div>
-        </div>
-      </div>
-
-      <!-- ── Section 5: Additional Information ── -->
-      <div class="crm-form-section">
-        <div class="crm-section-header">
-          <span class="crm-section-title">Additional Information</span>
-          <span class="crm-section-line"></span>
-        </div>
-        <div class="form-grid">
-          <div class="form-group form-group--full">
-            <label class="form-label" for="linkedinCompanyPage">LinkedIn Page</label>
-            <input id="linkedinCompanyPage" type="text" formControlName="linkedinCompanyPage" class="input" placeholder="https://linkedin.com/company/..." />
-          </div>
-
           <div class="form-group form-group--full">
             <label class="form-label" for="description">Description</label>
             <textarea id="description" formControlName="description" class="input" rows="3" placeholder="Brief description of the company..."></textarea>
           </div>
         </div>
-      </div>
-
-      <!-- ── Section 6: Dynamic Custom Properties (the component draws its own heading, and nothing at all when there are none) ── -->
-      <div class="crm-form-section">
-        <crm-custom-property-form-fields
-          entityType="COMPANY"
-          [entityId]="initialData?.id"
-          #customFields>
-        </crm-custom-property-form-fields>
-      </div>
-
-      <div class="form-actions">
+      </section>
+      <!-- Custom properties: draws its own card, and nothing at all when there are none -->
+      <crm-custom-property-form-fields
+        entityType="COMPANY"
+        [entityId]="initialData?.id"
+        [card]="true"
+        #customFields>
+      </crm-custom-property-form-fields>
+      <div class="rf-actions">
+        <span class="rf-actions-hint"><span class="required-star">*</span> Required</span>
         <button type="button" class="btn btn-ghost" (click)="cancel.emit()" [disabled]="submitting">Cancel</button>
         <button type="submit" class="btn btn-primary" [disabled]="form.invalid || submitting">
           {{ submitting ? 'Saving...' : 'Save Company' }}

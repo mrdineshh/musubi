@@ -10,6 +10,7 @@ import { ContractStatusPillComponent } from './components/contract-status-pill.c
 import { ContractsSubnavComponent } from './components/contracts-subnav.component';
 import { ContractsDashboardComponent } from './components/contracts-dashboard.component';
 import { ContractKind, ContractStatus, ContractSummary, StatusCount, formatMoney } from './models/contract.model';
+import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
 
 /** Landing page of Contracts: where everything stands and what needs the reader's attention. */
 @Component({
@@ -153,7 +154,17 @@ export class ContractsOverviewPageComponent implements OnInit {
   readonly todo = signal<ContractSummary[]>([]);
   readonly loading = signal(true);
 
+  private live = inject(LiveUpdatesService);
+
+  constructor() {
+    onLiveChanges(this.live.watchTypes('CONTRACT'), () => this.load());
+  }
+
   ngOnInit(): void {
+    this.load();
+  }
+
+  private load(): void {
     const me = this.rbac.profile()?.id;
     const calls: Record<string, ReturnType<ContractApiService['list']> | ReturnType<ContractApiService['overview']> | ReturnType<ContractApiService['awaitingManager']>> = {
       overview: this.api.overview(),
