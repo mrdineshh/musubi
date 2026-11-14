@@ -97,6 +97,10 @@ public class ContractSigningService {
             throw new IllegalArgumentException("Only an approved contract can be signed for Econz.");
         }
         contractService.requireTransition(c, ContractStatus.INTERNAL_SIGNED);
+        // the designation is printed under the signature, so nobody signs for Econz without one
+        if (actor.getJobRole() == null || actor.getJobRole().isBlank()) {
+            throw new IllegalArgumentException("Add your designation on your Profile before signing for Econz. It is printed under your name on the contract.");
+        }
         Parsed parsed = parse(sig, actor.getDisplayName());
 
         ContractSigner signer = signers.findByContractIdAndRole(id, ContractSigner.Role.INTERNAL).orElseGet(ContractSigner::new);
@@ -105,7 +109,7 @@ public class ContractSigningService {
         signer.setUserId(actor.getId());
         signer.setName(actor.getDisplayName());
         signer.setEmail(actor.getEmail());
-        signer.setDesignation(actor.getJobRole());
+        signer.setDesignation(actor.getJobRole().trim());
         applySignature(signer, parsed, ip, userAgent);
         signers.save(signer);
 

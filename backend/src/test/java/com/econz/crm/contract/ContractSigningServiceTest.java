@@ -169,6 +169,16 @@ class ContractSigningServiceTest {
     }
 
     @Test
+    void nobodySignsForEconzWithoutADesignation() {
+        User noTitle = User.builder().id(UUID.randomUUID()).name("Admin").email("admin@econz.net").jobRole("  ").build();
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> service.signInternal(contract.getId(), typed("Admin"), noTitle, null, null));
+        assertTrue(e.getMessage().contains("designation"), e.getMessage());
+        assertTrue(store.isEmpty(), "nothing is signed");
+        assertEquals(ContractStatus.APPROVED, contract.getStatus());
+    }
+
+    @Test
     void aDrawnSignatureMustBeARealPng() {
         assertThrows(IllegalArgumentException.class, () -> service.signInternal(contract.getId(),
                 new SignatureRequest(ContractSigner.SignatureType.DRAWN, null, "bm90IGEgcG5n"), head, null, null));

@@ -62,7 +62,8 @@ const FLOW: ContractStatus[] = [
           <button *ngIf="c.canEdit && c.summary.status === 'DRAFT'" class="cmp-btn cmp-btn--primary" [disabled]="busy()" (click)="run(api.submit(c.summary.id), 'Submitted for approval')" id="btn-submit-contract">Submit for approval</button>
           <button *ngIf="c.summary.status === 'REJECTED' && c.canEdit" class="cmp-btn cmp-btn--primary" [disabled]="busy()" (click)="run(api.reopen(c.summary.id), 'Reopened for changes')">Reopen for changes</button>
           <button *ngIf="c.canApprove" class="cmp-btn cmp-btn--primary" [disabled]="busy()" (click)="run(api.approve(c.summary.id), 'Contract approved')" id="btn-approve-contract">Approve</button>
-          <button *ngIf="c.canSignInternal" class="cmp-btn cmp-btn--primary" [disabled]="busy()" (click)="signingOpen.set(true)" id="btn-sign-econz">Sign for Econz</button>
+          <button *ngIf="c.canSignInternal" class="cmp-btn cmp-btn--primary" [disabled]="busy() || !myDesignation()" (click)="signingOpen.set(true)" id="btn-sign-econz"
+                  [title]="myDesignation() ? '' : 'Add your designation on your profile first'">Sign for Econz</button>
           <button *ngIf="c.canSend" class="cmp-btn cmp-btn--primary" [disabled]="busy()" (click)="sendToCustomer(c)" id="btn-send-customer">Send to customer</button>
           <button *ngIf="c.canSwitchToOwnTool" class="cmp-btn" [disabled]="busy()" (click)="ownToolOpen.set(true)" id="btn-own-tool">Customer signs in their own tool</button>
           <button *ngIf="c.canRemind" class="cmp-btn" [disabled]="busy()" (click)="run(api.remind(c.summary.id), 'Reminder sent')" id="btn-remind">Send reminder</button>
@@ -82,8 +83,13 @@ const FLOW: ContractStatus[] = [
         </div>
       </div>
 
-      <div class="reject cmp-card" *ngIf="signingOpen()">
-        <label class="lbl">Sign for Econz as {{ rbac.profile()?.name }}. Your signature, the time and your IP address are recorded. After this the contract can be sent to the customer.</label>
+      <div class="banner banner--warn cmp-card" *ngIf="c.canSignInternal && !myDesignation()" id="ctr-need-designation">
+        <strong>Add your designation before signing.</strong> It is printed under your name on the contract.
+        <a routerLink="/profile">Open your profile</a>
+      </div>
+
+      <div class="reject cmp-card" *ngIf="signingOpen() && myDesignation()">
+        <label class="lbl">Sign for Econz as {{ rbac.profile()?.name }}, {{ myDesignation() }}. Your signature, the time and your IP address are recorded. After this the contract can be sent to the customer.</label>
         <crm-signature-pad [defaultName]="rbac.profile()?.name || ''" (changed)="signature.set($event)"></crm-signature-pad>
         <div class="reject-actions">
           <button class="cmp-btn" (click)="signingOpen.set(false)">Back</button>
@@ -417,6 +423,8 @@ export class ContractDetailPageComponent implements OnInit {
   readonly busy = signal(false);
   readonly rejecting = signal(false);
   readonly signingOpen = signal(false);
+  /** The signer's designation from their profile; signing for Econz needs one, as it is printed under the signature. */
+  readonly myDesignation = computed(() => this.rbac.profile()?.jobRole?.trim() || '');
   readonly signature = signal<SignatureValue | null>(null);
   readonly losingDomain = signal<{ id: string; name: string } | null>(null);
   readonly ownToolOpen = signal(false);
