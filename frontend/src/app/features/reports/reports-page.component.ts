@@ -20,6 +20,7 @@ import { STANDARD_DEAL_STAGES } from '../../shared/constants/deal-stage-options'
 import { formatIndianNumber, formatCrmCurrency } from '../../shared/utils/currency.utils';
 import { formatCrmDate, formatCrmDateTime } from '../../shared/utils/date.utils';
 import { DateInputComponent } from '../../shared/components/date-input/date-input.component';
+import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
 
 // ─── Predefined Report Definition Interface ───────────────────────────────────
 
@@ -1435,6 +1436,19 @@ export class ReportsPageComponent implements OnInit {
 
   private route = inject(ActivatedRoute);
 
+  private live = inject(LiveUpdatesService);
+  private lastLiveRefresh = 0;
+
+  constructor() {
+    // The open report re-runs as the data changes; at most every 30 seconds.
+    onLiveChanges(this.live.watch(c => ['COMPANY', 'CONTACT', 'DEAL', 'CONTRACT', 'CAMPAIGN'].includes(c.type)), () => {
+      const now = Date.now();
+      if (!this.selectedReport() || this.loading() || now - this.lastLiveRefresh < 30_000) return;
+      this.lastLiveRefresh = now;
+      this.loadReport(true);
+    });
+  }
+
   ngOnInit(): void {
     this.loadUsers();
     const reportKey = this.route.snapshot.queryParams['report'];
@@ -1540,12 +1554,15 @@ export class ReportsPageComponent implements OnInit {
     }
   }
 
-  loadReport(): void {
+  /** @param quiet live update: keep the results on screen while re-running */
+  loadReport(quiet = false): void {
     const rep = this.selectedReport();
     if (!rep) return;
 
-    this.loading.set(true);
-    this.error.set(null);
+    if (!quiet) {
+      this.loading.set(true);
+      this.error.set(null);
+    }
 
     const params: ReportFilterParams = {
       reportKey: rep.key,

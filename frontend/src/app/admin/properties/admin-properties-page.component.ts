@@ -8,6 +8,7 @@ import {
 } from '../../core/services/api/custom-property-api.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmationDialogComponent } from '../../shared/components/confirmation-dialog/confirmation-dialog.component';
+import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
 
 export interface OptionItem {
   id: string;
@@ -615,10 +616,18 @@ export class AdminPropertiesPageComponent implements OnInit {
       .replace(/^_+|_+$/g, '');
   }
 
+  private live = inject(LiveUpdatesService);
+
+  constructor() {
+    // Properties another admin added or changed.
+    onLiveChanges(this.live.watch(c => c.type === 'PROPERTY'), () => { this.loadAll(true); });
+  }
+
   ngOnInit() { this.loadAll(); }
 
-  loadAll() {
-    this.isLoading.set(true);
+  /** @param quiet live update: no loading state */
+  loadAll(quiet = false) {
+    if (!quiet) this.isLoading.set(true);
     this.cdr.markForCheck();
     this.propertyApi.getDefinitions().subscribe({
       next: r => {

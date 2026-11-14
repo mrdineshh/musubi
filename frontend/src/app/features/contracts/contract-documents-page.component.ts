@@ -11,6 +11,7 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
 import { ContractStatusPillComponent } from './components/contract-status-pill.component';
 import { ContractsSubnavComponent } from './components/contracts-subnav.component';
 import { CONTRACT_KIND_LABELS, DocumentRow } from './models/contract.model';
+import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
 
 /** Every contract document the user may see, newest first: view or download the PDF. */
 @Component({
@@ -90,6 +91,13 @@ export class ContractDocumentsPageComponent implements OnInit {
   query = '';
   kind = '';
 
+  private live = inject(LiveUpdatesService);
+
+  constructor() {
+    // New and updated contract documents.
+    onLiveChanges(this.live.watch(c => c.type === 'CONTRACT'), () => { this.load(true); });
+  }
+
   ngOnInit(): void {
     this.search$.pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.reset());
     this.load();
@@ -99,8 +107,9 @@ export class ContractDocumentsPageComponent implements OnInit {
 
   go(p: number): void { this.page.set(p); this.load(); }
 
-  private load(): void {
-    this.loading.set(true);
+  /** @param quiet live update: keep the list on screen while reloading */
+  private load(quiet = false): void {
+    if (!quiet) this.loading.set(true);
     this.api.documents({ page: this.page(), size: this.size, search: this.query.trim() || undefined, kind: this.kind || undefined })
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: r => { this.rows.set(r.data.content); this.total.set(r.data.totalElements); this.pages.set(r.data.totalPages); this.loading.set(false); },

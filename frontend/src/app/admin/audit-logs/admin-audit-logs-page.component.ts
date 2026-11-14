@@ -6,6 +6,7 @@ import { UserApiService, UserDto } from '../../core/services/api/user-api.servic
 import { ToastService } from '../../core/services/toast.service';
 import { formatIstDateTime, formatUtcDateTime, istDayToUtcParam } from '../../shared/utils/date.utils';
 import { DateInputComponent } from '../../shared/components/date-input/date-input.component';
+import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
 
 @Component({
   selector: 'crm-admin-audit-logs-page',
@@ -343,6 +344,13 @@ export class AdminAuditLogsPageComponent implements OnInit {
   totalPages = signal(0);
   totalElements = signal(0);
 
+  private live = inject(LiveUpdatesService);
+
+  constructor() {
+    // New audit entries appear as they are written.
+    onLiveChanges(this.live.watch(c => c.type === 'AUDIT'), () => { this.loadLogs(true); });
+  }
+
   ngOnInit(): void {
     this.userApi.list().subscribe({
       next: (res) => this.users.set(res.data || [])
@@ -350,9 +358,12 @@ export class AdminAuditLogsPageComponent implements OnInit {
     this.loadLogs();
   }
 
-  loadLogs(): void {
-    this.isLoading.set(true);
-    this.error.set(null);
+  /** @param quiet live update: keep the rows on screen while reloading */
+  loadLogs(quiet = false): void {
+    if (!quiet) {
+      this.isLoading.set(true);
+      this.error.set(null);
+    }
 
     const params: AuditLogSearchParams = {
       page: this.currentPage(),

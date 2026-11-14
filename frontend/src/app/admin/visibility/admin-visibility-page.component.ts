@@ -21,6 +21,7 @@ interface VisibilityOption {
 }
 
 import { UserAvatarComponent } from '../../shared/components/user-avatar/user-avatar.component';
+import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
 @Component({
   selector: 'crm-admin-visibility-page',
   standalone: true,
@@ -965,6 +966,27 @@ export class AdminVisibilityPageComponent implements OnInit {
       (u.roleName && u.roleName.toLowerCase().includes(query))
     );
   });
+
+  private live = inject(LiveUpdatesService);
+
+  constructor() {
+    // New or changed people, and settings another admin saved for the person shown (unless edited here).
+    onLiveChanges(this.live.watch(c => c.type === 'USER'), batch => {
+      this.userApi.adminListUsers().subscribe({
+        next: res => {
+          const list = res.data || [];
+          this.users.set(list);
+          const sel = this.selectedUser();
+          if (sel) this.selectedUser.set(list.find(u => u.id === sel.id) ?? sel);
+        },
+        error: () => { /* keep the list shown */ }
+      });
+      const sel = this.selectedUser();
+      if (sel && !this.saving() && !this.hasPendingChanges() && batch.changes.some(c => c.recordId === sel.id)) {
+        this.loadUserConfig(sel.id);
+      }
+    });
+  }
 
   ngOnInit(): void {
     this.loadUsers();

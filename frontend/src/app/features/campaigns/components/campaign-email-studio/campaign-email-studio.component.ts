@@ -596,7 +596,7 @@ export class CampaignEmailStudioComponent implements OnInit, OnDestroy {
   sendTest(): void {
     if (!this.canTest()) return;
     this.testing.set(true);
-    this.api.testEmail(this.campaignId, this.request()).subscribe({
+    this.api.testEmail(this.campaignId, this.request(), this.initialData?.id).subscribe({
       next: res => {
         this.testing.set(false);
         this.testedTo.set(res.data.sentTo);

@@ -17,6 +17,7 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
 import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
 import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
 import { PhoneInputComponent } from '../../shared/components/phone-input/phone-input.component';
+import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
 
 interface VisibilityDimension {
   key: string;
@@ -2572,6 +2573,13 @@ export class ProfilePageComponent implements OnInit {
     return marketing ? all.filter(d => d.key !== 'canSeeTeam') : all;
   });
 
+  private live = inject(LiveUpdatesService);
+
+  constructor() {
+    // Role, teams or visibility changed by an admin show here at once.
+    onLiveChanges(this.live.watch(c => (c.type === 'USER' && c.recordId === this.profile()?.id) || c.type === 'TEAM' || c.type === 'ROLE'), () => { this.loadProfile(true); });
+  }
+
   ngOnInit(): void {
     this.loadProfile();
     this.loadCalendarStatus();
@@ -2721,8 +2729,9 @@ export class ProfilePageComponent implements OnInit {
     return this.sanitizer.bypassSecurityTrustHtml(html);
   }
 
-  loadProfile(): void {
-    this.loading.set(true);
+  /** @param quiet live update: no loading state */
+  loadProfile(quiet = false): void {
+    if (!quiet) this.loading.set(true);
     this.userApi.getMyProfile().subscribe({
       next: (res) => {
         this.profile.set(res.data);

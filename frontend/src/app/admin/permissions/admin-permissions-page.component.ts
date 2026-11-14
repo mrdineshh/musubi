@@ -27,6 +27,7 @@ const ROLE_LABELS: Record<string, string> = {
 };
 
 import { UserAvatarComponent } from '../../shared/components/user-avatar/user-avatar.component';
+import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
 @Component({
   selector: 'crm-admin-permissions-page',
   standalone: true,
@@ -581,13 +582,29 @@ export class AdminPermissionsPageComponent implements OnInit {
       .filter(g => g.permissions.length > 0);
   });
 
+  private live = inject(LiveUpdatesService);
+
+  constructor() {
+    // Another admin changed a role or someone's overrides: show it, unless this admin has unsaved changes.
+    onLiveChanges(this.live.watch(c => c.type === 'ROLE' || c.type === 'USER'), batch => {
+      if (this.dirtyCount() === 0 && !this.isSaving()) this.loadAll(true);
+      const uid = this.selectedUserId();
+      if (uid && this.busyPerms().size === 0 && batch.changes.some(c => c.type === 'USER' && c.recordId === uid)) {
+        this.loadUserEffectivePermissions(uid);
+      }
+    });
+  }
+
   ngOnInit(): void {
     this.loadAll();
   }
 
-  loadAll(): void {
-    this.isLoading.set(true);
-    this.error.set(null);
+  /** @param quiet live update: no loading screen */
+  loadAll(quiet = false): void {
+    if (!quiet) {
+      this.isLoading.set(true);
+      this.error.set(null);
+    }
     forkJoin({
       roles: this.permissionsApi.getAllRoles(),
       permissions: this.permissionsApi.getAllPermissions(),

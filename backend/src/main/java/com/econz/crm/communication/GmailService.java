@@ -1297,6 +1297,11 @@ public class GmailService {
                 htmlBody +
                 "</body></html>";
 
+        // Pasted images arrive as data: URLs, which Gmail and Outlook do not show. Send them the way Gmail does:
+        // as inline parts the HTML points at with cid: (multipart/related).
+        InlineImages inline = InlineImages.extract(fullHtmlDoc);
+        fullHtmlDoc = inline.html();
+
         try {
             jakarta.mail.internet.MimeMultipart altMultipart = new jakarta.mail.internet.MimeMultipart("alternative");
 
@@ -1308,7 +1313,24 @@ public class GmailService {
             // 2. Rich HTML version — use the fully-wrapped document for consistent rendering
             jakarta.mail.internet.MimeBodyPart htmlPart = new jakarta.mail.internet.MimeBodyPart();
             htmlPart.setContent(fullHtmlDoc, "text/html; charset=UTF-8");
-            altMultipart.addBodyPart(htmlPart);
+            if (inline.images().isEmpty()) {
+                altMultipart.addBodyPart(htmlPart);
+            } else {
+                jakarta.mail.internet.MimeMultipart related = new jakarta.mail.internet.MimeMultipart("related");
+                related.addBodyPart(htmlPart);
+                for (InlineImages.Image img : inline.images()) {
+                    jakarta.mail.internet.MimeBodyPart imgPart = new jakarta.mail.internet.MimeBodyPart();
+                    jakarta.mail.util.ByteArrayDataSource ds = new jakarta.mail.util.ByteArrayDataSource(img.bytes(), img.contentType());
+                    imgPart.setDataHandler(new jakarta.activation.DataHandler(ds));
+                    imgPart.setHeader("Content-ID", "<" + img.cid() + ">");
+                    imgPart.setDisposition(jakarta.mail.Part.INLINE);
+                    imgPart.setFileName(img.fileName());
+                    related.addBodyPart(imgPart);
+                }
+                jakarta.mail.internet.MimeBodyPart relatedWrapper = new jakarta.mail.internet.MimeBodyPart();
+                relatedWrapper.setContent(related);
+                altMultipart.addBodyPart(relatedWrapper);
+            }
 
             if (req.getAttachments() != null && !req.getAttachments().isEmpty()) {
                 jakarta.mail.internet.MimeMultipart mixedMultipart = new jakarta.mail.internet.MimeMultipart("mixed");
@@ -1355,7 +1377,10 @@ public class GmailService {
                         mixedMultipart.addBodyPart(attachPart);
                         log.info("[GmailService] Successfully attached file: name={} size={} contentType={}", filename, bytes.length, contentType);
                     } catch (Exception ex) {
+                        // Never send without a file the user attached: they would believe it went out.
                         log.warn("[GmailService] Failed to attach file {}: {}", att.getFilename(), ex.getMessage(), ex);
+                        throw new AttachmentProblem('"' + att.getFilename() + "\" could not be attached, so the email was not sent. "
+                                + "Remove the file and attach it again.");
                     }
                 }
 
@@ -1363,6 +1388,8 @@ public class GmailService {
             } else {
                 email.setContent(altMultipart);
             }
+        } catch (AttachmentProblem e) {
+            throw new IllegalArgumentException(e.getMessage());
         } catch (Exception e) {
             log.warn("[GmailService] Failed to build multipart HTML message, falling back to plain text: {}", e.getMessage());
             email.setText(req.getBody() != null ? req.getBody() : "", "UTF-8");
@@ -1522,6 +1549,11 @@ public class GmailService {
 
     /** Lightweight record for parsed message metadata. */
     private record MessageMetadata(String rfcMessageId, String snippet, String attachmentMetadata) {}
+
+    /** An attached file that could not be put into the message; the send stops with this reason. */
+    private static final class AttachmentProblem extends RuntimeException {
+        AttachmentProblem(String message) { super(message); }
+    }
 
     // ─────────────────────────────────────────────────────────────────────────
     // Inbound Body Extraction & Smart Signature Stripping

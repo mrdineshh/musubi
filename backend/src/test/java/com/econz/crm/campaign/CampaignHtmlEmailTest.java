@@ -272,7 +272,8 @@ class CampaignHtmlEmailTest {
         gmail = mock(GmailService.class);
         CampaignProperties props = new CampaignProperties();
         props.setPublicBaseUrl("https://api.example.com/");
-        tests = new CampaignEmailTestService(campaigns, sanitizer, new HtmlSanitizerService(), renderer, rbac, tokens, gmail, props);
+        tests = new CampaignEmailTestService(campaigns, sanitizer, new HtmlSanitizerService(), renderer, rbac, tokens, gmail, props,
+                org.mockito.Mockito.mock(CampaignEmailRepository.class), org.mockito.Mockito.mock(CampaignAttachmentService.class));
         campaign = new Campaign();
         campaign.setId(UUID.randomUUID());
         campaign.setOwner(owner);

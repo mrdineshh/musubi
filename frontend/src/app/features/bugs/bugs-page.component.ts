@@ -8,6 +8,7 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
 import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
 import { ConfirmationDialogComponent } from '../../shared/components/confirmation-dialog/confirmation-dialog.component';
 import { AvatarComponent } from '../campaigns/ui/avatar.component';
+import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
 
 type Filter = BugStatus | 'ALL';
 
@@ -224,6 +225,13 @@ export class BugsPageComponent implements OnInit, OnDestroy {
   private shotUrls = new Map<string, string>();
   private searchTimer?: ReturnType<typeof setTimeout>;
 
+  private live = inject(LiveUpdatesService);
+
+  constructor() {
+    // New reports and status changes from others.
+    onLiveChanges(this.live.watch(c => c.type === 'BUG'), () => { this.load(this.page(), true); this.loadSummary(); });
+  }
+
   ngOnInit(): void {
     this.load(0);
     this.loadSummary();
@@ -250,8 +258,9 @@ export class BugsPageComponent implements OnInit, OnDestroy {
     this.searchTimer = setTimeout(() => this.load(0), 300);
   }
 
-  load(page: number): void {
-    this.loading.set(true);
+  /** @param quiet live update: keep the list on screen while reloading */
+  load(page: number, quiet = false): void {
+    if (!quiet) this.loading.set(true);
     this.api.list({ page, size: this.pageSize, status: this.filter() === 'ALL' ? '' : (this.filter() as BugStatus), search: this.search() }).subscribe({
       next: res => {
         this.bugs.set(res.data.content);

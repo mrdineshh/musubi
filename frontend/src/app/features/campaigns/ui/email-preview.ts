@@ -10,10 +10,15 @@ export const MERGE_FIELDS: { label: string; tag: string }[] = [
   { label: 'Full name', tag: '{{fullName}}' },
   { label: 'Company', tag: '{{companyName}}' },
   { label: 'Sender name', tag: '{{senderName}}' },
+  { label: 'Sender signature', tag: '{{senderSignature}}' },
   { label: 'Unsubscribe link', tag: '{{unsubscribeUrl}}' }
 ];
 
-const SUPPORTED = new Set(['firstname', 'lastname', 'fullname', 'companyname', 'sendername', 'unsubscribeurl', 'unsubscribe']);
+const SUPPORTED = new Set(['firstname', 'lastname', 'fullname', 'companyname', 'sendername', 'sendersignature', 'unsubscribeurl', 'unsubscribe']);
+
+/** The preview cannot show the sender's real signature (it is theirs, filled in at send time): a labelled stand-in. */
+const SIGNATURE_PREVIEW = '<div style="margin-top:14px;padding:8px 10px;border:1px dashed #c7d2de;border-radius:6px;color:#5b7088;'
+  + 'font:12px Arial,sans-serif">Sender email signature (filled in at send time)</div>';
 
 const UNSUBSCRIBE_TAG = /\{\{\s*unsubscribe(url)?\s*\}\}/i;
 
@@ -51,6 +56,7 @@ export function fillMergeFields(text: string, senderName: string): string {
     fullname: SAMPLE_RECIPIENT.fullName,
     companyname: SAMPLE_RECIPIENT.companyName,
     sendername: senderName,
+    sendersignature: SIGNATURE_PREVIEW,
     unsubscribeurl: '#',
     unsubscribe: '#'
   };

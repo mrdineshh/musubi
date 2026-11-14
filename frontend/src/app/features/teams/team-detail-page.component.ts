@@ -9,6 +9,7 @@ import { RbacService } from '../../core/auth/rbac.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
 import { TeamFormModalComponent } from './team-form-modal.component';
+import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
 
 @Component({
   selector: 'app-team-detail-page',
@@ -942,6 +943,13 @@ export class TeamDetailPageComponent implements OnInit {
       return this.team?.manager?.id === currentUserId;
     }
     return false;
+  }
+
+  private live = inject(LiveUpdatesService);
+
+  constructor() {
+    // This team's details and members as others change them.
+    onLiveChanges(this.live.watch(c => (c.type === 'TEAM' && c.recordId === this.teamId) || c.type === 'USER'), () => { if (this.teamId) this.loadTeam(); });
   }
 
   ngOnInit(): void {

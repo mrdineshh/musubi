@@ -3,7 +3,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, Subject, Subscription, filter, map, debounceTime, buffer } from 'rxjs';
 import { ApiClientService, ApiResponse } from './api/api-client.service';
 
-export type LiveRecordType = 'COMPANY' | 'CONTACT' | 'DEAL' | 'CONTRACT' | 'CAMPAIGN';
+export type LiveRecordType = 'COMPANY' | 'CONTACT' | 'DEAL' | 'CONTRACT' | 'CAMPAIGN'
+  | 'USER' | 'ROLE' | 'TEAM' | 'BUG' | 'PROPERTY' | 'CATALOG' | 'TEMPLATE' | 'NOTIFICATION' | 'AUDIT';
 /** RECORD: its own fields, owner, sharing. ACTIVITY: its timeline. RELATED: a record linked to it. */
 export type LiveChangeKind = 'RECORD' | 'ACTIVITY' | 'RELATED';
 

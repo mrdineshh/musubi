@@ -9,6 +9,13 @@ import org.hibernate.engine.spi.SessionFactoryImplementor;
 import org.hibernate.event.service.spi.EventListenerRegistry;
 import org.hibernate.event.spi.EventSource;
 import org.hibernate.event.spi.EventType;
+import org.hibernate.event.spi.AbstractCollectionEvent;
+import org.hibernate.event.spi.PostCollectionRecreateEvent;
+import org.hibernate.event.spi.PostCollectionRecreateEventListener;
+import org.hibernate.event.spi.PostCollectionRemoveEvent;
+import org.hibernate.event.spi.PostCollectionRemoveEventListener;
+import org.hibernate.event.spi.PostCollectionUpdateEvent;
+import org.hibernate.event.spi.PostCollectionUpdateEventListener;
 import org.hibernate.event.spi.PostDeleteEvent;
 import org.hibernate.event.spi.PostDeleteEventListener;
 import org.hibernate.event.spi.PostInsertEvent;
@@ -35,7 +42,8 @@ import java.util.WeakHashMap;
 @Component
 @RequiredArgsConstructor
 @ConditionalOnProperty(name = "realtime.changes.enabled", havingValue = "true", matchIfMissing = true)
-class RecordChangeListener implements PostInsertEventListener, PostUpdateEventListener, PostDeleteEventListener {
+class RecordChangeListener implements PostInsertEventListener, PostUpdateEventListener, PostDeleteEventListener,
+        PostCollectionRecreateEventListener, PostCollectionUpdateEventListener, PostCollectionRemoveEventListener {
 
     private final EntityManagerFactory entityManagerFactory;
     private final RecordChangeWriter writer;
@@ -59,6 +67,10 @@ class RecordChangeListener implements PostInsertEventListener, PostUpdateEventLi
         registry.appendListeners(EventType.POST_INSERT, this);
         registry.appendListeners(EventType.POST_UPDATE, this);
         registry.appendListeners(EventType.POST_DELETE, this);
+        // A change to a collection only (a role's permissions) fires these instead of an update of the owner.
+        registry.appendListeners(EventType.POST_COLLECTION_RECREATE, this);
+        registry.appendListeners(EventType.POST_COLLECTION_UPDATE, this);
+        registry.appendListeners(EventType.POST_COLLECTION_REMOVE, this);
     }
 
     @Override
@@ -74,6 +86,26 @@ class RecordChangeListener implements PostInsertEventListener, PostUpdateEventLi
     @Override
     public void onPostDelete(PostDeleteEvent event) {
         note(event.getEntity(), event.getSession());
+    }
+
+    @Override
+    public void onPostRecreateCollection(PostCollectionRecreateEvent event) {
+        noteOwner(event);
+    }
+
+    @Override
+    public void onPostUpdateCollection(PostCollectionUpdateEvent event) {
+        noteOwner(event);
+    }
+
+    @Override
+    public void onPostRemoveCollection(PostCollectionRemoveEvent event) {
+        noteOwner(event);
+    }
+
+    private void noteOwner(AbstractCollectionEvent event) {
+        Object owner = event.getAffectedOwnerOrNull();
+        if (owner != null) note(owner, event.getSession());
     }
 
     @Override

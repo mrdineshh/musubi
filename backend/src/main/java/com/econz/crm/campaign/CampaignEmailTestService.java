@@ -39,8 +39,18 @@ public class CampaignEmailTestService {
     private final GoogleTokenService tokenService;
     private final GmailService gmailService;
     private final CampaignProperties props;
+    private final CampaignEmailRepository emailRepository;
+    private final CampaignAttachmentService attachmentService;
 
     public TestSendResult sendTest(UUID campaignId, EmailRequest req, User user) {
+        return sendTest(campaignId, req, user, null);
+    }
+
+    /**
+     * @param emailId the saved email being edited, if any: its attached files go with the test, as they would with
+     *                the real send (files chosen but not yet saved are not included)
+     */
+    public TestSendResult sendTest(UUID campaignId, EmailRequest req, User user, UUID emailId) {
         Campaign campaign = campaignRepository.findById(campaignId)
                 .orElseThrow(() -> ResourceNotFoundException.of("Campaign", "id", campaignId));
         if (!campaign.getOwner().getId().equals(user.getId()) && !rbacService.hasPermission(user, "campaign.manage")) {
@@ -94,6 +104,8 @@ public class CampaignEmailTestService {
                 .body("This is a test of your campaign email. It was sent only to you.\n\n" + r.text())
                 .bodyHtml(withTestNotice(r.html()))
                 .preformattedHtml(type == CampaignEmail.ContentType.HTML)
+                .attachments(emailId != null && emailRepository.findByIdAndCampaignId(emailId, campaignId).isPresent()
+                        ? attachmentService.forSending(emailId) : null)
                 .build();
         gmailService.sendUnlogged(request, user);
         return new TestSendResult(user.getEmail());

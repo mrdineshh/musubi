@@ -251,10 +251,11 @@ public class CampaignController {
     /** Sends the email being designed to the user's own address (nothing has to be saved first). */
     @PostMapping("/{id}/emails/test")
     public ResponseEntity<ApiResponse<TestSendResult>> testEmail(
-            @CurrentUser User user, @PathVariable UUID id, @RequestBody EmailRequest req) {
+            @CurrentUser User user, @PathVariable UUID id, @RequestBody EmailRequest req,
+            @RequestParam(required = false) UUID emailId) {
         rbacService.requirePermission(user, "campaign.edit");
         guard.requireView(user, id);
-        return ResponseEntity.ok(ApiResponse.of(testService.sendTest(id, req, user)));
+        return ResponseEntity.ok(ApiResponse.of(testService.sendTest(id, req, user, emailId)));
     }
 
     /** Queues the email for the whole audience; the send job delivers it from the sender's Gmail. */

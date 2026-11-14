@@ -22,6 +22,7 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
 import { CountUpDirective } from '../../shared/directives/count-up.directive';
 import { formatCrmDate } from '../../shared/utils/date.utils';
 import { DateInputComponent } from '../../shared/components/date-input/date-input.component';
+import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
 
 const STAGE_COLORS: Record<string, string> = {
   'Lead': '#8da2bb',
@@ -2325,6 +2326,19 @@ export class DashboardPageComponent implements OnInit {
     return list[idx] || list[0] || null;
   });
 
+  private live = inject(LiveUpdatesService);
+  private lastLiveRefresh = 0;
+
+  constructor() {
+    // Figures follow the CRM as people work; at most every 20 seconds, so a busy hour does not hammer the server.
+    onLiveChanges(this.live.watch(c => ['COMPANY', 'CONTACT', 'DEAL', 'CONTRACT', 'CAMPAIGN'].includes(c.type)), () => {
+      const now = Date.now();
+      if (this.loading() || now - this.lastLiveRefresh < 20_000) return;
+      this.lastLiveRefresh = now;
+      this.loadDashboard(this.customFrom, this.customTo, true);
+    });
+  }
+
   ngOnInit(): void {
     this.applyPreset('last30');
   }
@@ -2388,9 +2402,12 @@ export class DashboardPageComponent implements OnInit {
     this.loadDashboard(this.customFrom, this.customTo);
   }
 
-  loadDashboard(from?: string, to?: string): void {
-    this.loading.set(true);
-    this.error.set(false);
+  /** @param quiet live update: keep the figures on screen while reloading */
+  loadDashboard(from?: string, to?: string, quiet = false): void {
+    if (!quiet) {
+      this.loading.set(true);
+      this.error.set(false);
+    }
 
     this.api.getDashboard(from, to).subscribe({
       next: (res) => {

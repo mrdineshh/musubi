@@ -574,8 +574,42 @@ export class RichTextEditorComponent implements ControlValueAccessor, AfterViewI
   applyUrlInsert() {
     const raw = this.urlInputValue.trim();
     const type = this.showUrlPopover();
-    const collapsed = !this.savedRange || this.savedRange.collapsed;
     this.closeUrlPopover();
+    if (type) this.insertUrl(type, raw);
+  }
+
+  /**
+   * Remembers where the caret (or selection) is in the editor. Tools outside the editor (the email composer's footer)
+   * call this before their own popover takes the focus, then insert at that spot.
+   */
+  rememberSelection() {
+    this.saveSelection();
+  }
+
+  /** Inserts HTML where the caret was when rememberSelection() was called (at the end when there was none). */
+  insertAtRememberedSelection(html: string) {
+    const root = this.editorBodyRef?.nativeElement;
+    if (!root) return;
+    if (this.savedRange) {
+      this.restoreSelection();
+    } else {
+      root.focus();
+      const range = document.createRange();
+      range.selectNodeContents(root);
+      range.collapse(false);
+      const sel = window.getSelection();
+      sel?.removeAllRanges();
+      sel?.addRange(range);
+    }
+    document.execCommand('insertHTML', false, html);
+    this.savedRange = null;
+    this.onEditorInput();
+  }
+
+  /** Links the remembered selection to the address (or inserts the address as a link), or inserts an image by URL. */
+  insertUrl(type: 'link' | 'image', rawUrl: string) {
+    const raw = (rawUrl || '').trim();
+    const collapsed = !this.savedRange || this.savedRange.collapsed;
     if (!raw || raw === 'https://') return;
 
     // "example.com" means https://example.com; only web, mail and phone links are accepted.

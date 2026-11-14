@@ -8,6 +8,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
 import { ContractsSubnavComponent } from './components/contracts-subnav.component';
 import { ContractKind } from './models/contract.model';
+import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
 
 type KindFilter = 'ALL' | ContractKind;
 type Pane = 'editor' | 'history';
@@ -446,6 +447,18 @@ export class ContractTemplatesPageComponent implements OnInit {
     const v = this.viewing();
     return v ? lineDiff(v.body ?? '', this.currentBody) : [];
   });
+
+  private live = inject(LiveUpdatesService);
+
+  constructor() {
+    // Templates added or changed by someone else; never while this user has unsaved changes or a dialog open.
+    onLiveChanges(this.live.watch(c => c.type === 'TEMPLATE'), batch => {
+      if (this.dirty() || this.busy() || this.creating() || this.details()) return;
+      const sel = this.selected();
+      if (sel && batch.changes.some(c => c.recordId === sel.id)) this.refreshSelected(sel.id);
+      else this.loadDocs();
+    });
+  }
 
   ngOnInit(): void {
     this.api.templateReference().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: r => { this.reference.set(r.data); this.cdr.markForCheck(); } });

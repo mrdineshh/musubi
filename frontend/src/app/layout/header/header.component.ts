@@ -4,7 +4,7 @@ import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { RbacService } from '../../core/auth/rbac.service';
 import { NotificationService } from '../../core/services/notification.service';
-import { LiveUpdatesService } from '../../core/services/live-updates.service';
+import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
 import { NotificationCenterComponent } from './notification-center.component';
 import { ThemeService } from '../../core/services/theme.service';
 
@@ -200,6 +200,12 @@ export class HeaderComponent implements OnDestroy {
     this.notifService.start();
     // Pages pick up other users' changes from this feed (see LiveUpdatesService).
     this.liveUpdates.start();
+    // An admin changed this user's role, permissions or visibility: menus and buttons follow without a refresh.
+    onLiveChanges(this.liveUpdates.watch(c => c.type === 'ROLE' || (c.type === 'USER' && c.recordId === this.rbac.profile()?.id)),
+      () => { void this.rbac.loadProfile(); });
+    // A new notification for this user: the bell updates now instead of at its next 45-second check.
+    onLiveChanges(this.liveUpdates.watch(c => c.type === 'NOTIFICATION' && c.recordId === this.rbac.profile()?.id),
+      () => this.notifService.refresh());
   }
 
   ngOnDestroy(): void {

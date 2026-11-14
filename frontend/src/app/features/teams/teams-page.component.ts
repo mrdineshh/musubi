@@ -8,6 +8,7 @@ import { RbacService } from '../../core/auth/rbac.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
 import { TeamFormModalComponent } from './team-form-modal.component';
+import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
 
 @Component({
   selector: 'app-teams-page',
@@ -522,13 +523,23 @@ export class TeamsPageComponent implements OnInit {
     return this.rbac.isAdmin() || this.rbac.isSuperAdmin();
   }
 
+  private live = inject(LiveUpdatesService);
+
+  constructor() {
+    // Teams and members changed by others.
+    onLiveChanges(this.live.watch(c => c.type === 'TEAM' || c.type === 'USER'), () => { this.loadTeams(true); });
+  }
+
   ngOnInit(): void {
     this.loadTeams();
   }
 
-  loadTeams(): void {
-    this.isLoading = true;
-    this.errorMessage = '';
+  /** @param quiet live update: keep the table on screen while reloading */
+  loadTeams(quiet = false): void {
+    if (!quiet) {
+      this.isLoading = true;
+      this.errorMessage = '';
+    }
     const includeInactive = this.isAdmin && (this.statusFilter === 'ALL' || this.statusFilter === 'INACTIVE');
 
     this.teamApi.getTeams(this.searchQuery, includeInactive).subscribe({

@@ -176,6 +176,18 @@ class RecordChangeListenerIT {
     }
 
     @Test
+    void changingOnlyARolesPermissionsIsNoted() {
+        com.econz.crm.rbac.Permission perm = com.econz.crm.rbac.Permission.builder()
+                .name("it.perm." + UUID.randomUUID()).module("IT").description("x").build();
+        com.econz.crm.rbac.Role role = com.econz.crm.rbac.Role.builder().name("IT_" + UUID.randomUUID().toString().substring(0, 8)).build();
+        inTransaction(s -> { s.persist(perm); s.persist(role); }, true);
+
+        clearFeed();
+        inTransaction(s -> s.merge(role).getPermissions().add(s.merge(perm)), true);
+        assertThat(notes()).contains("ROLE:" + RecordChangeMapper.ALL + ":RECORD");
+    }
+
+    @Test
     void feedHandsOutNewNotesAfterTheCursor() {
         RecordChangeFeed feed = new RecordChangeFeed(new JdbcTemplate(autoCommit()));
         long start = feed.since(null).cursor();

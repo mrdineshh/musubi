@@ -149,8 +149,9 @@ export class CampaignApiService {
   }
 
   /** Sends the email as it is in the editor to the user's own address. Nothing has to be saved first. */
-  testEmail(id: string, body: CampaignEmailRequest): Observable<ApiResponse<TestSendResult>> {
-    return this.api.post<ApiResponse<TestSendResult>>(`${this.base}/${id}/emails/test`, body);
+  testEmail(id: string, body: CampaignEmailRequest, emailId?: string | null): Observable<ApiResponse<TestSendResult>> {
+    // A saved email's attached files go with the test, as they will with the real send.
+    return this.api.postWithQuery<ApiResponse<TestSendResult>>(`${this.base}/${id}/emails/test`, body, emailId ? { emailId } : undefined);
   }
 
   sendingStatus(): Observable<ApiResponse<SendingStatus>> {

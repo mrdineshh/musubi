@@ -21,11 +21,25 @@ import java.util.regex.Pattern;
  * tracking, an unsubscribe footer and an open-tracking pixel added.
  *
  * Merge fields: {{firstName}} (falls back to "there"), {{lastName}}, {{fullName}}, {{companyName}}, {{senderName}},
- * and {{unsubscribeUrl}} for a design that places its own unsubscribe link.
+ * {{senderSignature}} (the sender's default email signature, as HTML), and {{unsubscribeUrl}} for a design that places
+ * its own unsubscribe link.
  * Unknown fields are removed rather than shown as raw braces.
  */
 @Component
 public class CampaignEmailRenderer {
+
+    /** The sender's default signature; optional so the renderer can be built on its own (tests). */
+    private com.econz.crm.user.signature.UserSignatureRepository signatures;
+    private final com.econz.crm.common.service.HtmlSanitizerService signatureSanitizer = new com.econz.crm.common.service.HtmlSanitizerService();
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setSignatures(com.econz.crm.user.signature.UserSignatureRepository signatures) {
+        this.signatures = signatures;
+    }
+
+    /** {{senderSignature}}: the sender's default signature (HTML), or nothing when they have none. */
+    private static final Pattern SIGNATURE_TAG = Pattern.compile("\\{\\{\\s*senderSignature\\s*}}", Pattern.CASE_INSENSITIVE);
+    private static final String SIGNATURE_SLOT = "\u0000SENDER_SIGNATURE\u0000";
 
     private static final Pattern FIELD = Pattern.compile("\\{\\{\\s*([A-Za-z]+)\\s*}}");
     /** A design that places the unsubscribe link itself (e.g. in its footer) uses this tag; no extra footer is added. */
@@ -52,7 +66,11 @@ public class CampaignEmailRenderer {
     public Rendered render(CampaignEmail email, Recipient recipient, User sender, Tracking tracking, String plainBody) {
         Map<String, String> values = values(recipient, sender, tracking.unsubscribeUrl());
         String subject = fill(email.getSubject(), values, false);
-        String text = fill(plainBody, values, false);
+        // {{senderSignature}} is HTML, so it goes in after the (escaping) merge-field fill; the text version gets its text.
+        String sigHtml = signatureHtml(sender);
+        String sigText = sigHtml.isEmpty() ? "" : "\n" + signatureSanitizer.convertToPlainText(sigHtml);
+        String text = fill(SIGNATURE_TAG.matcher(plainBody == null ? "" : plainBody).replaceAll(Matcher.quoteReplacement(SIGNATURE_SLOT)),
+                values, false).replace(SIGNATURE_SLOT, sigText);
         boolean design = email.getContentType() == CampaignEmail.ContentType.HTML;
 
         String footerHtml = "<p style=\"margin-top:24px;font-size:12px;color:#6b7280;\">"
@@ -62,7 +80,9 @@ public class CampaignEmailRenderer {
                 : "<img src=\"" + HtmlUtils.htmlEscape(tracking.openPixelUrl()) + "\" width=\"1\" height=\"1\" alt=\"\">";
         String footerText = "\n\n--\nIf you no longer want to receive these emails, unsubscribe: " + tracking.unsubscribeUrl();
 
-        String filled = fill(email.getBodyHtml(), values, true);
+        String body = SIGNATURE_TAG.matcher(email.getBodyHtml() == null ? "" : email.getBodyHtml())
+                .replaceAll(Matcher.quoteReplacement(SIGNATURE_SLOT));
+        String filled = fill(body, values, true).replace(SIGNATURE_SLOT, sigHtml);
         if (design) {
             // A complete design: keep its head, styles and comments; add tracking and the footer inside <body>.
             Document doc = Jsoup.parse(MarketingHtmlSanitizer.stripCodeFence(filled));
@@ -97,6 +117,14 @@ public class CampaignEmailRenderer {
                 a.attr("href", tracker.apply(href));
             }
         }
+    }
+
+    private String signatureHtml(User sender) {
+        if (signatures == null || sender == null || sender.getId() == null) return "";
+        return signatures.findByUserIdAndIsDefaultTrue(sender.getId())
+                .map(s -> s.getHtmlContent() == null ? "" : "<div class=\"crm-signature\" style=\"margin-top:14px;\">"
+                        + signatureSanitizer.sanitize(s.getHtmlContent()) + "</div>")
+                .orElse("");
     }
 
     private static Map<String, String> values(Recipient recipient, User sender, String unsubscribeUrl) {

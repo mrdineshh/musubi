@@ -9,6 +9,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
 
 import { UserAvatarComponent } from '../../shared/components/user-avatar/user-avatar.component';
+import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
 @Component({
   selector: 'crm-admin-users-page',
   standalone: true,
@@ -873,6 +874,13 @@ export class AdminUsersPageComponent implements OnInit {
     return list;
   });
 
+  private live = inject(LiveUpdatesService);
+
+  constructor() {
+    // People added, removed or changed by another admin appear without a refresh.
+    onLiveChanges(this.live.watch(c => ['USER', 'ROLE', 'TEAM'].includes(c.type)), () => { if (!this.savingUserId() && !this.deletingUserId()) this.loadData(true); });
+  }
+
   ngOnInit(): void {
     this.loadData();
   }
@@ -938,9 +946,12 @@ export class AdminUsersPageComponent implements OnInit {
     return allRoles.filter(r => r.name !== 'SUPER_ADMIN');
   }
 
-  loadData(): void {
-    this.isLoading.set(true);
-    this.error.set(null);
+  /** @param quiet live update: keep the table on screen while reloading */
+  loadData(quiet = false): void {
+    if (!quiet) {
+      this.isLoading.set(true);
+      this.error.set(null);
+    }
 
     forkJoin({
       users: this.userApi.adminListUsers(),

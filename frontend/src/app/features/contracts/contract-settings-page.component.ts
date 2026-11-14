@@ -14,6 +14,7 @@ import {
   CURRENCIES, ContractCurrency, DealType, FxRate, PRODUCT_SCHEDULES, ProductCategory, ProductFamily, ProductSchedule,
   SUBSCRIPTION_PLANS, Sku, SkuPrice, SubscriptionPlan
 } from './models/contract.model';
+import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
 
 type Tab = 'catalogue' | 'deal-types' | 'rates';
 type PriceGrid = Record<SubscriptionPlan, Record<ContractCurrency, string>>;
@@ -478,6 +479,19 @@ export class ContractSettingsPageComponent implements OnInit {
   readonly canManage = () => this.rbac.can('contract.manage');
   readonly otherRates = () => this.rates().filter(r => r.currency !== 'INR');
 
+  private live = inject(LiveUpdatesService);
+  /** The deal types as last loaded, to tell whether this user has typed changes into them. */
+  private loadedDealTypes = '';
+
+  constructor() {
+    // Catalogue and rates changed by someone else: reload, but never under an open editor or unsaved deal-type edits.
+    onLiveChanges(this.live.watch(c => c.type === 'CATALOG'), () => {
+      if (this.busy() || this.sku() || this.cat() || this.fam()) return;
+      this.load(JSON.stringify(this.dealTypes()) !== this.loadedDealTypes);
+      this.loadRates();
+    });
+  }
+
   ngOnInit(): void {
     const q = this.route.snapshot.queryParamMap;
     const tab = q.get('tab') as Tab | null;
@@ -515,10 +529,14 @@ export class ContractSettingsPageComponent implements OnInit {
 
   // ─── Loading ───────────────────────────────────────────────────────────────
 
-  private load(): void {
+  /** @param keepDealTypes leave the deal-type rows alone (the user has unsaved edits in them) */
+  private load(keepDealTypes = false): void {
     this.api.catalog().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: r => {
-        this.dealTypes.set(r.data.dealTypes.map(t => ({ ...t })));
+        if (!keepDealTypes) {
+          this.dealTypes.set(r.data.dealTypes.map(t => ({ ...t })));
+          this.loadedDealTypes = JSON.stringify(this.dealTypes());
+        }
         this.categories.set(r.data.categories);
         this.cdr.markForCheck();
       },

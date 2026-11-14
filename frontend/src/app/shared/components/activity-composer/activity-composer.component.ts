@@ -20,6 +20,7 @@ import { AiDraftChatComponent } from '../ai-draft-chat/ai-draft-chat.component';
 import { ToastService } from '../../../core/services/toast.service';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
 import { DateInputComponent } from '../date-input/date-input.component';
+import { checkNewFiles, formatBytes } from '../../../features/campaigns/ui/attachment-rules';
 
 export interface MentionCandidate {
   id: string;
@@ -101,6 +102,27 @@ function loadBox(): WindowBox {
     }
   } catch { /* private window or blocked storage: start centred */ }
   return centred;
+}
+
+/**
+ * Puts a signature into an email, replacing the one already there (the whole block, however many elements it holds),
+ * or removes it when {@code signatureHtml} is null. A new signature goes before a quoted reply, else at the end.
+ */
+export function replaceSignatureBlock(emailHtml: string, signatureHtml: string | null): string {
+  const doc = document.createElement('div');
+  doc.innerHTML = emailHtml || '';
+  const block = signatureHtml
+    ? Object.assign(document.createElement('div'), { className: 'crm-signature', innerHTML: signatureHtml })
+    : null;
+  block?.setAttribute('style', 'margin-top:14px;margin-bottom:0;padding:0;');
+  const existing = doc.querySelector('.crm-signature');
+  if (existing) {
+    if (block) existing.replaceWith(block); else existing.remove();
+  } else if (block) {
+    const quote = doc.querySelector(':scope > .gmail_quote, :scope > blockquote');
+    if (quote) doc.insertBefore(block, quote); else doc.appendChild(block);
+  }
+  return doc.innerHTML;
 }
 
 @Component({
@@ -334,28 +356,6 @@ function loadBox(): WindowBox {
                     [disabled]="submitting() || !isValid()">
                     <span>{{ submitting() ? 'Sending...' : 'Send' }}</span>
                   </button>
-                  <button
-                    type="button"
-                    class="btn-send-dropdown-trigger"
-                    (click)="showSendScheduleMenu.update(v => !v)"
-                    title="Send options">
-                    <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                  </button>
-
-                  <div *ngIf="showSendScheduleMenu()" class="send-schedule-popover">
-                    <button type="button" class="schedule-popover-item" (click)="scheduleSend('TOMORROW_MORNING')">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 14"></polyline></svg>
-                      <span>Tomorrow morning (8:00 AM)</span>
-                    </button>
-                    <button type="button" class="schedule-popover-item" (click)="scheduleSend('TOMORROW_AFTERNOON')">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 14"></polyline></svg>
-                      <span>Tomorrow afternoon (1:00 PM)</span>
-                    </button>
-                    <button type="button" class="schedule-popover-item" (click)="scheduleSend('MONDAY_MORNING')">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                      <span>Monday morning (8:00 AM)</span>
-                    </button>
-                  </div>
                 </div>
 
                 <!-- Footer Quick Icon Action Buttons -->
@@ -387,13 +387,14 @@ function loadBox(): WindowBox {
                       type="button"
                       class="footer-icon-btn"
                       [class.active]="showFooterUrlPopover()"
-                      (click)="toggleFooterUrlPopover()"
+                      (mousedown)="$event.preventDefault()"
+                      (click)="toggleFooterUrlPopover(dockedRichEditor)"
                       title="Insert link (Ctrl+K)">
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
                     </button>
                     <div *ngIf="showFooterUrlPopover()" class="footer-url-dropdown" (mousedown)="$event.stopPropagation()">
-                      <input type="text" class="footer-url-input" [(ngModel)]="footerUrlValue" (keydown.enter)="applyFooterUrl()" placeholder="https://example.com" />
-                      <button type="button" class="footer-url-apply-btn" (click)="applyFooterUrl()">Link</button>
+                      <input type="text" class="footer-url-input" [(ngModel)]="footerUrlValue" name="footerUrlValue" (keydown.enter)="$event.preventDefault(); applyFooterUrl(dockedRichEditor)" placeholder="https://example.com" />
+                      <button type="button" class="footer-url-apply-btn" (click)="applyFooterUrl(dockedRichEditor)">Link</button>
                       <button type="button" class="footer-url-cancel-btn" (click)="showFooterUrlPopover.set(false)">✕</button>
                     </div>
                   </div>
@@ -403,12 +404,13 @@ function loadBox(): WindowBox {
                     <button
                       type="button"
                       class="footer-icon-btn"
-                      (click)="showFooterEmoji.update(v => !v)"
+                      (mousedown)="$event.preventDefault()"
+                      (click)="toggleFooterEmoji(dockedRichEditor)"
                       title="Insert emoji">
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M8 14s1.5 2 4 2 4-2 4-2"></path><line x1="9" y1="9" x2="9.01" y2="9"></line><line x1="15" y1="9" x2="15.01" y2="9"></line></svg>
                     </button>
                     <div *ngIf="showFooterEmoji()" class="footer-emoji-dropdown">
-                      <button *ngFor="let em of emojiList" type="button" class="crm-emoji-btn" (click)="insertEmojiToEditor(em)">
+                      <button *ngFor="let em of emojiList" type="button" class="crm-emoji-btn" (mousedown)="$event.preventDefault()" (click)="insertEmojiToEditor(em, dockedRichEditor)">
                         {{ em }}
                       </button>
                     </div>
@@ -435,15 +437,6 @@ function loadBox(): WindowBox {
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"></path><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path><path d="M2 2l7.586 7.586"></path></svg>
                   </button>
 
-                  <!-- Confidential Mode -->
-                  <button
-                    type="button"
-                    class="footer-icon-btn"
-                    [class.active]="isConfidentialMode()"
-                    (click)="isConfidentialMode.update(v => !v)"
-                    title="Confidential mode">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-                  </button>
                 </div>
               </div>
 
@@ -1787,6 +1780,7 @@ function loadBox(): WindowBox {
     }
     .btn-gmail-send:hover:not(:disabled) { background: var(--color-brand-dark, #062e57); }
     .btn-gmail-send:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-send-group .btn-gmail-send { border-radius: 8px; padding: 0 18px; height: 28px; gap: 6px; }
     
     .btn-send-dropdown-trigger {
       display: inline-flex;
@@ -3969,9 +3963,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
 
   emailSidebarTab = signal<'CRM' | 'SIGNATURES'>('CRM');
   emailAttachments = signal<ComposerAttachment[]>([]);
-  showSendScheduleMenu = signal(false);
   showFooterEmoji = signal(false);
-  isConfidentialMode = signal(false);
 
   get emailTo(): string {
     return this.toRecipients().map(r => r.email).join(', ');
@@ -4083,8 +4075,8 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
     let currentHtml = this.emailHtmlBody() || '';
     let userTyped = '';
     if (currentHtml) {
-      if (currentHtml.includes('<div class="crm-signature"')) {
-        userTyped = currentHtml.split('<div class="crm-signature"')[0];
+      if (currentHtml.includes('class="crm-signature"')) {
+        userTyped = replaceSignatureBlock(currentHtml, null).split('<div class="gmail_quote"')[0];
       } else if (currentHtml.includes('<div class="gmail_quote"')) {
         userTyped = currentHtml.split('<div class="gmail_quote"')[0];
       } else if (currentHtml.includes('<blockquote')) {
@@ -5486,105 +5478,89 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
 
   onAttachmentSelected(event: Event) {
     const input = event.target as HTMLInputElement;
-    if (input.files && input.files.length > 0) {
-      const files = Array.from(input.files);
-      let count = 0;
-      files.forEach(file => {
-        const reader = new FileReader();
-        reader.onload = () => {
-          const rawResult = (reader.result as string) || '';
-          const base64Data = rawResult.includes(',') ? rawResult.split(',')[1] : rawResult;
-          const mimeType = file.type || 'application/octet-stream';
-          const ext = file.name.split('.').pop()?.toLowerCase() || 'file';
-          const sizeStr = file.size > 1048576 
-            ? (file.size / 1048576).toFixed(1) + ' MB' 
-            : Math.round(file.size / 1024) + ' KB';
-
-          this.emailAttachments.update(items => [
-            ...items,
-            {
-              name: file.name,
-              size: file.size,
-              formattedSize: sizeStr,
-              type: ext,
-              mimeType: mimeType,
-              dataBase64: base64Data
-            }
-          ]);
-          count++;
-          if (count === files.length) {
-            this.toast.success(`Attached ${files.length} file(s)`);
+    const chosen = Array.from(input.files ?? []);
+    input.value = '';
+    if (chosen.length === 0) return;
+    // The limits Gmail and the server apply, checked now so a file is refused with its reason instead of at Send.
+    const have = this.emailAttachments();
+    const { accepted, problems } = checkNewFiles(have.length, have.reduce((n, a) => n + (a.size || 0), 0), chosen);
+    problems.forEach(msg => this.toast.error(msg));
+    let done = 0;
+    accepted.forEach(file => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const rawResult = (reader.result as string) || '';
+        const base64Data = rawResult.includes(',') ? rawResult.split(',')[1] : rawResult;
+        this.emailAttachments.update(items => [
+          ...items,
+          {
+            name: file.name,
+            size: file.size,
+            formattedSize: formatBytes(file.size),
+            type: file.name.split('.').pop()?.toLowerCase() || 'file',
+            mimeType: file.type || 'application/octet-stream',
+            dataBase64: base64Data
           }
-        };
-        reader.onerror = () => {
-          this.toast.error(`Failed to read file: ${file.name}`);
-        };
-        reader.readAsDataURL(file);
-      });
-      input.value = '';
-    }
+        ]);
+        done++;
+        if (done === accepted.length) this.toast.success(`Attached ${accepted.length} file${accepted.length === 1 ? '' : 's'}`);
+      };
+      reader.onerror = () => this.toast.error(`Could not read "${file.name}". Try attaching it again.`);
+      reader.readAsDataURL(file);
+    });
   }
 
   toggleSignaturesSidebar() {
     this.emailSidebarTab.update(cur => cur === 'SIGNATURES' ? 'CRM' : 'SIGNATURES');
   }
 
-  scheduleSend(slot: string) {
-    this.showSendScheduleMenu.set(false);
-    this.toast.info(`Email scheduled for ${slot === 'TOMORROW_MORNING' ? 'tomorrow morning at 8:00 AM' : 'next business day'}`);
-  }
-
   showFooterUrlPopover = signal(false);
   footerUrlValue = 'https://';
 
-  toggleFooterUrlPopover() {
-    this.showFooterUrlPopover.update(v => !v);
-    if (this.showFooterUrlPopover()) {
+  /** Opens the footer's link box, first remembering where the caret is in the email. */
+  toggleFooterUrlPopover(editor?: RichTextEditorComponent) {
+    const opening = !this.showFooterUrlPopover();
+    if (opening) {
+      editor?.rememberSelection();
       this.footerUrlValue = 'https://';
+      this.showFooterEmoji.set(false);
     }
+    this.showFooterUrlPopover.set(opening);
   }
 
-  applyFooterUrl() {
-    const url = this.footerUrlValue.trim();
+  /** Links the selected text (or inserts the address as a link) where the caret was. */
+  applyFooterUrl(editor?: RichTextEditorComponent) {
+    const url = (this.footerUrlValue || '').trim();
     this.showFooterUrlPopover.set(false);
-    if (url && url !== 'https://') {
-      document.execCommand('createLink', false, url);
-    }
+    if (editor && url && url !== 'https://') editor.insertUrl('link', url);
   }
 
   triggerEditorLink() {
     this.toggleFooterUrlPopover();
   }
 
-  insertEmojiToEditor(emoji: string) {
-    document.execCommand('insertHTML', false, emoji);
+  toggleFooterEmoji(editor?: RichTextEditorComponent) {
+    const opening = !this.showFooterEmoji();
+    if (opening) {
+      editor?.rememberSelection();
+      this.showFooterUrlPopover.set(false);
+    }
+    this.showFooterEmoji.set(opening);
+  }
+
+  insertEmojiToEditor(emoji: string, editor?: RichTextEditorComponent) {
+    if (editor) editor.insertAtRememberedSelection(emoji);
+    else document.execCommand('insertHTML', false, emoji);
     this.showFooterEmoji.set(false);
   }
 
   selectSignature(sigId: string) {
     this.selectedSignatureId.set(sigId);
-    let currentHtml = this.emailHtmlBody() || '<p><br></p>';
     const sig = this.userSignatures().find(s => s.id === sigId);
-    const newSigHtml = sig ? `<div class="crm-signature" style="margin-top:14px;margin-bottom:0;padding:0;">${sig.htmlContent}</div>` : '';
-
-    if (currentHtml.includes('class="crm-signature"')) {
-      currentHtml = currentHtml.replace(/<div class="crm-signature"[^>]*>[\s\S]*?<\/div>/i, newSigHtml);
-      this.emailHtmlBody.set(currentHtml);
-    } else if (newSigHtml) {
-      if (currentHtml.includes('class="gmail_quote"')) {
-        const parts = currentHtml.split('<div class="gmail_quote"');
-        const updated = `${parts[0]}${newSigHtml}<div class="gmail_quote"${parts.slice(1).join('<div class="gmail_quote"')}`;
-        this.emailHtmlBody.set(updated);
-      } else {
-        this.emailHtmlBody.set(`${currentHtml}${newSigHtml}`);
-      }
-    }
-    this.body = this.convertHtmlToPlainText(this.emailHtmlBody());
-    if (sig) {
-      this.toast.info(`Applied signature: "${sig.name}"`);
-    } else {
-      this.toast.info('Signature removed');
-    }
+    const html = replaceSignatureBlock(this.emailHtmlBody() || '<p><br></p>', sig?.htmlContent ?? null);
+    this.emailHtmlBody.set(html);
+    this.body = this.convertHtmlToPlainText(html);
+    this.toast.info(sig ? `Applied signature: "${sig.name}"` : 'Signature removed');
   }
 
   onEmailHtmlChange(val: string) {
