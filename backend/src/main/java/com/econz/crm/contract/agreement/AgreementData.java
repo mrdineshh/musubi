@@ -41,7 +41,7 @@ public final class AgreementData {
         f.put("signatory.name", "The customer's signing authority");
         f.put("signatory.designation", "The signing authority's title");
         f.put("econz.signerName", "Who signs for Econz");
-        f.put("econz.signerTitle", "Their title (Head - Revenue Operations)");
+        f.put("econz.signerTitle", "Their designation, from their profile");
         f.put("nda.term", "NDA: \"two (2) years\"");
         f.put("nda.purpose", "NDA: the Permitted Purpose");
         f.put("nda.governingLaw", "NDA: \"the laws of India\"");
@@ -50,9 +50,11 @@ public final class AgreementData {
 
     public static final Set<String> BLOCKS = Set.of("title-box", "signatures", "schedule-A1", "schedule-A2", "schedule-A3", "product-annexures");
 
-    public static final String ECONZ_SIGNER_TITLE = "Head - Revenue Operations";
-
     public static Map<String, String> values(Contract c, String country, String econzSigner) {
+        return values(c, country, econzSigner, null);
+    }
+
+    public static Map<String, String> values(Contract c, String country, String econzSigner, String econzSignerTitle) {
         Map<String, String> v = new HashMap<>();
         v.put("contract.number", nz(c.getContractNumber()));
         v.put("contract.currency", c.getCurrency() == null ? "" : c.getCurrency().name());
@@ -76,7 +78,7 @@ public final class AgreementData {
         v.put("signatory.name", nz(c.getSignatoryName()));
         v.put("signatory.designation", nz(c.getSignatoryDesignation()));
         v.put("econz.signerName", nz(econzSigner));
-        v.put("econz.signerTitle", ECONZ_SIGNER_TITLE);
+        v.put("econz.signerTitle", nz(econzSignerTitle));
         v.put("nda.term", years(c.getNdaConfidentialityYears()));
         v.put("nda.purpose", blank(c.getNdaPurpose()) ? "sharing business leads between the Parties" : c.getNdaPurpose().trim());
         v.put("nda.governingLaw", governingLaw(c.getNdaGoverningLaw()));
@@ -204,9 +206,9 @@ public final class AgreementData {
                 .format(DateTimeFormatter.ofPattern("dd/MM/yyyy hh:mm a", Locale.ENGLISH));
     }
 
-    /** "1,23,456.00"-style is Indian only; agreements use the plain international grouping Orbit uses: 744,120.00. */
-    public static String money(BigDecimal v) {
-        return v == null ? "" : String.format(Locale.ENGLISH, "%,.2f", v);
+    /** Indian grouping for rupees (7,44,120.00), the usual grouping for other currencies. */
+    public static String money(BigDecimal v, String currency) {
+        return com.econz.crm.common.util.MoneyFormat.amount(v, currency);
     }
 
     static boolean blank(String s) { return s == null || s.isBlank(); }

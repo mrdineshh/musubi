@@ -149,7 +149,7 @@ class ContractPdfRendererTest {
         assertEquals(pages(without) + 1, pages(pdf), "the document and its certificate page");
         assertTrue(t.contains("Certificate of signing") && t.contains("jane@acme.com") && t.contains("203.0.113.9"), t);
         assertTrue(t.contains("ab".repeat(32)) && t.contains("cd".repeat(32)), "document fingerprints");
-        assertTrue(t.contains("Jane Doe") && t.contains("Head Person") && t.contains("Head - Revenue Operations"));
+        assertTrue(t.contains("Jane Doe") && t.contains("Head Person") && t.contains("Head of RevOps"), "the signer's own designation is printed");
         assertFalse(t.contains("AWAITING") || t.contains("PENDING APPROVAL") || t.contains("DRAFT"), "the final copy has no watermark");
     }
 

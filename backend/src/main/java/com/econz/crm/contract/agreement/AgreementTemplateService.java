@@ -18,45 +18,58 @@ import java.time.LocalDateTime;
 import java.util.*;
 
 /**
- * The agreement templates: which version a contract is drawn with, saving a new version, previews, and the product
- * annexures per category. Only people who manage contracts (RevOps admins, admins) may change them.
+ * Named agreement templates and their versions: which one a contract is drawn with, creating, renaming, the default per
+ * kind, archiving, saving a new version, and previews. Only people who manage contracts (RevOps admins, admins) may change
+ * them; anyone who can see contracts may list the templates in use, to choose one for a new order or NDA.
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class AgreementTemplateService {
 
-    public record TemplateVersion(UUID id, ContractKind kind, int version, String note, LocalDateTime createdAt, String createdBy,
-                                  String body) {}
+    public record TemplateDoc(UUID id, ContractKind kind, String name, String description, boolean isDefault, boolean archived,
+                              int currentVersion, UUID currentVersionId, LocalDateTime updatedAt, String updatedBy,
+                              long versionCount, long usedBy) {}
 
-    public record Annexure(UUID categoryId, String category, String text) {}
+    public record TemplateVersion(UUID id, UUID docId, ContractKind kind, int version, String note, LocalDateTime createdAt,
+                                  String createdBy, String body) {}
+
+    /** A template a new order or NDA can use. */
+    public record TemplateOption(UUID id, String name, String description, boolean isDefault) {}
 
     public record Field(String name, String meaning) {}
 
     public record Reference(List<Field> fields, List<String> blocks) {}
 
     private final AgreementTemplateRepository templates;
+    private final AgreementTemplateDocRepository docs;
     private final ProductCategoryRepository categories;
     private final ContractSignerRepository signers;
+    private final ContractRepository contracts;
     private final UserRepository users;
     private final RbacService rbac;
     private final ContractPdfRenderer renderer;
     private final com.econz.crm.audit.AuditLogService audit;
 
-    /** Writes the first version of each template, and the Google Workspace annexures, from the built-in text. */
+    static String defaultName(ContractKind kind) {
+        return kind == ContractKind.NDA ? "Mutual Non-Disclosure Agreement" : "Master Sales and Services Agreement";
+    }
+
+    /** Makes sure each kind has a default template with a first version, and the Google Workspace annexures exist. */
     @EventListener(ApplicationReadyEvent.class)
     @Transactional
     public void seed() {
         try {
             for (ContractKind kind : ContractKind.values()) {
-                if (templates.findFirstByKindOrderByVersionDesc(kind).isEmpty()) {
-                    AgreementTemplate t = new AgreementTemplate();
-                    t.setKind(kind);
-                    t.setVersion(1);
-                    t.setBody(AgreementSource.defaultBody(kind));
-                    t.setNote("First version, written from Econz's Orbit agreements");
-                    templates.save(t);
-                }
+                if (docs.findFirstByKindAndIsDefaultTrue(kind).isPresent()) continue;
+                AgreementTemplateDoc d = new AgreementTemplateDoc();
+                d.setKind(kind);
+                d.setName(defaultName(kind));
+                d.setDescription(kind == ContractKind.NDA ? "The standard mutual NDA, written from the Orbit NDAs."
+                        : "The standard order agreement with Annexure A, written from the Orbit agreements.");
+                d.setDefault(true);
+                docs.save(d);
+                newVersion(d, AgreementSource.defaultBody(kind), "First version, written from Econz's Orbit agreements", null);
             }
             for (ProductCategory c : categories.findAll()) {
                 if (c.getAnnexureText() == null) {
@@ -65,7 +78,7 @@ public class AgreementTemplateService {
                 }
             }
         } catch (Exception e) {
-            log.warn("[Agreements] Could not write the first template versions: {}", e.getMessage());
+            log.warn("[Agreements] Could not write the first templates: {}", e.getMessage());
         }
     }
 
@@ -74,13 +87,44 @@ public class AgreementTemplateService {
     /** Fixes the template version on the contract the first time a document is made for it. */
     public void recordTemplate(Contract c) {
         if (c.getTemplateId() != null) return;
-        templates.findFirstByKindOrderByVersionDesc(c.getKind()).ifPresent(t -> c.setTemplateId(t.getId()));
+        docFor(c).flatMap(d -> templates.findFirstByDocIdOrderByVersionDesc(d.getId())).ifPresent(t -> {
+            c.setTemplateId(t.getId());
+            c.setTemplateDocId(t.getDocId());
+        });
     }
 
     public AgreementSource sourceFor(Contract c) {
-        String body = (c.getTemplateId() != null ? templates.findById(c.getTemplateId()) : templates.findFirstByKindOrderByVersionDesc(c.getKind()))
-                .map(AgreementTemplate::getBody).orElseGet(() -> AgreementSource.defaultBody(c.getKind()));
-        return new AgreementSource(body, annexureMap(), country(c), econzSigner(c));
+        Optional<AgreementTemplate> t = c.getTemplateId() != null ? templates.findById(c.getTemplateId())
+                : docFor(c).flatMap(d -> templates.findFirstByDocIdOrderByVersionDesc(d.getId()));
+        String body = t.map(AgreementTemplate::getBody).orElseGet(() -> AgreementSource.defaultBody(c.getKind()));
+        String[] signer = econzSigner(c);
+        return new AgreementSource(body, annexureMap(), country(c), signer[0], signer[1]);
+    }
+
+    /** The named template a contract uses: the one chosen on it, else the default of its kind. */
+    private Optional<AgreementTemplateDoc> docFor(Contract c) {
+        if (c.getTemplateDocId() != null) {
+            Optional<AgreementTemplateDoc> chosen = docs.findById(c.getTemplateDocId());
+            if (chosen.isPresent()) return chosen;
+        }
+        return docs.findFirstByKindAndIsDefaultTrue(c.getKind());
+    }
+
+    /** Checks a template chosen on a contract: it must exist, be of the contract's kind and not be archived. */
+    public UUID validChoice(UUID docId, ContractKind kind) {
+        if (docId == null) return null;
+        AgreementTemplateDoc d = requireDoc(docId);
+        if (d.getKind() != kind) throw new IllegalArgumentException("\"" + d.getName() + "\" is not a template for this kind of contract.");
+        if (d.isArchived()) throw new IllegalArgumentException("\"" + d.getName() + "\" is archived. Choose another template.");
+        return d.getId();
+    }
+
+    /** The template's name and version for the contract page ("Master Sales and Services Agreement, version 3"). */
+    public String describe(Contract c) {
+        Optional<AgreementTemplate> t = c.getTemplateId() != null ? templates.findById(c.getTemplateId()) : Optional.empty();
+        Optional<AgreementTemplateDoc> d = t.isPresent() ? docs.findById(t.get().getDocId()) : docFor(c);
+        if (d.isEmpty()) return null;
+        return d.get().getName() + t.map(v -> ", version " + v.getVersion()).orElse("");
     }
 
     private Map<String, String> annexureMap() {
@@ -95,94 +139,153 @@ public class AgreementTemplateService {
         return c.getCompany() == null ? null : c.getCompany().getCountryRegion();
     }
 
-    /** Who signs for Econz: the person who did, else the one person who approves contracts (the Head of RevOps). */
-    private String econzSigner(Contract c) {
+    /**
+     * Who signs for Econz and their designation: the person who did (their designation when they signed), else the one
+     * person who approves contracts, with the designation on their profile.
+     */
+    private String[] econzSigner(Contract c) {
         if (c.getId() != null) {
             Optional<ContractSigner> internal = signers.findByContractIdAndRole(c.getId(), ContractSigner.Role.INTERNAL);
-            if (internal.isPresent() && internal.get().getName() != null) return internal.get().getName();
+            if (internal.isPresent() && internal.get().getName() != null) {
+                return new String[] {internal.get().getName(), internal.get().getDesignation()};
+            }
         }
         List<User> approvers = users.findByIsActiveTrue().stream().filter(u -> rbac.hasPermission(u, "contract.approve")).toList();
-        return approvers.size() == 1 ? approvers.get(0).getDisplayName() : null;
+        return approvers.size() == 1 ? new String[] {approvers.get(0).getDisplayName(), approvers.get(0).getJobRole()} : new String[] {null, null};
     }
 
-    // ─── The Templates page ────────────────────────────────────────────────────
+    // ─── Templates ─────────────────────────────────────────────────────────────
 
     @Transactional(readOnly = true)
-    public List<TemplateVersion> versions(ContractKind kind, User actor) {
+    public List<TemplateDoc> list(User actor) {
         rbac.requirePermission(actor, "contract.manage");
-        Map<UUID, String> names = new HashMap<>();
-        List<AgreementTemplate> all = templates.findByKindOrderByVersionDesc(kind);
-        users.findAllById(all.stream().map(AgreementTemplate::getCreatedBy).filter(Objects::nonNull).distinct().toList())
-                .forEach(u -> names.put(u.getId(), u.getDisplayName()));
-        List<TemplateVersion> out = new ArrayList<>();
-        for (int i = 0; i < all.size(); i++) {
-            AgreementTemplate t = all.get(i);
-            // the body only for the current version; older ones are fetched one at a time
-            out.add(view(t, names.get(t.getCreatedBy()), i == 0));
+        return docs.findAllByOrderByKindAscNameAsc().stream().map(this::docView).toList();
+    }
+
+    /** The templates a new order or NDA can use, the default first. */
+    @Transactional(readOnly = true)
+    public List<TemplateOption> options(ContractKind kind, User actor) {
+        rbac.requirePermission(actor, "contract.view");
+        return docs.findAllByOrderByKindAscNameAsc().stream().filter(d -> d.getKind() == kind && !d.isArchived())
+                .sorted(Comparator.comparing((AgreementTemplateDoc d) -> !d.isDefault()).thenComparing(AgreementTemplateDoc::getName))
+                .map(d -> new TemplateOption(d.getId(), d.getName(), d.getDescription(), d.isDefault())).toList();
+    }
+
+    /** A new template, starting from a copy of another template's current wording or from the standard text. */
+    @Transactional
+    public TemplateDoc create(ContractKind kind, String name, String description, UUID copyFrom, User actor) {
+        rbac.requirePermission(actor, "contract.manage");
+        String clean = requireName(name);
+        if (docs.existsByKindAndNameIgnoreCase(kind, clean)) throw new IllegalArgumentException("There is already a template called \"" + clean + "\".");
+        String body = AgreementSource.defaultBody(kind);
+        String note = "Started from the standard wording";
+        if (copyFrom != null) {
+            AgreementTemplateDoc source = requireDoc(copyFrom);
+            if (source.getKind() != kind) throw new IllegalArgumentException("A template can only be copied from one of the same kind.");
+            body = templates.findFirstByDocIdOrderByVersionDesc(copyFrom).map(AgreementTemplate::getBody).orElse(body);
+            note = "Copied from \"" + source.getName() + "\"";
         }
+        AgreementTemplateDoc d = new AgreementTemplateDoc();
+        d.setKind(kind);
+        d.setName(clean);
+        d.setDescription(blankToNull(description));
+        d.setCreatedBy(actor.getId());
+        d.setDefault(docs.findFirstByKindAndIsDefaultTrue(kind).isEmpty());
+        docs.save(d);
+        newVersion(d, body, note, actor);
+        audit.log(actor, "CONTRACT_TEMPLATE_SAVED", "CONTRACT", d.getId(), "Agreement template created: " + clean, null, null, null);
+        return docView(d);
+    }
+
+    @Transactional
+    public TemplateDoc update(UUID id, String name, String description, User actor) {
+        rbac.requirePermission(actor, "contract.manage");
+        AgreementTemplateDoc d = requireDoc(id);
+        String clean = requireName(name);
+        if (!clean.equalsIgnoreCase(d.getName()) && docs.existsByKindAndNameIgnoreCase(d.getKind(), clean)) {
+            throw new IllegalArgumentException("There is already a template called \"" + clean + "\".");
+        }
+        d.setName(clean);
+        d.setDescription(blankToNull(description));
+        docs.save(d);
+        audit.log(actor, "CONTRACT_TEMPLATE_SAVED", "CONTRACT", d.getId(), "Agreement template details saved: " + clean, null, null, null);
+        return docView(d);
+    }
+
+    /** Makes a template the one new contracts of its kind use. */
+    @Transactional
+    public TemplateDoc makeDefault(UUID id, User actor) {
+        rbac.requirePermission(actor, "contract.manage");
+        AgreementTemplateDoc d = requireDoc(id);
+        if (d.isArchived()) throw new IllegalArgumentException("An archived template cannot be the default. Restore it first.");
+        docs.findFirstByKindAndIsDefaultTrue(d.getKind()).filter(o -> !o.getId().equals(id)).ifPresent(o -> {
+            o.setDefault(false);
+            docs.saveAndFlush(o);
+        });
+        d.setDefault(true);
+        docs.save(d);
+        audit.log(actor, "CONTRACT_TEMPLATE_SAVED", "CONTRACT", d.getId(), "Default agreement template: " + d.getName(), null, null, null);
+        return docView(d);
+    }
+
+    /** Archived templates are not offered for new contracts; contracts that used one keep it. */
+    @Transactional
+    public TemplateDoc archive(UUID id, boolean archived, User actor) {
+        rbac.requirePermission(actor, "contract.manage");
+        AgreementTemplateDoc d = requireDoc(id);
+        if (archived && d.isDefault()) throw new IllegalArgumentException("The default template cannot be archived. Make another one the default first.");
+        d.setArchived(archived);
+        docs.save(d);
+        audit.log(actor, "CONTRACT_TEMPLATE_SAVED", "CONTRACT", d.getId(), (archived ? "Archived" : "Restored") + " agreement template " + d.getName(), null, null, null);
+        return docView(d);
+    }
+
+    // ─── Versions ──────────────────────────────────────────────────────────────
+
+    @Transactional(readOnly = true)
+    public List<TemplateVersion> versions(UUID docId, User actor) {
+        rbac.requirePermission(actor, "contract.manage");
+        AgreementTemplateDoc d = requireDoc(docId);
+        List<AgreementTemplate> all = templates.findByDocIdOrderByVersionDesc(docId);
+        Map<UUID, String> names = names(all.stream().map(AgreementTemplate::getCreatedBy).filter(Objects::nonNull).toList());
+        List<TemplateVersion> out = new ArrayList<>();
+        for (int i = 0; i < all.size(); i++) out.add(view(all.get(i), d.getKind(), names.get(all.get(i).getCreatedBy()), i == 0));
         return out;
     }
 
     @Transactional(readOnly = true)
     public TemplateVersion version(UUID id, User actor) {
         rbac.requirePermission(actor, "contract.manage");
-        AgreementTemplate t = templates.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Template", "id", id));
-        String by = t.getCreatedBy() == null ? null : users.findById(t.getCreatedBy()).map(User::getDisplayName).orElse(null);
-        return view(t, by, true);
+        AgreementTemplate t = templates.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Template version", "id", id));
+        String by = t.getCreatedBy() == null ? null : names(List.of(t.getCreatedBy())).get(t.getCreatedBy());
+        return view(t, requireDoc(t.getDocId()).getKind(), by, true);
     }
 
-    /** Saves the text as the next version. Values the CRM does not know are refused, so a typo never reaches a customer. */
+    /** Saves the text as the template's next version. Names the CRM does not know are refused, so a typo never reaches a customer. */
     @Transactional
-    public TemplateVersion save(ContractKind kind, String body, String note, User actor) {
+    public TemplateVersion save(UUID docId, String body, String note, User actor) {
         rbac.requirePermission(actor, "contract.manage");
+        AgreementTemplateDoc d = requireDoc(docId);
         if (body == null || body.isBlank()) throw new IllegalArgumentException("The template is empty.");
-        List<String> unknown = AgreementText.unknownValues(body, AgreementData.FIELDS.keySet());
-        if (!unknown.isEmpty()) {
-            throw new IllegalArgumentException("The template uses names the CRM does not know: " + String.join(", ", unknown)
-                    + ". Check the list of fields beside the editor.");
-        }
-        int next = templates.findFirstByKindOrderByVersionDesc(kind).map(t -> t.getVersion() + 1).orElse(1);
-        AgreementTemplate t = new AgreementTemplate();
-        t.setKind(kind);
-        t.setVersion(next);
-        t.setBody(body.replace("\r\n", "\n"));
-        t.setNote(note == null || note.isBlank() ? null : note.trim());
-        t.setCreatedBy(actor.getId());
-        templates.save(t);
-        audit.log(actor, "CONTRACT_TEMPLATE_SAVED", "CONTRACT", t.getId(),
-                (kind == ContractKind.NDA ? "NDA" : "Order") + " agreement template version " + next + " saved", null, null, null);
-        return view(t, actor.getDisplayName(), true);
+        requireKnownNames(body);
+        AgreementTemplate t = newVersion(d, body, note, actor);
+        d.setUpdatedAt(LocalDateTime.now());
+        docs.save(d);
+        audit.log(actor, "CONTRACT_TEMPLATE_SAVED", "CONTRACT", t.getId(), d.getName() + ": version " + t.getVersion() + " saved", null, null, null);
+        return view(t, d.getKind(), actor.getDisplayName(), true);
     }
 
-    /** A PDF of the given text (or the current version) filled with a sample customer, so changes can be checked before saving. */
+    /** A PDF of the given text (or the template's current version) filled with a sample customer, before saving. */
     @Transactional(readOnly = true)
-    public byte[] preview(ContractKind kind, String body, User actor) {
+    public byte[] preview(UUID docId, String body, User actor) {
         rbac.requirePermission(actor, "contract.manage");
+        AgreementTemplateDoc d = requireDoc(docId);
         String text = body == null || body.isBlank()
-                ? templates.findFirstByKindOrderByVersionDesc(kind).map(AgreementTemplate::getBody).orElse(AgreementSource.defaultBody(kind))
+                ? templates.findFirstByDocIdOrderByVersionDesc(docId).map(AgreementTemplate::getBody).orElse(AgreementSource.defaultBody(d.getKind()))
                 : body;
-        Contract sample = SampleContract.of(kind);
-        return renderer.render(sample, new AgreementSource(text, annexureMap(), null, "Head of RevOps"), "PREVIEW",
-                null, null, List.of());
-    }
-
-    @Transactional(readOnly = true)
-    public List<Annexure> annexures(User actor) {
-        rbac.requirePermission(actor, "contract.manage");
-        return categories.findAll().stream().sorted(Comparator.comparingInt(ProductCategory::getPosition))
-                .map(c -> new Annexure(c.getId(), c.getName(), c.getAnnexureText() == null ? "" : c.getAnnexureText())).toList();
-    }
-
-    @Transactional
-    public Annexure saveAnnexure(UUID categoryId, String text, User actor) {
-        rbac.requirePermission(actor, "contract.manage");
-        ProductCategory c = categories.findById(categoryId).orElseThrow(() -> ResourceNotFoundException.of("Category", "id", categoryId));
-        List<String> unknown = AgreementText.unknownValues(text, AgreementData.FIELDS.keySet());
-        if (!unknown.isEmpty()) throw new IllegalArgumentException("The annexures use names the CRM does not know: " + String.join(", ", unknown) + ".");
-        c.setAnnexureText(text == null ? "" : text.replace("\r\n", "\n"));
-        categories.save(c);
-        audit.log(actor, "CONTRACT_TEMPLATE_SAVED", "CONTRACT", c.getId(), "Annexures saved for " + c.getName(), null, null, null);
-        return new Annexure(c.getId(), c.getName(), c.getAnnexureText());
+        requireKnownNames(text);
+        return renderer.render(SampleContract.of(d.getKind()),
+                new AgreementSource(text, annexureMap(), null, actor.getDisplayName(), actor.getJobRole()), "PREVIEW", null, null, List.of());
     }
 
     public Reference reference() {
@@ -190,8 +293,63 @@ public class AgreementTemplateService {
         return new Reference(fields, List.of("title-box", "signatures", "schedule-A1", "schedule-A2", "schedule-A3", "product-annexures"));
     }
 
-    private static TemplateVersion view(AgreementTemplate t, String by, boolean withBody) {
-        return new TemplateVersion(t.getId(), t.getKind(), t.getVersion(), t.getNote(), t.getCreatedAt(), by, withBody ? t.getBody() : null);
+    // ─── Helpers ───────────────────────────────────────────────────────────────
+
+    private AgreementTemplate newVersion(AgreementTemplateDoc d, String body, String note, User actor) {
+        int next = templates.findFirstByDocIdOrderByVersionDesc(d.getId()).map(t -> t.getVersion() + 1).orElse(1);
+        AgreementTemplate t = new AgreementTemplate();
+        t.setDocId(d.getId());
+        t.setKind(d.getKind());
+        t.setVersion(next);
+        t.setBody(body.replace("\r\n", "\n"));
+        t.setNote(blankToNull(note));
+        t.setCreatedBy(actor == null ? null : actor.getId());
+        return templates.save(t);
+    }
+
+    private static void requireKnownNames(String text) {
+        List<String> unknown = AgreementText.unknownValues(text, AgreementData.FIELDS.keySet());
+        if (!unknown.isEmpty()) {
+            throw new IllegalArgumentException("The template uses names the CRM does not know: " + String.join(", ", unknown)
+                    + ". Check the list of fields beside the editor.");
+        }
+    }
+
+    private AgreementTemplateDoc requireDoc(UUID id) {
+        return docs.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Template", "id", id));
+    }
+
+    private static String requireName(String name) {
+        String clean = name == null ? "" : name.trim();
+        if (clean.isEmpty()) throw new IllegalArgumentException("Give the template a name.");
+        if (clean.length() > 200) throw new IllegalArgumentException("The name is longer than 200 characters.");
+        return clean;
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
+    }
+
+    private Map<UUID, String> names(List<UUID> ids) {
+        Map<UUID, String> out = new HashMap<>();
+        if (ids.isEmpty()) return out;
+        users.findAllById(ids.stream().distinct().toList()).forEach(u -> out.put(u.getId(), u.getDisplayName()));
+        return out;
+    }
+
+    private TemplateDoc docView(AgreementTemplateDoc d) {
+        Optional<AgreementTemplate> cur = templates.findFirstByDocIdOrderByVersionDesc(d.getId());
+        UUID by = cur.map(AgreementTemplate::getCreatedBy).orElse(d.getCreatedBy());
+        String byName = by == null ? null : users.findById(by).map(User::getDisplayName).orElse(null);
+        return new TemplateDoc(d.getId(), d.getKind(), d.getName(), d.getDescription(), d.isDefault(), d.isArchived(),
+                cur.map(AgreementTemplate::getVersion).orElse(0), cur.map(AgreementTemplate::getId).orElse(null),
+                cur.map(AgreementTemplate::getCreatedAt).orElse(d.getUpdatedAt()), byName,
+                templates.countByDocId(d.getId()), contracts.countByTemplateDocId(d.getId()));
+    }
+
+    private static TemplateVersion view(AgreementTemplate t, ContractKind kind, String by, boolean withBody) {
+        return new TemplateVersion(t.getId(), t.getDocId(), kind, t.getVersion(), t.getNote(), t.getCreatedAt(), by,
+                withBody ? t.getBody() : null);
     }
 
     /** A made-up customer for previews: an order with a licence and a migration, or a mutual NDA. */
@@ -218,9 +376,9 @@ public class AgreementTemplateService {
                 CompanyDomain d = new CompanyDomain();
                 d.setDomain("samplecustomer.com");
                 c.getLineItems().add(line(d, "Google Workspace Business Starter", "Google Workspace Business", ProductSchedule.LICENCE,
-                        "20", "3000", SubscriptionPlan.M12, PaymentPlan.YEARLY));
+                        "120", "3000", SubscriptionPlan.M12, PaymentPlan.YEARLY));
                 c.getLineItems().add(line(d, "GWS - Data Migration", "Workspace Professional Services", ProductSchedule.PROFESSIONAL_SERVICE,
-                        "20", "1450", SubscriptionPlan.ONE_TIME, PaymentPlan.ONE_TIME));
+                        "120", "1450", SubscriptionPlan.ONE_TIME, PaymentPlan.ONE_TIME));
             }
             return c;
         }

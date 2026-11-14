@@ -2,8 +2,12 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClientService, ApiResponse, PagedApiResponse } from './api-client.service';
 
-export interface TemplateVersion { id: string; kind: ContractKind; version: number; note: string | null; createdAt: string; createdBy: string | null; body: string | null; }
-export interface TemplateAnnexure { categoryId: string; category: string; text: string; }
+export interface TemplateDoc {
+  id: string; kind: ContractKind; name: string; description: string | null; isDefault: boolean; archived: boolean;
+  currentVersion: number; currentVersionId: string | null; updatedAt: string; updatedBy: string | null; versionCount: number; usedBy: number;
+}
+export interface TemplateVersion { id: string; docId: string; kind: ContractKind; version: number; note: string | null; createdAt: string; createdBy: string | null; body: string | null; }
+export interface TemplateOption { id: string; name: string; description: string | null; isDefault: boolean; }
 export interface TemplateReference { fields: { name: string; meaning: string }[]; blocks: string[]; }
 import {
   AccountProfile,
@@ -146,28 +150,45 @@ export class ContractApiService {
     return this.api.get<ApiResponse<TemplateReference>>('/contract-templates/reference');
   }
 
-  templateVersions(kind: ContractKind): Observable<ApiResponse<TemplateVersion[]>> {
-    return this.api.get<ApiResponse<TemplateVersion[]>>('/contract-templates', { kind });
+  templates(): Observable<ApiResponse<TemplateDoc[]>> {
+    return this.api.get<ApiResponse<TemplateDoc[]>>('/contract-templates');
   }
 
-  templateVersion(id: string): Observable<ApiResponse<TemplateVersion>> {
-    return this.api.get<ApiResponse<TemplateVersion>>(`/contract-templates/${id}`);
+  /** The templates a new order or NDA can use (anyone who can see contracts). */
+  templateOptions(kind: ContractKind): Observable<ApiResponse<TemplateOption[]>> {
+    return this.api.get<ApiResponse<TemplateOption[]>>('/contract-templates/options', { kind });
   }
 
-  saveTemplate(kind: ContractKind, body: string, note: string | null): Observable<ApiResponse<TemplateVersion>> {
-    return this.api.postWithQuery<ApiResponse<TemplateVersion>>('/contract-templates', { body, note }, { kind });
+  createTemplate(kind: ContractKind, name: string, description: string | null, copyFrom: string | null): Observable<ApiResponse<TemplateDoc>> {
+    return this.api.post<ApiResponse<TemplateDoc>>('/contract-templates', { kind, name, description, copyFrom });
   }
 
-  previewTemplate(kind: ContractKind, body: string | null): Observable<Blob> {
-    return this.api.postBlob('/contract-templates/preview', { body }, { kind });
+  updateTemplate(id: string, name: string, description: string | null): Observable<ApiResponse<TemplateDoc>> {
+    return this.api.put<ApiResponse<TemplateDoc>>(`/contract-templates/${id}`, { name, description });
   }
 
-  templateAnnexures(): Observable<ApiResponse<TemplateAnnexure[]>> {
-    return this.api.get<ApiResponse<TemplateAnnexure[]>>('/contract-templates/annexures');
+  makeTemplateDefault(id: string): Observable<ApiResponse<TemplateDoc>> {
+    return this.api.post<ApiResponse<TemplateDoc>>(`/contract-templates/${id}/default`, {});
   }
 
-  saveTemplateAnnexure(categoryId: string, text: string): Observable<ApiResponse<TemplateAnnexure>> {
-    return this.api.put<ApiResponse<TemplateAnnexure>>(`/contract-templates/annexures/${categoryId}`, { text });
+  archiveTemplate(id: string, archived: boolean): Observable<ApiResponse<TemplateDoc>> {
+    return this.api.post<ApiResponse<TemplateDoc>>(`/contract-templates/${id}/archive`, { archived });
+  }
+
+  templateVersions(id: string): Observable<ApiResponse<TemplateVersion[]>> {
+    return this.api.get<ApiResponse<TemplateVersion[]>>(`/contract-templates/${id}/versions`);
+  }
+
+  templateVersion(versionId: string): Observable<ApiResponse<TemplateVersion>> {
+    return this.api.get<ApiResponse<TemplateVersion>>(`/contract-templates/versions/${versionId}`);
+  }
+
+  saveTemplateVersion(id: string, body: string, note: string | null): Observable<ApiResponse<TemplateVersion>> {
+    return this.api.post<ApiResponse<TemplateVersion>>(`/contract-templates/${id}/versions`, { body, note });
+  }
+
+  previewTemplate(id: string, body: string | null): Observable<Blob> {
+    return this.api.postBlob(`/contract-templates/${id}/preview`, { body });
   }
 
   documentBlob(contractId: string, documentId: string): Observable<Blob> {
@@ -196,8 +217,8 @@ export class ContractApiService {
     return this.api.put<ApiResponse<DealType>>(`${this.base}/catalog/deal-types/${code}`, { partnerDiscount, active });
   }
 
-  saveCategory(id: string | null, name: string, active: boolean): Observable<ApiResponse<ProductCategory>> {
-    const body = { name, active };
+  saveCategory(id: string | null, name: string, active: boolean, annexureText?: string): Observable<ApiResponse<ProductCategory>> {
+    const body = { name, active, annexureText: annexureText ?? null };
     return id
       ? this.api.put<ApiResponse<ProductCategory>>(`${this.base}/catalog/categories/${id}`, body)
       : this.api.post<ApiResponse<ProductCategory>>(`${this.base}/catalog/categories`, body);
@@ -214,6 +235,18 @@ export class ContractApiService {
     return id
       ? this.api.put<ApiResponse<Sku>>(`${this.base}/catalog/skus/${id}`, body)
       : this.api.post<ApiResponse<Sku>>(`${this.base}/catalog/skus`, body);
+  }
+
+  deleteSku(id: string): Observable<unknown> {
+    return this.api.delete(`${this.base}/catalog/skus/${id}`);
+  }
+
+  deleteFamily(id: string): Observable<unknown> {
+    return this.api.delete(`${this.base}/catalog/families/${id}`);
+  }
+
+  deleteCategory(id: string): Observable<unknown> {
+    return this.api.delete(`${this.base}/catalog/categories/${id}`);
   }
 
   // ─── Company account profile and team ──────────────────────────────────────

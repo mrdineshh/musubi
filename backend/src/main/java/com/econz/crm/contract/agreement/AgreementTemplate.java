@@ -26,6 +26,10 @@ public class AgreementTemplate {
     @Column(nullable = false, length = 10)
     private ContractKind kind;
 
+    /** The named template this is a version of. */
+    @Column(name = "doc_id", nullable = false)
+    private UUID docId;
+
     @Column(nullable = false)
     private int version;
 

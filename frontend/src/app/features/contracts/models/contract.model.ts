@@ -285,6 +285,9 @@ export interface Contract {
   managerWarning: string | null;
   /** Who the contract is waiting for while it is with the account or renewal manager. */
   approvalManager: PersonRef | null;
+  /** The named agreement template chosen (null: the default) and, for display, its name and version. */
+  templateDocId: string | null;
+  templateName: string | null;
 }
 
 export interface ContractRequest {
@@ -319,6 +322,7 @@ export interface ContractRequest {
   billTo: BillTo | null;
   ccEmails: string | null;
   lineItems: LineItemRequest[];
+  templateDocId: string | null;
 }
 
 export interface ContractFilter {
@@ -420,6 +424,8 @@ export interface ProductCategory {
   name: string;
   active: boolean;
   families: ProductFamily[];
+  /** What this category's products add to an order agreement (template text). */
+  annexureText: string;
 }
 
 export interface ContractCatalog {

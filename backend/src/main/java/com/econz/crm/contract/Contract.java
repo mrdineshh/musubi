@@ -196,6 +196,10 @@ public class Contract {
     @Column(name = "completed_at")
     private LocalDateTime completedAt;
 
+    /** The named agreement template chosen for this contract; empty means the default of its kind. */
+    @Column(name = "template_doc_id")
+    private UUID templateDocId;
+
     /** The agreement template version the documents are drawn with, fixed when the first document is made. */
     @Column(name = "template_id")
     private UUID templateId;

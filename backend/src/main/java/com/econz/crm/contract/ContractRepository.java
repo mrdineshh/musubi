@@ -18,6 +18,9 @@ import java.util.UUID;
 @Repository
 public interface ContractRepository extends JpaRepository<Contract, UUID> {
 
+    /** How many contracts use a named agreement template. */
+    long countByTemplateDocId(UUID templateDocId);
+
     String VISIBLE = """
             (:canAll = true
              OR (:canOwned = true AND c.owner.id = :actorId)

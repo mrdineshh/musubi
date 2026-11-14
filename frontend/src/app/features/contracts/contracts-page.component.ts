@@ -274,7 +274,8 @@ export class ContractsPageComponent implements OnInit {
       if (changed || !this.rows().length) this.reload();
     });
     this.userApi.list(true).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: r => this.users.set(r.data ?? []),
+      // Marketing people never work on contracts, so they are not offered as owners
+      next: r => this.users.set((r.data ?? []).filter(u => u.roleName !== 'MARKETING')),
       error: () => this.users.set([])
     });
   }

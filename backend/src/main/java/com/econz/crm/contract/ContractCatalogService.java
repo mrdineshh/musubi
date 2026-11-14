@@ -46,12 +46,43 @@ public class ContractCatalogService {
         }
         List<CategoryView> tree = new ArrayList<>();
         for (ProductCategory c : categories.findAllByOrderByPositionAscNameAsc()) {
-            tree.add(new CategoryView(c.getId(), c.getName(), c.isActive(), familiesByCategory.getOrDefault(c.getId(), List.of())));
+            tree.add(new CategoryView(c.getId(), c.getName(), c.isActive(), familiesByCategory.getOrDefault(c.getId(), List.of()),
+                    c.getAnnexureText() == null ? "" : c.getAnnexureText()));
         }
         return new Catalog(
                 dealTypes.findAllByOrderByPositionAsc().stream()
                         .map(t -> new DealTypeView(t.getCode(), t.getLabel(), t.getPartnerDiscount(), t.isActive())).toList(),
                 tree);
+    }
+
+    // ─── Removing ──────────────────────────────────────────────────────────────
+
+    /** A SKU can always be removed: contract lines keep their own copy of the product. */
+    @Transactional
+    public void deleteSku(UUID id, User actor) {
+        rbac.requirePermission(actor, "contract.manage");
+        ProductSku s = skus.findById(id).orElseThrow(() -> ResourceNotFoundException.of("SKU", "id", id));
+        skus.delete(s);
+        audit.log(actor, "CONTRACT_CATALOG_CHANGED", "CONTRACT", id, "SKU removed: " + s.getName(), null, null, null);
+    }
+
+    /** A family is removed only once it has no SKUs, so nothing disappears by accident. */
+    @Transactional
+    public void deleteFamily(UUID id, User actor) {
+        rbac.requirePermission(actor, "contract.manage");
+        ProductFamily f = families.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Family", "id", id));
+        if (skus.existsByFamilyId(id)) throw new IllegalArgumentException("Remove or move the SKUs of " + f.getName() + " first.");
+        families.delete(f);
+        audit.log(actor, "CONTRACT_CATALOG_CHANGED", "CONTRACT", id, "Family removed: " + f.getName(), null, null, null);
+    }
+
+    @Transactional
+    public void deleteCategory(UUID id, User actor) {
+        rbac.requirePermission(actor, "contract.manage");
+        ProductCategory c = categories.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Category", "id", id));
+        if (families.existsByCategoryId(id)) throw new IllegalArgumentException("Remove the families of " + c.getName() + " first.");
+        categories.delete(c);
+        audit.log(actor, "CONTRACT_CATALOG_CHANGED", "CONTRACT", id, "Category removed: " + c.getName(), null, null, null);
     }
 
     // ─── Deal types ────────────────────────────────────────────────────────────
@@ -90,9 +121,15 @@ public class ContractCatalogService {
         }
         c.setName(name);
         if (req.active() != null) c.setActive(req.active());
+        if (req.annexureText() != null) {
+            java.util.List<String> unknown = com.econz.crm.contract.agreement.AgreementText.unknownValues(req.annexureText(),
+                    com.econz.crm.contract.agreement.AgreementData.FIELDS.keySet());
+            if (!unknown.isEmpty()) throw new IllegalArgumentException("The annexures use names the CRM does not know: " + String.join(", ", unknown) + ".");
+            c.setAnnexureText(req.annexureText().replace("\r\n", "\n"));
+        }
         categories.save(c);
         audit.log(actor, "CONTRACT_CATALOG_CHANGED", "CONTRACT", c.getId(), "Category saved: " + name, null, null, null);
-        return new CategoryView(c.getId(), c.getName(), c.isActive(), List.of());
+        return new CategoryView(c.getId(), c.getName(), c.isActive(), List.of(), c.getAnnexureText() == null ? "" : c.getAnnexureText());
     }
 
     @Transactional

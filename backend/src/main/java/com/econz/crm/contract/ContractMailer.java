@@ -104,7 +104,7 @@ public class ContractMailer {
     public void sendManagerCopy(Contract c, ContractSigner customer, User manager, User sender) {
         String domain = c.getDomain() == null ? "" : c.getDomain().getDomain();
         String subject = "Sent to customer: " + c.getContractNumber() + " " + c.getCustomerName();
-        String value = c.getKind() == ContractKind.ORDER && c.getTotalValue() != null ? c.getCurrency() + " " + c.getTotalValue().toPlainString() : "";
+        String value = c.getKind() == ContractKind.ORDER && c.getTotalValue() != null ? com.econz.crm.common.util.MoneyFormat.withCurrency(c.getTotalValue(), c.getCurrency().name()) : "";
         String plain = "Hello " + manager.getDisplayName() + ",\n\n" + sender.getDisplayName() + " sent " + c.getTitle() + " (" + c.getContractNumber()
                 + ") to " + customer.getName() + " <" + customer.getEmail() + "> for signature.\n\nCustomer: " + c.getCustomerName()
                 + (domain.isEmpty() ? "" : "\nDomain: " + domain) + (value.isEmpty() ? "" : "\nValue: " + value)

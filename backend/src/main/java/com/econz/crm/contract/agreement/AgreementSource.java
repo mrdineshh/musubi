@@ -12,7 +12,7 @@ import java.util.*;
  * What a document is drawn from: the template text, the product annexures by product category (Google Workspace,
  * Microsoft...), the customer's country (for a customer outside India) and who signs for Econz until someone has.
  */
-public record AgreementSource(String body, Map<String, String> annexures, String country, String econzSigner) {
+public record AgreementSource(String body, Map<String, String> annexures, String country, String econzSigner, String econzSignerTitle) {
 
     /** The annexure texts for the product categories on the contract, in the order the products appear. */
     public List<String> annexuresFor(Contract c) {
@@ -29,7 +29,7 @@ public record AgreementSource(String body, Map<String, String> annexures, String
 
     /** The built-in templates, as first written from Econz's Orbit agreements. */
     public static AgreementSource defaults(ContractKind kind) {
-        return new AgreementSource(defaultBody(kind), Map.of("Google Workspace", resource("annexures-google-workspace.txt")), null, null);
+        return new AgreementSource(defaultBody(kind), Map.of("Google Workspace", resource("annexures-google-workspace.txt")), null, null, null);
     }
 
     public static String defaultBody(ContractKind kind) {

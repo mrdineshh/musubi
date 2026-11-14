@@ -34,7 +34,7 @@ public final class AgreementDocx {
             page(doc);
             header(doc);
             footer(doc);
-            Map<String, String> values = AgreementData.values(c, source.country(), source.econzSigner());
+            Map<String, String> values = AgreementData.values(c, source.country(), source.econzSigner(), source.econzSignerTitle());
             draw(doc, AgreementText.parse(AgreementText.fill(source.body(), values)), c, values, source);
             doc.write(out);
             return out.toByteArray();
@@ -86,7 +86,7 @@ public final class AgreementDocx {
                 cell(t.getRow(2).getCell(0), "Full Name: " + values.get("signatory.name"), false, null, INK);
                 cell(t.getRow(2).getCell(1), "Full Name: " + values.get("econz.signerName"), false, null, INK);
                 cell(t.getRow(3).getCell(0), "Title: " + values.get("signatory.designation"), false, null, INK);
-                cell(t.getRow(3).getCell(1), "Title: " + AgreementData.ECONZ_SIGNER_TITLE, false, null, INK);
+                cell(t.getRow(3).getCell(1), "Title: " + values.get("econz.signerTitle"), false, null, INK);
                 cell(t.getRow(4).getCell(0), "Date:", false, null, INK);
                 cell(t.getRow(4).getCell(1), "Date:", false, null, INK);
                 doc.createParagraph();
@@ -117,9 +117,9 @@ public final class AgreementDocx {
                     row.payment(), row.credit(), row.total()};
             for (int i = 0; i < 7; i++) cell(t.getRow(r + 1).getCell(i), v[i], false, null, INK);
         }
-        total(doc, "Subtotal :  " + AgreementData.money(rows.subtotal()), false);
-        total(doc, rows.taxLabel() + " @ " + rows.taxPercent() + "% :  " + AgreementData.money(rows.tax()), false);
-        total(doc, "Grand Total:  " + AgreementData.money(rows.grandTotal()), true);
+        total(doc, "Subtotal :  " + rows.money(rows.subtotal()), false);
+        total(doc, rows.taxLabel() + " @ " + rows.taxPercent() + "% :  " + rows.money(rows.tax()), false);
+        total(doc, "Grand Total:  " + rows.money(rows.grandTotal()), true);
     }
 
     private static void total(XWPFDocument doc, String text, boolean grand) {

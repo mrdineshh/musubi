@@ -67,8 +67,11 @@ public class ContractPdfRenderer {
             doc.addAuthor("Econz IT Services Pvt. Ltd.");
             doc.open();
 
-            String econzName = econz != null && econz.signed() ? econz.name() : source.econzSigner();
-            Map<String, String> values = AgreementData.values(c, source.country(), econzName);
+            // who signs for Econz, with the designation from their profile: the signer once signed, else who will sign
+            boolean econzSigned = econz != null && econz.signed();
+            String econzName = econzSigned ? econz.name() : source.econzSigner();
+            String econzTitle = econzSigned && econz.designation() != null && !econz.designation().isBlank() ? econz.designation() : source.econzSignerTitle();
+            Map<String, String> values = AgreementData.values(c, source.country(), econzName, econzTitle);
             Context ctx = new Context(c, values, source, econz, customer);
             drawAll(doc, AgreementText.parse(AgreementText.fill(source.body(), values)), ctx);
 
@@ -254,7 +257,7 @@ public class ContractPdfRenderer {
         t.addCell(lineCell("Full Name: ", ctx.values().get("signatory.name")));
         t.addCell(lineCell("Full Name: ", econzName));
         t.addCell(lineCell("Title: ", ctx.values().get("signatory.designation")));
-        t.addCell(lineCell("Title: ", AgreementData.ECONZ_SIGNER_TITLE));
+        t.addCell(lineCell("Title: ", ctx.values().get("econz.signerTitle")));
         t.addCell(lineCell("Date: ", signedOn(ctx.customer())));
         t.addCell(lineCell("Date: ", signedOn(ctx.econz())));
         return t;
@@ -347,11 +350,11 @@ public class ContractPdfRenderer {
         totals.setSpacingBefore(4);
         totals.setSpacingAfter(6);
         totals.addCell(plainCell("Subtotal :", 9, Font.NORMAL, MUTED, Element.ALIGN_RIGHT));
-        totals.addCell(plainCell(AgreementData.money(rows.subtotal()), 9, Font.NORMAL, INK, Element.ALIGN_RIGHT));
+        totals.addCell(plainCell(rows.money(rows.subtotal()), 9, Font.NORMAL, INK, Element.ALIGN_RIGHT));
         totals.addCell(plainCell(rows.taxLabel() + " @ " + rows.taxPercent() + "% :", 9, Font.NORMAL, MUTED, Element.ALIGN_RIGHT));
-        totals.addCell(plainCell(AgreementData.money(rows.tax()), 9, Font.NORMAL, INK, Element.ALIGN_RIGHT));
+        totals.addCell(plainCell(rows.money(rows.tax()), 9, Font.NORMAL, INK, Element.ALIGN_RIGHT));
         totals.addCell(plainCell("Grand Total:", 9.5f, Font.BOLD, LINK, Element.ALIGN_RIGHT));
-        totals.addCell(plainCell(AgreementData.money(rows.grandTotal()), 9.5f, Font.BOLD, LINK, Element.ALIGN_RIGHT));
+        totals.addCell(plainCell(rows.money(rows.grandTotal()), 9.5f, Font.BOLD, LINK, Element.ALIGN_RIGHT));
         doc.add(totals);
     }
 

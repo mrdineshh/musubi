@@ -167,14 +167,14 @@ class ContractServiceTest {
         return new ContractRequest(ContractKind.ORDER, " Annual licence ", company.getId(), null, ContractRegion.IND,
                 "PSNB", ContractCurrency.INR, null, null, null,
                 null, null, "1 Main Road, Pune", "27ABCDE1234F1Z5", null, null, "Jane Doe", "jane@acme.com", "+91 9876543210", "CFO", null,
-                null, null, null, null, null, "ACME", null, null, null, lines);
+                null, null, null, null, null, "ACME", null, null, null, lines, null);
     }
 
     private ContractRequest orderWith(String customerShortName, String taxId, String taxType, BillTo billTo, String cc, List<LineItemRequest> lines) {
         return new ContractRequest(ContractKind.ORDER, "Licence", company.getId(), null, ContractRegion.IND,
                 "PSNB", ContractCurrency.INR, null, null, null,
                 null, null, null, taxId, null, null, "Jane Doe", "jane@acme.com", null, "CFO", null,
-                null, null, null, null, null, customerShortName, taxType, billTo, cc, lines);
+                null, null, null, null, null, customerShortName, taxType, billTo, cc, lines, null);
     }
 
     private ContractView draft(List<LineItemRequest> lines) {
@@ -415,7 +415,7 @@ class ContractServiceTest {
         ContractRequest bare = new ContractRequest(ContractKind.ORDER, "Licence", company.getId(), null, ContractRegion.IND,
                 "PSNB", ContractCurrency.INR, null, null, null,
                 null, null, null, null, null, null, "Jane Doe", "jane@acme.com", null, null, null,
-                null, null, null, null, null, null, null, null, null, twoLines());
+                null, null, null, null, null, null, null, null, null, twoLines(), null);
         service.create(bare, owner);
         Contract c = stored();
         String message = assertThrows(IllegalArgumentException.class, () -> service.submit(c.getId(), owner)).getMessage();
@@ -536,7 +536,7 @@ class ContractServiceTest {
         ContractRequest nda = new ContractRequest(ContractKind.NDA, "Mutual NDA", company.getId(), null,
                 ContractRegion.US, null, ContractCurrency.USD, LocalDate.of(2026, 5, 1), null, null,
                 null, null, null, null, null, null, "Jane Doe", "jane@acme.com", null, null, null,
-                null, null, null, null, null, null, null, null, null, List.of(line(workspace, "1", "100")));
+                null, null, null, null, null, null, null, null, null, List.of(line(workspace, "1", "100")), null);
         ContractView v = service.create(nda, owner);
         assertTrue(v.summary().contractNumber().startsWith("NDA-US-"));
         assertTrue(v.lineItems().isEmpty());

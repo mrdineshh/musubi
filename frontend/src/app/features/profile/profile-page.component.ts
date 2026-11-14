@@ -493,7 +493,7 @@ interface VisibilityDimension {
               </div>
 
               <div class="detail-item">
-                <span class="detail-label">Job Role</span>
+                <span class="detail-label">Designation</span>
                 <span class="detail-value font-medium">{{ user.jobRole || 'Not configured' }}</span>
               </div>
 
@@ -958,16 +958,17 @@ interface VisibilityDimension {
               </div>
 
               <div class="crm-form-group" style="margin-top: 10px;">
-                <label for="edit-job-role" class="crm-form-label">Job Role</label>
+                <label for="edit-job-role" class="crm-form-label">Designation</label>
                 <input
                   id="edit-job-role"
                   type="text"
                   name="editJobRole"
                   class="crm-form-input"
-                  placeholder="e.g. GCP Sales"
+                  placeholder="e.g. Head - Revenue Operations"
                   [(ngModel)]="editJobRole"
                   maxlength="255"
                 />
+                <small class="crm-form-hint">Printed under your name on contracts you sign for Econz.</small>
               </div>
 
               <div class="crm-form-group" style="margin-top: 10px;">

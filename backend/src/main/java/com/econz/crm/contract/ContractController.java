@@ -247,6 +247,24 @@ public class ContractController {
         return ResponseEntity.ok(ApiResponse.of(catalog.catalog(user)));
     }
 
+    @DeleteMapping("/catalog/skus/{id}")
+    public ResponseEntity<Void> deleteSku(@PathVariable UUID id, @CurrentUser User user) {
+        catalog.deleteSku(id, user);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/catalog/families/{id}")
+    public ResponseEntity<Void> deleteFamily(@PathVariable UUID id, @CurrentUser User user) {
+        catalog.deleteFamily(id, user);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/catalog/categories/{id}")
+    public ResponseEntity<Void> deleteCategory(@PathVariable UUID id, @CurrentUser User user) {
+        catalog.deleteCategory(id, user);
+        return ResponseEntity.noContent().build();
+    }
+
     @PutMapping("/catalog/deal-types/{code}")
     public ResponseEntity<ApiResponse<DealTypeView>> updateDealType(@PathVariable String code,
                                                                     @RequestBody @Valid DealTypeRequest req,

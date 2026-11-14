@@ -543,6 +543,12 @@ public class ContractService {
         c.setVatPercent(req.vatPercent() != null ? req.vatPercent() : (p != null ? p.getDefaultVatPercent() : null));
         c.setBillTo(req.kind() == ContractKind.ORDER ? (req.billTo() != null ? req.billTo() : BillTo.DIRECT) : null);
         c.setCcEmails(normalizeEmails(req.ccEmails()));
+        // the agreement template: a change on a draft means its next documents use the newly chosen one
+        UUID chosen = agreementTemplates.validChoice(req.templateDocId(), c.getKind() != null ? c.getKind() : req.kind());
+        if (!java.util.Objects.equals(chosen, c.getTemplateDocId())) {
+            c.setTemplateDocId(chosen);
+            c.setTemplateId(null);
+        }
     }
 
     private void applySignatory(Contract c, ContractRequest req, Company company) {
@@ -760,7 +766,8 @@ public class ContractService {
                         && (c.getStatus() == ContractStatus.INTERNAL_SIGNED || c.getStatus() == ContractStatus.SENT_FOR_SIGNATURE),
                 c.getSigningMethod() == SigningMethod.EXTERNAL && c.getStatus() == ContractStatus.SENT_FOR_SIGNATURE && canUseExternalSigning(actor, c),
                 c.getStatus().isEditable() ? renewals.missingManagerWarning(c) : null,
-                c.getStatus() == ContractStatus.PENDING_MANAGER_APPROVAL ? person(renewals.approvalManager(c)) : null);
+                c.getStatus() == ContractStatus.PENDING_MANAGER_APPROVAL ? person(renewals.approvalManager(c)) : null,
+                c.getTemplateDocId(), agreementTemplates.describe(c));
     }
 
     private LineItemView lineView(ContractLineItem l, BigDecimal total, boolean costs) {

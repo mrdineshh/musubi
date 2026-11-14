@@ -304,6 +304,7 @@ const FLOW: ContractStatus[] = [
 
           <section class="cmp-card block">
             <h2 class="sec">Documents</h2>
+            <p class="tpl-line" *ngIf="c.templateName" id="ctr-template-name">Template: <strong>{{ c.templateName }}</strong></p>
             <div class="side-scroll">
             <div class="dc" *ngFor="let d of c.documents">
               <div class="dc-main"><span class="dc-label">{{ d.label }}</span>
@@ -381,6 +382,7 @@ const FLOW: ContractStatus[] = [
     .dc-main { flex: 1; min-width: 0; display: flex; flex-direction: column; } .dc-label { font-weight: 700; font-size: 12.5px; } .dc-sub { font-size: 11px; color: var(--c-muted); }
     .gen { margin-top: 10px; }
     /* A box keeps its size; a long list scrolls inside it. */
+    .tpl-line { margin: -4px 0 10px; font-size: 12px; color: var(--c-muted); }
     .side-scroll { max-height: 250px; overflow-y: auto; padding-right: 6px; }
     .side-scroll--short { max-height: 230px; }
     .side-scroll--tall { max-height: 360px; }

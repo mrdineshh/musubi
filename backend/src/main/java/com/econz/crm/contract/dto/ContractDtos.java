@@ -73,7 +73,9 @@ public final class ContractDtos {
             @Size(max = 10) String customerTaxType,
             BillTo billTo,
             @Size(max = 1000) String ccEmails,
-            @Valid List<LineItemRequest> lineItems) {}
+            @Valid List<LineItemRequest> lineItems,
+            /** The named agreement template to use; empty for the default of the kind. */
+            UUID templateDocId) {}
 
     public record RejectRequest(@NotBlank @Size(max = 1000) String reason) {}
 
@@ -131,7 +133,8 @@ public final class ContractDtos {
             String domainStatus, List<SignerView> signers, List<DocumentView> documents,
             boolean canSignInternal, boolean canSend, boolean canRemind,
             SigningMethod signingMethod, boolean canSwitchToOwnTool, boolean canUploadSignedCopy,
-            String managerWarning, PersonRef approvalManager) {}
+            String managerWarning, PersonRef approvalManager,
+            UUID templateDocId, String templateName) {}
 
     // ─── Documents and signing ─────────────────────────────────────────────────
 
@@ -169,11 +172,12 @@ public final class ContractDtos {
 
     public record FamilyView(UUID id, UUID categoryId, String name, boolean active, List<SkuView> skus) {}
 
-    public record CategoryView(UUID id, String name, boolean active, List<FamilyView> families) {}
+    public record CategoryView(UUID id, String name, boolean active, List<FamilyView> families, String annexureText) {}
 
     public record Catalog(List<DealTypeView> dealTypes, List<CategoryView> categories) {}
 
-    public record CategoryRequest(@NotBlank @Size(max = 200) String name, Boolean active) {}
+    /** annexureText: what the category's products add to an order agreement (template text); null leaves it as it is. */
+    public record CategoryRequest(@NotBlank @Size(max = 200) String name, Boolean active, @Size(max = 100_000) String annexureText) {}
 
     public record FamilyRequest(@NotNull UUID categoryId, @NotBlank @Size(max = 200) String name, Boolean active) {}
 

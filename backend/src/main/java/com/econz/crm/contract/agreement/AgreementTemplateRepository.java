@@ -1,6 +1,5 @@
 package com.econz.crm.contract.agreement;
 
-import com.econz.crm.contract.ContractKind;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -11,7 +10,9 @@ import java.util.UUID;
 @Repository
 public interface AgreementTemplateRepository extends JpaRepository<AgreementTemplate, UUID> {
 
-    Optional<AgreementTemplate> findFirstByKindOrderByVersionDesc(ContractKind kind);
+    Optional<AgreementTemplate> findFirstByDocIdOrderByVersionDesc(UUID docId);
 
-    List<AgreementTemplate> findByKindOrderByVersionDesc(ContractKind kind);
+    List<AgreementTemplate> findByDocIdOrderByVersionDesc(UUID docId);
+
+    long countByDocId(UUID docId);
 }

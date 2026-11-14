@@ -6,7 +6,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, debounceTime, switchMap, of, catchError } from 'rxjs';
-import { ContractApiService } from '../../core/services/api/contract-api.service';
+import { ContractApiService, TemplateOption } from '../../core/services/api/contract-api.service';
 import { CompanyApiService, Company } from '../../core/services/api/company-api.service';
 import { ContactApiService, Contact } from '../../core/services/api/contact-api.service';
 import { DealApiService, Deal } from '../../core/services/api/deal-api.service';
@@ -83,6 +83,7 @@ interface FormState {
   signatoryDesignation: string;
   ccEmails: string;
   ndaMutual: boolean;
+  templateDocId: string;
   ndaConfidentialityYears: number | null;
   ndaGoverningLaw: string;
   ndaPurpose: string;
@@ -489,8 +490,11 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
 
         <section class="cmp-card block" [hidden]="step() !== 3">
           <h2 class="sec">Agreement template</h2>
-          <select class="cmp-select" disabled aria-label="Agreement template"><option>Standard {{ kindLabel() }} agreement</option></select>
-          <p class="hint">The document is generated from the agreement template and previewed here. Templates are added by RevOps Admin; until then the contract is saved without a document.</p>
+          <select class="cmp-select" [(ngModel)]="f.templateDocId" name="templateDocId" aria-label="Agreement template" id="ctr-template">
+            <option *ngFor="let t of templateOptions()" [value]="t.id">{{ t.name }}{{ t.isDefault ? ' (default)' : '' }}</option>
+          </select>
+          <p class="hint" *ngIf="chosenTemplate() as t">{{ t.description || 'The document is drawn from this template when the contract is submitted.' }}</p>
+          <p class="hint">The document is made from this template when the contract goes for approval; preview it from the contract page.</p>
         </section>
 
         <section class="cmp-card block" [hidden]="step() !== 3">
@@ -646,6 +650,7 @@ export class ContractFormPageComponent implements OnInit {
   readonly loading = signal(true);
   readonly saving = signal(false);
   readonly catalog = signal<ContractCatalog>({ dealTypes: [], categories: [] });
+  readonly templateOptions = signal<TemplateOption[]>([]);
   readonly companyMatches = signal<Company[]>([]);
   readonly showCompanyMenu = signal(false);
   readonly domainMenu = signal<number | null>(null);
@@ -866,13 +871,14 @@ export class ContractFormPageComponent implements OnInit {
     if (id) {
       this.editingId = id;
       this.api.get(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: r => { this.fillFrom(r.data); this.loading.set(false); },
+        next: r => { this.fillFrom(r.data); this.loadTemplates(r.data.summary.kind); this.loading.set(false); },
         error: err => { this.toast.error(err, 'Could not load the contract'); this.router.navigate(['/contracts']); }
       });
     } else {
       const kind: ContractKind = this.route.snapshot.queryParamMap.get('kind') === 'NDA' ? 'NDA' : 'ORDER';
       this.f = this.emptyForm(kind);
       this.applyDefaultDealType();
+      this.loadTemplates(kind);
       const companyId = this.route.snapshot.queryParamMap.get('companyId');
       if (companyId) {
         this.companyApi.get(companyId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -882,6 +888,24 @@ export class ContractFormPageComponent implements OnInit {
       }
       this.loading.set(false);
     }
+  }
+
+  /** The agreement templates the contract can use; the default is chosen unless the contract already names one. */
+  private loadTemplates(kind: ContractKind): void {
+    this.api.templateOptions(kind).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: r => {
+        this.templateOptions.set(r.data);
+        if (!this.f.templateDocId || !r.data.some(t => t.id === this.f.templateDocId)) {
+          this.f.templateDocId = r.data.find(t => t.isDefault)?.id ?? r.data[0]?.id ?? '';
+        }
+        this.cdr.markForCheck();
+      },
+      error: () => this.templateOptions.set([])
+    });
+  }
+
+  chosenTemplate(): TemplateOption | undefined {
+    return this.templateOptions().find(t => t.id === this.f.templateDocId);
   }
 
   /** Like the Orbit form, a new order starts with the first deal type (PSNB) selected. */
@@ -895,7 +919,7 @@ export class ContractFormPageComponent implements OnInit {
       kind, title: '', companyId: '', companyName: '', dealId: '', region: 'IND', dealType: '', currency: 'INR', billTo: 'DIRECT',
       startDate: '', customerName: '', customerShortName: '', customerIndustry: '', customerAddress: '', customerTaxId: '', taxType: 'GST',
       vatPercent: null, signatoryContactId: '', signatoryName: '', signatoryEmail: '', phoneCode: '+91', phoneNumber: '',
-      signatoryDesignation: '', ccEmails: '', ndaMutual: true, ndaConfidentialityYears: null, ndaGoverningLaw: '', ndaPurpose: '', description: ''
+      signatoryDesignation: '', ccEmails: '', templateDocId: '', ndaMutual: true, ndaConfidentialityYears: null, ndaGoverningLaw: '', ndaPurpose: '', description: ''
     };
   }
 
@@ -918,7 +942,8 @@ export class ContractFormPageComponent implements OnInit {
       signatoryContactId: c.signatoryContactId ?? '', signatoryName: s.signatoryName ?? '', signatoryEmail: c.signatoryEmail ?? '',
       phoneCode: phone.code, phoneNumber: phone.number, signatoryDesignation: c.signatoryDesignation ?? '', ccEmails: (c.ccEmails ?? '').split(',').join(', '),
       ndaMutual: c.ndaMutual ?? true, ndaConfidentialityYears: c.ndaConfidentialityYears,
-      ndaGoverningLaw: c.ndaGoverningLaw ?? '', ndaPurpose: c.ndaPurpose ?? '', description: c.description ?? ''
+      ndaGoverningLaw: c.ndaGoverningLaw ?? '', ndaPurpose: c.ndaPurpose ?? '', description: c.description ?? '',
+      templateDocId: c.templateDocId ?? ''
     };
     this.lines = c.lineItems.length
       ? c.lineItems.map(l => ({
@@ -1242,7 +1267,7 @@ export class ContractFormPageComponent implements OnInit {
       ndaGoverningLaw: isOrder ? null : nn(f.ndaGoverningLaw), ndaPurpose: isOrder ? null : nn(f.ndaPurpose),
       description: nn(f.description),
       customerShortName: nn(f.customerShortName), customerTaxType: nn(f.customerTaxId) ? f.taxType : null,
-      billTo: isOrder ? f.billTo : null, ccEmails: nn(f.ccEmails),
+      billTo: isOrder ? f.billTo : null, ccEmails: nn(f.ccEmails), templateDocId: nn(f.templateDocId),
       lineItems
     };
     const call = this.editingId ? this.api.update(this.editingId, body) : this.api.create(body);

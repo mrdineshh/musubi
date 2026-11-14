@@ -14,5 +14,6 @@ import java.util.UUID;
 public interface ProductSkuRepository extends JpaRepository<ProductSku, UUID> {
     List<ProductSku> findAllByOrderByPositionAscNameAsc();
     boolean existsByCodeIgnoreCase(String code);
+    boolean existsByFamilyId(UUID familyId);
     Optional<ProductSku> findByCodeIgnoreCase(String code);
 }
