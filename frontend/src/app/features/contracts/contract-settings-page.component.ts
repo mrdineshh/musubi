@@ -201,85 +201,152 @@ interface FamilyEdit { id: string | null; categoryId: string; name: string; acti
       </section>
     </div>
 
-    <!-- ═══ SKU side panel ═══ -->
-    <div class="scrim" *ngIf="sku() as s" (click)="closeSku()"></div>
-    <aside class="drawer" *ngIf="sku() as s" role="dialog" aria-modal="true" [attr.aria-label]="s.id ? 'Edit SKU' : 'New SKU'">
-      <header class="drawer-head">
-        <div><p class="eyebrow">{{ s.id ? 'Edit SKU' : 'New SKU' }}</p><h2 class="drawer-title">{{ s.name || 'Untitled SKU' }}</h2></div>
-        <button type="button" class="cmp-btn cmp-btn--ghost cmp-btn--icon" (click)="closeSku()" aria-label="Close">✕</button>
-      </header>
-      <div class="drawer-body">
-        <fieldset [disabled]="!canManage()">
-          <h3 class="group">Details</h3>
-          <label class="fld"><span>SKU name *</span><input class="cmp-input" [(ngModel)]="s.name" maxlength="255" id="sku-name" /></label>
-          <div class="two">
-            <label class="fld"><span>Code (optional)</span><input class="cmp-input" [(ngModel)]="s.code" maxlength="80" placeholder="—" id="sku-code" /></label>
-            <label class="fld"><span>Family</span>
-              <select class="cmp-select" [(ngModel)]="s.familyId" id="sku-family">
-                <option *ngFor="let fam of category()?.families ?? []" [value]="fam.id">{{ fam.name }}</option>
-              </select></label>
+    <!-- ═══ SKU dialog ═══ -->
+    <div class="modal-backdrop" *ngIf="sku() as s" (click)="closeSku()">
+      <div class="crm-modal-container crm-modal-container--lg" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" [attr.aria-label]="s.id ? 'Edit SKU' : 'New SKU'">
+        <div class="crm-modal-header">
+          <div class="crm-header-left">
+            <div class="crm-type-badge-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div>
+            <div class="crm-header-text-block">
+              <div class="crm-modal-main-title">{{ s.id ? (canManage() ? 'Edit SKU' : 'SKU') : 'New SKU' }}</div>
+              <div class="crm-modal-main-subtitle">{{ s.name || 'A product customers can be sold on an order' }}</div>
+            </div>
           </div>
-          <div class="fld"><span>Schedule in the agreement</span>
-            <div class="seg" role="radiogroup" aria-label="Schedule">
-              <button type="button" *ngFor="let o of schedules" [class.on]="s.schedule === o.value" (click)="s.schedule = o.value" role="radio" [attr.aria-checked]="s.schedule === o.value">{{ o.label }}</button>
-            </div></div>
-          <div class="toggles">
-            <label class="chk"><input type="checkbox" [(ngModel)]="s.partnerDiscount" id="sku-partner" /> Partner discount applies</label>
-            <label class="chk"><input type="checkbox" [(ngModel)]="s.active" id="sku-active" /> In use (offered on new orders)</label>
-          </div>
+          <button type="button" class="crm-modal-close-btn" (click)="closeSku()" title="Close" aria-label="Close">×</button>
+        </div>
+        <div class="crm-modal-body">
+          <fieldset class="fs" [disabled]="!canManage()">
+            <div class="crm-form-section">
+              <div class="crm-section-header"><span class="crm-section-title">Details</span><span class="crm-section-line"></span></div>
+              <div class="form-grid">
+                <div class="form-group form-group--full">
+                  <label class="form-label" for="sku-name">SKU name <span class="required-star">*</span></label>
+                  <input class="input" [(ngModel)]="s.name" maxlength="255" id="sku-name" placeholder="e.g. Google Workspace Business Starter" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="sku-code">Code</label>
+                  <input class="input" [(ngModel)]="s.code" maxlength="80" placeholder="Optional" id="sku-code" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="sku-family">Family</label>
+                  <select class="filter-select" [(ngModel)]="s.familyId" id="sku-family">
+                    <option *ngFor="let fam of category()?.families ?? []" [value]="fam.id">{{ fam.name }}</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="sku-schedule">Schedule in the agreement</label>
+                  <select class="filter-select" [(ngModel)]="s.schedule" id="sku-schedule">
+                    <option *ngFor="let o of schedules" [ngValue]="o.value">{{ o.label }}</option>
+                  </select>
+                </div>
+                <div class="form-group checks">
+                  <label class="chk"><input type="checkbox" [(ngModel)]="s.partnerDiscount" id="sku-partner" /> Partner discount applies</label>
+                  <label class="chk"><input type="checkbox" [(ngModel)]="s.active" id="sku-active" /> In use (offered on new orders)</label>
+                </div>
+              </div>
+            </div>
 
-          <h3 class="group">List prices <span class="muted">per unit, for each plan the SKU is sold on</span></h3>
-          <div class="grid-wrap">
-            <table class="pgrid">
-              <thead><tr><th>Plan</th><th *ngFor="let cur of currencies">{{ cur }}</th></tr></thead>
-              <tbody>
-                <tr *ngFor="let p of plans">
-                  <th>{{ p.label }}</th>
-                  <td *ngFor="let cur of currencies"><input class="cmp-input" type="number" min="0" step="any" [(ngModel)]="s.prices[p.value][cur]" placeholder="—"
-                         [attr.aria-label]="cur + ' ' + p.label + ' list price'" /></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="grid-tools" *ngIf="canManage()">
-            <button type="button" class="cmp-btn cmp-btn--sm" (click)="copyTwelve(s)">Copy 12 Months to 24 and 36 Months</button>
-            <span class="muted">Empty means the SKU is not sold on that plan.</span>
-          </div>
-        </fieldset>
-      </div>
-      <footer class="drawer-foot" *ngIf="canManage()">
-        <button type="button" class="cmp-btn cmp-btn--danger" *ngIf="s.id" (click)="deleteSku(s)" [disabled]="busy()" id="sku-delete">Delete</button>
-        <span class="spacer"></span>
-        <button type="button" class="cmp-btn" (click)="closeSku()">Cancel</button>
-        <button type="button" class="cmp-btn cmp-btn--primary" (click)="saveSku(s)" [disabled]="busy() || !s.name.trim()" id="sku-save">{{ s.id ? 'Save' : 'Add SKU' }}</button>
-      </footer>
-    </aside>
-
-    <!-- ═══ Category and family dialogs ═══ -->
-    <div class="scrim" *ngIf="cat() || fam()" (click)="cat.set(null); fam.set(null)"></div>
-    <div class="modal cmp-card" *ngIf="cat() as c" role="dialog" aria-modal="true" aria-label="Category">
-      <h2 class="drawer-title">{{ c.id ? 'Edit category' : 'New category' }}</h2>
-      <label class="fld"><span>Name *</span><input class="cmp-input" [(ngModel)]="c.name" maxlength="200" id="cat-name" /></label>
-      <label class="chk"><input type="checkbox" [(ngModel)]="c.active" /> In use</label>
-      <label class="fld"><span>Agreement annexures</span>
-        <textarea class="cmp-input mono" rows="9" [(ngModel)]="c.annexureText" placeholder="Nothing is added to the agreement for these products" id="cat-annex"></textarea>
-        <small class="muted">Added to an order agreement for each category on the order, in the template language (### headings, links...). Google Workspace adds its support guidelines, SLA, terms and features.</small></label>
-      <div class="modal-foot">
-        <button type="button" class="cmp-btn cmp-btn--danger" *ngIf="c.id" (click)="deleteCategory(c)" [disabled]="busy()">Delete</button>
-        <span class="spacer"></span>
-        <button type="button" class="cmp-btn" (click)="cat.set(null)">Cancel</button>
-        <button type="button" class="cmp-btn cmp-btn--primary" (click)="saveCategory(c)" [disabled]="busy() || !c.name.trim()" id="cat-save">Save</button>
+            <div class="crm-form-section">
+              <div class="crm-section-header"><span class="crm-section-title">List prices</span><span class="crm-section-line"></span></div>
+              <p class="form-hint">Per unit, for each plan the SKU is sold on. Empty means the SKU is not sold on that plan.</p>
+              <div class="grid-wrap">
+                <table class="pgrid">
+                  <thead><tr><th>Plan</th><th *ngFor="let cur of currencies">{{ cur }}</th></tr></thead>
+                  <tbody>
+                    <tr *ngFor="let p of plans">
+                      <th>{{ p.label }}</th>
+                      <td *ngFor="let cur of currencies"><input class="input num" type="number" min="0" step="any" [(ngModel)]="s.prices[p.value][cur]" placeholder="—"
+                             [attr.aria-label]="cur + ' ' + p.label + ' list price'" /></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="grid-tools" *ngIf="canManage()">
+                <button type="button" class="btn btn-secondary btn-sm" (click)="copyTwelve(s)">Copy 12 Months to 24 and 36 Months</button>
+              </div>
+            </div>
+          </fieldset>
+        </div>
+        <div class="crm-modal-footer mfoot" *ngIf="canManage(); else closeOnly">
+          <button type="button" class="btn btn-danger" *ngIf="s.id" (click)="deleteSku(s)" [disabled]="busy()" id="sku-delete">Delete</button>
+          <span class="spacer"></span>
+          <button type="button" class="btn btn-ghost" (click)="closeSku()">Cancel</button>
+          <button type="button" class="btn btn-primary" (click)="saveSku(s)" [disabled]="busy() || !s.name.trim()" id="sku-save">{{ s.id ? 'Save changes' : 'Add SKU' }}</button>
+        </div>
+        <ng-template #closeOnly>
+          <div class="crm-modal-footer mfoot"><button type="button" class="btn btn-secondary" (click)="closeSku()">Close</button></div>
+        </ng-template>
       </div>
     </div>
-    <div class="modal cmp-card" *ngIf="fam() as f" role="dialog" aria-modal="true" aria-label="Family">
-      <h2 class="drawer-title">{{ f.id ? 'Edit family' : 'New family' }}</h2>
-      <label class="fld"><span>Name *</span><input class="cmp-input" [(ngModel)]="f.name" maxlength="200" id="fam-name" /></label>
-      <label class="chk"><input type="checkbox" [(ngModel)]="f.active" /> In use</label>
-      <div class="modal-foot">
-        <button type="button" class="cmp-btn cmp-btn--danger" *ngIf="f.id" (click)="deleteFamily(f)" [disabled]="busy()">Delete</button>
-        <span class="spacer"></span>
-        <button type="button" class="cmp-btn" (click)="fam.set(null)">Cancel</button>
-        <button type="button" class="cmp-btn cmp-btn--primary" (click)="saveFamily(f)" [disabled]="busy() || !f.name.trim()" id="fam-save">Save</button>
+
+    <!-- ═══ Category dialog ═══ -->
+    <div class="modal-backdrop" *ngIf="cat() as c" (click)="cat.set(null)">
+      <div class="crm-modal-container crm-modal-container--md" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-label="Category">
+        <div class="crm-modal-header">
+          <div class="crm-header-left">
+            <div class="crm-type-badge-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></div>
+            <div class="crm-header-text-block">
+              <div class="crm-modal-main-title">{{ c.id ? 'Edit category' : 'New category' }}</div>
+              <div class="crm-modal-main-subtitle">A group of product families, such as Google Workspace</div>
+            </div>
+          </div>
+          <button type="button" class="crm-modal-close-btn" (click)="cat.set(null)" title="Close" aria-label="Close">×</button>
+        </div>
+        <div class="crm-modal-body">
+          <div class="form-grid">
+            <div class="form-group form-group--full">
+              <label class="form-label" for="cat-name">Name <span class="required-star">*</span></label>
+              <input class="input" [(ngModel)]="c.name" maxlength="200" id="cat-name" placeholder="e.g. Google Cloud" />
+            </div>
+            <div class="form-group form-group--full">
+              <label class="chk"><input type="checkbox" [(ngModel)]="c.active" /> In use</label>
+            </div>
+            <div class="form-group form-group--full">
+              <label class="form-label" for="cat-annex">Agreement annexures</label>
+              <textarea class="input mono" rows="10" [(ngModel)]="c.annexureText" placeholder="Nothing is added to the agreement for these products" id="cat-annex"></textarea>
+              <span class="form-hint">Added to an order agreement for each category on the order, in the template language (### headings, links...). Google Workspace adds its support guidelines, SLA, terms and features.</span>
+            </div>
+          </div>
+        </div>
+        <div class="crm-modal-footer mfoot">
+          <button type="button" class="btn btn-danger" *ngIf="c.id" (click)="deleteCategory(c)" [disabled]="busy()">Delete</button>
+          <span class="spacer"></span>
+          <button type="button" class="btn btn-ghost" (click)="cat.set(null)">Cancel</button>
+          <button type="button" class="btn btn-primary" (click)="saveCategory(c)" [disabled]="busy() || !c.name.trim()" id="cat-save">{{ c.id ? 'Save changes' : 'Add category' }}</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ Family dialog ═══ -->
+    <div class="modal-backdrop" *ngIf="fam() as f" (click)="fam.set(null)">
+      <div class="crm-modal-container crm-modal-container--sm" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-label="Family">
+        <div class="crm-modal-header">
+          <div class="crm-header-left">
+            <div class="crm-type-badge-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></div>
+            <div class="crm-header-text-block">
+              <div class="crm-modal-main-title">{{ f.id ? 'Edit family' : 'New family' }}</div>
+              <div class="crm-modal-main-subtitle">{{ category()?.name ? 'In ' + category()?.name : 'A group of related SKUs' }}</div>
+            </div>
+          </div>
+          <button type="button" class="crm-modal-close-btn" (click)="fam.set(null)" title="Close" aria-label="Close">×</button>
+        </div>
+        <div class="crm-modal-body">
+          <div class="form-grid">
+            <div class="form-group form-group--full">
+              <label class="form-label" for="fam-name">Name <span class="required-star">*</span></label>
+              <input class="input" [(ngModel)]="f.name" maxlength="200" id="fam-name" placeholder="e.g. Google Workspace Business" />
+            </div>
+            <div class="form-group form-group--full">
+              <label class="chk"><input type="checkbox" [(ngModel)]="f.active" /> In use</label>
+            </div>
+          </div>
+        </div>
+        <div class="crm-modal-footer mfoot">
+          <button type="button" class="btn btn-danger" *ngIf="f.id" (click)="deleteFamily(f)" [disabled]="busy()">Delete</button>
+          <span class="spacer"></span>
+          <button type="button" class="btn btn-ghost" (click)="fam.set(null)">Cancel</button>
+          <button type="button" class="btn btn-primary" (click)="saveFamily(f)" [disabled]="busy() || !f.name.trim()" id="fam-save">{{ f.id ? 'Save changes' : 'Add family' }}</button>
+        </div>
       </div>
     </div>
   `,
@@ -354,38 +421,25 @@ interface FamilyEdit { id: string | null; categoryId: string; name: string; acti
     .fx-now { font-size: 17px; font-weight: 800; color: var(--c-ink); }
     .fx-src { font-size: 12px; color: var(--c-muted); }
     .fx-edit { display: flex; gap: 6px; margin-top: 8px; } .fx-edit .cmp-input { flex: 1; min-width: 0; }
-    .scrim { position: fixed; inset: 0; background: rgba(10, 35, 66, .32); z-index: 900; }
-    .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(620px, 100vw); background: var(--c-surface); z-index: 901;
-      display: flex; flex-direction: column; box-shadow: -18px 0 40px -20px rgba(0, 32, 63, .35); border-left: 1px solid var(--c-line); }
-    .drawer-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 18px 22px 12px; border-bottom: 1px solid var(--c-line-2); }
-    .eyebrow { margin: 0; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--c-muted); }
-    .drawer-title { margin: 2px 0 0; font-size: 18px; font-weight: 800; color: var(--c-ink); }
-    .drawer-body { flex: 1; overflow-y: auto; padding: 8px 22px 18px; }
-    .drawer-body fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
-    .group { margin: 16px 0 8px; font-size: 13px; font-weight: 800; color: var(--c-ink); }
-    .muted { color: var(--c-muted); font-weight: 500; font-size: 12px; }
-    .fld { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; font-size: 12.5px; font-weight: 700; color: var(--c-ink-2); }
-    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .seg { display: flex; gap: 6px; flex-wrap: wrap; }
-    .seg button { font: inherit; font-size: 12.5px; font-weight: 600; padding: 7px 12px; border-radius: 9px; border: 1px solid var(--c-line);
-      background: var(--c-surface); color: var(--c-ink-2); cursor: pointer; }
-    .seg button.on { border-color: var(--c-brand-3); background: var(--c-brand-soft); color: var(--c-brand-3); }
-    .toggles { display: flex; flex-direction: column; gap: 8px; }
-    .grid-wrap { overflow-x: auto; border: 1px solid var(--c-line); border-radius: 12px; }
+    /* dialogs use the app's modal system (styles.css); only what it lacks is here */
+    .fs { border: 0; padding: 0; margin: 0; min-width: 0; }
+    .crm-form-section + .crm-form-section { margin-top: 14px; }
+    .crm-modal-body .chk { font-size: 10.5px; gap: 6px; color: var(--text-primary, #0a2342); }
+    .crm-modal-body .chk input { margin: 0; }
+    .checks { justify-content: flex-end; gap: 6px; padding-bottom: 4px; }
+    .grid-wrap { overflow-x: auto; border: 1px solid var(--border, #e4e7eb); border-radius: 10px; margin-top: 6px; }
     .pgrid { width: 100%; border-collapse: collapse; }
-    .pgrid th { font-size: 11.5px; font-weight: 800; color: var(--c-muted); text-align: left; padding: 8px 10px; background: var(--c-surface-2); }
-    .pgrid tbody th { color: var(--c-ink-2); white-space: nowrap; background: none; }
-    .pgrid td { padding: 6px 8px; border-top: 1px solid var(--c-line-2); }
-    .pgrid tbody tr th { border-top: 1px solid var(--c-line-2); }
-    .pgrid .cmp-input { width: 100%; min-width: 86px; text-align: right; }
-    .grid-tools { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
-    .drawer-foot, .modal-foot { display: flex; align-items: center; gap: 8px; padding: 14px 22px; border-top: 1px solid var(--c-line-2); }
-    .modal-foot { padding: 14px 0 0; margin-top: 4px; }
+    .pgrid th { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted, #64748b);
+      text-align: left; padding: 6px 8px; background: var(--bg-surface-subtle, #f8fafc); }
+    .pgrid tbody th { font-size: 10.5px; text-transform: none; letter-spacing: 0; color: var(--text-primary, #0a2342); font-weight: 600;
+      white-space: nowrap; background: none; border-top: 1px solid var(--border, #e4e7eb); }
+    .pgrid td { padding: 4px 6px; border-top: 1px solid var(--border, #e4e7eb); }
+    .pgrid .num { min-width: 78px; text-align: right; }
+    .grid-tools { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+    .mono { height: auto; padding: 7px 9px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 10.5px; line-height: 1.5; resize: vertical; }
+    .mfoot { margin: 0; padding: 10px 18px; }
     .spacer { flex: 1; }
-    .modal { position: fixed; z-index: 901; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(620px, calc(100vw - 32px));
-      max-height: calc(100vh - 64px); overflow-y: auto; padding: 20px 22px; display: flex; flex-direction: column; gap: 10px; }
-    .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; resize: vertical; }
-    @media (max-width: 720px) { .two { grid-template-columns: 1fr; } .search { width: 100%; } }
+    @media (max-width: 720px) { .search { width: 100%; } }
   `]
 })
 export class ContractSettingsPageComponent implements OnInit {

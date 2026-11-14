@@ -187,43 +187,105 @@ interface NewTemplate { kind: ContractKind; name: string; description: string; c
       </div>
     </div>
 
-    <!-- ═══ dialogs ═══ -->
-    <div class="scrim" *ngIf="creating() || details() || noting()" (click)="closeDialogs()"></div>
-    <div class="modal cmp-card" *ngIf="creating() as n" role="dialog" aria-modal="true" aria-label="New template">
-      <h2 class="m-title">New template</h2>
-      <div class="fld"><span>For</span>
-        <div class="seg" role="radiogroup">
-          <button type="button" [class.on]="n.kind === 'ORDER'" (click)="n.kind = 'ORDER'; n.copyFrom = ''">Orders</button>
-          <button type="button" [class.on]="n.kind === 'NDA'" (click)="n.kind = 'NDA'; n.copyFrom = ''">NDAs</button>
-        </div></div>
-      <label class="fld"><span>Name *</span><input class="cmp-input" [(ngModel)]="n.name" maxlength="200" placeholder="e.g. Order agreement – Microsoft" id="tpl-new-name" /></label>
-      <label class="fld"><span>Description</span><textarea class="cmp-input" rows="2" [(ngModel)]="n.description" maxlength="1000" placeholder="When to use it"></textarea></label>
-      <label class="fld"><span>Start from</span>
-        <select class="cmp-select" [(ngModel)]="n.copyFrom" id="tpl-new-from">
-          <option value="">The standard {{ n.kind === 'NDA' ? 'NDA' : 'order agreement' }} wording</option>
-          <option *ngFor="let t of sameKind(n.kind)" [value]="t.id">A copy of "{{ t.name }}" (version {{ t.currentVersion }})</option>
-        </select></label>
-      <div class="m-foot">
-        <button type="button" class="cmp-btn" (click)="closeDialogs()">Cancel</button>
-        <button type="button" class="cmp-btn cmp-btn--primary" (click)="create(n)" [disabled]="busy() || !n.name.trim()" id="tpl-create">Create template</button>
+    <!-- ═══ dialogs (the app's modal system) ═══ -->
+    <div class="modal-backdrop" *ngIf="creating() as n" (click)="closeDialogs()">
+      <div class="crm-modal-container crm-modal-container--md" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-label="New template">
+        <div class="crm-modal-header">
+          <div class="crm-header-left">
+            <div class="crm-type-badge-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
+            <div class="crm-header-text-block">
+              <div class="crm-modal-main-title">New template</div>
+              <div class="crm-modal-main-subtitle">A named agreement with its own versions</div>
+            </div>
+          </div>
+          <button type="button" class="crm-modal-close-btn" (click)="closeDialogs()" title="Close" aria-label="Close">×</button>
+        </div>
+        <div class="crm-modal-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="tpl-new-kind">For</label>
+              <select class="filter-select" [(ngModel)]="n.kind" (ngModelChange)="n.copyFrom = ''" id="tpl-new-kind">
+                <option value="ORDER">Orders</option>
+                <option value="NDA">NDAs</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="tpl-new-from">Start from</label>
+              <select class="filter-select" [(ngModel)]="n.copyFrom" id="tpl-new-from">
+                <option value="">The standard {{ n.kind === 'NDA' ? 'NDA' : 'order agreement' }} wording</option>
+                <option *ngFor="let t of sameKind(n.kind)" [value]="t.id">A copy of "{{ t.name }}" (version {{ t.currentVersion }})</option>
+              </select>
+            </div>
+            <div class="form-group form-group--full">
+              <label class="form-label" for="tpl-new-name">Name <span class="required-star">*</span></label>
+              <input class="input" [(ngModel)]="n.name" maxlength="200" placeholder="e.g. Order agreement – Microsoft" id="tpl-new-name" />
+            </div>
+            <div class="form-group form-group--full">
+              <label class="form-label" for="tpl-new-desc">Description</label>
+              <textarea class="input area" rows="3" [(ngModel)]="n.description" maxlength="1000" placeholder="When to use it" id="tpl-new-desc"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="crm-modal-footer mfoot">
+          <button type="button" class="btn btn-ghost" (click)="closeDialogs()">Cancel</button>
+          <button type="button" class="btn btn-primary" (click)="create(n)" [disabled]="busy() || !n.name.trim()" id="tpl-create">Create template</button>
+        </div>
       </div>
     </div>
-    <div class="modal cmp-card" *ngIf="details() as e" role="dialog" aria-modal="true" aria-label="Template details">
-      <h2 class="m-title">Template details</h2>
-      <label class="fld"><span>Name *</span><input class="cmp-input" [(ngModel)]="e.name" maxlength="200" /></label>
-      <label class="fld"><span>Description</span><textarea class="cmp-input" rows="3" [(ngModel)]="e.description" maxlength="1000"></textarea></label>
-      <div class="m-foot">
-        <button type="button" class="cmp-btn" (click)="closeDialogs()">Cancel</button>
-        <button type="button" class="cmp-btn cmp-btn--primary" (click)="saveDetails(e)" [disabled]="busy() || !e.name.trim()">Save</button>
+
+    <div class="modal-backdrop" *ngIf="details() as e" (click)="closeDialogs()">
+      <div class="crm-modal-container crm-modal-container--md" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-label="Template details">
+        <div class="crm-modal-header">
+          <div class="crm-header-left">
+            <div class="crm-type-badge-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></div>
+            <div class="crm-header-text-block">
+              <div class="crm-modal-main-title">Template details</div>
+              <div class="crm-modal-main-subtitle">The name and description people see when choosing a template</div>
+            </div>
+          </div>
+          <button type="button" class="crm-modal-close-btn" (click)="closeDialogs()" title="Close" aria-label="Close">×</button>
+        </div>
+        <div class="crm-modal-body">
+          <div class="form-grid">
+            <div class="form-group form-group--full">
+              <label class="form-label" for="tpl-det-name">Name <span class="required-star">*</span></label>
+              <input class="input" [(ngModel)]="e.name" maxlength="200" id="tpl-det-name" />
+            </div>
+            <div class="form-group form-group--full">
+              <label class="form-label" for="tpl-det-desc">Description</label>
+              <textarea class="input area" rows="3" [(ngModel)]="e.description" maxlength="1000" id="tpl-det-desc"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="crm-modal-footer mfoot">
+          <button type="button" class="btn btn-ghost" (click)="closeDialogs()">Cancel</button>
+          <button type="button" class="btn btn-primary" (click)="saveDetails(e)" [disabled]="busy() || !e.name.trim()">Save changes</button>
+        </div>
       </div>
     </div>
-    <div class="modal cmp-card" *ngIf="noting()" role="dialog" aria-modal="true" aria-label="Save version">
-      <h2 class="m-title">Save version {{ (selected()?.currentVersion ?? 0) + 1 }}</h2>
-      <label class="fld"><span>What changed</span><textarea class="cmp-input" rows="3" [(ngModel)]="note" maxlength="500" placeholder="e.g. Payment terms in clause 4.2 updated" id="tpl-note"></textarea></label>
-      <p class="muted small">Contracts already prepared keep their version; new ones use this one.</p>
-      <div class="m-foot">
-        <button type="button" class="cmp-btn" (click)="closeDialogs()">Cancel</button>
-        <button type="button" class="cmp-btn cmp-btn--primary" (click)="save()" [disabled]="busy()" id="tpl-save-confirm">Save version</button>
+
+    <div class="modal-backdrop" *ngIf="noting()" (click)="closeDialogs()">
+      <div class="crm-modal-container crm-modal-container--sm" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-label="Save version">
+        <div class="crm-modal-header">
+          <div class="crm-header-left">
+            <div class="crm-type-badge-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg></div>
+            <div class="crm-header-text-block">
+              <div class="crm-modal-main-title">Save version {{ (selected()?.currentVersion ?? 0) + 1 }}</div>
+              <div class="crm-modal-main-subtitle">Contracts already prepared keep their version; new ones use this one</div>
+            </div>
+          </div>
+          <button type="button" class="crm-modal-close-btn" (click)="closeDialogs()" title="Close" aria-label="Close">×</button>
+        </div>
+        <div class="crm-modal-body">
+          <div class="form-group">
+            <label class="form-label" for="tpl-note">What changed</label>
+            <textarea class="input area" rows="3" [(ngModel)]="note" maxlength="500" placeholder="e.g. Payment terms in clause 4.2 updated" id="tpl-note"></textarea>
+          </div>
+        </div>
+        <div class="crm-modal-footer mfoot">
+          <button type="button" class="btn btn-ghost" (click)="closeDialogs()">Cancel</button>
+          <button type="button" class="btn btn-primary" (click)="save()" [disabled]="busy()" id="tpl-save-confirm">Save version</button>
+        </div>
       </div>
     </div>
   `,
@@ -323,12 +385,8 @@ interface NewTemplate { kind: ContractKind; name: string; description: string; c
     .dl[data-k='added'] { background: color-mix(in srgb, var(--c-send) 16%, transparent); }
     .dl[data-k='removed'] { background: color-mix(in srgb, var(--c-danger) 14%, transparent); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--c-danger) 60%, transparent); }
     .diff-sum { margin: 0 0 8px; font-size: 12.5px; color: var(--c-muted); }
-    .scrim { position: fixed; inset: 0; background: rgba(10, 35, 66, .32); z-index: 900; }
-    .modal { position: fixed; z-index: 901; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100vw - 32px));
-      max-height: calc(100vh - 64px); overflow-y: auto; padding: 20px 22px; display: flex; flex-direction: column; gap: 10px; }
-    .m-title { margin: 0 0 4px; font-size: 18px; font-weight: 800; color: var(--c-ink); }
-    .fld { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; font-weight: 700; color: var(--c-ink-2); }
-    .m-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+    .area { height: auto; padding: 7px 9px; line-height: 1.45; resize: vertical; }
+    .mfoot { margin: 0; padding: 10px 18px; }
     @media (max-width: 1100px) { .layout, .history { grid-template-columns: 1fr; } .list { height: auto; max-height: 420px; } .editor-body.with-guide { grid-template-columns: 1fr; } }
   `]
 })
