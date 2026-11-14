@@ -582,12 +582,8 @@ export class CompanyDetailPageComponent implements OnInit {
       error: (err: HttpErrorResponse) => {
         this.submitting.set(false);
         this.showDeleteConfirm.set(false);
-        if (err.status === 409) {
-          this.toast.error('Cannot delete company. It has associated contacts or deals.');
-        } else {
-          const errMsg = err.error?.error?.message || err.error?.message || 'Failed to delete company';
-          this.toast.error(errMsg);
-        }
+        // The server says exactly why (e.g. the contracts or deals that still use it).
+        this.toast.error(err, 'Failed to delete company');
       }
     });
   }

@@ -15,7 +15,6 @@ public record UserAdminResponse(
         String location,
         String roleName,
         UUID roleId,
-        boolean isActive,
         LocalDateTime createdAt,
         LocalDateTime updatedAt,
         TeamSummaryResponse primaryTeam

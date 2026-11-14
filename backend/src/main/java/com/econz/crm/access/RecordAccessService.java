@@ -189,7 +189,7 @@ public class RecordAccessService {
      */
     @Transactional(readOnly = true)
     public boolean canAccessActivity(User actor, Activity activity) {
-        if (actor == null || !actor.isActive()) return false;
+        if (actor == null) return false;
         if (rbacService.isAdmin(actor)) return true;
 
         List<Association> associations =
@@ -241,7 +241,7 @@ public class RecordAccessService {
     private boolean evaluate(User actor, Action action, String type,
                               UUID recordId, User owner, User creator) {
         // Guard
-        if (actor == null || !actor.isActive()) return false;
+        if (actor == null) return false;
 
         // STEP 1 — Admin bypass (SUPER_ADMIN or ADMIN)
         if (rbacService.isAdmin(actor)) return true;

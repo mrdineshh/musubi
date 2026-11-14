@@ -618,12 +618,12 @@ interface FunnelRow {
 
     <!-- Edit Campaign -->
     <div *ngIf="showEditModal()" class="crm-modal-backdrop" (click)="showEditModal.set(false)">
-      <div class="crm-modal-container crm-modal-container--md" (click)="$event.stopPropagation()">
+      <div class="crm-modal-container rf-modal" (click)="$event.stopPropagation()">
         <div class="crm-modal-header">
-          <div class="crm-modal-header-left"><div class="crm-modal-header-text"><h3 class="crm-modal-title">Edit campaign</h3></div></div>
+          <div class="crm-modal-header-left"><div class="crm-type-badge-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div><div class="crm-modal-header-text"><h3 class="crm-modal-title">Edit campaign</h3><p class="crm-modal-subtitle">Update the campaign definition</p></div></div>
           <button type="button" class="crm-modal-close-btn" (click)="showEditModal.set(false)" aria-label="Close">✕</button>
         </div>
-        <div class="crm-modal-body">
+        <div class="rf-modal-body">
           <crm-campaign-form [initialData]="campaign()!" [isEditMode]="true" [submitting]="submitting()"
                              (save)="updateCampaign($event)" (cancel)="showEditModal.set(false)"></crm-campaign-form>
         </div>
@@ -1184,10 +1184,10 @@ export class CampaignDetailPageComponent implements OnInit {
         }
         if (this.tab() === 'analytics') this.loadEmailAnalysis(!!this.emailAnalysis());
       },
-      error: () => {
+      error: (err) => {
         this.analytics.set(null);
         this.analyticsLoading.set(false);
-        this.toast.error('Could not load the analytics');
+        this.toast.error(err, 'Could not load the analytics');
       }
     });
   }
@@ -1216,9 +1216,9 @@ export class CampaignDetailPageComponent implements OnInit {
         if (this.selectedEmailId() === id) this.emailAnalysis.set(res.data);
         this.emailLoading.set(false);
       },
-      error: () => {
+      error: (err) => {
         this.emailLoading.set(false);
-        if (!quiet) this.toast.error('Could not load this email');
+        if (!quiet) this.toast.error(err, 'Could not load this email');
       }
     });
   }
@@ -1453,10 +1453,10 @@ export class CampaignDetailPageComponent implements OnInit {
         this.audienceTotalPages.set(res.data.totalPages);
         this.audienceLoading.set(false);
       },
-      error: () => {
+      error: (err) => {
         this.audience.set([]);
         this.audienceLoading.set(false);
-        this.toast.error('Could not load the audience');
+        this.toast.error(err, 'Could not load the audience');
       }
     });
   }
@@ -1544,10 +1544,10 @@ export class CampaignDetailPageComponent implements OnInit {
         this.emails.set(res.data);
         this.emailsLoading.set(false);
       },
-      error: () => {
+      error: (err) => {
         this.emails.set([]);
         this.emailsLoading.set(false);
-        this.toast.error('Could not load the emails');
+        this.toast.error(err, 'Could not load the emails');
       }
     });
   }

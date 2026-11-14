@@ -70,7 +70,6 @@ public class RbacServiceUnitTest {
                 .name("Super Admin")
                 .email("superadmin@econz.net")
                 .role(superAdminRole)
-                .isActive(true)
                 .build();
 
         regularUser = User.builder()
@@ -78,7 +77,6 @@ public class RbacServiceUnitTest {
                 .name("Sales Rep")
                 .email("sales@econz.net")
                 .role(salesRepRole)
-                .isActive(true)
                 .build();
 
         userWithDeny = User.builder()
@@ -86,7 +84,6 @@ public class RbacServiceUnitTest {
                 .name("Restricted User")
                 .email("restricted@econz.net")
                 .role(salesRepRole)
-                .isActive(true)
                 .build();
     }
 
@@ -107,7 +104,6 @@ public class RbacServiceUnitTest {
                 .name("Pardhesh")
                 .email("pardhesh.m@econz.net")
                 .role(null)
-                .isActive(true)
                 .build();
 
         assertTrue(rbacService.hasPermission(bootstrapUser, "settings.manage"));
@@ -135,7 +131,6 @@ public class RbacServiceUnitTest {
                 .name("Unassigned")
                 .email("unassigned@econz.net")
                 .role(null)
-                .isActive(true)
                 .build();
 
         when(userPermissionRepository.findByUserIdAndPermissionName(unassignedUser.getId(), "company.view"))

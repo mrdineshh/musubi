@@ -1,5 +1,6 @@
 package com.econz.crm.team;
 
+import com.econz.crm.common.exception.RelationshipConflictException;
 import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.common.exception.ResourceNotFoundException;
 import com.econz.crm.audit.AuditLogService;
@@ -58,7 +59,7 @@ public class TeamService {
 
         // Validate name uniqueness globally (active + inactive)
         if (teamRepository.existsByNameIgnoreCase(req.name().trim())) {
-            throw new IllegalStateException("A team with the name '" + req.name().trim() + "' already exists.");
+            throw new RelationshipConflictException("A team with the name '" + req.name().trim() + "' already exists.");
         }
 
         // Validate manager
@@ -107,7 +108,7 @@ public class TeamService {
         if (req.name() != null) {
             String trimmed = req.name().trim();
             if (teamRepository.existsByNameIgnoreCaseAndIdNot(trimmed, teamId)) {
-                throw new IllegalStateException("A team with the name '" + trimmed + "' already exists.");
+                throw new RelationshipConflictException("A team with the name '" + trimmed + "' already exists.");
             }
             team.setName(trimmed);
         }
@@ -252,14 +253,11 @@ public class TeamService {
         User targetUser = userRepository.findById(req.userId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + req.userId()));
 
-        if (!targetUser.isActive()) {
-            throw new IllegalStateException("Cannot add an inactive user as a team member: " + targetUser.getEmail());
-        }
         if (rbacService.isMarketing(targetUser)) {
             throw new IllegalArgumentException("Marketing users cannot be in a team: " + targetUser.getEmail());
         }
         if (teamMemberRepository.existsByTeamIdAndUserId(teamId, req.userId())) {
-            throw new IllegalStateException("User " + targetUser.getEmail() + " is already a member of this team.");
+            throw new RelationshipConflictException("User " + targetUser.getEmail() + " is already a member of this team.");
         }
 
         TeamMember membership = TeamMember.builder()
@@ -294,7 +292,7 @@ public class TeamService {
 
         // Block direct removal of the current manager
         if (userId.equals(team.getManager().getId())) {
-            throw new IllegalStateException(
+            throw new RelationshipConflictException(
                     "Cannot remove the team manager. Reassign the manager first via PATCH /api/v1/teams/" + teamId + "/manager.");
         }
 
@@ -332,9 +330,6 @@ public class TeamService {
         User targetUser = userRepository.findById(targetUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + targetUserId));
 
-        if (!targetUser.isActive()) {
-            throw new IllegalStateException("Cannot set primary team for an inactive user: " + targetUser.getEmail());
-        }
 
         // Clear existing primary flag for this user (regardless of which team)
         teamMemberRepository.clearPrimaryForUser(targetUserId);
@@ -343,7 +338,7 @@ public class TeamService {
             Team team = findTeamOrThrow(req.teamId());
 
             if (!team.isActive()) {
-                throw new IllegalStateException("Cannot set an inactive team as primary team.");
+                throw new RelationshipConflictException("Cannot set an inactive team as primary team.");
             }
 
             TeamMember membership = teamMemberRepository.findByTeamIdAndUserId(req.teamId(), targetUserId)
@@ -442,7 +437,6 @@ public class TeamService {
     @Transactional(readOnly = true)
     public List<TeamDetailResponse.ManagerInfo> getEligibleManagers() {
         return userRepository.findAll().stream()
-                .filter(User::isActive)
                 .filter(u -> u.getRole() != null && "SALES_MANAGER".equalsIgnoreCase(u.getRole().getName()))
                 .map(u -> new TeamDetailResponse.ManagerInfo(u.getId(), u.getDisplayName(), u.getEmail()))
                 .sorted(java.util.Comparator.comparing(TeamDetailResponse.ManagerInfo::name, java.util.Comparator.nullsLast(String::compareToIgnoreCase)))
@@ -482,11 +476,8 @@ public class TeamService {
     private User resolveAndValidateManager(UUID managerUserId) {
         User manager = userRepository.findById(managerUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + managerUserId));
-        if (!manager.isActive()) {
-            throw new IllegalStateException("Cannot assign an inactive user as team manager: " + manager.getEmail());
-        }
         if (manager.getRole() == null || !"SALES_MANAGER".equalsIgnoreCase(manager.getRole().getName())) {
-            throw new IllegalStateException(
+            throw new RelationshipConflictException(
                     "Team manager must have the SALES_MANAGER role. User " + manager.getEmail()
                     + " has role: " + (manager.getRole() != null ? manager.getRole().getName() : "none"));
         }
@@ -495,7 +486,7 @@ public class TeamService {
 
     private void assertActiveTeam(Team team) {
         if (!team.isActive()) {
-            throw new IllegalStateException("Cannot add members to an inactive team: " + team.getName());
+            throw new RelationshipConflictException("Cannot add members to an inactive team: " + team.getName());
         }
     }
 

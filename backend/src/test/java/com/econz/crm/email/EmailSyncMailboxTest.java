@@ -62,8 +62,8 @@ class EmailSyncMailboxTest {
 
     @BeforeEach
     void setUp() {
-        alice = User.builder().id(UUID.randomUUID()).email("alice@econz.net").isActive(true).build();
-        bob = User.builder().id(UUID.randomUUID()).email("bob@econz.net").isActive(true).build();
+        alice = User.builder().id(UUID.randomUUID()).email("alice@econz.net").build();
+        bob = User.builder().id(UUID.randomUUID()).email("bob@econz.net").build();
         thread = EmailThread.builder().id(UUID.randomUUID()).gmailThreadId("A-thread").status(EmailThreadStatus.ACTIVE).messageCount(1).build();
         message = EmailMessage.builder().id(UUID.randomUUID()).thread(thread).gmailMessageId("A-msg")
                 .activity(Activity.builder().id(UUID.randomUUID()).build())

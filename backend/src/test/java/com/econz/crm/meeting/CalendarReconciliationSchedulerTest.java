@@ -42,14 +42,12 @@ public class CalendarReconciliationSchedulerTest {
                 .id(UUID.randomUUID())
                 .name("Reconciliation User 1")
                 .email("recon1@econz.test")
-                .isActive(true)
                 .build();
 
         user2 = User.builder()
                 .id(UUID.randomUUID())
                 .name("Reconciliation User 2")
                 .email("recon2@econz.test")
-                .isActive(true)
                 .build();
 
         state1 = GoogleCalendarIntegrationState.builder()

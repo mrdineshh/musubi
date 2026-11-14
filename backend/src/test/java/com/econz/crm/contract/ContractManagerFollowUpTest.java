@@ -39,7 +39,7 @@ class ContractManagerFollowUpTest {
     private Contract waiting;
 
     private static User person(String name) {
-        return User.builder().id(UUID.randomUUID()).name(name).email(name.toLowerCase().replace(' ', '.') + "@econz.net").isActive(true).build();
+        return User.builder().id(UUID.randomUUID()).name(name).email(name.toLowerCase().replace(' ', '.') + "@econz.net").build();
     }
 
     @BeforeEach

@@ -748,9 +748,9 @@ export class TicketDetailPageComponent implements OnInit {
         }
         this.closeEdit();
       },
-      error: () => {
+      error: (err) => {
         this.submitting.set(false);
-        this.toast.error('Failed to update ticket');
+        this.toast.error(err, 'Failed to update ticket');
       }
     });
   }

@@ -20,7 +20,8 @@ import { DateInputComponent } from '../date-input/date-input.component';
 // ─── Property definition (what the user sees in the dropdown) ──────────────
 
 export type PropDataType = 'TEXT' | 'NUMBER' | 'DATE' | 'DATETIME' | 'BOOLEAN' | 'ENUM' | 'USER' | 'TEAM' | 'LIFECYCLE'
-  | 'CAMPAIGN' | 'CAMPAIGN_ANY' | 'CAMPAIGN_UNSUB';
+  | 'CAMPAIGN' | 'CAMPAIGN_ANY' | 'CAMPAIGN_UNSUB'
+  | 'CONTRACT_ANY' | 'CONTRACT_STATUS' | 'CONTRACT_KIND';
 
 export interface PropertyDef {
   key: string;
@@ -92,6 +93,30 @@ const CONTACT_CAMPAIGN_PROPS: PropertyDef[] = [
   { key: '__campaign__',       label: 'Campaign membership',         dataType: 'CAMPAIGN' },
   { key: '__campaign_any__',   label: 'In any campaign',             dataType: 'CAMPAIGN_ANY' },
   { key: '__campaign_unsub__', label: 'Unsubscribed from campaigns', dataType: 'CAMPAIGN_UNSUB' },
+];
+
+/** Conditions on a company's contracts, offered to people who can see contracts. Cancelled contracts never count. */
+const COMPANY_CONTRACT_PROPS: PropertyDef[] = [
+  { key: '__contract_any__',    label: 'Contracts',       dataType: 'CONTRACT_ANY' },
+  { key: '__contract_status__', label: 'Contract status', dataType: 'CONTRACT_STATUS' },
+  { key: '__contract_kind__',   label: 'Contract type',   dataType: 'CONTRACT_KIND' },
+];
+
+/** Value choices for the contract conditions: the code the server expects, and what people read. */
+const CONTRACT_STATUS_CHOICES: { value: string; label: string }[] = [
+  { value: 'DRAFT', label: 'Draft' },
+  { value: 'PENDING_MANAGER_APPROVAL', label: 'Waiting for account manager' },
+  { value: 'PENDING_APPROVAL', label: 'Pending approval' },
+  { value: 'APPROVED', label: 'Approved' },
+  { value: 'INTERNAL_SIGNED', label: 'Signed by Econz' },
+  { value: 'SENT_FOR_SIGNATURE', label: 'Sent for signature' },
+  { value: 'CUSTOMER_SIGNED', label: 'Customer signed' },
+  { value: 'COMPLETED', label: 'Completed' },
+  { value: 'REJECTED', label: 'Rejected' },
+];
+const CONTRACT_KIND_CHOICES: { value: string; label: string }[] = [
+  { value: 'ORDER', label: 'Order' },
+  { value: 'NDA', label: 'NDA' },
 ];
 
 const DEAL_STANDARD_PROPS: PropertyDef[] = [
@@ -205,8 +230,28 @@ const CAMPAIGN_UNSUB_OPS: OperatorDef[] = [
   { value: 'subscribed',   label: 'has not unsubscribed',    noValue: true },
 ];
 
+const CONTRACT_ANY_OPS: OperatorDef[] = [
+  { value: 'has_contract',     label: 'has at least one contract',        noValue: true },
+  { value: 'no_contract',      label: 'has no contract',                  noValue: true },
+  { value: 'has_active_order', label: 'has a signed order still running', noValue: true },
+  { value: 'no_active_order',  label: 'has no signed order running',      noValue: true },
+];
+
+const CONTRACT_STATUS_OPS: OperatorDef[] = [
+  { value: 'has_status', label: 'has a contract that is' },
+  { value: 'no_status',  label: 'has no contract that is' },
+];
+
+const CONTRACT_KIND_OPS: OperatorDef[] = [
+  { value: 'has_kind', label: 'has a contract of type' },
+  { value: 'no_kind',  label: 'has no contract of type' },
+];
+
 function getOpsForType(dt: PropDataType): OperatorDef[] {
   switch (dt) {
+    case 'CONTRACT_ANY':    return CONTRACT_ANY_OPS;
+    case 'CONTRACT_STATUS': return CONTRACT_STATUS_OPS;
+    case 'CONTRACT_KIND':   return CONTRACT_KIND_OPS;
     case 'CAMPAIGN':        return CAMPAIGN_OPS;
     case 'CAMPAIGN_ANY':    return CAMPAIGN_ANY_OPS;
     case 'CAMPAIGN_UNSUB':  return CAMPAIGN_UNSUB_OPS;
@@ -324,85 +369,84 @@ export interface FormGroup {
       <!-- ══════════════════════════════════════════════════════════ -->
       @if (showEditModal()) {
         <div class="modal-overlay" (click)="closeModals()">
-          <div class="pop-modal pop-modal--lg" (click)="$event.stopPropagation()">
-            <!-- Modal Header -->
-            <div class="pop-modal-header">
-              <div class="pop-modal-title-wrap">
-                <div class="pop-modal-icon-badge">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
-                  </svg>
+          <div class="pop-modal ve-modal" (click)="$event.stopPropagation()">
+            <!-- Header -->
+            <div class="ve-header">
+              <div class="ve-header-left">
+                <div class="ve-header-icon">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
                 </div>
                 <div>
-                  <h3 class="pop-modal-title">{{ editingView() ? 'Edit Saved View' : 'Create Custom View' }}</h3>
-                  <p class="pop-modal-subtitle">Configure filter conditions and visibility for this record view</p>
+                  <h3 class="ve-title">{{ editingView() ? 'Edit saved view' : 'Create a saved view' }}</h3>
+                  <p class="ve-subtitle">A saved view is a filtered list of {{ objectPlural() }} you can open from the tabs in one click</p>
                 </div>
               </div>
               <button class="pop-modal-close" (click)="closeModals()" title="Close">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-                </svg>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
               </button>
             </div>
 
-            <!-- Modal Body -->
-            <div class="pop-modal-body">
-              <!-- Grid for Basic Settings -->
-              <div class="form-grid-2">
-                <div class="form-field">
-                  <label class="form-label">View Name <span class="required-star">*</span></label>
-                  <input class="form-input" type="text"
-                    [(ngModel)]="formName" placeholder="e.g. High Value Opportunities" maxlength="100"/>
-                </div>
-
-                <div class="form-field">
-                  <label class="form-label">Sharing & Visibility</label>
-                  <select class="form-select" [(ngModel)]="formSharingLevel">
-                    <option value="PRIVATE">Private (only visible to me)</option>
-                    <option value="EVERYONE">Shared with everyone in company</option>
-                  </select>
-                </div>
-              </div>
-
-              <!-- Filter Rules Section -->
-              <div class="filter-section-header">
-                <div class="filter-section-title">
-                  <span>Filter Rules</span>
-                  <span class="filter-count-pill">{{ totalConditionsCount }} condition{{ totalConditionsCount === 1 ? '' : 's' }}</span>
-                </div>
-                <span class="filter-help-text">Records matching these rules will be included in this view</span>
-              </div>
-
-              <div class="filter-groups-list">
-                @for (group of formFilterGroups; track $index; let gi = $index) {
-                  <div class="filter-group-card">
-                    <div class="filter-group-card-header">
-                      <div class="group-header-left">
-                        @if (gi > 0) {
-                          <span class="group-or-pill">OR</span>
-                        }
-                        <span class="group-title">Filter Group {{ gi + 1 }}</span>
-                        <span class="group-subtext">— conditions inside this group are combined with AND</span>
-                      </div>
-                      @if (formFilterGroups.length > 1) {
-                        <button class="btn-icon-danger" title="Remove group" (click)="removeGroup(gi)">
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-                          </svg>
-                        </button>
-                      }
+            <div class="ve-body">
+              <div class="ve-main">
+                <!-- Step 1: name and sharing -->
+                <section class="ve-card ve-anim">
+                  <div class="ve-card-head">
+                    <span class="ve-step">1</span>
+                    <div>
+                      <h4 class="ve-card-title">Name &amp; sharing</h4>
+                      <p class="ve-card-sub">What the tab is called and who can use it</p>
                     </div>
+                  </div>
+                  <label class="ve-label" for="ve-name">View name <span class="required-star">*</span></label>
+                  <input id="ve-name" class="form-input ve-name-input" type="text" [(ngModel)]="formName"
+                         placeholder="e.g. High value opportunities" maxlength="100" autocomplete="off"/>
+                  <div class="ve-share">
+                    <button type="button" class="ve-share-opt" [class.active]="formSharingLevel === 'PRIVATE'" (click)="formSharingLevel = 'PRIVATE'">
+                      <span class="ve-share-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+                      <span class="ve-share-text"><strong>Private</strong><small>Only you see this view</small></span>
+                      <span class="ve-radio"></span>
+                    </button>
+                    <button type="button" class="ve-share-opt" [class.active]="formSharingLevel === 'EVERYONE'" (click)="formSharingLevel = 'EVERYONE'">
+                      <span class="ve-share-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+                      <span class="ve-share-text"><strong>Everyone</strong><small>The whole company can use it</small></span>
+                      <span class="ve-radio"></span>
+                    </button>
+                  </div>
+                </section>
 
-                    <div class="group-conditions-list">
-                      @for (cond of group.conditions; track $index; let ci = $index) {
-                        <div class="condition-row">
-                          <div class="condition-prefix">
-                            @if (ci === 0) {
-                              <span class="prefix-where">WHERE</span>
-                            } @else {
-                              <span class="prefix-and">AND</span>
-                            }
-                          </div>
+                <!-- Step 2: filters -->
+                <section class="ve-card ve-anim" style="animation-delay: 0.06s">
+                  <div class="ve-card-head">
+                    <span class="ve-step">2</span>
+                    <div>
+                      <h4 class="ve-card-title">Filters</h4>
+                      <p class="ve-card-sub">A record is shown when it matches <strong>all</strong> rules of <strong>any one</strong> group</p>
+                    </div>
+                    <span class="ve-count">{{ totalConditionsCount }} rule{{ totalConditionsCount === 1 ? '' : 's' }}</span>
+                  </div>
+
+                  @for (group of formFilterGroups; track $index; let gi = $index) {
+                    @if (gi > 0) {
+                      <div class="ve-or"><span>OR</span></div>
+                    }
+                    <div class="ve-group">
+                      <div class="ve-group-head">
+                        <span class="ve-group-badge">Group {{ gi + 1 }}</span>
+                        <span class="ve-group-hint">all of these</span>
+                        @if (formFilterGroups.length > 1) {
+                          <button class="ve-icon-btn" title="Remove this group" (click)="removeGroup(gi)">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                          </button>
+                        }
+                      </div>
+
+                      @if (group.conditions.length === 0) {
+                        <p class="ve-empty-group">No rules yet: this group matches every record. Add a rule below.</p>
+                      }
+                      <div class="group-conditions-list">
+                        @for (cond of group.conditions; track $index; let ci = $index) {
+                          <div class="condition-row ve-row">
+                            <span class="ve-chip" [class.ve-chip--and]="ci > 0">{{ ci === 0 ? 'WHERE' : 'AND' }}</span>
 
                           <!-- Property dropdown -->
                           <div class="prop-selector-wrap" (click)="$event.stopPropagation()">
@@ -480,6 +524,20 @@ export interface FormGroup {
                                     <option [value]="t.id">{{ t.name }}</option>
                                   }
                                 </select>
+                              } @else if (cond._propDef.dataType === 'CONTRACT_STATUS') {
+                                <select class="form-select value-input" [(ngModel)]="cond.value">
+                                  <option value="">— Choose a status —</option>
+                                  @for (o of contractStatusChoices; track o.value) {
+                                    <option [value]="o.value">{{ o.label }}</option>
+                                  }
+                                </select>
+                              } @else if (cond._propDef.dataType === 'CONTRACT_KIND') {
+                                <select class="form-select value-input" [(ngModel)]="cond.value">
+                                  <option value="">— Choose a type —</option>
+                                  @for (o of contractKindChoices; track o.value) {
+                                    <option [value]="o.value">{{ o.label }}</option>
+                                  }
+                                </select>
                               } @else if (cond._propDef.dataType === 'CAMPAIGN') {
                                 <select class="form-select value-input" [(ngModel)]="cond.value">
                                   <option value="">— Choose a campaign —</option>
@@ -506,47 +564,71 @@ export interface FormGroup {
                             </div>
                           }
 
-                          <button class="btn-icon-danger" title="Remove condition"
-                            (click)="removeCondition(gi, ci)">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-                            </svg>
-                          </button>
-                        </div>
-                      }
+                          <button class="ve-icon-btn" title="Remove rule" (click)="removeCondition(gi, ci)">
+                              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                            </button>
+                          </div>
+                        }
+                      </div>
+
+                      <button class="ve-add-rule" (click)="addCondition(gi)">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        Add rule
+                      </button>
                     </div>
+                  }
 
-                    <button class="btn-add-condition" (click)="addCondition(gi)">
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-                      </svg>
-                      <span>Add AND condition</span>
-                    </button>
-                  </div>
-                }
-
-                <div class="add-group-row">
-                  <button class="btn-add-group" (click)="addGroup()">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-                    </svg>
-                    <span>Add OR filter group</span>
+                  <button class="ve-add-group" (click)="addGroup()">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    Add an OR group
                   </button>
-                </div>
+                </section>
               </div>
+
+              <!-- Live summary -->
+              <aside class="ve-side ve-anim" style="animation-delay: 0.12s">
+                <div class="ve-side-title">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  This view shows
+                </div>
+                <div class="ve-side-name">{{ formName.trim() || 'Untitled view' }}</div>
+                <div class="ve-side-share">
+                  <span class="ve-side-dot" [class.ve-side-dot--shared]="formSharingLevel === 'EVERYONE'"></span>
+                  {{ formSharingLevel === 'EVERYONE' ? 'Shared with everyone' : 'Private to you' }}
+                </div>
+
+                @if (summaryGroups().length === 0) {
+                  <p class="ve-side-all">All {{ objectPlural() }} you can see. Add rules to narrow it down.</p>
+                } @else {
+                  <p class="ve-side-lead">{{ objectPluralCap() }} where</p>
+                  @for (g of summaryGroups(); track $index; let i = $index) {
+                    @if (i > 0) { <div class="ve-side-or">or</div> }
+                    <ul class="ve-side-list">
+                      @for (line of g; track $index; let j = $index) {
+                        <li>
+                          @if (j > 0) { <span class="ve-side-and">and</span> }
+                          <strong>{{ line.field }}</strong> {{ line.op }} @if (line.value) { <em>{{ line.value }}</em> }
+                        </li>
+                      }
+                    </ul>
+                  }
+                }
+                @if (incompleteRules() > 0) {
+                  <p class="ve-side-warn">{{ incompleteRules() }} rule{{ incompleteRules() === 1 ? ' is' : 's are' }} not finished and will be ignored.</p>
+                }
+              </aside>
             </div>
 
-            <!-- Modal Footer -->
-            <div class="pop-modal-footer">
-              <button class="btn btn-secondary" (click)="closeModals()">Cancel</button>
-              <button class="btn btn-primary"
-                [disabled]="saving() || !formName.trim()"
-                (click)="saveView()">
+            <!-- Footer -->
+            <div class="ve-footer">
+              <span class="ve-footer-hint">{{ formName.trim() ? 'Ready to save' : 'Give the view a name to save it' }}</span>
+              <button class="btn btn-ghost" (click)="closeModals()">Cancel</button>
+              <button class="btn btn-primary" [disabled]="saving() || !formName.trim()" (click)="saveView()">
                 @if (saving()) {
                   <span class="view-tab-spinner" style="border-top-color:#fff;margin-right:6px;"></span>
                   <span>Saving\u2026</span>
                 } @else {
-                  <span>{{ editingView() ? 'Save Changes' : 'Create View' }}</span>
+                  <span>{{ editingView() ? 'Save changes' : 'Create view' }}</span>
                 }
               </button>
             </div>
@@ -880,6 +962,90 @@ export interface FormGroup {
       to { opacity: 1; transform: scale(1) translateY(0); }
     }
     .pop-modal--lg { width: 100%; max-width: 640px; }
+
+    /* ── Saved view editor ─────────────────────────────────────────── */
+    .ve-modal { width: 100%; max-width: 940px; border-radius: 14px; max-height: 90vh; }
+    .ve-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 18px; border-bottom: 1px solid var(--border-light); flex-shrink: 0; }
+    .ve-header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .ve-header-icon { width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      background: var(--green-50); color: var(--green-700); border: 1px solid var(--green-100); }
+    .ve-title { font-size: 14px; font-weight: 800; color: var(--text-heading); margin: 0; letter-spacing: -0.015em; }
+    .ve-subtitle { font-size: 10.5px; color: var(--text-muted); margin: 2px 0 0; }
+    .ve-body { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 14px; padding: 14px 18px; overflow-y: auto; flex: 1; min-height: 0; background: var(--bg-surface-subtle); }
+    .ve-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .ve-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 12px 14px 14px; box-shadow: var(--shadow-xs); }
+    .ve-anim { animation: veRise 0.38s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) backwards; }
+    @keyframes veRise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .ve-anim { animation: none; } }
+    .ve-card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border-light); }
+    .ve-step { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      background: var(--primary); color: #fff; font-size: 10.5px; font-weight: 800; }
+    .ve-card-title { font-size: 11.5px; font-weight: 700; color: var(--text-heading); margin: 0; }
+    .ve-card-sub { font-size: 9.5px; color: var(--text-muted); margin: 2px 0 0; }
+    .ve-card-sub strong { color: var(--text-secondary); }
+    .ve-count { margin-left: auto; font-size: 9.5px; font-weight: 700; color: var(--primary); background: var(--green-50); border: 1px solid var(--green-100); border-radius: var(--radius-pill); padding: 2px 9px; white-space: nowrap; }
+    .ve-label { display: block; font-size: 10.5px; font-weight: 600; color: var(--text-label); margin-bottom: 4px; }
+    .ve-name-input { width: 100%; height: 32px; font-size: 11.5px; }
+    .ve-share { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .ve-share-opt { display: flex; align-items: center; gap: 9px; padding: 9px 10px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-surface);
+      cursor: pointer; text-align: left; transition: border-color var(--transition), background var(--transition), box-shadow var(--transition); }
+    .ve-share-opt:hover { border-color: var(--border-dark); background: var(--bg-surface-hover); }
+    .ve-share-opt.active { border-color: var(--green-600); background: var(--green-50); box-shadow: 0 0 0 1px var(--green-600) inset; }
+    .ve-share-icon { width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--bg-surface-subtle); color: var(--text-secondary); }
+    .ve-share-opt.active .ve-share-icon { background: var(--primary); color: #fff; }
+    .ve-share-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+    .ve-share-text strong { font-size: 11px; color: var(--text-primary); }
+    .ve-share-text small { font-size: 9.5px; color: var(--text-muted); }
+    .ve-radio { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--border-dark); flex-shrink: 0; position: relative; }
+    .ve-share-opt.active .ve-radio { border-color: var(--green-600); }
+    .ve-share-opt.active .ve-radio::after { content: ''; position: absolute; inset: 2.5px; border-radius: 50%; background: var(--green-600); }
+
+    .ve-group { border: 1px solid var(--border); border-left: 3px solid var(--green-600); border-radius: var(--radius-md); padding: 10px 10px 8px; background: var(--bg-surface); }
+    .ve-group-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .ve-group-badge { font-size: 9.5px; font-weight: 800; color: var(--green-700); background: var(--green-50); border-radius: var(--radius-pill); padding: 1px 8px; }
+    .ve-group-hint { font-size: 9.5px; color: var(--text-muted); flex: 1; }
+    .ve-empty-group { font-size: 10px; color: var(--text-muted); margin: 0 0 6px; font-style: italic; }
+    .ve-row { gap: 6px; }
+    .ve-chip { flex-shrink: 0; width: 46px; text-align: center; font-size: 8.5px; font-weight: 800; letter-spacing: 0.04em; padding: 3px 0; border-radius: 5px;
+      background: var(--primary); color: #fff; }
+    .ve-chip--and { background: var(--bg-surface-subtle); color: var(--text-secondary); border: 1px solid var(--border); }
+    .ve-icon-btn { width: 26px; height: 26px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background var(--transition), color var(--transition); }
+    .ve-icon-btn:hover { background: var(--danger-light); color: var(--danger); }
+    .ve-add-rule { margin-top: 6px; display: inline-flex; align-items: center; gap: 5px; border: none; background: transparent; color: var(--primary);
+      font-size: 10px; font-weight: 700; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
+    .ve-add-rule:hover { background: var(--green-50); }
+    .ve-or { display: flex; align-items: center; gap: 8px; margin: 8px 0; color: var(--text-muted); }
+    .ve-or::before, .ve-or::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+    .ve-or span { font-size: 9px; font-weight: 800; letter-spacing: 0.06em; color: var(--warning); background: var(--warning-bg); border: 1px solid var(--warning-border); border-radius: var(--radius-pill); padding: 1px 9px; }
+    .ve-add-group { margin-top: 10px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px; border: 1px dashed var(--border-dark);
+      border-radius: var(--radius-md); background: transparent; color: var(--text-secondary); font-size: 10.5px; font-weight: 600; cursor: pointer; transition: all var(--transition); }
+    .ve-add-group:hover { border-color: var(--green-600); color: var(--primary); background: var(--green-50); }
+
+    .ve-side { position: sticky; top: 0; align-self: start; background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 12px 14px; box-shadow: var(--shadow-xs); }
+    .ve-side-title { display: flex; align-items: center; gap: 6px; font-size: 9.5px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); }
+    .ve-side-name { font-size: 13px; font-weight: 800; color: var(--text-heading); margin-top: 8px; word-break: break-word; }
+    .ve-side-share { display: flex; align-items: center; gap: 6px; font-size: 10px; color: var(--text-secondary); margin: 4px 0 10px; }
+    .ve-side-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); }
+    .ve-side-dot--shared { background: var(--success); }
+    .ve-side-lead { font-size: 10.5px; color: var(--text-secondary); margin: 0 0 6px; padding-top: 10px; border-top: 1px solid var(--border-light); }
+    .ve-side-all { font-size: 10.5px; color: var(--text-secondary); margin: 0; padding-top: 10px; border-top: 1px solid var(--border-light); line-height: 1.45; }
+    .ve-side-list { list-style: none; margin: 0; padding: 8px 10px; border-radius: var(--radius-md); background: var(--bg-surface-subtle); border: 1px solid var(--border-light);
+      display: flex; flex-direction: column; gap: 4px; font-size: 10.5px; color: var(--text-secondary); line-height: 1.4; }
+    .ve-side-list strong { color: var(--text-primary); font-weight: 650; }
+    .ve-side-list em { font-style: normal; color: var(--primary); font-weight: 650; }
+    .ve-side-and { font-size: 8.5px; font-weight: 800; color: var(--text-muted); margin-right: 3px; text-transform: uppercase; }
+    .ve-side-or { text-align: center; font-size: 9px; font-weight: 800; color: var(--warning); text-transform: uppercase; margin: 5px 0; letter-spacing: 0.06em; }
+    .ve-side-warn { font-size: 9.5px; color: var(--warning); background: var(--warning-bg); border: 1px solid var(--warning-border); border-radius: 6px; padding: 5px 8px; margin: 10px 0 0; }
+
+    .ve-footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 11px 18px; border-top: 1px solid var(--border); background: var(--bg-surface); flex-shrink: 0; }
+    .ve-footer-hint { margin-right: auto; font-size: 10px; color: var(--text-muted); }
+
+    @media (max-width: 820px) {
+      .ve-body { grid-template-columns: 1fr; }
+      .ve-side { position: static; }
+      .ve-share { grid-template-columns: 1fr; }
+    }
     .pop-modal--sm { width: 100%; max-width: 290px; }
 
     .pop-modal-header {
@@ -1309,7 +1475,8 @@ export class ViewTabsComponent implements OnInit, OnChanges {
 
   private getStandardProps(): PropertyDef[] {
     switch (this.objectType) {
-      case 'COMPANY': return COMPANY_STANDARD_PROPS;
+      case 'COMPANY': return this.rbac.can('contract.view')
+        ? [...COMPANY_STANDARD_PROPS, ...COMPANY_CONTRACT_PROPS] : COMPANY_STANDARD_PROPS;
       case 'CONTACT': return this.rbac.can('campaign.view')
         ? [...CONTACT_STANDARD_PROPS, ...CONTACT_CAMPAIGN_PROPS] : CONTACT_STANDARD_PROPS;
       case 'DEAL':    return DEAL_STANDARD_PROPS;
@@ -1345,6 +1512,49 @@ export class ViewTabsComponent implements OnInit, OnChanges {
     );
   }
 
+  readonly contractStatusChoices = CONTRACT_STATUS_CHOICES;
+  readonly contractKindChoices = CONTRACT_KIND_CHOICES;
+
+  /** "companies", "contacts" or "deals", for the editor's wording. */
+  objectPlural(): string {
+    return { COMPANY: 'companies', CONTACT: 'contacts', DEAL: 'deals' }[this.objectType] ?? 'records';
+  }
+
+  objectPluralCap(): string {
+    const p = this.objectPlural();
+    return p.charAt(0).toUpperCase() + p.slice(1);
+  }
+
+  /** The filter rules in plain words, one list per OR group; unfinished rules are left out. */
+  summaryGroups(): { field: string; op: string; value: string }[][] {
+    return this.formFilterGroups
+      .map(g => g.conditions.filter(c => this.isRuleComplete(c)).map(c => this.describeRule(c)))
+      .filter(lines => lines.length > 0);
+  }
+
+  incompleteRules(): number {
+    return this.formFilterGroups.reduce((n, g) => n + g.conditions.filter(c => !this.isRuleComplete(c)).length, 0);
+  }
+
+  private isRuleComplete(c: FormCondition): boolean {
+    if (!c._propDef || !c.operator) return false;
+    return this.isNoValueOp(c.operator) || (c.value ?? '').toString().trim() !== '';
+  }
+
+  private describeRule(c: FormCondition): { field: string; op: string; value: string } {
+    const def = c._propDef!;
+    const op = (this.getOps(def.dataType).find(o => o.value === c.operator)?.label ?? c.operator).toLowerCase();
+    let value = this.isNoValueOp(c.operator) ? '' : String(c.value ?? '');
+    if (value === '__ME__') value = 'me';
+    else if (value === '__UNASSIGNED__') value = 'nobody';
+    else if (def.dataType === 'USER') value = this.availableUsers().find(u => u.id === value)?.name ?? value;
+    else if (def.dataType === 'TEAM') value = this.availableTeams().find(t => t.id === value)?.name ?? value;
+    else if (def.dataType === 'CAMPAIGN') value = this.availableCampaigns().find(x => x.id === value)?.name ?? value;
+    else if (def.dataType === 'CONTRACT_STATUS') value = CONTRACT_STATUS_CHOICES.find(o => o.value === value)?.label ?? value;
+    else if (def.dataType === 'CONTRACT_KIND') value = CONTRACT_KIND_CHOICES.find(o => o.value === value)?.label ?? value;
+    return { field: def.label, op, value };
+  }
+
   getOps(dataType: PropDataType): OperatorDef[] {
     return getOpsForType(dataType);
   }
@@ -1352,7 +1562,8 @@ export class ViewTabsComponent implements OnInit, OnChanges {
   isNoValueOp(op: string): boolean {
     return ['is_known','is_unknown','is_true','is_false',
             'today','yesterday','this_week','this_month','this_year',
-            'in_any','in_none','unsubscribed','subscribed'].includes(op);
+            'in_any','in_none','unsubscribed','subscribed',
+            'has_contract','no_contract','has_active_order','no_active_order'].includes(op);
   }
 
   friendlyDataType(dt: PropDataType): string {
@@ -1366,6 +1577,9 @@ export class ViewTabsComponent implements OnInit, OnChanges {
       case 'LIFECYCLE': return 'Option';
       case 'USER':     return 'User';
       case 'CAMPAIGN': return 'Campaign';
+      case 'CONTRACT_ANY':
+      case 'CONTRACT_STATUS':
+      case 'CONTRACT_KIND': return 'Contract';
       default:         return '';
     }
   }
@@ -1595,7 +1809,7 @@ export class ViewTabsComponent implements OnInit, OnChanges {
       },
       error: (err) => {
         console.error('Failed to save view:', err);
-        const msg = err?.error?.message || 'Failed to save view';
+        const msg = err?.error?.error?.message || err?.error?.message || 'Failed to save view';
         this.toast.show(msg, 'error');
         this.saving.set(false);
       }

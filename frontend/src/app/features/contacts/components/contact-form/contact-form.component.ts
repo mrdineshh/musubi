@@ -328,7 +328,7 @@ export class ContactFormComponent implements OnInit {
         });
       },
       error: (err) => {
-        this.toast.error(err.error?.message || 'Failed to create company');
+        this.toast.error(err, 'Failed to create company');
         this.submittingCompany.set(false);
       }
     });

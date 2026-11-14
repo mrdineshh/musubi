@@ -140,7 +140,6 @@ public class Phase6EndToEndIntegrationTest {
                                 .email("test-user-" + UUID.randomUUID() + "@econz.test")
                                 .name("Phase6 Test User")
                                 .role(adminRole)
-                                .isActive(true)
                                 .build();
                         return userRepository.save(u);
                     });

@@ -96,7 +96,6 @@ public class NotificationService {
     public void notify(User recipient, User actor, Draft draft) {
         if (recipient == null || draft == null) return;
         if (actor != null && actor.getId() != null && actor.getId().equals(recipient.getId())) return;
-        if (!recipient.isActive()) return;
         UUID recipientId = recipient.getId();
         String actorName = actor != null ? actor.getDisplayName() : null;
 

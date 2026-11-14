@@ -504,9 +504,6 @@ public class ContactService {
             rbacService.requirePermission(actor, "contact.assign_owner");
             User explicitOwner = userRepository.findById(ownerId)
                     .orElseThrow(() -> new ResourceNotFoundException("User not found: " + ownerId));
-            if (!explicitOwner.isActive()) {
-                throw new IllegalStateException("Cannot assign an inactive user as owner: " + explicitOwner.getEmail());
-            }
             // Gap 3: SALES_MANAGER can only assign ownership to members of their managed teams
             if (rbacService.isSalesManager(actor)) {
                 boolean isManagedTeamMember = teamRepository
@@ -543,7 +540,7 @@ public class ContactService {
         Team team = teamRepository.findById(teamId)
                 .orElseThrow(() -> new ResourceNotFoundException("Team not found: " + teamId));
         if (!team.isActive()) {
-            throw new IllegalStateException("Cannot assign an inactive team: " + team.getName());
+            throw new RelationshipConflictException("Cannot assign an inactive team: " + team.getName());
         }
         if (rbacService.isSalesManager(actor) && !team.getManager().getId().equals(actor.getId())) {
             throw new ForbiddenException("You can only assign records to teams you manage.");

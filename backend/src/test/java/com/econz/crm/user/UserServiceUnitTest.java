@@ -58,7 +58,6 @@ public class UserServiceUnitTest {
                 .email(email)
                 .name("John Doe")
                 .role(salesRepRole)
-                .isActive(true)
                 .firebaseUid(null)
                 .build();
 
@@ -85,7 +84,6 @@ public class UserServiceUnitTest {
                 .email(email)
                 .name("John Doe")
                 .role(salesRepRole)
-                .isActive(true)
                 .firebaseUid(firebaseUid)
                 .build();
 
@@ -125,7 +123,6 @@ public class UserServiceUnitTest {
                 .email(email)
                 .name("Pardhesh")
                 .role(null)
-                .isActive(true)
                 .firebaseUid(null)
                 .build();
 
@@ -138,6 +135,5 @@ public class UserServiceUnitTest {
 
         assertNotNull(authenticated);
         assertEquals("SUPER_ADMIN", authenticated.getRole().getName());
-        assertTrue(authenticated.isActive());
     }
 }

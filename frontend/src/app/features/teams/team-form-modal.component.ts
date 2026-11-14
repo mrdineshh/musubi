@@ -426,7 +426,7 @@ export class TeamFormModalComponent implements OnInit, OnChanges {
         this.isLoadingUsers = false;
         const allUsers = res.data || [];
         this.eligibleManagers = allUsers
-          .filter(u => u.isActive && (
+          .filter(u => (
             (u.roleName && u.roleName.toUpperCase() === 'SALES_MANAGER') || 
             (u.roleName && u.roleName.toLowerCase() === 'sales manager')
           ))
@@ -481,7 +481,7 @@ export class TeamFormModalComponent implements OnInit, OnChanges {
         },
         error: (err) => {
           this.isSubmitting = false;
-          this.errorMessage = err.error?.message || 'Failed to update team';
+          this.errorMessage = err.error?.error?.message || err.error?.message || 'Failed to update team';
           this.cdr.markForCheck();
         }
       });
@@ -506,7 +506,7 @@ export class TeamFormModalComponent implements OnInit, OnChanges {
         },
         error: (err) => {
           this.isSubmitting = false;
-          this.errorMessage = err.error?.message || 'Failed to create team';
+          this.errorMessage = err.error?.error?.message || err.error?.message || 'Failed to create team';
           this.cdr.markForCheck();
         }
       });

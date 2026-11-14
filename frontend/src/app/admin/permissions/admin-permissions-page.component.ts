@@ -26,10 +26,11 @@ const ROLE_LABELS: Record<string, string> = {
   REVOPS_ADMIN: 'RevOps Admin'
 };
 
+import { UserAvatarComponent } from '../../shared/components/user-avatar/user-avatar.component';
 @Component({
   selector: 'crm-admin-permissions-page',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, UserAvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="pm-page">
@@ -175,8 +176,8 @@ const ROLE_LABELS: Record<string, string> = {
             </div>
             <div class="pm-user-list">
               <button type="button" *ngFor="let user of filteredUsers(); trackBy: trackUser" class="pm-user-item"
-                      [class.active]="selectedUserId() === user.id" [class.inactive]="!user.isActive" (click)="onSelectUser(user.id)">
-                <span class="pm-avatar">{{ initials(user.name) }}</span>
+                      [class.active]="selectedUserId() === user.id" (click)="onSelectUser(user.id)">
+                <crm-user-avatar [name]="user.name" [email]="user.email" [picture]="user.profilePicture" [size]="28"></crm-user-avatar>
                 <span class="pm-user-text">
                   <span class="pm-user-name">{{ user.name }}</span>
                   <span class="pm-user-email">{{ user.email }}</span>
@@ -204,7 +205,7 @@ const ROLE_LABELS: Record<string, string> = {
             <ng-container *ngIf="selectedUserId() && effectivePerms() as ep">
               <div class="pm-card pm-user-head">
                 <div class="pm-user-id">
-                  <span class="pm-avatar pm-avatar--lg">{{ initials(selectedUserObj()?.name) }}</span>
+                  <crm-user-avatar [name]="selectedUserObj()?.name" [email]="selectedUserObj()?.email" [picture]="selectedUserObj()?.profilePicture" [size]="40"></crm-user-avatar>
                   <div>
                     <div class="pm-user-head-name">
                       {{ selectedUserObj()?.name }}
@@ -294,8 +295,10 @@ const ROLE_LABELS: Record<string, string> = {
     </div>
   `,
   styles: [`
-    :host { display: block; }
-    .pm-page { max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; padding-bottom: 16px; }
+    /* The page fills the content area; the lists and the permission area scroll on their own, never the whole page. */
+    :host { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+    .pm-page { width: 100%; max-width: 1480px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; }
+    .pm-header { flex-shrink: 0; }
 
     /* Header */
     .pm-header { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
@@ -310,16 +313,16 @@ const ROLE_LABELS: Record<string, string> = {
     .pm-error-text { color: var(--danger); }
 
     /* Two-column layout */
-    .pm-layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 12px; align-items: start; }
+    .pm-layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 12px; align-items: stretch; flex: 1; min-height: 0; }
     .pm-layout--users { grid-template-columns: 270px minmax(0, 1fr); }
     .pm-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
 
     /* Side list */
-    .pm-side { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); padding: 10px; position: sticky; top: 8px; display: flex; flex-direction: column; gap: 8px; max-height: calc(100vh - 110px); }
+    .pm-side { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden; }
     .pm-side-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 6px; border-bottom: 1px solid var(--border-light); }
     .pm-side-title { font-size: 10px; font-weight: 750; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-secondary); }
     .pm-count { font-size: 9.5px; font-weight: 700; color: var(--text-muted); background: var(--bg-surface-subtle); border: 1px solid var(--border-light); border-radius: var(--radius-pill); padding: 0 7px; }
-    .pm-role-list, .pm-user-list { display: flex; flex-direction: column; gap: 3px; overflow-y: auto; min-height: 0; }
+    .pm-role-list, .pm-user-list { display: flex; flex-direction: column; gap: 3px; overflow-y: auto; min-height: 0; flex: 1; padding-right: 2px; }
     .pm-role-item, .pm-user-item { display: flex; align-items: center; gap: 9px; width: 100%; padding: 7px 8px; border: 1px solid transparent; border-radius: var(--radius-md); background: transparent; text-align: left; cursor: pointer; color: var(--text-primary); transition: background var(--transition), border-color var(--transition); }
     .pm-role-item:hover, .pm-user-item:hover { background: var(--bg-surface-hover); }
     .pm-role-item.active, .pm-user-item.active { background: var(--green-50); border-color: var(--green-200); }
@@ -329,7 +332,6 @@ const ROLE_LABELS: Record<string, string> = {
     .pm-role-name, .pm-user-name { font-size: 11px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pm-role-meta, .pm-user-email { font-size: 9px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
     .pm-dirty-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warning); flex-shrink: 0; }
-    .pm-user-item.inactive { opacity: 0.6; }
     .pm-avatar { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 9.5px; font-weight: 700; background: var(--green-50); color: var(--green-800); border: 1px solid var(--green-100); }
     .pm-avatar--lg { width: 38px; height: 38px; font-size: 12.5px; }
     .pm-role-chip { font-size: 8.5px; font-weight: 650; color: var(--text-secondary); background: var(--bg-surface-subtle); border: 1px solid var(--border-light); border-radius: var(--radius-pill); padding: 1px 7px; white-space: nowrap; flex-shrink: 0; }
@@ -347,7 +349,8 @@ const ROLE_LABELS: Record<string, string> = {
     .pm-seg button.active { background: var(--bg-surface); color: var(--text-primary); box-shadow: var(--shadow-xs); }
 
     /* Main column */
-    .pm-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .pm-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; overflow-y: auto; padding: 2px 6px 12px 2px; }
+    .pm-main > .pm-card:not(.pm-module) { flex-shrink: 0; }
     .pm-role-head, .pm-toolbar-card { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
     .pm-role-head-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
     .pm-role-head-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -365,12 +368,17 @@ const ROLE_LABELS: Record<string, string> = {
     .pm-hint strong { color: var(--text-secondary); }
 
     /* Module cards */
-    .pm-modules { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; align-items: start; }
-    .pm-module { padding: 0; overflow: hidden; }
+    /* Every module card has the same height and scrolls inside, so the grid stays even. */
+    .pm-modules { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; align-items: stretch; flex-shrink: 0; }
+    .pm-module { padding: 0; overflow: hidden; height: 300px; display: flex; flex-direction: column; }
+    .pm-module-head { flex-shrink: 0; }
     .pm-module-head { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border-light); background: var(--bg-surface-subtle); }
     .pm-module-name { font-size: 11px; font-weight: 750; color: var(--text-heading); flex: 1; }
     .pm-module-count { font-size: 9.5px; font-weight: 700; color: var(--text-muted); }
-    .pm-perm-list { display: flex; flex-direction: column; padding: 4px 0; }
+    .pm-perm-list { display: flex; flex-direction: column; padding: 4px 0; flex: 1; min-height: 0; overflow-y: auto; }
+    .pm-perm-list, .pm-role-list, .pm-user-list, .pm-main { scrollbar-width: thin; scrollbar-color: var(--border-dark) transparent; }
+    .pm-perm-list::-webkit-scrollbar, .pm-role-list::-webkit-scrollbar, .pm-user-list::-webkit-scrollbar, .pm-main::-webkit-scrollbar { width: 5px; }
+    .pm-perm-list::-webkit-scrollbar-thumb, .pm-role-list::-webkit-scrollbar-thumb, .pm-user-list::-webkit-scrollbar-thumb, .pm-main::-webkit-scrollbar-thumb { background: var(--border-dark); border-radius: 4px; }
     .pm-perm { display: flex; align-items: center; gap: 10px; padding: 7px 14px; cursor: pointer; transition: background var(--transition); }
     .pm-perm:hover { background: var(--bg-surface-hover); }
     .pm-perm.is-locked { cursor: default; }
@@ -421,7 +429,8 @@ const ROLE_LABELS: Record<string, string> = {
     .pm-stat-label { font-size: 9px; color: var(--text-muted); font-weight: 600; }
     .pm-stat--accent { background: var(--warning-bg); border-color: var(--warning-border); }
     .pm-stat--accent .pm-stat-value { color: var(--warning); }
-    .pm-overrides { padding: 0; overflow: hidden; }
+    .pm-overrides { padding: 0; overflow: hidden; flex-shrink: 0; }
+    .pm-override-list { max-height: 180px; overflow-y: auto; }
     .pm-overrides-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; border-bottom: 1px solid var(--border-light); background: var(--bg-surface-subtle); }
     .pm-override-list { display: flex; flex-direction: column; }
     .pm-override { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid var(--border-light); }
@@ -440,13 +449,15 @@ const ROLE_LABELS: Record<string, string> = {
     .pm-pick p { font-size: 10.5px; color: var(--text-muted); margin: 0; max-width: 340px; }
 
     /* Unsaved changes */
-    .pm-savebar { position: sticky; bottom: 10px; z-index: 5; display: flex; align-items: center; gap: 8px; padding: 9px 12px 9px 16px; border-radius: var(--radius-lg); background: var(--bg-surface); border: 1px solid var(--green-300); box-shadow: var(--shadow-lg); animation: econz-rise 0.25s var(--ease-out, ease) backwards; }
+    .pm-savebar { position: sticky; bottom: 0; flex-shrink: 0; z-index: 5; display: flex; align-items: center; gap: 8px; padding: 9px 12px 9px 16px; border-radius: var(--radius-lg); background: var(--bg-surface); border: 1px solid var(--green-300); box-shadow: var(--shadow-lg); animation: econz-rise 0.25s var(--ease-out, ease) backwards; }
     .pm-savebar-text { flex: 1; font-size: 10.5px; color: var(--text-secondary); }
     .pm-savebar-text strong { color: var(--text-primary); }
 
     @media (max-width: 900px) {
-      .pm-layout, .pm-layout--users { grid-template-columns: 1fr; }
-      .pm-side { position: static; max-height: 320px; }
+      :host, .pm-page, .pm-layout, .pm-main { display: block; height: auto; overflow: visible; }
+      .pm-layout, .pm-layout--users { display: grid; grid-template-columns: 1fr; }
+      .pm-side { max-height: 320px; }
+      .pm-main > * + * { margin-top: 12px; }
     }
   `]
 })
@@ -535,7 +546,7 @@ export class AdminPermissionsPageComponent implements OnInit {
 
   readonly filteredUsers = computed(() => {
     const q = this.userQuery().trim().toLowerCase();
-    const list = [...this.users()].sort((a, b) => Number(b.isActive) - Number(a.isActive) || (a.name || '').localeCompare(b.name || ''));
+    const list = [...this.users()].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
     if (!q) return list;
     return list.filter(u => `${u.name} ${u.email} ${this.roleLabel(u.roleName)}`.toLowerCase().includes(q));
   });
@@ -623,7 +634,7 @@ export class AdminPermissionsPageComponent implements OnInit {
   }
 
   usersInRole(roleName: string): number {
-    return this.users().filter(u => u.roleName === roleName && u.isActive).length;
+    return this.users().filter(u => u.roleName === roleName).length;
   }
 
   private matches(p: PermissionDto, q: string): boolean {

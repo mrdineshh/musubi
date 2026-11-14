@@ -43,7 +43,7 @@ class GmailHistoryCursorTest {
 
     @BeforeEach
     void setUp() {
-        user = User.builder().id(UUID.randomUUID()).email("alice@econz.net").isActive(true).build();
+        user = User.builder().id(UUID.randomUUID()).email("alice@econz.net").build();
         state = GmailWatchState.builder()
                 .user(user)
                 .gmailEmail("alice@econz.net")

@@ -12,7 +12,6 @@ export interface CurrentUserProfile {
   location?: string | null;
   role: string;
   permissions: string[];
-  isActive: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -71,7 +70,7 @@ export class RbacService {
 
   can(permission: string): boolean {
     const profile = this._profile();
-    if (!profile || !profile.isActive) return false;
+    if (!profile) return false;
     if (profile.role === 'SUPER_ADMIN') return true;
     return profile.permissions?.includes(permission) ?? false;
   }

@@ -1,5 +1,6 @@
 package com.econz.crm.meeting;
 
+import com.econz.crm.common.exception.RelationshipConflictException;
 import com.econz.crm.access.RecordAccessService;
 import com.econz.crm.activity.Activity;
 import com.econz.crm.activity.ActivityRepository;
@@ -588,7 +589,7 @@ public class MeetingService {
                 return buildResponse(meeting);
             }
             // CRM User — cannot convert to Contact
-            throw new IllegalStateException("Attendee is a CRM User and cannot be converted to a Contact");
+            throw new RelationshipConflictException("Attendee is a CRM User and cannot be converted to a Contact");
         }
 
         // Race condition safety: re-check if Contact was created by another user (or by CREATE_CONTACT just before)

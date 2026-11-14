@@ -49,7 +49,7 @@ public class RbacService {
      * Returns true if the user has the given permission according to the precedence rules.
      */
     public boolean hasPermission(User user, String permissionName) {
-        if (user == null || !user.isActive()) {
+        if (user == null) {
             return false;
         }
 
@@ -84,7 +84,7 @@ public class RbacService {
      * Computes the complete set of effective permission names for a user.
      */
     public Set<String> getEffectivePermissions(User user) {
-        if (user == null || !user.isActive()) {
+        if (user == null) {
             return Set.of();
         }
 

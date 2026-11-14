@@ -8,10 +8,11 @@ import { RbacService } from '../../core/auth/rbac.service';
 import { ToastService } from '../../core/services/toast.service';
 import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
 
+import { UserAvatarComponent } from '../../shared/components/user-avatar/user-avatar.component';
 @Component({
   selector: 'crm-admin-users-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, CrmDatePipe],
+  imports: [CommonModule, FormsModule, RouterModule, CrmDatePipe, UserAvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="users-page-container">
@@ -47,8 +48,8 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
           <span class="stat-pill-label">Total Users</span>
         </div>
         <div class="stat-pill-card">
-          <span class="stat-pill-value stat-pill-value--active">{{ activeUsersCount() }}</span>
-          <span class="stat-pill-label">Active Users</span>
+          <span class="stat-pill-value">{{ marketingCount() }}</span>
+          <span class="stat-pill-label">Marketing</span>
         </div>
         <div class="stat-pill-card">
           <span class="stat-pill-value">{{ salesManagersCount() }}</span>
@@ -103,19 +104,6 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
             </select>
           </div>
 
-          <!-- Status Filter -->
-          <div class="filter-dropdown-wrap">
-            <select
-              class="crm-form-select filter-select-control"
-              [ngModel]="statusFilter()"
-              (ngModelChange)="statusFilter.set($event)"
-            >
-              <option value="ALL">All Status</option>
-              <option value="ACTIVE">Active Only</option>
-              <option value="INACTIVE">Deactivated Only</option>
-            </select>
-          </div>
-
           <!-- Reset Filter Button if active -->
           <button
             *ngIf="hasActiveFilters()"
@@ -150,7 +138,6 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
                 <th style="width: 280px;">User</th>
                 <th style="width: 170px;">Role</th>
                 <th style="width: 160px;">Primary Team</th>
-                <th style="width: 130px;">Status</th>
                 <th style="width: 110px;">Joined</th>
                 <th style="width: 110px; text-align: right;">Actions</th>
               </tr>
@@ -160,10 +147,7 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
                 <!-- User Info -->
                 <td>
                   <div class="user-cell">
-                    <div class="user-avatar-circle">
-                      <img *ngIf="user.profilePicture" [src]="user.profilePicture" [alt]="user.name || user.email" class="avatar-img" (error)="user.profilePicture = null">
-                      <span *ngIf="!user.profilePicture">{{ getInitials(user.name || user.email) }}</span>
-                    </div>
+                    <crm-user-avatar [name]="user.name" [email]="user.email" [picture]="user.profilePicture" [size]="28"></crm-user-avatar>
                     <div class="user-info-text">
                       <div class="user-name-line">
                         <span class="user-name">{{ user.name || 'Invited User' }}</span>
@@ -199,25 +183,6 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
                     {{ user.primaryTeam.name }}
                   </span>
                   <span *ngIf="!user.primaryTeam" class="empty-dash">—</span>
-                </td>
-
-                <!-- Status Toggle + Badge -->
-                <td>
-                  <label class="status-toggle-wrap" [style.cursor]="isBootstrapAdmin(user) || (!rbac.isSuperAdmin() && user.roleName === 'SUPER_ADMIN') ? 'not-allowed' : 'pointer'">
-                    <input
-                      type="checkbox"
-                      [id]="'active-' + user.id"
-                      [checked]="user.isActive"
-                      (change)="onActiveChange(user, $event)"
-                      [disabled]="savingUserId() === user.id || isBootstrapAdmin(user) || (!rbac.isSuperAdmin() && user.roleName === 'SUPER_ADMIN')"
-                      [title]="isBootstrapAdmin(user) ? 'Bootstrap Super Admin account cannot be deactivated' : 'Toggle active status'"
-                      class="status-checkbox"
-                    />
-                    <span class="status-pill" [class.status-active]="user.isActive" [class.status-inactive]="!user.isActive">
-                      <span class="status-dot"></span>
-                      {{ user.isActive ? 'Active' : 'Deactivated' }}
-                    </span>
-                  </label>
                 </td>
 
                 <!-- Joined Date -->
@@ -715,47 +680,11 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
       font-size: 10px;
     }
 
-    .status-toggle-wrap {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
 
-    .status-checkbox {
-      width: 12px;
-      height: 12px;
-      cursor: pointer;
-      accent-color: var(--primary, #104b7f);
-    }
 
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 3.5px;
-      font-size: 8.5px;
-      font-weight: 600;
-      padding: 1.5px 6px;
-      border-radius: 9999px;
-    }
 
-    .status-pill.status-active {
-      background: var(--success-bg, #edf5fb);
-      color: var(--success, #114f83);
-      border: 1px solid var(--success-border, #d7e9f6);
-    }
 
-    .status-pill.status-inactive {
-      background: var(--danger-light, #fbeeed);
-      color: var(--danger, #b91c1c);
-      border: 1px solid var(--danger-border, #f6caca);
-    }
 
-    .status-dot {
-      width: 4px;
-      height: 4px;
-      border-radius: 50%;
-      background: currentColor;
-    }
 
     .joined-cell {
       font-size: 9.5px;
@@ -905,7 +834,6 @@ export class AdminUsersPageComponent implements OnInit {
 
   searchQuery = signal<string>('');
   roleFilter = signal<string>('ALL');
-  statusFilter = signal<string>('ALL');
 
   savingUserId = signal<string | null>(null);
   savedUserId = signal<string | null>(null);
@@ -920,13 +848,13 @@ export class AdminUsersPageComponent implements OnInit {
 
   // KPI summary counters
   totalUsersCount = computed(() => this.users().length);
-  activeUsersCount = computed(() => this.users().filter(u => u.isActive).length);
+  marketingCount = computed(() => this.users().filter(u => u.roleName === 'MARKETING').length);
   salesManagersCount = computed(() => this.users().filter(u => u.roleName === 'SALES_MANAGER').length);
   salesRepsCount = computed(() => this.users().filter(u => u.roleName === 'SALES_REPRESENTATIVE').length);
   adminsCount = computed(() => this.users().filter(u => u.roleName === 'ADMIN' || u.roleName === 'SUPER_ADMIN').length);
 
   hasActiveFilters = computed(() => {
-    return this.searchQuery().trim().length > 0 || this.roleFilter() !== 'ALL' || this.statusFilter() !== 'ALL';
+    return this.searchQuery().trim().length > 0 || this.roleFilter() !== 'ALL';
   });
 
   filteredUsers = computed(() => {
@@ -941,12 +869,6 @@ export class AdminUsersPageComponent implements OnInit {
     const rf = this.roleFilter();
     if (rf !== 'ALL') {
       list = list.filter(u => u.roleName === rf);
-    }
-    const sf = this.statusFilter();
-    if (sf === 'ACTIVE') {
-      list = list.filter(u => u.isActive);
-    } else if (sf === 'INACTIVE') {
-      list = list.filter(u => !u.isActive);
     }
     return list;
   });
@@ -970,7 +892,6 @@ export class AdminUsersPageComponent implements OnInit {
   resetFilters(): void {
     this.searchQuery.set('');
     this.roleFilter.set('ALL');
-    this.statusFilter.set('ALL');
   }
 
   formatRoleName(roleName: string): string {
@@ -991,6 +912,7 @@ export class AdminUsersPageComponent implements OnInit {
   }
 
   canDeleteUser(user: UserAdminDto): boolean {
+    if (!this.rbac.can('user.delete')) return false;
     if (this.isBootstrapAdmin(user)) return false;
     if (user.roleName === 'SUPER_ADMIN' && !this.rbac.isSuperAdmin()) return false;
     if (this.rbac.profile()?.id === user.id) return false;
@@ -1081,13 +1003,6 @@ export class AdminUsersPageComponent implements OnInit {
     if (newRoleId) {
       this.updateUser(user, { roleId: newRoleId });
     }
-  }
-
-  onActiveChange(user: UserAdminDto, event: Event): void {
-    if (this.isBootstrapAdmin(user)) return;
-
-    const checkbox = event.target as HTMLInputElement;
-    this.updateUser(user, { isActive: checkbox.checked });
   }
 
   confirmDeleteUser(user: UserAdminDto): void {

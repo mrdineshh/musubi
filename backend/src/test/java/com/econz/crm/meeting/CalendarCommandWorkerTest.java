@@ -67,7 +67,6 @@ public class CalendarCommandWorkerTest {
                 .id(UUID.randomUUID())
                 .name("Test Agent")
                 .email("agent@econz.test")
-                .isActive(true)
                 .build();
 
         testActivity = Activity.builder()

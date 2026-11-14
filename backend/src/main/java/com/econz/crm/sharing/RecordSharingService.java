@@ -168,10 +168,6 @@ public class RecordSharingService {
         User targetUser = userRepository.findById(req.userId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + req.userId()));
 
-        if (!targetUser.isActive()) {
-            throw new IllegalArgumentException("Cannot share a record with an inactive user: " + targetUser.getEmail());
-        }
-
         // Cannot share with the record's primary owner — they already have full access
         User owner = getCurrentOwner(type, recordId);
         if (owner != null && owner.getId().equals(req.userId())) {

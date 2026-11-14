@@ -93,7 +93,7 @@ class ContractServiceTest {
         psnb.setPartnerDiscount(new BigDecimal("20.00"));
         when(dealTypes.findById("PSNB")).thenReturn(Optional.of(psnb));
         when(jdbc.queryForObject(anyString(), eq(Integer.class), any(), any(), any())).thenReturn(1);
-        when(users.findByIsActiveTrue()).thenReturn(List.of(owner, head));
+        when(users.findAll()).thenReturn(List.of(owner, head));
 
         ProductCategory cat = new ProductCategory();
         cat.setName("Google");

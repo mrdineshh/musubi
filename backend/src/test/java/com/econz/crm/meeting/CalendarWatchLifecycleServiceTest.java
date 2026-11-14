@@ -52,7 +52,6 @@ public class CalendarWatchLifecycleServiceTest {
                 .id(UUID.randomUUID())
                 .name("Phase6 Test User")
                 .email("p6user@econz.test")
-                .isActive(true)
                 .build();
 
         testToken = UserOAuthToken.builder()

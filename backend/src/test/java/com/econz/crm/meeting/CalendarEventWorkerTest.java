@@ -51,7 +51,6 @@ public class CalendarEventWorkerTest {
                 .id(UUID.randomUUID())
                 .name("Worker Test User")
                 .email("worker@econz.net")
-                .isActive(true)
                 .build();
 
         watchState = GoogleCalendarWatchState.builder()

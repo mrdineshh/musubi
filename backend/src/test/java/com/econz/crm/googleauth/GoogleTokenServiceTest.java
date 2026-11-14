@@ -56,7 +56,7 @@ class GoogleTokenServiceTest {
         when(txManager.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
         service = new GoogleTokenService(tokenRepository, gmailStateRepository, calendarStateRepository,
                 oauthApi, crypto, props, txManager);
-        user = User.builder().id(UUID.randomUUID()).email("a@econz.net").name("A").isActive(true).build();
+        user = User.builder().id(UUID.randomUUID()).email("a@econz.net").name("A").build();
     }
 
     private UserOAuthToken row(String access, String refresh, LocalDateTime expiry) {

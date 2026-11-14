@@ -150,7 +150,7 @@ public class AgreementTemplateService {
                 return new String[] {internal.get().getName(), internal.get().getDesignation()};
             }
         }
-        List<User> approvers = users.findByIsActiveTrue().stream().filter(u -> rbac.hasPermission(u, "contract.approve")).toList();
+        List<User> approvers = users.findAll().stream().filter(u -> rbac.hasPermission(u, "contract.approve")).toList();
         return approvers.size() == 1 ? new String[] {approvers.get(0).getDisplayName(), approvers.get(0).getJobRole()} : new String[] {null, null};
     }
 

@@ -1056,7 +1056,7 @@ export class ActivityItemComponent implements OnInit {
       },
       error: (err) => {
         this.meetingBusy.set(false);
-        this.toast.error(err.error?.message || 'Failed to sync meeting');
+        this.toast.error(err, 'Failed to sync meeting');
       }
     });
   }
@@ -1103,7 +1103,7 @@ export class ActivityItemComponent implements OnInit {
       },
       error: (err) => {
         this.meetingBusy.set(false);
-        this.toast.error(err.error?.message || 'Failed to cancel meeting');
+        this.toast.error(err, 'Failed to cancel meeting');
       }
     });
   }
@@ -1263,7 +1263,7 @@ export class ActivityItemComponent implements OnInit {
         this.toast.success(`Meeting outcome updated to ${res.data.outcome}`);
       },
       error: (err) => {
-        this.toast.error(err.error?.message || 'Failed to update meeting outcome');
+        this.toast.error(err, 'Failed to update meeting outcome');
       }
     });
   }

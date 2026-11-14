@@ -81,7 +81,7 @@ In your profile (/profile) there is an Email Signatures tab where you can create
 Your profile (/profile) lets you edit your profile information, manage email signatures and connect Google integrations.
 
 ## Admin: manage users
-Admin → Users (/admin/users). Administrators with permission can add a user by email, assign a role, and activate or deactivate accounts. New users sign in with Google using the email an administrator added.
+Admin → Users (/admin/users). Administrators with permission can add a user by email, assign a role, and delete the account of someone who has left (after handing their records on in Reassignment). New users sign in with Google using the email an administrator added.
 
 ## Admin: roles and permissions
 Admin → Permissions (/admin/permissions). Shows what each role may do and lets permitted administrators change role permissions and add per-user permission overrides.

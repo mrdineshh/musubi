@@ -14,7 +14,6 @@ public record UserProfileResponse(
     String jobRole,
     String location,
     String role,
-    boolean isActive,
     LocalDateTime createdAt,
     LocalDateTime updatedAt,
     List<UserTeamMembershipDto> teams,

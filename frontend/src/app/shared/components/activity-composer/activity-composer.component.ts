@@ -176,16 +176,17 @@ function loadBox(): WindowBox {
             
             <!-- 1. FROM SENDER ROW -->
             <div class="email-field-row email-from-row">
-              <span class="field-label">From:</span>
-              <div class="from-info-wrap">
-                <span class="from-email-address">{{ currentUserEmail() || 'pardhesh.m@econz.net' }} (Gmail)</span>
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              <span class="field-label">From</span>
+              <div class="from-info-wrap" title="Sent from your connected Gmail">
+                <span class="from-avatar">{{ (currentUserName() || currentUserEmail() || '?').charAt(0).toUpperCase() }}</span>
+                <span class="from-email-address">{{ currentUserEmail() }}</span>
+                <span class="from-gmail-badge">Gmail</span>
               </div>
             </div>
 
             <!-- 2. TO ROW -->
             <div class="email-field-row email-to-row">
-              <span class="field-label">To:</span>
+              <span class="field-label">To</span>
               <div class="email-chips-container" (click)="onRecipientBoxClick($event)">
                 <!-- Recipient Chips -->
                 <span
@@ -247,7 +248,7 @@ function loadBox(): WindowBox {
 
             <!-- 3. CC ROW (COLLAPSIBLE) -->
             <div *ngIf="showCc()" class="email-field-row email-cc-row">
-              <span class="field-label">Cc:</span>
+              <span class="field-label">Cc</span>
               <div class="field-input-box">
                 <input
                   type="text"
@@ -261,7 +262,7 @@ function loadBox(): WindowBox {
 
             <!-- 4. BCC ROW (COLLAPSIBLE) -->
             <div *ngIf="showBcc()" class="email-field-row email-bcc-row">
-              <span class="field-label">Bcc:</span>
+              <span class="field-label">Bcc</span>
               <div class="field-input-box">
                 <input
                   type="text"
@@ -275,7 +276,7 @@ function loadBox(): WindowBox {
 
             <!-- 5. SUBJECT ROW -->
             <div class="email-field-row email-subject-row">
-              <span class="field-label">Subject:</span>
+              <span class="field-label">Subject</span>
               <div class="field-input-box">
                 <input
                   type="text"
@@ -492,8 +493,9 @@ function loadBox(): WindowBox {
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
                     <span>Associated Records</span>
                   </div>
-                  <span class="sec-info-tag" title="This email will appear on timelines for all selected records">ⓘ</span>
+                  <span class="sec-count">{{ selectedAssociations().length }}</span>
                 </div>
+                <p class="sidebar-sec-hint">The email shows on the timeline of each record here.</p>
 
                 <!-- Record Pills Column -->
                 <div class="sidebar-assoc-chips-col">
@@ -546,6 +548,7 @@ function loadBox(): WindowBox {
                   </div>
                 </div>
 
+                <p class="sidebar-sec-hint" *ngIf="emailAttachments().length === 0">No files yet. Up to 10 files, 15 MB in total.</p>
                 <!-- Attachment Cards -->
                 <div class="sidebar-att-list" *ngIf="emailAttachments().length > 0">
                   <div *ngFor="let att of emailAttachments(); let i = index" class="sidebar-att-card">
@@ -715,72 +718,40 @@ function loadBox(): WindowBox {
               [required]="activeType() !== 'NOTE'" />
           </div>
 
-          <!-- B. MEETING SPECIFIC: DATE, TIME, DURATION ROW -->
-          <div *ngIf="activeType() === 'MEETING'" class="crm-datetime-row">
-            <!-- Start Date & Time -->
-            <div class="crm-dt-group">
-              <label class="crm-field-label">Start Date & Time <span class="crm-req-star">*</span></label>
-              <div class="crm-dt-pill-box">
-                <svg class="crm-dt-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                <crm-date-input
-                  class="crm-dt-date-input"
-                  [(ngModel)]="meetingStartDate"
-                  (ngModelChange)="onMeetingStartDateChange()"
-                  name="meetingStartDate"
-                  required></crm-date-input>
-                <div class="crm-dt-divider"></div>
-                <select
-                  class="crm-dt-time-select"
-                  [(ngModel)]="meetingStartTimeOnly"
-                  (ngModelChange)="onMeetingStartTimeChange()"
-                  name="meetingStartTimeOnly">
-                  <option *ngFor="let t of timeOptions" [value]="t.value">{{ t.label }}</option>
-                </select>
+          <!-- B. MEETING: WHEN -->
+          <div *ngIf="activeType() === 'MEETING'" class="crm-mtg-card">
+            <div class="crm-mtg-card-head">
+              <span class="crm-mtg-card-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></span>
+              <span class="crm-mtg-card-title">When</span>
+              <span class="crm-mtg-card-meta">{{ meetingDurationLabel() }}</span>
+            </div>
+            <div class="crm-mtg-when-grid">
+              <div class="crm-dt-group">
+                <label class="crm-field-label">Starts <span class="crm-req-star">*</span></label>
+                <div class="crm-dt-pill-box">
+                  <crm-date-input class="crm-dt-date-input" [(ngModel)]="meetingStartDate" (ngModelChange)="onMeetingStartDateChange()" name="meetingStartDate" required></crm-date-input>
+                  <div class="crm-dt-divider"></div>
+                  <select class="crm-dt-time-select" [(ngModel)]="meetingStartTimeOnly" (ngModelChange)="onMeetingStartTimeChange()" name="meetingStartTimeOnly">
+                    <option *ngFor="let t of timeOptions" [value]="t.value">{{ t.label }}</option>
+                  </select>
+                </div>
+              </div>
+              <div class="crm-dt-group">
+                <label class="crm-field-label">Ends <span class="crm-req-star">*</span></label>
+                <div class="crm-dt-pill-box">
+                  <crm-date-input class="crm-dt-date-input" [(ngModel)]="meetingEndDate" (ngModelChange)="onMeetingEndDateChange()" name="meetingEndDate" required></crm-date-input>
+                  <div class="crm-dt-divider"></div>
+                  <select class="crm-dt-time-select" [(ngModel)]="meetingEndTimeOnly" (ngModelChange)="onMeetingEndTimeChange()" name="meetingEndTimeOnly">
+                    <option *ngFor="let t of timeOptions" [value]="t.value">{{ t.label }}</option>
+                  </select>
+                </div>
               </div>
             </div>
-
-            <!-- Arrow separator -->
-            <div class="crm-dt-arrow">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
-            </div>
-
-            <!-- End Date & Time -->
-            <div class="crm-dt-group">
-              <label class="crm-field-label">End Date & Time <span class="crm-req-star">*</span></label>
-              <div class="crm-dt-pill-box">
-                <svg class="crm-dt-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                <crm-date-input
-                  class="crm-dt-date-input"
-                  [(ngModel)]="meetingEndDate"
-                  (ngModelChange)="onMeetingEndDateChange()"
-                  name="meetingEndDate"
-                  required></crm-date-input>
-                <div class="crm-dt-divider"></div>
-                <select
-                  class="crm-dt-time-select"
-                  [(ngModel)]="meetingEndTimeOnly"
-                  (ngModelChange)="onMeetingEndTimeChange()"
-                  name="meetingEndTimeOnly">
-                  <option *ngFor="let t of timeOptions" [value]="t.value">{{ t.label }}</option>
-                </select>
-              </div>
-            </div>
-
-            <!-- Duration Selector -->
-            <div class="crm-dt-group crm-dt-group-duration">
-              <label class="crm-field-label">
-                Duration
-                <span class="crm-info-icon" title="Automatically synchronizes the meeting end time">ⓘ</span>
-              </label>
-              <div class="crm-dt-pill-box crm-duration-box">
-                <select
-                  class="crm-dt-time-select crm-duration-select"
-                  [(ngModel)]="meetingDurationMinutes"
-                  (ngModelChange)="onMeetingDurationChange()"
-                  name="meetingDurationMinutes">
-                  <option *ngFor="let d of durationOptions" [value]="d.value">{{ d.label }}</option>
-                </select>
-              </div>
+            <div class="crm-mtg-durations" role="group" aria-label="Duration">
+              <span class="crm-mtg-durations-label">Duration</span>
+              <button *ngFor="let d of durationOptions" type="button" class="crm-mtg-chip"
+                      [class.active]="+meetingDurationMinutes === d.value"
+                      (click)="meetingDurationMinutes = d.value; onMeetingDurationChange()">{{ shortDuration(d.value) }}</button>
             </div>
           </div>
 
@@ -876,11 +847,14 @@ function loadBox(): WindowBox {
             </div>
           </div>
 
-          <!-- E. MEETING LOCATION TYPE & GOOGLE MEET TOGGLE -->
-          <div *ngIf="activeType() === 'MEETING'" class="crm-location-control-section">
+          <!-- E. MEETING: WHERE -->
+          <div *ngIf="activeType() === 'MEETING'" class="crm-location-control-section crm-mtg-card">
+            <div class="crm-mtg-card-head">
+              <span class="crm-mtg-card-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></span>
+              <span class="crm-mtg-card-title">Where</span>
+            </div>
             <div class="crm-location-type-header-row">
               <div class="crm-loc-left">
-                <label class="crm-field-label">Location Type</label>
                 <div class="crm-segmented-pill-group">
                   <button
                     type="button"
@@ -908,20 +882,6 @@ function loadBox(): WindowBox {
                   </button>
                 </div>
               </div>
-
-              <div class="crm-loc-right" *ngIf="meetingLocationType === 'GOOGLE_MEET'">
-                <div class="crm-meet-toggle-wrap">
-                  <div class="crm-toggle-title">Google Meet</div>
-                  <label class="crm-switch">
-                    <input type="checkbox" [checked]="true" disabled />
-                    <span class="crm-slider round"></span>
-                  </label>
-                  <div class="crm-toggle-text">
-                    <span class="crm-toggle-main">Auto-generate Google Meet link</span>
-                    <span class="crm-toggle-sub">A Google Meet link will be created and added to the meeting.</span>
-                  </div>
-                </div>
-              </div>
             </div>
 
             <!-- Google Meet link display card -->
@@ -931,7 +891,7 @@ function loadBox(): WindowBox {
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
                 </div>
                 <div class="crm-meet-info">
-                  <span class="crm-meet-label">Google Meet Link</span>
+                  <span class="crm-meet-label">Google Meet link · created with the meeting</span>
                   <span class="crm-meet-url">{{ getMeetingMeetUrl() }}</span>
                 </div>
               </div>
@@ -958,9 +918,13 @@ function loadBox(): WindowBox {
             </div>
           </div>
 
-          <!-- F. ATTENDEES SECTION (FOR MEETING) -->
-          <div *ngIf="activeType() === 'MEETING'" class="crm-attendees-section">
-            <label class="crm-field-label">Attendees</label>
+          <!-- F. MEETING: WHO -->
+          <div *ngIf="activeType() === 'MEETING'" class="crm-attendees-section crm-mtg-card">
+            <div class="crm-mtg-card-head">
+              <span class="crm-mtg-card-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span>
+              <span class="crm-mtg-card-title">Who's invited</span>
+              <span class="crm-mtg-card-meta">{{ meetingAttendees().length }} {{ meetingAttendees().length === 1 ? 'person' : 'people' }}</span>
+            </div>
             <div class="crm-attendees-chips-wrap">
               <!-- Attendee Chip -->
               <div
@@ -1143,39 +1107,12 @@ function loadBox(): WindowBox {
         <!-- ─── RIGHT SIDEBAR COLUMN (~32%) ─────────────────────────────────── -->
         <div class="crm-right-column">
           
-          <!-- CARD 1: OPTIONS / SETTINGS CARD -->
-          <div class="crm-sidebar-card">
+          <!-- CARD 1: AUTHOR (notes and calls; activities follow the CRM's visibility rules) -->
+          <div class="crm-sidebar-card" *ngIf="activeType() === 'NOTE' || activeType() === 'CALL'">
             <div class="crm-sidebar-card-title">
               <svg *ngIf="activeType() === 'MEETING'" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
               <svg *ngIf="activeType() !== 'MEETING'" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 14"></polyline></svg>
               <span>{{ activeType() === 'MEETING' ? 'Meeting Options' : (activeType() === 'CALL' ? 'Call Information' : (activeType() === 'TASK' ? 'Task Options' : 'Note Options')) }}</span>
-            </div>
-
-            <!-- Meeting: Calendar selection -->
-            <div *ngIf="activeType() === 'MEETING'" class="crm-sidebar-field">
-              <label class="crm-sidebar-label">Calendar</label>
-              <div class="crm-sidebar-select-wrap">
-                <svg class="crm-field-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                <select class="crm-sidebar-select" [(ngModel)]="meetingCalendarAccount" name="meetingCalendarAccount">
-                  <option value="default">Google Calendar ({{ currentUserEmail() || 'user@econz.net' }})</option>
-                </select>
-              </div>
-            </div>
-
-            <!-- Reminder -->
-            <div *ngIf="activeType() === 'MEETING' || activeType() === 'TASK'" class="crm-sidebar-field">
-              <label class="crm-sidebar-label">Reminder</label>
-              <div class="crm-sidebar-select-wrap">
-                <svg class="crm-field-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
-                <select class="crm-sidebar-select" [(ngModel)]="meetingReminder" name="meetingReminder">
-                  <option value="10">10 minutes before</option>
-                  <option value="15">15 minutes before</option>
-                  <option value="30">30 minutes before</option>
-                  <option value="60">1 hour before</option>
-                  <option value="1440">1 day before</option>
-                  <option value="0">None</option>
-                </select>
-              </div>
             </div>
 
             <!-- Logged By / Author -->
@@ -1192,18 +1129,6 @@ function loadBox(): WindowBox {
               </div>
             </div>
 
-            <!-- Visibility -->
-            <div class="crm-sidebar-field">
-              <label class="crm-sidebar-label">Visibility</label>
-              <div class="crm-sidebar-select-wrap">
-                <svg class="crm-field-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-                <select class="crm-sidebar-select" [(ngModel)]="meetingVisibility" name="meetingVisibility">
-                  <option value="DEFAULT">Default (Following CRM visibility)</option>
-                  <option value="PUBLIC">Public (All Team Members)</option>
-                  <option value="PRIVATE">Private (Only Me & Attendees)</option>
-                </select>
-              </div>
-            </div>
           </div>
 
           <!-- CARD 2: ASSOCIATED RECORDS -->
@@ -2611,6 +2536,24 @@ function loadBox(): WindowBox {
       background: #ffffff;
     }
 
+    /* Meeting form: When / Where / Who cards */
+    .crm-mtg-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 10px; }
+    .crm-mtg-card-head { display: flex; align-items: center; gap: 7px; }
+    .crm-mtg-card-icon { width: 22px; height: 22px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; background: var(--green-50); color: var(--green-700); border: 1px solid var(--green-100); flex-shrink: 0; }
+    .crm-mtg-card-title { font-size: 11px; font-weight: 750; color: var(--text-heading); }
+    .crm-mtg-card-meta { margin-left: auto; font-size: 9.5px; font-weight: 650; color: var(--text-muted); }
+    .crm-mtg-when-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .crm-mtg-when-grid .crm-dt-group { min-width: 0; }
+    .crm-mtg-when-grid .crm-dt-pill-box { width: 100%; }
+    .crm-mtg-durations { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+    .crm-mtg-durations-label { font-size: 9.5px; font-weight: 650; color: var(--text-muted); margin-right: 2px; }
+    .crm-mtg-chip { height: 22px; padding: 0 9px; border-radius: var(--radius-pill); border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-secondary);
+      font-size: 9.5px; font-weight: 650; cursor: pointer; transition: background var(--transition), border-color var(--transition), color var(--transition); }
+    .crm-mtg-chip:hover { border-color: var(--green-300); color: var(--primary); }
+    .crm-mtg-chip.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .crm-mtg-card.crm-location-control-section, .crm-mtg-card.crm-attendees-section { margin: 0; }
+    @media (max-width: 720px) { .crm-mtg-when-grid { grid-template-columns: 1fr; } }
+
     .crm-left-column {
       display: flex;
       flex-direction: column;
@@ -3765,6 +3708,31 @@ function loadBox(): WindowBox {
       }
       .crm-dt-arrow { display: none; }
     }
+    /* ── Email composer refresh (theme tokens only, so light and dark both work) ── */
+    .docked-left-column { background: var(--bg-surface); }
+    .email-field-row { min-height: 32px; padding: 3px 12px; gap: 8px; background: var(--bg-surface); border-bottom: 1px solid var(--border-light);
+      position: relative; transition: background var(--transition); }
+    .email-field-row:hover { background: var(--bg-surface-subtle); }
+    .email-field-row::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; border-radius: 2px;
+      background: var(--green-600); transform: scaleX(0); transform-origin: left; transition: transform 0.2s var(--ease-out, ease); }
+    .email-field-row:focus-within::after { transform: scaleX(1); }
+    .field-label { width: 52px; font-size: 10px; font-weight: 650; color: var(--text-muted); letter-spacing: 0.01em; }
+    .from-info-wrap { gap: 7px; cursor: default; font-size: 10.5px; }
+    .from-avatar { width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+      font-size: 9px; font-weight: 800; background: var(--green-50); color: var(--green-800); border: 1px solid var(--green-100); }
+    .from-email-address { font-weight: 600; color: var(--text-primary); }
+    .from-gmail-badge { font-size: 8.5px; font-weight: 700; color: var(--text-secondary); background: var(--bg-surface-subtle);
+      border: 1px solid var(--border-light); border-radius: var(--radius-pill); padding: 1px 7px; }
+    .email-flat-input.subject-input { font-weight: 650; font-size: 12px; }
+    .docked-crm-sidebar { width: 252px; background: var(--bg-surface-subtle); }
+    .sidebar-crm-section { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px; gap: 7px; box-shadow: var(--shadow-xs); }
+    .sidebar-crm-sec-title { font-size: 11px; }
+    .sec-count { font-size: 9px; font-weight: 700; color: var(--primary); background: var(--green-50); border: 1px solid var(--green-100);
+      border-radius: var(--radius-pill); padding: 0 7px; line-height: 16px; }
+    .sidebar-sec-hint { margin: -2px 0 0; font-size: 9.5px; color: var(--text-muted); line-height: 1.4; }
+    .footer-icons-row { gap: 3px; margin-left: 6px; padding-left: 6px; border-left: 1px solid var(--border-light); }
+    .footer-icon-btn { width: 24px; height: 24px; border-radius: 6px; }
+    .footer-icon-btn:hover { background: var(--bg-surface-hover); }
   `]
 })
 export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewInit, OnDestroy {
@@ -3835,9 +3803,6 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
   manualMeetingAttendeeInput = '';
   meetingInternalNote = '';
   meetingOutcome: 'SCHEDULED' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW' | 'RESCHEDULED' = 'SCHEDULED';
-  meetingCalendarAccount = 'default';
-  meetingReminder = '10';
-  meetingVisibility = 'DEFAULT';
 
   // Call fields
   callDate = '';
@@ -3903,6 +3868,19 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
     { value: '23:00', label: '11:00 PM' },
     { value: '23:30', label: '11:30 PM' }
   ];
+
+  /** "30 min", "1 h", "1.5 h" for the duration chips. */
+  shortDuration(min: number): string {
+    return min < 60 ? `${min} min` : `${+(min / 60).toFixed(1)} h`;
+  }
+
+  /** Start to end in words, shown in the When card's header. */
+  meetingDurationLabel(): string {
+    const m = +this.meetingDurationMinutes;
+    if (!m || m <= 0) return '';
+    const h = Math.floor(m / 60), r = m % 60;
+    return h ? (r ? `${h} h ${r} min` : `${h} hour${h === 1 ? '' : 's'}`) : `${m} minutes`;
+  }
 
   durationOptions = [
     { value: 15, label: '15 minutes' },
@@ -5889,7 +5867,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
       },
       error: (err) => {
         this.submitting.set(false);
-        this.toast.error(err.error?.message || 'Failed to update meeting');
+        this.toast.error(err, 'Failed to update meeting');
       }
     });
   }

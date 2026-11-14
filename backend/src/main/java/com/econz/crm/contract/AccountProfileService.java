@@ -133,7 +133,6 @@ public class AccountProfileService {
             if (userId == null) continue;
             User user = userRepository.findById(userId)
                     .orElseThrow(() -> ResourceNotFoundException.of("User", "id", userId));
-            if (!user.isActive()) throw new IllegalArgumentException(user.getDisplayName() + " is not an active user.");
             if (rbac.isMarketing(user)) {
                 throw new IllegalArgumentException(user.getDisplayName() + " is in Marketing, and Marketing users cannot be an account or renewal manager.");
             }

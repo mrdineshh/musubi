@@ -108,6 +108,17 @@ public class GlobalExceptionHandler {
                 .body(ErrorResponse.of("NOT_FOUND", "Resource not found."));
     }
 
+    // ─── 409 A database rule refused the change ──────────────────────────────
+    // Usually a delete of something other records still point at (a company with a contract, say). Services check the
+    // common cases first with a precise message; this is the safety net, so the user still learns why, never "unexpected".
+    @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> handleDataIntegrity(org.springframework.dao.DataIntegrityViolationException ex) {
+        String detail = String.valueOf(ex.getMostSpecificCause().getMessage());
+        log.warn("Data integrity violation: {}", detail);
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ErrorResponse.of("CONFLICT", DataIntegrityMessages.explain(detail)));
+    }
+
     // ─── 500 Catch-all ────────────────────────────────────────────────────────
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGeneric(Exception ex) {

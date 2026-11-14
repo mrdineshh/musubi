@@ -87,7 +87,7 @@ public class ContractRenewalService {
         if (c.getCompany() == null) return null;
         AccountTeamRole role = "RENEWAL".equalsIgnoreCase(c.getDealType()) ? AccountTeamRole.RENEWAL_MANAGER : AccountTeamRole.ACCOUNT_MANAGER;
         for (CompanyAccountTeamMember m : accountTeam.findByCompanyId(c.getCompany().getId())) {
-            if (m.getRole() == role && m.getUser() != null && m.getUser().isActive()) return m.getUser();
+            if (m.getRole() == role && m.getUser() != null) return m.getUser();
         }
         return null;
     }
@@ -111,7 +111,7 @@ public class ContractRenewalService {
         List<CompanyAccountTeamMember> team = accountTeam.findByCompanyId(companyId);
         for (AccountTeamRole role : List.of(AccountTeamRole.RENEWAL_MANAGER, AccountTeamRole.ACCOUNT_MANAGER)) {
             for (CompanyAccountTeamMember m : team) {
-                if (m.getRole() == role && m.getUser() != null && m.getUser().isActive()) return m.getUser();
+                if (m.getRole() == role && m.getUser() != null) return m.getUser();
             }
         }
         return null;
@@ -121,7 +121,7 @@ public class ContractRenewalService {
         List<CompanyAccountTeamMember> team = accountTeam.findByCompanyId(c.getCompany().getId());
         for (AccountTeamRole role : order) {
             for (CompanyAccountTeamMember m : team) {
-                if (m.getRole() == role && m.getUser() != null && m.getUser().isActive()) return m.getUser();
+                if (m.getRole() == role && m.getUser() != null) return m.getUser();
             }
         }
         return c.getOwner();

@@ -20,10 +20,11 @@ interface VisibilityOption {
   iconType: 'created' | 'owned' | 'shared' | 'team' | 'all';
 }
 
+import { UserAvatarComponent } from '../../shared/components/user-avatar/user-avatar.component';
 @Component({
   selector: 'crm-admin-visibility-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, CrmDatePipe],
+  imports: [CommonModule, FormsModule, RouterModule, CrmDatePipe, UserAvatarComponent],
   template: `
     <div class="visibility-page-container">
       <!-- Top Page Header -->
@@ -70,9 +71,7 @@ interface VisibilityOption {
               [class.selected]="selectedUser()?.id === user.id"
               (click)="selectUser(user)"
             >
-              <div class="user-avatar" [style.background-color]="getAvatarBg(user.name || user.email)">
-                {{ getInitials(user.name || user.email) }}
-              </div>
+              <crm-user-avatar [name]="user.name" [email]="user.email" [picture]="user.profilePicture" [size]="32"></crm-user-avatar>
               <div class="user-info">
                 <div class="user-name-row">
                   <span class="user-name">{{ user.name || user.email }}</span>
@@ -103,9 +102,7 @@ interface VisibilityOption {
             <!-- User Info Bar -->
             <div class="config-header">
               <div class="config-user-identity">
-                <div class="user-avatar-lg" [style.background-color]="getAvatarBg(selectedUser()?.name || selectedUser()?.email || '')">
-                  {{ getInitials(selectedUser()?.name || selectedUser()?.email || '') }}
-                </div>
+                <crm-user-avatar [name]="selectedUser()?.name" [email]="selectedUser()?.email" [picture]="selectedUser()?.profilePicture" [size]="40"></crm-user-avatar>
                 <div>
                   <h2 class="config-user-name">{{ selectedUser()?.name || selectedUser()?.email }}</h2>
                   <div class="config-user-meta">
@@ -231,7 +228,8 @@ interface VisibilityOption {
                         <input
                           type="checkbox"
                           [checked]="getFlag(opt.key)"
-                          [disabled]="selectedConfig()?.isAdminLocked || saving()"
+                          [disabled]="selectedConfig()?.isAdminLocked || saving() || (opt.key !== 'canSeeAll' && getFlag('canSeeAll'))"
+                          [title]="opt.key !== 'canSeeAll' && getFlag('canSeeAll') ? 'Included in All Records' : ''"
                           (change)="onToggleFlag(opt.key, $event)"
                         />
                         <span class="toggle-slider"></span>
@@ -279,11 +277,18 @@ interface VisibilityOption {
     </div>
   `,
   styles: [`
+    /* Fills the content area: the people list scrolls inside its card instead of the whole page moving. */
+    :host { display: flex; flex-direction: column; flex: 1; min-height: 0; }
     .visibility-page-container {
       padding: 0;
+      width: 100%;
       max-width: 1300px;
       margin: 0 auto;
       font-family: inherit;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
     }
 
     .page-header {
@@ -332,15 +337,19 @@ interface VisibilityOption {
     /* ── 2-Column Grid Layout ── */
     .visibility-layout {
       display: grid;
-      grid-template-columns: 240px 1fr;
+      grid-template-columns: 260px 1fr;
       gap: 12px;
       align-items: start;
+      flex: 1;
+      min-height: 0;
     }
 
     @media (max-width: 960px) {
+      :host, .visibility-page-container { display: block; }
       .visibility-layout {
         grid-template-columns: 1fr;
       }
+      .users-sidebar-card { height: auto; max-height: 340px; }
     }
 
     /* ── Users Sidebar Card ── */
@@ -352,9 +361,8 @@ interface VisibilityOption {
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      max-height: calc(100vh - 100px);
-      position: sticky;
-      top: 12px;
+      height: 100%;
+      min-height: 0;
     }
 
     .sidebar-header {
@@ -450,33 +458,7 @@ interface VisibilityOption {
       border-color: #c7d2de;
     }
 
-    .user-avatar {
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #fff;
-      font-size: 9.5px;
-      font-weight: 600;
-      flex-shrink: 0;
-      text-transform: uppercase;
-    }
 
-    .user-avatar-lg {
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #fff;
-      font-size: 10.5px;
-      font-weight: 600;
-      flex-shrink: 0;
-      text-transform: uppercase;
-    }
 
     .user-info {
       flex: 1;
@@ -1012,9 +994,9 @@ export class AdminVisibilityPageComponent implements OnInit {
           this.selectUser(nonAdmin || userList[0]);
         }
       },
-      error: () => {
+      error: (err) => {
         this.loadingUsers.set(false);
-        this.toast.error('Failed to load users list.');
+        this.toast.error(err, 'Failed to load users list.');
       }
     });
   }
@@ -1022,6 +1004,7 @@ export class AdminVisibilityPageComponent implements OnInit {
   selectUser(user: UserAdminDto): void {
     if (this.selectedUser()?.id === user.id && this.selectedConfig()) return;
     this.selectedUser.set(user);
+    this.beforeAll = null;
     this.loadUserConfig(user.id);
   }
 
@@ -1042,7 +1025,7 @@ export class AdminVisibilityPageComponent implements OnInit {
       },
       error: (err) => {
         this.loadingConfig.set(false);
-        this.toast.error(err.error?.message || 'Failed to load user visibility settings.');
+        this.toast.error(err, 'Failed to load user visibility settings.');
       }
     });
   }
@@ -1051,8 +1034,28 @@ export class AdminVisibilityPageComponent implements OnInit {
     return this.formValues()[key];
   }
 
+  /** The four narrower switches as they were before "All Records" was switched on, to put back when it is switched off. */
+  private beforeAll: Omit<UpdateVisibilityRequest, 'canSeeAll'> | null = null;
+
   onToggleFlag(key: keyof UpdateVisibilityRequest, event: Event): void {
     const checked = (event.target as HTMLInputElement).checked;
+    if (key === 'canSeeAll') {
+      this.formValues.update(vals => {
+        if (checked) {
+          // All Records includes every other category: switch them all on, remembering how they were.
+          this.beforeAll = { canSeeCreated: vals.canSeeCreated, canSeeOwned: vals.canSeeOwned, canSeeShared: vals.canSeeShared, canSeeTeam: vals.canSeeTeam };
+          return { canSeeCreated: true, canSeeOwned: true, canSeeShared: true, canSeeTeam: true, canSeeAll: true };
+        }
+        // Back to how they were before; if All was already on when the page opened, back to the saved settings.
+        const saved = this.selectedConfig();
+        const prev = this.beforeAll ?? (saved && !saved.canSeeAll
+          ? { canSeeCreated: saved.canSeeCreated, canSeeOwned: saved.canSeeOwned, canSeeShared: saved.canSeeShared, canSeeTeam: saved.canSeeTeam }
+          : { canSeeCreated: vals.canSeeCreated, canSeeOwned: vals.canSeeOwned, canSeeShared: vals.canSeeShared, canSeeTeam: vals.canSeeTeam });
+        this.beforeAll = null;
+        return { ...prev, canSeeAll: false };
+      });
+      return;
+    }
     this.formValues.update(vals => ({
       ...vals,
       [key]: checked
@@ -1088,7 +1091,7 @@ export class AdminVisibilityPageComponent implements OnInit {
       },
       error: (err) => {
         this.saving.set(false);
-        this.toast.error(err.error?.message || 'Failed to update visibility settings.');
+        this.toast.error(err, 'Failed to update visibility settings.');
       }
     });
   }
@@ -1117,18 +1120,6 @@ export class AdminVisibilityPageComponent implements OnInit {
       case 'SALES_REPRESENTATIVE': return 'badge-rep';
       default: return 'badge-viewer';
     }
-  }
-
-  getAvatarBg(name: string): string {
-    const colors = [
-      '#3b82f6', '#8b5cf6', '#ec4899', '#f97316', '#1e7cb5',
-      '#2080bb', '#6366f1', '#1d77b0', '#f59e0b', '#ef4444'
-    ];
-    let hash = 0;
-    for (let i = 0; i < name.length; i++) {
-      hash = name.charCodeAt(i) + ((hash << 5) - hash);
-    }
-    return colors[Math.abs(hash) % colors.length];
   }
 
   getInitials(name: string): string {

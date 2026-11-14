@@ -58,9 +58,8 @@ public class UserService {
                         user.setProfilePicture(photo);
                     }
 
-                    // Bootstrap super admin is always elevated and kept active
+                    // Bootstrap super admin is always elevated
                     if (isBootstrapAdmin || isBootstrapAdminEmail(user.getEmail())) {
-                        user.setActive(true);
                         ensureSuperAdminRole(user);
                     }
 
@@ -80,7 +79,6 @@ public class UserService {
                         if (photo != null) preCreated.setProfilePicture(photo);
 
                         if (isBootstrapAdmin || isBootstrapAdminEmail(preCreated.getEmail())) {
-                            preCreated.setActive(true);
                             ensureSuperAdminRole(preCreated);
                         }
 

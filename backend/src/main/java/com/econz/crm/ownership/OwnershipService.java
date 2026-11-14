@@ -82,9 +82,6 @@ public class OwnershipService {
         if (req.getOwnerId() != null) {
             newOwner = userRepository.findById(req.getOwnerId())
                     .orElseThrow(() -> new ResourceNotFoundException("User not found: " + req.getOwnerId()));
-            if (!newOwner.isActive()) {
-                throw new IllegalStateException("Cannot assign an inactive user as owner: " + newOwner.getEmail());
-            }
             requireCanOwn(type, newOwner);
         }
 
@@ -122,8 +119,7 @@ public class OwnershipService {
             case "CONTRACT" -> {
                 Contract ct = contractOwnership.require(recordId);
                 // A contract out for signature keeps going out from its sender's Gmail, unless that person can no longer send.
-                contractOwnership.reassign(ct, previousOwner, newOwner, actor, changeReason,
-                        previousOwner != null && !previousOwner.isActive());
+                contractOwnership.reassign(ct, previousOwner, newOwner, actor, changeReason, false);
             }
         }
 
@@ -186,9 +182,6 @@ public class OwnershipService {
         if (req.newOwnerId() != null) {
             newOwner = userRepository.findById(req.newOwnerId())
                     .orElseThrow(() -> new ResourceNotFoundException("Target user not found: " + req.newOwnerId()));
-            if (!newOwner.isActive()) {
-                throw new IllegalStateException("Cannot assign an inactive user: " + newOwner.getEmail());
-            }
             requireCanOwn(type, newOwner);
         }
 
@@ -338,7 +331,7 @@ public class OwnershipService {
                     summaries.add(contractOwnership.label(ct) + " (" + ct.getId() + ")");
                     if (!req.dryRun()) {
                         User prev = ct.getOwner();
-                        contractOwnership.reassign(ct, prev, newOwner, actor, reason, prev != null && !prev.isActive());
+                        contractOwnership.reassign(ct, prev, newOwner, actor, reason, false);
                         ownerHistoryRepository.save(RecordOwnerHistory.builder()
                                 .objectType("CONTRACT")
                                 .recordId(ct.getId())
@@ -365,7 +358,7 @@ public class OwnershipService {
         return new BulkReassignResponse(matched, updated, req.dryRun(), summaries, errors);
     }
 
-    // ─── Ownership Transfer During User Deactivation ──────────────────────────
+    // ─── Ownership Transfer Before a User Is Deleted ──────────────────────────
 
     @Transactional
     public BulkReassignResponse transferUserOwnership(UUID sourceUserId, OwnershipTransferRequest req, User actor) {
@@ -376,9 +369,6 @@ public class OwnershipService {
         if (req.targetOwnerId() != null) {
             targetUser = userRepository.findById(req.targetOwnerId())
                     .orElseThrow(() -> new ResourceNotFoundException("Target user not found: " + req.targetOwnerId()));
-            if (!targetUser.isActive()) {
-                throw new IllegalStateException("Cannot transfer ownership to an inactive user: " + targetUser.getEmail());
-            }
         }
 
         // Campaigns go to the target; companies, contacts, deals and contracts go to recordsOwnerId when given, else to the target.
@@ -386,14 +376,11 @@ public class OwnershipService {
         if (req.recordsOwnerId() != null) {
             recordsTarget = userRepository.findById(req.recordsOwnerId())
                     .orElseThrow(() -> new ResourceNotFoundException("User not found: " + req.recordsOwnerId()));
-            if (!recordsTarget.isActive()) {
-                throw new IllegalStateException("Cannot transfer ownership to an inactive user: " + recordsTarget.getEmail());
-            }
         }
 
         String reason = req.changeReason() != null && !req.changeReason().isBlank()
                 ? req.changeReason()
-                : "Ownership transfer upon user deactivation (" + sourceUser.getEmail() + ")";
+                : "Ownership transfer before removing " + sourceUser.getEmail();
         // Check everything first so a transfer never moves half of someone's records.
         List<Contract> contracts = contractOwnership.ownedBy(sourceUserId);
         int sales = companyRepository.findByOwnerId(sourceUserId).size() + contactRepository.findByOwnerId(sourceUserId).size()

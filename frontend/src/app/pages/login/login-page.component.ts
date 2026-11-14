@@ -88,15 +88,6 @@ export class LoginPageComponent {
           throw new Error('User profile not available.');
         }
 
-        if (!profile.isActive) {
-          await this.auth.signOut();
-          this.rbac.clearProfile();
-          const msg = `The account associated with ${userEmail} has been deactivated. Please contact an administrator.`;
-          this.accessDeniedMessage.set(msg);
-          this.toast.error('Account deactivated');
-          return;
-        }
-
         // Auto-connect Google services (Gmail + Calendar) in background
         if (googleToken) {
           this.communicationApi.connectGoogleServices(googleToken).subscribe({

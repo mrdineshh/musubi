@@ -51,8 +51,7 @@ public class UserController {
                 currentUser.getJobRole(),
                 currentUser.getLocation(),
                 roleName,
-                permissions,
-                currentUser.isActive()
+                permissions
         ));
     }
 
@@ -126,7 +125,6 @@ public class UserController {
                 user.getJobRole(),
                 user.getLocation(),
                 roleName,
-                user.isActive(),
                 user.getCreatedAt(),
                 user.getUpdatedAt(),
                 teamDtos,
@@ -136,41 +134,37 @@ public class UserController {
     }
 
     /**
-     * GET /api/v1/users — returns CRM users (name + id + email + active status) for dropdowns/pickers.
-     * Supports ?activeOnly=true
+     * GET /api/v1/users — returns CRM users (name, id, email, picture, role) for dropdowns/pickers.
      */
     @GetMapping
     public ApiResponse<List<UserDto>> getAllUsers(
-            @RequestParam(required = false) Boolean activeOnly,
             @CurrentUser User currentUser) {
         rbacService.requirePermission(currentUser, "company.view");
-        List<User> list = Boolean.TRUE.equals(activeOnly)
-                ? userRepository.findByIsActiveTrueOrderByNameAsc()
-                : userRepository.findAll();
+        List<User> list = userRepository.findAllByOrderByNameAsc();
         List<UserDto> users = list.stream()
-                .map(u -> new UserDto(u.getId().toString(), u.getDisplayName(), u.getEmail(), u.isActive(), u.getRole() != null ? u.getRole().getName() : null))
+                .map(u -> new UserDto(u.getId().toString(), u.getDisplayName(), u.getEmail(), u.getProfilePicture(), u.getRole() != null ? u.getRole().getName() : null))
                 .toList();
         return ApiResponse.of(users);
     }
 
-    /** GET /api/v1/users/campaign-senders — the active users who may own a campaign or send its emails: admins and Marketing. */
+    /** GET /api/v1/users/campaign-senders — the users who may own a campaign or send its emails: admins and Marketing. */
     @GetMapping("/campaign-senders")
     public ApiResponse<List<UserDto>> getCampaignSenders(@CurrentUser User currentUser) {
         rbacService.requirePermission(currentUser, "campaign.view");
-        List<UserDto> users = userRepository.findByIsActiveTrueOrderByNameAsc().stream()
+        List<UserDto> users = userRepository.findAllByOrderByNameAsc().stream()
                 .filter(rbacService::canRunCampaigns)
-                .map(u -> new UserDto(u.getId().toString(), u.getDisplayName(), u.getEmail(), u.isActive(), u.getRole() != null ? u.getRole().getName() : null))
+                .map(u -> new UserDto(u.getId().toString(), u.getDisplayName(), u.getEmail(), u.getProfilePicture(), u.getRole() != null ? u.getRole().getName() : null))
                 .toList();
         return ApiResponse.of(users);
     }
 
-    /** GET /api/v1/users/contract-owners — the active users who may own a contract: admins and people who can work on contracts, never Marketing. */
+    /** GET /api/v1/users/contract-owners — the users who may own a contract: admins and people who can work on contracts, never Marketing. */
     @GetMapping("/contract-owners")
     public ApiResponse<List<UserDto>> getContractOwners(@CurrentUser User currentUser) {
         rbacService.requirePermission(currentUser, "contract.view");
-        List<UserDto> users = userRepository.findByIsActiveTrueOrderByNameAsc().stream()
+        List<UserDto> users = userRepository.findAllByOrderByNameAsc().stream()
                 .filter(rbacService::canOwnContracts)
-                .map(u -> new UserDto(u.getId().toString(), u.getDisplayName(), u.getEmail(), u.isActive(), u.getRole() != null ? u.getRole().getName() : null))
+                .map(u -> new UserDto(u.getId().toString(), u.getDisplayName(), u.getEmail(), u.getProfilePicture(), u.getRole() != null ? u.getRole().getName() : null))
                 .toList();
         return ApiResponse.of(users);
     }
@@ -178,8 +172,8 @@ public class UserController {
     /**
      * GET /api/v1/users/assignable — returns users eligible for record ownership assignment,
      * scoped by the current user's role:
-     * SUPER_ADMIN / ADMIN: all active users.
-     * SALES_MANAGER: active members of teams they manage.
+     * SUPER_ADMIN / ADMIN: all users.
+     * SALES_MANAGER: members of teams they manage.
      * SALES_REPRESENTATIVE: only themselves.
      * VIEWER: only themselves.
      */
@@ -187,9 +181,9 @@ public class UserController {
     public ApiResponse<List<UserDto>> getAssignableUsers(@CurrentUser User currentUser) {
         rbacService.requirePermission(currentUser, "company.view");
         // Marketing users do not own companies, contacts or deals, so they are not offered as owners.
-        List<UserDto> users = userRepository.findByIsActiveTrueOrderByNameAsc().stream()
+        List<UserDto> users = userRepository.findAllByOrderByNameAsc().stream()
                 .filter(u -> !rbacService.isMarketing(u))
-                .map(u -> new UserDto(u.getId().toString(), u.getDisplayName(), u.getEmail(), u.isActive(), u.getRole() != null ? u.getRole().getName() : null))
+                .map(u -> new UserDto(u.getId().toString(), u.getDisplayName(), u.getEmail(), u.getProfilePicture(), u.getRole() != null ? u.getRole().getName() : null))
                 .toList();
         return ApiResponse.of(users);
     }
@@ -197,7 +191,7 @@ public class UserController {
     /**
      * PATCH /api/v1/users/{userId}/primary-team
      * Sets or clears a user's primary team.
-     * Self-management: any active authenticated user (no special permission needed).
+     * Self-management: any authenticated user (no special permission needed).
      * Managing another user: requires team.manage_primary_team (enforced in TeamService).
      */
     @PatchMapping("/{userId}/primary-team")
@@ -209,9 +203,9 @@ public class UserController {
         return ApiResponse.of(null);
     }
 
-    public record UserDto(String id, String name, String email, boolean isActive, String roleName) {
+    public record UserDto(String id, String name, String email, String profilePicture, String roleName) {
         public UserDto(String id, String name, String email) {
-            this(id, name, email, true, null);
+            this(id, name, email, null, null);
         }
     }
 
@@ -224,7 +218,6 @@ public class UserController {
         String jobRole,
         String location,
         String role,
-        Set<String> permissions,
-        boolean isActive
+        Set<String> permissions
     ) {}
 }

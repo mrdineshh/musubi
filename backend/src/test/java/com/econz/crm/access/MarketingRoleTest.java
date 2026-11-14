@@ -58,7 +58,7 @@ class MarketingRoleTest {
     }
 
     private static User user(String role) {
-        return User.builder().id(UUID.randomUUID()).name(role).isActive(true)
+        return User.builder().id(UUID.randomUUID()).name(role)
                 .role(Role.builder().id(UUID.randomUUID()).name(role).build()).build();
     }
 

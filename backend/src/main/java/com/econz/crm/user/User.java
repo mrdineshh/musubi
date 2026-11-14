@@ -57,14 +57,6 @@ public class User {
     @JoinColumn(name = "role_id")
     private Role role;
 
-    /**
-     * When false, the user's account is deactivated and all API requests
-     * will be rejected with 403 Forbidden.
-     */
-    @Column(name = "is_active", nullable = false)
-    @Builder.Default
-    private boolean isActive = true;
-
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

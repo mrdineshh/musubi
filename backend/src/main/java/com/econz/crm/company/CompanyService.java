@@ -350,6 +350,18 @@ public class CompanyService {
                     "Cannot delete company: it has " + dealCount + " associated deal(s). Remove them first.");
         }
 
+        // Contracts keep their company: name them, so the user knows exactly what to delete first.
+        java.util.List<String> contractNumbers = jdbcTemplate.queryForList(
+                "SELECT contract_number FROM contracts WHERE company_id = ? ORDER BY created_at", String.class, id);
+        if (!contractNumbers.isEmpty()) {
+            int n = contractNumbers.size();
+            String shown = String.join(", ", contractNumbers.subList(0, Math.min(3, n))) + (n > 3 ? " and " + (n - 3) + " more" : "");
+            throw new RelationshipConflictException(
+                    "Cannot delete " + company.getCompanyName() + ": it has " + n + " contract" + (n == 1 ? "" : "s")
+                            + " (" + shown + "). Delete " + (n == 1 ? "that contract" : "those contracts")
+                            + " first (cancel " + (n == 1 ? "it" : "them") + " first if not a draft), then delete the company.");
+        }
+
         String companyName = company.getCompanyName();
         companyRepository.delete(company);
         outboxService.appendEvent(
@@ -377,9 +389,6 @@ public class CompanyService {
             rbacService.requirePermission(actor, "company.assign_owner");
             User explicitOwner = userRepository.findById(ownerId)
                     .orElseThrow(() -> new ResourceNotFoundException("User not found: " + ownerId));
-            if (!explicitOwner.isActive()) {
-                throw new IllegalStateException("Cannot assign an inactive user as owner: " + explicitOwner.getEmail());
-            }
             // Gap 3: SALES_MANAGER can only assign ownership to members of their managed teams
             if (rbacService.isSalesManager(actor)) {
                 boolean isManagedTeamMember = teamRepository
@@ -416,7 +425,7 @@ public class CompanyService {
         Team team = teamRepository.findById(teamId)
                 .orElseThrow(() -> new ResourceNotFoundException("Team not found: " + teamId));
         if (!team.isActive()) {
-            throw new IllegalStateException("Cannot assign an inactive team: " + team.getName());
+            throw new RelationshipConflictException("Cannot assign an inactive team: " + team.getName());
         }
         if (rbacService.isSalesManager(actor) && !team.getManager().getId().equals(actor.getId())) {
             throw new ForbiddenException("You can only assign records to teams you manage.");

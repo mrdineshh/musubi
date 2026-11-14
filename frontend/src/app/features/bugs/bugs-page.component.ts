@@ -260,9 +260,9 @@ export class BugsPageComponent implements OnInit, OnDestroy {
         this.totalPages.set(res.data.totalPages);
         this.loading.set(false);
       },
-      error: () => {
+      error: (err) => {
         this.loading.set(false);
-        this.toast.error('Could not load the bug reports');
+        this.toast.error(err, 'Could not load the bug reports');
       }
     });
   }
@@ -292,9 +292,9 @@ export class BugsPageComponent implements OnInit, OnDestroy {
         this.load(this.page());
         this.loadSummary();
       },
-      error: () => {
+      error: (err) => {
         this.busy.set(false);
-        this.toast.error('Could not update the report');
+        this.toast.error(err, 'Could not update the report');
       }
     });
   }
@@ -309,9 +309,9 @@ export class BugsPageComponent implements OnInit, OnDestroy {
         this.load(this.page());
         this.loadSummary();
       },
-      error: () => {
+      error: (err) => {
         this.busy.set(false);
-        this.toast.error('Could not delete the report');
+        this.toast.error(err, 'Could not delete the report');
       }
     });
   }
@@ -334,9 +334,9 @@ export class BugsPageComponent implements OnInit, OnDestroy {
         this.shotLoading.set(null);
         this.shot.set(url);
       },
-      error: () => {
+      error: (err) => {
         this.shotLoading.set(null);
-        this.toast.error('Could not load the screenshot');
+        this.toast.error(err, 'Could not load the screenshot');
       }
     });
   }

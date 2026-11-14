@@ -44,7 +44,6 @@ public class CalendarWatchRenewalSchedulerTest {
                 .id(UUID.randomUUID())
                 .name("Renewal Scheduler Test")
                 .email("renewal@econz.test")
-                .isActive(true)
                 .build();
 
         expiringWatch = GoogleCalendarWatchState.builder()
@@ -103,7 +102,6 @@ public class CalendarWatchRenewalSchedulerTest {
                 .id(UUID.randomUUID())
                 .name("User Two")
                 .email("user2@econz.test")
-                .isActive(true)
                 .build();
 
         GoogleCalendarWatchState watch2 = GoogleCalendarWatchState.builder()
@@ -151,8 +149,8 @@ public class CalendarWatchRenewalSchedulerTest {
     @Test
     @DisplayName("renewExpiringChannels: renews multiple channels in one pass")
     void testRenewExpiringChannels_MultipleChannels_AllProcessed() {
-        User user2 = User.builder().id(UUID.randomUUID()).name("User 2").email("u2@test.com").isActive(true).build();
-        User user3 = User.builder().id(UUID.randomUUID()).name("User 3").email("u3@test.com").isActive(true).build();
+        User user2 = User.builder().id(UUID.randomUUID()).name("User 2").email("u2@test.com").build();
+        User user3 = User.builder().id(UUID.randomUUID()).name("User 3").email("u3@test.com").build();
 
         GoogleCalendarWatchState watch2 = GoogleCalendarWatchState.builder()
                 .user(user2).calendarId("primary").channelId("ch2").resourceId("r2")

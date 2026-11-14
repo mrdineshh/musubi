@@ -277,14 +277,6 @@ class ContractRenewalServiceTest {
     }
 
     @Test
-    void anInactiveManagerIsSkipped() {
-        User gone = User.builder().id(UUID.randomUUID()).name("Gone").email("g@econz.net").isActive(false).build();
-        member(AccountTeamRole.RENEWAL_MANAGER, gone);
-        member(AccountTeamRole.ACCOUNT_MANAGER, accountMgr);
-        assertEquals(accountMgr, service.renewalOwner(order()));
-    }
-
-    @Test
     void onlyTheAccountAndRenewalManagersCountAsManagers() {
         member(AccountTeamRole.ACCOUNT_MANAGER, accountMgr);
         member(AccountTeamRole.RENEWAL_MANAGER, renewalMgr);
@@ -335,10 +327,7 @@ class ContractRenewalServiceTest {
         Contract nda = order();
         nda.setKind(ContractKind.NDA);
         assertTrue(service.missingManagerWarning(nda).contains("NDA"));
-        // an account manager does not stand in for a missing renewal manager, and an inactive one does not count
-        User gone = User.builder().id(UUID.randomUUID()).name("Gone").email("g@econz.net").isActive(false).build();
-        member(AccountTeamRole.ACCOUNT_MANAGER, gone);
-        assertNull(service.approvalManager(psnb));
+        // an account manager does not stand in for a missing renewal manager
         member(AccountTeamRole.ACCOUNT_MANAGER, accountMgr);
         assertNull(service.approvalManager(renewal));
         assertNull(service.missingManagerWarning(psnb));

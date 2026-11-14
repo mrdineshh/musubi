@@ -37,7 +37,6 @@ public class AuditLogServiceUnitTest {
                 .id(UUID.randomUUID())
                 .name("Admin Actor")
                 .email("admin@econz.net")
-                .isActive(true)
                 .build();
     }
 

@@ -80,7 +80,7 @@ public interface ContractRepository extends JpaRepository<Contract, UUID> {
 
     long countByCompanyId(UUID companyId);
 
-    /** Everything a person owns, for ownership transfer and for the checks before a user is deactivated or deleted. */
+    /** Everything a person owns, for ownership transfer and for the checks before a user is deleted. */
     List<Contract> findByOwnerId(UUID ownerId);
 
     List<Contract> findByStatusOrderByUpdatedAtAsc(ContractStatus status);

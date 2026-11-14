@@ -626,8 +626,8 @@ export class AdminPropertiesPageComponent implements OnInit {
         this.isLoading.set(false);
         this.cdr.markForCheck();
       },
-      error: () => {
-        this.toast.error('Failed to load properties');
+      error: (err) => {
+        this.toast.error(err, 'Failed to load properties');
         this.isLoading.set(false);
         this.cdr.markForCheck();
       }
@@ -770,8 +770,8 @@ export class AdminPropertiesPageComponent implements OnInit {
         this.toast.success(r.data.isActive ? 'Property activated' : 'Property deactivated');
         this.loadAll();
       },
-      error: () => {
-        this.toast.error('Failed to update property status');
+      error: (err) => {
+        this.toast.error(err, 'Failed to update property status');
         this.cdr.markForCheck();
       }
     });

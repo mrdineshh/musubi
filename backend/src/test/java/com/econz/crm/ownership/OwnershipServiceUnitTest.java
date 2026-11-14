@@ -51,7 +51,6 @@ public class OwnershipServiceUnitTest {
 
     private User actor;
     private User newOwner;
-    private User inactiveUser;
 
     @BeforeEach
     void setUp() {
@@ -59,22 +58,14 @@ public class OwnershipServiceUnitTest {
                 .id(UUID.randomUUID())
                 .name("Actor User")
                 .email("actor@econz.net")
-                .isActive(true)
                 .build();
 
         newOwner = User.builder()
                 .id(UUID.randomUUID())
                 .name("New Owner")
                 .email("owner@econz.net")
-                .isActive(true)
                 .build();
 
-        inactiveUser = User.builder()
-                .id(UUID.randomUUID())
-                .name("Inactive User")
-                .email("inactive@econz.net")
-                .isActive(false)
-                .build();
     }
 
     @Test
@@ -108,29 +99,6 @@ public class OwnershipServiceUnitTest {
         assertThrows(IllegalArgumentException.class, () -> OwnershipService.validateObjectType("lead"));
         assertThrows(IllegalArgumentException.class, () -> OwnershipService.validateObjectType("account"));
         assertThrows(IllegalArgumentException.class, () -> OwnershipService.validateObjectType(null));
-    }
-
-    @Test
-    @DisplayName("assignOwner fails if new owner is inactive")
-    void testAssignOwnerInactiveUser() {
-        UUID companyId = UUID.randomUUID();
-        Company company = Company.builder()
-                .id(companyId)
-                .companyName("Acme Corp")
-                .owner(actor)
-                .build();
-        when(companyRepository.findById(companyId)).thenReturn(Optional.of(company));
-        when(userRepository.findById(inactiveUser.getId())).thenReturn(Optional.of(inactiveUser));
-
-        AssignOwnerRequest req = new AssignOwnerRequest();
-        req.setOwnerId(inactiveUser.getId());
-        req.setChangeReason("Reassignment");
-
-        IllegalStateException ex = assertThrows(IllegalStateException.class, () ->
-                ownershipService.assignOwner("COMPANY", companyId, req, actor));
-
-        assertTrue(ex.getMessage().contains("Cannot assign an inactive user"));
-        verify(ownerHistoryRepository, never()).save(any());
     }
 
     @Test

@@ -796,7 +796,7 @@ public class DashboardQueryService {
     @Transactional(readOnly = true)
     public List<BreakdownMetricDto> computeUsersByRole() {
         List<Object[]> rows = em.createQuery(
-                "SELECT u.role.name, COUNT(u) FROM User u WHERE u.isActive = true GROUP BY u.role.name",
+                "SELECT u.role.name, COUNT(u) FROM User u GROUP BY u.role.name",
                 Object[].class
         ).getResultList();
 

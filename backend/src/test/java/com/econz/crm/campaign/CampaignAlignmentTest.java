@@ -36,34 +36,6 @@ class CampaignAlignmentTest {
 
     // ─── A person leaves ───────────────────────────────────────────────────────
 
-    @Test
-    void deactivatingAUserPausesTheirRunningCampaignsAndLogsEachOne() {
-        CampaignRepository repo = mock(CampaignRepository.class);
-        AuditLogService audit = mock(AuditLogService.class);
-        Campaign running = campaign("Launch", CampaignStatus.ACTIVE);
-        when(repo.findLiveInvolving(eq(leaver.getId()), eq(EnumSet.of(CampaignStatus.SCHEDULED, CampaignStatus.ACTIVE))))
-                .thenReturn(List.of(running));
-
-        List<String> paused = new CampaignOffboardingService(repo, audit).pauseCampaignsOf(leaver, admin);
-
-        assertEquals(List.of("Launch"), paused);
-        assertEquals(CampaignStatus.PAUSED, running.getStatus());
-        verify(repo).save(running);
-        verify(audit).log(eq(admin), eq("CAMPAIGN_STATUS_CHANGED"), eq("CAMPAIGN"), eq(running.getId()),
-                contains("paused"), isNull(), isNull(), isNull());
-    }
-
-    @Test
-    void deactivatingAUserWithNoRunningCampaignsChangesNothing() {
-        CampaignRepository repo = mock(CampaignRepository.class);
-        AuditLogService audit = mock(AuditLogService.class);
-        when(repo.findLiveInvolving(any(), any())).thenReturn(List.of());
-
-        assertTrue(new CampaignOffboardingService(repo, audit).pauseCampaignsOf(leaver, admin).isEmpty());
-        verify(repo, never()).save(any());
-        verifyNoInteractions(audit);
-    }
-
     // ─── Unsubscribe leaves a trace ────────────────────────────────────────────
 
     @Test

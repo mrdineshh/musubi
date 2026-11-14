@@ -14,6 +14,5 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     Optional<User> findByEmailIgnoreCase(String email);
     boolean existsByFirebaseUid(String firebaseUid);
     boolean existsByEmailIgnoreCase(String email);
-    List<User> findByIsActiveTrue();
-    List<User> findByIsActiveTrueOrderByNameAsc();
+    List<User> findAllByOrderByNameAsc();
 }

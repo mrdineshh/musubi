@@ -7,6 +7,8 @@ export interface UserDto {
   id: string;
   name: string;
   email: string;
+  /** Google profile photo, when the person has signed in at least once. */
+  profilePicture?: string | null;
   roleName?: string | null;
 }
 
@@ -20,7 +22,6 @@ export interface UserAdminDto {
   location?: string | null;
   roleName: string | null;
   roleId: string | null;
-  isActive: boolean;
   createdAt: string;
   updatedAt: string;
   primaryTeam?: TeamSummaryDto | null;
@@ -49,7 +50,6 @@ export interface CreateUserRequest {
 export interface UpdateUserRoleRequest {
   roleId?: string | null;
   unassignRole?: boolean;
-  isActive?: boolean;
   name?: string;
   email?: string;
 }
@@ -84,7 +84,6 @@ export interface UserProfileDto {
   jobRole?: string | null;
   location?: string | null;
   role: string;
-  isActive: boolean;
   createdAt: string;
   updatedAt: string;
   teams: UserTeamMembershipDto[];
@@ -105,24 +104,23 @@ export class UserApiService {
   private api = inject(ApiClientService);
 
   /** List all users (for dropdowns in forms) */
-  list(activeOnly?: boolean): Observable<ApiResponse<UserDto[]>> {
-    const params = activeOnly ? { activeOnly: 'true' } : undefined;
-    return this.api.get<ApiResponse<UserDto[]>>('/users', params);
+  list(): Observable<ApiResponse<UserDto[]>> {
+    return this.api.get<ApiResponse<UserDto[]>>('/users');
   }
 
-  /** Active users who may own a campaign or send its emails: admins and Marketing */
+  /** Users who may own a campaign or send its emails: admins and Marketing */
   listCampaignSenders(): Observable<ApiResponse<UserDto[]>> {
     return this.api.get<ApiResponse<UserDto[]>>('/users/campaign-senders');
   }
 
-  /** Active users who may own a contract: admins and people who can work on contracts, never Marketing */
+  /** Users who may own a contract: admins and people who can work on contracts, never Marketing */
   listContractOwners(): Observable<ApiResponse<UserDto[]>> {
     return this.api.get<ApiResponse<UserDto[]>>('/users/contract-owners');
   }
 
-  /** List active users only (for owner assignment and user selection) */
+  /** All users (for owner assignment and user selection); kept as an alias of list(). */
   listActive(): Observable<ApiResponse<UserDto[]>> {
-    return this.list(true);
+    return this.list();
   }
 
   /**

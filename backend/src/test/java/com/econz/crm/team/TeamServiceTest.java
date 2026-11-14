@@ -76,7 +76,6 @@ public class TeamServiceTest {
                 .email("admin@econz.net")
                 .name("Admin User")
                 .role(adminRole)
-                .isActive(true)
                 .build();
 
         managerUser = User.builder()
@@ -84,7 +83,6 @@ public class TeamServiceTest {
                 .email("manager@econz.net")
                 .name("Manager User")
                 .role(managerRole)
-                .isActive(true)
                 .build();
 
         repUser = User.builder()
@@ -92,7 +90,6 @@ public class TeamServiceTest {
                 .email("rep@econz.net")
                 .name("Rep User")
                 .role(repRole)
-                .isActive(true)
                 .build();
     }
 
@@ -130,7 +127,7 @@ public class TeamServiceTest {
 
         when(teamRepository.existsByNameIgnoreCase("North America Sales")).thenReturn(true);
 
-        assertThrows(IllegalStateException.class, () -> teamService.createTeam(req, adminActor));
+        assertThrows(com.econz.crm.common.exception.RelationshipConflictException.class, () -> teamService.createTeam(req, adminActor));
         verify(teamRepository, never()).save(any());
     }
 
@@ -142,7 +139,7 @@ public class TeamServiceTest {
         when(teamRepository.existsByNameIgnoreCase("North America Sales")).thenReturn(false);
         when(userRepository.findById(repUser.getId())).thenReturn(Optional.of(repUser));
 
-        assertThrows(IllegalStateException.class, () -> teamService.createTeam(req, adminActor));
+        assertThrows(com.econz.crm.common.exception.RelationshipConflictException.class, () -> teamService.createTeam(req, adminActor));
     }
 
     @Test
@@ -180,7 +177,7 @@ public class TeamServiceTest {
 
         when(teamRepository.findByIdWithManager(teamId)).thenReturn(Optional.of(team));
 
-        assertThrows(IllegalStateException.class, () ->
+        assertThrows(com.econz.crm.common.exception.RelationshipConflictException.class, () ->
                 teamService.removeMember(teamId, managerUser.getId(), adminActor));
     }
 
@@ -217,7 +214,6 @@ public class TeamServiceTest {
                 .id(UUID.randomUUID())
                 .name("Other Manager")
                 .role(managerRole)
-                .isActive(true)
                 .build();
 
         Team team = Team.builder()
@@ -240,7 +236,7 @@ public class TeamServiceTest {
     @DisplayName("addMember - a Marketing user cannot be put in a team")
     void addMember_marketingUser_isRefused() {
         UUID teamId = UUID.randomUUID();
-        User marketing = User.builder().id(UUID.randomUUID()).name("Marketer").isActive(true)
+        User marketing = User.builder().id(UUID.randomUUID()).name("Marketer")
                 .role(Role.builder().id(UUID.randomUUID()).name("MARKETING").build()).build();
         Team team = Team.builder().id(teamId).name("Team").manager(managerUser).isActive(true).build();
         when(teamRepository.findByIdWithManager(teamId)).thenReturn(Optional.of(team));

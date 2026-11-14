@@ -1,6 +1,9 @@
 package com.econz.crm.view;
 
 import com.econz.crm.campaign.CampaignContact;
+import com.econz.crm.contract.Contract;
+import com.econz.crm.contract.ContractKind;
+import com.econz.crm.contract.ContractStatus;
 import com.econz.crm.campaign.EmailSuppression;
 import com.econz.crm.company.Company;
 import com.econz.crm.property.CustomProperty;
@@ -48,6 +51,12 @@ import java.util.*;
  *   __campaign__        is_in / is_not_in  value = campaign id: member (or not) of that campaign
  *   __campaign_any__    in_any / in_none:  member of at least one campaign, or of none
  *   __campaign_unsub__  unsubscribed / subscribed: the contact's address has opted out of campaign email, or not
+ *
+ * Contract conditions (companies only, EXISTS subqueries; cancelled contracts never count):
+ *   __contract_any__    has_contract / no_contract: any contract at all;
+ *                       has_active_order / no_active_order: a completed order whose term has not ended
+ *   __contract_status__ has_status / no_status   value = ContractStatus name
+ *   __contract_kind__   has_kind / no_kind       value = ORDER or NDA
  */
 @Component
 @RequiredArgsConstructor
@@ -149,6 +158,12 @@ public class ViewFilterExecutor {
             return buildCampaignPredicate(key, op, filter.getValue(), root, query, cb);
         }
 
+        // ── Contract conditions ──
+        if (key.startsWith("__contract_")) {
+            if (!"COMPANY".equalsIgnoreCase(objectType)) return null;
+            return buildContractPredicate(key, op, filter.getValue(), root, query, cb);
+        }
+
         // ── Custom property (starts with __cp_) ──
         if (key.startsWith("__cp_")) {
             String internalName = key.substring(5);
@@ -159,6 +174,63 @@ public class ViewFilterExecutor {
         // ── Standard entity field ──
         String normalizedField = normalizeFieldName(objectType, key);
         return buildStandardPredicate(normalizedField, op, filter.getValue(), root, cb, objectType, actorId);
+    }
+
+    // ─── Contract conditions (companies) ───────────────────────────────────────
+
+    private <T> Predicate buildContractPredicate(String key, String op, String rawValue,
+                                                 Root<T> root, CriteriaQuery<?> query, CriteriaBuilder cb) {
+        switch (key) {
+            case "__contract_any__" -> {
+                return switch (op) {
+                    case "has_contract" -> cb.exists(contractsOf(root, query, cb, null, null, false));
+                    case "no_contract" -> cb.not(cb.exists(contractsOf(root, query, cb, null, null, false)));
+                    case "has_active_order" -> cb.exists(contractsOf(root, query, cb, ContractStatus.COMPLETED, ContractKind.ORDER, true));
+                    case "no_active_order" -> cb.not(cb.exists(contractsOf(root, query, cb, ContractStatus.COMPLETED, ContractKind.ORDER, true)));
+                    default -> throw new IllegalArgumentException("Unsupported contract operator: " + op);
+                };
+            }
+            case "__contract_status__" -> {
+                ContractStatus status = ContractStatus.valueOf(clean(rawValue).toUpperCase());
+                Predicate has = cb.exists(contractsOf(root, query, cb, status, null, false));
+                return switch (op) {
+                    case "has_status", "is", "equals" -> has;
+                    case "no_status", "is_not", "not_equals" -> cb.not(has);
+                    default -> throw new IllegalArgumentException("Unsupported contract operator: " + op);
+                };
+            }
+            case "__contract_kind__" -> {
+                ContractKind kind = ContractKind.valueOf(clean(rawValue).toUpperCase());
+                Predicate has = cb.exists(contractsOf(root, query, cb, null, kind, false));
+                return switch (op) {
+                    case "has_kind", "is", "equals" -> has;
+                    case "no_kind", "is_not", "not_equals" -> cb.not(has);
+                    default -> throw new IllegalArgumentException("Unsupported contract operator: " + op);
+                };
+            }
+            default -> throw new IllegalArgumentException("Unknown contract condition: " + key);
+        }
+    }
+
+    /**
+     * The company's contracts, never the cancelled ones; narrowed to a status and/or kind when given.
+     * {@code running}: only those whose term has not ended (no end date, or ending today or later).
+     */
+    private <T> Subquery<UUID> contractsOf(Root<T> root, CriteriaQuery<?> query, CriteriaBuilder cb,
+                                           ContractStatus status, ContractKind kind, boolean running) {
+        Subquery<UUID> sub = query.subquery(UUID.class);
+        Root<Contract> c = sub.from(Contract.class);
+        List<Predicate> where = new ArrayList<>();
+        where.add(cb.equal(c.get("company").get("id"), root.get("id")));
+        where.add(cb.notEqual(c.get("status"), ContractStatus.CANCELLED));
+        if (status != null) where.add(cb.equal(c.get("status"), status));
+        if (kind != null) where.add(cb.equal(c.get("kind"), kind));
+        if (running) {
+            where.add(cb.or(cb.isNull(c.get("endDate")),
+                    cb.greaterThanOrEqualTo(c.<LocalDate>get("endDate"), LocalDate.now())));
+        }
+        sub.select(c.<UUID>get("id")).where(where.toArray(new Predicate[0]));
+        return sub;
     }
 
     // ─── Campaign conditions (contacts) ────────────────────────────────────────

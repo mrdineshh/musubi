@@ -204,7 +204,7 @@ public class ContractService {
     }
 
     void notifyApprovers(Contract c, User actor, String title, String message) {
-        for (User approver : userRepository.findByIsActiveTrue()) {
+        for (User approver : userRepository.findAll()) {
             if (rbac.hasPermission(approver, "contract.approve")) {
                 notifications.notify(approver, actor, NotificationService.Draft.of(NotificationType.CONTRACT_SUBMITTED, "CONTRACT",
                         title, message, c.getId(), c.getContractNumber(), NotificationService.linkFor("CONTRACT", c.getId())));
@@ -213,7 +213,7 @@ public class ContractService {
     }
 
     void notifyApprovers(Contract c, User actor) {
-        for (User approver : userRepository.findByIsActiveTrue()) {
+        for (User approver : userRepository.findAll()) {
             if (rbac.hasPermission(approver, "contract.approve")) {
                 notifications.notify(approver, actor, NotificationService.Draft.of(NotificationType.CONTRACT_SUBMITTED, "CONTRACT",
                         "Contract waiting for your approval",

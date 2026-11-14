@@ -39,7 +39,7 @@ public class SavedViewAccessService {
      */
     @Transactional(readOnly = true)
     public boolean canReadView(User user, SavedView view) {
-        if (user == null || !user.isActive()) return false;
+        if (user == null) return false;
         if (rbacService.isAdmin(user)) return true;
         if (view.getCreatedBy().getId().equals(user.getId())) return true;
         return switch (view.getSharingLevel()) {
@@ -60,7 +60,7 @@ public class SavedViewAccessService {
      */
     @Transactional(readOnly = true)
     public boolean canEditView(User user, SavedView view) {
-        if (user == null || !user.isActive()) return false;
+        if (user == null) return false;
         if (rbacService.isAdmin(user)) return true;
         return view.getCreatedBy().getId().equals(user.getId());
     }
@@ -75,7 +75,7 @@ public class SavedViewAccessService {
      */
     @Transactional(readOnly = true)
     public boolean canDeleteView(User user, SavedView view) {
-        if (user == null || !user.isActive()) return false;
+        if (user == null) return false;
         if (view.isSystem()) {
             return rbacService.isSuperAdmin(user);
         }

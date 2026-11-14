@@ -96,15 +96,8 @@ public class FirebaseAuthFilter extends OncePerRequestFilter {
         String token = authHeader.substring(7).trim();
 
         try {
+            // People are removed by deleting them; a deleted user is unknown and verifyAndGetUser refuses them.
             User user = firebaseAuthService.verifyAndGetUser(token);
-
-            // Block deactivated accounts immediately
-            if (!user.isActive()) {
-                log.warn("Blocked deactivated user: {}", user.getEmail());
-                sendError(request, response, HttpServletResponse.SC_FORBIDDEN, "FORBIDDEN",
-                        "Your account has been deactivated. Please contact an administrator.");
-                return;
-            }
 
             int retryAfter = rateLimiter.tryAcquire(user.getId());
             if (retryAfter > 0) {

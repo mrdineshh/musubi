@@ -88,10 +88,6 @@ interface VisibilityDimension {
               <div class="hero-info">
                 <div class="name-row">
                   <h1 class="user-display-name">{{ user.name || 'CRM User' }}</h1>
-                  <span class="status-pill" [class.status-active]="user.isActive" [class.status-inactive]="!user.isActive">
-                    <span class="status-dot"></span>
-                    {{ user.isActive ? 'Active Account' : 'Inactive Account' }}
-                  </span>
                   <span class="role-badge" *ngIf="user.role">
                     {{ formatRole(user.role) }}
                   </span>
@@ -502,13 +498,6 @@ interface VisibilityDimension {
                 <span class="detail-value">{{ user.location || 'Not configured' }}</span>
               </div>
 
-              <div class="detail-item">
-                <span class="detail-label">Account Status</span>
-                <span class="detail-value">
-                  <span class="status-pill status-active" *ngIf="user.isActive"><span class="status-dot"></span>Active</span>
-                  <span class="status-pill status-inactive" *ngIf="!user.isActive"><span class="status-dot"></span>Inactive</span>
-                </span>
-              </div>
 
               <div class="detail-item">
                 <span class="detail-label">Assigned Role</span>
@@ -2670,7 +2659,7 @@ export class ProfilePageComponent implements OnInit {
         },
         error: (err) => {
           this.savingSignature.set(false);
-          this.toast.error(err.error?.message || 'Failed to update signature');
+          this.toast.error(err, 'Failed to update signature');
         }
       });
     } else {
@@ -2688,7 +2677,7 @@ export class ProfilePageComponent implements OnInit {
         },
         error: (err) => {
           this.savingSignature.set(false);
-          this.toast.error(err.error?.message || 'Failed to create signature');
+          this.toast.error(err, 'Failed to create signature');
         }
       });
     }
@@ -2701,7 +2690,7 @@ export class ProfilePageComponent implements OnInit {
         this.loadSignatures();
       },
       error: (err) => {
-        this.toast.error(err.error?.message || 'Failed to set default signature');
+        this.toast.error(err, 'Failed to set default signature');
       }
     });
   }
@@ -2904,7 +2893,7 @@ export class ProfilePageComponent implements OnInit {
       error: (err) => {
         console.error('Failed to update profile:', err);
         this.saving.set(false);
-        this.toast.error(err?.error?.message || 'Failed to update profile');
+        this.toast.error(err, 'Failed to update profile');
       }
     });
   }
@@ -2929,7 +2918,7 @@ export class ProfilePageComponent implements OnInit {
       error: (err) => {
         console.error('Failed to set primary team:', err);
         this.settingPrimary.set(false);
-        this.toast.error(err?.error?.message || 'Failed to set primary team');
+        this.toast.error(err, 'Failed to set primary team');
       }
     });
   }

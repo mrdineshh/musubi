@@ -25,6 +25,6 @@ public interface RecordUserShareRepository extends JpaRepository<RecordUserShare
     void deleteByObjectTypeAndRecordIdAndUserId(
             String objectType, UUID recordId, UUID userId);
 
-    /** Find all shares for a given user — useful for cascading cleanup on user deactivation. */
+    /** Find all shares for a given user — useful for cleanup when a user is deleted. */
     List<RecordUserShare> findByUserId(UUID userId);
 }

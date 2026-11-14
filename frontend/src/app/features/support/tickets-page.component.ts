@@ -785,9 +785,9 @@ export class TicketsPageComponent implements OnInit {
           this.loadTickets();
           this.closeModal();
         },
-        error: () => {
+        error: (err) => {
           this.submitting.set(false);
-          this.toast.error('Failed to update ticket');
+          this.toast.error(err, 'Failed to update ticket');
         }
       });
     } else {
@@ -798,9 +798,9 @@ export class TicketsPageComponent implements OnInit {
           this.loadTickets();
           this.closeModal();
         },
-        error: () => {
+        error: (err) => {
           this.submitting.set(false);
-          this.toast.error('Failed to create ticket');
+          this.toast.error(err, 'Failed to create ticket');
         }
       });
     }

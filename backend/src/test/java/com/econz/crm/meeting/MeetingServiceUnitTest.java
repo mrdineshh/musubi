@@ -110,14 +110,12 @@ public class MeetingServiceUnitTest {
                 .id(UUID.randomUUID())
                 .name("Sarah Sales")
                 .email("sarah@econz.net")
-                .isActive(true)
                 .build();
 
         colleagueUser = User.builder()
                 .id(UUID.randomUUID())
                 .name("Dan Engineer")
                 .email("dan@econz.net")
-                .isActive(true)
                 .build();
 
         testCompany = Company.builder()

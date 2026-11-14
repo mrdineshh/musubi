@@ -489,7 +489,7 @@ export class AddAssociationDialogComponent implements OnInit {
       },
       error: (err) => {
         this.submitting.set(false);
-        this.toast.error(err.error?.message || 'Failed to create association.');
+        this.toast.error(err, 'Failed to create association.');
       }
     });
   }

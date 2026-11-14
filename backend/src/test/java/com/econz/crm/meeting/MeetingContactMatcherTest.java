@@ -41,7 +41,6 @@ public class MeetingContactMatcherTest {
                 .id(UUID.randomUUID())
                 .name("Alice Internal")
                 .email("alice@econz.net")
-                .isActive(true)
                 .build();
 
         sampleContact = Contact.builder()

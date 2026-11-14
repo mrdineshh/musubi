@@ -526,26 +526,6 @@ class CampaignSendFlowTest {
     }
 
     @Test
-    void unsubscribeAddressIsMasked() {
-        assertEquals("a***@example.com", CampaignUnsubscribeController.mask("Asha@example.com"));
-        assertEquals("your address", CampaignUnsubscribeController.mask("nonsense"));
-    }
-    @Test
-    void workerHoldsMessagesOfADeactivatedSender() {
-        CampaignSend s = queued("a@example.com");
-        owner.setActive(false);
-        try {
-            claim(s);
-            worker.processQueue();
-        } finally {
-            owner.setActive(true);
-        }
-
-        assertEquals(CampaignSend.Status.QUEUED, s.getStatus());
-        verify(gmail, never()).sendEmail(any(), any());
-    }
-
-    @Test
     void campaignEmailsAreMarkedWithTheirCampaign() {
         CampaignSend s = queued("a@example.com");
         claim(s);

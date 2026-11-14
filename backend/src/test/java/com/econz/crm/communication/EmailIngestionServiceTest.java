@@ -83,8 +83,8 @@ class EmailIngestionServiceTest {
 
     @BeforeEach
     void setUp() {
-        alice = User.builder().id(UUID.randomUUID()).email("alice@econz.net").isActive(true).build();
-        bob = User.builder().id(UUID.randomUUID()).email("bob@econz.net").isActive(true).build();
+        alice = User.builder().id(UUID.randomUUID()).email("alice@econz.net").build();
+        bob = User.builder().id(UUID.randomUUID()).email("bob@econz.net").build();
         company = Company.builder().id(UUID.randomUUID()).companyName("Client Co").build();
         client = Contact.builder().id(UUID.randomUUID()).firstName("Cli").lastName("Ent").email("client@client.example").company(company).build();
 

@@ -392,7 +392,7 @@ export class DealFormComponent implements OnInit {
         this.onCompanyChange();
       },
       error: (err) => {
-        this.toast.error(err.error?.message || 'Failed to create company');
+        this.toast.error(err, 'Failed to create company');
         this.submittingInline.set(false);
       }
     });
@@ -413,7 +413,7 @@ export class DealFormComponent implements OnInit {
         this.form.patchValue({ contactIds: [...currentContacts, res.data.id] });
       },
       error: (err) => {
-        this.toast.error(err.error?.message || 'Failed to create contact');
+        this.toast.error(err, 'Failed to create contact');
         this.submittingInline.set(false);
       }
     });

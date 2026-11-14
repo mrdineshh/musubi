@@ -86,7 +86,7 @@ public class GoogleOAuthService {
             return CallbackResult.failure("invalid_state");
         }
         User user = userRepository.findById(userId).orElse(null);
-        if (user == null || !user.isActive()) {
+        if (user == null) {
             return CallbackResult.failure("user_not_found");
         }
 

@@ -68,7 +68,7 @@ public class RecordAccessController {
             @PathVariable UUID userId,
             @RequestBody OwnershipTransferRequest req,
             @CurrentUser User actor) {
-        rbacService.requirePermission(actor, "user.deactivate");
+        rbacService.requirePermission(actor, "user.delete");
         return ResponseEntity.ok(ApiResponse.of(ownershipService.transferUserOwnership(userId, req, actor)));
     }
 

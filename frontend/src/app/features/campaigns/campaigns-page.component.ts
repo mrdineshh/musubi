@@ -199,9 +199,10 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
       </crm-pagination>
 
       <div class="crm-modal-backdrop" *ngIf="showModal" (click)="closeModal()">
-        <div class="crm-modal-container crm-modal-container--md" (click)="$event.stopPropagation()">
+        <div class="crm-modal-container rf-modal" (click)="$event.stopPropagation()">
           <div class="crm-modal-header">
             <div class="crm-modal-header-left">
+              <div class="crm-type-badge-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
               <div class="crm-modal-header-text">
                 <h3 class="crm-modal-title">{{ editingItem ? 'Edit campaign' : 'New campaign' }}</h3>
                 <p class="crm-modal-subtitle">
@@ -212,7 +213,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
             <button class="crm-modal-close-btn" (click)="closeModal()" aria-label="Close">✕</button>
           </div>
 
-          <div class="crm-modal-body">
+          <div class="rf-modal-body">
             <crm-campaign-form
               [initialData]="editingItem || undefined"
               [isEditMode]="!!editingItem"

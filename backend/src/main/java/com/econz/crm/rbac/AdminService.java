@@ -38,7 +38,6 @@ public class AdminService {
     private final JdbcTemplate jdbcTemplate;
     private final UserVisibilityService userVisibilityService;
     private final AuditLogService auditLogService;
-    private final com.econz.crm.campaign.CampaignOffboardingService campaignOffboardingService;
     private final com.econz.crm.campaign.CampaignRepository campaignRepository;
     private final com.econz.crm.contract.ContractOwnership contractOwnership;
 
@@ -69,7 +68,6 @@ public class AdminService {
                 .email(normalizedEmail)
                 .name(req.name() != null ? req.name().trim() : null)
                 .role(role)
-                .isActive(true)
                 .build();
 
         User saved = userRepository.save(newUser);
@@ -109,28 +107,6 @@ public class AdminService {
                 throw new IllegalArgumentException("Email '" + newEmail + "' is already in use by another user.");
             }
             user.setEmail(newEmail);
-        }
-
-        if (req.isActive() != null) {
-            if (isBootstrapAdmin && Boolean.FALSE.equals(req.isActive())) {
-                throw new IllegalArgumentException("Cannot deactivate primary administrator account (" + user.getEmail() + ").");
-            }
-            // Block deactivation if the user is an active team manager
-            if (Boolean.FALSE.equals(req.isActive()) && teamRepository.existsActiveByManagerId(user.getId())) {
-                throw new IllegalArgumentException(
-                        "Cannot deactivate '" + user.getDisplayName() + "' because they are currently managing one or more active teams. " +
-                        "Please reassign the team(s) to another manager first.");
-            }
-            if (Boolean.FALSE.equals(req.isActive())) {
-                requireNoCampaigns(user, "deactivate");
-                requireNoContracts(user, "deactivate");
-            }
-            boolean wasActive = user.isActive();
-            user.setActive(req.isActive());
-            if (wasActive && Boolean.FALSE.equals(req.isActive())) {
-                // Nothing may keep going out from a deactivated person's Gmail.
-                campaignOffboardingService.pauseCampaignsOf(user, actor);
-            }
         }
 
         if (req.roleId() != null) {
@@ -417,7 +393,6 @@ public class AdminService {
                 u.getLocation(),
                 u.getRole() != null ? u.getRole().getName() : null,
                 u.getRole() != null ? u.getRole().getId() : null,
-                u.isActive(),
                 u.getCreatedAt(),
                 u.getUpdatedAt(),
                 primaryTeam

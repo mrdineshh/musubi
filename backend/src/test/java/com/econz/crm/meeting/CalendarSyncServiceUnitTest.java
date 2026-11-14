@@ -64,7 +64,6 @@ public class CalendarSyncServiceUnitTest {
                 .id(UUID.randomUUID())
                 .name("Test User")
                 .email("test@econz.net")
-                .isActive(true)
                 .build();
     }
 

@@ -1540,7 +1540,7 @@ export class OwnershipPanelComponent implements OnInit, OnChanges {
       },
       error: (err) => {
         this.savingOwner = false;
-        this.toast.error(err.error?.message || 'Failed to update owner.');
+        this.toast.error(err, 'Failed to update owner.');
         this.cdr.markForCheck();
       }
     });
@@ -1624,7 +1624,7 @@ export class OwnershipPanelComponent implements OnInit, OnChanges {
       },
       error: (err) => {
         this.savingTeam = false;
-        this.toast.error(err.error?.message || 'Failed to update team.');
+        this.toast.error(err, 'Failed to update team.');
         this.cdr.markForCheck();
       }
     });
@@ -1679,7 +1679,7 @@ export class OwnershipPanelComponent implements OnInit, OnChanges {
       },
       error: (err) => {
         this.submittingShare = false;
-        this.toast.error(err.error?.message || 'Failed to share record.');
+        this.toast.error(err, 'Failed to share record.');
         this.cdr.markForCheck();
       }
     });
@@ -1702,7 +1702,7 @@ export class OwnershipPanelComponent implements OnInit, OnChanges {
         this.cdr.markForCheck();
       },
       error: (err) => {
-        this.toast.error(err.error?.message || 'Failed to update share permissions.');
+        this.toast.error(err, 'Failed to update share permissions.');
         this.savingUserId = null;
         this.loadSharing();
         this.cdr.markForCheck();
@@ -1872,7 +1872,7 @@ export class OwnershipPanelComponent implements OnInit, OnChanges {
       },
       error: (err) => {
         this.submittingTeamAccess = false;
-        this.toast.error(err.error?.message || 'Failed to add team access.');
+        this.toast.error(err, 'Failed to add team access.');
         this.cdr.markForCheck();
       }
     });
@@ -1899,7 +1899,7 @@ export class OwnershipPanelComponent implements OnInit, OnChanges {
       },
       error: (err: any) => {
         this.savingTeam = false;
-        this.toast.error(err.error?.message || 'Failed to set primary team.');
+        this.toast.error(err, 'Failed to set primary team.');
         this.cdr.markForCheck();
       }
     });
@@ -1921,7 +1921,7 @@ export class OwnershipPanelComponent implements OnInit, OnChanges {
         this.cdr.markForCheck();
       },
       error: (err) => {
-        this.toast.error(err.error?.message || 'Failed to update team access.');
+        this.toast.error(err, 'Failed to update team access.');
         this.savingTeamId = null;
         this.loadSharing();
         this.cdr.markForCheck();

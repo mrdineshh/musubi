@@ -85,8 +85,8 @@ public class RecordAccessServiceTest {
         Role adminRole = Role.builder().id(UUID.randomUUID()).name("ADMIN").build();
         Role repRole = Role.builder().id(UUID.randomUUID()).name("SALES_REPRESENTATIVE").build();
 
-        adminUser = User.builder().id(UUID.randomUUID()).name("Admin").role(adminRole).isActive(true).build();
-        regularUser = User.builder().id(UUID.randomUUID()).name("Rep").role(repRole).isActive(true).build();
+        adminUser = User.builder().id(UUID.randomUUID()).name("Admin").role(adminRole).build();
+        regularUser = User.builder().id(UUID.randomUUID()).name("Rep").role(repRole).build();
 
         activeTeam = Team.builder().id(UUID.randomUUID()).name("Active Team").isActive(true).build();
         inactiveTeam = Team.builder().id(UUID.randomUUID()).name("Inactive Team").isActive(false).build();

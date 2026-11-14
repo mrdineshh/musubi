@@ -546,7 +546,7 @@ export class TeamsPageComponent implements OnInit {
       },
       error: (err) => {
         this.isLoading = false;
-        this.errorMessage = err.error?.message || 'Failed to load teams';
+        this.errorMessage = err.error?.error?.message || err.error?.message || 'Failed to load teams';
         this.toast.error(err, 'Failed to load teams');
         this.cdr.markForCheck();
       }

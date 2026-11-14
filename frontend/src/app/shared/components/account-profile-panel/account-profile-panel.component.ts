@@ -257,7 +257,7 @@ export class AccountProfilePanelComponent implements OnChanges {
     // Most accounts have one person doing both jobs, so that is the starting point unless they differ today.
     this.sameManager = this.team.ACCOUNT_MANAGER === this.team.RENEWAL_MANAGER;
     if (!this.users().length) {
-      this.userApi.list(true).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: r => this.users.set((r.data ?? []).filter(u => u.roleName !== 'MARKETING')) });
+      this.userApi.list().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: r => this.users.set((r.data ?? []).filter(u => u.roleName !== 'MARKETING')) });
     }
     this.editing.set(true);
   }

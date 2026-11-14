@@ -41,7 +41,7 @@ class GoogleOAuthServiceTest {
         props.setRedirectUri("https://api.example.com/api/v1/integrations/google/oauth/callback");
         props.setStateSecret("state-secret");
         service = new GoogleOAuthService(props, oauthApi, tokenService, connectionService, userRepository);
-        user = User.builder().id(UUID.randomUUID()).email("alice@econz.net").name("Alice").isActive(true).build();
+        user = User.builder().id(UUID.randomUUID()).email("alice@econz.net").name("Alice").build();
         when(userRepository.findById(user.getId())).thenReturn(Optional.of(user));
         when(tokenService.missingScopes(any())).thenReturn(List.of());
     }
@@ -126,13 +126,13 @@ class GoogleOAuthServiceTest {
     }
 
     @Test
-    @DisplayName("user pressing Cancel on Google's screen, invalid state, and deactivated users are all refused")
+    @DisplayName("user pressing Cancel on Google's screen, invalid state, and deleted users are all refused")
     void otherRefusals() {
         assertEquals("denied", service.handleCallback(null, null, "access_denied").reason());
         assertEquals("invalid_request", service.handleCallback(null, "s", null).reason());
         assertEquals("invalid_state", service.handleCallback("c", "forged.state", null).reason());
 
-        user.setActive(false);
+        when(userRepository.findById(user.getId())).thenReturn(java.util.Optional.empty());
         assertEquals("user_not_found", service.handleCallback("c", service.signState(user.getId()), null).reason());
         verifyNoInteractions(oauthApi);
     }

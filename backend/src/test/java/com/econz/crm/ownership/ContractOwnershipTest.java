@@ -52,7 +52,7 @@ class ContractOwnershipTest {
     private Contract contract;
 
     private static User user(String name) {
-        return User.builder().id(UUID.randomUUID()).name(name).email(name.toLowerCase() + "@econz.net").isActive(true).build();
+        return User.builder().id(UUID.randomUUID()).name(name).email(name.toLowerCase() + "@econz.net").build();
     }
 
     @BeforeEach
@@ -147,21 +147,6 @@ class ContractOwnershipTest {
 
         service.assignOwner("CONTRACT", contract.getId(), to(successor), admin);
         assertSame(successor, contract.getOwner());
-    }
-
-    @Test
-    @DisplayName("Out for signature, sent from a person who has left: the signing sender moves to the new owner")
-    void senderMovesWhenThePreviousOwnerCanNoLongerSend() {
-        contract.setStatus(ContractStatus.SENT_FOR_SIGNATURE);
-        contract.setSigningSender(leaver);
-        leaver.setActive(false);
-
-        service.assignOwner("CONTRACT", contract.getId(), to(successor), admin);
-
-        assertSame(successor, contract.getSigningSender());
-        ArgumentCaptor<ContractEvent> ev = ArgumentCaptor.forClass(ContractEvent.class);
-        verify(events).save(ev.capture());
-        assertTrue(ev.getValue().getDetail().contains("now go out from Successor"), ev.getValue().getDetail());
     }
 
     @Test

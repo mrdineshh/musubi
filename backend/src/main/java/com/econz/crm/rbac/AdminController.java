@@ -58,7 +58,7 @@ public class AdminController {
     public ResponseEntity<ApiResponse<Void>> deleteUser(
             @PathVariable UUID id,
             @CurrentUser User currentUser) {
-        rbacService.requirePermission(currentUser, "user.deactivate");
+        rbacService.requirePermission(currentUser, "user.delete");
         adminService.deleteUser(id, currentUser);
         return ResponseEntity.ok(ApiResponse.of(null));
     }

@@ -444,7 +444,6 @@ public class CampaignService {
         }
         User owner = wanted.equals(user.getId()) ? user
                 : userRepository.findById(wanted).orElseThrow(() -> ResourceNotFoundException.of("User", "id", wanted));
-        if (!owner.isActive()) throw new IllegalArgumentException("The selected owner is deactivated.");
         if (!rbacService.canRunCampaigns(owner)) {
             throw new IllegalArgumentException(owner.getDisplayName() + " cannot own a campaign: only admins and Marketing can.");
         }

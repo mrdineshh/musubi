@@ -574,9 +574,11 @@ type TimelineItem =
       max-width: 240px;
     }
 
+    /* Shrinks to the composer (760px) so the backdrop centres it; the global modal box is a column, which left-aligned it. */
     .activity-composer-modal {
-      max-width: 960px;
-      width: 95vw;
+      max-width: min(960px, 95vw);
+      width: auto;
+      align-items: center;
       max-height: 94vh;
       border-radius: 16px;
       overflow: hidden;
@@ -716,9 +718,9 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
         this.allActivities.set(res.data || []);
         this.loading.set(false);
       },
-      error: () => {
+      error: (err) => {
         this.loading.set(false);
-        if (!quiet) this.toast.error('Failed to load activity timeline.');
+        if (!quiet) this.toast.error(err, 'Failed to load activity timeline.');
       }
     });
   }
@@ -777,7 +779,7 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
       },
       error: (err) => {
         this.deleting.set(false);
-        this.toast.error(err.error?.message || 'Failed to delete activity.');
+        this.toast.error(err, 'Failed to delete activity.');
       }
     });
   }

@@ -68,7 +68,6 @@ public class CalendarSyncStateAndObservabilityTest {
                 .id(UUID.randomUUID())
                 .name("Integration Tester")
                 .email("tester@econz.net")
-                .isActive(true)
                 .build();
 
         Instant now = Instant.now();
