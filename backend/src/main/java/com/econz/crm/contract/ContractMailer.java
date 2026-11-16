@@ -49,6 +49,8 @@ public class ContractMailer {
         String subject = (reminder ? "Reminder: " : "") + "Please sign " + c.getTitle() + " (" + c.getContractNumber() + ")";
         String intro = reminder
                 ? "This is a reminder that " + c.getTitle() + " is still waiting for your signature."
+                : c.getReviewRound() > 1
+                ? sender.getDisplayName() + " at Econz has sent you a revised version of " + c.getTitle() + ", changed after your comments. Please review it and sign."
                 : sender.getDisplayName() + " at Econz has sent you " + c.getTitle() + " to review and sign.";
         String until = istDate(validUntil);
         String plain = "Hello " + signer.getName() + ",\n\n" + intro + "\n\nOpen this link to review and sign it:\n" + link
@@ -120,6 +122,47 @@ public class ContractMailer {
                 + para(esc(sender.getDisplayName()) + " sent <strong>" + esc(c.getTitle()) + "</strong> to your customer for signature.")
                 + facts(rows.toArray(new String[0][])) + button(contractLink(c), "Open in the CRM");
         send(sender, manager.getEmail(), subject, plain, layout("Contract sent to customer", body), null);
+    }
+
+    /** Econz answered the customer's comments without changing the contract: the same document, a new link. */
+    public void sendReviewAnswered(Contract c, ContractSigner signer, String token, LocalDateTime validUntil, ContractDocument doc, byte[] pdf, User sender) {
+        String link = signingLink(token);
+        String subject = "Econz replied to your comments on " + c.getTitle() + " (" + c.getContractNumber() + ")";
+        String intro = sender.getDisplayName() + " at Econz has replied to your comments on " + c.getTitle() + ". The agreement itself has not changed.";
+        String until = istDate(validUntil);
+        String plain = "Hello " + signer.getName() + ",\n\n" + intro + "\n\nOpen this link to read the replies, and to sign or comment again:\n" + link
+                + "\n\nYou will be asked to confirm your email address with a code we send you. The link works until " + until
+                + ".\n\nContract: " + c.getContractNumber() + "\n\n" + sender.getDisplayName() + "\nEconz";
+        String body = para("Hello " + esc(signer.getName()) + ",") + para(esc(intro))
+                + facts(new String[][] {{"Contract", c.getContractNumber()}, {"Document", c.getTitle()}, {"For", c.getCustomerName()},
+                        {"Link works until", until}})
+                + button(link, "Read the replies")
+                + note("From the same page you can sign, or comment again. You will be asked to confirm your email address with a code we send you.")
+                + note("If the button does not work, copy this link into your browser:<br><span style=\"word-break:break-all\">" + esc(link) + "</span>")
+                + para(esc(sender.getDisplayName()) + "<br>Econz");
+        send(sender, signer.getEmail(), subject, plain, layout("Econz replied to your comments", body), attachment(doc, pdf));
+    }
+
+    /** To the sender and the account or renewal manager when the customer sends the contract back with comments. */
+    public void sendChangesRequested(Contract c, ContractSigner customer, String summary, String message, User to, User sender) {
+        String subject = "Changes requested: " + c.getContractNumber() + " " + c.getCustomerName();
+        String link = contractLink(c) + "/review";
+        String plain = "Hello " + to.getDisplayName() + ",\n\n" + customer.getName() + " (" + c.getCustomerName() + ") sent " + c.getTitle()
+                + " (" + c.getContractNumber() + ") back with " + summary + " instead of signing."
+                + (message == null || message.isBlank() ? "" : "\n\nTheir message: " + message)
+                + "\n\nRead and answer the comments: " + link + "\n\nEconz CRM";
+        java.util.List<String[]> rows = new java.util.ArrayList<>();
+        rows.add(new String[] {"Contract", c.getContractNumber() + " " + c.getTitle()});
+        rows.add(new String[] {"Customer", c.getCustomerName()});
+        rows.add(new String[] {"Sent back by", customer.getName() + " <" + customer.getEmail() + ">"});
+        rows.add(new String[] {"Comments", summary});
+        if (message != null && !message.isBlank()) rows.add(new String[] {"Message", message});
+        String body = para("Hello " + esc(to.getDisplayName()) + ",")
+                + para(esc(customer.getName()) + " sent <strong>" + esc(c.getTitle()) + "</strong> back with comments instead of signing.")
+                + facts(rows.toArray(new String[0][]))
+                + note("Answer the comments, then send it back unchanged, or reopen the contract to change it (it is approved and signed again before it goes back).")
+                + button(link, "Read the comments");
+        send(sender, to.getEmail(), subject, plain, layout("Customer asked for changes", body), null);
     }
 
     /** To the sender and the account or renewal manager when the customer declines to sign. */

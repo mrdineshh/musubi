@@ -65,7 +65,7 @@ type ViewMode = 'list' | 'board';
         </article>
         <article class="kpi cmp-card fade-up" style="--i: 4">
           <span class="kpi-label">Out for signature</span>
-          <span class="kpi-value kpi-violet">{{ count('INTERNAL_SIGNED') + count('SENT_FOR_SIGNATURE') }}</span>
+          <span class="kpi-value kpi-violet">{{ count('INTERNAL_SIGNED') + count('SENT_FOR_SIGNATURE') + count('CHANGES_REQUESTED') }}</span>
         </article>
         <article class="kpi cmp-card fade-up" style="--i: 5">
           <span class="kpi-label">Completed</span>

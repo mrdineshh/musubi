@@ -199,7 +199,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
         </section>
 
         <section class="cmp-card block" [hidden]="step() !== 1 || !accountChosen()">
-          <h2 class="sec">Deal settings</h2>
+          <h2 class="sec">{{ f.kind === 'ORDER' ? 'Deal settings' : 'NDA settings' }}</h2>
           <div class="two">
             <div class="fld"><span class="lbl">Econz entity *</span>
               <div class="chips" role="radiogroup" aria-label="Econz entity">
@@ -683,7 +683,9 @@ export class ContractFormPageComponent implements OnInit {
   // ─── Steps ─────────────────────────────────────────────────────────────────
 
   steps(): string[] {
-    return ['Deal and customer', this.f.kind === 'ORDER' ? 'Products and commercials' : 'NDA terms', 'Review and agreement'];
+    return this.f.kind === 'ORDER'
+      ? ['Deal and customer', 'Products and commercials', 'Review and agreement']
+      : ['Parties and signatory', 'NDA terms', 'Review and agreement'];
   }
 
   goTo(n: number): void {

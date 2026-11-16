@@ -294,7 +294,9 @@ public class ContractService {
         requireTransition(c, ContractStatus.DRAFT);
         documentService.clearSigners(c.getId()); // signatures given on an earlier version no longer apply
         c.setTemplateId(null);                     // the next documents use the latest wording
-        changeStatus(c, ContractStatus.DRAFT, actor, c.getStatus() == ContractStatus.REJECTED ? "Reopened for changes" : "Returned to draft");
+        changeStatus(c, ContractStatus.DRAFT, actor, c.getStatus() == ContractStatus.REJECTED ? "Reopened for changes"
+                : c.getStatus() == ContractStatus.CHANGES_REQUESTED ? "Reopened to make the changes the customer asked for; it is approved and signed again before it goes back"
+                : "Returned to draft");
         return toView(contracts.save(c), actor);
     }
 

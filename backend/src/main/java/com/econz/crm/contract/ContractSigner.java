@@ -24,7 +24,8 @@ public class ContractSigner {
 
     public enum Status { PENDING, SIGNED }
 
-    public enum SignatureType { DRAWN, TYPED }
+    /** DRAWN in the signature box, TYPED as a name, or UPLOADED as an image of the signer's own signature. */
+    public enum SignatureType { DRAWN, TYPED, UPLOADED }
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

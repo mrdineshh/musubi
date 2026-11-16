@@ -105,6 +105,10 @@ final class RecordChangeMapper {
             add(changes, "CONTRACT", d.getContractId(), RECORD);
         } else if (entity instanceof ContractSigner sg) {
             add(changes, "CONTRACT", sg.getContractId(), RECORD);
+        } else if (entity instanceof com.econz.crm.contract.ContractComment k) {
+            if (k.isPublished()) add(changes, "CONTRACT", k.getContractId(), RECORD); // a customer's unsent draft is nobody else's business
+        } else if (entity instanceof com.econz.crm.contract.agreement.ContractWording w) {
+            add(changes, "CONTRACT", w.getContractId(), RECORD);
         } else if (entity instanceof User u) {
             add(changes, "USER", u.getId(), RECORD);
         } else if (entity instanceof UserVisibilityConfig v) {

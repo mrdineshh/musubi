@@ -50,6 +50,7 @@ public class AgreementTemplateService {
     private final RbacService rbac;
     private final ContractPdfRenderer renderer;
     private final com.econz.crm.audit.AuditLogService audit;
+    private final ContractWordingRepository wording;
 
     static String defaultName(ContractKind kind) {
         return kind == ContractKind.NDA ? "Mutual Non-Disclosure Agreement" : "Master Sales and Services Agreement";
@@ -93,12 +94,28 @@ public class AgreementTemplateService {
         });
     }
 
+    /** What the contract's documents are drawn from: its own wording if it has some, else its template's. */
     public AgreementSource sourceFor(Contract c) {
-        Optional<AgreementTemplate> t = c.getTemplateId() != null ? templates.findById(c.getTemplateId())
-                : docFor(c).flatMap(d -> templates.findFirstByDocIdOrderByVersionDesc(d.getId()));
-        String body = t.map(AgreementTemplate::getBody).orElseGet(() -> AgreementSource.defaultBody(c.getKind()));
+        return sourceWithBody(c, customWording(c).orElseGet(() -> templateBody(c)));
+    }
+
+    /** The same, with the given agreement text (a contract's wording being edited, for its preview). */
+    public AgreementSource sourceWithBody(Contract c, String body) {
         String[] signer = econzSigner(c);
         return new AgreementSource(body, annexureMap(), country(c), signer[0], signer[1]);
+    }
+
+    /** The text of the template version the contract uses (the one fixed on it, else the newest of its template). */
+    public String templateBody(Contract c) {
+        Optional<AgreementTemplate> t = c.getTemplateId() != null ? templates.findById(c.getTemplateId())
+                : docFor(c).flatMap(d -> templates.findFirstByDocIdOrderByVersionDesc(d.getId()));
+        return t.map(AgreementTemplate::getBody).orElseGet(() -> AgreementSource.defaultBody(c.getKind()));
+    }
+
+    /** The contract's own wording, when its newest wording version has a text (none, or "back to the template", gives empty). */
+    public Optional<String> customWording(Contract c) {
+        if (c.getId() == null) return Optional.empty();
+        return wording.findFirstByContractIdOrderByVersionDesc(c.getId()).map(ContractWording::getBody);
     }
 
     /** The named template a contract uses: the one chosen on it, else the default of its kind. */
@@ -124,7 +141,8 @@ public class AgreementTemplateService {
         Optional<AgreementTemplate> t = c.getTemplateId() != null ? templates.findById(c.getTemplateId()) : Optional.empty();
         Optional<AgreementTemplateDoc> d = t.isPresent() ? docs.findById(t.get().getDocId()) : docFor(c);
         if (d.isEmpty()) return null;
-        return d.get().getName() + t.map(v -> ", version " + v.getVersion()).orElse("");
+        String own = customWording(c).isPresent() ? " (wording changed for this contract)" : "";
+        return d.get().getName() + t.map(v -> ", version " + v.getVersion()).orElse("") + own;
     }
 
     private Map<String, String> annexureMap() {
@@ -307,7 +325,7 @@ public class AgreementTemplateService {
         return templates.save(t);
     }
 
-    private static void requireKnownNames(String text) {
+    public static void requireKnownNames(String text) {
         List<String> unknown = AgreementText.unknownValues(text, AgreementData.FIELDS.keySet());
         if (!unknown.isEmpty()) {
             throw new IllegalArgumentException("The template uses names the CRM does not know: " + String.join(", ", unknown)
@@ -353,8 +371,8 @@ public class AgreementTemplateService {
     }
 
     /** A made-up customer for previews: an order with a licence and a migration, or a mutual NDA. */
-    static final class SampleContract {
-        static Contract of(ContractKind kind) {
+    public static final class SampleContract {
+        public static Contract of(ContractKind kind) {
             Contract c = new Contract();
             c.setKind(kind);
             c.setContractNumber(kind == ContractKind.NDA ? "NDA-IN-2026-0000" : "ORD-IN-2026-0000");

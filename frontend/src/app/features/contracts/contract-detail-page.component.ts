@@ -59,6 +59,8 @@ const FLOW: ContractStatus[] = [
           </div>
         </div>
         <div class="actions">
+          <a class="cmp-btn" [routerLink]="['/contracts', c.summary.id, 'review']" id="btn-review-contract"
+             title="Read the agreement as a page, comment on its parts, and see the customer's comments">Review &amp; comments</a>
           <a *ngIf="c.canEdit" class="cmp-btn" [routerLink]="['/contracts', c.summary.id, 'edit']" id="btn-edit-contract">Edit</a>
           <button *ngIf="c.canEdit && c.summary.status === 'DRAFT'" class="cmp-btn cmp-btn--primary" [disabled]="busy()" (click)="run(api.submit(c.summary.id), 'Submitted for approval')" id="btn-submit-contract">Submit for approval</button>
           <button *ngIf="c.summary.status === 'REJECTED' && c.canEdit" class="cmp-btn cmp-btn--primary" [disabled]="busy()" (click)="run(api.reopen(c.summary.id), 'Reopened for changes')">Reopen for changes</button>
@@ -144,6 +146,14 @@ const FLOW: ContractStatus[] = [
           <ng-container *ngIf="c.canApprove">You can approve or reject it in their place.</ng-container>
           After that it goes to RevOps.
         </ng-template>
+      </div>
+      <div class="banner banner--review cmp-card" *ngIf="c.summary.status === 'CHANGES_REQUESTED'" id="ctr-changes-requested">
+        <div class="rv-text">
+          <strong>{{ c.summary.signatoryName || 'The customer' }} sent this back with comments instead of signing.</strong>
+          Read and answer them on the review page. Then send it back unchanged, or reopen it to make changes
+          (it is approved and signed again before it goes back).
+        </div>
+        <a class="cmp-btn cmp-btn--primary" [routerLink]="['/contracts', c.summary.id, 'review']" id="btn-open-review">Read the comments</a>
       </div>
       <div class="banner banner--bad cmp-card" *ngIf="c.summary.status === 'REJECTED' && c.rejectionReason">
         <strong>Rejected:</strong> {{ c.rejectionReason }}
@@ -362,6 +372,8 @@ const FLOW: ContractStatus[] = [
     .banner { padding: 10px 14px; margin-bottom: 12px; font-size: 13px; }
     .banner--bad { background: var(--c-danger-soft); border-color: #fbcfd0; color: #991b1b; }
     .banner--warn { background: #fff7e6; border-color: #f5d9a8; color: #92400e; }
+    .banner--review { display: flex; align-items: center; gap: 14px; background: #fff4ec; border-color: #f8cfae; color: #7c2d12; }
+    .banner--review .rv-text { flex: 1; line-height: 1.5; }
     .flow { display: flex; list-style: none; margin: 0 0 14px; padding: 14px 16px; gap: 6px; overflow-x: auto; }
     .flow li { flex: 1; min-width: 96px; display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative; color: var(--c-faint); font-size: 11.5px; font-weight: 700; text-align: center; }
     .flow li::before { content: ''; position: absolute; top: 12px; left: -50%; right: 50%; height: 2px; background: var(--c-line); z-index: 0; }
@@ -480,6 +492,7 @@ export class ContractDetailPageComponent implements OnInit {
   stepIndex(c: Contract): number {
     const s = c.summary.status;
     if (s === 'REJECTED') return FLOW.indexOf('PENDING_APPROVAL');
+    if (s === 'CHANGES_REQUESTED') return FLOW.indexOf('SENT_FOR_SIGNATURE');
     const i = FLOW.indexOf(s);
     return i < 0 ? -1 : i;
   }

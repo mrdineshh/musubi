@@ -9,6 +9,15 @@ export interface TemplateDoc {
 export interface TemplateVersion { id: string; docId: string; kind: ContractKind; version: number; note: string | null; createdAt: string; createdBy: string | null; body: string | null; }
 export interface TemplateOption { id: string; name: string; description: string | null; isDefault: boolean; }
 export interface TemplateReference { fields: { name: string; meaning: string }[]; blocks: string[]; }
+export interface WordingVersion { id: string; version: number; note: string | null; backToTemplate: boolean; createdAt: string; createdBy: string | null; body: string | null; }
+/** A contract's review page: the agreement as a page, the comment threads and the contract's own wording. */
+export interface ContractReview {
+  contractId: string; contractNumber: string; title: string; customerName: string; kind: ContractKind; status: ContractStatus; statusLabel: string;
+  round: number; parts: AgreementPart[]; threads: ReviewComment[]; openThreads: number;
+  canComment: boolean; canSendBack: boolean; canRevise: boolean; canEditWording: boolean;
+  ownWording: boolean; templateName: string | null; wordingText: string; wordingVersions: WordingVersion[];
+}
+import { AgreementPart, ReviewComment } from '../../../shared/components/agreement-review/agreement-review.model';
 import {
   AccountProfile,
   AccountProfileRequest,
@@ -20,6 +29,7 @@ import {
   ContractsDashboard,
   ContractCurrency,
   ContractRegion,
+  ContractStatus,
   FxRate,
   ContractOverview,
   ProductCategory,
@@ -197,6 +207,44 @@ export class ContractApiService {
 
   documents(filter?: { page?: number; size?: number; search?: string; kind?: string }): Observable<PagedApiResponse<DocumentRow>> {
     return this.api.get<PagedApiResponse<DocumentRow>>(`${this.base}/documents`, { ...filter });
+  }
+
+  // ─── Review with the customer ──────────────────────────────────────────────
+
+  review(id: string): Observable<ApiResponse<ContractReview>> {
+    return this.api.get<ApiResponse<ContractReview>>(`${this.base}/${id}/review`);
+  }
+
+  addComment(id: string, c: { anchorKey: string | null; anchorLabel: string | null; quote: string | null; body: string; internal: boolean }): Observable<ApiResponse<ReviewComment>> {
+    return this.api.post<ApiResponse<ReviewComment>>(`${this.base}/${id}/comments`, c);
+  }
+
+  replyComment(id: string, threadId: string, body: string, internal: boolean): Observable<ApiResponse<ReviewComment>> {
+    return this.api.post<ApiResponse<ReviewComment>>(`${this.base}/${id}/comments/${threadId}/replies`, { body, internal });
+  }
+
+  resolveComment(id: string, threadId: string, resolved: boolean): Observable<unknown> {
+    return this.api.post(`${this.base}/${id}/comments/${threadId}/resolve`, { resolved });
+  }
+
+  deleteComment(id: string, commentId: string): Observable<unknown> {
+    return this.api.delete(`${this.base}/${id}/comments/${commentId}`);
+  }
+
+  sendBack(id: string): Observable<ApiResponse<Contract>> {
+    return this.api.post<ApiResponse<Contract>>(`${this.base}/${id}/send-back`, {});
+  }
+
+  saveWording(id: string, body: string, note: string | null): Observable<ApiResponse<WordingVersion>> {
+    return this.api.post<ApiResponse<WordingVersion>>(`${this.base}/${id}/wording`, { body, note });
+  }
+
+  resetWording(id: string): Observable<ApiResponse<WordingVersion>> {
+    return this.api.post<ApiResponse<WordingVersion>>(`${this.base}/${id}/wording/reset`, {});
+  }
+
+  previewWording(id: string, body: string | null): Observable<Blob> {
+    return this.api.postBlob(`${this.base}/${id}/wording/preview`, { body });
   }
 
   reopen(id: string): Observable<ApiResponse<Contract>> {

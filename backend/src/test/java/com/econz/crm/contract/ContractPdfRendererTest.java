@@ -130,6 +130,8 @@ class ContractPdfRendererTest {
         assertFalse(t.contains("2,000.00") || t.contains("1,600.00"), "list and buy prices are never printed");
         assertFalse(t.contains("incentive"), "internal sales incentive is never printed");
         assertTrue(t.contains("PENDING APPROVAL"), "watermark");
+        assertTrue(t.contains("For and on behalf of ACME CORPORATION PVT LTD"), "the customer's signature heading names them, as Econz's does");
+        assertFalse(t.contains("on behalf of CLIENT"), t);
         assertTrue(t.contains("Page 1 of " + pages(pdf)), "page x of y in the footer");
     }
 

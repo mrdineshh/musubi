@@ -20,6 +20,7 @@ import { CONTRACT_STATUS_LABELS, ContractStatus } from '../models/contract.model
     .pill[data-status='APPROVED'] { background: #eff6ff; color: #2563eb; }
     .pill[data-status='INTERNAL_SIGNED'] { background: #eceeff; color: #4f46e5; }
     .pill[data-status='SENT_FOR_SIGNATURE'] { background: #f3ecff; color: #7c3aed; }
+    .pill[data-status='CHANGES_REQUESTED'] { background: #fff1e6; color: #c2410c; }
     .pill[data-status='CUSTOMER_SIGNED'] { background: #ebf4fa; color: #13568b; }
     .pill[data-status='COMPLETED'] { background: #e7f6ec; color: #15803d; }
     .pill[data-status='REJECTED'] { background: #fef2f2; color: #b91c1c; }

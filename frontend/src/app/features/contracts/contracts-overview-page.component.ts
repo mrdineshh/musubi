@@ -41,7 +41,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
           <span class="kpi-sub">From draft to signature</span></article>
         <article class="kpi cmp-card"><span class="kpi-label">Waiting for approval</span><span class="kpi-value kpi-warn">{{ count('PENDING_MANAGER_APPROVAL') + count('PENDING_APPROVAL') }}</span>
           <span class="kpi-sub">Manager, then RevOps Admin</span></article>
-        <article class="kpi cmp-card"><span class="kpi-label">Out for signature</span><span class="kpi-value kpi-violet">{{ count('INTERNAL_SIGNED') + count('SENT_FOR_SIGNATURE') }}</span>
+        <article class="kpi cmp-card"><span class="kpi-label">Out for signature</span><span class="kpi-value kpi-violet">{{ count('INTERNAL_SIGNED') + count('SENT_FOR_SIGNATURE') + count('CHANGES_REQUESTED') }}</span>
           <span class="kpi-sub">Econz or customer to sign</span></article>
         <article class="kpi cmp-card"><span class="kpi-label">Completed</span><span class="kpi-value kpi-good">{{ count('COMPLETED') }}</span>
           <span class="kpi-sub">Signed by both sides</span></article>
@@ -206,12 +206,12 @@ export class ContractsOverviewPageComponent implements OnInit {
   total(): number { return this.kindTotal('ORDER') + this.kindTotal('NDA'); }
 
   inFlight(): number {
-    return (['DRAFT', 'PENDING_MANAGER_APPROVAL', 'PENDING_APPROVAL', 'APPROVED', 'INTERNAL_SIGNED', 'SENT_FOR_SIGNATURE', 'CUSTOMER_SIGNED'] as ContractStatus[])
+    return (['DRAFT', 'PENDING_MANAGER_APPROVAL', 'PENDING_APPROVAL', 'APPROVED', 'INTERNAL_SIGNED', 'SENT_FOR_SIGNATURE', 'CHANGES_REQUESTED', 'CUSTOMER_SIGNED'] as ContractStatus[])
       .reduce((n, s) => n + this.count(s), 0);
   }
 
   stages(): { status: ContractStatus; count: number }[] {
-    return (['DRAFT', 'PENDING_MANAGER_APPROVAL', 'PENDING_APPROVAL', 'APPROVED', 'INTERNAL_SIGNED', 'SENT_FOR_SIGNATURE', 'CUSTOMER_SIGNED', 'COMPLETED', 'REJECTED', 'CANCELLED'] as ContractStatus[])
+    return (['DRAFT', 'PENDING_MANAGER_APPROVAL', 'PENDING_APPROVAL', 'APPROVED', 'INTERNAL_SIGNED', 'SENT_FOR_SIGNATURE', 'CHANGES_REQUESTED', 'CUSTOMER_SIGNED', 'COMPLETED', 'REJECTED', 'CANCELLED'] as ContractStatus[])
       .map(status => ({ status, count: this.count(status) }));
   }
 

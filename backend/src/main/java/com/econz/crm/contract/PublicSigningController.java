@@ -7,6 +7,7 @@ import com.econz.crm.contract.dto.ContractDtos.SignatureRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -14,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * What the customer's signing page calls. No CRM login: the token from the emailed link identifies the signer, a code
@@ -32,10 +34,18 @@ public class PublicSigningController {
     static final String SESSION_HEADER = "X-Signing-Session";
 
     private final ContractSigningService signing;
+    private final ContractReviewService review;
 
     public record CodeRequest(String code) {}
 
     public record SignBody(@NotNull @Valid SignatureRequest signature, boolean consent) {}
+
+    public record CommentBody(@Size(max = 160) String anchorKey, @Size(max = 200) String anchorLabel, @Size(max = 2000) String quote,
+                              @Size(max = 4000) String body) {}
+
+    public record TextBody(@Size(max = 4000) String body) {}
+
+    public record SendBackBody(@Size(max = 4000) String message) {}
 
     @GetMapping
     public ResponseEntity<ApiResponse<PublicInfo>> info(@RequestHeader(value = TOKEN_HEADER, required = false) String token) {
@@ -77,6 +87,51 @@ public class PublicSigningController {
                                         @RequestHeader(value = SESSION_HEADER, required = false) String session,
                                         @RequestBody @Valid DeclineRequest body) {
         signing.decline(token, session, body.reason());
+        return ResponseEntity.noContent().build();
+    }
+
+    // ─── Reviewing: the agreement as a page, comments, sending it back ─────────
+
+    @GetMapping("/review")
+    public ResponseEntity<ApiResponse<ContractReviewService.CustomerReview>> review(@RequestHeader(value = TOKEN_HEADER, required = false) String token,
+                                                                                  @RequestHeader(value = SESSION_HEADER, required = false) String session) {
+        return ResponseEntity.ok().header(HttpHeaders.CACHE_CONTROL, "no-store").body(ApiResponse.of(review.customerReview(token, session)));
+    }
+
+    @PostMapping("/comments")
+    public ResponseEntity<ApiResponse<ContractReviewService.CommentView>> comment(@RequestHeader(value = TOKEN_HEADER, required = false) String token,
+                                                                                 @RequestHeader(value = SESSION_HEADER, required = false) String session,
+                                                                                 @RequestBody @Valid CommentBody body) {
+        return ResponseEntity.ok(ApiResponse.of(review.customerComment(token, session, body.anchorKey(), body.anchorLabel(), body.quote(), body.body())));
+    }
+
+    @PostMapping("/comments/{threadId}/replies")
+    public ResponseEntity<ApiResponse<ContractReviewService.CommentView>> reply(@RequestHeader(value = TOKEN_HEADER, required = false) String token,
+                                                                               @RequestHeader(value = SESSION_HEADER, required = false) String session,
+                                                                               @PathVariable UUID threadId, @RequestBody @Valid TextBody body) {
+        return ResponseEntity.ok(ApiResponse.of(review.customerReply(token, session, threadId, body.body())));
+    }
+
+    @PutMapping("/comments/{commentId}")
+    public ResponseEntity<ApiResponse<ContractReviewService.CommentView>> edit(@RequestHeader(value = TOKEN_HEADER, required = false) String token,
+                                                                              @RequestHeader(value = SESSION_HEADER, required = false) String session,
+                                                                              @PathVariable UUID commentId, @RequestBody @Valid TextBody body) {
+        return ResponseEntity.ok(ApiResponse.of(review.customerEdit(token, session, commentId, body.body())));
+    }
+
+    @DeleteMapping("/comments/{commentId}")
+    public ResponseEntity<Void> delete(@RequestHeader(value = TOKEN_HEADER, required = false) String token,
+                                       @RequestHeader(value = SESSION_HEADER, required = false) String session,
+                                       @PathVariable UUID commentId) {
+        review.customerDelete(token, session, commentId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/request-changes")
+    public ResponseEntity<Void> requestChanges(@RequestHeader(value = TOKEN_HEADER, required = false) String token,
+                                               @RequestHeader(value = SESSION_HEADER, required = false) String session,
+                                               @RequestBody(required = false) @Valid SendBackBody body) {
+        review.requestChanges(token, session, body == null ? null : body.message());
         return ResponseEntity.noContent().build();
     }
 

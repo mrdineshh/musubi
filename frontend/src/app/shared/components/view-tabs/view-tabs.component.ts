@@ -110,6 +110,7 @@ const CONTRACT_STATUS_CHOICES: { value: string; label: string }[] = [
   { value: 'APPROVED', label: 'Approved' },
   { value: 'INTERNAL_SIGNED', label: 'Signed by Econz' },
   { value: 'SENT_FOR_SIGNATURE', label: 'Sent for signature' },
+  { value: 'CHANGES_REQUESTED', label: 'Changes requested' },
   { value: 'CUSTOMER_SIGNED', label: 'Customer signed' },
   { value: 'COMPLETED', label: 'Completed' },
   { value: 'REJECTED', label: 'Rejected' },

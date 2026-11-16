@@ -19,6 +19,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Base64;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -57,7 +58,7 @@ public class ContractSigningService {
 
     /** What the customer sees before they sign in: enough to recognise the contract, nothing commercial. */
     public record PublicInfo(String state, String contractNumber, String title, ContractKind kind, String customerName,
-                             String signerName, String maskedEmail, String senderName) {}
+                             String signerName, String maskedEmail, String senderName, int round) {}
 
     private final ContractService contractService;
     private final ContractRepository contracts;
@@ -66,6 +67,7 @@ public class ContractSigningService {
     private final ContractMailer mailer;
     private final ContractRenewalService renewals;
     private final NotificationService notifications;
+    private final ContractCommentRepository comments;
 
     // ─── Documents for staff ───────────────────────────────────────────────────
 
@@ -114,7 +116,8 @@ public class ContractSigningService {
         signers.save(signer);
 
         contractService.changeStatus(c, ContractStatus.INTERNAL_SIGNED, actor, "Signed for Econz by " + actor.getDisplayName());
-        ContractDocument doc = documents.generate(c, actor, "Signed by Econz");
+        // a contract revised after the customer's comments goes out as the next round; its document says so
+        ContractDocument doc = documents.generate(c, actor, c.getReviewRound() > 0 ? "Signed by Econz, revised for round " + (c.getReviewRound() + 1) : "Signed by Econz");
         signer.setDocumentSha256(doc.getSha256());
         signers.save(signer);
         contractService.notifyOwner(c, actor, "Signed for Econz", c.getContractNumber() + " is signed by Econz and ready to send to the customer.");
@@ -143,7 +146,9 @@ public class ContractSigningService {
 
         c.setSigningSender(actor);
         c.setSentAt(now());
-        contractService.changeStatus(c, ContractStatus.SENT_FOR_SIGNATURE, actor, "Sent for signature to " + customer.getEmail());
+        c.setReviewRound(c.getReviewRound() + 1); // each time it goes to the customer is a review round
+        contractService.changeStatus(c, ContractStatus.SENT_FOR_SIGNATURE, actor, "Sent for signature to " + customer.getEmail()
+                + (c.getReviewRound() > 1 ? " (revised, round " + c.getReviewRound() + ")" : ""));
 
         // The customer's email must go out: if it cannot (Google not connected), nothing is changed.
         mailer.sendRequest(c, customer, token, customer.getTokenExpiresAt(), doc, documents.bytes(doc.getId()), actor, false);
@@ -394,7 +399,7 @@ public class ContractSigningService {
         }
         User sender = c.getSigningSender() != null ? c.getSigningSender() : c.getOwner();
         return new PublicInfo(state, c.getContractNumber(), c.getTitle(), c.getKind(), c.getCustomerName(), s.getName(),
-                mask(s.getEmail()), sender == null ? null : sender.getDisplayName());
+                mask(s.getEmail()), sender == null ? null : sender.getDisplayName(), Math.max(1, c.getReviewRound()));
     }
 
     /** Emails a six-digit code to the signer. */
@@ -474,6 +479,8 @@ public class ContractSigningService {
 
         applySignature(s, parsed, ip, userAgent);
         s.setDocumentSha256(shown.getSha256());
+        // signing accepts the document as it is: comments the customer wrote but never sent are dropped
+        comments.deleteAll(comments.findByContractIdAndAuthorSideAndPublishedFalse(c.getId(), ContractComment.Side.CUSTOMER));
         s.setTokenHash(null);
         s.setTokenExpiresAt(null);
         s.setSessionHash(null);
@@ -510,6 +517,10 @@ public class ContractSigningService {
         requireSession(s, session);
         String why = reason == null ? "" : reason.trim();
         if (why.isEmpty()) throw new IllegalArgumentException("Please tell us briefly why you are not signing.");
+        // comments written before declining go with the decline, so Econz sees what the customer was looking at
+        List<ContractComment> drafts = comments.findByContractIdAndAuthorSideAndPublishedFalse(c.getId(), ContractComment.Side.CUSTOMER);
+        drafts.forEach(k -> k.setPublished(true));
+        comments.saveAll(drafts);
 
         s.setTokenHash(null);
         s.setTokenExpiresAt(null);
@@ -558,8 +569,30 @@ public class ContractSigningService {
                 .orElseThrow(() -> new IllegalArgumentException("There is no pending customer signature."));
     }
 
+    /**
+     * For the customer's review calls (reading the agreement as a page, commenting): the signer behind a link with a
+     * confirmed session. Every call keeps the session alive for another 30 minutes, so a long read does not end it.
+     */
+    ContractSigner customerSession(String token, String session) {
+        ContractSigner s = byToken(token);
+        openContract(s);
+        requireSession(s, session);
+        s.setSessionExpiresAt(now().plus(SESSION_VALID));
+        return signers.save(s);
+    }
+
+    /** The link, code and session stop working (the customer sent the contract back). Saved by the caller. */
+    void closeLink(ContractSigner s) {
+        s.setTokenHash(null);
+        s.setTokenExpiresAt(null);
+        s.setSessionHash(null);
+        s.setSessionExpiresAt(null);
+        s.setOtpHash(null);
+        s.setOtpExpiresAt(null);
+    }
+
     /** A new link for this signer, valid for 30 days. The previous link, code and session stop working. */
-    private String issueLink(ContractSigner s) {
+    String issueLink(ContractSigner s) {
         String token = randomToken();
         s.setTokenHash(ContractDocumentService.sha256(token));
         s.setTokenExpiresAt(now().plus(LINK_VALID));
@@ -612,7 +645,7 @@ public class ContractSigningService {
 
     private record Parsed(ContractSigner.SignatureType type, String text, byte[] png) {}
 
-    /** A drawn signature must be a real, reasonably small PNG; a typed one is a name. */
+    /** A drawn or uploaded signature must be a real, reasonably small PNG (the page converts an uploaded image); a typed one is a name. */
     static Parsed parse(SignatureRequest sig, String fallbackName) {
         if (sig == null || sig.type() == null) throw new IllegalArgumentException("Add your signature.");
         if (sig.type() == ContractSigner.SignatureType.TYPED) {
@@ -620,6 +653,7 @@ public class ContractSigningService {
             if (name == null || name.length() < 2) throw new IllegalArgumentException("Type your full name to sign.");
             return new Parsed(ContractSigner.SignatureType.TYPED, name, null);
         }
+        boolean uploaded = sig.type() == ContractSigner.SignatureType.UPLOADED;
         String b64 = sig.pngBase64() == null ? "" : sig.pngBase64().trim();
         int comma = b64.indexOf(',');
         if (b64.startsWith("data:") && comma > 0) b64 = b64.substring(comma + 1);
@@ -627,12 +661,15 @@ public class ContractSigningService {
         try {
             png = Base64.getMimeDecoder().decode(b64);
         } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("The drawn signature could not be read. Please draw it again.");
+            throw new IllegalArgumentException(uploaded ? "The signature image could not be read. Please upload it again."
+                    : "The drawn signature could not be read. Please draw it again.");
         }
         boolean isPng = png.length > 100 && (png[0] & 0xff) == 0x89 && png[1] == 'P' && png[2] == 'N' && png[3] == 'G';
-        if (!isPng) throw new IllegalArgumentException("Draw your signature in the box, or type your name instead.");
-        if (png.length > MAX_PNG_BYTES) throw new IllegalArgumentException("The drawn signature is too large. Please draw it again.");
-        return new Parsed(ContractSigner.SignatureType.DRAWN, blank(sig.typedName()) ? fallbackName : sig.typedName().trim(), png);
+        if (!isPng) throw new IllegalArgumentException(uploaded ? "Upload an image of your signature (PNG or JPG), or draw or type it instead."
+                : "Draw your signature in the box, or type your name instead.");
+        if (png.length > MAX_PNG_BYTES) throw new IllegalArgumentException(uploaded ? "The signature image is too large. Please use a smaller one."
+                : "The drawn signature is too large. Please draw it again.");
+        return new Parsed(sig.type(), blank(sig.typedName()) ? fallbackName : sig.typedName().trim(), png);
     }
 
     private static ResourceNotFoundException invalidLink() {

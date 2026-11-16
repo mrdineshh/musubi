@@ -4,8 +4,9 @@ import { FormsModule } from '@angular/forms';
 import { SignatureValue } from '../../../features/contracts/models/contract.model';
 
 /**
- * Collects a signature: drawn with a finger, stylus or mouse, or typed. Emits null until there is something to sign
- * with. A drawn signature leaves as a PNG; a typed one as the name.
+ * Collects a signature: drawn with a finger, stylus or mouse, typed, or uploaded as an image of the signer's own
+ * signature. Emits null until there is something to sign with. A drawn or uploaded signature leaves as a PNG (an
+ * uploaded image is cropped, its white background made transparent and scaled down here); a typed one as the name.
  */
 @Component({
   selector: 'crm-signature-pad',
@@ -17,6 +18,7 @@ import { SignatureValue } from '../../../features/contracts/models/contract.mode
       <div class="sp-tabs" role="tablist">
         <button type="button" role="tab" class="sp-tab" [class.on]="mode() === 'DRAWN'" (click)="setMode('DRAWN')" id="sig-tab-draw">Draw</button>
         <button type="button" role="tab" class="sp-tab" [class.on]="mode() === 'TYPED'" (click)="setMode('TYPED')" id="sig-tab-type">Type</button>
+        <button type="button" role="tab" class="sp-tab" [class.on]="mode() === 'UPLOADED'" (click)="setMode('UPLOADED')" id="sig-tab-upload">Upload</button>
       </div>
 
       <div class="sp-draw" [hidden]="mode() !== 'DRAWN'">
@@ -24,6 +26,20 @@ import { SignatureValue } from '../../../features/contracts/models/contract.mode
                 (pointerdown)="down($event)" (pointermove)="move($event)" (pointerup)="up($event)" (pointerleave)="up($event)" (pointercancel)="up($event)"></canvas>
         <div class="sp-hint">{{ hasInk() ? '' : 'Sign here with your finger, stylus or mouse' }}</div>
         <button type="button" class="sp-clear" (click)="clear()" [disabled]="!hasInk()" id="sig-clear">Clear</button>
+      </div>
+
+      <div class="sp-upload" *ngIf="mode() === 'UPLOADED'">
+        <label class="sp-drop" [class.has]="uploaded()" (dragover)="$event.preventDefault()" (drop)="dropped($event)" for="sig-file">
+          <img *ngIf="uploaded() as src" [src]="src" alt="Your uploaded signature" class="sp-img" />
+          <span *ngIf="!uploaded()" class="sp-drop-text"><strong>Choose an image of your signature</strong><small>PNG or JPG, up to 5 MB. A white background is removed.</small></span>
+        </label>
+        <input #file type="file" accept="image/png,image/jpeg" class="sp-file" (change)="picked($event)" id="sig-file" aria-label="Upload your signature image" />
+        <div class="sp-upload-row" *ngIf="uploaded()">
+          <span class="sp-ok">Signature image ready</span>
+          <button type="button" class="sp-clear-inline" (click)="file.click()">Choose another</button>
+          <button type="button" class="sp-clear-inline" (click)="clearUpload(file)">Remove</button>
+        </div>
+        <p class="sp-err" *ngIf="uploadError()" role="alert">{{ uploadError() }}</p>
       </div>
 
       <div class="sp-type" *ngIf="mode() === 'TYPED'">
@@ -46,6 +62,18 @@ import { SignatureValue } from '../../../features/contracts/models/contract.mode
     .sp-preview { margin-top: 8px; min-height: 64px; display: grid; place-items: center; border: 1px dashed #94a3b8; border-radius: 10px; background: #fff;
       font-family: 'Brush Script MT', 'Segoe Script', 'Snell Roundhand', cursive; font-size: 34px; color: #0a2342; padding: 4px 12px; }
     .sp-preview.empty { color: #cbd5e1; }
+    .sp-drop { display: grid; place-items: center; min-height: 150px; border: 1px dashed #94a3b8; border-radius: 10px; background: #fff; cursor: pointer;
+      padding: 12px; text-align: center; transition: border-color .15s, background .15s; box-sizing: border-box; }
+    .sp-drop:hover { border-color: #1b8fc4; background: #f7fbfe; }
+    .sp-drop.has { background: repeating-conic-gradient(#f4f6f8 0% 25%, #fff 0% 50%) 50% / 16px 16px; }
+    .sp-drop-text { display: flex; flex-direction: column; gap: 4px; color: #334155; font-size: 13px; }
+    .sp-drop-text small { color: #64748b; font-size: 12px; }
+    .sp-img { max-width: 100%; max-height: 130px; display: block; }
+    .sp-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .sp-upload-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: 12.5px; }
+    .sp-ok { color: #15803d; font-weight: 700; flex: 1; }
+    .sp-clear-inline { border: 1px solid #d8dee6; background: #fff; border-radius: 9px; padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+    .sp-err { margin: 6px 0 0; color: #b91c1c; font-size: 12.5px; }
   `]
 })
 export class SignaturePadComponent implements OnChanges {
@@ -55,7 +83,10 @@ export class SignaturePadComponent implements OnChanges {
 
   @ViewChild('canvas') canvasRef?: ElementRef<HTMLCanvasElement>;
 
-  readonly mode = signal<'DRAWN' | 'TYPED'>('DRAWN');
+  readonly mode = signal<'DRAWN' | 'TYPED' | 'UPLOADED'>('DRAWN');
+  /** The uploaded signature as a PNG data URL, ready to send. */
+  readonly uploaded = signal<string | null>(null);
+  readonly uploadError = signal('');
   readonly hasInk = signal(false);
   typed = '';
   private drawing = false;
@@ -65,10 +96,96 @@ export class SignaturePadComponent implements OnChanges {
     if (!this.typed && this.defaultName) this.typed = this.defaultName;
   }
 
-  setMode(m: 'DRAWN' | 'TYPED'): void {
+  setMode(m: 'DRAWN' | 'TYPED' | 'UPLOADED'): void {
     this.mode.set(m);
     if (m === 'TYPED') this.emitTyped();
+    else if (m === 'UPLOADED') this.emitUploaded();
     else this.emitDrawn();
+  }
+
+  // ─── Uploading ─────────────────────────────────────────────────────────────
+
+  picked(e: Event): void {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (file) this.load(file);
+  }
+
+  dropped(e: DragEvent): void {
+    e.preventDefault();
+    const file = e.dataTransfer?.files?.[0];
+    if (file) this.load(file);
+  }
+
+  clearUpload(input: HTMLInputElement): void {
+    input.value = '';
+    this.uploaded.set(null);
+    this.uploadError.set('');
+    this.emitUploaded();
+  }
+
+  /** Reads the image, crops it to the signature, makes a white background transparent and keeps it small. */
+  private load(file: File): void {
+    this.uploadError.set('');
+    if (!/^image\/(png|jpeg)$/.test(file.type)) { this.uploadFailed('Choose a PNG or JPG image.'); return; }
+    if (file.size > 5 * 1024 * 1024) { this.uploadFailed('That image is larger than 5 MB.'); return; }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const png = SignaturePadComponent.toSignaturePng(img);
+      if (!png) { this.uploadFailed('No signature could be found in that image. Use a clear image on a light background.'); return; }
+      this.uploaded.set(png);
+      this.emitUploaded();
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); this.uploadFailed('That image could not be read.'); };
+    img.src = url;
+  }
+
+  private uploadFailed(message: string): void {
+    this.uploaded.set(null);
+    this.uploadError.set(message);
+    this.emitUploaded();
+  }
+
+  /** Near-white pixels become transparent, the image is cropped to what is left and scaled to fit 600 x 200. */
+  static toSignaturePng(img: HTMLImageElement): string | null {
+    const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * scale));
+    const h = Math.max(1, Math.round(img.naturalHeight * scale));
+    const work = document.createElement('canvas');
+    work.width = w; work.height = h;
+    const ctx = work.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return null;
+    ctx.drawImage(img, 0, 0, w, h);
+    const data = ctx.getImageData(0, 0, w, h);
+    const px = data.data;
+    let minX = w, minY = h, maxX = -1, maxY = -1;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        const light = Math.min(px[i], px[i + 1], px[i + 2]);
+        if (light > 225) px[i + 3] = 0;                                                // background
+        else if (light > 180) px[i + 3] = Math.round(px[i + 3] * (225 - light) / 45);  // soften the edge
+        if (px[i + 3] > 24) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
+      }
+    }
+    if (maxX < 0) return null;
+    ctx.putImageData(data, 0, 0);
+    const pad = 6;
+    minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad);
+    maxX = Math.min(w - 1, maxX + pad); maxY = Math.min(h - 1, maxY + pad);
+    const cw = maxX - minX + 1, ch = maxY - minY + 1;
+    const fit = Math.min(1, 600 / cw, 200 / ch);
+    const out = document.createElement('canvas');
+    out.width = Math.max(1, Math.round(cw * fit)); out.height = Math.max(1, Math.round(ch * fit));
+    out.getContext('2d')!.drawImage(work, minX, minY, cw, ch, 0, 0, out.width, out.height);
+    return out.toDataURL('image/png');
+  }
+
+  private emitUploaded(): void {
+    const png = this.uploaded();
+    this.changed.emit(png ? { type: 'UPLOADED', typedName: this.typed.trim() || this.defaultName || null, pngBase64: png } : null);
   }
 
   // ─── Drawing ───────────────────────────────────────────────────────────────

@@ -4,23 +4,27 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { SignaturePadComponent } from '../../shared/components/signature-pad/signature-pad.component';
-import { PublicSigningApiService, PublicSigningInfo } from '../../features/contracts/public-signing-api.service';
+import { AgreementReviewComponent, Done } from '../../shared/components/agreement-review/agreement-review.component';
+import { EditComment, NewComment, NewReply } from '../../shared/components/agreement-review/agreement-review.model';
+import { CustomerReview, PublicSigningApiService, PublicSigningInfo } from '../../features/contracts/public-signing-api.service';
 import { SignatureValue } from '../../features/contracts/models/contract.model';
 import { normalizeApiError } from '../../core/utils/error-normalizer';
 
-type Stage = 'loading' | 'invalid' | 'unavailable' | 'expired' | 'intro' | 'code' | 'sign' | 'done' | 'declined';
+type Stage = 'loading' | 'invalid' | 'unavailable' | 'expired' | 'intro' | 'code' | 'sign' | 'done' | 'declined' | 'sentBack';
+type Panel = 'read' | 'sign' | 'send';
 
 /**
- * The page a customer opens from the emailed link. No CRM account: they confirm their email with a code, read the
- * document, and sign. Reached at /sign/:token.
+ * The page a customer opens from the emailed link. No CRM account: they confirm their email with a code, then read the
+ * agreement as a page. They can sign it, or comment on any part of it (like comments in Word) and send it back to Econz,
+ * who answer and send it again. Reached at /sign#token.
  */
 @Component({
   selector: 'crm-sign-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, SignaturePadComponent],
+  imports: [CommonModule, FormsModule, SignaturePadComponent, AgreementReviewComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="wrap">
+    <div class="wrap" [class.wrap--wide]="stage() === 'sign'">
       <header class="brand">
         <span class="brand-mark">
           <img class="logo-img" src="login_page_logo.png" alt="" (error)="logoFailed = true" *ngIf="!logoFailed" />
@@ -86,33 +90,82 @@ type Stage = 'loading' | 'invalid' | 'unavailable' | 'expired' | 'intro' | 'code
             </ng-container>
 
             <ng-container *ngSwitchCase="'sign'">
-              <h1>Review and sign</h1>
-              <p class="sub">{{ info()?.title }} &middot; {{ info()?.contractNumber }}</p>
-              <a class="docfile" *ngIf="docHref()" [href]="docHref()!" [attr.download]="docName" id="sign-doc-download">
-                <span class="docfile-ic" aria-hidden="true">PDF</span>
-                <span class="docfile-main"><strong>{{ docName }}</strong><small>{{ docSize }} &middot; tap to download and read it before you sign</small></span>
-                <span class="docfile-act">Download</span>
-              </a>
-              <h2>Your signature</h2>
-              <crm-signature-pad [defaultName]="info()?.signerName || ''" (changed)="signature.set($event)"></crm-signature-pad>
-              <label class="consent">
-                <input type="checkbox" [(ngModel)]="consent" id="sign-consent" />
-                <span>I have read the document and I agree to sign it. I understand my signature, the time and my IP address are recorded.</span>
-              </label>
-              <button class="btn primary big" (click)="submit()" [disabled]="busy() || !signature() || !consent || declining()" id="sign-submit">{{ busy() ? 'Signing…' : 'Sign the contract' }}</button>
+              <div class="rv-head">
+                <div>
+                  <h1>Review and sign</h1>
+                  <p class="sub">{{ info()?.title }} &middot; {{ info()?.contractNumber }}</p>
+                </div>
+                <a class="pdf-link" *ngIf="docHref()" [href]="docHref()!" [attr.download]="docName" id="sign-doc-download">
+                  <span class="docfile-ic" aria-hidden="true">PDF</span><span>Download the PDF<small>{{ docSize }}</small></span>
+                </a>
+              </div>
 
-              <div class="decline">
-                <button *ngIf="!declining()" class="btn link" (click)="declining.set(true)" [disabled]="busy()" id="sign-decline-open">I do not want to sign this</button>
-                <div *ngIf="declining()" class="decline-box">
-                  <label for="sign-decline-reason"><strong>Why are you not signing?</strong> This goes to {{ info()?.senderName || 'the sender' }} at Econz.</label>
-                  <textarea id="sign-decline-reason" rows="3" maxlength="700" [(ngModel)]="declineReason" placeholder="For example: the term is longer than we agreed"></textarea>
-                  <div class="decline-actions">
-                    <button class="btn" (click)="declining.set(false)" [disabled]="busy()">Back</button>
-                    <button class="btn danger" (click)="decline()" [disabled]="busy() || !declineReason.trim()" id="sign-decline-confirm">{{ busy() ? 'Sending…' : 'Decline to sign' }}</button>
+              <div class="notice" *ngIf="(info()?.round ?? 1) > 1">
+                <span class="notice-ic" aria-hidden="true">&#8635;</span>
+                <span>This is an updated round of the agreement. Econz's replies to your comments are shown beside the document.</span>
+              </div>
+              <p class="how" *ngIf="panel() === 'read'">Read the agreement below. If you would like something changed, point at a clause or a product and press
+                the comment button beside it, or select some words. When you are done, <strong>sign</strong> it, or <strong>send it back</strong> with your comments.</p>
+
+              <crm-agreement-review *ngIf="review() as rv" [parts]="rv.parts" [threads]="rv.threads" side="CUSTOMER"
+                [canComment]="panel() === 'read'" [busy]="busy()"
+                (add)="addComment($event)" (reply)="addReply($event)" (edit)="editComment($event)" (remove)="removeComment($event)" />
+
+              <!-- sending it back -->
+              <div class="panel-box" *ngIf="panel() === 'send'" id="sign-send-panel">
+                <h2>Send it back to Econz</h2>
+                <p class="sub">{{ draftCount() ? 'Your ' + draftCount() + ' comment' + (draftCount() === 1 ? '' : 's') + ' will go to ' + (info()?.senderName || 'the sender') + ' at Econz.' : 'Write what you would like changed.' }}
+                  They will reply, and either send it back with answers or send a revised version. You will get an email either way.</p>
+                <label class="lbl" for="sign-send-message">A message for Econz {{ draftCount() ? '(optional)' : '' }}</label>
+                <textarea id="sign-send-message" class="area" rows="3" maxlength="4000" [(ngModel)]="sendMessage" placeholder="For example: we are happy with the rest; please look at the payment terms"></textarea>
+                <div class="row-actions">
+                  <button class="btn" (click)="panel.set('read')" [disabled]="busy()">Back</button>
+                  <button class="btn primary" (click)="sendBack()" [disabled]="busy() || (!draftCount() && !sendMessage.trim())" id="sign-send-confirm">{{ busy() ? 'Sending…' : 'Send it back' }}</button>
+                </div>
+              </div>
+
+              <!-- signing -->
+              <div class="panel-box" *ngIf="panel() === 'sign'" id="sign-sign-panel">
+                <h2>Your signature</h2>
+                <p class="warn-box" *ngIf="draftCount()">You have {{ draftCount() }} comment{{ draftCount() === 1 ? '' : 's' }} you have not sent. Signing accepts the agreement as it is,
+                  and {{ draftCount() === 1 ? 'that comment is' : 'those comments are' }} not sent. To have something changed, send it back instead.</p>
+                <crm-signature-pad [defaultName]="info()?.signerName || ''" (changed)="signature.set($event)"></crm-signature-pad>
+                <label class="consent">
+                  <input type="checkbox" [(ngModel)]="consent" id="sign-consent" />
+                  <span>I have read the document and I agree to sign it. I understand my signature, the time and my IP address are recorded.</span>
+                </label>
+                <div class="row-actions">
+                  <button class="btn" (click)="panel.set('read')" [disabled]="busy()">Back to the document</button>
+                  <button class="btn primary" (click)="submit()" [disabled]="busy() || !signature() || !consent || declining()" id="sign-submit">{{ busy() ? 'Signing…' : 'Sign the contract' }}</button>
+                </div>
+                <div class="decline">
+                  <button *ngIf="!declining()" class="btn link" (click)="declining.set(true)" [disabled]="busy()" id="sign-decline-open">I do not want to sign this at all</button>
+                  <div *ngIf="declining()" class="decline-box">
+                    <label for="sign-decline-reason"><strong>Why are you not signing?</strong> This goes to {{ info()?.senderName || 'the sender' }} at Econz.
+                      If you only want something changed, send it back with comments instead.</label>
+                    <textarea id="sign-decline-reason" rows="3" maxlength="700" [(ngModel)]="declineReason" placeholder="For example: we have decided not to go ahead"></textarea>
+                    <div class="decline-actions">
+                      <button class="btn" (click)="declining.set(false)" [disabled]="busy()">Back</button>
+                      <button class="btn danger" (click)="decline()" [disabled]="busy() || !declineReason.trim()" id="sign-decline-confirm">{{ busy() ? 'Sending…' : 'Decline to sign' }}</button>
+                    </div>
                   </div>
                 </div>
               </div>
+
+              <!-- what to do next -->
+              <div class="bar" *ngIf="panel() === 'read'">
+                <span class="bar-info">{{ draftCount() ? draftCount() + ' comment' + (draftCount() === 1 ? '' : 's') + ' not sent yet' : 'No comments from you yet' }}</span>
+                <button class="btn" (click)="panel.set('send')" [disabled]="busy()" id="sign-open-send">Send back with comments</button>
+                <button class="btn primary" (click)="panel.set('sign')" [disabled]="busy()" id="sign-open-sign">Sign the contract</button>
+              </div>
             </ng-container>
+
+            <div *ngSwitchCase="'sentBack'" class="msg">
+              <div class="badge info" aria-hidden="true">&#10003;</div>
+              <h1>Sent back to Econz</h1>
+              <p>Thank you. {{ info()?.senderName || 'The sender' }} at Econz has your comments and will reply. You will get an email with a new link when they do,
+                either with their answers or with a revised version. This link no longer works.</p>
+            </div>
 
             <div *ngSwitchCase="'declined'" class="msg">
               <div class="badge info" aria-hidden="true">&#10003;</div>
@@ -139,6 +192,22 @@ type Stage = 'loading' | 'invalid' | 'unavailable' | 'expired' | 'intro' | 'code
       background: radial-gradient(1100px 520px at 12% -8%, #cfe6f5 0%, rgba(207,230,245,0) 60%),
                   radial-gradient(900px 480px at 100% 0%, #d6f1e8 0%, rgba(214,241,232,0) 55%), #f3f7fb; }
     .wrap { max-width: 820px; margin: 0 auto; padding: 28px 16px 44px; }
+    .wrap--wide { max-width: 1320px; }
+    .rv-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
+    .pdf-link { display: inline-flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid #cfdceb; border-radius: 12px; background: #f6f9fc;
+      text-decoration: none; color: #0a2342; font-weight: 700; font-size: 13.5px; }
+    .pdf-link small { display: block; font-weight: 500; color: #52627a; font-size: 12px; }
+    .pdf-link .docfile-ic { width: 34px; height: 40px; font-size: 10px; }
+    .how { color: #334155; margin: 0 0 14px; line-height: 1.55; }
+    .panel-box { margin-top: 18px; padding: 16px 18px; border: 1px solid #dfe7ef; border-radius: 14px; background: #fbfdff; }
+    .panel-box h2 { margin-top: 0; }
+    .lbl { display: block; font-size: 13px; font-weight: 700; margin: 4px 0 6px; }
+    .area { width: 100%; box-sizing: border-box; border: 1px solid #c5d0dc; border-radius: 10px; padding: 10px 12px; font: inherit; resize: vertical; background: #fff; color: #0a2342; }
+    .row-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    .warn-box { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: #fff7e6; border: 1px solid #f5d9a8; color: #7a3e00; font-size: 13.5px; line-height: 1.45; }
+    .bar { position: sticky; bottom: 0; z-index: 5; margin: 16px -28px -28px; padding: 12px 28px; background: rgba(255,255,255,.96); border-top: 1px solid #e3ebf3;
+      display: flex; gap: 10px; align-items: center; justify-content: flex-end; flex-wrap: wrap; backdrop-filter: blur(6px); }
+    .bar-info { margin-right: auto; color: #52627a; font-size: 13px; font-weight: 600; }
     .brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
     .brand-mark { display: inline-flex; align-items: center; gap: 10px; }
     .logo-img { height: 32px; width: auto; display: block; }
@@ -208,7 +277,8 @@ type Stage = 'loading' | 'invalid' | 'unavailable' | 'expired' | 'intro' | 'code
     .center { display: grid; place-items: center; padding: 40px; }
     .spin { width: 30px; height: 30px; border-radius: 50%; border: 3px solid #e4e7eb; border-top-color: #0b3a6b; animation: s .8s linear infinite; }
     @keyframes s { to { transform: rotate(360deg); } }
-    @media (max-width: 600px) { .wrap { padding: 16px 12px 32px; } .body { padding: 18px; } .docfile-act { display: none; } .steps { padding: 12px 14px; } .step-name { display: none; } .code { font-size: 26px; letter-spacing: 10px; } }
+    @media (max-width: 600px) { .bar { margin: 16px -18px -18px; padding: 10px 18px; } .bar .btn { flex: 1; } .bar-info { width: 100%; }
+      .wrap { padding: 16px 12px 32px; } .body { padding: 18px; } .docfile-act { display: none; } .steps { padding: 12px 14px; } .step-name { display: none; } .code { font-size: 26px; letter-spacing: 10px; } }
   `]
 })
 export class SignPageComponent implements OnInit, OnDestroy {
@@ -227,13 +297,21 @@ export class SignPageComponent implements OnInit, OnDestroy {
 
   logoFailed = false;
   readonly stepNames = ['Confirm email', 'Review and sign', 'Done'];
+  readonly review = signal<CustomerReview | null>(null);
+  readonly panel = signal<Panel>('read');
+  readonly draftCount = computed(() => {
+    const r = this.review();
+    if (!r) return 0;
+    return r.threads.reduce((n, t) => n + (t.draft ? 1 : 0) + t.replies.filter(x => x.draft).length, 0);
+  });
+  sendMessage = '';
 
   /** 1 while confirming the email, 2 while reading and signing, 3 when finished; 0 hides the bar (loading and dead ends). */
   readonly stepIndex = computed(() => {
     switch (this.stage()) {
       case 'intro': case 'code': return 1;
       case 'sign': return 2;
-      case 'done': return 3;
+      case 'done': case 'sentBack': return 3;
       default: return 0;
     }
   });
@@ -291,12 +369,53 @@ export class SignPageComponent implements OnInit, OnDestroy {
             this.docName = (this.info()?.contractNumber || 'contract') + '.pdf';
             this.docSize = blob.size < 1024 * 1024 ? Math.max(1, Math.round(blob.size / 1024)) + ' KB' : (blob.size / 1048576).toFixed(1) + ' MB';
             this.docHref.set(this.sanitizer.bypassSecurityTrustUrl(this.rawDocUrl));
-            this.busy.set(false);
-            this.stage.set('sign');
+            this.loadReview(() => { this.busy.set(false); this.stage.set('sign'); this.cdr.markForCheck(); });
           },
           error: err => this.fail(err)
         });
       },
+      error: err => this.fail(err)
+    });
+  }
+
+  /** The agreement as a page and the comments. */
+  private loadReview(after?: () => void): void {
+    this.api.review(this.token, this.session).subscribe({
+      next: r => { this.review.set(r); after?.(); this.cdr.markForCheck(); },
+      error: err => this.fail(err)
+    });
+  }
+
+  private change<T>(call: import('rxjs').Observable<T>, done: Done): void {
+    this.busy.set(true);
+    this.error.set('');
+    call.subscribe({
+      next: () => { this.busy.set(false); done(true); this.loadReview(); },
+      error: err => { done(false); this.fail(err); }
+    });
+  }
+
+  addComment(e: NewComment & { done: Done }): void {
+    this.change(this.api.comment(this.token, this.session, { anchorKey: e.key, anchorLabel: e.label, quote: e.quote, body: e.body }), e.done);
+  }
+
+  addReply(e: NewReply & { done: Done }): void {
+    this.change(this.api.reply(this.token, this.session, e.threadId, e.body), e.done);
+  }
+
+  editComment(e: EditComment & { done: Done }): void {
+    this.change(this.api.editComment(this.token, this.session, e.id, e.body), e.done);
+  }
+
+  removeComment(e: { id: string; done: Done }): void {
+    this.change(this.api.deleteComment(this.token, this.session, e.id), e.done);
+  }
+
+  sendBack(): void {
+    this.busy.set(true);
+    this.error.set('');
+    this.api.requestChanges(this.token, this.session, this.sendMessage.trim() || null).subscribe({
+      next: () => { this.busy.set(false); this.stage.set('sentBack'); this.cdr.markForCheck(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
       error: err => this.fail(err)
     });
   }

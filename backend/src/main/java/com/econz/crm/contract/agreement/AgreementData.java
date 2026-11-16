@@ -211,6 +211,14 @@ public final class AgreementData {
         return com.econz.crm.common.util.MoneyFormat.amount(v, currency);
     }
 
+    /** The customer's column heading over the signatures: "For and on behalf of ACME CORPORATION PVT LTD", as Econz's is. */
+    public static String clientSignatureHeading(Map<String, String> values) {
+        String name = values.get("customer.name");
+        return "For and on behalf of " + (blank(name) ? "CLIENT" : name.trim().toUpperCase(Locale.ENGLISH));
+    }
+
+    public static final String ECONZ_SIGNATURE_HEADING = "For and on behalf of ECONZ IT SERVICES PRIVATE LIMITED";
+
     static boolean blank(String s) { return s == null || s.isBlank(); }
 
     static String nz(String s) { return s == null ? "" : s; }

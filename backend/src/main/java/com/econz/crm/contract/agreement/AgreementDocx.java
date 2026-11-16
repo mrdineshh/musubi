@@ -79,8 +79,8 @@ public final class AgreementDocx {
             case "signatures" -> {
                 XWPFTable t = doc.createTable(5, 2);
                 width(t);
-                cell(t.getRow(0).getCell(0), "For and on behalf of CLIENT", true, BRAND, "FFFFFF");
-                cell(t.getRow(0).getCell(1), "For and on behalf of ECONZ IT SERVICES PRIVATE LIMITED", true, BRAND, "FFFFFF");
+                cell(t.getRow(0).getCell(0), AgreementData.clientSignatureHeading(values), true, BRAND, "FFFFFF");
+                cell(t.getRow(0).getCell(1), AgreementData.ECONZ_SIGNATURE_HEADING, true, BRAND, "FFFFFF");
                 cell(t.getRow(1).getCell(0), "Signature:\n\n", false, null, INK);
                 cell(t.getRow(1).getCell(1), "Signature:\n\n", false, null, INK);
                 cell(t.getRow(2).getCell(0), "Full Name: " + values.get("signatory.name"), false, null, INK);

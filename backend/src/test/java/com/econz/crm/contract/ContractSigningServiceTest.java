@@ -61,7 +61,8 @@ class ContractSigningServiceTest {
         signers = mock(ContractSignerRepository.class);
         mailer = mock(ContractMailer.class);
         renewals = mock(ContractRenewalService.class);
-        service = new ContractSigningService(contractService, contracts, documents, signers, mailer, renewals, mock(NotificationService.class));
+        service = new ContractSigningService(contractService, contracts, documents, signers, mailer, renewals, mock(NotificationService.class),
+                mock(ContractCommentRepository.class));
 
         contract = new Contract();
         contract.setId(UUID.randomUUID());

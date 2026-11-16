@@ -200,6 +200,10 @@ public class Contract {
     @Column(name = "template_doc_id")
     private UUID templateDocId;
 
+    /** How many times the contract has gone to the customer to review and sign; comments carry the round they were made in. */
+    @Column(name = "review_round", nullable = false)
+    private int reviewRound;
+
     /** The agreement template version the documents are drawn with, fixed when the first document is made. */
     @Column(name = "template_id")
     private UUID templateId;

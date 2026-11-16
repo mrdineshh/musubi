@@ -110,6 +110,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/contracts/contract-form-page.component').then(m => m.ContractFormPageComponent)
       },
       {
+        path: 'contracts/:id/review',
+        canActivate: [permissionGuard('contract.view')],
+        loadComponent: () => import('./features/contracts/contract-review-page.component').then(m => m.ContractReviewPageComponent)
+      },
+      {
         path: 'contracts/:id/edit',
         canActivate: [permissionGuard('contract.edit')],
         loadComponent: () => import('./features/contracts/contract-form-page.component').then(m => m.ContractFormPageComponent)

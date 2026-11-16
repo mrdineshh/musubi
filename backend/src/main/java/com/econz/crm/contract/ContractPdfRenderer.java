@@ -250,8 +250,8 @@ public class ContractPdfRenderer {
         t.setKeepTogether(true);
         t.setSpacingBefore(8);
         t.setSpacingAfter(10);
-        t.addCell(headCell("For and on behalf of CLIENT", Element.ALIGN_LEFT));
-        t.addCell(headCell("For and on behalf of ECONZ IT SERVICES PRIVATE LIMITED", Element.ALIGN_LEFT));
+        t.addCell(headCell(AgreementData.clientSignatureHeading(ctx.values()), Element.ALIGN_LEFT));
+        t.addCell(headCell(AgreementData.ECONZ_SIGNATURE_HEADING, Element.ALIGN_LEFT));
         t.addCell(signatureCell(ctx.customer()));
         t.addCell(signatureCell(ctx.econz()));
         t.addCell(lineCell("Full Name: ", ctx.values().get("signatory.name")));
@@ -276,7 +276,7 @@ public class ContractPdfRenderer {
         cell.addElement(label);
         if (b != null && b.signed()) {
             try {
-                if (b.type() == ContractSigner.SignatureType.DRAWN && b.png() != null) {
+                if (b.type() != ContractSigner.SignatureType.TYPED && b.png() != null) {
                     Image img = Image.getInstance(b.png());
                     img.scaleToFit(150, 40);
                     cell.addElement(img);

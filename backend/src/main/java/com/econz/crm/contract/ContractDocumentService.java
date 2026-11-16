@@ -163,7 +163,7 @@ public class ContractDocumentService {
         return switch (status) {
             case DRAFT, REJECTED -> "DRAFT";
             case PENDING_MANAGER_APPROVAL, PENDING_APPROVAL -> "PENDING APPROVAL";
-            case APPROVED, INTERNAL_SIGNED, SENT_FOR_SIGNATURE, CUSTOMER_SIGNED -> "AWAITING SIGNATURE";
+            case APPROVED, INTERNAL_SIGNED, SENT_FOR_SIGNATURE, CHANGES_REQUESTED, CUSTOMER_SIGNED -> "AWAITING SIGNATURE";
             case CANCELLED -> "CANCELLED";
             case COMPLETED -> null;
         };
@@ -178,7 +178,11 @@ public class ContractDocumentService {
 
     private static CertificateRow row(String role, ContractSigner s) {
         String method = s.getSignatureType() == null ? "Signed in the customer's own signing tool"
-                : s.getSignatureType() == ContractSigner.SignatureType.DRAWN ? "Drawn signature" : "Typed name";
+                : switch (s.getSignatureType()) {
+                    case DRAWN -> "Drawn signature";
+                    case UPLOADED -> "Uploaded signature image";
+                    case TYPED -> "Typed name";
+                };
         return new CertificateRow(role, s.getName(), s.getEmail(), s.getSignedAt(), s.getSignedIp(), s.getSignedUserAgent(),
                 s.getSignatureType() == null ? method + ", signed copy uploaded to the CRM"
                         : method + (s.getRole() == ContractSigner.Role.CUSTOMER ? ", email confirmed with a one-time code" : ", signed in the CRM"),

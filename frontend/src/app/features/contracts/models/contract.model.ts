@@ -7,6 +7,7 @@ export type ContractStatus =
   | 'APPROVED'
   | 'INTERNAL_SIGNED'
   | 'SENT_FOR_SIGNATURE'
+  | 'CHANGES_REQUESTED'
   | 'CUSTOMER_SIGNED'
   | 'COMPLETED'
   | 'REJECTED'
@@ -58,7 +59,7 @@ export function paymentLabel(p: PaymentPlan): string { return PAYMENT_PLANS.find
 
 export const CONTRACT_STATUSES: ContractStatus[] = [
   'DRAFT', 'PENDING_MANAGER_APPROVAL', 'PENDING_APPROVAL', 'APPROVED', 'INTERNAL_SIGNED', 'SENT_FOR_SIGNATURE',
-  'CUSTOMER_SIGNED', 'COMPLETED', 'REJECTED', 'CANCELLED'
+  'CHANGES_REQUESTED', 'CUSTOMER_SIGNED', 'COMPLETED', 'REJECTED', 'CANCELLED'
 ];
 
 export const CONTRACT_STATUS_LABELS: Record<ContractStatus, string> = {
@@ -68,6 +69,7 @@ export const CONTRACT_STATUS_LABELS: Record<ContractStatus, string> = {
   APPROVED: 'Approved',
   INTERNAL_SIGNED: 'Signed by Econz',
   SENT_FOR_SIGNATURE: 'Sent for signature',
+  CHANGES_REQUESTED: 'Changes requested',
   CUSTOMER_SIGNED: 'Customer signed',
   COMPLETED: 'Completed',
   REJECTED: 'Rejected',
@@ -93,7 +95,7 @@ export const ACCOUNT_TEAM_ROLES: { value: AccountTeamRole; label: string }[] = [
 
 /** Statuses a board shows as columns, left to right. Rejected and cancelled are at the end. */
 export const BOARD_STATUSES: ContractStatus[] = [
-  'DRAFT', 'PENDING_MANAGER_APPROVAL', 'PENDING_APPROVAL', 'APPROVED', 'INTERNAL_SIGNED', 'SENT_FOR_SIGNATURE', 'CUSTOMER_SIGNED', 'COMPLETED', 'REJECTED', 'CANCELLED'
+  'DRAFT', 'PENDING_MANAGER_APPROVAL', 'PENDING_APPROVAL', 'APPROVED', 'INTERNAL_SIGNED', 'SENT_FOR_SIGNATURE', 'CHANGES_REQUESTED', 'CUSTOMER_SIGNED', 'COMPLETED', 'REJECTED', 'CANCELLED'
 ];
 
 export interface PersonRef {
@@ -193,7 +195,7 @@ export interface ContractEvent {
   createdAt: string;
 }
 
-export type SignatureType = 'DRAWN' | 'TYPED';
+export type SignatureType = 'DRAWN' | 'TYPED' | 'UPLOADED';
 
 /** What the signature pad produces and the API takes. */
 export interface SignatureValue {
