@@ -7,14 +7,15 @@ Found in the 2026-11-02 log and security review (logs healthy, no leak found). I
 listed further down; they are repeated here so the whole go-live set is in one place.
 
 **Blockers**
-- [ ] **Separate the development database from production.** Today local runs and the live app share `econz-crm`. A local
+- [x] **Separated 2026-11-16:** live backend (rev 00143-926) uses `econz-crm-prod`; the old `econz-crm` is stopped and can be deleted.
+      Original note, kept for context: **Separate the development database from production.** Today local runs and the live app share `econz-crm`. A local
       backend without `GOOGLE_TOKEN_ENC_KEY` writes users' Google tokens in plaintext into that shared database, and
       runs the background Gmail/Calendar sync with real users' tokens. Give development its own database (clone, see
       `deploy/README.md`).
 - [x] **Make token encryption fail closed** (done 2026-11-16, not deployed yet). `TokenCrypto` now refuses to start without
       `GOOGLE_TOKEN_ENC_KEY` unless `ALLOW_PLAINTEXT_TOKENS=true`. The live service already has the key. Local runs now need
       one of the two (and must not point at a shared DB with real tokens).
-- [ ] **Verify no plaintext tokens exist.** Run against the database (expect 0):
+- [x] (verified 0 on 2026-11-16) **Verify no plaintext tokens exist.** Run against the database (expect 0):
       `SELECT count(*) FROM user_oauth_tokens WHERE access_token NOT LIKE 'enc1:%' OR refresh_token NOT LIKE 'enc1:%';`
 - [ ] **Pin the Chrome extension ID** (`CORS_ALLOWED_EXTENSION_IDS`) once the extension is published (see Security below).
 

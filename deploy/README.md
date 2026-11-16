@@ -15,9 +15,14 @@ account) and Storage access for the image registry. Manual run: `gcloud builds s
 `gcloud run services update-traffic <svc> --to-revisions <previous-revision>=100`.
 
 ## Database
-There is one Cloud SQL instance, **`econz-crm`** (PostgreSQL 18, database `econz_crm`). The live Cloud Run backend and
-local runs both use it (the default in `application.yml`), so be careful with destructive scripts. All current data is
-test data. A separate production instance was created and deleted on 2026-10-23 because it was not needed yet.
+**Live database (since 2026-11-16): Cloud SQL `econz-crm-prod`** (PostgreSQL 18, database `econz_crm`, a clone of the old
+`econz-crm`; 14 backups and 7 days of point-in-time logs). The Cloud Run backend runs as service account
+`econz-crm-run@testing-pardhesh.iam.gserviceaccount.com` and selects the database with `SPRING_DATASOURCE_URL` plus
+`--set-cloudsql-instances`. The old `econz-crm` instance is no longer used by the live app (stopped, to be deleted).
+**Never run a local backend against `econz-crm-prod`.** For major changes: `gcloud sql instances clone econz-crm-prod
+econz-crm-test`, point the local backend at it (`SPRING_DATASOURCE_URL`, and `ALLOW_PLAINTEXT_TOKENS=true`), test, deploy,
+then delete the clone. Do not test Google/Gmail flows or campaign sending on a clone. Take a manual backup before a risky
+deploy: `gcloud sql backups create --instance econz-crm-prod`.
 
 **When you do need a production database:** `gcloud sql instances clone econz-crm econz-crm-prod` (copies data, users and
 settings exactly), then update the live service with

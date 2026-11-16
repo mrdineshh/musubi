@@ -12,7 +12,7 @@ set -euo pipefail
 
 PROJECT=${PROJECT:-testing-pardhesh}
 REGION=${REGION:-asia-south1}
-SQL_INSTANCE=${SQL_INSTANCE:-econz-crm}
+SQL_INSTANCE=${SQL_INSTANCE:-econz-crm-prod}
 BACKEND=${BACKEND:-econz-crm-backend}
 FRONTEND=${FRONTEND:-econz-crm-frontend}
 # Keep (max instances x DB_POOL_SIZE) well under the Cloud SQL connection limit (see application.yml).
