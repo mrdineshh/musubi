@@ -301,9 +301,11 @@ public class ContractPdfRenderer {
         return cell;
     }
 
-    /** Schedule A1, A2 or A3: the lines of that kind, padded to five rows as in Orbit, then subtotal, tax and grand total. */
+    /** Schedule A1, A2 or A3: only the products sold under it, then subtotal, tax and grand total. Nothing is drawn when there are none. */
     private void schedule(Document doc, Context ctx, ProductSchedule which) throws DocumentException {
         Contract c = ctx.contract();
+        ScheduleRows rows = ScheduleRows.of(c, which);
+        if (rows.rows().isEmpty()) return;
         String heading = "Schedule " + which.number() + ".  " + which.title() + (which == ProductSchedule.PROFESSIONAL_SERVICE ? " (if applicable)" : "");
         Paragraph h = new Paragraph(new Chunk(heading, font(10, Font.BOLD | Font.UNDERLINE, BRAND)));
         h.setSpacingBefore(10);
@@ -319,7 +321,6 @@ public class ContractPdfRenderer {
             hc.setPhrase(new Phrase(col, font(8.2f, Font.BOLD, Color.WHITE)));
             t.addCell(hc);
         }
-        ScheduleRows rows = ScheduleRows.of(c, which);
         for (ScheduleRows.Row r : rows.rows()) {
             PdfPCell product = new PdfPCell();
             product.setBorderColor(INK);
@@ -333,13 +334,6 @@ public class ContractPdfRenderer {
             t.addCell(gridCell(r.payment()));
             t.addCell(gridCell(r.credit()));
             t.addCell(gridCell(r.total()));
-        }
-        for (int i = rows.rows().size(); i < 5; i++) {
-            for (int k = 0; k < 7; k++) {
-                PdfPCell blank = gridCell(" ");
-                blank.setMinimumHeight(24);
-                t.addCell(blank);
-            }
         }
         doc.add(together(h, t));
 

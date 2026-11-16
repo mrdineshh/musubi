@@ -102,11 +102,11 @@ public final class AgreementDocx {
     }
 
     private static void schedule(XWPFDocument doc, Contract c, ProductSchedule which) {
+        ScheduleRows rows = ScheduleRows.of(c, which);
+        if (rows.rows().isEmpty()) return; // only the schedules that have products are printed
         String heading = "Schedule " + which.number() + ".  " + which.title() + (which == ProductSchedule.PROFESSIONAL_SERVICE ? " (if applicable)" : "");
         styled(doc.createParagraph(), ParagraphAlignment.LEFT, heading, 10, true, false, true, BRAND, 200, 80);
-        ScheduleRows rows = ScheduleRows.of(c, which);
-        int n = Math.max(5, rows.rows().size());
-        XWPFTable t = doc.createTable(n + 1, 7);
+        XWPFTable t = doc.createTable(rows.rows().size() + 1, 7);
         width(t);
         String cur = c.getCurrency() == null ? "" : c.getCurrency().name();
         String[] head = {"SKU / Product", "Quantity", "Unit Price (" + cur + ")", "Commitment Type", "Payment Frequency", "Credit Terms", "Total"};

@@ -68,6 +68,7 @@ class ContractPdfRendererTest {
         b.setDiscountPercent(BigDecimal.ZERO);
         b.setLineTotal(new BigDecimal("500.00"));
         b.setSubscriptionPlan(SubscriptionPlan.ONE_TIME);
+        b.setSchedule(ProductSchedule.PROFESSIONAL_SERVICE);
         b.setPaymentPlan(PaymentPlan.QUARTERLY);
         b.setCreditDays(30);
         b.setDomain(d);
@@ -122,10 +123,13 @@ class ContractPdfRendererTest {
         assertTrue(t.contains("engaged in the business of Retail"), t);
         assertTrue(t.contains("Workspace Business") && t.contains("Onboarding") && t.contains("acme.com"), t);
         assertTrue(t.contains("900.00") && t.contains("1,800.00"), "unit price x quantity = total, as in Orbit");
-        assertTrue(t.contains("2,300.00") && t.contains("414.00") && t.contains("2,714.00"), "subtotal, 18% GST and grand total: " + t);
+        assertTrue(t.contains("1,800.00") && t.contains("324.00") && t.contains("2,124.00"), "Schedule A1: subtotal, 18% GST and grand total: " + t);
+        assertTrue(t.contains("500.00") && t.contains("90.00") && t.contains("590.00"), "Schedule A2 has its own totals: " + t);
         assertTrue(t.contains("12 Months") && t.contains("One - time"), "the commitment of each line");
         assertTrue(t.contains("Yearly") && t.contains("Quarterly") && t.contains("30 Days"), "payment frequency and credit: " + t);
-        assertTrue(t.contains("Schedule A1") && t.contains("Schedule A2") && t.contains("Schedule A3"), "all three schedules are printed");
+        assertTrue(t.contains("Schedule A1") && t.contains("Schedule A2"), "the schedules that have products are printed");
+        assertFalse(t.contains("Schedule A3"), "no technical support products, so no empty Schedule A3 table: " + t);
+        assertTrue(t.contains("Details of any Econz professional or managed services"), "A2 text is printed when A2 has products");
         assertFalse(t.contains("Schedule A5"), "the lines have no product category, so no product annexures");
         assertFalse(t.contains("2,000.00") || t.contains("1,600.00"), "list and buy prices are never printed");
         assertFalse(t.contains("incentive"), "internal sales incentive is never printed");

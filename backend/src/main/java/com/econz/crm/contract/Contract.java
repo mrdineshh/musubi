@@ -204,6 +204,10 @@ public class Contract {
     @Column(name = "review_round", nullable = false)
     private int reviewRound;
 
+    /** Set while saving when the signing authority typed in by hand got a new CRM contact (not stored). */
+    @jakarta.persistence.Transient
+    private boolean signatoryContactCreated;
+
     /** The agreement template version the documents are drawn with, fixed when the first document is made. */
     @Column(name = "template_id")
     private UUID templateId;

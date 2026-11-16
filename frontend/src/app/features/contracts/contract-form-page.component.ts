@@ -120,7 +120,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
         <div>
           <a class="back" [routerLink]="editingId ? ['/contracts', editingId] : ['/contracts', f.kind === 'ORDER' ? 'orders' : 'ndas']">← Back</a>
           <h1 class="title">{{ editingId ? 'Edit ' : 'New ' }}{{ f.kind === 'NDA' ? 'NDA' : 'order' }}</h1>
-          <p class="subtitle">Saved as a draft. Submit it for approval from the contract page.</p>
+          <p class="subtitle">Saved as a draft. Fields marked <span class="req">*</span> are needed before it can be submitted for approval, which you do from the contract page.</p>
         </div>
         <div class="deal-total" *ngIf="f.kind === 'ORDER' && step() === 2">
           <span>Total deal value (ACV)</span>
@@ -335,7 +335,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
             <p class="note" *ngIf="l.plan === 'FLEX'">Flex: month to month. An end date is optional.</p>
 
             <div class="sku-row">
-              <div class="fld typeahead"><span class="lbl">Domain</span>
+              <div class="fld typeahead"><span class="lbl">Domain *</span>
                 <input class="cmp-input" [name]="'domain' + i" [ngModel]="l.domainText" (ngModelChange)="onDomainText(l, $event)" autocomplete="off"
                        placeholder="Start typing…" (focus)="domainMenu.set(i)" (blur)="closeDomainMenu(i)" [id]="'ctr-domain-' + i" [disabled]="!f.companyId" />
                 <ul class="menu cmp-card" *ngIf="domainMenu() === i && (domainMatches(l).length || canAddDomain(l))">
@@ -343,7 +343,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
                   <li class="menu-new" *ngIf="canAddDomain(l)" (mousedown)="addDomainFor(l)">+ Add "{{ l.domainText.trim() }}" as a new domain</li>
                 </ul>
               </div>
-              <label class="fld"><span class="lbl">SKU</span>
+              <label class="fld"><span class="lbl">SKU *</span>
                 <select class="cmp-select" [name]="'sku' + i" [(ngModel)]="l.skuId" [id]="'ctr-sku-' + i">
                   <option value="">Select a SKU…</option>
                   <ng-container *ngFor="let g of skuGroups()">
@@ -353,7 +353,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
                   </ng-container>
                 </select>
               </label>
-              <div class="fld"><span class="lbl">Quantity</span>
+              <div class="fld"><span class="lbl">Quantity *</span>
                 <div class="stepper-qty">
                   <button type="button" (click)="bump(l, -1)" aria-label="Fewer" [disabled]="l.quantity <= 1">−</button>
                   <input type="number" min="1" step="1" [name]="'qty' + i" [(ngModel)]="l.quantity" [id]="'ctr-qty-' + i" aria-label="Quantity" />
@@ -379,7 +379,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
 
             <div class="calc">
               <div class="fld"><span class="lbl">Buy price / net</span><div class="ro ro--plain" [id]="'ctr-buy-' + i">{{ amount(calc(l)?.unitBuy) }}</div></div>
-              <div class="fld"><span class="lbl lbl--sell">Selling price</span>
+              <div class="fld"><span class="lbl lbl--sell">Selling price *</span>
                 <input class="cmp-input" type="number" min="0" step="any" [name]="'sell' + i" [(ngModel)]="l.unitSell" placeholder="Type here…" [id]="'ctr-sell-' + i" />
                 <span class="hint tight">Per unit · {{ l.quantity || 0 }} × = {{ amount(calc(l)?.sell) || money(0) }}</span>
               </div>
@@ -394,13 +394,13 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
             <p class="warn" *ngIf="(calc(l)?.profit ?? 0) < 0" [id]="'ctr-below-cost-' + i">Selling below the buy price. The approver will see this.</p>
 
             <div class="three dates">
-              <label class="fld"><span class="lbl">Start date</span>
+              <label class="fld"><span class="lbl">Start date *</span>
                 <crm-date-input class="cmp-input" [name]="'start' + i" [ngModel]="l.startDate" (ngModelChange)="onStart(l, $event)" [inputId]="'ctr-start-' + i"></crm-date-input>
               </label>
-              <label class="fld" *ngIf="l.plan !== 'ONE_TIME'"><span class="lbl">End date{{ l.plan === 'FLEX' ? ' (optional)' : '' }}</span>
+              <label class="fld" *ngIf="l.plan !== 'ONE_TIME'"><span class="lbl">End date{{ l.plan === 'FLEX' ? ' (optional)' : ' *' }}</span>
                 <crm-date-input class="cmp-input" [name]="'end' + i" [ngModel]="l.endDate" (ngModelChange)="onEnd(l, $event)" [inputId]="'ctr-end-' + i"></crm-date-input>
               </label>
-              <label class="fld" *ngIf="l.plan !== 'ONE_TIME'"><span class="lbl">Renewal date</span>
+              <label class="fld" *ngIf="l.plan !== 'ONE_TIME'"><span class="lbl">Renewal date *</span>
                 <crm-date-input class="cmp-input" [name]="'renew' + i" [ngModel]="l.renewalDate" (ngModelChange)="onRenewal(l, $event)" [inputId]="'ctr-renew-' + i"></crm-date-input>
               </label>
             </div>
@@ -479,13 +479,6 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
               </tr>
             </tbody>
           </table>
-
-          <div class="todo" *ngIf="missing().length">
-            <strong>Needed before this can be submitted for approval:</strong>
-            <ul><li *ngFor="let m of missing()">{{ m }}</li></ul>
-            <span class="hint">You can save as a draft now and finish later.</span>
-          </div>
-          <div class="ok" *ngIf="!missing().length">Everything needed for approval is filled in.</div>
         </section>
 
         <section class="cmp-card block" [hidden]="step() !== 3">
@@ -599,9 +592,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
     .rv-lines { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 12.5px; }
     .rv-lines th { text-align: left; font-size: 11px; color: var(--c-muted); padding: 6px 8px; border-bottom: 1px solid var(--c-line); } .rv-lines td { padding: 7px 8px; border-bottom: 1px solid var(--c-line-2); }
     .rv-lines .r { text-align: right; }
-    .todo { margin-top: 14px; padding: 10px 14px; border-radius: 10px; background: var(--c-warn-soft); color: #92400e; font-size: 12.5px; }
-    .todo ul { margin: 6px 0; padding-left: 18px; }
-    .ok { margin-top: 14px; padding: 10px 14px; border-radius: 10px; background: #e7f6ec; color: #166534; font-size: 12.5px; font-weight: 600; }
+    .req { color: #b91c1c; font-weight: 800; }
     @media (max-width: 760px) {
       .stepper { flex-direction: column; } .newcust-row, .two, .three, .more, .sku-row, .calc, .totals { grid-template-columns: 1fr; } .span2 { grid-column: auto; }
       .search { width: 100%; } .taxrow { flex-direction: column; align-items: stretch; }
@@ -721,41 +712,6 @@ export class ContractFormPageComponent implements OnInit {
   }
 
   filledLines(): LineDraft[] { return this.lines.filter(l => l.skuId && l.quantity > 0); }
-
-  /** The same checks the server makes when a contract is submitted for approval. */
-  missing(): string[] {
-    const f = this.f;
-    const out: string[] = [];
-    if (!f.signatoryName.trim()) out.push('Signing authority name');
-    if (!f.signatoryEmail.trim()) out.push('Signing authority email');
-    if (!f.phoneNumber.trim()) out.push('Signing authority mobile number');
-    if (!f.signatoryDesignation.trim()) out.push('Signing authority designation');
-    if (f.kind === 'ORDER') {
-      if (!f.customerName.trim()) out.push('Customer company name');
-      if (!f.customerShortName.trim()) out.push('Company short name');
-      if (!f.customerTaxId.trim()) out.push(f.region === 'IND' ? 'PAN or GST number' : 'VAT / tax number');
-      if (!f.customerIndustry.trim()) out.push('Industry');
-      if (!f.customerAddress.trim()) out.push('Customer company address');
-      if (!f.dealType) out.push('Deal type');
-      const lines = this.filledLines();
-      if (!lines.length) out.push('At least one product');
-      lines.forEach((l, i) => {
-        const what = `Product ${i + 1}`;
-        if (!l.domainId) out.push(`${what}: domain`);
-        if (!l.startDate) out.push(`${what}: start date`);
-        if (l.plan !== 'ONE_TIME') {
-          if (l.plan !== 'FLEX' && !l.endDate) out.push(`${what}: end date`);
-          if (!l.renewalDate) out.push(`${what}: renewal date`);
-        }
-        if (this.skuOf(l) && this.listPrice(l) === null) out.push(`${what}: a ${this.planName(l.plan)} price for this SKU`);
-        if (!l.unitSell || l.unitSell <= 0) out.push(`${what}: selling price`);
-      });
-    } else {
-      if (!f.startDate) out.push('Effective date');
-      if (!f.ndaConfidentialityYears) out.push('Confidentiality period');
-    }
-    return out;
-  }
 
   // ─── New customer ──────────────────────────────────────────────────────────
 

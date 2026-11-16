@@ -113,6 +113,7 @@ This Annexure A forms an integral part of the Master Sales and Services Agreemen
 
 {{block:schedule-A2}}
 
+{{#if schedule.A2}}
 Details of any Econz professional or managed services (data migration, deployment, training, managed support) shall be documented in a separate Statement of Work (SOW) appended to this Annexure A, which shall include scope, timelines, deliverables, payment milestones, and acceptance criteria.
 
 ### Client's Obligations
@@ -120,6 +121,7 @@ Details of any Econz professional or managed services (data migration, deploymen
 | 1. | The Client shall ensure participation of key stakeholders (including the project sponsor) in project kick off and periodic review meetings. |
 | 2. | The Client shall designate a SPOC for this Agreement and comply with applicable OEM terms of service and all applicable laws. |
 | 3. | In the event of data migration, the Client shall provide necessary IT infrastructure (compute, bandwidth, third-party tools). Ensure PST files are not corrupted prior to migration. Bear travel, stay, and food expenses for any agreed on-site engagement outside Bengaluru. For the purposes of the same, Econz shall provide the Client with a prerequisites list for OEM product access and a recommended tools list for data migration where applicable. |
+{{/if}}
 
 {{block:schedule-A3}}
 

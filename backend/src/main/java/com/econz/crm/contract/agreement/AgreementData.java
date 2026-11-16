@@ -28,6 +28,9 @@ public final class AgreementData {
         f.put("contract.executionDate", "When both parties have signed (empty until then)");
         f.put("contract.termPhrase", "\"for a period of 12 Months\", or \"on a month-to-month basis\" for Flex");
         f.put("contract.creditTerms", "Payment terms from the credit limit, e.g. \"7 Days\" (the longest of the lines)");
+        f.put("schedule.A1", "Has a value only when the order has licences (Schedule A1); use it with {{#if}} to print text only then");
+        f.put("schedule.A2", "Has a value only when the order has professional services (Schedule A2)");
+        f.put("schedule.A3", "Has a value only when the order has technical support (Schedule A3)");
         f.put("contract.productLine", "The OEM products sold, e.g. \"Google Workspace Business\" or \"Microsoft\"");
         f.put("contract.currency", "INR, USD, AED or GBP");
         f.put("customer.name", "The customer's legal name");
@@ -65,6 +68,10 @@ public final class AgreementData {
         v.put("contract.termPhrase", termPhrase(c));
         v.put("contract.creditTerms", creditTerms(c));
         v.put("contract.productLine", productLine(c));
+        for (ProductSchedule sch : ProductSchedule.values()) {
+            boolean has = c.getKind() == ContractKind.ORDER && c.getLineItems().stream().anyMatch(l -> l.getSchedule() == sch);
+            v.put("schedule." + sch.number(), has ? "yes" : "");
+        }
 
         boolean indian = c.getRegion() == ContractRegion.IND;
         v.put("customer.name", nz(c.getCustomerName()));

@@ -102,6 +102,39 @@ class AgreementTemplateTest {
         }
     }
 
+    @Test
+    void onlyTheSchedulesWithProductsAreInTheWordCopyAndThePage() throws Exception {
+        Contract c = AgreementTemplateService.SampleContract.of(ContractKind.ORDER);
+        c.getLineItems().removeIf(l -> l.getSchedule() == ProductSchedule.PROFESSIONAL_SERVICE); // licences only
+        byte[] docx = AgreementDocx.render(c, AgreementSource.defaults(ContractKind.ORDER));
+        try (XWPFDocument doc = new XWPFDocument(new ByteArrayInputStream(docx)); XWPFWordExtractor ex = new XWPFWordExtractor(doc)) {
+            String t = ex.getText();
+            assertTrue(t.contains("Schedule A1."));
+            assertFalse(t.contains("Schedule A2."), "no professional services, so no Schedule A2");
+            assertFalse(t.contains("Schedule A3."), "no technical support, so no Schedule A3");
+            assertFalse(t.contains("Details of any Econz professional or managed services"), "its paragraph goes with it");
+            assertFalse(t.contains("Client's Obligations"), "and so do the Client's Obligations");
+        }
+        List<AgreementView.Part> parts = AgreementView.of(c, AgreementSource.defaults(ContractKind.ORDER), null, null);
+        assertEquals(1, parts.stream().filter(p -> p.kind().equals("SCHEDULE")).count());
+        AgreementView.Part a1 = parts.stream().filter(p -> p.key().equals("A1")).findFirst().orElseThrow();
+        assertEquals(1, a1.rows().stream().filter(r -> r.key() != null).count(), "one product, one row, no blank rows");
+    }
+
+    @Test
+    void aStoredTemplateGetsTheProfessionalServicesCondition() {
+        String body = AgreementSource.defaultBody(ContractKind.ORDER);
+        assertTrue(body.contains("{{#if schedule.A2}}"), "the built-in wording already has it");
+        String old = body.replace("{{#if schedule.A2}}\n", "").replace("\n{{/if}}\n\n{{block:schedule-A3}}", "\n\n{{block:schedule-A3}}");
+        assertFalse(old.contains("{{#if schedule.A2}}"));
+        String upgraded = AgreementTemplateService.onlyWithProfessionalServices(old);
+        assertNotNull(upgraded);
+        assertTrue(upgraded.contains("{{#if schedule.A2}}\nDetails of any Econz professional"));
+        assertNull(AgreementTemplateService.onlyWithProfessionalServices(upgraded), "done once, not again");
+        assertNull(AgreementTemplateService.onlyWithProfessionalServices("A template written from scratch"), "an edited template is left alone");
+        assertEquals(List.of(), AgreementText.unknownValues(upgraded, AgreementData.FIELDS.keySet()));
+    }
+
     private static ContractLineItem line(SubscriptionPlan plan, int credit) {
         ContractLineItem l = new ContractLineItem();
         l.setSubscriptionPlan(plan);

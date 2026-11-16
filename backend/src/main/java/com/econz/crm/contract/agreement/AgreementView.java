@@ -146,6 +146,7 @@ public final class AgreementView {
         void schedule(ProductSchedule which) {
             if (c.getKind() != ContractKind.ORDER) return;
             ScheduleRows s = ScheduleRows.of(c, which);
+            if (s.rows().isEmpty()) return; // only the schedules that have products are shown
             String key = unique(prefix + which.number());
             String title = "Schedule " + which.number() + ".  " + which.title() + (which == ProductSchedule.PROFESSIONAL_SERVICE ? " (if applicable)" : "");
             List<Row> rows = new ArrayList<>();

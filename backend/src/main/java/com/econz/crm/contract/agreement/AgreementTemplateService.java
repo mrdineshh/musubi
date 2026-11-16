@@ -72,6 +72,7 @@ public class AgreementTemplateService {
                 docs.save(d);
                 newVersion(d, AgreementSource.defaultBody(kind), "First version, written from Econz's Orbit agreements", null);
             }
+            upgradeProfessionalServicesText();
             for (ProductCategory c : categories.findAll()) {
                 if (c.getAnnexureText() == null) {
                     c.setAnnexureText(AgreementSource.defaultAnnexures(c.getName()));
@@ -81,6 +82,31 @@ public class AgreementTemplateService {
         } catch (Exception e) {
             log.warn("[Agreements] Could not write the first templates: {}", e.getMessage());
         }
+    }
+
+    /**
+     * The professional-services paragraph and the Client's Obligations of Annexure A belong with Schedule A2, so they print only
+     * when the order has professional services. Order templates written before that get it as a new version (the old version
+     * stays in the history); a template that was edited around those parts is left alone.
+     */
+    private void upgradeProfessionalServicesText() {
+        for (AgreementTemplateDoc d : docs.findAll()) {
+            if (d.getKind() != ContractKind.ORDER) continue;
+            templates.findFirstByDocIdOrderByVersionDesc(d.getId()).ifPresent(latest -> {
+                String upgraded = onlyWithProfessionalServices(latest.getBody());
+                if (upgraded != null) newVersion(d, upgraded, "Annexure A: the professional services paragraph and the Client's Obligations are printed only when the order has Schedule A2 products", null);
+            });
+        }
+    }
+
+    static String onlyWithProfessionalServices(String body) {
+        if (body == null || body.contains("{{#if schedule.A2}}")) return null;
+        int a = body.indexOf("Details of any Econz professional or managed services");
+        int b = body.indexOf("{{block:schedule-A3}}");
+        if (a < 0 || b < 0 || b < a || (a > 0 && body.charAt(a - 1) != '\n')) return null;
+        String middle = body.substring(a, b).stripTrailing();
+        if (middle.contains("{{#if") || middle.contains("{{else}}") || middle.contains("{{/if}}")) return null;
+        return body.substring(0, a) + "{{#if schedule.A2}}\n" + middle + "\n{{/if}}\n\n" + body.substring(b);
     }
 
     // ─── Used when a document is drawn ─────────────────────────────────────────

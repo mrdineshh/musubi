@@ -77,10 +77,17 @@ public class ContractService {
     @Transactional(readOnly = true)
     public Page<ContractSummary> list(String search, ContractKind kind, ContractStatus status, ContractRegion region,
                                       UUID companyId, UUID ownerId, Pageable pageable, User actor) {
+        return list(search, kind, status, region, companyId, ownerId, false, pageable, actor);
+    }
+
+    /** openOnly: contracts still in progress, that is not completed, rejected or cancelled. */
+    @Transactional(readOnly = true)
+    public Page<ContractSummary> list(String search, ContractKind kind, ContractStatus status, ContractRegion region,
+                                      UUID companyId, UUID ownerId, boolean openOnly, Pageable pageable, User actor) {
         String q = search == null || search.isBlank() ? null : search.trim();
         VisibilityScopeHelper.VisibilityFlags vf = visibilityScope.resolveFlags(actor);
         boolean all = vf.canSeeAll() || canApprove(actor);
-        return contracts.search(q, kind, status, region, companyId, ownerId, all, vf.canSeeOwned(), vf.canSeeCreated(),
+        return contracts.search(q, kind, status, region, companyId, ownerId, openOnly, all, vf.canSeeOwned(), vf.canSeeCreated(),
                 vf.canSeeShared(), vf.canSeeTeam(), vf.actorId(), pageable).map(this::toSummary);
     }
 
@@ -132,10 +139,19 @@ public class ContractService {
         c.setContractNumber(nextNumber(c.getKind(), c.getRegion()));
         Contract saved = contracts.save(c);
         event(saved, "CREATED", null, ContractStatus.DRAFT, actor, saved.getContractNumber() + " created");
+        noteNewContact(saved, actor);
         audit.log(actor, "CONTRACT_CREATED", "CONTRACT", saved.getId(),
                 "Contract created: " + saved.getContractNumber() + " (" + saved.getTitle() + ")", null,
                 Map.of("kind", saved.getKind().name(), "company", saved.getCustomerName()), null);
         return toView(saved, actor);
+    }
+
+    /** The timeline says so when saving made a CRM contact of the signing authority. */
+    private void noteNewContact(Contract c, User actor) {
+        if (!c.isSignatoryContactCreated()) return;
+        c.setSignatoryContactCreated(false);
+        event(c, "CONTACT_CREATED", c.getStatus(), c.getStatus(), actor,
+                "Contact " + c.getSignatoryName() + " (" + c.getSignatoryEmail() + ") added to " + c.getCompany().getCompanyName() + " in the CRM");
     }
 
     @Transactional
@@ -149,6 +165,7 @@ public class ContractService {
         apply(c, req, actor);
         Contract saved = contracts.save(c);
         event(saved, "UPDATED", saved.getStatus(), saved.getStatus(), actor, "Details updated");
+        noteNewContact(saved, actor);
         audit.log(actor, "CONTRACT_UPDATED", "CONTRACT", saved.getId(),
                 "Contract updated: " + saved.getContractNumber(), null, null, null);
         return toView(saved, actor);
@@ -510,7 +527,7 @@ public class ContractService {
         }
 
         applyCustomer(c, req, company);
-        applySignatory(c, req, company);
+        applySignatory(c, req, company, actor);
 
         if (req.kind() == ContractKind.NDA) {
             c.setNdaMutual(req.ndaMutual());
@@ -553,7 +570,7 @@ public class ContractService {
         }
     }
 
-    private void applySignatory(Contract c, ContractRequest req, Company company) {
+    private void applySignatory(Contract c, ContractRequest req, Company company, User actor) {
         Contact contact = null;
         if (req.signatoryContactId() != null) {
             contact = contactRepository.findById(req.signatoryContactId())
@@ -569,6 +586,8 @@ public class ContractService {
         c.setSignatoryPhone(firstNonBlank(req.signatoryPhone(), contact != null ? firstNonBlank(contact.getPhone(), contact.getMobilePhone(), null) : null, null));
         c.setSignatoryDesignation(firstNonBlank(req.signatoryDesignation(), contact != null ? contact.getJobTitle() : null, null));
         c.setSignatoryAddress(firstNonBlank(req.signatoryAddress(), contact != null ? contact.getAddress() : null, null));
+        // typed in by hand: the person gets a CRM contact right away (or is linked to the company's contact with that email)
+        if (contact == null) renewals.ensureSignatoryContact(c, actor);
     }
 
     /**

@@ -50,6 +50,15 @@ import { SignatureValue } from '../../../features/contracts/models/contract.mode
   `,
   styles: [`
     .sp { display: flex; flex-direction: column; gap: 8px; }
+    /* Where someone signs is always white with dark ink, in light and dark mode, in the CRM and on the customer's page: a signature
+       is dark ink on paper, and the saved image has a transparent background. !important beats the dark theme's rules. */
+    .sp-canvas, .sp-preview, .sp-drop, .sp-drop.has, .sp-input { background: #ffffff !important; color: #0a2342 !important; color-scheme: light; }
+    .sp-canvas, .sp-preview, .sp-drop { border-color: #94a3b8 !important; }
+    .sp-input { border-color: #cbd5e1 !important; }
+    .sp-hint { color: #94a3b8 !important; }
+    .sp-drop-text, .sp-drop-text small { color: #475569 !important; }
+    .sp-preview.empty { color: #cbd5e1 !important; }
+    .sp-clear { background: #ffffff !important; color: #334155 !important; border-color: #cbd5e1 !important; }
     .sp-tabs { display: inline-flex; border: 1px solid #d8dee6; border-radius: 9px; overflow: hidden; align-self: flex-start; }
     .sp-tab { border: 0; background: #fff; padding: 6px 16px; font: inherit; font-weight: 700; font-size: 12.5px; color: #475569; cursor: pointer; }
     .sp-tab.on { background: #eef6fb; color: #104b7f; }
@@ -65,7 +74,6 @@ import { SignatureValue } from '../../../features/contracts/models/contract.mode
     .sp-drop { display: grid; place-items: center; min-height: 150px; border: 1px dashed #94a3b8; border-radius: 10px; background: #fff; cursor: pointer;
       padding: 12px; text-align: center; transition: border-color .15s, background .15s; box-sizing: border-box; }
     .sp-drop:hover { border-color: #1b8fc4; background: #f7fbfe; }
-    .sp-drop.has { background: repeating-conic-gradient(#f4f6f8 0% 25%, #fff 0% 50%) 50% / 16px 16px; }
     .sp-drop-text { display: flex; flex-direction: column; gap: 4px; color: #334155; font-size: 13px; }
     .sp-drop-text small { color: #64748b; font-size: 12px; }
     .sp-img { max-width: 100%; max-height: 130px; display: block; }

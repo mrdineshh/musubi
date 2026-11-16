@@ -127,6 +127,37 @@ public class ContractRenewalService {
         return c.getOwner();
     }
 
+    private static final java.util.regex.Pattern EMAIL = java.util.regex.Pattern.compile("^[^\\s@,;]+@[^\\s@,;]+\\.[^\\s@,;]+$");
+
+    /**
+     * The customer's signing authority is typed in by hand (no CRM contact chosen): the CRM contact is made right away, so the
+     * person exists in the CRM as soon as the order is saved. A contact of the company with the same email is linked instead
+     * of duplicated. Nothing happens until there is a name and a valid email (a draft can be saved half done). An email that
+     * belongs to a contact of another company is refused with a clear message.
+     *
+     * @return the contact the contract is now linked to, or null when there was not enough to make one yet
+     */
+    public Contact ensureSignatoryContact(Contract c, User actor) {
+        if (c.getSignatoryContact() != null || c.getCompany() == null) return c.getSignatoryContact();
+        String email = c.getSignatoryEmail() == null ? "" : c.getSignatoryEmail().trim().toLowerCase();
+        String name = c.getSignatoryName() == null ? "" : c.getSignatoryName().trim();
+        if (email.isEmpty() || name.isEmpty() || !EMAIL.matcher(email).matches()) return null;
+        Optional<Contact> existing = contactRepository.findByEmailIgnoreCase(email);
+        Contact contact;
+        if (existing.isPresent()) {
+            contact = existing.get();
+            if (contact.getCompany() == null || !contact.getCompany().getId().equals(c.getCompany().getId())) {
+                throw new IllegalArgumentException(email + " already belongs to a contact of another company. Use a different email address, "
+                        + "or pick the contact from this company's list.");
+            }
+        } else {
+            contact = newContact(c, email, c.getOwner() != null ? c.getOwner() : actor, actor);
+            c.setSignatoryContactCreated(true);
+        }
+        c.setSignatoryContact(contact);
+        return contact;
+    }
+
     /** Creates the renewal Deals for a completed order. Safe to call again: lines that already have one are skipped. */
     public Result createRenewals(Contract c, User actor) {
         if (c.getKind() != ContractKind.ORDER) return Result.notApplicable();
@@ -216,7 +247,7 @@ public class ContractRenewalService {
         outbox.appendEvent(CrmEventType.CONTACT_CREATED, "CONTACT", contact.getId(), actor.getId(),
                 Map.of("email", email, "firstName", first, "lastName", last));
         audit.log(actor, "CONTACT_CREATED", "CONTACT", contact.getId(),
-                "Contact created from the signing authority of " + c.getContractNumber() + ": " + first + " " + last + " (" + email + ")",
+                "Contact created from the signing authority of " + (c.getContractNumber() == null ? "a new contract" : c.getContractNumber()) + ": " + first + " " + last + " (" + email + ")",
                 null, Map.of("email", email), null);
         return contact;
     }

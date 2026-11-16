@@ -48,31 +48,18 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
       </section>
 
       <div class="cols">
-        <section class="cmp-card block" *ngIf="rbac.can('contract.approve'); else todoTpl">
-          <h2 class="sec">Waiting for your approval</h2>
+        <section class="cmp-card block" id="ov-in-progress">
+          <h2 class="sec">In progress <span class="sec-n" *ngIf="inProgressTotal() > 0">{{ inProgressTotal() }}</span></h2>
           <div class="scroll">
-          <a *ngFor="let c of pending()" class="item" [routerLink]="['/contracts', c.id]">
+          <a *ngFor="let c of inProgress()" class="item" [routerLink]="['/contracts', c.id]">
             <span class="it-main"><span class="num">{{ c.contractNumber }}</span> {{ c.title }}</span>
-            <span class="it-sub">{{ c.customerName }}<ng-container *ngIf="c.owner"> · from {{ c.owner.name }}</ng-container></span>
-            <span class="it-amt" *ngIf="c.kind === 'ORDER'">{{ money(c) }}</span>
+            <span class="it-sub">{{ c.customerName }}<ng-container *ngIf="c.owner"> · {{ c.owner.name }}</ng-container></span>
+            <span class="it-turn" *ngIf="yourTurn(c) as turn">{{ turn }}</span>
+            <ctr-status-pill [status]="c.status" />
           </a>
-          <p class="muted" *ngIf="!pending().length">Nothing is waiting for you.</p>
+          <p class="muted" *ngIf="!inProgress().length && !loading()">Nothing is in progress. Contracts that are not completed yet show here.</p>
           </div>
         </section>
-
-        <ng-template #todoTpl>
-          <section class="cmp-card block">
-            <h2 class="sec">To be completed</h2>
-            <div class="scroll">
-            <a *ngFor="let c of todo()" class="item" [routerLink]="['/contracts', c.id]">
-              <span class="it-main"><span class="num">{{ c.contractNumber }}</span> {{ c.title }}</span>
-              <span class="it-sub"><ng-container *ngIf="c.status === 'PENDING_MANAGER_APPROVAL' && c.owner && c.owner.id !== rbac.profile()?.id; else plain">{{ c.owner?.name }} submitted it for your approval · </ng-container><ng-template #plain></ng-template>{{ c.customerName }} · {{ c.kind === 'ORDER' ? 'Order' : 'NDA' }}</span>
-              <ctr-status-pill [status]="c.status" />
-            </a>
-            <p class="muted" *ngIf="!todo().length && !loading()">Nothing is waiting on you. Your open orders and NDAs show here.</p>
-            </div>
-          </section>
-        </ng-template>
 
         <section class="cmp-card block">
           <h2 class="sec">Recent orders</h2>
@@ -135,6 +122,8 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
     .item:hover { background: var(--c-brand-soft); border-radius: 8px; }
     .it-main { font-weight: 700; } .num { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; color: var(--c-muted); margin-right: 4px; }
     .it-sub { grid-column: 1; font-size: 12px; color: var(--c-muted); }
+    .it-turn { grid-column: 1; font-size: 11.5px; font-weight: 700; color: var(--c-warn); }
+    .sec-n { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 99px; background: var(--c-surface-2); color: var(--c-muted); margin-left: 4px; }
     .it-amt { grid-row: 1; grid-column: 2; font-weight: 800; }
     .item ctr-status-pill { grid-row: 1 / span 2; grid-column: 2; align-self: center; }
     .stages { display: flex; flex-wrap: wrap; gap: 12px 22px; }
@@ -148,10 +137,11 @@ export class ContractsOverviewPageComponent implements OnInit {
   readonly rbac = inject(RbacService);
 
   readonly byKind = signal<Record<ContractKind, StatusCount[]>>({ ORDER: [], NDA: [] });
-  readonly pending = signal<ContractSummary[]>([]);
+  readonly inProgress = signal<ContractSummary[]>([]);
+  readonly inProgressTotal = signal(0);
+  private readonly mineIds = signal<Set<string>>(new Set());
   readonly recentOrders = signal<ContractSummary[]>([]);
   readonly recentNdas = signal<ContractSummary[]>([]);
-  readonly todo = signal<ContractSummary[]>([]);
   readonly loading = signal(true);
 
   private live = inject(LiveUpdatesService);
@@ -172,8 +162,8 @@ export class ContractsOverviewPageComponent implements OnInit {
       orders: this.api.list({ kind: 'ORDER', size: 15, sort: 'updatedAt', direction: 'desc' }),
       ndas: this.api.list({ kind: 'NDA', size: 15, sort: 'updatedAt', direction: 'desc' })
     };
-    if (this.rbac.can('contract.approve')) calls['pending'] = this.api.list({ status: 'PENDING_APPROVAL', size: 15, sort: 'updatedAt', direction: 'asc' });
-    else if (me) calls['todo'] = this.api.list({ ownerId: me, size: 60, sort: 'updatedAt', direction: 'desc' });
+    // every contract that is not finished (not completed, rejected or cancelled), whatever stage it is at
+    calls['open'] = this.api.list({ open: 'true', size: 60, sort: 'updatedAt', direction: 'desc' });
     forkJoin(calls).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: r => {
         const rows = (k: string) => (r[k] as { data: { content: ContractSummary[] } }).data.content;
@@ -181,14 +171,35 @@ export class ContractsOverviewPageComponent implements OnInit {
         this.recentOrders.set(rows('orders'));
         this.recentNdas.set(rows('ndas'));
         const mine = (r['mine'] as { data: ContractSummary[] }).data;
-        // Contracts waiting for the person as the company's manager come first, then those waiting for RevOps.
-        if (r['pending']) this.pending.set([...mine, ...rows('pending')]);
-        // Their own orders and NDAs that are not finished: not completed, rejected or cancelled.
-        if (r['todo']) this.todo.set([...mine, ...rows('todo').filter(c => c.status !== 'PENDING_MANAGER_APPROVAL')].filter(c => !['COMPLETED', 'REJECTED', 'CANCELLED'].includes(c.status)).slice(0, 10));
+        this.mineIds.set(new Set(mine.map(c => c.id)));
+        const page = (r['open'] as { data: { content: ContractSummary[]; totalElements?: number } }).data;
+        // What needs this person comes first (their approval, their signature, sending it), then the rest, newest change first.
+        const open = page.content.filter(c => !['COMPLETED', 'REJECTED', 'CANCELLED'].includes(c.status));
+        const byId = new Map(open.map(c => [c.id, c]));
+        for (const c of mine) if (!byId.has(c.id)) byId.set(c.id, c);
+        const rank = (c: ContractSummary) => this.yourTurn(c) ? 0 : 1;
+        this.inProgress.set([...byId.values()].sort((a, b) => rank(a) - rank(b)));
+        this.inProgressTotal.set(page.totalElements ?? byId.size);
         this.loading.set(false);
       },
       error: () => this.loading.set(false)
     });
+  }
+
+  /** What the person looking at the list has to do next on a contract, or empty when it is not their turn. */
+  yourTurn(c: ContractSummary): string {
+    const me = this.rbac.profile()?.id;
+    const approver = this.rbac.can('contract.approve');
+    const mine = c.owner?.id === me;
+    switch (c.status) {
+      case 'PENDING_MANAGER_APPROVAL': return this.mineIds().has(c.id) ? 'Needs your approval as manager' : (approver ? 'Waiting for the manager' : '');
+      case 'PENDING_APPROVAL': return approver ? 'Needs your approval' : '';
+      case 'APPROVED': return approver ? 'Ready for you to sign for Econz' : '';
+      case 'INTERNAL_SIGNED': return mine || approver ? 'Signed by Econz, ready to send to the customer' : '';
+      case 'CHANGES_REQUESTED': return mine || approver ? 'The customer asked for changes' : '';
+      case 'DRAFT': return mine ? 'Your draft' : '';
+      default: return '';
+    }
   }
 
   private all(): StatusCount[] {

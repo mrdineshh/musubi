@@ -53,10 +53,11 @@ public class ContractController {
             @RequestParam(required = false) ContractStatus status,
             @RequestParam(required = false) ContractRegion region,
             @RequestParam(required = false) UUID companyId,
-            @RequestParam(required = false) UUID ownerId) {
+            @RequestParam(required = false) UUID ownerId,
+            @RequestParam(defaultValue = "false") boolean open) {
         Pageable pageable = PageableUtils.build(page, size, sort, direction);
         return ResponseEntity.ok(PagedApiResponse.of(
-                service.list(search, kind, status, region, companyId, ownerId, pageable, user)));
+                service.list(search, kind, status, region, companyId, ownerId, open, pageable, user)));
     }
 
     @GetMapping("/overview")

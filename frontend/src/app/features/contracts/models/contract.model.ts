@@ -336,6 +336,8 @@ export interface ContractFilter {
   region?: ContractRegion | '';
   ownerId?: string;
   companyId?: string;
+  /** Only contracts still in progress: not completed, rejected or cancelled. */
+  open?: 'true';
   [key: string]: string | number | undefined;
 }
 

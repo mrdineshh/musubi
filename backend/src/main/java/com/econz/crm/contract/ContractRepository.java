@@ -41,6 +41,8 @@ public interface ContractRepository extends JpaRepository<Contract, UUID> {
                OR LOWER(c.customerName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
             AND (:kind IS NULL OR c.kind = :kind)
             AND (:status IS NULL OR c.status = :status)
+            AND (:openOnly = false OR c.status NOT IN (com.econz.crm.contract.ContractStatus.COMPLETED,
+                 com.econz.crm.contract.ContractStatus.REJECTED, com.econz.crm.contract.ContractStatus.CANCELLED))
             AND (:region IS NULL OR c.region = :region)
             AND (CAST(:companyId AS uuid) IS NULL OR c.company.id = :companyId)
             AND (CAST(:ownerId AS uuid) IS NULL OR c.owner.id = :ownerId)
@@ -55,6 +57,7 @@ public interface ContractRepository extends JpaRepository<Contract, UUID> {
             @Param("region") ContractRegion region,
             @Param("companyId") UUID companyId,
             @Param("ownerId") UUID ownerId,
+            @Param("openOnly") boolean openOnly,
             @Param("canAll") boolean canAll,
             @Param("canOwned") boolean canOwned,
             @Param("canCreated") boolean canCreated,

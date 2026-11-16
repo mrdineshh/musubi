@@ -332,4 +332,65 @@ class ContractRenewalServiceTest {
         assertNull(service.approvalManager(renewal));
         assertNull(service.missingManagerWarning(psnb));
     }
+
+    // ─── The signing authority typed in by hand becomes a CRM contact ───
+
+    @Test
+    void aSigningAuthorityTypedByHandBecomesACrmContactRightAway() {
+        Contract c = order();
+        c.setContractNumber(null); // a new contract has no number yet
+        Contact made = service.ensureSignatoryContact(c, actor);
+        assertNotNull(made);
+        assertEquals("Jane", made.getFirstName());
+        assertEquals("Q Doe", made.getLastName());
+        assertEquals("jane@acme.com", made.getEmail());
+        assertEquals("CFO", made.getJobTitle());
+        assertEquals(company, made.getCompany());
+        assertEquals(contractOwner, made.getOwner(), "the contract owner owns the new contact");
+        assertSame(made, c.getSignatoryContact());
+        assertTrue(c.isSignatoryContactCreated());
+        verify(contacts).save(any(Contact.class));
+    }
+
+    @Test
+    void aContactOfTheCompanyWithTheSameEmailIsLinkedNotDuplicated() {
+        Contact existing = Contact.builder().id(UUID.randomUUID()).firstName("Jane").lastName("Doe").email("jane@acme.com").company(company).build();
+        when(contacts.findByEmailIgnoreCase("jane@acme.com")).thenReturn(Optional.of(existing));
+        Contract c = order();
+        assertSame(existing, service.ensureSignatoryContact(c, actor));
+        assertFalse(c.isSignatoryContactCreated());
+        verify(contacts, never()).save(any(Contact.class));
+    }
+
+    @Test
+    void anEmailOfAnotherCompanysContactIsRefusedClearly() {
+        Company other = Company.builder().id(UUID.randomUUID()).companyName("Other").build();
+        Contact theirs = Contact.builder().id(UUID.randomUUID()).firstName("Jane").lastName("Doe").email("jane@acme.com").company(other).build();
+        when(contacts.findByEmailIgnoreCase("jane@acme.com")).thenReturn(Optional.of(theirs));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> service.ensureSignatoryContact(order(), actor));
+        assertTrue(e.getMessage().contains("already belongs to a contact of another company"), e.getMessage());
+    }
+
+    @Test
+    void nothingIsMadeUntilThereIsANameAndAValidEmail() {
+        Contract noEmail = order();
+        noEmail.setSignatoryEmail(" ");
+        assertNull(service.ensureSignatoryContact(noEmail, actor));
+        Contract badEmail = order();
+        badEmail.setSignatoryEmail("jane@");
+        assertNull(service.ensureSignatoryContact(badEmail, actor));
+        Contract noName = order();
+        noName.setSignatoryName("");
+        assertNull(service.ensureSignatoryContact(noName, actor));
+        verify(contacts, never()).save(any(Contact.class));
+    }
+
+    @Test
+    void aContactAlreadyChosenIsLeftAlone() {
+        Contract c = order();
+        Contact chosen = Contact.builder().id(UUID.randomUUID()).firstName("Sam").lastName("Roe").email("sam@acme.com").company(company).build();
+        c.setSignatoryContact(chosen);
+        assertSame(chosen, service.ensureSignatoryContact(c, actor));
+        verify(contacts, never()).save(any(Contact.class));
+    }
 }
