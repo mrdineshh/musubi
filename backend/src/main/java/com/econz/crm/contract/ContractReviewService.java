@@ -75,10 +75,21 @@ public class ContractReviewService {
                               ContractStatus status, String statusLabel, int round, List<AgreementView.Part> parts,
                               List<CommentView> threads, long openThreads, boolean canComment, boolean canSendBack, boolean canRevise,
                               boolean canEditWording, boolean ownWording, String templateName, String wordingText,
-                              List<WordingVersion> wordingVersions) {}
+                              List<WordingVersion> wordingVersions, List<SignatureMark> signatures) {}
 
     /** What the customer's signing page shows. */
-    public record CustomerReview(int round, List<AgreementView.Part> parts, List<CommentView> threads, int drafts) {}
+    public record CustomerReview(int round, List<AgreementView.Part> parts, List<CommentView> threads, int drafts,
+                                 List<SignatureMark> signatures) {}
+
+    /**
+     * One side's signature, for the signature block of the page view (the same marks the PDF draws). The list is in the
+     * block's column order: the customer, then Econz.
+     *
+     * @param type  DRAWN, TYPED or UPLOADED (null while unsigned)
+     * @param text  the typed name, for a typed signature
+     * @param image the drawn or uploaded signature as a data: URL (PNG)
+     */
+    public record SignatureMark(boolean signed, String type, String text, String image, LocalDateTime signedAt) {}
 
     // ─── Econz ─────────────────────────────────────────────────────────────────
 
@@ -96,7 +107,7 @@ public class ContractReviewService {
                 c.getStatus() == ContractStatus.CHANGES_REQUESTED && contractService.canSendOrRemind(actor, c),
                 c.getStatus() == ContractStatus.CHANGES_REQUESTED && canRevise(actor, c),
                 canEditWording(actor, c), own, templates.describe(c),
-                own ? templates.customWording(c).orElse("") : templates.templateBody(c), versions);
+                own ? templates.customWording(c).orElse("") : templates.templateBody(c), versions, signatureMarks(c.getId()));
     }
 
     @Transactional
@@ -277,6 +288,21 @@ public class ContractReviewService {
                 w.getCreatedBy() == null ? null : names.get(w.getCreatedBy()), w.getBody());
     }
 
+    /** The customer's and Econz's signatures as they stand, in the signature block's column order. */
+    private List<SignatureMark> signatureMarks(UUID contractId) {
+        return List.of(mark(signers.findByContractIdAndRole(contractId, ContractSigner.Role.CUSTOMER).orElse(null)),
+                mark(signers.findByContractIdAndRole(contractId, ContractSigner.Role.INTERNAL).orElse(null)));
+    }
+
+    private static SignatureMark mark(ContractSigner s) {
+        if (s == null || s.getStatus() != ContractSigner.Status.SIGNED || s.getSignatureType() == null) {
+            return new SignatureMark(false, null, null, null, null);
+        }
+        String image = s.getSignaturePng() == null || s.getSignaturePng().length == 0 ? null
+                : "data:image/png;base64," + java.util.Base64.getEncoder().encodeToString(s.getSignaturePng());
+        return new SignatureMark(true, s.getSignatureType().name(), s.getSignatureText(), image, s.getSignedAt());
+    }
+
     // ─── The customer, through the signing link ────────────────────────────────
 
     @Transactional
@@ -287,7 +313,7 @@ public class ContractReviewService {
         List<AgreementView.Part> parts = AgreementView.of(c, source, source.econzSigner(), source.econzSignerTitle());
         List<CommentView> threads = threads(c.getId(), true, s.getId(), null);
         int drafts = comments.findByContractIdAndAuthorSideAndPublishedFalse(c.getId(), ContractComment.Side.CUSTOMER).size();
-        return new CustomerReview(Math.max(1, c.getReviewRound()), parts, threads, drafts);
+        return new CustomerReview(Math.max(1, c.getReviewRound()), parts, threads, drafts, signatureMarks(c.getId()));
     }
 
     @Transactional

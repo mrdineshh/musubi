@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, Output, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { AgreementPart, CommentAnchor, CommentSide, EditComment, NewComment, NewReply, ReviewComment } from './agreement-review.model';
+import { AgreementPart, CommentAnchor, CommentSide, EditComment, NewComment, NewReply, ReviewComment, SignatureMark } from './agreement-review.model';
 
 /** A callback the page calls when the server answered: true clears the box, false keeps what was typed. */
 export type Done = (ok: boolean) => void;
@@ -47,7 +47,17 @@ interface Floating extends CommentAnchor { x: number; y: number; }
                 <div *ngSwitchCase="'SIGNATURES'" class="t-sign">
                   <div class="sign-col" *ngFor="let col of [0, 1]">
                     <div class="sign-head">{{ p.rows?.[0]?.cells?.[col] }}</div>
-                    <div class="sign-box">Signature</div>
+                    <div class="sign-box" [class.signed]="signatures[col]?.signed">
+                      <span class="sign-label">Signature</span>
+                      @if (signatures[col]?.signed) {
+                        @if (signatures[col]!.type !== 'TYPED' && signatures[col]!.image) {
+                          <img class="sign-img" [src]="signatures[col]!.image" alt="Signature" />
+                        } @else {
+                          <span class="sign-typed">{{ signatures[col]!.text }}</span>
+                        }
+                        <span class="sign-when" *ngIf="signatures[col]!.signedAt">Signed {{ signatures[col]!.signedAt | date:'d MMM y, h:mm a' }}</span>
+                      }
+                    </div>
                     <div class="sign-line" *ngFor="let r of (p.rows ?? []).slice(1)">{{ r.cells[col] }}</div>
                   </div>
                 </div>
@@ -197,7 +207,7 @@ interface Floating extends CommentAnchor { x: number; y: number; }
     .ar { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
     /* the document and the comments are two boxes of the same fixed height; each scrolls inside itself, so the page does not grow */
     .doc-wrap { min-width: 0; position: relative; height: var(--ar-h, 600px); overflow-y: auto; overscroll-behavior: contain; padding: 14px;
-      background: #e8edf3; border: 1px solid var(--ar-line); border-radius: 12px; box-sizing: border-box; color-scheme: light; }
+      background: var(--ar-desk, #e8edf3); border: 1px solid var(--ar-desk-line, var(--ar-line)); border-radius: 12px; box-sizing: border-box; color-scheme: light; }
     .doc-wrap:focus-visible { outline: 2px solid var(--ar-accent); outline-offset: 2px; }
     .paper { background: #fff; color: var(--ar-ink); border: 1px solid var(--ar-line); border-radius: 10px; padding: 36px 44px 44px 40px;
       box-shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 14px 32px -20px rgba(15, 23, 42, .3); font-family: 'Georgia', 'Times New Roman', serif;
@@ -227,7 +237,11 @@ interface Floating extends CommentAnchor { x: number; y: number; }
     .t-sign { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid #c9d1db; margin: 10px 0; font-family: system-ui, sans-serif; font-size: 12.5px; }
     .sign-col + .sign-col { border-left: 1px solid #c9d1db; }
     .sign-head { background: var(--ar-brand); color: #fff; font-weight: 700; padding: 7px 9px; }
-    .sign-box { height: 48px; padding: 6px 9px; color: var(--ar-muted); border-bottom: 1px solid #c9d1db; }
+    .sign-box { min-height: 48px; padding: 6px 9px; color: var(--ar-muted); border-bottom: 1px solid #c9d1db; display: flex; flex-direction: column; gap: 2px; }
+    .sign-label { font-size: 11.5px; }
+    .sign-img { max-width: 170px; max-height: 46px; object-fit: contain; align-self: flex-start; }
+    .sign-typed { font-family: 'Times New Roman', Georgia, serif; font-style: italic; font-size: 20px; color: var(--ar-ink); line-height: 1.2; }
+    .sign-when { font-size: 10.5px; color: var(--ar-muted); }
     .sign-line { padding: 6px 9px; border-bottom: 1px solid #edf0f4; } .sign-line:last-child { border-bottom: 0; }
     .tbl-wrap { overflow-x: auto; margin: 6px 0 10px; }
     .tbl { width: 100%; border-collapse: collapse; font-family: system-ui, sans-serif; font-size: 12.5px; }
@@ -314,6 +328,8 @@ export class AgreementReviewComponent implements OnChanges {
   @Input({ required: true }) parts: AgreementPart[] = [];
   @Input({ required: true }) threads: ReviewComment[] = [];
   /** Whose screen this is. The customer edits and deletes their unsent comments; Econz deletes its own. */
+  /** The customer's and Econz's signatures (column order of the signature block). */
+  @Input() signatures: SignatureMark[] = [];
   @Input() side: CommentSide = 'CUSTOMER';
   @Input() canComment = true;
   @Input() canResolve = false;

@@ -3,7 +3,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ContractKind, SignatureValue } from './models/contract.model';
-import { AgreementPart, ReviewComment } from '../../shared/components/agreement-review/agreement-review.model';
+import { AgreementPart, ReviewComment, SignatureMark } from '../../shared/components/agreement-review/agreement-review.model';
 
 export type SigningState = 'READY' | 'EXPIRED' | 'UNAVAILABLE';
 
@@ -21,7 +21,7 @@ export interface PublicSigningInfo {
 }
 
 /** The agreement as a page, the threads the customer can see (with their own unsent drafts), and how many drafts. */
-export interface CustomerReview { round: number; parts: AgreementPart[]; threads: ReviewComment[]; drafts: number; }
+export interface CustomerReview { round: number; parts: AgreementPart[]; threads: ReviewComment[]; drafts: number; signatures?: SignatureMark[]; }
 
 /**
  * The calls of the customer's signing page. There is no CRM login here: the link token and the emailed code are the

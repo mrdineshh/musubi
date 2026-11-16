@@ -107,7 +107,7 @@ type Panel = 'read' | 'sign' | 'send';
               <p class="how" *ngIf="panel() === 'read'">Read the agreement below. If you would like something changed, point at a clause or a product and press
                 the comment button beside it, or select some words. When you are done, <strong>sign</strong> it, or <strong>send it back</strong> with your comments.</p>
 
-              <crm-agreement-review *ngIf="review() as rv" [parts]="rv.parts" [threads]="rv.threads" side="CUSTOMER" [offset]="430"
+              <crm-agreement-review *ngIf="review() as rv" [parts]="rv.parts" [threads]="rv.threads" [signatures]="rv.signatures ?? []" side="CUSTOMER" [offset]="430"
                 [canComment]="panel() === 'read'" [busy]="busy()"
                 (add)="addComment($event)" (reply)="addReply($event)" (edit)="editComment($event)" (remove)="removeComment($event)" />
 
@@ -188,7 +188,7 @@ type Panel = 'read' | 'sign' | 'send';
     </div>
   `,
   styles: [`
-    :host { display: block; min-height: 100vh; color-scheme: light; font-size: 15px; line-height: 1.5; color: #0a2342; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    :host { display: block; min-height: 100vh; color-scheme: light dark; font-size: 15px; line-height: 1.5; color: #0a2342; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
       background: radial-gradient(1100px 520px at 12% -8%, #cfe6f5 0%, rgba(207,230,245,0) 60%),
                   radial-gradient(900px 480px at 100% 0%, #d6f1e8 0%, rgba(214,241,232,0) 55%), #f3f7fb; }
     .wrap { max-width: 820px; margin: 0 auto; padding: 28px 16px 44px; }
@@ -279,6 +279,44 @@ type Panel = 'read' | 'sign' | 'send';
     @keyframes s { to { transform: rotate(360deg); } }
     @media (max-width: 600px) { .bar { margin: 16px -18px -18px; padding: 10px 18px; } .bar .btn { flex: 1; } .bar-info { width: 100%; }
       .wrap { padding: 16px 12px 32px; } .body { padding: 18px; } .docfile-act { display: none; } .steps { padding: 12px 14px; } .step-name { display: none; } .code { font-size: 26px; letter-spacing: 10px; } }
+    /* ── Dark: the page around the agreement turns dark; the agreement itself stays a white sheet, like a PDF ── */
+    @media (prefers-color-scheme: dark) {
+      :host { color: #e6eef7;
+        background: radial-gradient(1100px 520px at 12% -8%, rgba(27,143,196,.22) 0%, rgba(27,143,196,0) 60%),
+                    radial-gradient(900px 480px at 100% 0%, rgba(52,211,153,.12) 0%, rgba(52,211,153,0) 55%), #061a30;
+        --c-surface: #10284a; --c-surface-2: #0c2140; --c-ink: #e6eef7; --c-muted: #9fb4cb; --c-line: #24456c;
+        --ar-desk: #0a1f38; --ar-desk-line: #1d3a5e; }
+      .card { background: #0f2645; border-color: #1f3f66; box-shadow: 0 1px 2px rgba(0,0,0,.4), 0 18px 40px -18px rgba(0,0,0,.7); }
+      h1, h2 { color: #f2f7fc; }
+      .sub, .how, .bar-info, .resend, .msg p { color: #a8bdd3; }
+      .logo { color: #e6eef7; }
+      .tag { background: rgba(16,40,74,.8); border-color: #24456c; color: #cfe3f5; }
+      .facts { background: #0c2140; border-color: #1f3f66; } .facts dt { color: #8fa7c0; }
+      .notice { background: #0f2f52; border-color: #1f4a73; color: #d3e4f3; }
+      .pdf-link, .docfile { background: #0c2140; border-color: #24456c; color: #e6eef7; }
+      .pdf-link small, .docfile-main small { color: #a8bdd3; }
+      .pdf-link:hover, .docfile:hover { background: #12325a; }
+      .docfile-ic { background: #fff; }
+      .btn { background: #12325a; border-color: #2a5482; color: #e6eef7; }
+      .btn.primary { background: linear-gradient(135deg, #1b6fae 0%, #22a0d6 100%); border-color: #1b6fae; color: #fff; box-shadow: 0 6px 16px -8px rgba(0,0,0,.8); }
+      .btn.link { background: none; color: #6cc3ee; }
+      .btn.danger { background: #c53030; border-color: #c53030; }
+      .code { background: #0a1f38; border-color: #2a5482; color: #e6eef7; } .code:focus { background: #0c2442; border-color: #22a0d6; }
+      .code::placeholder, .decline-box textarea::placeholder { color: #5d7894; }
+      .area, .decline-box textarea { background: #0a1f38; border-color: #2a5482; color: #e6eef7; }
+      .panel-box { background: #0c2140; border-color: #1f3f66; }
+      .consent { background: #0c2140; border-color: #1f3f66; color: #cbdcec; }
+      .warn-box { background: #3a2a0c; border-color: #6b4d12; color: #f5d9a8; }
+      .decline-box { background: #2a1416; border-color: #5b2a2e; } .decline-box label { color: #f1cfcf; }
+      .bar { background: rgba(15,38,69,.96); border-top-color: #1f3f66; }
+      .error { background: #3a1517; border-color: #6b2a2e; color: #fca5a5; }
+      .badge.ok { background: #0f3a2a; color: #4ade80; box-shadow: 0 0 0 8px rgba(74,222,128,.08); }
+      .badge.bad { background: #3a1517; color: #f87171; box-shadow: 0 0 0 8px rgba(248,113,113,.08); }
+      .badge.warn { background: #3a2a0c; color: #fbbf24; box-shadow: 0 0 0 8px rgba(251,191,36,.08); }
+      .badge.info { background: #0f2f52; color: #7cc4f0; box-shadow: 0 0 0 8px rgba(124,196,240,.08); }
+      .foot { color: #6f8aa6; }
+      .spin { border-color: #1f3f66; border-top-color: #22a0d6; }
+    }
   `]
 })
 export class SignPageComponent implements OnInit, OnDestroy {
@@ -326,6 +364,10 @@ export class SignPageComponent implements OnInit, OnDestroy {
   private session = '';
 
   ngOnInit(): void {
+    // The page has its own light and dark design (following the device); the CRM's theme switch never applies here.
+    document.documentElement.removeAttribute('data-theme');
+    document.documentElement.style.colorScheme = 'light dark';
+    document.documentElement.classList.add('public-sign');
     // New links: /sign#<token> (the fragment never leaves the browser). Links emailed before: /sign/<token>.
     this.token = (this.route.snapshot.fragment ?? this.route.snapshot.paramMap.get('token') ?? '').trim();
     this.api.info(this.token).subscribe({

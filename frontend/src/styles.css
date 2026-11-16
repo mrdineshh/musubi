@@ -2051,3 +2051,9 @@ input[type="search"]::-webkit-search-results-decoration {
 
 /* Count of applied filters on the Filters button */
 .filter-count-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; padding: 0 4px; margin-left: 5px; border-radius: 9999px; background: var(--primary); color: #fff; font-size: 10px; font-weight: 600; }
+
+/* The customer's signing page (/sign): the page behind it (overscroll on phones) matches its light or dark design. */
+html.public-sign, html.public-sign body { background: #f3f7fb; }
+@media (prefers-color-scheme: dark) {
+  html.public-sign, html.public-sign body { background: #061a30; }
+}

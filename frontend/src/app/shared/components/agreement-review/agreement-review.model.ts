@@ -17,6 +17,9 @@ export interface AgreementPart {
   commentable: boolean;
 }
 
+/** One side's signature as it stands (customer first, then Econz), for the signature block. */
+export interface SignatureMark { signed: boolean; type: 'DRAWN' | 'TYPED' | 'UPLOADED' | null; text: string | null; image: string | null; signedAt: string | null; }
+
 export type CommentSide = 'CUSTOMER' | 'ECONZ';
 
 export interface ReviewComment {

@@ -16,8 +16,9 @@ export interface ContractReview {
   round: number; parts: AgreementPart[]; threads: ReviewComment[]; openThreads: number;
   canComment: boolean; canSendBack: boolean; canRevise: boolean; canEditWording: boolean;
   ownWording: boolean; templateName: string | null; wordingText: string; wordingVersions: WordingVersion[];
+  signatures?: SignatureMark[];
 }
-import { AgreementPart, ReviewComment } from '../../../shared/components/agreement-review/agreement-review.model';
+import { AgreementPart, ReviewComment, SignatureMark } from '../../../shared/components/agreement-review/agreement-review.model';
 import {
   AccountProfile,
   AccountProfileRequest,

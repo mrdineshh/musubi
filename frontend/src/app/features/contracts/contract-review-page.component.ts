@@ -87,7 +87,7 @@ type Tab = 'comments' | 'wording';
       </nav>
 
       <crm-agreement-review *ngIf="tab() === 'comments'"
-        [parts]="r.parts" [threads]="r.threads" side="ECONZ" [zoom]="0.8" [offset]="300" [canComment]="r.canComment" [canResolve]="r.canComment"
+        [parts]="r.parts" [threads]="r.threads" [signatures]="r.signatures ?? []" side="ECONZ" [zoom]="0.8" [offset]="300" [canComment]="r.canComment" [canResolve]="r.canComment"
         [allowInternal]="true" [busy]="busy()"
         (add)="addComment(r, $event)" (reply)="addReply(r, $event)" (resolve)="resolve(r, $event)" (remove)="remove(r, $event)" />
 
