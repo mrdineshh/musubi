@@ -536,6 +536,11 @@ public class GmailService {
      * preserved so mail that arrived while the connection was down is still picked up
      * (see {@link #catchUpHistory}).
      */
+    /** Flags the user's Google connection as needing a reconnect (used by controllers that map a 401 to that status). */
+    public void markReauthRequired(User user, String message) {
+        tokenService.markIntegrationsReauthRequired(user, message);
+    }
+
     public void setupWatch(User user) throws IOException {
         Gmail gmail = buildGmailClient(tokenService.getAccessToken(user));
         setupWatchInternal(user, gmail);

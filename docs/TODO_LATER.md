@@ -11,14 +11,17 @@ listed further down; they are repeated here so the whole go-live set is in one p
       backend without `GOOGLE_TOKEN_ENC_KEY` writes users' Google tokens in plaintext into that shared database, and
       runs the background Gmail/Calendar sync with real users' tokens. Give development its own database (clone, see
       `deploy/README.md`).
-- [ ] **Make token encryption fail closed.** `TokenCrypto` (`backend/.../googleauth/TokenCrypto.java`) falls back to
-      plaintext with only a warning when no key is set. Refuse to start without a key unless an explicit dev flag is set.
+- [x] **Make token encryption fail closed** (done 2026-11-16, not deployed yet). `TokenCrypto` now refuses to start without
+      `GOOGLE_TOKEN_ENC_KEY` unless `ALLOW_PLAINTEXT_TOKENS=true`. The live service already has the key. Local runs now need
+      one of the two (and must not point at a shared DB with real tokens).
 - [ ] **Verify no plaintext tokens exist.** Run against the database (expect 0):
       `SELECT count(*) FROM user_oauth_tokens WHERE access_token NOT LIKE 'enc1:%' OR refresh_token NOT LIKE 'enc1:%';`
 - [ ] **Pin the Chrome extension ID** (`CORS_ALLOWED_EXTENSION_IDS`) once the extension is published (see Security below).
 
 **Soon after**
-- [ ] **Dedicated Cloud Run service account.** The backend runs as the default compute service account, which has
+- [ ] **Dedicated Cloud Run service account** (plan: `econz-crm-run@testing-pardhesh.iam.gserviceaccount.com` with
+      cloudsql.client, aiplatform.user, pubsub.publisher/subscriber, logging.logWriter, monitoring.metricWriter,
+      cloudtrace.agent, and secretAccessor on the four secrets; Firebase only verifies tokens, needs no role). The backend runs as the default compute service account, which has
       project-wide Editor. Create one that can only reach Cloud SQL, the three secrets (`GOOGLE_TOKEN_ENC_KEY`,
       `GOOGLE_OAUTH_STATE_SECRET`, DB password) and Pub/Sub; deploy with `--service-account`.
 - [ ] **Second project owner.** Only `pardhesh.m@econz.net` is owner, so the secrets cannot be recovered if that account
@@ -27,6 +30,11 @@ listed further down; they are repeated here so the whole go-live set is in one p
       `rememberClientToken`) once everyone has connected on the server (see Product below).
 
 **Domain and extension rollout**
+- [ ] Frontend now also runs in us-central1 (`econz-crm-frontend`, created 2026-11-16, no domain yet) because Cloud Run domain
+      mappings need it. Backend and Cloud SQL stay in asia-south1. The domain is `econz.cloud`; hostname still to choose.
+      The extension has a fixed `key` in `manifest.json` (ID `pegacmfnmobhnobaambpmjfnlldamppp`): pin
+      `CORS_ALLOWED_EXTENSION_IDS` to it. If the extension is later published to the Web Store, copy the Store's key
+      instead and update the ID.
 - [ ] Custom domain (waiting for approval). Add it next to the old one, then cut over: DNS / Cloud Run mapping or load
       balancer, Firebase authorized domains, Google OAuth origins and redirect URI, `CORS_ALLOWED_ORIGINS`,
       `environment.prod.ts` `apiBaseUrl`, `FRONTEND_URL`, Gmail push and Calendar webhook URLs. Users sign in again after.
@@ -80,8 +88,8 @@ who can run the backend or read the database and key can reach connected mailbox
 - [ ] Live updates for the contract form and for ownership reassignment (the other pages update on their own).
 - [ ] Login still auto-connects Google using a browser token (`connectGoogleServices`) although the server-side Google
       connection exists; review whether that legacy path is still needed.
-- [ ] `POST /api/v1/gmail/watch` returns 500 when Google rejects the token; it should return the same "reconnect"
-      status as the import path.
+- [x] `POST /api/v1/gmail/watch` now returns the 409 GOOGLE_REAUTH_REQUIRED answer when Google rejects the token
+      (2026-11-16, not deployed yet).
 - [ ] Frontend bundle budget warning: `activity-composer.component.ts` styles are 39 kB (budget 32 kB).
 
 ## Documentation

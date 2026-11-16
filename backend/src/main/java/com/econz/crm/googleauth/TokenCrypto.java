@@ -17,7 +17,8 @@ import java.util.Base64;
  * Values without the prefix are treated as legacy plaintext and returned unchanged, which keeps
  * reads working for rows written before encryption was enabled.
  *
- * If no key is configured (local development) values are stored as plaintext and a warning is logged once.
+ * Fails closed: with no key the application refuses to start, unless ALLOW_PLAINTEXT_TOKENS=true is set
+ * (local development), in which case values are stored as plaintext and a warning is logged.
  */
 @Component
 @Slf4j
@@ -39,9 +40,13 @@ public class TokenCrypto {
                 throw new IllegalStateException("app.google.oauth.token-encryption-key must decode to 32 bytes (AES-256)");
             }
             k = new SecretKeySpec(raw, "AES");
+        } else if (props.isAllowPlaintextTokens()) {
+            log.warn("[TokenCrypto] No token encryption key configured — OAuth tokens will be stored UNENCRYPTED "
+                    + "(ALLOW_PLAINTEXT_TOKENS=true). Never use this against a shared or production database.");
         } else {
-            log.warn("[TokenCrypto] No token encryption key configured — OAuth tokens will be stored UNENCRYPTED. "
-                    + "Set GOOGLE_TOKEN_ENC_KEY (base64, 32 bytes) outside local development.");
+            throw new IllegalStateException("GOOGLE_TOKEN_ENC_KEY (base64, 32 bytes) is not set. Refusing to start, "
+                    + "because OAuth tokens would be stored unencrypted. For local development without Google "
+                    + "tokens set ALLOW_PLAINTEXT_TOKENS=true.");
         }
         this.key = k;
     }

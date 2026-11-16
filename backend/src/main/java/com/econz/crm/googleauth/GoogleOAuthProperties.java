@@ -37,6 +37,12 @@ public class GoogleOAuthProperties {
     /** Base64-encoded 32-byte AES-256 key used to encrypt stored tokens. Blank = no encryption (dev only). */
     private String tokenEncryptionKey;
 
+    /**
+     * Development only: allow starting without {@link #tokenEncryptionKey} (tokens are then stored in plaintext).
+     * Default false, so a deployment that lost its key refuses to start instead of silently writing plaintext tokens.
+     */
+    private boolean allowPlaintextTokens = false;
+
     /** Scopes requested from the user. Everything the CRM needs for Gmail + Calendar. */
     private List<String> scopes = List.of(
             "openid",

@@ -16,9 +16,22 @@ class TokenCryptoTest {
     }
 
     private static TokenCrypto crypto(String base64Key) {
+        return crypto(base64Key, true);
+    }
+
+    private static TokenCrypto crypto(String base64Key, boolean allowPlaintext) {
         GoogleOAuthProperties p = new GoogleOAuthProperties();
         p.setTokenEncryptionKey(base64Key);
+        p.setAllowPlaintextTokens(allowPlaintext);
         return new TokenCrypto(p);
+    }
+
+    @Test
+    @DisplayName("without a key the application refuses to start unless plaintext is explicitly allowed")
+    void failsClosedWithoutKey() {
+        assertThrows(IllegalStateException.class, () -> crypto("", false));
+        assertThrows(IllegalStateException.class, () -> crypto(null, false));
+        assertDoesNotThrow(() -> crypto("", true));
     }
 
     @Test

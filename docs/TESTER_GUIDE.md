@@ -8,11 +8,14 @@ Thank you for testing. This page tells you how to get started and how to report 
 3. If you see "Your email address is not registered", ask the person who invited you to add your account - access is by invitation only.
 
 ## 2. Connect Google (needed for email and calendar sync)
-1. Open **Profile** (top right) and find the **Google** card.
+1. Open **Profile** (top right), then **Google Integrations**, and find the **Google connection** section (**Google account** card).
+   If a yellow banner at the top says "Google connection needs attention", its **Connect Google** button does the same thing.
 2. Click **Connect Google** and accept the Gmail and Calendar permissions.
-3. The card should now show you as connected.
+3. The card should now show your Google email as connected.
 
-> **If you ever change your Google password**, Google disconnects the CRM. Open **Profile** and click **Connect Google** again. The extension and the Profile page will tell you when this is needed.
+> **What you are allowing:** the CRM reads your Gmail (to log emails with CRM contacts) and can send mail as you (used only for campaigns you send and emails you send from the CRM). It also reads and writes your Google Calendar. You can disconnect any time from the same card, and revoke access at https://myaccount.google.com/permissions.
+
+> **If you ever change your Google password**, Google disconnects the CRM. Open **Profile** and click **Reconnect Google**. The extension, the banner and the Profile page will tell you when this is needed.
 
 ## 3. Install the Chrome extension (Gmail and Google Calendar)
 1. Get the `extension` folder from the person who invited you and keep it somewhere permanent.
@@ -26,14 +29,16 @@ If the sidebar says **Connect Google in CRM > Profile**, do step 2 above.
 ## 4. What to try
 - Create and edit companies, contacts and deals; assign owners; add notes, calls, tasks.
 - Open a contact opened from an email: the conversation should appear on the contact.
+- Contracts: create an order or NDA, send it for review and signature, and follow the steps.
+- Campaigns: build an audience and a campaign (sending only works once it is switched on).
 - Schedule a meeting and check it appears in Google Calendar (and the reverse).
 - Reports: build a report, save it, reopen it.
 - **Econz Assist** (the AI assistant): ask questions about your CRM data.
 - Dashboard numbers match what you can see in the lists.
 
 ## 5. Things you may notice (these are expected)
-- **Contracts and Support / Tickets** show sample data. They are previews of future features, not real records.
-- The notification bell is empty for now: notifications are not built yet.
+- **Support / Tickets** shows sample data. It is a preview of a future feature, not real records.
+- This is a test system: the data in it is fake, and it may be cleared before go-live.
 - You only see records you own, created, or that were shared with you, depending on your role.
 
 ## 6. Reporting a problem

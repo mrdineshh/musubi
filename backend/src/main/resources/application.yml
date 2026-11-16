@@ -242,5 +242,6 @@ app:
       frontend-url: ${FRONTEND_URL:http://localhost:4200}
       # HMAC key for the OAuth state parameter (falls back to the client secret when blank).
       state-secret: ${GOOGLE_OAUTH_STATE_SECRET:}
-      # Base64, 32 bytes (AES-256). Blank = tokens stored unencrypted (local development only).
+      # Base64, 32 bytes (AES-256). Required: the app refuses to start without it unless ALLOW_PLAINTEXT_TOKENS=true.
       token-encryption-key: ${GOOGLE_TOKEN_ENC_KEY:}
+      allow-plaintext-tokens: ${ALLOW_PLAINTEXT_TOKENS:false}
