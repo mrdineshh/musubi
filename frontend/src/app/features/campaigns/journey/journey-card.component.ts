@@ -29,9 +29,9 @@ const TYPE_LABELS: Record<TreeNode['type'], string> = {
   template: `
     <div class="card" [attr.data-type]="node.type" [class.card--error]="hasError()" [class.card--readonly]="!ctx.editable()"
          [class.card--source]="isSource()">
-      <div class="head" [attr.draggable]="ctx.editable() ? 'true' : null" (dragstart)="onDragStart($event)" (dragend)="onDragEnd()"
-           [title]="ctx.editable() ? 'Drag to move this step' : ''">
-        <svg *ngIf="ctx.editable()" class="grip" width="10" height="14" viewBox="0 0 10 14" fill="currentColor" aria-hidden="true">
+      <div class="head" [attr.draggable]="ctx.editable() && !isLocked() ? 'true' : null" (dragstart)="onDragStart($event)" (dragend)="onDragEnd()"
+           [title]="isLocked() ? 'People have reached this step, so it stays as it is' : (ctx.editable() ? 'Drag to move this step' : '')">
+        <svg *ngIf="ctx.editable() && !isLocked()" class="grip" width="10" height="14" viewBox="0 0 10 14" fill="currentColor" aria-hidden="true">
           <circle cx="2" cy="2" r="1.2"/><circle cx="8" cy="2" r="1.2"/><circle cx="2" cy="7" r="1.2"/>
           <circle cx="8" cy="7" r="1.2"/><circle cx="2" cy="12" r="1.2"/><circle cx="8" cy="12" r="1.2"/>
         </svg>
@@ -42,17 +42,21 @@ const TYPE_LABELS: Record<TreeNode['type'], string> = {
         </span>
         <span class="type">{{ label }}</span>
         <span class="spacer"></span>
+        <span class="lock" *ngIf="isLocked()" title="People have reached this step, so it stays as it is">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          Reached
+        </span>
         <span class="reach" *ngIf="reach() as r" [title]="r.entered + ' contacts reached this step; ' + r.here + ' are on it now'">
           <b>{{ r.entered }}</b> reached<ng-container *ngIf="r.here"> · <i class="live"></i>{{ r.here }} here</ng-container>
         </span>
-        <button *ngIf="ctx.editable()" type="button" class="x" (click)="ctx.remove(node)" title="Remove this step" aria-label="Remove step">
+        <button *ngIf="ctx.editable() && !isLocked()" type="button" class="x" (click)="ctx.remove(node)" title="Remove this step" aria-label="Remove step">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
 
       <div class="body" [ngSwitch]="node.type">
         <ng-container *ngSwitchCase="'SEND_EMAIL'">
-          <ng-container *ngIf="ctx.editable(); else sendRead">
+          <ng-container *ngIf="ctx.editable() && !isLocked(); else sendRead">
             <select class="cmp-select field" [ngModel]="node.emailId" (ngModelChange)="ctx.update(setEmail($event))" aria-label="Email to send">
               <option [ngValue]="null">Choose an email…</option>
               <option *ngFor="let e of ctx.emails()" [ngValue]="e.id" [disabled]="ctx.isUsedElsewhere(e.id, node.id)">
@@ -66,7 +70,7 @@ const TYPE_LABELS: Record<TreeNode['type'], string> = {
         </ng-container>
 
         <ng-container *ngSwitchCase="'WAIT'">
-          <div class="row" *ngIf="ctx.editable(); else waitRead">
+          <div class="row" *ngIf="ctx.editable() && !isLocked(); else waitRead">
             <input class="cmp-input num" type="number" min="1" [ngModel]="node.waitValue" (ngModelChange)="ctx.update(setWaitValue($event))" aria-label="Wait amount" />
             <select class="cmp-select unit" [ngModel]="node.waitUnit" (ngModelChange)="ctx.update(setWaitUnit($event))" aria-label="Wait unit">
               <option value="minutes">minutes</option>
@@ -79,7 +83,7 @@ const TYPE_LABELS: Record<TreeNode['type'], string> = {
 
         <ng-container *ngSwitchCase="'CONDITION'">
           <span class="lead">Did the contact…</span>
-          <select *ngIf="ctx.editable(); else condRead" class="cmp-select field" [ngModel]="node.check" (ngModelChange)="ctx.update(setCheck($event))" aria-label="What to check">
+          <select *ngIf="ctx.editable() && !isLocked(); else condRead" class="cmp-select field" [ngModel]="node.check" (ngModelChange)="ctx.update(setCheck($event))" aria-label="What to check">
             <option *ngFor="let c of checks" [ngValue]="c">{{ labels[c] }}</option>
           </select>
           <ng-template #condRead><strong class="value">{{ labels[node.check] }}?</strong></ng-template>
@@ -124,6 +128,7 @@ const TYPE_LABELS: Record<TreeNode['type'], string> = {
     }
     .type { font-size: 11px; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; }
     .spacer { flex: 1; }
+    .lock { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(100, 116, 139, 0.14); color: var(--c-ink-2); }
     .reach {
       font-size: 11px; font-weight: 600; color: var(--accent); background: #fff; border-radius: 999px; padding: 2px 8px;
       white-space: nowrap; box-shadow: 0 1px 2px rgba(0, 32, 63, 0.1);
@@ -185,6 +190,11 @@ export class JourneyCardComponent {
     return this.issues().some(i => i.level === 'error');
   }
 
+  /** Someone has reached this step in a running campaign. */
+  isLocked(): boolean {
+    return this.node.index !== null && this.ctx.locked().has(this.node.index);
+  }
+
   isSource(): boolean {
     const d = this.ctx.drag();
     return !!d && d.kind === 'move' && d.id === this.node.id;
@@ -204,7 +214,7 @@ export class JourneyCardComponent {
   setCheck(v: JourneyCheck) { return () => { this.node.check = v; }; }
 
   onDragStart(event: DragEvent): void {
-    if (!this.ctx.editable()) return;
+    if (!this.ctx.editable() || this.isLocked()) return;
     event.stopPropagation();
     event.dataTransfer?.setData('text/plain', 'journey-step');
     if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';

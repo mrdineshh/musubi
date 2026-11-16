@@ -17,6 +17,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -107,6 +108,15 @@ public class CampaignService {
         Campaign c = find(id);
         requireCanModify(c, user);
         requireEditable(c);
+        if (c.getStatus() == CampaignStatus.SCHEDULED) {
+            // A scheduled campaign starts on its start date, so the date must stay and must not be in the past.
+            if (req == null || req.startDate() == null) {
+                throw new IllegalArgumentException("A scheduled campaign needs a start date. Move it back to Draft to remove the date.");
+            }
+            if (req.startDate().isBefore(LocalDate.now(CampaignScheduleService.ZONE))) {
+                throw new IllegalArgumentException("The start date of a scheduled campaign must be today or later.");
+            }
+        }
         apply(c, req, user);
         Campaign saved = campaignRepository.save(c);
         return toView(saved, contactLinkRepository.countByCampaignId(id), emailRepository.countByCampaignId(id), user);
@@ -125,7 +135,15 @@ public class CampaignService {
                     "A " + label(c.getStatus()) + " campaign cannot move to " + label(target) + ".");
         }
         if (target == CampaignStatus.SCHEDULED) {
-            throw new IllegalArgumentException("Scheduling a campaign for a start date is not available yet.");
+            if (c.getStartDate() == null) {
+                throw new IllegalArgumentException("Set a start date first (Edit campaign), then schedule it.");
+            }
+            if (c.getStartDate().isBefore(LocalDate.now(CampaignScheduleService.ZONE))) {
+                throw new IllegalArgumentException("The start date is in the past. Change it to today or later, or activate the campaign now.");
+            }
+            // Everything that would stop it from starting is found now, not on the morning it should start.
+            requireReadyToActivate(c);
+            journeyService.prepareActivation(c, user);
         }
         if (target == CampaignStatus.ACTIVE) {
             requireReadyToActivate(c);
@@ -134,7 +152,8 @@ public class CampaignService {
         c.setStatus(target);
         Campaign saved = campaignRepository.save(c);
         if (target == CampaignStatus.ACTIVE) journeyService.enroll(c);
-        if (target == CampaignStatus.ACTIVE || target == CampaignStatus.PAUSED || target == CampaignStatus.COMPLETED) {
+        if (target == CampaignStatus.ACTIVE || target == CampaignStatus.PAUSED || target == CampaignStatus.COMPLETED
+                || target == CampaignStatus.SCHEDULED) {
             boolean launched = target == CampaignStatus.ACTIVE;
             notificationService.notify(saved.getOwner(), user, com.econz.crm.notification.NotificationService.Draft.of(
                     launched ? com.econz.crm.notification.NotificationType.CAMPAIGN_LAUNCHED : com.econz.crm.notification.NotificationType.CAMPAIGN_UPDATED, "CAMPAIGN",
@@ -143,6 +162,51 @@ public class CampaignService {
                     saved.getId(), saved.getName(), com.econz.crm.notification.NotificationService.linkFor("CAMPAIGN", saved.getId())));
         }
         return toView(saved, contactLinkRepository.countByCampaignId(id), emailRepository.countByCampaignId(id), user);
+    }
+
+    /**
+     * Starts a scheduled campaign on its start date (called by the schedule job, with nobody signed in). It must still be
+     * able to run: if something has changed since it was scheduled (Google disconnected, the audience emptied) it is
+     * paused and the owner is told why, so it never starts half-ready.
+     */
+    @Transactional
+    public void startScheduled(UUID id) {
+        Campaign c = campaignRepository.lockById(id).orElse(null);
+        if (c == null || c.getStatus() != CampaignStatus.SCHEDULED) return;
+        try {
+            requireReadyToActivate(c);
+            journeyService.prepareActivation(c, null);
+        } catch (IllegalArgumentException | ForbiddenException e) {
+            c.setStatus(CampaignStatus.PAUSED);
+            campaignRepository.save(c);
+            tellOwner(c, com.econz.crm.notification.NotificationType.CAMPAIGN_UPDATED, "Campaign could not start",
+                    "\"" + c.getName() + "\" was due to start today but could not: " + e.getMessage()
+                            + " It is paused. Fix that, then resume it.");
+            return;
+        }
+        c.setStatus(CampaignStatus.ACTIVE);
+        Campaign saved = campaignRepository.save(c);
+        journeyService.enroll(saved);
+        tellOwner(saved, com.econz.crm.notification.NotificationType.CAMPAIGN_LAUNCHED, "Campaign started",
+                "\"" + saved.getName() + "\" started on its start date.");
+    }
+
+    /** Completes a running or paused campaign once its end date has passed (called by the schedule job). */
+    @Transactional
+    public void endIfDue(UUID id, LocalDate today) {
+        Campaign c = campaignRepository.lockById(id).orElse(null);
+        if (c == null || c.getEndDate() == null || !c.getEndDate().isBefore(today)) return;
+        if (c.getStatus() != CampaignStatus.ACTIVE && c.getStatus() != CampaignStatus.PAUSED) return;
+        c.setStatus(CampaignStatus.COMPLETED);
+        campaignRepository.save(c);
+        tellOwner(c, com.econz.crm.notification.NotificationType.CAMPAIGN_UPDATED, "Campaign ended",
+                "\"" + c.getName() + "\" ended on its end date and is now completed. Nothing more is sent.");
+    }
+
+    private void tellOwner(Campaign c, com.econz.crm.notification.NotificationType type, String title, String message) {
+        notificationService.notify(c.getOwner(), null, com.econz.crm.notification.NotificationService.Draft.of(
+                type, "CAMPAIGN", title, message, c.getId(), c.getName(),
+                com.econz.crm.notification.NotificationService.linkFor("CAMPAIGN", c.getId())));
     }
 
     @Transactional

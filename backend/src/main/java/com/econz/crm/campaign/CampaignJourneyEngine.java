@@ -91,6 +91,8 @@ public class CampaignJourneyEngine {
 
     /** @return the campaign id, or null when the contact no longer exists */
     UUID process(UUID linkId) {
+        // Wait here if a journey edit is saving: the contact is then read with the journey as it was saved.
+        if (contacts.lockOne(linkId).isEmpty()) return null;
         CampaignContact link = contacts.findDetailedById(linkId).orElse(null);
         if (link == null || link.getJourneyStatus() != JourneyStatus.ACTIVE) return null;
         Campaign campaign = link.getCampaign();

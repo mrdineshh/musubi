@@ -19,9 +19,11 @@ import java.util.stream.Collectors;
 /**
  * Building a campaign's journey, and the one-time sender approvals it needs before it can run.
  *
- * The journey can only be edited while the campaign is a draft, because contacts already on it are tracked by step
- * number. Every email of the journey sends from the campaign owner's own Gmail without anyone pressing Send, so the
- * owner approves that once per campaign. When the owner activates the campaign they approve for themselves.
+ * The journey can be edited until the campaign is finished, also while it runs. Contacts on it are tracked by step
+ * number, so a step that anyone has reached must stay where it is and keep doing what it did (see {@link JourneyEdit});
+ * everything nobody has reached yet can change. Every email of the journey sends from the campaign owner's own Gmail
+ * without anyone pressing Send, so the owner approves that once per campaign. When the owner activates the campaign
+ * they approve for themselves.
  */
 @Service
 @RequiredArgsConstructor
@@ -29,12 +31,14 @@ public class CampaignJourneyService {
 
     public record SenderApproval(UUID userId, String name, boolean approved, boolean me, boolean googleConnected) {}
 
-    public record JourneyView(JourneyDefinition journey, boolean editable, List<SenderApproval> senders) {}
+    /** @param lockedSteps the positions of steps that people have reached; they cannot change or move */
+    public record JourneyView(JourneyDefinition journey, boolean editable, List<SenderApproval> senders, List<Integer> lockedSteps) {}
 
     private final CampaignRepository campaignRepository;
     private final CampaignEmailRepository emailRepository;
     private final CampaignSenderApprovalRepository approvalRepository;
     private final CampaignContactRepository contactRepository;
+    private final CampaignStepEntryRepository stepEntries;
     private final RbacService rbacService;
     private final GoogleTokenService tokenService;
 
@@ -48,13 +52,24 @@ public class CampaignJourneyService {
     public JourneyView save(UUID campaignId, JourneyDefinition journey, User user) {
         Campaign c = find(campaignId);
         requireCanModify(c, user);
-        if (c.getStatus() != CampaignStatus.DRAFT) {
-            throw new IllegalArgumentException("The journey can only be changed while the campaign is a draft.");
+        if (!c.getStatus().isEditable()) {
+            throw new IllegalArgumentException("The journey of a finished campaign can't be changed.");
         }
         Set<UUID> emailIds = emailRepository.findByCampaignIdOrderByPositionAscCreatedAtAsc(campaignId).stream()
                 .map(CampaignEmail::getId).collect(Collectors.toSet());
         JourneyValidator.validate(journey, emailIds);
+        if (c.getStatus() == CampaignStatus.ACTIVE && !hasJourney(c)) {
+            throw new IllegalArgumentException("This campaign is already running without a journey, so one can't be added to it. "
+                    + "Duplicate the campaign to give the copy a journey.");
+        }
+        JourneyDefinition before = c.getJourney();
         c.setJourney(journey);
+        // Senders and approvals are checked first: that asks Google, which must not happen while contacts are locked.
+        if (c.getStatus() != CampaignStatus.DRAFT) prepareActivation(c, user);
+        // From here the engine skips this campaign's contacts (and waits for any it is moving right now), so the steps
+        // people have reached cannot change under the edit. The lock is released when this transaction ends.
+        contactRepository.lockAllOf(campaignId);
+        JourneyEdit.check(before, journey, new HashSet<>(stepEntries.enteredSteps(campaignId)));
         return view(campaignRepository.save(c), user);
     }
 
@@ -87,7 +102,8 @@ public class CampaignJourneyService {
 
         Map<UUID, User> senders = senders(c);
         for (User s : senders.values()) requireCanSend(s);
-        if (senders.containsKey(user.getId()) && !approvalRepository.existsByCampaignIdAndUserId(c.getId(), user.getId())) {
+        // user == null: the schedule job starting a campaign. Nobody approves on the owner's behalf then; the approval must exist.
+        if (user != null && senders.containsKey(user.getId()) && !approvalRepository.existsByCampaignIdAndUserId(c.getId(), user.getId())) {
             approvalRepository.save(new CampaignSenderApproval(c.getId(), user.getId()));
         }
         Set<UUID> approved = approvedIds(c.getId());
@@ -135,8 +151,9 @@ public class CampaignJourneyService {
                 .map(s -> new SenderApproval(s.getId(), s.getDisplayName(), approved.contains(s.getId()), s.getId().equals(user.getId()),
                         tokenService.hasServerConnection(s)))
                 .toList();
-        boolean editable = c.getStatus() == CampaignStatus.DRAFT && canModify(c, user);
-        return new JourneyView(c.getJourney(), editable, list);
+        boolean editable = c.getStatus().isEditable() && canModify(c, user);
+        List<Integer> locked = stepEntries.enteredSteps(c.getId()).stream().sorted().toList();
+        return new JourneyView(c.getJourney(), editable, list, locked);
     }
 
     /** Who sends the journey: the campaign owner, when the journey sends any email. */

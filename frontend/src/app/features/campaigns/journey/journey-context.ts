@@ -18,6 +18,8 @@ export class JourneyContext {
   readonly editable = signal(false);
   readonly emails = signal<CampaignEmail[]>([]);
   readonly progress = signal<JourneyProgress | null>(null);
+  /** Positions of the steps people have reached in a running campaign: they cannot be edited, moved or removed. */
+  readonly locked = signal<ReadonlySet<number>>(new Set());
   readonly analysis = signal<Analysis>(NO_ANALYSIS);
   readonly drag = signal<DragPayload | null>(null);
   /** Key of the connector whose "add a step" menu is open. */

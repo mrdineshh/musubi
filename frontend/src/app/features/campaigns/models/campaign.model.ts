@@ -375,6 +375,8 @@ export interface JourneyView {
   journey: JourneyDefinition | null;
   editable: boolean;
   senders: SenderApproval[];
+  /** Positions of steps people have reached; they cannot change while the campaign runs. */
+  lockedSteps: number[];
 }
 
 export interface StepProgress {

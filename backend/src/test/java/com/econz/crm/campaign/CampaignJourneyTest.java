@@ -382,7 +382,7 @@ class CampaignJourneyTest {
     // ─── Approvals ─────────────────────────────────────────────────────────────
 
     private CampaignJourneyService service(RbacService rbac, GoogleTokenService tokens) {
-        return new CampaignJourneyService(campaigns, emails, approvals, contacts, rbac, tokens);
+        return new CampaignJourneyService(campaigns, emails, approvals, contacts, entries, rbac, tokens);
     }
 
     private void withEmails() {
@@ -392,18 +392,86 @@ class CampaignJourneyTest {
     }
 
     @Test
-    void theJourneyCanOnlyBeEditedWhileTheCampaignIsADraft() {
+    void theJourneyCanBeEditedUntilTheCampaignIsFinished() {
         withEmails();
         RbacService rbac = mock(RbacService.class);
         when(rbac.canRunCampaigns(any())).thenReturn(true);
         CampaignJourneyService svc = service(rbac, mock(GoogleTokenService.class));
 
-        campaign.setStatus(CampaignStatus.PAUSED);
+        campaign.setStatus(CampaignStatus.COMPLETED);
+        assertThrows(IllegalArgumentException.class, () -> svc.save(campaign.getId(), journey(send(welcome)), owner));
+        campaign.setStatus(CampaignStatus.ARCHIVED);
         assertThrows(IllegalArgumentException.class, () -> svc.save(campaign.getId(), journey(send(welcome)), owner));
 
         campaign.setStatus(CampaignStatus.DRAFT);
         assertTrue(svc.save(campaign.getId(), journey(send(welcome)), owner).editable());
         assertThrows(ForbiddenException.class, () -> svc.save(campaign.getId(), journey(send(welcome)), other));
+    }
+
+    /** A campaign that is running with a journey, whose owner has approved, and where the given positions have been reached. */
+    private CampaignJourneyService runningWith(CampaignStatus status, JourneyDefinition saved, Integer... reached) {
+        withEmails();
+        campaign.setStatus(status);
+        campaign.setJourney(saved);
+        RbacService rbac = mock(RbacService.class);
+        when(rbac.canRunCampaigns(any())).thenReturn(true);
+        GoogleTokenService tokens = mock(GoogleTokenService.class);
+        when(tokens.hasServerConnection(any())).thenReturn(true);
+        when(approvals.existsByCampaignIdAndUserId(campaign.getId(), owner.getId())).thenReturn(true);
+        when(approvals.findByCampaignId(campaign.getId())).thenReturn(List.of(new CampaignSenderApproval(campaign.getId(), owner.getId())));
+        when(entries.enteredSteps(campaign.getId())).thenReturn(List.of(reached));
+        return service(rbac, tokens);
+    }
+
+    @Test
+    void aRunningCampaignKeepsTheStepsPeopleHaveReachedAndLocksItsContactsWhileSaving() {
+        JourneyDefinition saved = journey(send(welcome), waitMinutes(60), send(reminder));
+        CampaignJourneyService svc = runningWith(CampaignStatus.ACTIVE, saved, 0, 1);
+
+        // the reminder (position 2) has not been reached: it may change, and a new step may follow it
+        JourneyDefinition edited = journey(send(welcome), waitMinutes(60), send(reminder), waitMinutes(120));
+        campaign.setJourney(saved);
+        assertDoesNotThrow(() -> svc.save(campaign.getId(), edited, owner));
+        verify(contacts).lockAllOf(campaign.getId());
+
+        // the wait (position 1) has been reached: its time cannot change
+        JourneyDefinition changed = journey(send(welcome), waitMinutes(999), send(reminder));
+        campaign.setJourney(saved);
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> svc.save(campaign.getId(), changed, owner));
+        assertTrue(e.getMessage().contains("Step 2 (Wait)"), e.getMessage());
+    }
+
+    @Test
+    void aRunningCampaignWithoutAJourneyCannotGetOne() {
+        withEmails();
+        campaign.setStatus(CampaignStatus.ACTIVE);
+        campaign.setJourney(null);
+        RbacService rbac = mock(RbacService.class);
+        when(rbac.canRunCampaigns(any())).thenReturn(true);
+        CampaignJourneyService svc = service(rbac, mock(GoogleTokenService.class));
+
+        JourneyDefinition attempt = journey(send(welcome));
+        campaign.setJourney(null);
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> svc.save(campaign.getId(), attempt, owner));
+        assertTrue(e.getMessage().contains("without a journey"), e.getMessage());
+    }
+
+    @Test
+    void aPausedCampaignsJourneyCanBeEditedToo() {
+        JourneyDefinition saved = journey(send(welcome), waitMinutes(60), send(reminder));
+        CampaignJourneyService svc = runningWith(CampaignStatus.PAUSED, saved, 0);
+        JourneyDefinition edited = journey(send(welcome), waitMinutes(5), send(reminder));
+        campaign.setJourney(saved);
+        assertDoesNotThrow(() -> svc.save(campaign.getId(), edited, owner));
+    }
+
+    @Test
+    void theJourneyViewListsTheReachedStepsAndIsEditableWhileRunning() {
+        JourneyDefinition saved = journey(send(welcome), waitMinutes(60), send(reminder));
+        CampaignJourneyService svc = runningWith(CampaignStatus.ACTIVE, saved, 1, 0);
+        CampaignJourneyService.JourneyView v = svc.get(campaign.getId(), owner);
+        assertEquals(List.of(0, 1), v.lockedSteps());
+        assertTrue(v.editable());
     }
 
     @Test

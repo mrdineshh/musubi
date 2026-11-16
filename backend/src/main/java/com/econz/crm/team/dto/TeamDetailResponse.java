@@ -18,13 +18,14 @@ public record TeamDetailResponse(
         LocalDateTime createdAt,
         LocalDateTime updatedAt
 ) {
-    public record ManagerInfo(UUID id, String name, String email) {}
+    public record ManagerInfo(UUID id, String name, String email, String profilePicture) {}
 
     public static TeamDetailResponse from(Team team, List<TeamMemberResponse> members) {
         ManagerInfo mgr = new ManagerInfo(
                 team.getManager().getId(),
                 team.getManager().getDisplayName(),
-                team.getManager().getEmail()
+                team.getManager().getEmail(),
+                team.getManager().getProfilePicture()
         );
         return new TeamDetailResponse(
                 team.getId(),
@@ -44,7 +45,8 @@ public record TeamDetailResponse(
         ManagerInfo mgr = new ManagerInfo(
                 team.getManager().getId(),
                 team.getManager().getDisplayName(),
-                team.getManager().getEmail()
+                team.getManager().getEmail(),
+                team.getManager().getProfilePicture()
         );
         return new TeamDetailResponse(
                 team.getId(),

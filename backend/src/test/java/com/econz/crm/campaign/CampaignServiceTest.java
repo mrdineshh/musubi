@@ -323,4 +323,116 @@ class CampaignServiceTest {
         assertThrows(IllegalArgumentException.class, () -> service.createEmail(c.getId(),
                 new EmailRequest("Empty", "Hi", null, "<html><body></body></html>", CampaignEmail.ContentType.HTML), owner));
     }
+
+    // ─── Scheduled start and end ───────────────────────────────────────────────
+
+    private CampaignJourneyService journeyMock;
+    private com.econz.crm.notification.NotificationService notifications;
+
+    private CampaignService scheduling() {
+        journeyMock = mock(CampaignJourneyService.class);
+        notifications = mock(com.econz.crm.notification.NotificationService.class);
+        return new CampaignService(campaigns, notifications, links, emails, contacts, users, access, rbac, sanitizer, props, sends, suppressions,
+                mock(CampaignEngagementService.class), journeyMock, new MarketingHtmlSanitizer(),
+                mock(com.econz.crm.access.VisibilityScopeHelper.class), attachmentRepository);
+    }
+
+    private void readyToRun(Campaign c) {
+        props.setSendingEnabled(true);
+        when(links.countByCampaignId(c.getId())).thenReturn(3L);
+        CampaignEmail e = new CampaignEmail();
+        e.setName("Welcome");
+        e.setSubject("Hi");
+        e.setBodyHtml("<p>Hi</p>");
+        when(emails.findByCampaignIdOrderByPositionAscCreatedAtAsc(c.getId())).thenReturn(List.of(e));
+    }
+
+    @Test
+    void aCampaignCannotBeScheduledWithoutAStartDateOrWithOneInThePast() {
+        CampaignService svc = scheduling();
+        Campaign c = campaign(CampaignStatus.DRAFT);
+        assertThrows(IllegalArgumentException.class, () -> svc.changeStatus(c.getId(), CampaignStatus.SCHEDULED, owner));
+
+        c.setStartDate(LocalDate.now(CampaignScheduleService.ZONE).minusDays(1));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> svc.changeStatus(c.getId(), CampaignStatus.SCHEDULED, owner));
+        assertTrue(e.getMessage().contains("past"), e.getMessage());
+    }
+
+    @Test
+    void aReadyCampaignCanBeScheduledAndScheduleCancelledBackToDraft() {
+        CampaignService svc = scheduling();
+        Campaign c = campaign(CampaignStatus.DRAFT);
+        c.setStartDate(LocalDate.now(CampaignScheduleService.ZONE).plusDays(2));
+        readyToRun(c);
+
+        svc.changeStatus(c.getId(), CampaignStatus.SCHEDULED, owner);
+        assertEquals(CampaignStatus.SCHEDULED, c.getStatus());
+        verify(journeyMock).prepareActivation(c, owner);
+
+        svc.changeStatus(c.getId(), CampaignStatus.DRAFT, owner);
+        assertEquals(CampaignStatus.DRAFT, c.getStatus());
+    }
+
+    @Test
+    void aScheduledCampaignStartsAndEnrolsContacts() {
+        CampaignService svc = scheduling();
+        Campaign c = campaign(CampaignStatus.SCHEDULED);
+        readyToRun(c);
+        when(campaigns.lockById(c.getId())).thenReturn(Optional.of(c));
+
+        svc.startScheduled(c.getId());
+
+        assertEquals(CampaignStatus.ACTIVE, c.getStatus());
+        verify(journeyMock).prepareActivation(c, null);
+        verify(journeyMock).enroll(c);
+    }
+
+    @Test
+    void aScheduledCampaignThatCannotStartIsPausedAndTheOwnerIsTold() {
+        CampaignService svc = scheduling();
+        Campaign c = campaign(CampaignStatus.SCHEDULED);
+        props.setSendingEnabled(true);
+        when(links.countByCampaignId(c.getId())).thenReturn(0L); // audience was emptied after scheduling
+        when(campaigns.lockById(c.getId())).thenReturn(Optional.of(c));
+
+        svc.startScheduled(c.getId());
+
+        assertEquals(CampaignStatus.PAUSED, c.getStatus());
+        verify(journeyMock, never()).enroll(any());
+        verify(notifications).notify(eq(owner), any(), any());
+    }
+
+    @Test
+    void onlyScheduledCampaignsStart() {
+        CampaignService svc = scheduling();
+        Campaign c = campaign(CampaignStatus.PAUSED);
+        when(campaigns.lockById(c.getId())).thenReturn(Optional.of(c));
+        svc.startScheduled(c.getId());
+        assertEquals(CampaignStatus.PAUSED, c.getStatus());
+    }
+
+    @Test
+    void runningAndPausedCampaignsCompleteAfterTheirEndDateOnly() {
+        CampaignService svc = scheduling();
+        LocalDate today = LocalDate.of(2026, 12, 10);
+        for (CampaignStatus st : List.of(CampaignStatus.ACTIVE, CampaignStatus.PAUSED)) {
+            Campaign c = campaign(st);
+            c.setEndDate(today.minusDays(1));
+            when(campaigns.lockById(c.getId())).thenReturn(Optional.of(c));
+            svc.endIfDue(c.getId(), today);
+            assertEquals(CampaignStatus.COMPLETED, c.getStatus());
+        }
+        Campaign onTheDay = campaign(CampaignStatus.ACTIVE);
+        onTheDay.setEndDate(today);
+        when(campaigns.lockById(onTheDay.getId())).thenReturn(Optional.of(onTheDay));
+        svc.endIfDue(onTheDay.getId(), today);
+        assertEquals(CampaignStatus.ACTIVE, onTheDay.getStatus());
+
+        Campaign draft = campaign(CampaignStatus.DRAFT);
+        draft.setEndDate(today.minusDays(5));
+        when(campaigns.lockById(draft.getId())).thenReturn(Optional.of(draft));
+        svc.endIfDue(draft.getId(), today);
+        assertEquals(CampaignStatus.DRAFT, draft.getStatus());
+    }
 }

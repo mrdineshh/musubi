@@ -10,11 +10,12 @@ import { ToastService } from '../../core/services/toast.service';
 import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
 import { TeamFormModalComponent } from './team-form-modal.component';
 import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
+import { UserAvatarComponent } from '../../shared/components/user-avatar/user-avatar.component';
 
 @Component({
   selector: 'app-team-detail-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, TeamFormModalComponent],
+  imports: [CommonModule, FormsModule, RouterModule, TeamFormModalComponent, UserAvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page-container" *ngIf="team">
@@ -109,9 +110,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
           <div class="info-box">
             <span class="info-label">Team Manager</span>
             <div class="manager-display" *ngIf="team.manager">
-              <span class="avatar-md" [style.background-color]="getAvatarColor(team.manager.name)">
-                {{ getInitials(team.manager.name) }}
-              </span>
+              <crm-user-avatar [name]="team.manager.name" [email]="team.manager.email" [picture]="team.manager.profilePicture" [size]="36"></crm-user-avatar>
               <div class="manager-details">
                 <span class="manager-name">{{ team.manager.name }}</span>
                 <span class="manager-email">{{ team.manager.email }}</span>
@@ -185,9 +184,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
                 <tr *ngFor="let member of team.members">
                   <td>
                     <div class="member-cell">
-                      <span class="avatar-sm" [style.background-color]="getAvatarColor(member.name)">
-                        {{ getInitials(member.name) }}
-                      </span>
+                      <crm-user-avatar [name]="member.name" [email]="member.email" [picture]="member.profilePicture" [size]="28"></crm-user-avatar>
                       <div class="member-meta">
                         <span class="member-name">{{ member.name }}</span>
                         <span class="member-email">{{ member.email }}</span>
@@ -1125,17 +1122,7 @@ export class TeamDetailPageComponent implements OnInit {
     return this.rbac.profile()?.id === userId;
   }
 
-  getInitials(name: string): string {
-    if (!name) return '?';
-    return name.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2);
-  }
 
-  getAvatarColor(name: string): string {
-    const colors = ['#3b82f6', '#1e7cb5', '#8b5cf6', '#f59e0b', '#ec4899', '#2080bb'];
-    let hash = 0;
-    for (let i = 0; i < (name || '').length; i++) hash += name.charCodeAt(i);
-    return colors[Math.abs(hash) % colors.length];
-  }
 
   formatDate(dateStr: string): string {
     if (!dateStr) return '';

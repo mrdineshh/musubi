@@ -12,12 +12,14 @@ export interface TeamManagerDto {
   id: string;
   name: string;
   email: string;
+  profilePicture?: string | null;
 }
 
 export interface TeamMemberDto {
   userId: string;
   name: string;
   email: string;
+  profilePicture?: string | null;
   role: string | null;
   isPrimary: boolean;
   joinedAt: string;

@@ -1,6 +1,7 @@
 import { Component, EventEmitter, HostListener, Input, OnChanges, Output, SimpleChanges, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CampaignEmail, JourneyDefinition, JourneyProgress } from '../models/campaign.model';
+import { lockProblem } from './journey-lock';
 import { JourneyContext } from './journey-context';
 import { JourneyChainComponent } from './journey-chain.component';
 import {
@@ -77,6 +78,13 @@ const ZOOMS = [0.6, 0.75, 0.9, 1, 1.15, 1.3];
         </div>
       </div>
 
+      <div class="general" *ngIf="editable && lockedSteps.length">
+        <div class="general-item general-item--info">
+          <b>This campaign is running.</b> Steps people have reached are locked (<i>Reached</i>) and stay as they are. You can change or add steps they have not reached yet.
+        </div>
+        <div class="general-item" *ngIf="lockIssue() as issue">{{ issue }}</div>
+      </div>
+
       <div class="general" *ngIf="editable && analysis().general.length">
         <div *ngFor="let g of analysis().general" class="general-item" [class.general-item--warn]="g.level === 'warn'">{{ g.message }}</div>
       </div>
@@ -149,6 +157,7 @@ const ZOOMS = [0.6, 0.75, 0.9, 1, 1.15, 1.3];
 
     .general { padding: 8px 16px 0; display: flex; flex-direction: column; gap: 6px; }
     .general-item { font-size: 12px; padding: 7px 11px; border-radius: 9px; color: var(--c-danger); background: var(--c-danger-soft); animation: cmpFade 0.3s both; }
+    .general-item--info { color: var(--c-ink-2); background: var(--c-surface-2); border: 1px solid var(--c-line-2); }
     .general-item--warn { color: var(--c-warn); background: var(--c-warn-soft); }
 
     .main { display: flex; align-items: stretch; min-height: 520px; }
@@ -204,6 +213,8 @@ export class JourneyBuilderComponent implements OnChanges {
   @Input() saving = false;
   @Input() progress: JourneyProgress | null = null;
   @Input() audienceCount = 0;
+  /** Positions of steps people have reached (a running campaign): they stay as they are. */
+  @Input() lockedSteps: number[] = [];
 
   @Output() save = new EventEmitter<JourneyDefinition>();
 
@@ -235,6 +246,7 @@ export class JourneyBuilderComponent implements OnChanges {
     this.ctx.editable.set(this.editable);
     this.ctx.emails.set(this.emails);
     this.ctx.progress.set(this.progress);
+    this.ctx.locked.set(new Set(this.lockedSteps ?? []));
     if (changes['journey']) this.load();
   }
 
@@ -247,10 +259,17 @@ export class JourneyBuilderComponent implements OnChanges {
   }
 
   canSave(): boolean {
-    return this.editable && this.dirty && !this.saving && this.tree.roots.length > 0 && this.analysis().errors === 0;
+    return this.editable && this.dirty && !this.saving && this.tree.roots.length > 0 && this.analysis().errors === 0 && !this.lockIssue();
+  }
+
+  /** A change that would disturb a step people have reached (checked again by the server). */
+  lockIssue(): string | null {
+    if (!this.editable || !this.lockedSteps.length || !this.dirty || this.tree.roots.length === 0) return null;
+    return lockProblem(this.journey, flatten(this.tree), this.lockedSteps);
   }
 
   saveTitle(): string {
+    if (this.lockIssue()) return 'This change would disturb a step people have reached';
     if (this.analysis().errors > 0) return 'Fix the highlighted problems first';
     if (!this.dirty) return 'No changes to save';
     return 'Save this journey';

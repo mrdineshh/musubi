@@ -44,6 +44,7 @@ public class JobRegistry {
     private final CalendarWatchRenewalScheduler calendarWatchRenewal;
     private final CampaignSendWorker campaignSendWorker;
     private final CampaignJourneyEngine campaignJourneyEngine;
+    private final com.econz.crm.campaign.CampaignScheduleService campaignSchedule;
     private final GoogleConnectionChecker googleConnectionChecker;
     private final com.econz.crm.meeting.MeetingNotifier meetingNotifier;
     private final com.econz.crm.contract.ContractSigningService contractSigning;
@@ -62,7 +63,7 @@ public class JobRegistry {
             case "outbox-publish" -> { outboxPublisher.publishPendingEvents(); yield Result.RAN; }
             case "calendar-stale-reaper" -> { staleJobReaper.reapStaleJobs(); yield Result.RAN; }
             case "google-connection-check" -> { googleConnectionChecker.checkAll(); yield Result.RAN; }
-            case "campaign-journey-tick" -> { campaignJourneyEngine.tick(); yield Result.RAN; }
+            case "campaign-journey-tick" -> { campaignJourneyEngine.tick(); campaignSchedule.runDue(); yield Result.RAN; }
             case "meeting-reminders" -> { meetingNotifier.sendReminders(); yield Result.RAN; }
             case "contract-reminders" -> { contractSigning.sendDueReminders(); contractManagerFollowUp.run(); contractFx.refreshIfStale(); yield Result.RAN; }
             case "campaign-send" -> { campaignSendWorker.processQueue(); yield Result.RAN; }

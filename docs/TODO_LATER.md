@@ -1,6 +1,6 @@
 # Deferred items ("see later")
 
-Last updated 2026-11-02. Tick items off or delete them as they are done.
+Last updated 2026-11-16. Tick items off or delete them as they are done.
 
 ## Production go-live checklist (do these together)
 Found in the 2026-11-02 log and security review (logs healthy, no leak found). Items marked "see below" are already
@@ -25,8 +25,6 @@ listed further down; they are repeated here so the whole go-live set is in one p
       is lost.
 - [ ] **Remove the legacy browser-supplied Google token path** (`GoogleTokenService.resolveForRequest` /
       `rememberClientToken`) once everyone has connected on the server (see Product below).
-- [ ] Look at the one rejected `PATCH /api/v1/admin/users/{id}` (400) on 2026-11-02 09:04 UTC to confirm it was a
-      legitimate validation, not a UI bug.
 
 **Domain and extension rollout**
 - [ ] Custom domain (waiting for approval). Add it next to the old one, then cut over: DNS / Cloud Run mapping or load
@@ -39,8 +37,7 @@ listed further down; they are repeated here so the whole go-live set is in one p
       and screenshots. Optional: a server-side switch so only approved users see the sidebar.
 
 **Also for go-live (already listed below):** alert email + `ops-setup.sh monitoring`, `ops-setup.sh sql`, a tested
-backup restore, the Cloud Build trigger, enforcing the Content-Security-Policy, the unrestricted "API key 1", and the
-tester-guide feedback destination.
+backup restore, the unrestricted "API key 1", and the tester-guide feedback destination.
 
 **After the Export to Sheets removal (2026-11-02):** in the Google Cloud console remove any Sheets / Drive scope (`drive.file`, `spreadsheets`) from the OAuth consent screen, and disable the Google Sheets API and Google Drive API for the project if nothing else uses them. The app no longer asks for them.
 
@@ -54,11 +51,9 @@ who can run the backend or read the database and key can reach connected mailbox
 - [ ] Test one Cloud SQL backup restore on `econz-crm` (clone it, check the data, delete the clone). Backups, PITR (now
       14 backups / 7 days of logs once `ops-setup.sh sql` is run) and deletion protection are already enabled.
 - [ ] `deploy/ops-setup.sh sql` (longer backup retention) - not run yet.
-- [ ] Create the Cloud Build trigger for `cloudbuild.yaml` (needs the GitHub repo connected) so deploys stop being manual.
+- Not wanted: auto deploy from GitHub (a Cloud Build trigger). Deploys stay manual.
 
 ## Security
-- [ ] **Content-Security-Policy**: currently report-only (`frontend/security-headers.conf`). After a clean test pass
-      (sign-in, Google connect, reports, assistant, no console warnings) rename the header to `Content-Security-Policy`.
 - [ ] **Pin the Chrome extension ID** (`CORS_ALLOWED_EXTENSION_IDS`) when the extension is published. Until then any
       `chrome-extension://` origin is accepted (a signed-in user's token is still required). Unpacked IDs differ per
       machine; the published ID is stable. If testers keep loading it unpacked, add a fixed `key` to `manifest.json`.
@@ -78,16 +73,11 @@ who can run the backend or read the database and key can reach connected mailbox
       from scratch (the old SQL in `db/legacy` cannot).
 
 ## Product
-- [ ] Contracts and Support/Tickets show sample data (kept on purpose, to be built).
-- [ ] Notifications: the bell is empty (the sample list and the timeline's browser-only notifications were removed on 2026-10-26).
-      Needs a backend (table, endpoints, events such as new inbound email, meeting reminder, task assigned, campaign sent).
-- [ ] Campaigns: phases 1-4 are built (campaigns, audience, emails, send queue + job, daily cap, unsubscribe, open/click
-      tracking, reply attribution, analytics, journeys with per-sender approval). Not yet deployed/enabled: see
-      `deploy/README.md` (Campaign sending). Still to build: bounce detection (parse mailer-daemon mail in the sender's
-      inbox, or move to a mail provider), scheduling a campaign for its start date, ending a campaign at its end date,
-      editing a journey while it runs, audiences from filters/saved views. Also:
-      sender consent when journeys send automatically, a postal address in the email footer (CAN-SPAM), a timeline note on
-      the contact when they unsubscribe. Plan: `Econz_CRM_Campaigns_Email_Plan.docx`.
+- [ ] Support/Tickets shows sample data (kept on purpose, to be built).
+- [ ] Campaigns: still to build: bounce detection (parse mailer-daemon mail in the sender's inbox, or move to a mail
+      provider) and a postal address in the email footer (CAN-SPAM; needs the address from Pardhesh).
+      Plan: `Econz_CRM_Campaigns_Email_Plan.docx`.
+- [ ] Live updates for the contract form and for ownership reassignment (the other pages update on their own).
 - [ ] Login still auto-connects Google using a browser token (`connectGoogleServices`) although the server-side Google
       connection exists; review whether that legacy path is still needed.
 - [ ] `POST /api/v1/gmail/watch` returns 500 when Google rejects the token; it should return the same "reconnect"

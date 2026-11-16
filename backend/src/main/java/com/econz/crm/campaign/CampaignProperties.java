@@ -29,4 +29,7 @@ public class CampaignProperties {
 
     /** The send job stops starting new sends after this long, so a run stays inside a request timeout. */
     private long maxRunSeconds = 45;
+
+    /** Hour of the day (India time) at which a scheduled campaign starts on its start date. */
+    private int scheduleStartHour = 9;
 }

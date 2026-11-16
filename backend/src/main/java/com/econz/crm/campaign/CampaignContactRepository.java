@@ -48,6 +48,17 @@ public interface CampaignContactRepository extends JpaRepository<CampaignContact
     @EntityGraph(attributePaths = {"campaign", "contact"})
     java.util.Optional<CampaignContact> findDetailedById(UUID id);
 
+    /**
+     * Locks one contact's row until the transaction ends. The journey engine takes it before moving a contact, so a
+     * journey edit (which locks every contact of the campaign) and the engine never work on the same contact at once.
+     */
+    @Query(value = "SELECT cc.id FROM campaign_contacts cc WHERE cc.id = :id FOR UPDATE", nativeQuery = true)
+    java.util.Optional<UUID> lockOne(@Param("id") UUID id);
+
+    /** Locks every contact of the campaign; the engine skips locked contacts and picks them up on its next run. */
+    @Query(value = "SELECT cc.id FROM campaign_contacts cc WHERE cc.campaign_id = :campaignId FOR UPDATE", nativeQuery = true)
+    List<UUID> lockAllOf(@Param("campaignId") UUID campaignId);
+
     /** Locks and returns the contacts of running campaigns that are due; other workers skip the locked rows. */
     @Query(value = """
             SELECT cc.id FROM campaign_contacts cc

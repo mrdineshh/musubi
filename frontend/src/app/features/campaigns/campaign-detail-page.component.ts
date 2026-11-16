@@ -89,13 +89,21 @@ interface FunnelRow {
         </a>
 
         <div class="actions" *ngIf="campaign() as c">
-          <button class="cmp-btn cmp-btn--primary" *ngIf="c.canEdit && (c.status === 'DRAFT' || c.status === 'PAUSED')"
+          <button class="cmp-btn cmp-btn--primary" *ngIf="c.canEdit && (c.status === 'DRAFT' || c.status === 'PAUSED' || c.status === 'SCHEDULED')"
                   [disabled]="!sendingStatus()?.enabled || googleBroken()"
                   [title]="!sendingStatus()?.enabled ? 'Email sending is not enabled yet' : (googleBroken() ? 'Reconnect Google first' : 'Start sending this campaign')"
                   (click)="setStatus('ACTIVE')">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
-            {{ c.status === 'PAUSED' ? 'Resume' : 'Activate' }}
+            {{ c.status === 'PAUSED' ? 'Resume' : (c.status === 'SCHEDULED' ? 'Start now' : (c.startDate && !startInPast(c) ? 'Activate now' : 'Activate')) }}
           </button>
+          <button class="cmp-btn" *ngIf="c.canEdit && c.status === 'DRAFT' && c.startDate && !startInPast(c)"
+                  [disabled]="!sendingStatus()?.enabled || googleBroken()"
+                  title="Start by itself on the start date at 9:00 AM India time"
+                  (click)="setStatus('SCHEDULED')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            Schedule for {{ c.startDate | crmDate }}
+          </button>
+          <button class="cmp-btn" *ngIf="c.canEdit && c.status === 'SCHEDULED'" (click)="setStatus('DRAFT')" title="Back to draft; it will not start by itself">Cancel schedule</button>
           <button class="cmp-btn" *ngIf="c.canEdit && c.status === 'ACTIVE'" (click)="setStatus('PAUSED')">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
             Pause
@@ -187,7 +195,7 @@ interface FunnelRow {
           </div>
 
           <ol class="life" [attr.data-stage]="lifeStage(c)" aria-label="Campaign progress">
-            <li class="life-step" [class.life-step--done]="lifeStage(c) > 0" [class.life-step--now]="lifeStage(c) === 0"><span class="life-dot"></span>Draft</li>
+            <li class="life-step" [class.life-step--done]="lifeStage(c) > 0" [class.life-step--now]="lifeStage(c) === 0"><span class="life-dot"></span>{{ c.status === 'SCHEDULED' ? 'Scheduled' : 'Draft' }}</li>
             <li class="life-step" [class.life-step--done]="lifeStage(c) > 1" [class.life-step--now]="lifeStage(c) === 1" [class.life-step--paused]="c.status === 'PAUSED'">
               <span class="life-dot"></span>{{ c.status === 'PAUSED' ? 'Paused' : 'Running' }}
             </li>
@@ -275,9 +283,9 @@ interface FunnelRow {
                   <span class="step-text"><b>Journey</b><small>{{ c.journeySteps > 0 ? c.journeySteps + ' steps designed' : 'Optional: automate the follow-up' }}</small></span>
                   <button class="cmp-btn cmp-btn--sm" (click)="selectTab('journey')">{{ c.journeySteps > 0 ? 'View' : 'Design' }}</button>
                 </li>
-                <li class="step" [class.step--done]="c.status !== 'DRAFT'">
+                <li class="step" [class.step--done]="c.status !== 'DRAFT' && c.status !== 'SCHEDULED'">
                   <span class="tick"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span>
-                  <span class="step-text"><b>Launch</b><small>{{ c.status === 'DRAFT' ? 'Activate when you are ready' : 'Launched' }}</small></span>
+                  <span class="step-text"><b>Launch</b><small>{{ c.status === 'DRAFT' ? (c.startDate && !startInPast(c) ? 'Activate now, or schedule it for the start date' : 'Activate when you are ready') : (c.status === 'SCHEDULED' ? 'Starts ' + (c.startDate | crmDate) + ' at 9:00 AM IST' : 'Launched') }}</small></span>
                 </li>
               </ul>
             </article>
@@ -451,6 +459,7 @@ interface FunnelRow {
             [journey]="journeyView()?.journey ?? null"
             [emails]="emails()"
             [editable]="!!journeyView()?.editable && c.canEdit"
+            [lockedSteps]="journeyView()?.lockedSteps ?? []"
             [saving]="submitting()"
             [progress]="analytics()?.journey ?? null"
             [audienceCount]="c.contactCount"
@@ -1379,6 +1388,13 @@ export class CampaignDetailPageComponent implements OnInit {
 
   editable(c: Campaign): boolean {
     return c.status !== 'COMPLETED' && c.status !== 'ARCHIVED';
+  }
+
+  /** The start date is before today in India time (the schedule job reads dates there). */
+  startInPast(c: Campaign): boolean {
+    if (!c.startDate) return false;
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+    return c.startDate < today;
   }
 
   canMoveTo(c: Campaign, target: CampaignStatus): boolean {

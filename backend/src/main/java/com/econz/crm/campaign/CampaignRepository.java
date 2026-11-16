@@ -73,6 +73,20 @@ public interface CampaignRepository extends JpaRepository<Campaign, UUID> {
 
     List<Campaign> findByOwnerId(UUID ownerId);
 
+    /** The campaign, locked until the transaction ends: the schedule job may run on several instances at once. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT c FROM Campaign c WHERE c.id = :id")
+    java.util.Optional<Campaign> lockById(@Param("id") UUID id);
+
+    /** Scheduled campaigns whose start date has come (the job still checks the time of day). */
+    @Query("SELECT c FROM Campaign c WHERE c.status = com.econz.crm.campaign.CampaignStatus.SCHEDULED "
+            + "AND c.startDate IS NOT NULL AND c.startDate <= :today")
+    List<Campaign> findScheduledStartingBy(@Param("today") java.time.LocalDate today);
+
+    /** Running or paused campaigns whose end date is before today. */
+    @Query("SELECT c FROM Campaign c WHERE c.status IN :statuses AND c.endDate IS NOT NULL AND c.endDate < :today")
+    List<Campaign> findEndedBefore(@Param("today") java.time.LocalDate today, @Param("statuses") Collection<CampaignStatus> statuses);
+
     /** Campaigns in one of the given statuses that the user owns or is the sender of one of the emails. */
     @Query("SELECT DISTINCT c FROM Campaign c WHERE c.status IN :statuses AND (c.owner.id = :userId "
             + "OR EXISTS (SELECT 1 FROM CampaignEmail e WHERE e.campaign = c AND e.sender.id = :userId))")

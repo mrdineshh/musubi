@@ -438,7 +438,7 @@ public class TeamService {
     public List<TeamDetailResponse.ManagerInfo> getEligibleManagers() {
         return userRepository.findAll().stream()
                 .filter(u -> u.getRole() != null && "SALES_MANAGER".equalsIgnoreCase(u.getRole().getName()))
-                .map(u -> new TeamDetailResponse.ManagerInfo(u.getId(), u.getDisplayName(), u.getEmail()))
+                .map(u -> new TeamDetailResponse.ManagerInfo(u.getId(), u.getDisplayName(), u.getEmail(), u.getProfilePicture()))
                 .sorted(java.util.Comparator.comparing(TeamDetailResponse.ManagerInfo::name, java.util.Comparator.nullsLast(String::compareToIgnoreCase)))
                 .collect(Collectors.toList());
     }
