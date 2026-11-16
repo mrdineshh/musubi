@@ -58,7 +58,9 @@ import { SignatureValue } from '../../../features/contracts/models/contract.mode
     .sp-hint { color: #94a3b8 !important; }
     .sp-drop-text, .sp-drop-text small { color: #475569 !important; }
     .sp-preview.empty { color: #cbd5e1 !important; }
-    .sp-clear { background: #ffffff !important; color: #334155 !important; border-color: #cbd5e1 !important; }
+    .sp-clear, .sp-clear-inline { background: #ffffff !important; color: #334155 !important; border: 1px solid #cbd5e1 !important; }
+    .sp-clear-inline:hover, .sp-clear:hover:not(:disabled) { background: #eef6fb !important; color: #0a2342 !important; }
+    .sp-ok { color: #15803d !important; }
     .sp-tabs { display: inline-flex; border: 1px solid #d8dee6; border-radius: 9px; overflow: hidden; align-self: flex-start; }
     .sp-tab { border: 0; background: #fff; padding: 6px 16px; font: inherit; font-weight: 700; font-size: 12.5px; color: #475569; cursor: pointer; }
     .sp-tab.on { background: #eef6fb; color: #104b7f; }
@@ -156,7 +158,7 @@ export class SignaturePadComponent implements OnChanges {
     this.emitUploaded();
   }
 
-  /** Near-white pixels become transparent, the image is cropped to what is left and scaled to fit 600 x 200. */
+  /** The paper (its brightest tone) becomes transparent, the image is cropped to what is left and scaled to fit 600 x 200. */
   static toSignaturePng(img: HTMLImageElement): string | null {
     const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
     const w = Math.max(1, Math.round(img.naturalWidth * scale));
@@ -168,13 +170,19 @@ export class SignaturePadComponent implements OnChanges {
     ctx.drawImage(img, 0, 0, w, h);
     const data = ctx.getImageData(0, 0, w, h);
     const px = data.data;
+    // The paper is the brightest large area of the picture, white on a scan and grey on a photo: take its tone as the background.
+    const hist = new Array<number>(256).fill(0);
+    for (let i = 0; i < px.length; i += 4) hist[Math.min(px[i], px[i + 1], px[i + 2])]++;
+    let seen = 0, paper = 255;
+    for (let v = 255; v >= 0; v--) { seen += hist[v]; if (seen >= (px.length / 4) * 0.15) { paper = v; break; } }
+    paper = Math.max(paper, 120);
     let minX = w, minY = h, maxX = -1, maxY = -1;
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
         const i = (y * w + x) * 4;
-        const light = Math.min(px[i], px[i + 1], px[i + 2]);
-        if (light > 225) px[i + 3] = 0;                                                // background
-        else if (light > 180) px[i + 3] = Math.round(px[i + 3] * (225 - light) / 45);  // soften the edge
+        const diff = paper - Math.min(px[i], px[i + 1], px[i + 2]);
+        if (diff < 30) px[i + 3] = 0;                                                  // paper
+        else if (diff < 75) px[i + 3] = Math.round(px[i + 3] * (diff - 30) / 45);      // soften the edge of the strokes
         if (px[i + 3] > 24) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
       }
     }
