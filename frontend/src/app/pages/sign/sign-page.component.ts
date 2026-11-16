@@ -107,7 +107,7 @@ type Panel = 'read' | 'sign' | 'send';
               <p class="how" *ngIf="panel() === 'read'">Read the agreement below. If you would like something changed, point at a clause or a product and press
                 the comment button beside it, or select some words. When you are done, <strong>sign</strong> it, or <strong>send it back</strong> with your comments.</p>
 
-              <crm-agreement-review *ngIf="review() as rv" [parts]="rv.parts" [threads]="rv.threads" side="CUSTOMER"
+              <crm-agreement-review *ngIf="review() as rv" [parts]="rv.parts" [threads]="rv.threads" side="CUSTOMER" [offset]="430"
                 [canComment]="panel() === 'read'" [busy]="busy()"
                 (add)="addComment($event)" (reply)="addReply($event)" (edit)="editComment($event)" (remove)="removeComment($event)" />
 
@@ -155,8 +155,8 @@ type Panel = 'read' | 'sign' | 'send';
               <!-- what to do next -->
               <div class="bar" *ngIf="panel() === 'read'">
                 <span class="bar-info">{{ draftCount() ? draftCount() + ' comment' + (draftCount() === 1 ? '' : 's') + ' not sent yet' : 'No comments from you yet' }}</span>
-                <button class="btn" (click)="panel.set('send')" [disabled]="busy()" id="sign-open-send">Send back with comments</button>
-                <button class="btn primary" (click)="panel.set('sign')" [disabled]="busy()" id="sign-open-sign">Sign the contract</button>
+                <button class="btn" (click)="openPanel('send')" [disabled]="busy()" id="sign-open-send">Send back with comments</button>
+                <button class="btn primary" (click)="openPanel('sign')" [disabled]="busy()" id="sign-open-sign">Sign the contract</button>
               </div>
             </ng-container>
 
@@ -376,6 +376,12 @@ export class SignPageComponent implements OnInit, OnDestroy {
       },
       error: err => this.fail(err)
     });
+  }
+
+  /** Opens the sending-back or the signing box below the document and brings it into view. */
+  openPanel(p: 'send' | 'sign'): void {
+    this.panel.set(p);
+    setTimeout(() => document.getElementById(p === 'send' ? 'sign-send-panel' : 'sign-sign-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
   }
 
   /** The agreement as a page and the comments. */

@@ -22,9 +22,9 @@ interface Floating extends CommentAnchor { x: number; y: number; }
   imports: [CommonModule, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="ar" [class.ar--stack]="stacked">
-      <!-- ═══ the document ═══ -->
-      <div class="doc-wrap">
+    <div class="ar" [class.ar--stack]="stacked" [style.--ar-h]="boxHeight()">
+      <!-- ═══ the document: a box of fixed size that scrolls inside ═══ -->
+      <div class="doc-wrap" id="ar-doc-scroll" (scroll)="hideFloating()" tabindex="0" aria-label="The agreement, scrollable">
         <article class="paper" (mouseup)="onSelect()" (keyup)="onSelect()" (touchend)="onSelectSoon()" aria-label="The agreement">
           <ng-container *ngFor="let p of parts; trackBy: byKey">
             <div class="part" [attr.data-key]="p.key" [attr.data-label]="p.label" [ngClass]="'k-' + p.kind"
@@ -195,7 +195,10 @@ interface Floating extends CommentAnchor { x: number; y: number; }
       --ar-hl: #fff6d6; --ar-hl-line: #f2c94c; --ar-panel: var(--c-surface, #ffffff); --ar-panel-2: var(--c-surface-2, #f6f8fb);
       --ar-text: var(--c-ink, #0a2342); --ar-text-2: var(--c-muted, #64748b); --ar-border: var(--c-line, #e3e8ef); }
     .ar { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
-    .doc-wrap { min-width: 0; position: relative; }
+    /* the document and the comments are two boxes of the same fixed height; each scrolls inside itself, so the page does not grow */
+    .doc-wrap { min-width: 0; position: relative; height: var(--ar-h, 600px); overflow-y: auto; overscroll-behavior: contain; padding: 14px;
+      background: #e8edf3; border: 1px solid var(--ar-line); border-radius: 12px; box-sizing: border-box; color-scheme: light; }
+    .doc-wrap:focus-visible { outline: 2px solid var(--ar-accent); outline-offset: 2px; }
     .paper { background: #fff; color: var(--ar-ink); border: 1px solid var(--ar-line); border-radius: 10px; padding: 36px 44px 44px 40px;
       box-shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 14px 32px -20px rgba(15, 23, 42, .3); font-family: 'Georgia', 'Times New Roman', serif;
       font-size: 14px; line-height: 1.6; color-scheme: light; }
@@ -242,7 +245,7 @@ interface Floating extends CommentAnchor { x: number; y: number; }
     .sel-btn { position: fixed; z-index: 50; transform: translate(-50%, -110%); background: #0b3a6b; color: #fff; border: 0; border-radius: 9px; padding: 7px 12px;
       font: 700 12.5px system-ui, sans-serif; box-shadow: 0 8px 20px -8px rgba(11, 58, 107, .8); cursor: pointer; white-space: nowrap; }
 
-    .panel { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; background: var(--ar-panel); border: 1px solid var(--ar-border);
+    .panel { height: var(--ar-h, 600px); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; background: var(--ar-panel); border: 1px solid var(--ar-border);
       border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; color: var(--ar-text); font-family: inherit; }
     .panel-head { display: flex; flex-direction: column; gap: 8px; }
     .ph-title { font-weight: 800; font-size: 15px; } .ph-count { font-weight: 600; font-size: 12px; color: var(--ar-text-2); margin-left: 6px; }
@@ -292,10 +295,12 @@ interface Floating extends CommentAnchor { x: number; y: number; }
     .reply { display: flex; flex-direction: column; gap: 6px; }
     .empty { color: var(--ar-text-2); font-size: 12.5px; text-align: center; margin: 10px 0; }
     .ar--stack { grid-template-columns: 1fr; }
-    .ar--stack .panel { position: static; max-height: none; }
+    .ar--stack .doc-wrap { height: 70vh !important; }
+    .ar--stack .panel { height: auto !important; max-height: 70vh; }
     @media (max-width: 980px) {
       .ar { grid-template-columns: 1fr; }
-      .panel { position: static; max-height: none; }
+      .doc-wrap { height: 70vh !important; padding: 8px; }
+      .panel { height: auto !important; max-height: 70vh; }
       .paper { padding: 22px 18px 26px 18px; font-size: 13.5px; }
       .add { opacity: .55; }
       .row-btn { opacity: 1; }
@@ -316,6 +321,15 @@ export class AgreementReviewComponent implements OnChanges {
   @Input() busy = false;
   /** One column (document, then comments) whatever the width. */
   @Input() stacked = false;
+  /** How much of the window height the page above and below uses, in px; the boxes take the rest. */
+  @Input() offset = 330;
+  /** The page's CSS zoom, when it has one (Contracts pages are drawn at 0.8): heights are divided by it so the boxes still fit the window. */
+  @Input() zoom = 1;
+
+  /** The fixed height of the document box and the comments box: the window less the page around them, never smaller than 420px. */
+  boxHeight(): string {
+    return `max(420px, calc((100vh - ${this.offset}px) / ${this.zoom}))`;
+  }
 
   @Output() add = new EventEmitter<NewComment & { done: Done }>();
   @Output() reply = new EventEmitter<NewReply & { done: Done }>();
