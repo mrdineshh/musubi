@@ -28,3 +28,15 @@ export const notMarketingGuard: CanActivateFn = async () => {
   await rbac.ensureLoaded();
   return rbac.isMarketing() ? router.createUrlTree(['/dashboard']) : true;
 };
+
+/**
+ * Route guard that lets a user in when they hold ANY of the permissions (administrators always pass when
+ * `allowAdmin` is set). Mirrors the sidebar rule for the same page, so a link that is shown always opens.
+ */
+export const anyPermissionGuard = (permissions: string[], allowAdmin = false): CanActivateFn => async () => {
+  const rbac = inject(RbacService);
+  const router = inject(Router);
+  await rbac.ensureLoaded();
+  const ok = (allowAdmin && rbac.isAdmin()) || permissions.some(p => rbac.can(p));
+  return ok ? true : router.createUrlTree(['/dashboard']);
+};

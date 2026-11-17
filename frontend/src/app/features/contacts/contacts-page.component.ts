@@ -101,7 +101,7 @@ function getLeadStatusBadgeClass(status?: string): string {
         <p class="page-subtitle">Manage the people you do business with</p>
       </div>
       <div class="page-actions">
-        <button class="btn btn-primary" (click)="openCreate()">
+        <button class="btn btn-primary" *ngIf="rbac.can('contact.create')" (click)="openCreate()">
           <svg class="btn-icon-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
           New Contact
         </button>
@@ -155,7 +155,7 @@ function getLeadStatusBadgeClass(status?: string): string {
           <crm-empty-state 
             title="No contacts found" 
             message="Get started by adding a new contact or adjusting your search filters."
-            actionLabel="Add Contact"
+            [actionLabel]="rbac.can('contact.create') ? 'Add Contact' : ''"
             (action)="openCreate()">
           </crm-empty-state>
         </ng-container>

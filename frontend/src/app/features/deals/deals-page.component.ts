@@ -62,7 +62,7 @@ type ViewState = 'list' | 'create' | 'edit';
         <p class="page-subtitle">Track opportunities and revenue</p>
       </div>
       <div class="page-actions">
-        <button class="btn btn-primary" (click)="openCreate()">
+        <button class="btn btn-primary" *ngIf="rbac.can('deal.create')" (click)="openCreate()">
           <svg class="btn-icon-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
           New Deal
         </button>
@@ -116,7 +116,7 @@ type ViewState = 'list' | 'create' | 'edit';
           <crm-empty-state 
             title="No deals found" 
             message="Create a new deal to start tracking revenue."
-            actionLabel="Add Deal"
+            [actionLabel]="rbac.can('deal.create') ? 'Add Deal' : ''"
             (action)="openCreate()">
           </crm-empty-state>
         </ng-container>

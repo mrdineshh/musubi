@@ -24,7 +24,7 @@ import java.util.*;
  *   • canEditView  → SavedViewAccessService
  *   • canDeleteView → SavedViewAccessService
  *   • view.manage permission required to create (all roles have this by V21 seed)
- *   • view.admin permission required for admin-level list operations
+ *   • view.manage permission required; admins also see and edit every view
  *
  * Record access is NEVER affected here. This service manages view definitions only.
  */

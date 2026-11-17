@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
-import { adminGuard } from './core/auth/admin.guard';
-import { permissionGuard, notMarketingGuard, supportGuard } from './core/auth/permission.guard';
+import { permissionGuard, anyPermissionGuard, notMarketingGuard, supportGuard } from './core/auth/permission.guard';
 
 export const routes: Routes = [
   {
@@ -30,10 +29,12 @@ export const routes: Routes = [
       },
       {
         path: 'companies',
+        canActivate: [permissionGuard('company.view')],
         loadComponent: () => import('./features/companies/companies-page.component').then(m => m.CompaniesPageComponent)
       },
       {
         path: 'contacts',
+        canActivate: [permissionGuard('contact.view')],
         loadComponent: () => import('./features/contacts/contacts-page.component').then(m => m.ContactsPageComponent)
       },
       {
@@ -43,10 +44,12 @@ export const routes: Routes = [
       },
       {
         path: 'companies/:id',
+        canActivate: [permissionGuard('company.view')],
         loadComponent: () => import('./features/companies/company-detail-page.component').then(m => m.CompanyDetailPageComponent)
       },
       {
         path: 'contacts/:id',
+        canActivate: [permissionGuard('contact.view')],
         loadComponent: () => import('./features/contacts/contact-detail-page.component').then(m => m.ContactDetailPageComponent)
       },
       {
@@ -142,16 +145,17 @@ export const routes: Routes = [
       },
       {
         path: 'reports',
+        canActivate: [permissionGuard('report.view')],
         loadComponent: () => import('./features/reports/reports-page.component').then(m => m.ReportsPageComponent)
       },
       {
         path: 'teams',
-        canActivate: [notMarketingGuard],
+        canActivate: [notMarketingGuard, anyPermissionGuard(['team.view'], true)],
         loadComponent: () => import('./features/teams/teams-page.component').then(m => m.TeamsPageComponent)
       },
       {
         path: 'teams/:id',
-        canActivate: [notMarketingGuard],
+        canActivate: [notMarketingGuard, anyPermissionGuard(['team.view'], true)],
         loadComponent: () => import('./features/teams/team-detail-page.component').then(m => m.TeamDetailPageComponent)
       },
       {
@@ -166,32 +170,38 @@ export const routes: Routes = [
       },
       // ─── Admin routes (ADMIN role only) ──────────────────────────────────────
       {
+        // Each admin page opens for the same people who see its sidebar link (a permission, or an administrator).
         path: 'admin',
-        canActivate: [adminGuard],
         children: [
           { path: '', redirectTo: 'users', pathMatch: 'full' },
           {
             path: 'users',
+            canActivate: [anyPermissionGuard(['user.view'], true)],
             loadComponent: () => import('./admin/users/admin-users-page.component').then(m => m.AdminUsersPageComponent)
           },
           {
             path: 'visibility',
+            canActivate: [anyPermissionGuard(['visibility.configure'], true)],
             loadComponent: () => import('./admin/visibility/admin-visibility-page.component').then(m => m.AdminVisibilityPageComponent)
           },
           {
             path: 'properties',
+            canActivate: [anyPermissionGuard(['property.view', 'property.manage'])],
             loadComponent: () => import('./admin/properties/admin-properties-page.component').then(m => m.AdminPropertiesPageComponent)
           },
           {
             path: 'permissions',
+            canActivate: [anyPermissionGuard(['permission.manage', 'role.manage', 'role.view'])],
             loadComponent: () => import('./admin/permissions/admin-permissions-page.component').then(m => m.AdminPermissionsPageComponent)
           },
           {
             path: 'ownership-reassignment',
+            canActivate: [anyPermissionGuard(['company.assign_owner'], true)],
             loadComponent: () => import('./admin/ownership-reassignment/admin-ownership-reassignment-page.component').then(m => m.AdminBulkOwnershipPageComponent)
           },
           {
             path: 'audit-logs',
+            canActivate: [anyPermissionGuard(['audit.view'])],
             loadComponent: () => import('./admin/audit-logs/admin-audit-logs-page.component').then(m => m.AdminAuditLogsPageComponent)
           }
         ]

@@ -78,7 +78,7 @@ function getLifecycleBadgeClass(stage?: string): string {
         <p class="page-subtitle">Manage your accounts and organizations</p>
       </div>
       <div class="page-actions">
-        <button class="btn btn-primary" (click)="openCreate()">
+        <button class="btn btn-primary" *ngIf="rbac.can('company.create')" (click)="openCreate()">
           <svg class="btn-icon-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
           New Company
         </button>
@@ -132,7 +132,7 @@ function getLifecycleBadgeClass(stage?: string): string {
           <crm-empty-state 
             title="No companies found" 
             message="Get started by creating a new company or adjusting your search filters."
-            actionLabel="Create Company"
+            [actionLabel]="rbac.can('company.create') ? 'Create Company' : ''"
             (action)="openCreate()">
           </crm-empty-state>
         </ng-container>

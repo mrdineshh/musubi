@@ -121,7 +121,7 @@ public class TeamController {
 
     /**
      * GET /api/v1/teams/{id}/members
-     * Returns the team member list. Requires team.view_members and visibility.
+     * Returns the team member list. Requires team visibility.
      */
     @GetMapping("/{id}/members")
     public ResponseEntity<ApiResponse<List<TeamMemberResponse>>> getTeamMembers(

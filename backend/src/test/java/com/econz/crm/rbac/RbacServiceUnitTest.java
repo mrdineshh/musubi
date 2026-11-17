@@ -106,7 +106,7 @@ public class RbacServiceUnitTest {
                 .role(null)
                 .build();
 
-        assertTrue(rbacService.hasPermission(bootstrapUser, "settings.manage"));
+        assertTrue(rbacService.hasPermission(bootstrapUser, "user.view"));
         assertDoesNotThrow(() -> rbacService.requirePermission(bootstrapUser, "company.delete"));
     }
 
