@@ -1058,9 +1058,9 @@ export interface UnifiedTeamItem {
     .crm-modal-container {
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border, #e2e8f0);
-      border-radius: 16px;
+      border-radius: 12px;
       width: 100%;
-      max-width: 460px;
+      max-width: 400px;
       box-shadow: 0 20px 48px -12px rgba(15, 23, 42, 0.22), 0 0 1px 1px rgba(15, 23, 42, 0.05);
       overflow: hidden;
       display: flex;
@@ -1144,11 +1144,11 @@ export interface UnifiedTeamItem {
     }
 
     .crm-modal-body {
-      padding: 18px 22px 20px;
+      padding: 14px 16px 16px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 11px;
     }
     .crm-modal-body > .form-group[style] { margin-top: 0 !important; }
 
@@ -1159,7 +1159,7 @@ export interface UnifiedTeamItem {
     }
 
     .form-label {
-      font-size: 12px;
+      font-size: 10.5px;
       font-weight: 600;
       color: var(--text-label, #14304f);
       display: flex;
@@ -1177,12 +1177,12 @@ export interface UnifiedTeamItem {
       box-sizing: border-box;
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border-dark, #d4d8dc);
-      border-radius: 10px;
-      padding: 0 12px;
+      border-radius: 8px;
+      padding: 0 10px;
       color: var(--text-primary, #0a2342);
-      font-size: 13px;
+      font-size: 11px;
       font-weight: 450;
-      height: 40px;
+      height: 32px;
       outline: none;
       font-family: inherit;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -1225,13 +1225,13 @@ export interface UnifiedTeamItem {
       display: flex;
       align-items: center;
       gap: 8px;
-      min-height: 40px;
-      padding: 0 12px;
-      border-radius: 10px;
+      min-height: 32px;
+      padding: 0 10px;
+      border-radius: 8px;
       border: 1px solid var(--border-dark, #d4d8dc);
       background: var(--bg-surface, #ffffff);
       cursor: pointer;
-      font-size: 12.5px;
+      font-size: 10.5px;
       font-weight: 550;
       color: var(--text-primary, #0a2342);
       user-select: none;
@@ -1276,7 +1276,7 @@ export interface UnifiedTeamItem {
       align-items: center;
       justify-content: flex-end;
       gap: 8px;
-      padding: 14px 22px;
+      padding: 10px 16px;
       border-top: 1px solid var(--border-light, #edeff2);
       background: var(--bg-surface-subtle, #f2f8fc);
     }
@@ -1325,7 +1325,7 @@ export interface UnifiedTeamItem {
     }
 
     /* Dialog buttons are larger than the inline ones */
-    .crm-modal-footer .btn { height: 36px; padding: 0 18px; border-radius: 10px; font-size: 12.5px; }
+    .crm-modal-footer .btn { height: 30px; padding: 0 14px; border-radius: 9px; font-size: 11px; }
     :host-context([data-theme='dark']) .crm-modal-footer .btn-primary { color: #06223f; }
   `]
 })

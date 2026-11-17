@@ -1048,15 +1048,15 @@ export interface FormGroup {
       .ve-share { grid-template-columns: 1fr; }
     }
     /* Confirmation dialog: sized to its content (the shared body min-height is for the Manage Views list). */
-    .pop-modal--sm { width: 100%; max-width: 400px; border-radius: 14px; }
-    .pop-modal--sm .pop-modal-header { padding: 16px 18px 0; }
-    .pop-modal--sm .pop-modal-title-wrap { gap: 10px; }
-    .pop-modal--sm .pop-modal-icon-badge { width: 34px; height: 34px; border-radius: 10px; }
-    .pop-modal--sm .pop-modal-title { font-size: 14px; letter-spacing: -0.01em; }
+    .pop-modal--sm { width: 100%; max-width: 330px; border-radius: 12px; }
+    .pop-modal--sm .pop-modal-header { padding: 12px 14px 0; }
+    .pop-modal--sm .pop-modal-title-wrap { gap: 8px; }
+    .pop-modal--sm .pop-modal-icon-badge { width: 28px; height: 28px; border-radius: 8px; }
+    .pop-modal--sm .pop-modal-title { font-size: 12px; letter-spacing: -0.01em; }
     .pop-modal--sm .pop-modal-close { padding: 5px; }
-    .pop-modal--sm .pop-modal-body { min-height: 0; flex: 0 1 auto; padding: 12px 18px 6px 62px; }
-    .pop-modal--sm .pop-modal-body p { font-size: 12.5px !important; }
-    .pop-modal--sm .pop-modal-footer { background: transparent; padding: 14px 18px 16px; gap: 8px; }
+    .pop-modal--sm .pop-modal-body { min-height: 0; flex: 0 1 auto; padding: 10px 14px 4px 50px; }
+    .pop-modal--sm .pop-modal-body p { font-size: 10.5px !important; }
+    .pop-modal--sm .pop-modal-footer { background: transparent; padding: 10px 14px 12px; gap: 6px; }
 
     .pop-modal-header {
       display: flex; align-items: center; justify-content: space-between;

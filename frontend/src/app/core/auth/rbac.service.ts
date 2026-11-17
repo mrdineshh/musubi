@@ -1,6 +1,7 @@
-import { Injectable, inject, signal, computed } from '@angular/core';
+import { Injectable, Injector, inject, signal, computed, runInInjectionContext } from '@angular/core';
+import { ActivatedRouteSnapshot, CanActivateFn, Router, UrlTree } from '@angular/router';
 import { ApiClientService, ApiResponse } from '../services/api/api-client.service';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, isObservable } from 'rxjs';
 
 export interface CurrentUserProfile {
   id: string;
@@ -17,6 +18,9 @@ export interface CurrentUserProfile {
 @Injectable({ providedIn: 'root' })
 export class RbacService {
   private api = inject(ApiClientService);
+  private router = inject(Router);
+  private injector = inject(Injector);
+  private lastRefresh = 0;
 
   private _profile = signal<CurrentUserProfile | null>(null);
   private _loaded = signal(false);
@@ -57,7 +61,11 @@ export class RbacService {
       const response = await firstValueFrom(
         this.api.get<ApiResponse<CurrentUserProfile>>('/users/me')
       );
+      const before = this._profile();
       this._profile.set(response.data);
+      // Access changed while the person was already signed in (an admin edited their role or permissions):
+      // if the page they are on is no longer theirs, send them away instead of leaving a broken page.
+      if (before && this.accessChanged(before, response.data)) void this.recheckRoute();
       return response.data;
     } catch (err) {
       console.error('RbacService: failed to load user profile', err);
@@ -66,6 +74,40 @@ export class RbacService {
     } finally {
       this._loaded.set(true);
     }
+  }
+
+  private accessChanged(a: CurrentUserProfile, b: CurrentUserProfile): boolean {
+    if (a.role !== b.role) return true;
+    const x = new Set(a.permissions ?? []), y = b.permissions ?? [];
+    return x.size !== y.length || y.some(p => !x.has(p));
+  }
+
+  /**
+   * Runs the guards of the page that is open again. A guard that now says no (a UrlTree, or false) moves the user
+   * to its redirect target, or the dashboard.
+   */
+  async recheckRoute(): Promise<void> {
+    const state = this.router.routerState.snapshot;
+    let route: ActivatedRouteSnapshot | null = state.root;
+    while (route) {
+      for (const guard of (route.routeConfig?.canActivate ?? []) as CanActivateFn[]) {
+        let result: unknown = runInInjectionContext(this.injector, () => guard(route!, state));
+        if (isObservable(result)) result = await firstValueFrom(result);
+        else result = await result;
+        if (result instanceof UrlTree) { void this.router.navigateByUrl(result); return; }
+        if (result === false) { void this.router.navigateByUrl('/dashboard'); return; }
+      }
+      route = route.firstChild;
+    }
+  }
+
+  /** The server said 403: the permissions may have changed. Re-read them (at most every few seconds) and re-check the page. */
+  async onForbidden(): Promise<void> {
+    const now = Date.now();
+    if (now - this.lastRefresh < 4000 || !this._profile()) return;
+    this.lastRefresh = now;
+    try { await this.loadProfile(); } catch { return; }
+    await this.recheckRoute();
   }
 
   can(permission: string): boolean {

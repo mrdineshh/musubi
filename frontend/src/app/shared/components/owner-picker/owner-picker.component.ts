@@ -257,7 +257,7 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
       border: 1px solid var(--border-dark, #c9cfd6);
       border-radius: 8px;
       box-shadow: 0 10px 25px -4px rgba(0, 31, 62, 0.14), 0 4px 10px -2px rgba(0, 31, 62, 0.06);
-      padding: 6px;
+      padding: 5px;
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -268,7 +268,7 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
       display: flex;
       align-items: center;
       gap: 5px;
-      padding: 7px 10px;
+      padding: 5px 9px;
       background: var(--bg-surface-subtle, #f8fafc);
       border: 1px solid var(--border, #d4d8dc);
       border-radius: 6px;
@@ -288,7 +288,7 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
       border: none;
       outline: none;
       color: var(--text-primary, #0a2342);
-      font-size: 12px;
+      font-size: 10.5px;
       font-family: inherit;
     }
 
@@ -309,7 +309,10 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
       overflow-y: auto;
       flex: 1 1 auto;
       min-height: 0;
+      max-height: 200px;
+      overscroll-behavior: contain;
       scrollbar-width: thin;
+      scrollbar-color: var(--border-dark, #9ba6b3) transparent;
       display: flex;
       flex-direction: column;
       gap: 2px;
@@ -318,9 +321,9 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
     .dropdown-item {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       width: 100%;
-      padding: 7px 8px;
+      padding: 5px 7px;
       background: transparent;
       border: none;
       border-radius: 6px;
@@ -430,7 +433,7 @@ export class OwnerPickerComponent implements OnInit, ControlValueAccessor {
     const el = this.triggerRef?.nativeElement;
     if (!el) return;
     const r = el.getBoundingClientRect();
-    const gap = 4, margin = 12, want = 300;
+    const gap = 4, margin = 12, want = 260;
     const below = window.innerHeight - r.bottom - margin;
     const above = r.top - margin;
     const flip = below < 200 && above > below;

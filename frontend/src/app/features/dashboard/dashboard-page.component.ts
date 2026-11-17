@@ -166,7 +166,7 @@ interface Kpi { key: string; label: string; value: string; sub: string; icon: st
             <article class="kpi" [style.--accent]="k.accent" [style.--i]="i">
               <div class="kpi-top">
                 <span class="kpi-label">{{ k.label }}</span>
-                <span class="kpi-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path [attr.d]="k.icon"/></svg></span>
+                <span class="kpi-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path [attr.d]="k.icon"/></svg></span>
               </div>
               <h2 crmCountUp class="kpi-value" [title]="k.title || ''">{{ k.value }}</h2>
               <span class="kpi-sub">{{ k.sub }}</span>
@@ -181,7 +181,7 @@ interface Kpi { key: string; label: string; value: string; sub: string; icon: st
               <article class="kpi" [style.--accent]="k.accent" [style.--i]="i">
                 <div class="kpi-top">
                   <span class="kpi-label">{{ k.label }}</span>
-                  <span class="kpi-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path [attr.d]="k.icon"/></svg></span>
+                  <span class="kpi-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path [attr.d]="k.icon"/></svg></span>
                 </div>
                 <h2 crmCountUp class="kpi-value">{{ k.value }}</h2>
                 <span class="kpi-sub">{{ k.sub }}
@@ -250,17 +250,17 @@ interface Kpi { key: string; label: string; value: string; sub: string; icon: st
             <div class="grid g3">
               @if (d.companiesCreatedByMeOverTime) {
                 <dx-card title="Companies created by me" subtitle="My new company additions">
-                  <dx-area-chart [points]="d.companiesCreatedByMeOverTime" color="var(--dx-blue)" unit="companies" [height]="130" emptyText="No companies created by you in this period"/>
+                  <dx-area-chart [points]="d.companiesCreatedByMeOverTime" color="var(--dx-blue)" unit="companies" [height]="104" emptyText="No companies created by you in this period"/>
                 </dx-card>
               }
               @if (d.contactsCreatedByMeOverTime) {
                 <dx-card title="Contacts created by me" subtitle="My new contact additions">
-                  <dx-area-chart [points]="d.contactsCreatedByMeOverTime" color="var(--dx-teal)" unit="contacts" [height]="130" emptyText="No contacts created by you in this period"/>
+                  <dx-area-chart [points]="d.contactsCreatedByMeOverTime" color="var(--dx-teal)" unit="contacts" [height]="104" emptyText="No contacts created by you in this period"/>
                 </dx-card>
               }
               @if (rbac.can('deal.view') && d.dealsCreatedByMeOverTime) {
                 <dx-card title="Deals created by me" subtitle="My new sales opportunities">
-                  <dx-area-chart [points]="d.dealsCreatedByMeOverTime" color="var(--dx-amber)" unit="deals" [height]="130" emptyText="No deals created by you in this period"/>
+                  <dx-area-chart [points]="d.dealsCreatedByMeOverTime" color="var(--dx-amber)" unit="deals" [height]="104" emptyText="No deals created by you in this period"/>
                 </dx-card>
               }
             </div>
@@ -270,7 +270,7 @@ interface Kpi { key: string; label: string; value: string; sub: string; icon: st
         <!-- ═══ Activities over time ═══ -->
         @if (d.userRole !== 'MARKETING') {
           <dx-card title="Activities over time" subtitle="Engagement and logged tasks within your visibility scope">
-            <dx-area-chart [points]="d.activitiesOverTime ?? []" color="var(--dx-blue)" unit="activities" [height]="190" emptyText="No activities logged in the selected period"/>
+            <dx-area-chart [points]="d.activitiesOverTime ?? []" color="var(--dx-blue)" unit="activities" [height]="150" emptyText="No activities logged in the selected period"/>
           </dx-card>
         }
 
@@ -329,13 +329,13 @@ interface Kpi { key: string; label: string; value: string; sub: string; icon: st
             <div class="block-head"><h3>Organization growth</h3><span>CRM data acquisition trends across the organization</span></div>
             <div class="grid g3">
               <dx-card title="Companies created" subtitle="New company accounts" report="companies-created-over-time">
-                <dx-area-chart [points]="d.companiesCreatedOverTime" color="var(--dx-blue)" unit="companies" [height]="130" emptyText="No companies created in this period"/>
+                <dx-area-chart [points]="d.companiesCreatedOverTime" color="var(--dx-blue)" unit="companies" [height]="104" emptyText="No companies created in this period"/>
               </dx-card>
               <dx-card title="Contacts created" subtitle="New leads and contacts" report="contacts-created-over-time">
-                <dx-area-chart [points]="d.contactsCreatedOverTime ?? []" color="var(--dx-teal)" unit="contacts" [height]="130" emptyText="No contacts created in this period"/>
+                <dx-area-chart [points]="d.contactsCreatedOverTime ?? []" color="var(--dx-teal)" unit="contacts" [height]="104" emptyText="No contacts created in this period"/>
               </dx-card>
               <dx-card title="Deals created" subtitle="New sales opportunity volume" report="deals-created-over-time">
-                <dx-area-chart [points]="d.dealsCreatedOverTime ?? []" color="var(--dx-amber)" unit="deals" [height]="130" emptyText="No deals created in this period"/>
+                <dx-area-chart [points]="d.dealsCreatedOverTime ?? []" color="var(--dx-amber)" unit="deals" [height]="104" emptyText="No deals created in this period"/>
               </dx-card>
             </div>
           </section>
@@ -421,7 +421,7 @@ interface Kpi { key: string; label: string; value: string; sub: string; icon: st
               @if (d.emailActivityOverTime) {
                 <dx-card title="Email activity over time" subtitle="Volume of sent and received emails">
                   @if (d.emailActivityOverTime.length) {
-                    <dx-column-chart [items]="d.emailActivityOverTime" [series]="emailSeries" [height]="170"/>
+                    <dx-column-chart [items]="d.emailActivityOverTime" [series]="emailSeries" [height]="136"/>
                   } @else { <div class="empty">No email activity in the selected period.</div> }
                 </dx-card>
               }
@@ -459,7 +459,7 @@ interface Kpi { key: string; label: string; value: string; sub: string; icon: st
     /* ─── Theme tokens ─────────────────────────────────────────────
        Surfaces follow the app theme; the accent palette is tuned per theme for contrast. */
     :host {
-      display: block; box-sizing: border-box; padding: 2px 2px 28px; min-height: calc(100vh - 44px);
+      display: block; box-sizing: border-box; padding: 2px 2px 22.5px; min-height: calc(100vh - 35px);
 
       --dx-surface: var(--bg-surface);
       --dx-surface-2: var(--bg-surface-subtle);
@@ -471,8 +471,8 @@ interface Kpi { key: string; label: string; value: string; sub: string; icon: st
       --dx-track: #e8eef5;
       --dx-grid: #e2e9f2;
       --dx-hover: rgba(31, 111, 189, 0.08);
-      --dx-shadow: 0 1px 2px rgba(10, 35, 66, 0.05), 0 10px 26px -16px rgba(10, 35, 66, 0.22);
-      --dx-shadow-hover: 0 2px 4px rgba(10, 35, 66, 0.06), 0 16px 32px -16px rgba(10, 35, 66, 0.30);
+      --dx-shadow: 0 1px 2px rgba(10, 35, 66, 0.05), 0 8px 21px -16px rgba(10, 35, 66, 0.22);
+      --dx-shadow-hover: 0 2px 3px rgba(10, 35, 66, 0.06), 0 13px 25.5px -16px rgba(10, 35, 66, 0.30);
       --dx-link: #17619f;
       --dx-link-bg: rgba(31, 111, 189, 0.09);
       --dx-link-bg-hover: rgba(31, 111, 189, 0.16);
@@ -496,8 +496,8 @@ interface Kpi { key: string; label: string; value: string; sub: string; icon: st
       --dx-track: rgba(255, 255, 255, 0.08);
       --dx-grid: rgba(255, 255, 255, 0.09);
       --dx-hover: rgba(120, 180, 240, 0.12);
-      --dx-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 28px -16px rgba(0, 0, 0, 0.6);
-      --dx-shadow-hover: 0 2px 4px rgba(0, 0, 0, 0.4), 0 18px 34px -16px rgba(0, 0, 0, 0.7);
+      --dx-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 9.5px 22.5px -16px rgba(0, 0, 0, 0.6);
+      --dx-shadow-hover: 0 2px 3px rgba(0, 0, 0, 0.4), 0 14.5px 27px -16px rgba(0, 0, 0, 0.7);
       --dx-link: #7cc4f5;
       --dx-link-bg: rgba(124, 196, 245, 0.11);
       --dx-link-bg-hover: rgba(124, 196, 245, 0.2);
@@ -517,68 +517,68 @@ interface Kpi { key: string; label: string; value: string; sub: string; icon: st
       --dx-st-4: #7bb6ee; --dx-st-5: #92c6f4; --dx-st-6: #acd7f9;
     }
 
-    .dx { max-width: 1600px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .dx { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 11px; }
     .dx > *, .block > * { min-width: 0; }
 
     /* ─── Header ───────────────────────────────────────────────── */
     .hero {
-      display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;
-      padding: 18px 22px; border-radius: 16px; position: relative; overflow: hidden;
+      display: flex; justify-content: space-between; align-items: center; gap: 11px; flex-wrap: wrap;
+      padding: 14.5px 17.5px; border-radius: 13px; position: relative; overflow: hidden;
       background: var(--dx-surface); border: 1px solid var(--dx-border); box-shadow: var(--dx-shadow);
       animation: dx-rise .55s var(--dx-ease) backwards;
     }
     .hero::before {
       content: ''; position: absolute; inset: 0; pointer-events: none;
       background:
-        radial-gradient(520px 160px at 0% 0%, color-mix(in srgb, var(--dx-blue) 14%, transparent), transparent 70%),
-        radial-gradient(420px 140px at 100% 100%, color-mix(in srgb, var(--dx-teal) 10%, transparent), transparent 70%);
+        radial-gradient(416px 128px at 0% 0%, color-mix(in srgb, var(--dx-blue) 14%, transparent), transparent 70%),
+        radial-gradient(336px 112px at 100% 100%, color-mix(in srgb, var(--dx-teal) 10%, transparent), transparent 70%);
     }
     .hero > * { position: relative; }
-    h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.03em; color: var(--dx-ink); line-height: 1.15; }
-    .hero-text p { margin: 5px 0 0; font-size: 12px; color: var(--dx-muted); }
+    h1 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.03em; color: var(--dx-ink); line-height: 1.15; }
+    .hero-text p { margin: 4px 0 0; font-size: 10px; color: var(--dx-muted); }
 
-    .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .controls { display: flex; align-items: center; gap: 6.5px; flex-wrap: wrap; }
     .select { position: relative; display: inline-flex; align-items: center; color: var(--dx-muted); }
-    .select svg { position: absolute; left: 10px; pointer-events: none; }
+    .select svg { position: absolute; left: 8px; pointer-events: none; }
     .select select {
-      height: 34px; padding: 0 12px 0 32px; font-size: 12px; font-weight: 600; color: var(--dx-ink);
-      background: var(--dx-surface-2); border: 1px solid var(--dx-border-strong); border-radius: 10px; cursor: pointer; outline: none;
+      height: 27px; padding: 0 9.5px 0 25.5px; font-size: 10px; font-weight: 600; color: var(--dx-ink);
+      background: var(--dx-surface-2); border: 1px solid var(--dx-border-strong); border-radius: 8px; cursor: pointer; outline: none;
       transition: border-color .15s ease, box-shadow .15s ease;
     }
     .select select:hover { border-color: var(--dx-blue); }
     .select select:focus-visible { border-color: var(--dx-blue); box-shadow: 0 0 0 3px color-mix(in srgb, var(--dx-blue) 25%, transparent); }
-    .custom { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--dx-muted); }
-    .date-input { height: 34px; }
+    .custom { display: flex; align-items: center; gap: 5px; font-size: 10px; color: var(--dx-muted); }
+    .date-input { height: 27px; }
 
     .btn-ghost, .btn-solid {
-      height: 34px; display: inline-flex; align-items: center; gap: 7px; padding: 0 14px; border-radius: 10px;
-      font-size: 12px; font-weight: 600; cursor: pointer; transition: transform .15s ease, background .15s ease, border-color .15s ease, box-shadow .15s ease;
+      height: 27px; display: inline-flex; align-items: center; gap: 5.5px; padding: 0 11px; border-radius: 8px;
+      font-size: 10px; font-weight: 600; cursor: pointer; transition: transform .15s ease, background .15s ease, border-color .15s ease, box-shadow .15s ease;
     }
     .btn-ghost { color: var(--dx-ink); background: var(--dx-surface-2); border: 1px solid var(--dx-border-strong); }
     .btn-ghost:hover:not(:disabled) { border-color: var(--dx-blue); transform: translateY(-1px); }
     .btn-ghost:disabled { opacity: .6; cursor: progress; }
     .btn-solid { color: #fff; background: var(--dx-blue); border: 1px solid transparent; }
     :host-context([data-theme='dark']) .btn-solid { color: #06223f; }
-    .btn-solid:hover { transform: translateY(-1px); box-shadow: 0 8px 18px -8px var(--dx-blue); }
+    .btn-solid:hover { transform: translateY(-1px); box-shadow: 0 6.5px 14.5px -8px var(--dx-blue); }
     .btn-ghost:focus-visible, .btn-solid:focus-visible { outline: 2px solid var(--dx-blue); outline-offset: 2px; }
     .spin { animation: dx-spin .9s linear infinite; }
 
     .scope {
-      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
-      padding: 8px 14px; border-radius: 10px; font-size: 11.5px; color: var(--dx-ink-2);
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding: 6.5px 11px; border-radius: 8px; font-size: 9.5px; color: var(--dx-ink-2);
       background: color-mix(in srgb, var(--dx-blue) 7%, var(--dx-surface)); border: 1px solid color-mix(in srgb, var(--dx-blue) 18%, var(--dx-border));
       animation: dx-rise .55s var(--dx-ease) .05s backwards;
     }
-    .scope-text { display: inline-flex; align-items: center; gap: 8px; }
+    .scope-text { display: inline-flex; align-items: center; gap: 6.5px; }
     .scope-text svg { color: var(--dx-blue); flex-shrink: 0; }
-    .period { font-size: 11px; font-weight: 600; color: var(--dx-ink); background: var(--dx-surface); border: 1px solid var(--dx-border-strong); padding: 3px 10px; border-radius: 999px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .period { font-size: 9px; font-weight: 600; color: var(--dx-ink); background: var(--dx-surface); border: 1px solid var(--dx-border-strong); padding: 3px 8px; border-radius: 799px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
     /* ─── KPI cards ────────────────────────────────────────────── */
-    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9.5px; }
     .kpi {
       --accent: var(--dx-blue);
-      position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 4px;
-      padding: 15px 16px 14px; border-radius: 14px; background: var(--dx-surface);
+      position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 3px;
+      padding: 12px 13px 11px; border-radius: 11px; background: var(--dx-surface);
       border: 1px solid var(--dx-border); box-shadow: var(--dx-shadow);
       animation: dx-rise .6s var(--dx-ease) backwards; animation-delay: calc(var(--i, 0) * 45ms + 80ms);
       transition: transform .22s var(--dx-ease), box-shadow .22s ease, border-color .22s ease;
@@ -588,81 +588,81 @@ interface Kpi { key: string; label: string; value: string; sub: string; icon: st
       transform-origin: left; animation: dx-bar .9s var(--dx-ease) .25s backwards;
     }
     .kpi::after {
-      content: ''; position: absolute; right: -30px; top: -30px; width: 110px; height: 110px; border-radius: 50%;
+      content: ''; position: absolute; right: -30px; top: -30px; width: 88px; height: 88px; border-radius: 50%;
       background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 16%, transparent), transparent); pointer-events: none;
     }
     .kpi:hover { transform: translateY(-3px); box-shadow: var(--dx-shadow-hover); border-color: color-mix(in srgb, var(--accent) 35%, var(--dx-border)); }
-    .kpi-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; position: relative; z-index: 1; }
-    .kpi-label { font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--dx-muted); }
+    .kpi-top { display: flex; justify-content: space-between; align-items: center; gap: 6.5px; position: relative; z-index: 1; }
+    .kpi-label { font-size: 9px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--dx-muted); }
     .kpi-icon {
-      width: 32px; height: 32px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+      width: 25.5px; height: 25.5px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
       color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--dx-surface));
       border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
       transition: transform .3s cubic-bezier(.34, 1.56, .64, 1);
     }
     .kpi:hover .kpi-icon { transform: scale(1.1) rotate(-6deg); }
-    .kpi-value { margin: 4px 0 0; font-size: 26px; line-height: 1.1; font-weight: 800; letter-spacing: -0.035em; color: var(--dx-ink); font-variant-numeric: tabular-nums; position: relative; z-index: 1; }
-    .kpi-sub { font-size: 11.5px; color: var(--dx-muted); position: relative; z-index: 1; }
-    .meter { margin-top: 8px; height: 5px; border-radius: 999px; background: var(--dx-track); overflow: hidden; position: relative; z-index: 1; }
-    .meter i { display: block; height: 100%; border-radius: 999px; background: var(--accent); animation: dx-grow-w 1.1s var(--dx-ease) .3s backwards; }
-    .kpi.mini { padding: 14px 16px; }
-    .kpi.mini .kpi-value { font-size: 30px; color: var(--accent); }
+    .kpi-value { margin: 3px 0 0; font-size: 21.5px; line-height: 1.1; font-weight: 800; letter-spacing: -0.035em; color: var(--dx-ink); font-variant-numeric: tabular-nums; position: relative; z-index: 1; }
+    .kpi-sub { font-size: 9.5px; color: var(--dx-muted); position: relative; z-index: 1; }
+    .meter { margin-top: 6.5px; height: 4px; border-radius: 799px; background: var(--dx-track); overflow: hidden; position: relative; z-index: 1; }
+    .meter i { display: block; height: 100%; border-radius: 799px; background: var(--accent); animation: dx-grow-w 1.1s var(--dx-ease) .3s backwards; }
+    .kpi.mini { padding: 11px 13px; }
+    .kpi.mini .kpi-value { font-size: 24.5px; color: var(--accent); }
     .inline-link { color: var(--dx-link); font-weight: 600; text-decoration: none; }
     .inline-link:hover { text-decoration: underline; }
 
     /* ─── Grids & blocks ───────────────────────────────────────── */
-    .grid { display: grid; gap: 12px; align-items: stretch; grid-template-columns: minmax(0, 1fr); }
+    .grid { display: grid; gap: 9.5px; align-items: stretch; grid-template-columns: minmax(0, 1fr); }
     .grid > * { animation: dx-rise .6s var(--dx-ease) backwards; }
     .grid > :nth-child(2) { animation-delay: .07s; }
     .grid > :nth-child(3) { animation-delay: .14s; }
     .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .block { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; }
-    .block-head { display: flex; flex-direction: column; gap: 2px; padding-left: 12px; position: relative; }
+    .block { display: flex; flex-direction: column; gap: 9.5px; margin-top: 5px; }
+    .block-head { display: flex; flex-direction: column; gap: 2px; padding-left: 9.5px; position: relative; }
     .block-head::before { content: ''; position: absolute; left: 0; top: 3px; bottom: 3px; width: 3px; border-radius: 3px; background: linear-gradient(var(--dx-blue), var(--dx-teal)); }
-    .block-head.row { flex-direction: row; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-    .block-head h3 { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: -0.015em; color: var(--dx-ink); }
-    .block-head span { font-size: 11.5px; color: var(--dx-muted); }
+    .block-head.row { flex-direction: row; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .block-head h3 { margin: 0; font-size: 11.5px; font-weight: 700; letter-spacing: -0.015em; color: var(--dx-ink); }
+    .block-head span { font-size: 9.5px; color: var(--dx-muted); }
 
     @media (max-width: 1280px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 860px)  { .g2, .g3 { grid-template-columns: minmax(0, 1fr); } }
-    @media (max-width: 560px)  { .kpis { grid-template-columns: minmax(0, 1fr); } .hero { padding: 14px; } }
+    @media (max-width: 560px)  { .kpis { grid-template-columns: minmax(0, 1fr); } .hero { padding: 11px; } }
 
     /* ─── Team switch ──────────────────────────────────────────── */
-    .team-switch { display: inline-flex; align-items: center; gap: 4px; padding: 3px; border-radius: 12px; background: var(--dx-surface); border: 1px solid var(--dx-border-strong); }
-    .team-switch button { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 9px; border: 0; background: transparent; color: var(--dx-ink-2); cursor: pointer; transition: background .15s ease, color .15s ease; }
+    .team-switch { display: inline-flex; align-items: center; gap: 3px; padding: 3px; border-radius: 9.5px; background: var(--dx-surface); border: 1px solid var(--dx-border-strong); }
+    .team-switch button { width: 22.5px; height: 22.5px; display: inline-flex; align-items: center; justify-content: center; border-radius: 7px; border: 0; background: transparent; color: var(--dx-ink-2); cursor: pointer; transition: background .15s ease, color .15s ease; }
     .team-switch button:hover:not(:disabled) { background: var(--dx-blue); color: #fff; }
     .team-switch button:disabled { opacity: .35; cursor: not-allowed; }
     .team-switch button:focus-visible { outline: 2px solid var(--dx-blue); }
-    .team-name { display: inline-flex; align-items: baseline; gap: 8px; padding: 0 8px; font-size: 12.5px; font-weight: 700; color: var(--dx-ink); }
-    .team-name small { font-size: 10.5px; font-weight: 500; color: var(--dx-muted); font-variant-numeric: tabular-nums; }
+    .team-name { display: inline-flex; align-items: baseline; gap: 6.5px; padding: 0 6.5px; font-size: 10px; font-weight: 700; color: var(--dx-ink); }
+    .team-name small { font-size: 9px; font-weight: 500; color: var(--dx-muted); font-variant-numeric: tabular-nums; }
 
     /* ─── Table, chips, empty, error ───────────────────────────── */
     .table-wrap { overflow-x: auto; }
-    .cp-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    .cp-table th { text-align: left; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--dx-muted); padding: 8px 12px; border-bottom: 1px solid var(--dx-border-strong); }
-    .cp-table td { padding: 11px 12px; color: var(--dx-ink); border-bottom: 1px solid var(--dx-border); font-variant-numeric: tabular-nums; }
+    .cp-table { width: 100%; border-collapse: collapse; font-size: 10px; }
+    .cp-table th { text-align: left; font-size: 9px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--dx-muted); padding: 6.5px 9.5px; border-bottom: 1px solid var(--dx-border-strong); }
+    .cp-table td { padding: 9px 9.5px; color: var(--dx-ink); border-bottom: 1px solid var(--dx-border); font-variant-numeric: tabular-nums; }
     .cp-table tbody tr { transition: background .15s ease; }
     .cp-table tbody tr:hover { background: var(--dx-hover); }
     .cp-table tbody tr:last-child td { border-bottom: 0; }
     .cp-table th:nth-child(n+3), .cp-table td:nth-child(n+3) { text-align: right; }
-    .chip { font-size: 10.5px; font-weight: 600; padding: 3px 9px; border-radius: 999px; color: var(--dx-link); background: var(--dx-link-bg); }
+    .chip { font-size: 9px; font-weight: 600; padding: 3px 7px; border-radius: 799px; color: var(--dx-link); background: var(--dx-link-bg); }
 
-    .empty { padding: 26px 12px; text-align: center; font-size: 12px; color: var(--dx-muted); }
-    .empty.card-like { background: var(--dx-surface); border: 1px dashed var(--dx-border-strong); border-radius: 14px; }
+    .empty { padding: 21px 9.5px; text-align: center; font-size: 10px; color: var(--dx-muted); }
+    .empty.card-like { background: var(--dx-surface); border: 1px dashed var(--dx-border-strong); border-radius: 11px; }
 
-    .error-card { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 32px 16px; border-radius: 16px; background: var(--dx-surface); border: 1px solid color-mix(in srgb, var(--dx-rose) 35%, var(--dx-border)); }
-    .error-card h3 { margin: 0; font-size: 15px; color: var(--dx-ink); }
-    .error-card p { margin: 0 0 6px; font-size: 12px; color: var(--dx-muted); }
-    .error-icon { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--dx-rose); background: color-mix(in srgb, var(--dx-rose) 14%, var(--dx-surface)); }
+    .error-card { display: flex; flex-direction: column; align-items: center; gap: 6.5px; text-align: center; padding: 25.5px 13px; border-radius: 13px; background: var(--dx-surface); border: 1px solid color-mix(in srgb, var(--dx-rose) 35%, var(--dx-border)); }
+    .error-card h3 { margin: 0; font-size: 12.5px; color: var(--dx-ink); }
+    .error-card p { margin: 0 0 5px; font-size: 10px; color: var(--dx-muted); }
+    .error-icon { width: 35px; height: 35px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--dx-rose); background: color-mix(in srgb, var(--dx-rose) 14%, var(--dx-surface)); }
 
     /* ─── Skeleton ─────────────────────────────────────────────── */
-    .skel, .card-skel { padding: 16px; border-radius: 14px; background: var(--dx-surface); border: 1px solid var(--dx-border); display: flex; flex-direction: column; gap: 10px; }
-    .sk { height: 10px; border-radius: 6px; background: linear-gradient(90deg, var(--dx-track) 25%, var(--dx-border-strong) 50%, var(--dx-track) 75%); background-size: 200% 100%; animation: dx-shimmer 1.4s infinite; }
-    .sk.tall { height: 24px; } .sk.block { height: 160px; border-radius: 10px; }
+    .skel, .card-skel { padding: 13px; border-radius: 11px; background: var(--dx-surface); border: 1px solid var(--dx-border); display: flex; flex-direction: column; gap: 8px; }
+    .sk { height: 8px; border-radius: 5px; background: linear-gradient(90deg, var(--dx-track) 25%, var(--dx-border-strong) 50%, var(--dx-track) 75%); background-size: 200% 100%; animation: dx-shimmer 1.4s infinite; }
+    .sk.tall { height: 19px; } .sk.block { height: 128px; border-radius: 8px; }
     .w40 { width: 40%; } .w60 { width: 60%; } .w80 { width: 80%; }
 
-    @keyframes dx-rise { from { opacity: 0; transform: translateY(12px); } }
+    @keyframes dx-rise { from { opacity: 0; transform: translateY(9.5px); } }
     @keyframes dx-bar { from { transform: scaleX(0); } }
     @keyframes dx-grow-w { from { width: 0; } }
     @keyframes dx-spin { to { transform: rotate(360deg); } }

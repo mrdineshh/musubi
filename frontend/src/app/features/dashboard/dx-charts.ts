@@ -90,22 +90,22 @@ function monotonePath(pts: { x: number; y: number }[]): string {
   styles: [`
     :host { display: block; min-width: 0; }
     .card {
-      height: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px;
-      background: var(--dx-surface); border: 1px solid var(--dx-border); border-radius: 14px;
-      padding: 16px 18px 18px; box-shadow: var(--dx-shadow);
+      height: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 11px;
+      background: var(--dx-surface); border: 1px solid var(--dx-border); border-radius: 11px;
+      padding: 13px 14.5px 14.5px; box-shadow: var(--dx-shadow);
       transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
     }
     .card:hover { border-color: var(--dx-border-strong); box-shadow: var(--dx-shadow-hover); }
-    .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-    h3 { margin: 0; font-size: 13.5px; font-weight: 700; letter-spacing: -0.01em; color: var(--dx-ink); }
-    p { margin: 3px 0 0; font-size: 11px; color: var(--dx-muted); line-height: 1.35; }
+    .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    h3 { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: -0.01em; color: var(--dx-ink); }
+    p { margin: 3px 0 0; font-size: 9px; color: var(--dx-muted); line-height: 1.35; }
     .link {
-      display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; white-space: nowrap;
-      font-size: 11px; font-weight: 600; color: var(--dx-link); text-decoration: none;
-      padding: 4px 9px; border-radius: 999px; background: var(--dx-link-bg);
+      display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; white-space: nowrap;
+      font-size: 9px; font-weight: 600; color: var(--dx-link); text-decoration: none;
+      padding: 3px 7px; border-radius: 799px; background: var(--dx-link-bg);
       transition: background .15s ease, gap .2s ease;
     }
-    .link:hover { gap: 7px; background: var(--dx-link-bg-hover); }
+    .link:hover { gap: 5.5px; background: var(--dx-link-bg-hover); }
     .link:focus-visible { outline: 2px solid var(--dx-link); outline-offset: 2px; }
     .body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   `]
@@ -152,7 +152,7 @@ export class DxCardComponent {
       </div>
       @if (geo().empty) { <div class="empty">{{ emptyText() }}</div> }
       @if (hover() >= 0 && geo().pts[hover()]; as p) {
-        <div class="tip" [style.left]="'clamp(56px, ' + p.x + 'px, calc(100% - 56px))'">
+        <div class="tip" [style.left]="'clamp(45px, ' + p.x + 'px, calc(100% - 45px))'">
           <b>{{ p.value }}</b> <span>{{ unit() }}</span>
           <i>{{ p.label }}</i>
         </div>
@@ -164,25 +164,25 @@ export class DxCardComponent {
     .wrap { position: relative; width: 100%; touch-action: pan-y; }
     svg { display: block; overflow: visible; }
     .grid { stroke: var(--dx-grid); stroke-width: 1; stroke-dasharray: 3 4; }
-    .ylab { fill: var(--dx-muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+    .ylab { fill: var(--dx-muted); font-size: 9px; font-variant-numeric: tabular-nums; }
     .line { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
             stroke-dasharray: 1; stroke-dashoffset: 0; animation: dx-draw 1.1s var(--dx-ease) backwards; }
     .area { animation: dx-fade .9s ease .25s backwards; }
     .cross { stroke: currentColor; stroke-opacity: .35; stroke-width: 1; stroke-dasharray: 3 3; }
     .halo { fill: currentColor; fill-opacity: .18; }
     .dot { fill: var(--dx-surface); stroke: currentColor; stroke-width: 2.4; }
-    .xaxis { display: flex; justify-content: space-between; margin-top: 6px; font-size: 10px; color: var(--dx-muted); box-sizing: border-box; }
-    .empty { position: absolute; inset: 0 0 24px 0; display: flex; align-items: center; justify-content: center;
-             font-size: 11.5px; color: var(--dx-muted); pointer-events: none; }
+    .xaxis { display: flex; justify-content: space-between; margin-top: 5px; font-size: 9px; color: var(--dx-muted); box-sizing: border-box; }
+    .empty { position: absolute; inset: 0 0 19px 0; display: flex; align-items: center; justify-content: center;
+             font-size: 9.5px; color: var(--dx-muted); pointer-events: none; }
     .tip {
       position: absolute; top: -6px; transform: translate(-50%, -100%); pointer-events: none; white-space: nowrap;
-      background: var(--dx-tip-bg); color: var(--dx-tip-ink); border-radius: 8px; padding: 6px 10px; font-size: 11px;
-      box-shadow: 0 8px 22px -8px rgba(0,0,0,.45); display: flex; align-items: baseline; gap: 5px; z-index: 2;
+      background: var(--dx-tip-bg); color: var(--dx-tip-ink); border-radius: 6.5px; padding: 5px 8px; font-size: 9px;
+      box-shadow: 0 6.5px 17.5px -8px rgba(0,0,0,.45); display: flex; align-items: baseline; gap: 4px; z-index: 2;
       animation: dx-fade .12s ease backwards;
     }
-    .tip b { font-size: 13px; font-variant-numeric: tabular-nums; }
+    .tip b { font-size: 10.5px; font-variant-numeric: tabular-nums; }
     .tip span { opacity: .8; }
-    .tip i { font-style: normal; opacity: .65; margin-left: 4px; }
+    .tip i { font-style: normal; opacity: .65; margin-left: 3px; }
     @keyframes dx-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
     @keyframes dx-fade { from { opacity: 0; } to { opacity: 1; } }
     @media (prefers-reduced-motion: reduce) { .line, .area, .tip { animation: none; } }
@@ -192,12 +192,12 @@ export class DxAreaChartComponent implements OnDestroy {
   points = input.required<{ period: string; count: number }[]>();
   color = input('var(--dx-blue)');
   unit = input('');
-  height = input(150);
+  height = input(120);
   emptyText = input('Nothing recorded in this period');
   ariaLabel = input('Trend chart');
 
   readonly gid = 'dxa' + (++uid);
-  readonly padL = 30;
+  readonly padL = 26;
   readonly padR = 8;
   readonly padT = 10;
   readonly w = signal(320);
@@ -283,22 +283,22 @@ export class DxAreaChartComponent implements OnDestroy {
   `,
   styles: [`
     :host { display: block; }
-    .list { display: flex; flex-direction: column; gap: 11px; }
+    .list { display: flex; flex-direction: column; gap: 9px; }
     .row { animation: dx-in .5s var(--dx-ease) backwards; animation-delay: calc(var(--i) * 35ms); }
-    .top { display: flex; align-items: center; gap: 7px; font-size: 11.5px; margin-bottom: 5px; min-width: 0; }
-    .dot { width: 8px; height: 8px; border-radius: 3px; flex-shrink: 0; }
+    .top { display: flex; align-items: center; gap: 5.5px; font-size: 9.5px; margin-bottom: 4px; min-width: 0; }
+    .dot { width: 6.5px; height: 6.5px; border-radius: 3px; flex-shrink: 0; }
     .name { flex: 1; min-width: 0; color: var(--dx-ink-2); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .share { color: var(--dx-muted); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+    .share { color: var(--dx-muted); font-size: 9px; font-variant-numeric: tabular-nums; }
     .val { color: var(--dx-ink); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .track { height: 7px; border-radius: 999px; background: var(--dx-track); overflow: hidden; }
+    .track { height: 5.5px; border-radius: 799px; background: var(--dx-track); overflow: hidden; }
     .fill {
-      height: 100%; border-radius: 999px; min-width: 3px;
+      height: 100%; border-radius: 799px; min-width: 3px;
       transition: width .6s var(--dx-ease);
       animation: dx-grow .9s var(--dx-ease) backwards; animation-delay: calc(var(--i) * 35ms + 120ms);
     }
     .row:hover .fill { filter: brightness(1.12); }
     @keyframes dx-grow { from { width: 0; } }
-    @keyframes dx-in { from { opacity: 0; transform: translateY(6px); } }
+    @keyframes dx-in { from { opacity: 0; transform: translateY(5px); } }
     @media (prefers-reduced-motion: reduce) { .row, .fill { animation: none; } }
   `]
 })
@@ -375,24 +375,24 @@ export class DxBarListComponent {
   `,
   styles: [`
     :host { display: block; }
-    .wrap { display: flex; align-items: center; justify-content: center; gap: 22px; flex-wrap: wrap; padding: 4px 0; }
-    .ring { position: relative; width: 150px; height: 150px; flex-shrink: 0; }
+    .wrap { display: flex; align-items: center; justify-content: center; gap: 17.5px; flex-wrap: wrap; padding: 3px 0; }
+    .ring { position: relative; width: 120px; height: 120px; flex-shrink: 0; }
     svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
     .bg { stroke: var(--dx-track); }
     .seg { transition: opacity .2s ease, stroke-width .2s ease; cursor: pointer;
            animation: dx-seg .9s var(--dx-ease) backwards; animation-delay: calc(var(--i) * 90ms); }
     .seg.dim { opacity: .3; }
     .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
-    .center b { font-size: 24px; font-weight: 800; letter-spacing: -0.03em; color: var(--dx-ink); font-variant-numeric: tabular-nums; line-height: 1; }
-    .center span { margin-top: 4px; font-size: 9.5px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--dx-muted); max-width: 74px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .legend { list-style: none; margin: 0; padding: 0; flex: 1 1 170px; min-width: 160px; max-width: 280px; display: flex; flex-direction: column; gap: 2px; }
-    li { display: flex; align-items: center; gap: 8px; font-size: 11.5px; padding: 6px 8px; border-radius: 8px; cursor: default; transition: background .15s ease, opacity .2s ease; }
+    .center b { font-size: 19.5px; font-weight: 800; letter-spacing: -0.03em; color: var(--dx-ink); font-variant-numeric: tabular-nums; line-height: 1; }
+    .center span { margin-top: 3px; font-size: 9px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--dx-muted); max-width: 59px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .legend { list-style: none; margin: 0; padding: 0; flex: 1 1 136px; min-width: 128px; max-width: 224px; display: flex; flex-direction: column; gap: 2px; }
+    li { display: flex; align-items: center; gap: 6.5px; font-size: 9.5px; padding: 5px 6.5px; border-radius: 6.5px; cursor: default; transition: background .15s ease, opacity .2s ease; }
     li.on { background: var(--dx-hover); }
     li.dim { opacity: .45; }
-    .dot { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
+    .dot { width: 7px; height: 7px; border-radius: 3px; flex-shrink: 0; }
     .name { flex: 1; color: var(--dx-ink-2); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .num { font-weight: 700; color: var(--dx-ink); font-variant-numeric: tabular-nums; }
-    .pct { width: 38px; text-align: right; color: var(--dx-muted); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+    .pct { width: 30.5px; text-align: right; color: var(--dx-muted); font-size: 9px; font-variant-numeric: tabular-nums; }
     @keyframes dx-seg { from { stroke-dasharray: 0 var(--c); opacity: 0; } }
     @media (prefers-reduced-motion: reduce) { .seg { animation: none; } }
   `]
@@ -453,7 +453,7 @@ export class DxDonutComponent {
           }
         </div>
         @if (hover() >= 0 && g().cols[hover()]; as c) {
-          <div class="tip" [style.left]="'clamp(70px, ' + c.left + '%, calc(100% - 70px))'">
+          <div class="tip" [style.left]="'clamp(56px, ' + c.left + '%, calc(100% - 56px))'">
             <i>{{ c.label }}</i>
             @for (s of c.segs; track s.key) {
               <span><em [style.background]="s.color"></em>{{ s.name }} <b>{{ s.value }}</b></span>
@@ -469,25 +469,25 @@ export class DxDonutComponent {
   `,
   styles: [`
     :host { display: block; }
-    .plot { position: relative; margin-left: 30px; }
-    .gl { position: absolute; left: -30px; right: 0; height: 0; border-top: 1px dashed var(--dx-grid); pointer-events: none; }
-    .gl span { position: absolute; left: 0; top: -7px; font-size: 10px; color: var(--dx-muted); background: transparent; font-variant-numeric: tabular-nums; }
+    .plot { position: relative; margin-left: 24px; }
+    .gl { position: absolute; left: -24px; right: 0; height: 0; border-top: 1px dashed var(--dx-grid); pointer-events: none; }
+    .gl span { position: absolute; left: 0; top: -7px; font-size: 9px; color: var(--dx-muted); background: transparent; font-variant-numeric: tabular-nums; }
     .cols { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 3px; }
-    .col { flex: 1; height: 100%; display: flex; flex-direction: column-reverse; gap: 1px; border-radius: 4px 4px 0 0; cursor: default; position: relative; }
-    .col::before { content: ''; position: absolute; inset: 0; border-radius: 4px; background: var(--dx-hover); opacity: 0; transition: opacity .15s ease; }
+    .col { flex: 1; height: 100%; display: flex; flex-direction: column-reverse; gap: 1px; border-radius: 3px 3px 0 0; cursor: default; position: relative; }
+    .col::before { content: ''; position: absolute; inset: 0; border-radius: 3px; background: var(--dx-hover); opacity: 0; transition: opacity .15s ease; }
     .col.on::before { opacity: 1; }
     .seg { position: relative; width: 100%; min-height: 0; border-radius: 3px 3px 0 0; transform-origin: bottom;
            animation: dx-up .8s var(--dx-ease) backwards; animation-delay: calc(var(--i) * 18ms); transition: height .5s var(--dx-ease), opacity .15s ease; }
     .hovering .col:not(.on) .seg { opacity: .5; }
-    .xaxis { display: flex; justify-content: space-between; margin: 8px 0 0 30px; font-size: 10px; color: var(--dx-muted); }
-    .legend { display: flex; justify-content: center; gap: 16px; margin-top: 10px; font-size: 11px; color: var(--dx-ink-2); }
-    .legend span, .tip span { display: inline-flex; align-items: center; gap: 6px; }
-    em { width: 8px; height: 8px; border-radius: 3px; display: inline-block; }
+    .xaxis { display: flex; justify-content: space-between; margin: 6.5px 0 0 24px; font-size: 9px; color: var(--dx-muted); }
+    .legend { display: flex; justify-content: center; gap: 13px; margin-top: 8px; font-size: 9px; color: var(--dx-ink-2); }
+    .legend span, .tip span { display: inline-flex; align-items: center; gap: 5px; }
+    em { width: 6.5px; height: 6.5px; border-radius: 3px; display: inline-block; }
     .tip { position: absolute; top: -8px; transform: translate(-50%, -100%); pointer-events: none; white-space: nowrap; z-index: 3;
-           background: var(--dx-tip-bg); color: var(--dx-tip-ink); border-radius: 8px; padding: 7px 11px; font-size: 11px;
-           display: flex; flex-direction: column; gap: 3px; box-shadow: 0 8px 22px -8px rgba(0,0,0,.45); animation: dx-fade .12s ease backwards; }
-    .tip i { font-style: normal; opacity: .65; font-size: 10.5px; }
-    .tip b { margin-left: auto; padding-left: 10px; font-variant-numeric: tabular-nums; }
+           background: var(--dx-tip-bg); color: var(--dx-tip-ink); border-radius: 6.5px; padding: 5.5px 9px; font-size: 9px;
+           display: flex; flex-direction: column; gap: 3px; box-shadow: 0 6.5px 17.5px -8px rgba(0,0,0,.45); animation: dx-fade .12s ease backwards; }
+    .tip i { font-style: normal; opacity: .65; font-size: 9px; }
+    .tip b { margin-left: auto; padding-left: 8px; font-variant-numeric: tabular-nums; }
     @keyframes dx-up { from { transform: scaleY(0); } }
     @keyframes dx-fade { from { opacity: 0; } }
     @media (prefers-reduced-motion: reduce) { .seg, .tip { animation: none; } }
@@ -497,7 +497,7 @@ export class DxColumnChartComponent {
   items = input.required<any[]>();
   series = input.required<{ key: string; label: string; color: string }[]>();
   labelKey = input('period');
-  height = input(150);
+  height = input(120);
   readonly hover = signal(-1);
 
   readonly g = computed(() => {

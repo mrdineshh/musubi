@@ -2400,26 +2400,26 @@ interface VisibilityDimension {
     .sig-preview-modal-box .sig-rendered-html { color: #1f2937; font-size: 12px; }
 
     /* Signature dialog: form column, scrollable body, footer with proper padding */
-    .sig-modal { max-width: 680px; }
+    .sig-modal { max-width: 544px; }
     .sig-modal form, .crm-modal-container form { display: flex; flex-direction: column; min-height: 0; flex: 1; overflow: hidden; }
-    .sig-modal .crm-modal-body { display: flex; flex-direction: column; gap: 16px; padding: 18px 22px; }
-    .sig-modal .crm-form-label { font-size: 11.5px; font-weight: 600; color: var(--text-label, var(--text-secondary)); margin-bottom: 6px; display: block; }
-    .sig-modal .crm-form-input { height: 38px; font-size: 13px; padding: 0 12px; border-radius: 10px; width: 100%; box-sizing: border-box; }
+    .sig-modal .crm-modal-body { display: flex; flex-direction: column; gap: 13px; padding: 14.5px 17.5px; }
+    .sig-modal .crm-form-label { font-size: 9.5px; font-weight: 600; color: var(--text-label, var(--text-secondary)); margin-bottom: 5px; display: block; }
+    .sig-modal .crm-form-input { height: 30.5px; font-size: 10.5px; padding: 0 9.5px; border-radius: 8px; width: 100%; box-sizing: border-box; }
     .sig-modal .sig-field { margin: 0; }
-    .sig-hint { display: block; margin-top: 6px; font-size: 10.5px; color: var(--text-muted); }
+    .sig-hint { display: block; margin-top: 5px; font-size: 9px; color: var(--text-muted); }
     .sig-default {
-      display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 12px; cursor: pointer;
+      display: flex; align-items: center; gap: 9.5px; padding: 9px 11px; border-radius: 9.5px; cursor: pointer;
       background: var(--bg-surface-subtle); border: 1px solid var(--border);
       transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
     }
     .sig-default:hover { border-color: var(--border-dark); }
     .sig-default.on { border-color: var(--primary); background: var(--primary-subtle, var(--bg-surface-subtle)); box-shadow: 0 0 0 1px var(--primary) inset; }
-    .sig-default input { width: 16px; height: 16px; accent-color: var(--primary, #104b7f); flex-shrink: 0; margin: 0; }
+    .sig-default input { width: 13px; height: 13px; accent-color: var(--primary, #104b7f); flex-shrink: 0; margin: 0; }
     .sig-default-text { display: flex; flex-direction: column; gap: 1px; }
-    .sig-default-text strong { font-size: 12.5px; font-weight: 650; color: var(--text-primary); }
-    .sig-default-text small { font-size: 11px; color: var(--text-muted); }
+    .sig-default-text strong { font-size: 10px; font-weight: 650; color: var(--text-primary); }
+    .sig-default-text small { font-size: 9px; color: var(--text-muted); }
     .crm-modal-container .crm-modal-footer {
-      margin: 0; padding: 14px 22px; gap: 10px; background: var(--bg-surface-subtle); border-top: 1px solid var(--border-light, var(--border));
+      margin: 0; padding: 11px 18px; gap: 8px; background: var(--bg-surface-subtle); border-top: 1px solid var(--border-light, var(--border));
     }
 
     .sig-preview-label {
