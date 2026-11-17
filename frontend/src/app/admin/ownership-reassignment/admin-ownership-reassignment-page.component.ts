@@ -9,6 +9,7 @@ import {
 } from '../../core/services/api/ownership-api.service';
 import { UserApiService, UserDto } from '../../core/services/api/user-api.service';
 import { ToastService } from '../../core/services/toast.service';
+import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
 import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
 
 @Component({
@@ -155,6 +156,9 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
           </div>
 
           <!-- Dry Run / Result Preview Box -->
+          <div *ngIf="bulkResult()?.dryRun && previewStale()" class="form-hint" role="status" style="margin-bottom: 6px;">
+            Records of this type changed after this preview was made. Run the preview again to get current numbers.
+          </div>
           <div *ngIf="bulkResult()" class="card result-card" [class.result-dryrun]="bulkResult()?.dryRun" [class.result-success]="!bulkResult()?.dryRun">
             <div class="result-header">
               <div>
@@ -697,7 +701,23 @@ export class AdminBulkOwnershipPageComponent implements OnInit {
   isTransferring = signal(false);
   transferResult = signal<BulkReassignResponse | null>(null);
 
+  private live = inject(LiveUpdatesService);
+  /** A preview shown on screen no longer matches the records (someone created, moved or deleted some). */
+  readonly previewStale = signal(false);
+
+  constructor() {
+    // People, roles and teams change who can own what: refresh the pickers as they change.
+    onLiveChanges(this.live.watch(c => ['USER', 'ROLE', 'TEAM'].includes(c.type)), () => this.loadPeople());
+    onLiveChanges(this.live.watch(c => c.type === this.bulkObjectType), () => {
+      if (this.bulkResult()?.dryRun) this.previewStale.set(true);
+    });
+  }
+
   ngOnInit(): void {
+    this.loadPeople();
+  }
+
+  private loadPeople(): void {
     this.userApi.listAssignable().subscribe({ next: res => this.salesOwners.set(res.data || []), error: () => {} });
     this.userApi.listCampaignSenders().subscribe({ next: res => this.campaignOwners.set(res.data || []), error: () => {} });
     this.userApi.listContractOwners().subscribe({ next: res => this.contractOwners.set(res.data || []), error: () => {} });
@@ -738,6 +758,7 @@ export class AdminBulkOwnershipPageComponent implements OnInit {
       next: (res) => {
         this.isDryRunning.set(false);
         this.bulkResult.set(res.data);
+        this.previewStale.set(false);
         this.toast.info(`Dry run: ${res.data.matchedCount} records matched.`);
       },
       error: (err) => {
@@ -771,6 +792,7 @@ export class AdminBulkOwnershipPageComponent implements OnInit {
       next: (res) => {
         this.isExecuting.set(false);
         this.bulkResult.set(res.data);
+        this.previewStale.set(false);
         this.toast.success(`Successfully reassigned ${res.data.updatedCount} records.`);
       },
       error: (err) => {

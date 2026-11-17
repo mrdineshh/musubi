@@ -12,6 +12,7 @@ import { ContactApiService, Contact } from '../../core/services/api/contact-api.
 import { DealApiService, Deal } from '../../core/services/api/deal-api.service';
 import { RbacService } from '../../core/auth/rbac.service';
 import { ToastService } from '../../core/services/toast.service';
+import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
 import { DateInputComponent } from '../../shared/components/date-input/date-input.component';
 import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
 import { LinePrices, endOfPlan, priceLine, renewalOf } from './contract-pricing';
@@ -127,6 +128,11 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
           <strong id="ctr-acv-top">{{ money(acv()) }}</strong>
         </div>
       </header>
+
+      <div class="banner banner--warn cmp-card" *ngIf="changedElsewhere()" id="ctr-changed-elsewhere" role="status">
+        <strong>Someone else changed this contract.</strong> What you see here may be out of date.
+        <button type="button" class="cmp-btn cmp-btn--sm" (click)="reloadFromServer()">Load the latest (discards your edits)</button>
+      </div>
 
       <div class="banner banner--warn cmp-card" *ngIf="managerWarning() as w" id="ctr-manager-warning"><strong>No manager to approve first.</strong> {{ w }}</div>
 
@@ -621,6 +627,47 @@ export class ContractFormPageComponent implements OnInit {
   readonly ndaYears = [1, 2, 3, 5, 7, 10];
 
   editingId: string | null = null;
+  /** The contract's updatedAt when this page loaded it; a different value on the server means someone else saved. */
+  private loadedUpdatedAt: string | null = null;
+  readonly changedElsewhere = signal(false);
+  private live = inject(LiveUpdatesService);
+
+  constructor() {
+    // Price list and templates stay current; an open contract is never overwritten under the person editing it,
+    // they get a notice instead.
+    onLiveChanges(this.live.watch(c => c.type === 'CATALOG' || c.type === 'TEMPLATE'), () => {
+      this.api.catalog().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: r => { this.catalog.set(r.data); this.cdr.markForCheck(); }, error: () => {}
+      });
+      this.loadTemplates(this.f.kind);
+    });
+    onLiveChanges(this.live.watch(c => c.type === 'CONTRACT' && !!this.editingId && c.recordId === this.editingId), () => {
+      if (!this.editingId || this.saving()) return;
+      this.api.get(this.editingId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: r => {
+          if (this.loadedUpdatedAt && r.data.summary.updatedAt !== this.loadedUpdatedAt) {
+            this.changedElsewhere.set(true);
+            this.cdr.markForCheck();
+          }
+        },
+        error: () => {}
+      });
+    });
+  }
+
+  /** Throws away the edits on screen and loads what is saved now. */
+  reloadFromServer(): void {
+    if (!this.editingId) return;
+    this.api.get(this.editingId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: r => {
+        this.fillFrom(r.data);
+        this.loadedUpdatedAt = r.data.summary.updatedAt;
+        this.changedElsewhere.set(false);
+        this.cdr.markForCheck();
+      },
+      error: err => this.toast.error(err, 'Could not load the contract')
+    });
+  }
   ncName = '';
   ncDomain = '';
   ncLegalName = '';
@@ -829,7 +876,7 @@ export class ContractFormPageComponent implements OnInit {
     if (id) {
       this.editingId = id;
       this.api.get(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: r => { this.fillFrom(r.data); this.loadTemplates(r.data.summary.kind); this.loading.set(false); },
+        next: r => { this.fillFrom(r.data); this.loadedUpdatedAt = r.data.summary.updatedAt; this.loadTemplates(r.data.summary.kind); this.loading.set(false); },
         error: err => { this.toast.error(err, 'Could not load the contract'); this.router.navigate(['/contracts']); }
       });
     } else {
