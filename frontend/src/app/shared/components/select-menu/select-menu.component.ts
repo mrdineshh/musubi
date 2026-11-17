@@ -72,56 +72,56 @@ export interface SelectMenuOption {
     :host { display: block; }
     .sm { position: relative; }
     .trigger {
-      width: 100%; min-height: 32px; display: flex; align-items: center; gap: 8px; box-sizing: border-box;
-      padding: 5px 9.5px; text-align: left; font: inherit; cursor: pointer;
+      width: 100%; min-height: 25.5px; display: flex; align-items: center; gap: 6.5px; box-sizing: border-box;
+      padding: 4px 7.5px; text-align: left; font: inherit; cursor: pointer;
       background: var(--bg-surface); color: var(--text-primary);
-      border: 1px solid var(--border-dark, var(--border)); border-radius: 8px;
+      border: 1px solid var(--border-dark, var(--border)); border-radius: 6.5px;
       transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
     }
     .trigger:hover:not(:disabled) { border-color: var(--primary); }
     .open .trigger, .trigger:focus-visible { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent); outline: none; }
     .disabled .trigger { opacity: .6; cursor: not-allowed; background: var(--bg-surface-subtle); }
     .text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-    .label { font-size: 10.5px; font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .label { font-size: 9px; font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .sub { font-size: 9px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .placeholder { font-size: 10.5px; color: var(--text-muted); }
+    .placeholder { font-size: 9px; color: var(--text-muted); }
     .chev { flex-shrink: 0; color: var(--text-muted); transition: transform .2s ease; }
     .open .chev { transform: rotate(180deg); color: var(--primary); }
     .avatar {
-      width: 22.5px; height: 22.5px; border-radius: 50%; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+      width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
       font-size: 9px; font-weight: 700; color: #fff; letter-spacing: .02em;
     }
 
     .panel {
-      position: fixed; z-index: 10000; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; padding: 5px;
-      background: var(--bg-surface); border: 1px solid var(--border-dark, var(--border)); border-radius: 9.5px;
-      box-shadow: 0 14.5px 32px -12px rgba(0, 20, 45, .35), 0 3px 9.5px -4px rgba(0, 20, 45, .2);
+      position: fixed; z-index: 10000; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; padding: 4px;
+      background: var(--bg-surface); border: 1px solid var(--border-dark, var(--border)); border-radius: 7.5px;
+      box-shadow: 0 11.5px 25.5px -12px rgba(0, 20, 45, .35), 0 3px 7.5px -4px rgba(0, 20, 45, .2);
       animation: sm-in .14s cubic-bezier(.16, 1, .3, 1);
     }
     @keyframes sm-in { from { opacity: 0; transform: translateY(-4px) scale(.99); } }
     .search {
-      display: flex; align-items: center; gap: 6.5px; padding: 0 8px; height: 29px; margin-bottom: 5px; flex-shrink: 0;
-      background: var(--bg-surface-subtle); border: 1px solid var(--border); border-radius: 6.5px; color: var(--text-muted);
+      display: flex; align-items: center; gap: 5px; padding: 0 6.5px; height: 23px; margin-bottom: 4px; flex-shrink: 0;
+      background: var(--bg-surface-subtle); border: 1px solid var(--border); border-radius: 5px; color: var(--text-muted);
       transition: border-color .15s ease;
     }
     .search:focus-within { border-color: var(--primary); }
-    .search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text-primary); font: inherit; font-size: 10px; }
+    .search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text-primary); font: inherit; font-size: 9px; }
     .search input::placeholder { color: var(--text-muted); }
     /* Shows about five people, then scrolls. */
-    .list { overflow-y: auto; min-height: 0; max-height: 200px; flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; padding-right: 2px;
+    .list { overflow-y: auto; min-height: 0; max-height: 160px; flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; padding-right: 2px;
             scrollbar-width: thin; scrollbar-color: var(--border-dark, #9ba6b3) transparent; overscroll-behavior: contain; }
-    .list::-webkit-scrollbar { width: 6px; }
-    .list::-webkit-scrollbar-thumb { background: var(--border-dark, #9ba6b3); border-radius: 6px; }
+    .list::-webkit-scrollbar { width: 5px; }
+    .list::-webkit-scrollbar-thumb { background: var(--border-dark, #9ba6b3); border-radius: 5px; }
     .list::-webkit-scrollbar-track { background: transparent; }
     .opt {
-      display: flex; align-items: center; gap: 8px; width: 100%; padding: 6.5px 8px; border: 0; border-radius: 6.5px; text-align: left; font: inherit;
+      display: flex; align-items: center; gap: 6.5px; width: 100%; padding: 5px 6.5px; border: 0; border-radius: 5px; text-align: left; font: inherit;
       background: transparent; color: var(--text-primary); cursor: pointer; transition: background .12s ease;
     }
     .opt:hover, .opt:focus-visible { background: var(--bg-surface-hover); outline: none; }
     .opt.sel { background: var(--primary-subtle, var(--bg-surface-subtle)); }
     .opt.sel .label { color: var(--primary); }
     .tick { color: var(--primary); flex-shrink: 0; }
-    .none { padding: 14.5px 8px; text-align: center; font-size: 10px; color: var(--text-muted); }
+    .none { padding: 11.5px 6.5px; text-align: center; font-size: 9px; color: var(--text-muted); }
   `]
 })
 export class SelectMenuComponent implements ControlValueAccessor {
