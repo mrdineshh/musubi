@@ -624,9 +624,11 @@ interface Kpi { key: string; label: string; value: string; sub: string; icon: st
     .block-head h3 { margin: 0; font-size: 9.5px; font-weight: 700; letter-spacing: -0.015em; color: var(--dx-ink); }
     .block-head span { font-size: 9px; color: var(--dx-muted); }
 
-    @media (max-width: 1280px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 860px)  { .g2, .g3 { grid-template-columns: minmax(0, 1fr); } }
-    @media (max-width: 560px)  { .kpis { grid-template-columns: minmax(0, 1fr); } .hero { padding: 9px; } }
+    /* Four tiles per row on any normal desktop window; only tablets and phones get fewer. */
+    @media (max-width: 1000px) { .g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 900px)  { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 700px)  { .g2, .g3 { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 520px)  { .kpis { grid-template-columns: minmax(0, 1fr); } .hero { padding: 9px; } }
 
     /* ─── Team switch ──────────────────────────────────────────── */
     .team-switch { display: inline-flex; align-items: center; gap: 3px; padding: 3px; border-radius: 7.5px; background: var(--dx-surface); border: 1px solid var(--dx-border-strong); }
