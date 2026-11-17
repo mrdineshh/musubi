@@ -1,6 +1,6 @@
 # Econz CRM - to do
 
-The single to-do list. Last updated 2026-11-16. Tick an item off or delete it once it is done and checked.
+The single to-do list. Last updated 2026-11-17. Tick an item off or delete it once it is done and checked.
 Decisions, how things work and deploy history live in the project memory notes, not here.
 
 Sections: 1 Go-live (do next) · 2 Security and access · 3 Operations · 4 Data and platform · 5 Product: Contracts ·
@@ -35,8 +35,18 @@ Domain is `econz.cloud`; the app will be `<name>.econz.cloud` (frontend only; th
 ## 2. Security and access
 - [ ] **Second project owner.** Only `pardhesh.m@econz.net` is owner, so the secrets cannot be recovered if that account is lost.
 - [ ] **Remove the legacy browser-supplied Google token path** (`GoogleTokenService.resolveForRequest` /
-      `rememberClientToken`, the login-time `connectGoogleServices`). The precondition (no plaintext tokens, everyone
-      connected on the server) was checked on 2026-11-16: 0 plaintext tokens. Touches login, meeting and Gmail code.
+      `rememberClientToken`, the login-time `connectGoogleServices` popup that asks for Gmail/Calendar scopes and keeps the
+      token in `sessionStorage`). Since 2026-11-17 the path is SAFE (Google must confirm the token belongs to the user's own
+      account, see `GoogleTokenService.belongsToUser`) but it still exists because not every user has connected Google on the
+      server. Remove it once everyone has connected (check `user_oauth_tokens` for rows without a refresh token).
+- [ ] **Database user.** The backend connects as `postgres` (superuser). Create a dedicated user with only the rights the app
+      needs (Flyway needs DDL rights, so either a separate migration user or a owner-level app user) and switch `DB_USERNAME`.
+- [ ] Email/calendar hardening, smaller items from the 2026-11-17 review: make the OAuth `state` nonce single-use; rate limit the
+      public Pub/Sub / calendar webhook endpoints (see Cloud Armor below); stop hardcoding `pardhesh.m@econz.net` as bootstrap
+      admin and fallback owner (`UserService.isBootstrapAdminEmail`, `AdminService.deleteUser`); unit tests for the new access
+      checks on email send and meeting create.
+- [ ] Campaign sending is ON in production (`CAMPAIGN_SENDING_ENABLED=true`) while the Campaigns section still lists a postal
+      address in the footer and bounce detection as open: confirm that is intended before real sends.
 - [ ] **"API key 1"** (Vertex AI only, no app restriction): find what uses it, then delete or restrict it. Also the Gemini
       keys `connecter_project` and `synthetic_data_project` if they are not used.
 - [ ] Cloud Armor / edge rate limiting for unauthenticated traffic (only a per-user cap exists today).
@@ -104,6 +114,13 @@ customer decline, phone numbers.
 - Auto deploy from GitHub.
 - Tester-feedback destination in the tester guide (not needed).
 - Alert emails for now (see section 3).
+
+## 10. Done recently (2026-11-17)
+- Dashboard redesign (theme-aware palette, chart widgets, compact sizing, four tiles per row); smooth theme switch; dialog and dropdown fixes.
+- Permissions audit: 17 unused permissions removed (V69), create buttons and routes follow the permission rules, admin pages open for permission holders, revoked access redirects to the dashboard.
+- Profile pictures in Contracts and Campaigns; assistant guide and navigation updated.
+- Live updates for the contract form and ownership reassignment; activity-composer styles split (budget warning gone).
+- Email/calendar security fixes: browser tokens must belong to the user, send/meeting access checks, Google disconnected when a user is deleted, Pub/Sub verifier fails closed, failed invites reported.
 
 ## 10. Done recently (2026-11-16)
 - Frontend clone in us-central1; extension has a fixed `key`; extension ID pinned in the backend CORS settings.
