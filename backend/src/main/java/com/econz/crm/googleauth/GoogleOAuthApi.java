@@ -27,4 +27,15 @@ public interface GoogleOAuthApi {
 
     /** Best-effort revocation of a token at Google. */
     void revoke(String token);
+
+    /**
+     * The email of the Google account an access token belongs to, as Google itself reports it, or null when Google says
+     * the token is not valid (or does not carry the email scope). Used to refuse browser-supplied tokens that belong to
+     * somebody else's account.
+     *
+     * @throws GoogleTokenUnavailableException Google could not be reached (the caller decides whether to trust the token)
+     */
+    default String tokenOwnerEmail(String accessToken) {
+        return null;
+    }
 }

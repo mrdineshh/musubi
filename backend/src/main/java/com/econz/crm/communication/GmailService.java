@@ -60,6 +60,7 @@ public class GmailService {
         return null;
     }
 
+    private final com.econz.crm.email.EmailThreadAccess threadAccess;
     private final ActivityService activityService;
     private final ActivityRepository activityRepository;
     private final OutboxService outboxService;
@@ -117,6 +118,15 @@ public class GmailService {
     }
 
     private SendEmailResponse doSendEmail(SendEmailRequest req, User currentUser) {
+        // Everything the email gets logged against must be a record the sender may work on.
+        if (req.getAssociations() != null) {
+            for (AssociationRef ref : req.getAssociations()) {
+                if (ref.getObjectType() == ObjectType.CONTACT || ref.getObjectType() == ObjectType.COMPANY
+                        || ref.getObjectType() == ObjectType.DEAL) {
+                    threadAccess.requireRecord(currentUser, ref.getObjectType().name(), ref.getRecordId());
+                }
+            }
+        }
         // Server-side Google connection is authoritative; a browser token is only honoured for users who have not connected yet.
         Gmail gmail = buildGmailClient(tokenService.resolveForRequest(currentUser, req.getGoogleAccessToken()));
 
@@ -155,6 +165,9 @@ public class GmailService {
                     .orElseThrow(() -> new IllegalArgumentException(
                             "Cannot send reply: email thread not found for gmailThreadId="
                                     + req.getReplyToGmailThreadId()));
+
+            // Replying also copies the thread's other CRM writers in, so it needs the same access as reading the thread.
+            threadAccess.require(currentUser, emailThread);
 
             canonicalThreadId = emailThread.getGmailThreadId();
             mailboxThreadId = threadMailboxRepository.findByThreadIdAndUserId(emailThread.getId(), currentUser.getId())
@@ -1850,7 +1863,7 @@ public class GmailService {
     public byte[] downloadAttachment(String gmailMessageId, String attachmentId, String accessToken, User user) throws IOException {
         String token = tokenService.hasServerConnection(user)
                 ? tokenService.getAccessToken(user)
-                : ((accessToken != null && !accessToken.isBlank()) ? accessToken : resolveAccessToken(user));
+                : ((accessToken != null && !accessToken.isBlank() && tokenService.belongsToUser(user, accessToken)) ? accessToken : resolveAccessToken(user));
         if (token == null || token.isBlank()) {
             throw new com.econz.crm.googleauth.GoogleReauthRequiredException(
                     "Google is not connected. Open your profile and click Connect Google.");

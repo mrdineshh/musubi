@@ -49,6 +49,7 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 public class MeetingServiceUnitTest {
 
+    @Mock com.econz.crm.email.EmailThreadAccess recordGate;
     @Mock
     private MeetingRepository meetingRepository;
     @Mock

@@ -57,7 +57,7 @@ class MarketingUserLifecycleTest {
     private AdminService adminService(RbacService rbac) {
         return new AdminService(users, null, null, null, mock(com.econz.crm.team.TeamMemberRepository.class),
                 mock(TeamRepository.class), rbac, null, null, mock(AuditLogService.class),
-                campaigns, contracts);
+                campaigns, contracts, mock(com.econz.crm.googleauth.GoogleConnectionService.class));
     }
 
     @Test

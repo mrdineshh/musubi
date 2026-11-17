@@ -21,7 +21,8 @@ import java.util.Collections;
  *   app.gmail.push.audience       (GMAIL_PUSH_AUDIENCE)        must equal the audience set on the subscription
  *   app.gmail.push.service-account(GMAIL_PUSH_SERVICE_ACCOUNT) email of the subscription's service account
  *
- * With authentication enabled but not configured, every request is rejected (fail closed).
+ * With authentication enabled but the audience or the service account not configured, every request is rejected
+ * (fail closed).
  */
 @Component
 @Slf4j
@@ -45,14 +46,19 @@ public class PubSubPushVerifier {
             log.error("[PubSubPushVerifier] app.gmail.push.audience is not configured - rejecting push request");
             return false;
         }
+        // The audience is only a label the CALLER picks: anyone with a Google project can mint a token for it. What
+        // proves the call came from our subscription is the service account, so it must be configured.
+        if (serviceAccount == null || serviceAccount.isBlank()) {
+            log.error("[PubSubPushVerifier] app.gmail.push.service-account is not configured - rejecting push request");
+            return false;
+        }
         if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ")) return false;
         try {
             GoogleIdToken token = verifier().verify(authorizationHeader.substring(7).trim());
             if (token == null) return false;
             GoogleIdToken.Payload payload = token.getPayload();
             if (!Boolean.TRUE.equals(payload.getEmailVerified())) return false;
-            return serviceAccount == null || serviceAccount.isBlank()
-                    || serviceAccount.equalsIgnoreCase(payload.getEmail());
+            return serviceAccount.equalsIgnoreCase(payload.getEmail());
         } catch (Exception e) {
             log.warn("[PubSubPushVerifier] Could not verify push token: {}", e.getMessage());
             return false;

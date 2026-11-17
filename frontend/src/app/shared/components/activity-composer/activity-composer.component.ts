@@ -3454,12 +3454,14 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
 
     this.meetingApi.create(req).subscribe({
       next: (res) => {
-        const successMsg = res.data?.googleEventId
-          ? 'Meeting scheduled and synced with Google Calendar'
-          : (calendarWillSync
-            ? 'Meeting saved — check Google Calendar connection if event is missing'
-            : 'Meeting saved in CRM (connect Google Calendar to push events)');
-        this.toast.success(successMsg);
+        if (res.data?.googleEventId) {
+          this.toast.success('Meeting scheduled and synced with Google Calendar');
+        } else if (calendarWillSync) {
+          // Saved here, but Google refused or could not be reached: nobody was invited.
+          this.toast.warning('The meeting is saved in the CRM, but it was NOT added to Google Calendar and no invitations were sent. Check your Google connection in your profile, then schedule it again.');
+        } else {
+          this.toast.success('Meeting saved in CRM (connect Google Calendar to send invitations)');
+        }
         this.submitting.set(false);
         if (res.data && res.data.activityId) {
           this.api.get(res.data.activityId).subscribe({

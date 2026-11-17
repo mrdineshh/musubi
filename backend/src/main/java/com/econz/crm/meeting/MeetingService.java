@@ -61,6 +61,7 @@ import java.util.stream.Collectors;
 @Slf4j
 public class MeetingService {
 
+    private final com.econz.crm.email.EmailThreadAccess recordGate;
     private final MeetingRepository meetingRepository;
     private final MeetingAttendeeRepository attendeeRepository;
     private final ActivityRepository activityRepository;
@@ -98,6 +99,18 @@ public class MeetingService {
      */
     public MeetingResponse create(MeetingCreateRequest req, User currentUser) {
         rbacService.requirePermission(currentUser, "activity.create");
+
+        // A meeting may only be attached to records the user can themselves work on. Checked before anything is sent:
+        // the Google invitations cannot be taken back.
+        if (req.getAssociations() != null) {
+            for (AssociationRef ref : req.getAssociations()) {
+                if (ref.getObjectType() == com.econz.crm.association.ObjectType.CONTACT
+                        || ref.getObjectType() == com.econz.crm.association.ObjectType.COMPANY
+                        || ref.getObjectType() == com.econz.crm.association.ObjectType.DEAL) {
+                    recordGate.requireRecord(currentUser, ref.getObjectType().name(), ref.getRecordId());
+                }
+            }
+        }
 
         // Step 1: Build and insert the Google Calendar event (using supplied or stored OAuth token)
         String googleEventId = null;

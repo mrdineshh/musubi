@@ -43,4 +43,14 @@ class PubSubPushVerifierTest {
     void garbageToken() {
         assertFalse(verifier(true, "https://api.example.com").isAuthentic("Bearer not.a.jwt"));
     }
+
+    @Test
+    @DisplayName("rejects every request when no service account is configured, even with an audience")
+    void rejectsWhenServiceAccountMissing() {
+        PubSubPushVerifier v = verifier(true, "https://api.example.com");
+        ReflectionTestUtils.setField(v, "serviceAccount", "");
+        assertFalse(v.isAuthentic("Bearer a.b.c"));
+        ReflectionTestUtils.setField(v, "serviceAccount", null);
+        assertFalse(v.isAuthentic("Bearer a.b.c"));
+    }
 }

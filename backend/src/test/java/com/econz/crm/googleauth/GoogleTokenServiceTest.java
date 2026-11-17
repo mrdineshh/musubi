@@ -188,9 +188,31 @@ class GoogleTokenServiceTest {
     void browserTokenFallback() {
         when(tokenRepository.findByUserId(user.getId())).thenReturn(Optional.empty());
         when(tokenRepository.findByUserIdForUpdate(user.getId())).thenReturn(Optional.empty());
+        when(oauthApi.tokenOwnerEmail("browser-token")).thenReturn("A@econz.net");
 
         assertEquals("browser-token", service.resolveForRequest(user, "browser-token"));
         verify(tokenRepository).save(any(UserOAuthToken.class));
+    }
+
+    @Test
+    @DisplayName("a browser token that belongs to another Google account is refused and never stored")
+    void browserTokenOfSomeoneElseIsRefused() {
+        when(tokenRepository.findByUserId(user.getId())).thenReturn(Optional.empty());
+        when(oauthApi.tokenOwnerEmail("stolen")).thenReturn("victim@econz.net");
+
+        assertThrows(GoogleReauthRequiredException.class, () -> service.resolveForRequest(user, "stolen"));
+        service.rememberClientToken(user, "stolen");
+        verify(tokenRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("a browser token is refused when Google cannot confirm whose it is")
+    void browserTokenRefusedWhenGoogleUnreachable() {
+        when(tokenRepository.findByUserId(user.getId())).thenReturn(Optional.empty());
+        when(oauthApi.tokenOwnerEmail("unknown")).thenThrow(new GoogleTokenUnavailableException("down", null));
+
+        assertThrows(GoogleReauthRequiredException.class, () -> service.resolveForRequest(user, "unknown"));
+        verify(tokenRepository, never()).save(any());
     }
 
     @Test
@@ -198,6 +220,7 @@ class GoogleTokenServiceTest {
     void rememberClientTokenDoesNotClobber() {
         UserOAuthToken t = row("server", "ref", in(1800));
         when(tokenRepository.findByUserIdForUpdate(user.getId())).thenReturn(Optional.of(t));
+        when(oauthApi.tokenOwnerEmail("browser-token")).thenReturn("a@econz.net");
 
         service.rememberClientToken(user, "browser-token");
 

@@ -49,6 +49,8 @@ public class GoogleTokenService {
     private static final long EXPIRY_SKEW_SECONDS = 120;
     /** Lifetime assumed for access tokens handed over by a browser (legacy fallback). */
     private static final long CLIENT_TOKEN_TTL_SECONDS = 55 * 60;
+    /** Browser-supplied tokens already confirmed to belong to the user (token hash -> user id + time), so Google is asked once. */
+    private final java.util.concurrent.ConcurrentHashMap<String, String> verifiedClientTokens = new java.util.concurrent.ConcurrentHashMap<>();
     /** verify() trusts a connection refreshed this recently without asking Google again. */
     private static final long VERIFY_FRESH_SECONDS = 60;
 
@@ -112,11 +114,52 @@ public class GoogleTokenService {
         if (hasServerConnection(user)) {
             return getAccessToken(user);
         }
-        if (clientSuppliedToken != null && !clientSuppliedToken.isBlank()) {
+        if (clientSuppliedToken != null && !clientSuppliedToken.isBlank() && belongsToUser(user, clientSuppliedToken)) {
             rememberClientToken(user, clientSuppliedToken);
             return clientSuppliedToken;
         }
         return getAccessToken(user);
+    }
+
+    /**
+     * A browser-supplied token is only used when Google confirms it belongs to the user's own account. Without this
+     * check anyone signed in to the CRM could hand over a token for any Google account and have that mailbox read, or
+     * mail sent from it, as them. Confirmations are remembered briefly; if Google cannot be reached the token is
+     * refused (the user is asked to connect Google), never trusted blindly.
+     */
+    public boolean belongsToUser(User user, String accessToken) {
+        if (user == null || user.getId() == null || user.getEmail() == null || accessToken == null || accessToken.isBlank()) return false;
+        String key = sha256(accessToken);
+        String known = verifiedClientTokens.get(key);
+        if (known != null) {
+            int sep = known.indexOf('|');
+            long at = Long.parseLong(known.substring(sep + 1));
+            if (known.substring(0, sep).equals(user.getId().toString()) && System.currentTimeMillis() - at < CLIENT_TOKEN_TTL_SECONDS * 1000) return true;
+            verifiedClientTokens.remove(key);
+        }
+        String owner;
+        try {
+            owner = oauthApi.tokenOwnerEmail(accessToken);
+        } catch (GoogleTokenUnavailableException e) {
+            log.warn("[GoogleTokenService] Could not verify a browser-supplied token for userId={}: {}", user.getId(), e.getMessage());
+            return false;
+        }
+        boolean ok = owner != null && owner.trim().equalsIgnoreCase(user.getEmail().trim());
+        if (ok) {
+            if (verifiedClientTokens.size() > 5000) verifiedClientTokens.clear();
+            verifiedClientTokens.put(key, user.getId() + "|" + System.currentTimeMillis());
+        } else {
+            log.warn("[GoogleTokenService] Refused a browser-supplied Google token that does not belong to userId={}", user.getId());
+        }
+        return ok;
+    }
+
+    private static String sha256(String s) {
+        try {
+            return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(s.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** True when the user completed the server-side connection and it is still usable. */
@@ -211,6 +254,7 @@ public class GoogleTokenService {
     @Transactional
     public void rememberClientToken(User user, String accessToken) {
         if (user == null || accessToken == null || accessToken.isBlank()) return;
+        if (!belongsToUser(user, accessToken)) return;   // never store a token from somebody else's account
         UserOAuthToken t = tokenRepository.findByUserIdForUpdate(user.getId())
                 .orElseGet(() -> UserOAuthToken.builder().user(user).build());
         if (hasRefreshToken(t)) return;

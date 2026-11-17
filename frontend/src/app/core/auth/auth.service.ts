@@ -62,6 +62,8 @@ export class AuthService {
     // Respond to on-demand sync queries from extension bridge
     if (typeof window !== 'undefined') {
       window.addEventListener('message', async (event) => {
+        // Only this page's own scripts (the extension bridge runs in the page) may ask for the tokens.
+        if (event.source !== window || event.origin !== window.location.origin) return;
         if (event.data && event.data.type === 'ECONZ_CRM_REQUEST_AUTH_SYNC') {
           const user = this._user();
           if (user) {
@@ -77,7 +79,7 @@ export class AuthService {
                   displayName: user.displayName,
                   photoURL: user.photoURL,
                 }
-              }, '*');
+              }, window.location.origin);
             } catch (err) {
               console.warn('[AuthService] Failed to force-refresh token for bridge:', err);
               this.broadcastAuthStateToExtension(user);
@@ -107,7 +109,7 @@ export class AuthService {
             displayName: user.displayName,
             photoURL: user.photoURL,
           }
-        }, '*');
+        }, window.location.origin);
       } catch (err) {
         console.warn('[AuthService] Failed to broadcast auth token to extension bridge:', err);
       }
@@ -117,7 +119,7 @@ export class AuthService {
         token: null,
         googleAccessToken: null,
         user: null,
-      }, '*');
+      }, window.location.origin);
     }
   }
 

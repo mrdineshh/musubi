@@ -12,6 +12,7 @@ import com.econz.crm.user.UserRepository;
 import com.econz.crm.user.UserService;
 import com.econz.crm.user.UserVisibilityService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +26,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class AdminService {
 
 
@@ -40,6 +42,7 @@ public class AdminService {
     private final AuditLogService auditLogService;
     private final com.econz.crm.campaign.CampaignRepository campaignRepository;
     private final com.econz.crm.contract.ContractOwnership contractOwnership;
+    private final com.econz.crm.googleauth.GoogleConnectionService googleConnectionService;
 
     // ─── Users ────────────────────────────────────────────────────────────────
 
@@ -196,6 +199,15 @@ public class AdminService {
 
         requireNoCampaigns(user, "delete");
         requireNoContracts(user, "delete");
+
+        // Stop the Gmail and Calendar watches and revoke the Google grant while the token still exists. Otherwise the
+        // person's mailbox keeps pushing to the CRM and the grant stays valid at Google after their account is gone.
+        // Best effort: a Google outage must not make it impossible to remove a user.
+        try {
+            googleConnectionService.disconnect(user);
+        } catch (Exception e) {
+            log.warn("[AdminService] Could not disconnect Google for userId={} before deleting: {}", userId, e.getMessage());
+        }
 
         // Find fallback primary administrator
         UUID fallbackAdminId = userRepository.findByEmailIgnoreCase("pardhesh.m@econz.net")
