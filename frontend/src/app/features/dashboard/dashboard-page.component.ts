@@ -2,56 +2,52 @@ import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { BRAND_PALETTE } from '../../shared/utils/chart-palette';
 import {
   DashboardApiService,
   DashboardResponse,
-  StageMetric,
-  TypeCount,
-  DirectionCount,
-  TimeSeriesPoint,
-  EmailTimeSeriesPoint,
-  BreakdownMetric,
   TeamAnalytics
 } from '../../core/services/api/dashboard-api.service';
 import { RbacService } from '../../core/auth/rbac.service';
 import { ToastService } from '../../core/services/toast.service';
-import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
 import { CrmNumberPipe } from '../../shared/pipes/crm-number.pipe';
-import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
 import { CountUpDirective } from '../../shared/directives/count-up.directive';
 import { formatCrmDate } from '../../shared/utils/date.utils';
+import { formatIndianNumber, formatCrmCurrency } from '../../shared/utils/currency.utils';
 import { DateInputComponent } from '../../shared/components/date-input/date-input.component';
 import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
+import {
+  DxAreaChartComponent, DxBarListComponent, DxCardComponent, DxColumnChartComponent, DxDonutComponent
+} from './dx-charts';
 
+/** Series colours are theme tokens (defined on the page host for light and dark), so charts recolour with the theme. */
 const STAGE_COLORS: Record<string, string> = {
-  'Lead': '#8da2bb',
-  'Appointment Scheduled': '#65afdb',
-  'Qualified': '#3495cd',
-  'Qualified to Buy': '#1a6fa7',
-  'Presentation Scheduled': '#14588d',
-  'Decision Maker Bought-In': '#104b7f',
-  'Proposal': '#c8a24a',
-  'Negotiation': '#b5873a',
-  'Contract Sent': '#8f6a2a',
-  'Closed Won': '#0b3a6b',
-  'Closed Lost': '#94a3b8'
+  'Lead': 'var(--dx-st-1)',
+  'Appointment Scheduled': 'var(--dx-st-2)',
+  'Qualified': 'var(--dx-st-3)',
+  'Qualified to Buy': 'var(--dx-st-4)',
+  'Presentation Scheduled': 'var(--dx-st-5)',
+  'Decision Maker Bought-In': 'var(--dx-st-6)',
+  'Proposal': 'var(--dx-violet)',
+  'Negotiation': 'var(--dx-amber)',
+  'Contract Sent': 'var(--dx-teal)',
+  'Closed Won': 'var(--dx-green)',
+  'Closed Lost': 'var(--dx-rose)'
 };
 const ACTIVITY_COLORS: Record<string, string> = {
-  'Email': '#104b7f',   // deep green
-  'Call': '#d08a2e',    // amber
-  'Meeting': '#2081bc', // blue
-  'Task': '#8e5ea2',    // plum
-  'Note': '#999fa6'     // grey
+  'Email': 'var(--dx-blue)',
+  'Call': 'var(--dx-amber)',
+  'Meeting': 'var(--dx-teal)',
+  'Task': 'var(--dx-violet)',
+  'Note': 'var(--dx-slate)'
 };
+const SERIES = ['blue', 'teal', 'amber', 'violet', 'rose', 'cyan', 'green', 'slate'].map(n => `var(--dx-${n})`);
 
-/** Recolours every {color} series in the payload so charts follow the CRM theme. */
 function applyBrandPalette(node: unknown): void {
   if (Array.isArray(node)) {
     node.forEach((item, i) => {
       if (item && typeof item === 'object' && 'color' in item) {
         const o = item as Record<string, any>;
-        o['color'] = STAGE_COLORS[o['stage']] ?? ACTIVITY_COLORS[o['label']] ?? BRAND_PALETTE[i % BRAND_PALETTE.length];
+        o['color'] = STAGE_COLORS[o['stage']] ?? ACTIVITY_COLORS[o['label']] ?? SERIES[i % SERIES.length];
       }
       applyBrandPalette(item);
     });
@@ -60,2247 +56,621 @@ function applyBrandPalette(node: unknown): void {
   }
 }
 
+const ICONS: Record<string, string> = {
+  company: 'M3 21h18M5 21V7l8-4v18M19 21V11l-6-4M9 9h.01M9 12h.01M9 15h.01M9 18h.01',
+  users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+  deal: 'M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',
+  trend: 'M22 7l-8.5 8.5-5-5L2 17M16 7h6v6',
+  wallet: 'M20 12V8H6a2 2 0 0 1 0-4h12v4M4 6v12a2 2 0 0 0 2 2h14v-4M18 12a2 2 0 0 0 0 4h4v-4z',
+  clock: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2',
+  trophy: 'M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2z',
+  bars: 'M3 3v18h18M18 17V9M13 17V5M8 17v-3',
+  pulse: 'M22 12h-4l-3 9L9 3l-3 9H2',
+  mail: 'M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM22 6l-10 7L2 6',
+  eye: 'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  reply: 'M9 14L4 9l5-5M20 20v-7a4 4 0 0 0-4-4H4'
+};
+
+interface Kpi { key: string; label: string; value: string; sub: string; icon: string; accent: string; meter?: number; link?: string; title?: string; }
+
 @Component({
   selector: 'crm-dashboard-page',
   standalone: true,
-  imports: [DateInputComponent, CommonModule, FormsModule, RouterLink, CrmCurrencyPipe, CrmNumberPipe, CountUpDirective],
+  imports: [
+    DateInputComponent, CommonModule, FormsModule, RouterLink, CrmNumberPipe, CountUpDirective,
+    DxCardComponent, DxAreaChartComponent, DxBarListComponent, DxDonutComponent, DxColumnChartComponent
+  ],
   template: `
-    <div class="dashboard-container">
-      
-      <!-- ─── HEADER & CONTROLS ────────────────────────────────────── -->
-      <header class="dashboard-header">
-        <div class="header-titles">
-          <h1 class="page-title">{{ data()?.userRole === 'MARKETING' ? 'Marketing Dashboard' : (data()?.userRole === 'REVOPS' || data()?.userRole === 'REVOPS_ADMIN' ? 'RevOps Dashboard' : 'CRM Dashboard') }}</h1>
-          <p class="page-subtitle">{{ data()?.userRole === 'MARKETING'
+    <div class="dx">
+
+      <!-- ─── Header ──────────────────────────────────────────────── -->
+      <header class="hero">
+        <div class="hero-text">
+          <h1>{{ title() }}</h1>
+          <p>{{ data()?.userRole === 'MARKETING'
             ? 'How your campaigns are performing, and the companies and contacts you can reach.'
             : 'Role-aware overview of your sales pipeline, activities and CRM analytics.' }}</p>
         </div>
 
-        <div class="header-actions">
-          <!-- Date Range Preset Dropdown -->
-          <div class="preset-select-wrap">
-            <svg class="calendar-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-              <line x1="16" y1="2" x2="16" y2="6"></line>
-              <line x1="8" y1="2" x2="8" y2="6"></line>
-              <line x1="3" y1="10" x2="21" y2="10"></line>
-            </svg>
-            <select
-              class="preset-select"
-              [ngModel]="selectedPreset()"
-              (ngModelChange)="onPresetChange($event)">
+        <div class="controls">
+          <label class="select">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            <select [ngModel]="selectedPreset()" (ngModelChange)="onPresetChange($event)" aria-label="Date range">
               <option value="today">Today</option>
-              <option value="last7">Last 7 Days</option>
-              <option value="last30">Last 30 Days (Default)</option>
-              <option value="thisMonth">This Month</option>
-              <option value="lastMonth">Last Month</option>
-              <option value="thisYear">This Year</option>
-              <option value="custom">Custom Range...</option>
+              <option value="last7">Last 7 days</option>
+              <option value="last30">Last 30 days</option>
+              <option value="thisMonth">This month</option>
+              <option value="lastMonth">Last month</option>
+              <option value="thisYear">This year</option>
+              <option value="custom">Custom range…</option>
             </select>
-          </div>
+          </label>
 
-          <!-- Custom Date Range Inputs (when Custom is selected) -->
-          <div class="custom-range-inputs" *ngIf="selectedPreset() === 'custom'">
-            <crm-date-input class="date-input" [(ngModel)]="customFrom"></crm-date-input>
-            <span class="range-sep">to</span>
-            <crm-date-input class="date-input" [(ngModel)]="customTo"></crm-date-input>
-            <button class="btn-apply" (click)="applyCustomRange()">Apply</button>
-          </div>
+          @if (selectedPreset() === 'custom') {
+            <div class="custom">
+              <crm-date-input class="date-input" [(ngModel)]="customFrom"></crm-date-input>
+              <span>to</span>
+              <crm-date-input class="date-input" [(ngModel)]="customTo"></crm-date-input>
+              <button class="btn-solid" (click)="applyCustomRange()">Apply</button>
+            </div>
+          }
 
-          <!-- Refresh Button -->
-          <button class="btn-refresh" (click)="refresh()" [disabled]="loading()">
-            <svg
-              class="refresh-icon"
-              [class.spinning]="loading()"
-              width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M23 4v6h-6"></path>
-              <path d="M1 20v-6h6"></path>
-              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
-            </svg>
-            <span>Refresh</span>
+          <button class="btn-ghost" (click)="refresh()" [disabled]="loading()">
+            <svg [class.spin]="loading()" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            Refresh
           </button>
         </div>
       </header>
 
-      <!-- ─── PERMISSION SCOPE BANNER ────────────────────────────────── -->
-      <div class="scope-notice-banner" *ngIf="!error()">
-        <div class="scope-banner-left">
-          <svg class="info-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="10"></circle>
-            <line x1="12" y1="16" x2="12" y2="12"></line>
-            <line x1="12" y1="8" x2="12.01" y2="8"></line>
-          </svg>
-          <span class="scope-text">{{ data()?.dataScopeNotice || 'Dashboard data is based on the records you have access to.' }}</span>
+      @if (!error()) {
+        <div class="scope">
+          <span class="scope-text">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+            {{ data()?.dataScopeNotice || 'Dashboard data is based on the records you have access to.' }}
+          </span>
+          @if (data()?.dateFrom && data()?.dateTo) {
+            <span class="period">{{ formatDateDisplay(data()!.dateFrom) }} – {{ formatDateDisplay(data()!.dateTo) }}</span>
+          }
         </div>
-        <span class="date-range-badge" *ngIf="data()?.dateFrom && data()?.dateTo">
-          Period: {{ formatDateDisplay(data()!.dateFrom) }} – {{ formatDateDisplay(data()!.dateTo) }}
-        </span>
-      </div>
+      }
 
-      <!-- ─── ERROR STATE ────────────────────────────────────────────── -->
-      <div class="dashboard-error-card" *ngIf="!loading() && error()">
-        <div class="error-icon-box">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="10"></circle>
-            <line x1="12" y1="8" x2="12" y2="12"></line>
-            <line x1="12" y1="16" x2="12.01" y2="16"></line>
-          </svg>
+      <!-- ─── Error ───────────────────────────────────────────────── -->
+      @if (!loading() && error()) {
+        <div class="error-card">
+          <div class="error-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+          </div>
+          <h3>Unable to load dashboard data</h3>
+          <p>There was a problem retrieving metrics. Please check your connection and try again.</p>
+          <button class="btn-solid" (click)="loadDashboard()">Retry</button>
         </div>
-        <h3>Unable to load dashboard data</h3>
-        <p>There was a problem retrieving metrics. Please check your connection and try again.</p>
-        <button class="btn-refresh" (click)="loadDashboard()">Retry</button>
-      </div>
+      }
 
-      <!-- ─── LOADING SKELETON STATE ─────────────────────────────────── -->
-      <div class="dashboard-content" *ngIf="loading() && !data()">
-        <div class="kpi-grid">
-          <div class="kpi-card skeleton-card" *ngFor="let i of [1,2,3,4,5,6,7,8]">
-            <div class="skeleton-shimmer line-skel title-skel"></div>
-            <div class="skeleton-shimmer line-skel val-skel"></div>
-            <div class="skeleton-shimmer line-skel sub-skel"></div>
-          </div>
+      <!-- ─── Loading skeleton ────────────────────────────────────── -->
+      @if (loading() && !data()) {
+        <div class="kpis">
+          @for (i of [1,2,3,4,5,6,7,8]; track i) {
+            <div class="kpi skel"><div class="sk w40"></div><div class="sk w60 tall"></div><div class="sk w80"></div></div>
+          }
         </div>
-
-        <div class="charts-3col">
-          <div class="chart-card skeleton-card" *ngFor="let i of [1,2,3]">
-            <div class="skeleton-shimmer chart-header-skel"></div>
-            <div class="skeleton-shimmer chart-body-skel"></div>
-          </div>
+        <div class="grid g3">
+          @for (i of [1,2,3]; track i) { <div class="card-skel"><div class="sk w40"></div><div class="sk block"></div></div> }
         </div>
-      </div>
+      }
 
-      <!-- ─── ACTIVE DASHBOARD CONTENT ───────────────────────────────── -->
-      <div class="dashboard-content" *ngIf="!error() && data() as d">
+      @if (!error() && data(); as d) {
 
-        <!-- ═══════════════════════════════════════════════════════════════ -->
-        <!-- 1. COMMON 8 KPI CARDS (ALL ROLES, VISIBILITY-SCOPED)           -->
-        <!-- ═══════════════════════════════════════════════════════════════ -->
-        <section class="kpi-grid">
-          <!-- 1. Total Companies -->
-          <div class="kpi-card">
-            <div class="kpi-card-header">
-              <span class="kpi-label">Total Companies</span>
-              <div class="kpi-icon-badge bg-blue">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
-                  <polyline points="9 22 9 12 15 12 15 22"/>
-                </svg>
+        <!-- ═══ KPIs ═══ -->
+        <section class="kpis">
+          @for (k of salesKpis(); track k.key; let i = $index) {
+            <article class="kpi" [style.--accent]="k.accent" [style.--i]="i">
+              <div class="kpi-top">
+                <span class="kpi-label">{{ k.label }}</span>
+                <span class="kpi-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path [attr.d]="k.icon"/></svg></span>
               </div>
-            </div>
-            <div class="kpi-value-wrap">
-              <h2 crmCountUp class="kpi-value">{{ (d.kpis.totalCompanies || 0) | crmNumber }}</h2>
-              <span class="kpi-subtext">Active accessible companies</span>
-            </div>
-          </div>
-
-          <!-- 2. Total Contacts -->
-          <div class="kpi-card">
-            <div class="kpi-card-header">
-              <span class="kpi-label">Total Contacts</span>
-              <div class="kpi-icon-badge bg-indigo">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/>
-                  <circle cx="9" cy="7" r="4"/>
-                  <path d="M23 21v-2a4 4 0 00-3-3.87"/>
-                  <path d="M16 3.13a4 4 0 010 7.75"/>
-                </svg>
-              </div>
-            </div>
-            <div class="kpi-value-wrap">
-              <h2 crmCountUp class="kpi-value">{{ (d.kpis.totalContacts || 0) | crmNumber }}</h2>
-              <span class="kpi-subtext">Accessible CRM contacts</span>
-            </div>
-          </div>
-
-          <!-- 3. Total Deals -->
-          <div *ngIf="rbac.can('deal.view')" class="kpi-card">
-            <div class="kpi-card-header">
-              <span class="kpi-label">Total Deals</span>
-              <div class="kpi-icon-badge bg-emerald">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <line x1="12" y1="1" x2="12" y2="23"/>
-                  <path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>
-                </svg>
-              </div>
-            </div>
-            <div class="kpi-value-wrap">
-              <h2 crmCountUp class="kpi-value">{{ (d.kpis.totalDeals || 0) | crmNumber }}</h2>
-              <span class="kpi-subtext">Pipeline opportunities</span>
-            </div>
-          </div>
-
-          <!-- 4. Total Top Line -->
-          <div *ngIf="rbac.can('deal.view')" class="kpi-card">
-            <div class="kpi-card-header">
-              <span class="kpi-label">Total Top Line</span>
-              <div class="kpi-icon-badge bg-teal">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
-                  <polyline points="17 6 23 6 23 12"></polyline>
-                </svg>
-              </div>
-            </div>
-            <div class="kpi-value-wrap">
-              <h2 crmCountUp class="kpi-value font-currency" [title]="d.kpis.totalTopLineFormatted">{{ d.kpis.totalTopLine | crmCurrency:'INR':'standard':false }}</h2>
-              <span class="kpi-subtext">Pipeline gross revenue</span>
-            </div>
-          </div>
-
-          <!-- 5. Total Bottom Line -->
-          <div *ngIf="rbac.can('deal.view')" class="kpi-card">
-            <div class="kpi-card-header">
-              <span class="kpi-label">Total Bottom Line</span>
-              <div class="kpi-icon-badge bg-rose">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <polyline points="12 6 12 12 16 14"></polyline>
-                </svg>
-              </div>
-            </div>
-            <div class="kpi-value-wrap">
-              <h2 crmCountUp class="kpi-value font-currency" [title]="d.kpis.totalBottomLineFormatted">{{ d.kpis.totalBottomLine | crmCurrency:'INR':'standard':false }}</h2>
-              <span class="kpi-subtext">Pipeline net profit</span>
-            </div>
-          </div>
-
-          <!-- 6. Total Open Deals -->
-          <div *ngIf="rbac.can('deal.view')" class="kpi-card">
-            <div class="kpi-card-header">
-              <span class="kpi-label">Total Open Deals</span>
-              <div class="kpi-icon-badge bg-amber">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <circle cx="12" cy="12" r="9"></circle>
-                  <polyline points="12 7 12 12 15 15"></polyline>
-                </svg>
-              </div>
-            </div>
-            <div class="kpi-value-wrap">
-              <h2 crmCountUp class="kpi-value">{{ (d.kpis.totalOpenDeals || 0) | crmNumber }}</h2>
-              <span class="kpi-subtext">Active open pipeline deals</span>
-            </div>
-          </div>
-
-          <!-- 7. Deal Win Rate -->
-          <div *ngIf="rbac.can('deal.view')" class="kpi-card">
-            <div class="kpi-card-header">
-              <span class="kpi-label">Deal Win Rate</span>
-              <div class="kpi-icon-badge bg-purple">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                </svg>
-              </div>
-            </div>
-            <div class="kpi-value-wrap">
-              <h2 crmCountUp class="kpi-value">{{ d.kpis.dealWinRateFormatted || '0.0%' }}</h2>
-              <span class="kpi-subtext">Closed Won vs Closed Lost</span>
-            </div>
-          </div>
-
-          <!-- 8. Average Deal Value -->
-          <div *ngIf="rbac.can('deal.view')" class="kpi-card">
-            <div class="kpi-card-header">
-              <span class="kpi-label">Average Deal Value</span>
-              <div class="kpi-icon-badge bg-cyan">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
-                  <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
-                </svg>
-              </div>
-            </div>
-            <div class="kpi-value-wrap">
-              <h2 crmCountUp class="kpi-value font-currency" [title]="d.kpis.averageDealValueFormatted">{{ d.kpis.averageDealValue | crmCurrency:'INR':'standard':false }}</h2>
-              <span class="kpi-subtext">Avg amount per accessible deal</span>
-            </div>
-          </div>
+              <h2 crmCountUp class="kpi-value" [title]="k.title || ''">{{ k.value }}</h2>
+              <span class="kpi-sub">{{ k.sub }}</span>
+              @if (k.meter != null) { <div class="meter"><i [style.width.%]="k.meter"></i></div> }
+            </article>
+          }
         </section>
 
-        <!-- Campaigns: all-time totals over the campaigns this user can see -->
-        <section class="kpi-grid" *ngIf="d.campaigns as c">
-          <div class="kpi-card">
-            <div class="kpi-card-header">
-              <span class="kpi-label">Active Campaigns</span>
-              <div class="kpi-icon-badge bg-emerald">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
-              </div>
-            </div>
-            <div class="kpi-value-wrap">
-              <h2 crmCountUp class="kpi-value">{{ c.activeCampaigns | crmNumber }}</h2>
-              <span class="kpi-subtext">of {{ c.totalCampaigns | crmNumber }} campaigns &middot; <a routerLink="/campaigns" class="view-report-link">Open</a></span>
-            </div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-card-header">
-              <span class="kpi-label">Campaign Emails Sent</span>
-              <div class="kpi-icon-badge bg-blue">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-              </div>
-            </div>
-            <div class="kpi-value-wrap">
-              <h2 crmCountUp class="kpi-value">{{ c.emailsSent | crmNumber }}</h2>
-              <span class="kpi-subtext">Kept out of the email activity charts</span>
-            </div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-card-header">
-              <span class="kpi-label">Campaign Open Rate</span>
-              <div class="kpi-icon-badge bg-amber">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-              </div>
-            </div>
-            <div class="kpi-value-wrap">
-              <h2 class="kpi-value">{{ c.openRate === null ? '—' : (c.openRate | percent:'1.0-1') }}</h2>
-              <span class="kpi-subtext">{{ c.opened | crmNumber }} opened &middot; {{ c.clicked | crmNumber }} clicked</span>
-            </div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-card-header">
-              <span class="kpi-label">Campaign Replies</span>
-              <div class="kpi-icon-badge bg-purple">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
-              </div>
-            </div>
-            <div class="kpi-value-wrap">
-              <h2 crmCountUp class="kpi-value">{{ c.replied | crmNumber }}</h2>
-              <span class="kpi-subtext">{{ c.replyRate === null ? 'No emails sent yet' : (c.replyRate | percent:'1.0-1') + ' reply rate' }} &middot; {{ c.unsubscribed | crmNumber }} unsubscribed</span>
-            </div>
-          </div>
-        </section>
-
-        <!-- Campaign performance: the campaigns with the most emails sent -->
-        <section class="section-block" *ngIf="d.userRole === 'MARKETING' && d.campaigns?.topCampaigns?.length">
-          <div class="section-title-wrap">
-            <h3 class="section-heading">Campaign Performance</h3>
-            <span class="section-subheading">The campaigns with the most emails sent, all time</span>
-          </div>
-          <div class="chart-card">
-            <table class="cp-table">
-              <thead><tr><th>Campaign</th><th>Status</th><th>Sent</th><th>Opened</th><th>Open rate</th><th>Replies</th></tr></thead>
-              <tbody>
-                <tr *ngFor="let t of d.campaigns!.topCampaigns">
-                  <td><a [routerLink]="['/campaigns', t.id]" class="view-report-link">{{ t.name }}</a></td>
-                  <td>{{ t.status | titlecase }}</td>
-                  <td>{{ t.sent | crmNumber }}</td>
-                  <td>{{ t.opened | crmNumber }}</td>
-                  <td>{{ t.openRate === null ? '—' : (t.openRate | percent:'1.0-1') }}</td>
-                  <td>{{ t.replied | crmNumber }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <!-- ═══════════════════════════════════════════════════════════════ -->
-        <!-- 2. PIPELINE: DEALS BY STAGE & DEAL VALUE BY STAGE               -->
-        <!-- ═══════════════════════════════════════════════════════════════ -->
-        <section *ngIf="d.userRole !== 'MARKETING'" [ngClass]="(d.activitiesByType ? 1 : 0) + (rbac.can('deal.view') ? 2 : 0) === 3 ? 'charts-3col' : 'charts-2col'">
-          <!-- Deals by Stage -->
-          <div *ngIf="rbac.can('deal.view')" class="chart-card fixed-height-card">
-            <div class="chart-card-header">
-              <div class="card-title-group">
-                <h3 class="card-title">Deals by Stage</h3>
-                <span class="card-subtitle">Distribution across sales pipeline</span>
-              </div>
-              <a [routerLink]="['/reports']" [queryParams]="{ report: 'deal-value-by-stage' }" class="view-report-link">
-                <span>View Report</span>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <line x1="5" y1="12" x2="19" y2="12"></line>
-                  <polyline points="12 5 19 12 12 19"></polyline>
-                </svg>
-              </a>
-            </div>
-
-            <div class="stage-list" *ngIf="d.dealsByStage && d.dealsByStage.length > 0; else noDealsTpl">
-              <div class="stage-item" *ngFor="let s of d.dealsByStage">
-                <div class="stage-header-row">
-                  <div class="stage-label-group">
-                    <span class="stage-dot" [style.background-color]="s.color"></span>
-                    <span class="stage-name" [title]="s.stage">{{ s.stage }}</span>
-                  </div>
-                  <span class="stage-count">{{ s.count | crmNumber }}</span>
+        @if (campaignKpis().length) {
+          <section class="kpis">
+            @for (k of campaignKpis(); track k.key; let i = $index) {
+              <article class="kpi" [style.--accent]="k.accent" [style.--i]="i">
+                <div class="kpi-top">
+                  <span class="kpi-label">{{ k.label }}</span>
+                  <span class="kpi-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path [attr.d]="k.icon"/></svg></span>
                 </div>
-                <div class="stage-progress-track">
-                  <div
-                    class="stage-progress-fill"
-                    [style.width.%]="getMaxStageCount() > 0 ? (s.count * 100) / getMaxStageCount() : 0"
-                    [style.background-color]="s.color"></div>
-                </div>
-              </div>
-            </div>
-            <ng-template #noDealsTpl>
-              <div class="chart-empty-state">No deal records available in your visibility scope.</div>
-            </ng-template>
-          </div>
+                <h2 crmCountUp class="kpi-value">{{ k.value }}</h2>
+                <span class="kpi-sub">{{ k.sub }}
+                  @if (k.link) { · <a [routerLink]="k.link" class="inline-link">Open</a> }
+                </span>
+                @if (k.meter != null) { <div class="meter"><i [style.width.%]="k.meter"></i></div> }
+              </article>
+            }
+          </section>
+        }
 
-          <!-- Deal Value by Stage -->
-          <div *ngIf="rbac.can('deal.view')" class="chart-card fixed-height-card">
-            <div class="chart-card-header">
-              <div class="card-title-group">
-                <h3 class="card-title">Deal Value by Stage</h3>
-                <span class="card-subtitle">Monetary volume per pipeline stage</span>
-              </div>
-              <a [routerLink]="['/reports']" [queryParams]="{ report: 'deal-value-by-stage' }" class="view-report-link">
-                <span>View Report</span>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <line x1="5" y1="12" x2="19" y2="12"></line>
-                  <polyline points="12 5 19 12 12 19"></polyline>
-                </svg>
-              </a>
+        <!-- Campaign performance (marketing) -->
+        @if (d.userRole === 'MARKETING' && d.campaigns?.topCampaigns?.length) {
+          <dx-card title="Campaign performance" subtitle="The campaigns with the most emails sent, all time">
+            <div class="table-wrap">
+              <table class="cp-table">
+                <thead><tr><th>Campaign</th><th>Status</th><th>Sent</th><th>Opened</th><th>Open rate</th><th>Replies</th></tr></thead>
+                <tbody>
+                  @for (t of d.campaigns!.topCampaigns; track t.id) {
+                    <tr>
+                      <td><a [routerLink]="['/campaigns', t.id]" class="inline-link">{{ t.name }}</a></td>
+                      <td><span class="chip">{{ t.status | titlecase }}</span></td>
+                      <td>{{ t.sent | crmNumber }}</td>
+                      <td>{{ t.opened | crmNumber }}</td>
+                      <td>{{ t.openRate === null ? '—' : (t.openRate | percent:'1.0-1') }}</td>
+                      <td>{{ t.replied | crmNumber }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </dx-card>
+        }
+
+        <!-- ═══ Pipeline ═══ -->
+        @if (d.userRole !== 'MARKETING') {
+          <section class="grid" [class.g3]="pipelineCols() === 3" [class.g2]="pipelineCols() === 2">
+            @if (rbac.can('deal.view')) {
+              <dx-card title="Deals by stage" subtitle="Distribution across the sales pipeline" report="deal-value-by-stage">
+                @if (d.dealsByStage?.length) {
+                  <dx-bar-list [items]="d.dealsByStage" labelKey="stage" valueKey="count" [fmt]="fmtNum" [showShare]="true"/>
+                } @else { <div class="empty">No deal records in your visibility scope.</div> }
+              </dx-card>
+
+              <dx-card title="Deal value by stage" subtitle="Monetary volume per pipeline stage" report="deal-value-by-stage">
+                @if (d.dealValueByStage?.length) {
+                  <dx-bar-list [items]="d.dealValueByStage" labelKey="stage" valueKey="totalAmount" [fmt]="fmtCur"/>
+                } @else { <div class="empty">No deal value for the selected period.</div> }
+              </dx-card>
+            }
+
+            @if (d.activitiesByType) {
+              <dx-card title="Activities by type" subtitle="Customer interaction volume">
+                @if (d.activitiesByType.length && totalActivities() > 0) {
+                  <dx-donut [items]="d.activitiesByType" centerLabel="Activities"/>
+                } @else { <div class="empty">No activities logged in the selected period.</div> }
+              </dx-card>
+            }
+          </section>
+        }
+
+        <!-- ═══ Created by me ═══ -->
+        @if (d.companiesCreatedByMeOverTime || d.contactsCreatedByMeOverTime || (rbac.can('deal.view') && d.dealsCreatedByMeOverTime)) {
+          <section class="block">
+            <div class="block-head"><h3>My creation analytics</h3><span>Records you created across the selected period</span></div>
+            <div class="grid g3">
+              @if (d.companiesCreatedByMeOverTime) {
+                <dx-card title="Companies created by me" subtitle="My new company additions">
+                  <dx-area-chart [points]="d.companiesCreatedByMeOverTime" color="var(--dx-blue)" unit="companies" [height]="130" emptyText="No companies created by you in this period"/>
+                </dx-card>
+              }
+              @if (d.contactsCreatedByMeOverTime) {
+                <dx-card title="Contacts created by me" subtitle="My new contact additions">
+                  <dx-area-chart [points]="d.contactsCreatedByMeOverTime" color="var(--dx-teal)" unit="contacts" [height]="130" emptyText="No contacts created by you in this period"/>
+                </dx-card>
+              }
+              @if (rbac.can('deal.view') && d.dealsCreatedByMeOverTime) {
+                <dx-card title="Deals created by me" subtitle="My new sales opportunities">
+                  <dx-area-chart [points]="d.dealsCreatedByMeOverTime" color="var(--dx-amber)" unit="deals" [height]="130" emptyText="No deals created by you in this period"/>
+                </dx-card>
+              }
+            </div>
+          </section>
+        }
+
+        <!-- ═══ Activities over time ═══ -->
+        @if (d.userRole !== 'MARKETING') {
+          <dx-card title="Activities over time" subtitle="Engagement and logged tasks within your visibility scope">
+            <dx-area-chart [points]="d.activitiesOverTime ?? []" color="var(--dx-blue)" unit="activities" [height]="190" emptyText="No activities logged in the selected period"/>
+          </dx-card>
+        }
+
+        <!-- ═══ Marketing breakdowns ═══ -->
+        @if (d.userRole === 'MARKETING') {
+          <section class="grid g2">
+            @if (d.contactsByLifecycleStage) {
+              <dx-card title="Contacts by lifecycle stage" subtitle="Accessible contacts distribution">
+                @if (d.contactsByLifecycleStage.length) {
+                  <dx-bar-list [items]="d.contactsByLifecycleStage" [fmt]="fmtNum" [showShare]="true"/>
+                } @else { <div class="empty">No contacts found in the current scope.</div> }
+              </dx-card>
+            }
+            @if (d.companiesByIndustry) {
+              <dx-card title="Companies by industry" subtitle="Accessible companies grouped by sector">
+                @if (d.companiesByIndustry.length) {
+                  <dx-bar-list [items]="d.companiesByIndustry" [fmt]="fmtNum" [showShare]="true"/>
+                } @else { <div class="empty">No companies found in the current scope.</div> }
+              </dx-card>
+            }
+          </section>
+        }
+
+        <!-- ═══ Sales manager: team ═══ -->
+        @if (d.userRole === 'SALES_MANAGER') {
+          <section class="block">
+            <div class="block-head row">
+              <div><h3>Managed team performance</h3><span>Team-level pipeline, rep activity and sales performance</span></div>
+              @if (d.teamAnalytics?.length) { <ng-container *ngTemplateOutlet="teamSwitch"/> }
             </div>
 
-            <div class="stage-list" *ngIf="d.dealValueByStage && d.dealValueByStage.length > 0; else noDealValTpl">
-              <div class="stage-item" *ngFor="let s of d.dealValueByStage">
-                <div class="stage-header-row">
-                  <div class="stage-label-group">
-                    <span class="stage-dot" [style.background-color]="s.color"></span>
-                    <span class="stage-name" [title]="s.stage">{{ s.stage }}</span>
-                  </div>
-                  <span class="stage-val-amount">{{ s.totalAmount | crmCurrency:'INR':'standard':false }}</span>
-                </div>
-                <div class="stage-progress-track">
-                  <div
-                    class="stage-progress-fill"
-                    [style.width.%]="getMaxStageAmount() > 0 ? (s.totalAmount * 100) / getMaxStageAmount() : 0"
-                    [style.background-color]="s.color"></div>
-                </div>
+            @if (currentTeamAnalytics(); as team) {
+              <div class="grid g2">
+                <dx-card title="Deals by rep" [subtitle]="'Deal count for ' + team.teamName">
+                  @if (team.dealsByRep.length) { <dx-bar-list [items]="team.dealsByRep" [fmt]="fmtNum" accent="var(--dx-blue)"/> }
+                  @else { <div class="empty">No deals for this team in the selected period.</div> }
+                </dx-card>
+                <dx-card title="Deal value by rep" subtitle="Pipeline value per sales representative">
+                  @if (team.dealValueByRep.length) { <dx-bar-list [items]="team.dealValueByRep" valueKey="totalAmountRaw" displayKey="" [fmt]="fmtCur" accent="var(--dx-teal)"/> }
+                  @else { <div class="empty">No deal value recorded for this team.</div> }
+                </dx-card>
               </div>
+              <dx-card title="Team pipeline" [subtitle]="'Pipeline stage distribution for ' + team.teamName">
+                @if (team.teamPipeline.length) { <dx-bar-list [items]="team.teamPipeline" labelKey="stage" valueKey="count" [fmt]="fmtNum" [showShare]="true"/> }
+                @else { <div class="empty">No pipeline data for this team in the selected period.</div> }
+              </dx-card>
+            } @else {
+              <div class="empty card-like">No active managed teams in your current scope.</div>
+            }
+          </section>
+        }
+
+        <!-- ═══ Admin: org growth ═══ -->
+        @if (d.companiesCreatedOverTime && (d.userRole === 'ADMIN' || d.userRole === 'SUPER_ADMIN')) {
+          <section class="block">
+            <div class="block-head"><h3>Organization growth</h3><span>CRM data acquisition trends across the organization</span></div>
+            <div class="grid g3">
+              <dx-card title="Companies created" subtitle="New company accounts" report="companies-created-over-time">
+                <dx-area-chart [points]="d.companiesCreatedOverTime" color="var(--dx-blue)" unit="companies" [height]="130" emptyText="No companies created in this period"/>
+              </dx-card>
+              <dx-card title="Contacts created" subtitle="New leads and contacts" report="contacts-created-over-time">
+                <dx-area-chart [points]="d.contactsCreatedOverTime ?? []" color="var(--dx-teal)" unit="contacts" [height]="130" emptyText="No contacts created in this period"/>
+              </dx-card>
+              <dx-card title="Deals created" subtitle="New sales opportunity volume" report="deals-created-over-time">
+                <dx-area-chart [points]="d.dealsCreatedOverTime ?? []" color="var(--dx-amber)" unit="deals" [height]="130" emptyText="No deals created in this period"/>
+              </dx-card>
             </div>
-            <ng-template #noDealValTpl>
-              <div class="chart-empty-state">No deal value available for selected period.</div>
-            </ng-template>
-          </div>
+          </section>
+        }
 
-          <!-- Activities by Type (Donut - Shown for Viewer, Admin, Super Admin) -->
-          <div class="chart-card fixed-height-card" *ngIf="d.activitiesByType">
-            <div class="chart-card-header">
-              <div class="card-title-group">
-                <h3 class="card-title">Activities by Type</h3>
-                <span class="card-subtitle">Customer interaction volume</span>
-              </div>
-              <a [routerLink]="['/reports']" [queryParams]="{ report: 'activities-by-type' }" class="view-report-link">
-                <span>View Report</span>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <line x1="5" y1="12" x2="19" y2="12"></line>
-                  <polyline points="12 5 19 12 12 19"></polyline>
-                </svg>
-              </a>
+        <!-- ═══ Admin: roles ═══ -->
+        @if (d.userRole === 'ADMIN' || d.userRole === 'SUPER_ADMIN') {
+          <section class="block">
+            <div class="block-head"><h3>Role distribution &amp; production</h3><span>Activity, user allocation and creation volume by user role</span></div>
+            <div class="grid g2">
+              @if (d.usersByRole?.length) {
+                <dx-card title="Users by role" subtitle="Active CRM users per role">
+                  <dx-bar-list [items]="d.usersByRole!" accent="var(--dx-violet)" [fmt]="fmtNum"/>
+                </dx-card>
+              }
+              @if (d.activitiesByRole?.length) {
+                <dx-card title="Activities by role" subtitle="Activity logs per role group">
+                  <dx-bar-list [items]="d.activitiesByRole!" accent="var(--dx-blue)" [fmt]="fmtNum"/>
+                </dx-card>
+              }
             </div>
-
-            <div class="donut-card-body" *ngIf="getTotalActivitiesCount() > 0; else noActTpl">
-              <div class="donut-visual-wrap">
-                <svg viewBox="0 0 140 140" class="donut-svg">
-                  <circle cx="70" cy="70" r="48" fill="none" stroke="#e6e9ed" stroke-width="16" />
-                  <circle
-                    *ngFor="let seg of getDonutSegments(d.activitiesByType)"
-                    cx="70" cy="70" r="48"
-                    fill="none"
-                    [attr.stroke]="seg.color"
-                    stroke-width="16"
-                    [attr.stroke-dasharray]="seg.dashArray"
-                    [attr.stroke-dashoffset]="seg.dashOffset"
-                    class="donut-segment" />
-                </svg>
-                <div class="donut-center-content">
-                  <span crmCountUp class="center-stat-val">{{ getTotalActivitiesCount() | crmNumber }}</span>
-                  <span class="center-stat-label">Activities</span>
-                </div>
+            @if (d.companiesCreatedByRole || d.contactsCreatedByRole || d.dealsCreatedByRole) {
+              <div class="grid g3">
+                @if (d.companiesCreatedByRole?.length) {
+                  <dx-card title="Companies created by role" subtitle="Account additions by creator role">
+                    <dx-bar-list [items]="d.companiesCreatedByRole!" accent="var(--dx-blue)" [fmt]="fmtNum"/>
+                  </dx-card>
+                }
+                @if (d.contactsCreatedByRole?.length) {
+                  <dx-card title="Contacts created by role" subtitle="Contact additions by creator role">
+                    <dx-bar-list [items]="d.contactsCreatedByRole!" accent="var(--dx-teal)" [fmt]="fmtNum"/>
+                  </dx-card>
+                }
+                @if (d.dealsCreatedByRole?.length) {
+                  <dx-card title="Deals created by role" subtitle="Deal additions by creator role">
+                    <dx-bar-list [items]="d.dealsCreatedByRole!" accent="var(--dx-amber)" [fmt]="fmtNum"/>
+                  </dx-card>
+                }
               </div>
+            }
+          </section>
+        }
 
-              <div class="donut-legend-list">
-                <div class="legend-row" *ngFor="let t of d.activitiesByType">
-                  <div class="legend-item-left">
-                    <span class="legend-pill-dot" [style.background-color]="t.color"></span>
-                    <span class="legend-type-title">{{ t.label }}</span>
-                  </div>
-                  <div class="legend-item-right">
-                    <span class="legend-type-val">{{ t.count | crmNumber }}</span>
-                    <span class="legend-type-pct">({{ t.percentage }}%)</span>
-                  </div>
-                </div>
-              </div>
+        <!-- ═══ Admin: team creation ═══ -->
+        @if ((d.userRole === 'ADMIN' || d.userRole === 'SUPER_ADMIN') && d.teamAnalytics?.length) {
+          <section class="block">
+            <div class="block-head row">
+              <div><h3>Team creation analytics</h3><span>Records created and assigned per team</span></div>
+              <ng-container *ngTemplateOutlet="teamSwitch"/>
             </div>
-            <ng-template #noActTpl>
-              <div class="chart-empty-state">No activities logged in selected period.</div>
-            </ng-template>
-          </div>
-        </section>
-
-        <!-- ═══════════════════════════════════════════════════════════════ -->
-        <!-- 3. PERSONAL "CREATED BY ME" (SALES REP & SALES MANAGER)         -->
-        <!-- ═══════════════════════════════════════════════════════════════ -->
-        <section class="section-block" *ngIf="d.companiesCreatedByMeOverTime || d.contactsCreatedByMeOverTime || (rbac.can('deal.view') && d.dealsCreatedByMeOverTime)">
-          <div class="section-title-wrap">
-            <h3 class="section-heading">My Creation Analytics</h3>
-            <span class="section-subheading">Records created by you dynamically across the selected timeframe</span>
-          </div>
-
-          <div class="charts-3col">
-            <!-- Companies Created by Me Over Time -->
-            <div class="chart-card">
-              <div class="chart-card-header">
-                <div class="card-title-group">
-                  <h3 class="card-title">Companies Created by Me</h3>
-                  <span class="card-subtitle">My new company additions</span>
-                </div>
+            @if (currentTeamAnalytics(); as team) {
+              <div class="grid g3">
+                <article class="kpi mini" style="--accent: var(--dx-blue)">
+                  <span class="kpi-label">Companies created</span>
+                  <h3 crmCountUp class="kpi-value">{{ team.companiesCreated | crmNumber }}</h3>
+                  <span class="kpi-sub">Assigned to {{ team.teamName }}</span>
+                </article>
+                <article class="kpi mini" style="--accent: var(--dx-teal)">
+                  <span class="kpi-label">Contacts created</span>
+                  <h3 crmCountUp class="kpi-value">{{ team.contactsCreated | crmNumber }}</h3>
+                  <span class="kpi-sub">Assigned to {{ team.teamName }}</span>
+                </article>
+                <article class="kpi mini" style="--accent: var(--dx-amber)">
+                  <span class="kpi-label">Deals created</span>
+                  <h3 crmCountUp class="kpi-value">{{ team.dealsCreated | crmNumber }}</h3>
+                  <span class="kpi-sub">Assigned to {{ team.teamName }}</span>
+                </article>
               </div>
+            }
+          </section>
+        }
 
-              <div class="sparkline-chart-container" *ngIf="d.companiesCreatedByMeOverTime && d.companiesCreatedByMeOverTime.length > 0; else noCompMeTpl">
-                <div class="chart-svg-wrap">
-                  <svg viewBox="0 0 340 120" class="sparkline-svg" preserveAspectRatio="none">
-                    <defs>
-                      <linearGradient id="compMeGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="#104b7f" stop-opacity="0.22" />
-                        <stop offset="100%" stop-color="#104b7f" stop-opacity="0.0" />
-                      </linearGradient>
-                    </defs>
-                    <line x1="0" y1="30" x2="340" y2="30" stroke="#e6e9ed" stroke-dasharray="3,3" />
-                    <line x1="0" y1="60" x2="340" y2="60" stroke="#e6e9ed" stroke-dasharray="3,3" />
-                    <line x1="0" y1="90" x2="340" y2="90" stroke="#e6e9ed" stroke-dasharray="3,3" />
-                    <path [attr.d]="getSmoothAreaPath(d.companiesCreatedByMeOverTime, 340, 110)" fill="url(#compMeGrad)" />
-                    <path [attr.d]="getSmoothLinePath(d.companiesCreatedByMeOverTime, 340, 110)" fill="none" stroke="#104b7f" stroke-width="2.5" />
-                    <circle
-                      *ngFor="let pt of getActivePoints(d.companiesCreatedByMeOverTime, 340, 110)"
-                      [attr.cx]="pt.x"
-                      [attr.cy]="pt.y"
-                      r="4"
-                      fill="#ffffff"
-                      stroke="#104b7f"
-                      stroke-width="2.5"
-                      class="chart-point">
-                      <title>{{ pt.label }}: {{ pt.val }} companies</title>
-                    </circle>
-                  </svg>
-                </div>
-                <div class="chart-x-axis">
-                  <span>{{ d.companiesCreatedByMeOverTime[0]?.period }}</span>
-                  <span>{{ d.companiesCreatedByMeOverTime[getMidIndex(d.companiesCreatedByMeOverTime)]?.period }}</span>
-                  <span>{{ d.companiesCreatedByMeOverTime[d.companiesCreatedByMeOverTime.length - 1]?.period }}</span>
-                </div>
-              </div>
-              <ng-template #noCompMeTpl>
-                <div class="chart-empty-state">No companies created by you during this period.</div>
-              </ng-template>
+        <!-- ═══ Admin: owners, email, teams ═══ -->
+        @if (d.userRole === 'SUPER_ADMIN' || d.userRole === 'ADMIN') {
+          <section class="block">
+            <div class="block-head"><h3>Owners &amp; email activity</h3><span>Deals per rep, email volume and team pipeline across the organization</span></div>
+            <div class="grid g2">
+              @if (d.dealsByOwner?.length) {
+                <dx-card title="Deals by owner" subtitle="Deal count per sales representative">
+                  <dx-bar-list [items]="d.dealsByOwner!" [limit]="10" accent="var(--dx-blue)" [fmt]="fmtNum"/>
+                </dx-card>
+              }
+              @if (d.emailActivityOverTime) {
+                <dx-card title="Email activity over time" subtitle="Volume of sent and received emails">
+                  @if (d.emailActivityOverTime.length) {
+                    <dx-column-chart [items]="d.emailActivityOverTime" [series]="emailSeries" [height]="170"/>
+                  } @else { <div class="empty">No email activity in the selected period.</div> }
+                </dx-card>
+              }
             </div>
 
-            <!-- Contacts Created by Me Over Time -->
-            <div class="chart-card">
-              <div class="chart-card-header">
-                <div class="card-title-group">
-                  <h3 class="card-title">Contacts Created by Me</h3>
-                  <span class="card-subtitle">My new contact additions</span>
-                </div>
+            @if (d.dealValueByTeam?.length) {
+              <div class="grid g2">
+                <dx-card title="Deals by team" subtitle="Deal count grouped by assigned team">
+                  <dx-bar-list [items]="d.dealValueByTeam!" accent="var(--dx-violet)" [fmt]="fmtNum"/>
+                </dx-card>
+                <dx-card title="Deal value by team" subtitle="Total deal value grouped by assigned team">
+                  <dx-bar-list [items]="d.dealValueByTeam!" valueKey="totalAmountRaw" displayKey="totalAmount" accent="var(--dx-teal)"/>
+                </dx-card>
               </div>
+            }
+          </section>
+        }
+      }
 
-              <div class="sparkline-chart-container" *ngIf="d.contactsCreatedByMeOverTime && d.contactsCreatedByMeOverTime.length > 0; else noContMeTpl">
-                <div class="chart-svg-wrap">
-                  <svg viewBox="0 0 340 120" class="sparkline-svg" preserveAspectRatio="none">
-                    <defs>
-                      <linearGradient id="contMeGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="#1c75ad" stop-opacity="0.22" />
-                        <stop offset="100%" stop-color="#1c75ad" stop-opacity="0.0" />
-                      </linearGradient>
-                    </defs>
-                    <line x1="0" y1="30" x2="340" y2="30" stroke="#e6e9ed" stroke-dasharray="3,3" />
-                    <line x1="0" y1="60" x2="340" y2="60" stroke="#e6e9ed" stroke-dasharray="3,3" />
-                    <line x1="0" y1="90" x2="340" y2="90" stroke="#e6e9ed" stroke-dasharray="3,3" />
-                    <path [attr.d]="getSmoothAreaPath(d.contactsCreatedByMeOverTime, 340, 110)" fill="url(#contMeGrad)" />
-                    <path [attr.d]="getSmoothLinePath(d.contactsCreatedByMeOverTime, 340, 110)" fill="none" stroke="#1c75ad" stroke-width="2.5" />
-                    <circle
-                      *ngFor="let pt of getActivePoints(d.contactsCreatedByMeOverTime, 340, 110)"
-                      [attr.cx]="pt.x"
-                      [attr.cy]="pt.y"
-                      r="4"
-                      fill="#ffffff"
-                      stroke="#1c75ad"
-                      stroke-width="2.5"
-                      class="chart-point">
-                      <title>{{ pt.label }}: {{ pt.val }} contacts</title>
-                    </circle>
-                  </svg>
-                </div>
-                <div class="chart-x-axis">
-                  <span>{{ d.contactsCreatedByMeOverTime[0]?.period }}</span>
-                  <span>{{ d.contactsCreatedByMeOverTime[getMidIndex(d.contactsCreatedByMeOverTime)]?.period }}</span>
-                  <span>{{ d.contactsCreatedByMeOverTime[d.contactsCreatedByMeOverTime.length - 1]?.period }}</span>
-                </div>
-              </div>
-              <ng-template #noContMeTpl>
-                <div class="chart-empty-state">No contacts created by you during this period.</div>
-              </ng-template>
-            </div>
-
-            <!-- Deals Created by Me Over Time -->
-            <div class="chart-card" *ngIf="rbac.can('deal.view')">
-              <div class="chart-card-header">
-                <div class="card-title-group">
-                  <h3 class="card-title">Deals Created by Me</h3>
-                  <span class="card-subtitle">My new sales opportunities</span>
-                </div>
-              </div>
-
-              <div class="sparkline-chart-container" *ngIf="d.dealsCreatedByMeOverTime && d.dealsCreatedByMeOverTime.length > 0; else noDealsMeTpl">
-                <div class="chart-svg-wrap">
-                  <svg viewBox="0 0 340 120" class="sparkline-svg" preserveAspectRatio="none">
-                    <defs>
-                      <linearGradient id="dealMeGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="#b5873a" stop-opacity="0.22" />
-                        <stop offset="100%" stop-color="#b5873a" stop-opacity="0.0" />
-                      </linearGradient>
-                    </defs>
-                    <line x1="0" y1="30" x2="340" y2="30" stroke="#e6e9ed" stroke-dasharray="3,3" />
-                    <line x1="0" y1="60" x2="340" y2="60" stroke="#e6e9ed" stroke-dasharray="3,3" />
-                    <line x1="0" y1="90" x2="340" y2="90" stroke="#e6e9ed" stroke-dasharray="3,3" />
-                    <path [attr.d]="getSmoothAreaPath(d.dealsCreatedByMeOverTime, 340, 110)" fill="url(#dealMeGrad)" />
-                    <path [attr.d]="getSmoothLinePath(d.dealsCreatedByMeOverTime, 340, 110)" fill="none" stroke="#b5873a" stroke-width="2.5" />
-                    <circle
-                      *ngFor="let pt of getActivePoints(d.dealsCreatedByMeOverTime, 340, 110)"
-                      [attr.cx]="pt.x"
-                      [attr.cy]="pt.y"
-                      r="4"
-                      fill="#ffffff"
-                      stroke="#b5873a"
-                      stroke-width="2.5"
-                      class="chart-point">
-                      <title>{{ pt.label }}: {{ pt.val }} deals</title>
-                    </circle>
-                  </svg>
-                </div>
-                <div class="chart-x-axis">
-                  <span>{{ d.dealsCreatedByMeOverTime[0]?.period }}</span>
-                  <span>{{ d.dealsCreatedByMeOverTime[getMidIndex(d.dealsCreatedByMeOverTime)]?.period }}</span>
-                  <span>{{ d.dealsCreatedByMeOverTime[d.dealsCreatedByMeOverTime.length - 1]?.period }}</span>
-                </div>
-              </div>
-              <ng-template #noDealsMeTpl>
-                <div class="chart-empty-state">No deals created by you during this period.</div>
-              </ng-template>
-            </div>
-          </div>
-        </section>
-
-        <!-- ═══════════════════════════════════════════════════════════════ -->
-        <!-- 4. ACTIVITIES OVER TIME (ALL ROLES)                             -->
-        <!-- ═══════════════════════════════════════════════════════════════ -->
-        <section class="section-block" *ngIf="d.userRole !== 'MARKETING'">
-          <div class="chart-card">
-            <div class="chart-card-header">
-              <div class="card-title-group">
-                <h3 class="card-title">Activities Over Time</h3>
-                <span class="card-subtitle">Engagement & logged tasks within your visibility scope</span>
-              </div>
-              <a [routerLink]="['/reports']" [queryParams]="{ report: 'activities-over-time' }" class="view-report-link">
-                <span>View Report</span>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <line x1="5" y1="12" x2="19" y2="12"></line>
-                  <polyline points="12 5 19 12 12 19"></polyline>
-                </svg>
-              </a>
-            </div>
-
-            <div class="sparkline-chart-container" *ngIf="d.activitiesOverTime && d.activitiesOverTime.length > 0; else noActOverTimeTpl">
-              <div class="chart-svg-wrap">
-                <svg viewBox="0 0 1080 140" class="sparkline-svg" preserveAspectRatio="none">
-                  <defs>
-                    <linearGradient id="actWideGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stop-color="#1a6fa7" stop-opacity="0.22" />
-                      <stop offset="100%" stop-color="#1a6fa7" stop-opacity="0.0" />
-                    </linearGradient>
-                  </defs>
-                  <line x1="0" y1="35" x2="1080" y2="35" stroke="#e6e9ed" stroke-dasharray="3,3" />
-                  <line x1="0" y1="70" x2="1080" y2="70" stroke="#e6e9ed" stroke-dasharray="3,3" />
-                  <line x1="0" y1="105" x2="1080" y2="105" stroke="#e6e9ed" stroke-dasharray="3,3" />
-                  <path [attr.d]="getSmoothAreaPath(d.activitiesOverTime, 1080, 130)" fill="url(#actWideGrad)" />
-                  <path [attr.d]="getSmoothLinePath(d.activitiesOverTime, 1080, 130)" fill="none" stroke="#1a6fa7" stroke-width="2.5" />
-                  <circle
-                    *ngFor="let pt of getActivePoints(d.activitiesOverTime, 1080, 130)"
-                    [attr.cx]="pt.x"
-                    [attr.cy]="pt.y"
-                    r="4"
-                    fill="#ffffff"
-                    stroke="#1a6fa7"
-                    stroke-width="2.5"
-                    class="chart-point">
-                    <title>{{ pt.label }}: {{ pt.val }} activities</title>
-                  </circle>
-                </svg>
-              </div>
-              <div class="chart-x-axis">
-                <span>{{ d.activitiesOverTime[0]?.period }}</span>
-                <span>{{ d.activitiesOverTime[getMidIndex(d.activitiesOverTime)]?.period }}</span>
-                <span>{{ d.activitiesOverTime[d.activitiesOverTime.length - 1]?.period }}</span>
-              </div>
-            </div>
-            <ng-template #noActOverTimeTpl>
-              <div class="chart-empty-state">No activities logged during the selected period.</div>
-            </ng-template>
-          </div>
-        </section>
-
-        <!-- ═══════════════════════════════════════════════════════════════ -->
-        <!-- 5. MARKETING VISUALIZATIONS                         -->
-        <!-- ═══════════════════════════════════════════════════════════════ -->
-        <section class="charts-2col" *ngIf="d.userRole === 'MARKETING'">
-          <!-- Contacts by Lifecycle Stage -->
-          <div class="chart-card" *ngIf="d.contactsByLifecycleStage">
-            <div class="chart-card-header">
-              <div class="card-title-group">
-                <h3 class="card-title">Contacts by Lifecycle Stage</h3>
-                <span class="card-subtitle">Accessible contacts distribution</span>
-              </div>
-            </div>
-            <div class="breakdown-chart" *ngIf="d.contactsByLifecycleStage.length > 0; else noLifecycleTpl">
-              <div class="breakdown-row" *ngFor="let item of d.contactsByLifecycleStage">
-                <span class="breakdown-label" [title]="item.label">{{ item.label }}</span>
-                <div class="breakdown-bar-track">
-                  <div class="breakdown-bar"
-                    [style.width.%]="getMaxBreakdownCount(d.contactsByLifecycleStage) > 0 ? (item.count * 100) / getMaxBreakdownCount(d.contactsByLifecycleStage) : 0"
-                    [style.background]="item.color">
-                  </div>
-                </div>
-                <span class="breakdown-val">{{ item.count | crmNumber }}</span>
-              </div>
-            </div>
-            <ng-template #noLifecycleTpl>
-              <div class="chart-empty-state">No contacts found in current scope.</div>
-            </ng-template>
-          </div>
-
-          <!-- Companies by Industry -->
-          <div class="chart-card" *ngIf="d.companiesByIndustry">
-            <div class="chart-card-header">
-              <div class="card-title-group">
-                <h3 class="card-title">Companies by Industry</h3>
-                <span class="card-subtitle">Accessible companies grouped by sector</span>
-              </div>
-            </div>
-            <div class="breakdown-chart" *ngIf="d.companiesByIndustry.length > 0; else noIndustryTpl">
-              <div class="breakdown-row" *ngFor="let item of d.companiesByIndustry">
-                <span class="breakdown-label" [title]="item.label">{{ item.label }}</span>
-                <div class="breakdown-bar-track">
-                  <div class="breakdown-bar"
-                    [style.width.%]="getMaxBreakdownCount(d.companiesByIndustry) > 0 ? (item.count * 100) / getMaxBreakdownCount(d.companiesByIndustry) : 0"
-                    [style.background]="item.color">
-                  </div>
-                </div>
-                <span class="breakdown-val">{{ item.count | crmNumber }}</span>
-              </div>
-            </div>
-            <ng-template #noIndustryTpl>
-              <div class="chart-empty-state">No companies found in current scope.</div>
-            </ng-template>
-          </div>
-        </section>
-
-        <!-- ═══════════════════════════════════════════════════════════════ -->
-        <!-- 6. SALES MANAGER: MANAGED TEAM PERFORMANCE AREA               -->
-        <!-- ═══════════════════════════════════════════════════════════════ -->
-        <section class="section-block" *ngIf="d.userRole === 'SALES_MANAGER'">
-          <div class="section-title-wrap team-header-bar">
-            <div>
-              <h3 class="section-heading">Managed Team Performance</h3>
-              <span class="section-subheading">Team-level pipeline, rep activity, and sales performance</span>
-            </div>
-
-            <!-- Team Selector / Carousel [ ← Team A → ] -->
-            <div class="team-carousel-controls" *ngIf="d.teamAnalytics && d.teamAnalytics.length > 0">
-              <button
-                class="btn-carousel"
-                (click)="prevTeam()"
-                [disabled]="selectedTeamIdx() <= 0"
-                title="Previous Managed Team">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <polyline points="15 18 9 12 15 6"></polyline>
-                </svg>
-              </button>
-
-              <div class="team-badge">
-                <span class="team-name">{{ currentTeamAnalytics()?.teamName }}</span>
-                <span class="team-counter">({{ selectedTeamIdx() + 1 }} of {{ d.teamAnalytics.length }})</span>
-              </div>
-
-              <button
-                class="btn-carousel"
-                (click)="nextTeam()"
-                [disabled]="selectedTeamIdx() >= d.teamAnalytics.length - 1"
-                title="Next Managed Team">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <polyline points="9 18 15 12 9 6"></polyline>
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          <div *ngIf="currentTeamAnalytics() as team; else noManagedTeamsTpl">
-            <div class="charts-2col">
-              <!-- Deals by Rep -->
-              <div class="chart-card">
-                <div class="chart-card-header">
-                  <div class="card-title-group">
-                    <h3 class="card-title">Deals by Rep</h3>
-                    <span class="card-subtitle">Deal count for {{ team.teamName }}</span>
-                  </div>
-                </div>
-                <div class="breakdown-chart" *ngIf="team.dealsByRep.length > 0; else noTeamDealsTpl">
-                  <div class="breakdown-row" *ngFor="let item of team.dealsByRep">
-                    <span class="breakdown-label" [title]="item.label">{{ item.label }}</span>
-                    <div class="breakdown-bar-track">
-                      <div class="breakdown-bar"
-                        [style.width.%]="getMaxBreakdownCount(team.dealsByRep) > 0 ? (item.count * 100) / getMaxBreakdownCount(team.dealsByRep) : 0"
-                        [style.background]="item.color">
-                      </div>
-                    </div>
-                    <span class="breakdown-val">{{ item.count | crmNumber }}</span>
-                  </div>
-                </div>
-                <ng-template #noTeamDealsTpl>
-                  <div class="chart-empty-state">No deals found for this team in selected period.</div>
-                </ng-template>
-              </div>
-
-              <!-- Deal Value by Rep -->
-              <div class="chart-card">
-                <div class="chart-card-header">
-                  <div class="card-title-group">
-                    <h3 class="card-title">Deal Value by Rep</h3>
-                    <span class="card-subtitle">Pipeline value per sales representative</span>
-                  </div>
-                </div>
-                <div class="breakdown-chart" *ngIf="team.dealValueByRep.length > 0; else noTeamValTpl">
-                  <div class="breakdown-row" *ngFor="let item of team.dealValueByRep">
-                    <span class="breakdown-label" [title]="item.label">{{ item.label }}</span>
-                    <div class="breakdown-bar-track">
-                      <div class="breakdown-bar"
-                        [style.width.%]="getMaxBreakdownRaw(team.dealValueByRep) > 0 ? (item.totalAmountRaw! * 100) / getMaxBreakdownRaw(team.dealValueByRep) : 0"
-                        [style.background]="item.color">
-                      </div>
-                    </div>
-                    <span class="breakdown-val" [title]="item.totalAmount">{{ item.totalAmountRaw != null ? (item.totalAmountRaw | crmCurrency:'INR':'standard':false) : item.totalAmount }}</span>
-                  </div>
-                </div>
-                <ng-template #noTeamValTpl>
-                  <div class="chart-empty-state">No deal value recorded for this team in selected period.</div>
-                </ng-template>
-              </div>
-            </div>
-
-            <!-- Team Pipeline -->
-            <div class="chart-card team-pipeline-card">
-              <div class="chart-card-header">
-                <div class="card-title-group">
-                  <h3 class="card-title">Team Pipeline</h3>
-                  <span class="card-subtitle">Pipeline stage distribution for {{ team.teamName }}</span>
-                </div>
-              </div>
-              <div class="stage-list" *ngIf="team.teamPipeline.length > 0; else noTeamPipeTpl">
-                <div class="stage-item" *ngFor="let s of team.teamPipeline">
-                  <div class="stage-header-row">
-                    <div class="stage-label-group">
-                      <span class="stage-dot" [style.background-color]="s.color"></span>
-                      <span class="stage-name" [title]="s.stage">{{ s.stage }}</span>
-                    </div>
-                    <span class="stage-count">{{ s.count | crmNumber }} ({{ s.totalAmount != null ? (s.totalAmount | crmCurrency:'INR':'standard':false) : s.totalAmountFormatted }})</span>
-                  </div>
-                  <div class="stage-progress-track">
-                    <div
-                      class="stage-progress-fill"
-                      [style.width.%]="getMaxTeamPipelineCount(team.teamPipeline) > 0 ? (s.count * 100) / getMaxTeamPipelineCount(team.teamPipeline) : 0"
-                      [style.background-color]="s.color"></div>
-                  </div>
-                </div>
-              </div>
-              <ng-template #noTeamPipeTpl>
-                <div class="chart-empty-state">No pipeline data for this team in selected period.</div>
-              </ng-template>
-            </div>
-          </div>
-
-          <ng-template #noManagedTeamsTpl>
-            <div class="chart-card empty-panel">
-              <div class="chart-empty-state">No active managed teams available in your current scope.</div>
-            </div>
-          </ng-template>
-        </section>
-
-        <!-- ═══════════════════════════════════════════════════════════════ -->
-        <!-- 7. ADMIN & SUPER ADMIN: ORG RECORD CREATION OVER TIME           -->
-        <!-- ═══════════════════════════════════════════════════════════════ -->
-        <section class="section-block" *ngIf="d.companiesCreatedOverTime && (d.userRole === 'ADMIN' || d.userRole === 'SUPER_ADMIN')">
-          <div class="section-title-wrap">
-            <h3 class="section-heading">Organization Record Creation Over Time</h3>
-            <span class="section-subheading">CRM data acquisition trends across the organization</span>
-          </div>
-
-          <div class="charts-3col">
-            <!-- Companies Created Over Time -->
-            <div class="chart-card">
-              <div class="chart-card-header">
-                <div class="card-title-group">
-                  <h3 class="card-title">Companies Created Over Time</h3>
-                  <span class="card-subtitle">New company account additions</span>
-                </div>
-                <a [routerLink]="['/reports']" [queryParams]="{ report: 'companies-created-over-time' }" class="view-report-link">
-                  <span>View Report</span>
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <line x1="5" y1="12" x2="19" y2="12"></line>
-                    <polyline points="12 5 19 12 12 19"></polyline>
-                  </svg>
-                </a>
-              </div>
-
-              <div class="sparkline-chart-container" *ngIf="d.companiesCreatedOverTime.length > 0; else noCompOverTimeTpl">
-                <div class="chart-svg-wrap">
-                  <svg viewBox="0 0 340 120" class="sparkline-svg" preserveAspectRatio="none">
-                    <defs>
-                      <linearGradient id="compGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="#104b7f" stop-opacity="0.22" />
-                        <stop offset="100%" stop-color="#104b7f" stop-opacity="0.0" />
-                      </linearGradient>
-                    </defs>
-                    <line x1="0" y1="30" x2="340" y2="30" stroke="#e6e9ed" stroke-dasharray="3,3" />
-                    <line x1="0" y1="60" x2="340" y2="60" stroke="#e6e9ed" stroke-dasharray="3,3" />
-                    <line x1="0" y1="90" x2="340" y2="90" stroke="#e6e9ed" stroke-dasharray="3,3" />
-                    <path [attr.d]="getSmoothAreaPath(d.companiesCreatedOverTime, 340, 110)" fill="url(#compGrad)" />
-                    <path [attr.d]="getSmoothLinePath(d.companiesCreatedOverTime, 340, 110)" fill="none" stroke="#104b7f" stroke-width="2.5" />
-                    <circle
-                      *ngFor="let pt of getActivePoints(d.companiesCreatedOverTime, 340, 110)"
-                      [attr.cx]="pt.x"
-                      [attr.cy]="pt.y"
-                      r="4"
-                      fill="#ffffff"
-                      stroke="#104b7f"
-                      stroke-width="2.5"
-                      class="chart-point">
-                      <title>{{ pt.label }}: {{ pt.val }} companies</title>
-                    </circle>
-                  </svg>
-                </div>
-                <div class="chart-x-axis">
-                  <span>{{ d.companiesCreatedOverTime[0]?.period }}</span>
-                  <span>{{ d.companiesCreatedOverTime[getMidIndex(d.companiesCreatedOverTime)]?.period }}</span>
-                  <span>{{ d.companiesCreatedOverTime[d.companiesCreatedOverTime.length - 1]?.period }}</span>
-                </div>
-              </div>
-              <ng-template #noCompOverTimeTpl>
-                <div class="chart-empty-state">No company growth data in selected period.</div>
-              </ng-template>
-            </div>
-
-            <!-- Contacts Created Over Time -->
-            <div class="chart-card">
-              <div class="chart-card-header">
-                <div class="card-title-group">
-                  <h3 class="card-title">Contacts Created Over Time</h3>
-                  <span class="card-subtitle">New lead & contact additions</span>
-                </div>
-                <a [routerLink]="['/reports']" [queryParams]="{ report: 'contacts-created-over-time' }" class="view-report-link">
-                  <span>View Report</span>
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <line x1="5" y1="12" x2="19" y2="12"></line>
-                    <polyline points="12 5 19 12 12 19"></polyline>
-                  </svg>
-                </a>
-              </div>
-
-              <div class="sparkline-chart-container" *ngIf="d.contactsCreatedOverTime && d.contactsCreatedOverTime.length > 0; else noContOverTimeTpl">
-                <div class="chart-svg-wrap">
-                  <svg viewBox="0 0 340 120" class="sparkline-svg" preserveAspectRatio="none">
-                    <defs>
-                      <linearGradient id="contGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="#1c75ad" stop-opacity="0.22" />
-                        <stop offset="100%" stop-color="#1c75ad" stop-opacity="0.0" />
-                      </linearGradient>
-                    </defs>
-                    <line x1="0" y1="30" x2="340" y2="30" stroke="#e6e9ed" stroke-dasharray="3,3" />
-                    <line x1="0" y1="60" x2="340" y2="60" stroke="#e6e9ed" stroke-dasharray="3,3" />
-                    <line x1="0" y1="90" x2="340" y2="90" stroke="#e6e9ed" stroke-dasharray="3,3" />
-                    <path [attr.d]="getSmoothAreaPath(d.contactsCreatedOverTime, 340, 110)" fill="url(#contGrad)" />
-                    <path [attr.d]="getSmoothLinePath(d.contactsCreatedOverTime, 340, 110)" fill="none" stroke="#1c75ad" stroke-width="2.5" />
-                    <circle
-                      *ngFor="let pt of getActivePoints(d.contactsCreatedOverTime, 340, 110)"
-                      [attr.cx]="pt.x"
-                      [attr.cy]="pt.y"
-                      r="4"
-                      fill="#ffffff"
-                      stroke="#1c75ad"
-                      stroke-width="2.5"
-                      class="chart-point">
-                      <title>{{ pt.label }}: {{ pt.val }} contacts</title>
-                    </circle>
-                  </svg>
-                </div>
-                <div class="chart-x-axis">
-                  <span>{{ d.contactsCreatedOverTime[0]?.period }}</span>
-                  <span>{{ d.contactsCreatedOverTime[getMidIndex(d.contactsCreatedOverTime)]?.period }}</span>
-                  <span>{{ d.contactsCreatedOverTime[d.contactsCreatedOverTime.length - 1]?.period }}</span>
-                </div>
-              </div>
-              <ng-template #noContOverTimeTpl>
-                <div class="chart-empty-state">No contact growth data in selected period.</div>
-              </ng-template>
-            </div>
-
-            <!-- Deals Created Over Time -->
-            <div class="chart-card">
-              <div class="chart-card-header">
-                <div class="card-title-group">
-                  <h3 class="card-title">Deals Created Over Time</h3>
-                  <span class="card-subtitle">New sales opportunity volume</span>
-                </div>
-                <a [routerLink]="['/reports']" [queryParams]="{ report: 'deals-created-over-time' }" class="view-report-link">
-                  <span>View Report</span>
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <line x1="5" y1="12" x2="19" y2="12"></line>
-                    <polyline points="12 5 19 12 12 19"></polyline>
-                  </svg>
-                </a>
-              </div>
-
-              <div class="sparkline-chart-container" *ngIf="d.dealsCreatedOverTime && d.dealsCreatedOverTime.length > 0; else noDealsOverTimeTpl">
-                <div class="chart-svg-wrap">
-                  <svg viewBox="0 0 340 120" class="sparkline-svg" preserveAspectRatio="none">
-                    <defs>
-                      <linearGradient id="dealGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="#b5873a" stop-opacity="0.22" />
-                        <stop offset="100%" stop-color="#b5873a" stop-opacity="0.0" />
-                      </linearGradient>
-                    </defs>
-                    <line x1="0" y1="30" x2="340" y2="30" stroke="#e6e9ed" stroke-dasharray="3,3" />
-                    <line x1="0" y1="60" x2="340" y2="60" stroke="#e6e9ed" stroke-dasharray="3,3" />
-                    <line x1="0" y1="90" x2="340" y2="90" stroke="#e6e9ed" stroke-dasharray="3,3" />
-                    <path [attr.d]="getSmoothAreaPath(d.dealsCreatedOverTime, 340, 110)" fill="url(#dealGrad)" />
-                    <path [attr.d]="getSmoothLinePath(d.dealsCreatedOverTime, 340, 110)" fill="none" stroke="#b5873a" stroke-width="2.5" />
-                    <circle
-                      *ngFor="let pt of getActivePoints(d.dealsCreatedOverTime, 340, 110)"
-                      [attr.cx]="pt.x"
-                      [attr.cy]="pt.y"
-                      r="4"
-                      fill="#ffffff"
-                      stroke="#b5873a"
-                      stroke-width="2.5"
-                      class="chart-point">
-                      <title>{{ pt.label }}: {{ pt.val }} deals</title>
-                    </circle>
-                  </svg>
-                </div>
-                <div class="chart-x-axis">
-                  <span>{{ d.dealsCreatedOverTime[0]?.period }}</span>
-                  <span>{{ d.dealsCreatedOverTime[getMidIndex(d.dealsCreatedOverTime)]?.period }}</span>
-                  <span>{{ d.dealsCreatedOverTime[d.dealsCreatedOverTime.length - 1]?.period }}</span>
-                </div>
-              </div>
-              <ng-template #noDealsOverTimeTpl>
-                <div class="chart-empty-state">No deal creation data in selected period.</div>
-              </ng-template>
-            </div>
-          </div>
-        </section>
-
-        <!-- ═══════════════════════════════════════════════════════════════ -->
-        <!-- 8. ADMIN & SUPER ADMIN: ROLE ANALYTICS & CREATION BY ROLE       -->
-        <!-- ═══════════════════════════════════════════════════════════════ -->
-        <section class="section-block" *ngIf="d.userRole === 'ADMIN' || d.userRole === 'SUPER_ADMIN'">
-          <div class="section-title-wrap">
-            <h3 class="section-heading">Role Distribution & Production Analytics</h3>
-            <span class="section-subheading">Activity, user allocation, and creation volume broken down by user role</span>
-          </div>
-
-          <div class="charts-2col">
-            <!-- Users by Role -->
-            <div class="chart-card" *ngIf="d.usersByRole && d.usersByRole.length > 0">
-              <div class="chart-card-header">
-                <div class="card-title-group">
-                  <h3 class="card-title">Users by Role</h3>
-                  <span class="card-subtitle">Active CRM users per role</span>
-                </div>
-              </div>
-              <div class="breakdown-chart">
-                <div class="breakdown-row" *ngFor="let item of d.usersByRole">
-                  <span class="breakdown-label" [title]="item.label">{{ item.label }}</span>
-                  <div class="breakdown-bar-track">
-                    <div class="breakdown-bar"
-                      [style.width.%]="getMaxBreakdownCount(d.usersByRole) > 0 ? (item.count * 100) / getMaxBreakdownCount(d.usersByRole) : 0"
-                      [style.background]="item.color">
-                    </div>
-                  </div>
-                  <span class="breakdown-val">{{ item.count }}</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Activities by Role (Super Admin) -->
-            <div class="chart-card" *ngIf="d.activitiesByRole && d.activitiesByRole.length > 0">
-              <div class="chart-card-header">
-                <div class="card-title-group">
-                  <h3 class="card-title">Activities by Role</h3>
-                  <span class="card-subtitle">Activity logs per role group</span>
-                </div>
-              </div>
-              <div class="breakdown-chart">
-                <div class="breakdown-row" *ngFor="let item of d.activitiesByRole">
-                  <span class="breakdown-label" [title]="item.label">{{ item.label }}</span>
-                  <div class="breakdown-bar-track">
-                    <div class="breakdown-bar"
-                      [style.width.%]="getMaxBreakdownCount(d.activitiesByRole) > 0 ? (item.count * 100) / getMaxBreakdownCount(d.activitiesByRole) : 0"
-                      [style.background]="item.color">
-                    </div>
-                  </div>
-                  <span class="breakdown-val">{{ item.count }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Records Created by Role (Companies, Contacts, Deals) -->
-          <div class="charts-3col" *ngIf="d.companiesCreatedByRole || d.contactsCreatedByRole || d.dealsCreatedByRole">
-            <!-- Companies Created by Role -->
-            <div class="chart-card" *ngIf="d.companiesCreatedByRole && d.companiesCreatedByRole.length > 0">
-              <div class="chart-card-header">
-                <div class="card-title-group">
-                  <h3 class="card-title">Companies Created by Role</h3>
-                  <span class="card-subtitle">Account additions by creator role</span>
-                </div>
-              </div>
-              <div class="breakdown-chart">
-                <div class="breakdown-row" *ngFor="let item of d.companiesCreatedByRole">
-                  <span class="breakdown-label" [title]="item.label">{{ item.label }}</span>
-                  <div class="breakdown-bar-track">
-                    <div class="breakdown-bar"
-                      [style.width.%]="getMaxBreakdownCount(d.companiesCreatedByRole) > 0 ? (item.count * 100) / getMaxBreakdownCount(d.companiesCreatedByRole) : 0"
-                      [style.background]="item.color">
-                    </div>
-                  </div>
-                  <span class="breakdown-val">{{ item.count }}</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Contacts Created by Role -->
-            <div class="chart-card" *ngIf="d.contactsCreatedByRole && d.contactsCreatedByRole.length > 0">
-              <div class="chart-card-header">
-                <div class="card-title-group">
-                  <h3 class="card-title">Contacts Created by Role</h3>
-                  <span class="card-subtitle">Contact additions by creator role</span>
-                </div>
-              </div>
-              <div class="breakdown-chart">
-                <div class="breakdown-row" *ngFor="let item of d.contactsCreatedByRole">
-                  <span class="breakdown-label" [title]="item.label">{{ item.label }}</span>
-                  <div class="breakdown-bar-track">
-                    <div class="breakdown-bar"
-                      [style.width.%]="getMaxBreakdownCount(d.contactsCreatedByRole) > 0 ? (item.count * 100) / getMaxBreakdownCount(d.contactsCreatedByRole) : 0"
-                      [style.background]="item.color">
-                    </div>
-                  </div>
-                  <span class="breakdown-val">{{ item.count }}</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Deals Created by Role -->
-            <div class="chart-card" *ngIf="d.dealsCreatedByRole && d.dealsCreatedByRole.length > 0">
-              <div class="chart-card-header">
-                <div class="card-title-group">
-                  <h3 class="card-title">Deals Created by Role</h3>
-                  <span class="card-subtitle">Deal additions by creator role</span>
-                </div>
-              </div>
-              <div class="breakdown-chart">
-                <div class="breakdown-row" *ngFor="let item of d.dealsCreatedByRole">
-                  <span class="breakdown-label" [title]="item.label">{{ item.label }}</span>
-                  <div class="breakdown-bar-track">
-                    <div class="breakdown-bar"
-                      [style.width.%]="getMaxBreakdownCount(d.dealsCreatedByRole) > 0 ? (item.count * 100) / getMaxBreakdownCount(d.dealsCreatedByRole) : 0"
-                      [style.background]="item.color">
-                    </div>
-                  </div>
-                  <span class="breakdown-val">{{ item.count }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ═══════════════════════════════════════════════════════════════ -->
-        <!-- 9. ADMIN & SUPER ADMIN: INTERACTIVE TEAM CREATION ANALYTICS    -->
-        <!-- ═══════════════════════════════════════════════════════════════ -->
-        <section class="section-block" *ngIf="(d.userRole === 'ADMIN' || d.userRole === 'SUPER_ADMIN') && d.teamAnalytics && d.teamAnalytics.length > 0">
-          <div class="section-title-wrap team-header-bar">
-            <div>
-              <h3 class="section-heading">Team Creation Analytics</h3>
-              <span class="section-subheading">Records created and assigned per team in the organization</span>
-            </div>
-
-            <!-- Team Selector / Carousel [ ← Team A → ] -->
-            <div class="team-carousel-controls">
-              <button
-                class="btn-carousel"
-                (click)="prevTeam()"
-                [disabled]="selectedTeamIdx() <= 0"
-                title="Previous Team">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <polyline points="15 18 9 12 15 6"></polyline>
-                </svg>
-              </button>
-
-              <div class="team-badge">
-                <span class="team-name">{{ currentTeamAnalytics()?.teamName }}</span>
-                <span class="team-counter">({{ selectedTeamIdx() + 1 }} of {{ d.teamAnalytics.length }})</span>
-              </div>
-
-              <button
-                class="btn-carousel"
-                (click)="nextTeam()"
-                [disabled]="selectedTeamIdx() >= d.teamAnalytics.length - 1"
-                title="Next Team">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <polyline points="9 18 15 12 9 6"></polyline>
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          <div *ngIf="currentTeamAnalytics() as team" class="team-creation-summary-grid">
-            <div class="kpi-card mini-team-kpi">
-              <span class="kpi-label">Companies Created</span>
-              <h3 crmCountUp class="kpi-value text-blue">{{ team.companiesCreated | crmNumber }}</h3>
-              <span class="kpi-subtext">Assigned to {{ team.teamName }}</span>
-            </div>
-
-            <div class="kpi-card mini-team-kpi">
-              <span class="kpi-label">Contacts Created</span>
-              <h3 crmCountUp class="kpi-value text-emerald">{{ team.contactsCreated | crmNumber }}</h3>
-              <span class="kpi-subtext">Assigned to {{ team.teamName }}</span>
-            </div>
-
-            <div class="kpi-card mini-team-kpi">
-              <span class="kpi-label">Deals Created</span>
-              <h3 crmCountUp class="kpi-value text-amber">{{ team.dealsCreated | crmNumber }}</h3>
-              <span class="kpi-subtext">Assigned to {{ team.teamName }}</span>
-            </div>
-          </div>
-        </section>
-
-        <!-- ═══════════════════════════════════════════════════════════════ -->
-        <!-- 10. ADMIN & SUPER ADMIN: OWNER & EMAIL ACTIVITY                 -->
-        <!-- ═══════════════════════════════════════════════════════════════ -->
-        <section class="section-block" *ngIf="d.userRole === 'SUPER_ADMIN' || d.userRole === 'ADMIN'">
-          <div class="section-title-wrap">
-            <h3 class="section-heading">Organization-Wide Owners & Email Activity</h3>
-            <span class="section-subheading">Unrestricted view of deals per rep, email activity, and assigned team pipeline</span>
-          </div>
-
-          <div class="charts-2col">
-            <!-- Deals by Owner -->
-            <div class="chart-card" *ngIf="d.dealsByOwner && d.dealsByOwner.length > 0">
-              <div class="chart-card-header">
-                <div class="card-title-group">
-                  <h3 class="card-title">Deals by Owner</h3>
-                  <span class="card-subtitle">Deal count per sales representative</span>
-                </div>
-              </div>
-              <div class="breakdown-chart">
-                <div class="breakdown-row" *ngFor="let item of (d.dealsByOwner | slice:0:10)">
-                  <span class="breakdown-label" [title]="item.label">{{ item.label }}</span>
-                  <div class="breakdown-bar-track">
-                    <div class="breakdown-bar"
-                      [style.width.%]="getMaxBreakdownCount(d.dealsByOwner) > 0 ? (item.count * 100) / getMaxBreakdownCount(d.dealsByOwner) : 0"
-                      [style.background]="item.color">
-                    </div>
-                  </div>
-                  <span class="breakdown-val">{{ item.count }}</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Email Activity Over Time -->
-            <div class="chart-card" *ngIf="d.emailActivityOverTime">
-              <div class="chart-card-header">
-                <div class="card-title-group">
-                  <h3 class="card-title">Email Activity Over Time</h3>
-                  <span class="card-subtitle">Volume of sent and received emails</span>
-                </div>
-                <a [routerLink]="['/reports']" [queryParams]="{ report: 'emails-over-time' }" class="view-report-link">
-                  <span>View Report</span>
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <line x1="5" y1="12" x2="19" y2="12"></line>
-                    <polyline points="12 5 19 12 12 19"></polyline>
-                  </svg>
-                </a>
-              </div>
-
-              <div class="stacked-bars-container" *ngIf="d.emailActivityOverTime.length > 0; else noEmailOverTimeTpl">
-                <div class="stacked-bar-columns">
-                  <div class="stacked-col" *ngFor="let item of d.emailActivityOverTime">
-                    <div class="stacked-col-track" [title]="item.period + ': ' + item.sentCount + ' Sent, ' + item.receivedCount + ' Received'">
-                      <div
-                        class="bar-slice sent-slice"
-                        [style.height.%]="getMaxEmailCount() > 0 ? (item.sentCount * 100) / getMaxEmailCount() : 0"></div>
-                      <div
-                        class="bar-slice recv-slice"
-                        [style.height.%]="getMaxEmailCount() > 0 ? (item.receivedCount * 100) / getMaxEmailCount() : 0"></div>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="chart-x-axis">
-                  <span>{{ d.emailActivityOverTime[0]?.period }}</span>
-                  <span>{{ d.emailActivityOverTime[getMidIndex(d.emailActivityOverTime)]?.period }}</span>
-                  <span>{{ d.emailActivityOverTime[d.emailActivityOverTime.length - 1]?.period }}</span>
-                </div>
-
-                <div class="stacked-legend">
-                  <div class="stacked-legend-item">
-                    <span class="legend-dot bg-blue-dot"></span>
-                    <span>Sent</span>
-                  </div>
-                  <div class="stacked-legend-item">
-                    <span class="legend-dot bg-emerald-dot"></span>
-                    <span>Received</span>
-                  </div>
-                </div>
-              </div>
-              <ng-template #noEmailOverTimeTpl>
-                <div class="chart-empty-state">No email activity logged in selected period.</div>
-              </ng-template>
-            </div>
-          </div>
-
-          <!-- Deal Value by Team -->
-          <div class="charts-2col" *ngIf="d.dealValueByTeam && d.dealValueByTeam.length > 0" style="margin-top: 20px;">
-            <!-- Deals by Team -->
-            <div class="chart-card">
-              <div class="chart-card-header">
-                <div class="card-title-group">
-                  <h3 class="card-title">Deals by Team</h3>
-                  <span class="card-subtitle">Deal count grouped by assigned team</span>
-                </div>
-              </div>
-              <div class="breakdown-chart">
-                <div class="breakdown-row" *ngFor="let item of d.dealValueByTeam">
-                  <span class="breakdown-label" [title]="item.label">{{ item.label }}</span>
-                  <div class="breakdown-bar-track">
-                    <div class="breakdown-bar"
-                      [style.width.%]="getMaxBreakdownCount(d.dealValueByTeam) > 0 ? (item.count * 100) / getMaxBreakdownCount(d.dealValueByTeam) : 0"
-                      [style.background]="item.color">
-                    </div>
-                  </div>
-                  <span class="breakdown-val">{{ item.count }}</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Deal Value by Team -->
-            <div class="chart-card">
-              <div class="chart-card-header">
-                <div class="card-title-group">
-                  <h3 class="card-title">Deal Value by Team</h3>
-                  <span class="card-subtitle">Total deal value grouped by assigned team</span>
-                </div>
-              </div>
-              <div class="breakdown-chart">
-                <div class="breakdown-row" *ngFor="let item of d.dealValueByTeam">
-                  <span class="breakdown-label" [title]="item.label">{{ item.label }}</span>
-                  <div class="breakdown-bar-track">
-                    <div class="breakdown-bar"
-                      [style.width.%]="getMaxBreakdownRaw(d.dealValueByTeam) > 0 ? (item.totalAmountRaw! * 100) / getMaxBreakdownRaw(d.dealValueByTeam) : 0"
-                      [style.background]="item.color">
-                    </div>
-                  </div>
-                  <span class="breakdown-val" [title]="item.totalAmount">{{ item.totalAmount }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-      </div>
+      <!-- Team switch (shared by the manager and admin sections) -->
+      <ng-template #teamSwitch>
+        <div class="team-switch" role="group" aria-label="Team">
+          <button (click)="prevTeam()" [disabled]="selectedTeamIdx() <= 0" aria-label="Previous team">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <span class="team-name">{{ currentTeamAnalytics()?.teamName }}<small>{{ selectedTeamIdx() + 1 }} / {{ data()?.teamAnalytics?.length }}</small></span>
+          <button (click)="nextTeam()" [disabled]="selectedTeamIdx() >= (data()?.teamAnalytics?.length || 1) - 1" aria-label="Next team">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+        </div>
+      </ng-template>
     </div>
   `,
   styles: [`
+    /* ─── Theme tokens ─────────────────────────────────────────────
+       Surfaces follow the app theme; the accent palette is tuned per theme for contrast. */
     :host {
-      display: block;
-      padding: 2px 2px 20px;
-      min-height: calc(100vh - 44px);
-      box-sizing: border-box;
-      font-family: inherit;
+      display: block; box-sizing: border-box; padding: 2px 2px 28px; min-height: calc(100vh - 44px);
+
+      --dx-surface: var(--bg-surface);
+      --dx-surface-2: var(--bg-surface-subtle);
+      --dx-border: var(--border-light, var(--border));
+      --dx-border-strong: var(--border);
+      --dx-ink: var(--text-primary);
+      --dx-ink-2: var(--text-secondary);
+      --dx-muted: var(--text-muted);
+      --dx-track: #e8eef5;
+      --dx-grid: #e2e9f2;
+      --dx-hover: rgba(31, 111, 189, 0.08);
+      --dx-shadow: 0 1px 2px rgba(10, 35, 66, 0.05), 0 10px 26px -16px rgba(10, 35, 66, 0.22);
+      --dx-shadow-hover: 0 2px 4px rgba(10, 35, 66, 0.06), 0 16px 32px -16px rgba(10, 35, 66, 0.30);
+      --dx-link: #17619f;
+      --dx-link-bg: rgba(31, 111, 189, 0.09);
+      --dx-link-bg-hover: rgba(31, 111, 189, 0.16);
+      --dx-tip-bg: #0a2342;
+      --dx-tip-ink: #f2f7fc;
+      --dx-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+      --dx-blue: #1f6fbd;
+      --dx-teal: #0e9f87;
+      --dx-amber: #d98a14;
+      --dx-violet: #6f5bd6;
+      --dx-rose: #d9476f;
+      --dx-cyan: #0e8fb5;
+      --dx-green: #1f9d5b;
+      --dx-slate: #6b7f95;
+
+      --dx-st-1: #a3c8ea; --dx-st-2: #73acdd; --dx-st-3: #4a92d0;
+      --dx-st-4: #2f76bb; --dx-st-5: #1f5fa0; --dx-st-6: #174b82;
+    }
+    :host-context([data-theme='dark']) {
+      --dx-track: rgba(255, 255, 255, 0.08);
+      --dx-grid: rgba(255, 255, 255, 0.09);
+      --dx-hover: rgba(120, 180, 240, 0.12);
+      --dx-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 28px -16px rgba(0, 0, 0, 0.6);
+      --dx-shadow-hover: 0 2px 4px rgba(0, 0, 0, 0.4), 0 18px 34px -16px rgba(0, 0, 0, 0.7);
+      --dx-link: #7cc4f5;
+      --dx-link-bg: rgba(124, 196, 245, 0.11);
+      --dx-link-bg-hover: rgba(124, 196, 245, 0.2);
+      --dx-tip-bg: #eaf3fb;
+      --dx-tip-ink: #0a2342;
+
+      --dx-blue: #5aaef0;
+      --dx-teal: #3fd6ae;
+      --dx-amber: #f5b94a;
+      --dx-violet: #a393f7;
+      --dx-rose: #f58aa6;
+      --dx-cyan: #4cc9ea;
+      --dx-green: #4cd68a;
+      --dx-slate: #9db3c9;
+
+      --dx-st-1: #4b78ab; --dx-st-2: #5a8fc8; --dx-st-3: #69a3dd;
+      --dx-st-4: #7bb6ee; --dx-st-5: #92c6f4; --dx-st-6: #acd7f9;
     }
 
-    .dashboard-container {
-      max-width: 1600px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
+    .dx { max-width: 1600px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .dx > *, .block > * { min-width: 0; }
 
-    /* ─── Header ────────────────────────────────────────────────────────── */
-    .dashboard-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 0px;
+    /* ─── Header ───────────────────────────────────────────────── */
+    .hero {
+      display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;
+      padding: 18px 22px; border-radius: 16px; position: relative; overflow: hidden;
+      background: var(--dx-surface); border: 1px solid var(--dx-border); box-shadow: var(--dx-shadow);
+      animation: dx-rise .55s var(--dx-ease) backwards;
     }
-
-    .header-titles {
-      display: flex;
-      flex-direction: column;
-      gap: 1px;
+    .hero::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background:
+        radial-gradient(520px 160px at 0% 0%, color-mix(in srgb, var(--dx-blue) 14%, transparent), transparent 70%),
+        radial-gradient(420px 140px at 100% 100%, color-mix(in srgb, var(--dx-teal) 10%, transparent), transparent 70%);
     }
+    .hero > * { position: relative; }
+    h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.03em; color: var(--dx-ink); line-height: 1.15; }
+    .hero-text p { margin: 5px 0 0; font-size: 12px; color: var(--dx-muted); }
 
-    .page-title {
-      font-size: 21px;
-      font-weight: 800;
-      color: var(--text-primary);
-      letter-spacing: -0.025em;
-      margin: 0;
-      line-height: 1.15;
+    .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .select { position: relative; display: inline-flex; align-items: center; color: var(--dx-muted); }
+    .select svg { position: absolute; left: 10px; pointer-events: none; }
+    .select select {
+      height: 34px; padding: 0 12px 0 32px; font-size: 12px; font-weight: 600; color: var(--dx-ink);
+      background: var(--dx-surface-2); border: 1px solid var(--dx-border-strong); border-radius: 10px; cursor: pointer; outline: none;
+      transition: border-color .15s ease, box-shadow .15s ease;
     }
+    .select select:hover { border-color: var(--dx-blue); }
+    .select select:focus-visible { border-color: var(--dx-blue); box-shadow: 0 0 0 3px color-mix(in srgb, var(--dx-blue) 25%, transparent); }
+    .custom { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--dx-muted); }
+    .date-input { height: 34px; }
 
-    .page-subtitle {
-      font-size: 10.5px;
-      color: var(--text-muted, #64748b);
-      margin: 0;
+    .btn-ghost, .btn-solid {
+      height: 34px; display: inline-flex; align-items: center; gap: 7px; padding: 0 14px; border-radius: 10px;
+      font-size: 12px; font-weight: 600; cursor: pointer; transition: transform .15s ease, background .15s ease, border-color .15s ease, box-shadow .15s ease;
     }
+    .btn-ghost { color: var(--dx-ink); background: var(--dx-surface-2); border: 1px solid var(--dx-border-strong); }
+    .btn-ghost:hover:not(:disabled) { border-color: var(--dx-blue); transform: translateY(-1px); }
+    .btn-ghost:disabled { opacity: .6; cursor: progress; }
+    .btn-solid { color: #fff; background: var(--dx-blue); border: 1px solid transparent; }
+    :host-context([data-theme='dark']) .btn-solid { color: #06223f; }
+    .btn-solid:hover { transform: translateY(-1px); box-shadow: 0 8px 18px -8px var(--dx-blue); }
+    .btn-ghost:focus-visible, .btn-solid:focus-visible { outline: 2px solid var(--dx-blue); outline-offset: 2px; }
+    .spin { animation: dx-spin .9s linear infinite; }
 
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
+    .scope {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+      padding: 8px 14px; border-radius: 10px; font-size: 11.5px; color: var(--dx-ink-2);
+      background: color-mix(in srgb, var(--dx-blue) 7%, var(--dx-surface)); border: 1px solid color-mix(in srgb, var(--dx-blue) 18%, var(--dx-border));
+      animation: dx-rise .55s var(--dx-ease) .05s backwards;
     }
+    .scope-text { display: inline-flex; align-items: center; gap: 8px; }
+    .scope-text svg { color: var(--dx-blue); flex-shrink: 0; }
+    .period { font-size: 11px; font-weight: 600; color: var(--dx-ink); background: var(--dx-surface); border: 1px solid var(--dx-border-strong); padding: 3px 10px; border-radius: 999px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
-    .preset-select-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
+    /* ─── KPI cards ────────────────────────────────────────────── */
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .kpi {
+      --accent: var(--dx-blue);
+      position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 4px;
+      padding: 15px 16px 14px; border-radius: 14px; background: var(--dx-surface);
+      border: 1px solid var(--dx-border); box-shadow: var(--dx-shadow);
+      animation: dx-rise .6s var(--dx-ease) backwards; animation-delay: calc(var(--i, 0) * 45ms + 80ms);
+      transition: transform .22s var(--dx-ease), box-shadow .22s ease, border-color .22s ease;
     }
-
-    .calendar-icon {
-      position: absolute;
-      left: 6px;
-      color: var(--text-secondary);
-      pointer-events: none;
+    .kpi::before {
+      content: ''; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--accent); opacity: .9;
+      transform-origin: left; animation: dx-bar .9s var(--dx-ease) .25s backwards;
     }
-
-    .preset-select {
-      height: 24px;
-      padding: 0 6px 0 20px;
-      font-size: 10px;
-      font-weight: 500;
-      color: var(--text-primary);
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm, 4px);
-      cursor: pointer;
-      outline: none;
-      transition: all 0.15s ease;
-      box-shadow: var(--shadow-xs);
+    .kpi::after {
+      content: ''; position: absolute; right: -30px; top: -30px; width: 110px; height: 110px; border-radius: 50%;
+      background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 16%, transparent), transparent); pointer-events: none;
     }
-
-    .preset-select:hover {
-      border-color: var(--border-dark);
+    .kpi:hover { transform: translateY(-3px); box-shadow: var(--dx-shadow-hover); border-color: color-mix(in srgb, var(--accent) 35%, var(--dx-border)); }
+    .kpi-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; position: relative; z-index: 1; }
+    .kpi-label { font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--dx-muted); }
+    .kpi-icon {
+      width: 32px; height: 32px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+      color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--dx-surface));
+      border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+      transition: transform .3s cubic-bezier(.34, 1.56, .64, 1);
     }
+    .kpi:hover .kpi-icon { transform: scale(1.1) rotate(-6deg); }
+    .kpi-value { margin: 4px 0 0; font-size: 26px; line-height: 1.1; font-weight: 800; letter-spacing: -0.035em; color: var(--dx-ink); font-variant-numeric: tabular-nums; position: relative; z-index: 1; }
+    .kpi-sub { font-size: 11.5px; color: var(--dx-muted); position: relative; z-index: 1; }
+    .meter { margin-top: 8px; height: 5px; border-radius: 999px; background: var(--dx-track); overflow: hidden; position: relative; z-index: 1; }
+    .meter i { display: block; height: 100%; border-radius: 999px; background: var(--accent); animation: dx-grow-w 1.1s var(--dx-ease) .3s backwards; }
+    .kpi.mini { padding: 14px 16px; }
+    .kpi.mini .kpi-value { font-size: 30px; color: var(--accent); }
+    .inline-link { color: var(--dx-link); font-weight: 600; text-decoration: none; }
+    .inline-link:hover { text-decoration: underline; }
 
-    .preset-select:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.15);
-    }
+    /* ─── Grids & blocks ───────────────────────────────────────── */
+    .grid { display: grid; gap: 12px; align-items: stretch; grid-template-columns: minmax(0, 1fr); }
+    .grid > * { animation: dx-rise .6s var(--dx-ease) backwards; }
+    .grid > :nth-child(2) { animation-delay: .07s; }
+    .grid > :nth-child(3) { animation-delay: .14s; }
+    .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .block { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; }
+    .block-head { display: flex; flex-direction: column; gap: 2px; padding-left: 12px; position: relative; }
+    .block-head::before { content: ''; position: absolute; left: 0; top: 3px; bottom: 3px; width: 3px; border-radius: 3px; background: linear-gradient(var(--dx-blue), var(--dx-teal)); }
+    .block-head.row { flex-direction: row; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .block-head h3 { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: -0.015em; color: var(--dx-ink); }
+    .block-head span { font-size: 11.5px; color: var(--dx-muted); }
 
-    .custom-range-inputs {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      background: #ffffff;
-      padding: 1px 5px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm, 4px);
-      box-shadow: var(--shadow-xs);
-    }
+    @media (max-width: 1280px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 860px)  { .g2, .g3 { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 560px)  { .kpis { grid-template-columns: minmax(0, 1fr); } .hero { padding: 14px; } }
 
-    .date-input {
-      height: 21px;
-      font-size: 9.5px;
-      border: 1px solid var(--border-light);
-      border-radius: 5px;
-      padding: 0 4px;
-      outline: none;
-      color: var(--text-primary);
-    }
+    /* ─── Team switch ──────────────────────────────────────────── */
+    .team-switch { display: inline-flex; align-items: center; gap: 4px; padding: 3px; border-radius: 12px; background: var(--dx-surface); border: 1px solid var(--dx-border-strong); }
+    .team-switch button { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 9px; border: 0; background: transparent; color: var(--dx-ink-2); cursor: pointer; transition: background .15s ease, color .15s ease; }
+    .team-switch button:hover:not(:disabled) { background: var(--dx-blue); color: #fff; }
+    .team-switch button:disabled { opacity: .35; cursor: not-allowed; }
+    .team-switch button:focus-visible { outline: 2px solid var(--dx-blue); }
+    .team-name { display: inline-flex; align-items: baseline; gap: 8px; padding: 0 8px; font-size: 12.5px; font-weight: 700; color: var(--dx-ink); }
+    .team-name small { font-size: 10.5px; font-weight: 500; color: var(--dx-muted); font-variant-numeric: tabular-nums; }
 
-    .range-sep {
-      font-size: 9.5px;
-      color: var(--text-muted);
-      font-weight: 500;
-    }
-
-    .btn-apply {
-      height: 21px;
-      padding: 0 6px;
-      font-size: 9.5px;
-      font-weight: 600;
-      background: var(--primary, #104b7f);
-      color: #ffffff;
-      border: none;
-      border-radius: 5px;
-      cursor: pointer;
-      transition: background 0.15s ease;
-    }
-
-    .btn-apply:hover {
-      background: var(--primary-hover, #0b3a6b);
-    }
-
-    .btn-refresh {
-      height: 24px;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 10px;
-      font-weight: 600;
-      background: #ffffff;
-      color: var(--text-primary);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm, 4px);
-      padding: 0 8px;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      box-shadow: var(--shadow-xs);
-    }
-
-    .btn-refresh:hover:not(:disabled) {
-      background: #e4f0fa;
-      border-color: var(--border-dark);
-    }
-
-    .btn-refresh:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-
-    .refresh-icon.spinning {
-      animation: spin 1s linear infinite;
-    }
-
-    @keyframes spin {
-      100% { transform: rotate(360deg); }
-    }
-
-    /* ─── Banner ─────────────────────────────────────────────────────────── */
-    .scope-notice-banner {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-      background: #e1e7ee;
-      border: 1px solid #c6d1dd;
-      border-radius: var(--radius-sm, 4px);
-      padding: 4px 8px;
-      font-size: 9.5px;
-      color: #062e57;
-      flex-wrap: wrap;
-    }
-
-    .scope-banner-left {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      flex: 1;
-      min-width: 180px;
-    }
-
-    .info-icon {
-      flex-shrink: 0;
-      color: var(--primary, #104b7f);
-    }
-
-    .scope-text {
-      font-weight: 500;
-      line-height: 1.35;
-    }
-
-    .date-range-badge {
-      font-size: 8.5px;
-      font-weight: 600;
-      background: #e4f1f9;
-      color: #001f3e;
-      border: 1px solid #bfddf0;
-      padding: 1px 6px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
-
-    /* ─── Content & Grids ────────────────────────────────────────────────── */
-    .dashboard-content {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .cp-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    .cp-table th { text-align: left; font-weight: 600; color: var(--text-secondary, #64748b); padding: 8px 10px; border-bottom: 1px solid var(--border-color, #e2e8f0); }
-    .cp-table td { padding: 9px 10px; border-bottom: 1px solid var(--border-color, #f1f5f9); }
+    /* ─── Table, chips, empty, error ───────────────────────────── */
+    .table-wrap { overflow-x: auto; }
+    .cp-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .cp-table th { text-align: left; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--dx-muted); padding: 8px 12px; border-bottom: 1px solid var(--dx-border-strong); }
+    .cp-table td { padding: 11px 12px; color: var(--dx-ink); border-bottom: 1px solid var(--dx-border); font-variant-numeric: tabular-nums; }
+    .cp-table tbody tr { transition: background .15s ease; }
+    .cp-table tbody tr:hover { background: var(--dx-hover); }
+    .cp-table tbody tr:last-child td { border-bottom: 0; }
     .cp-table th:nth-child(n+3), .cp-table td:nth-child(n+3) { text-align: right; }
-    .section-block {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+    .chip { font-size: 10.5px; font-weight: 600; padding: 3px 9px; border-radius: 999px; color: var(--dx-link); background: var(--dx-link-bg); }
+
+    .empty { padding: 26px 12px; text-align: center; font-size: 12px; color: var(--dx-muted); }
+    .empty.card-like { background: var(--dx-surface); border: 1px dashed var(--dx-border-strong); border-radius: 14px; }
+
+    .error-card { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 32px 16px; border-radius: 16px; background: var(--dx-surface); border: 1px solid color-mix(in srgb, var(--dx-rose) 35%, var(--dx-border)); }
+    .error-card h3 { margin: 0; font-size: 15px; color: var(--dx-ink); }
+    .error-card p { margin: 0 0 6px; font-size: 12px; color: var(--dx-muted); }
+    .error-icon { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--dx-rose); background: color-mix(in srgb, var(--dx-rose) 14%, var(--dx-surface)); }
+
+    /* ─── Skeleton ─────────────────────────────────────────────── */
+    .skel, .card-skel { padding: 16px; border-radius: 14px; background: var(--dx-surface); border: 1px solid var(--dx-border); display: flex; flex-direction: column; gap: 10px; }
+    .sk { height: 10px; border-radius: 6px; background: linear-gradient(90deg, var(--dx-track) 25%, var(--dx-border-strong) 50%, var(--dx-track) 75%); background-size: 200% 100%; animation: dx-shimmer 1.4s infinite; }
+    .sk.tall { height: 24px; } .sk.block { height: 160px; border-radius: 10px; }
+    .w40 { width: 40%; } .w60 { width: 60%; } .w80 { width: 80%; }
+
+    @keyframes dx-rise { from { opacity: 0; transform: translateY(12px); } }
+    @keyframes dx-bar { from { transform: scaleX(0); } }
+    @keyframes dx-grow-w { from { width: 0; } }
+    @keyframes dx-spin { to { transform: rotate(360deg); } }
+    @keyframes dx-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      .hero, .scope, .kpi, .kpi::before, .meter i, .grid > *, .spin, .sk { animation: none !important; }
+      .kpi, .btn-ghost, .btn-solid { transition: none; }
     }
-
-    .section-title-wrap {
-      display: flex;
-      flex-direction: column;
-      gap: 1px;
-    }
-
-    .section-heading {
-      font-size: 11.5px;
-      font-weight: 700;
-      color: var(--text-primary);
-      margin: 0;
-      letter-spacing: -0.01em;
-    }
-
-    .section-subheading {
-      font-size: 9px;
-      color: var(--text-muted);
-      margin: 0;
-    }
-
-    /* ─── 8 Common KPI Grid ──────────────────────────────────────────────── */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-    }
-
-    @media (max-width: 1200px) {
-      .kpi-grid {
-        grid-template-columns: repeat(2, 1fr);
-      }
-    }
-
-    @media (max-width: 640px) {
-      .kpi-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .kpi-card {
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg, 11px);
-      padding: 6px 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      box-shadow: var(--shadow-sm);
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .kpi-card:hover {
-      transform: translateY(-1px);
-      box-shadow: var(--shadow-md);
-    }
-
-    .kpi-card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .kpi-label {
-      font-size: 8.5px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
-    .kpi-icon-badge {
-      width: 20px;
-      height: 20px;
-      border-radius: var(--radius-sm, 4px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    /* Monochromatic green & neutral badges */
-    .bg-blue   { background: #e1e7ee; color: #062e57; border: 1px solid #c6d1dd; }
-    .bg-indigo { background: #eef6fb; color: #104b7f; border: 1px solid #d1d8df; }
-    .bg-emerald{ background: #e1e7ee; color: #062e57; border: 1px solid #c6d1dd; }
-    .bg-teal   { background: #eef6fb; color: #104b7f; border: 1px solid #d1d8df; }
-    .bg-rose   { background: #e8f3fa; color: #238cc8; border: 1px solid #c4e0f1; }
-    .bg-amber  { background: #e9f3fa; color: #114f83; border: 1px solid #c4e0f2; }
-    .bg-purple { background: #e1e7ee; color: #0b3a6b; border: 1px solid #c6d1dd; }
-    .bg-cyan   { background: #e1e7ee; color: #062e57; border: 1px solid #c6d1dd; }
-
-    .kpi-value-wrap {
-      display: flex;
-      flex-direction: column;
-      gap: 1px;
-    }
-
-    .kpi-value {
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--text-primary);
-      margin: 0;
-      letter-spacing: -0.02em;
-    }
-
-    .kpi-subtext {
-      font-size: 8.5px;
-      color: var(--text-muted);
-    }
-
-    .text-blue    { color: var(--primary, #104b7f); }
-    .text-emerald { color: #114f83; }
-    .text-amber   { color: #114f83; }
-
-    /* ─── Chart Grids & Cards ────────────────────────────────────────────── */
-    .charts-3col {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-    }
-
-    .charts-2col {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 6px;
-    }
-
-    @media (max-width: 1100px) {
-      .charts-3col { grid-template-columns: 1fr; }
-      .charts-2col { grid-template-columns: 1fr; }
-    }
-
-    .chart-card {
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg, 11px);
-      padding: 7px 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .fixed-height-card {
-      height: 214px;
-      min-height: 214px;
-    }
-
-    .charts-3col, .charts-2col { align-items: stretch; }
-    .team-pipeline-card { margin-top: 6px; }
-
-    .chart-card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 6px;
-    }
-
-    .card-title-group {
-      display: flex;
-      flex-direction: column;
-      gap: 1px;
-    }
-
-    .card-title {
-      font-size: 10.5px;
-      font-weight: 700;
-      color: var(--text-primary);
-      margin: 0;
-    }
-
-    .card-subtitle {
-      font-size: 9px;
-      color: var(--text-muted);
-    }
-
-    .view-report-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      font-size: 9.5px;
-      font-weight: 600;
-      color: var(--primary, #104b7f);
-      text-decoration: none;
-      padding: 2px 6px;
-      border-radius: var(--radius-sm);
-      transition: background 0.15s ease;
-    }
-
-    .view-report-link:hover {
-      background: var(--green-50);
-      text-decoration: underline;
-    }
-
-    /* ─── Stage Bars ─────────────────────────────────────────────────────── */
-    .stage-list {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      flex: 1 1 0;
-      min-height: 0;
-      overflow-y: auto;
-      padding-right: 4px;
-      scrollbar-width: thin;
-      scrollbar-color: var(--green-200, #c4e0f2) transparent;
-    }
-
-    .stage-item {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-
-    .stage-header-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 10px;
-    }
-
-    .stage-label-group {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      overflow: hidden;
-    }
-
-    .stage-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      flex-shrink: 0;
-      background: var(--primary, #104b7f);
-    }
-
-    .stage-name {
-      color: var(--text-primary);
-      font-weight: 500;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .stage-count {
-      font-weight: 700;
-      color: var(--text-primary);
-    }
-
-    .stage-val-amount {
-      font-weight: 700;
-      color: var(--text-primary);
-    }
-
-    .stage-progress-track {
-      height: 5px;
-      background: var(--green-50, #eef6fb);
-      border-radius: 3px;
-      overflow: hidden;
-    }
-
-    .stage-progress-fill {
-      height: 100%;
-      border-radius: 2px;
-      transition: width 0.4s ease;
-      background: var(--primary, #104b7f);
-    }
-
-    /* ─── Sparklines (Time-Series) ───────────────────────────────────────── */
-    .sparkline-chart-container {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      width: 100%;
-    }
-
-    .chart-svg-wrap {
-      width: 100%;
-      overflow: hidden;
-    }
-
-    .sparkline-svg {
-      width: 100%;
-      height: 75px;
-      display: block;
-    }
-
-    .chart-point {
-      transition: r 0.15s ease;
-      cursor: pointer;
-    }
-
-    .chart-point:hover {
-      r: 5;
-    }
-
-    .chart-x-axis {
-      display: flex;
-      justify-content: space-between;
-      font-size: 9.5px;
-      color: var(--text-muted);
-      font-weight: 500;
-    }
-
-    /* ─── Donut Visuals ──────────────────────────────────────────────────── */
-    .donut-card-body {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex: 1 1 0;
-      min-height: 0;
-      gap: 18px;
-      padding: 2px 4px;
-    }
-
-    .donut-visual-wrap {
-      position: relative;
-      width: 104px;
-      height: 104px;
-      flex-shrink: 0;
-    }
-
-    .donut-svg {
-      width: 100%;
-      height: 100%;
-      transform: rotate(-90deg);
-    }
-
-    .donut-center-content {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      pointer-events: none;
-    }
-
-    .center-stat-val {
-      font-size: 11.5px;
-      font-weight: 700;
-      color: var(--text-primary);
-      line-height: 1.1;
-    }
-
-    .center-stat-label {
-      font-size: 7.5px;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      font-weight: 600;
-    }
-
-    .donut-legend-list {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      flex: 1;
-    }
-
-    .legend-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      font-size: 10px;
-      padding: 3px 0;
-      border-bottom: 1px dashed var(--green-100, #e4f1f9);
-    }
-    .legend-row:last-child { border-bottom: 0; }
-
-    .legend-item-left {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .legend-pill-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-    }
-
-    .legend-type-title {
-      color: var(--text-primary);
-      font-weight: 500;
-    }
-
-    .legend-item-right {
-      display: flex;
-      align-items: center;
-      gap: 3px;
-    }
-
-    .legend-type-val {
-      font-weight: 700;
-      color: var(--text-primary);
-    }
-
-    .legend-type-pct {
-      color: var(--text-muted);
-      font-size: 8.5px;
-    }
-
-    /* ─── Breakdown (Horizontal Bar) Charts ──────────────────────────────── */
-    .breakdown-chart {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      padding-top: 2px;
-    }
-
-    .breakdown-row {
-      display: grid;
-      grid-template-columns: 85px 1fr 45px;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .breakdown-label {
-      font-size: 9.5px;
-      color: var(--text-secondary);
-      font-weight: 500;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .breakdown-bar-track {
-      background: #f0f2f4;
-      border-radius: 2px;
-      height: 4px;
-      overflow: hidden;
-    }
-
-    .breakdown-bar {
-      height: 100%;
-      border-radius: 2px;
-      transition: width 0.4s ease;
-      min-width: 2px;
-      background: var(--primary, #104b7f);
-    }
-
-    .breakdown-val {
-      font-size: 9.5px;
-      font-weight: 600;
-      color: var(--text-primary);
-      text-align: right;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    /* ─── Team Carousel & Team Performance ───────────────────────────────── */
-    .team-header-bar {
-      flex-direction: row;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .team-carousel-controls {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm, 4px);
-      padding: 1px 5px;
-      box-shadow: var(--shadow-xs);
-    }
-
-    .btn-carousel {
-      width: 19px;
-      height: 19px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: 5px;
-      color: var(--text-secondary);
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .btn-carousel:hover:not(:disabled) {
-      background: var(--primary, #104b7f);
-      color: #ffffff;
-      border-color: var(--primary, #104b7f);
-    }
-
-    .btn-carousel:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
-
-    .team-badge {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      padding: 0 6px;
-    }
-
-    .team-name {
-      font-size: 11.5px;
-      font-weight: 700;
-      color: var(--text-primary);
-    }
-
-    .team-counter {
-      font-size: 9.5px;
-      color: var(--text-muted);
-    }
-
-    .team-creation-summary-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-    }
-
-    .mini-team-kpi {
-      padding: 8px 10px;
-      gap: 3px;
-    }
-
-    /* ─── Stacked Bar (Email Activity) ───────────────────────────────────── */
-    .stacked-bars-container {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      padding-top: 2px;
-    }
-
-    .stacked-bar-columns {
-      display: flex;
-      align-items: flex-end;
-      gap: 5px;
-      height: 75px;
-      padding-top: 6px;
-    }
-
-    .stacked-col {
-      flex: 1;
-      height: 100%;
-      display: flex;
-      align-items: flex-end;
-    }
-
-    .stacked-col-track {
-      width: 100%;
-      height: 100%;
-      display: flex;
-      flex-direction: column-reverse;
-      justify-content: flex-start;
-      gap: 1px;
-      background: #f0f2f4;
-      border-radius: 2px;
-      overflow: hidden;
-    }
-
-    .bar-slice {
-      width: 100%;
-      border-radius: 1px;
-      transition: height 0.3s ease;
-      min-height: 0px;
-    }
-
-    .sent-slice { background: #104b7f; }
-    .recv-slice { background: #4da3d4; }
-
-    .stacked-legend {
-      display: flex;
-      justify-content: center;
-      gap: 12px;
-      font-size: 9.5px;
-      color: var(--text-secondary);
-    }
-
-    .stacked-legend-item {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .legend-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-    }
-
-    .bg-blue-dot    { background: #104b7f; }
-    .bg-emerald-dot { background: #4da3d4; }
-
-    /* ─── Empty & Error States ───────────────────────────────────────────── */
-    .chart-empty-state {
-      padding: 18px 10px;
-      text-align: center;
-      font-size: 10px;
-      color: var(--text-muted);
-      font-style: italic;
-    }
-
-    .empty-panel {
-      padding: 14px;
-    }
-
-    .dashboard-error-card {
-      background: #ffffff;
-      border: 1px solid #fee2e2;
-      border-radius: var(--radius-lg, 11px);
-      padding: 20px 14px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      gap: 8px;
-    }
-
-    .error-icon-box {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      background: #fef2f2;
-      color: #ef4444;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    /* ─── Skeleton Loading ───────────────────────────────────────────────── */
-    .skeleton-card {
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg, 11px);
-      padding: 10px 12px;
-    }
-
-    .skeleton-shimmer {
-      background: linear-gradient(90deg, #f0f2f4 25%, #e2e5e8 50%, #f0f2f4 75%);
-      background-size: 200% 100%;
-      animation: shimmer 1.5s infinite;
-      border-radius: 6px;
-    }
-
-    @keyframes shimmer {
-      0% { background-position: 200% 0; }
-      100% { background-position: -200% 0; }
-    }
-
-    .title-skel { width: 60%; height: 10px; margin-bottom: 6px; }
-    .val-skel   { width: 40%; height: 16px; margin-bottom: 4px; }
-    .sub-skel   { width: 80%; height: 8px; }
-    .chart-header-skel { width: 40%; height: 12px; margin-bottom: 8px; }
-    .chart-body-skel   { width: 100%; height: 90px; border-radius: 6px; }
   `]
 })
 export class DashboardPageComponent implements OnInit {
@@ -2316,15 +686,21 @@ export class DashboardPageComponent implements OnInit {
   customFrom = '';
   customTo = '';
 
-  // Carousel state for Team Analytics
   selectedTeamIdx = signal<number>(0);
 
   currentTeamAnalytics = computed<TeamAnalytics | null>(() => {
     const list = this.data()?.teamAnalytics;
     if (!list || list.length === 0) return null;
-    const idx = this.selectedTeamIdx();
-    return list[idx] || list[0] || null;
+    return list[this.selectedTeamIdx()] || list[0] || null;
   });
+
+  readonly emailSeries = [
+    { key: 'sentCount', label: 'Sent', color: 'var(--dx-blue)' },
+    { key: 'receivedCount', label: 'Received', color: 'var(--dx-teal)' }
+  ];
+
+  readonly fmtNum = (n: number) => formatIndianNumber(n, 0);
+  readonly fmtCur = (n: number) => formatCrmCurrency(n, 'INR', { showDecimals: false });
 
   private live = inject(LiveUpdatesService);
   private lastLiveRefresh = 0;
@@ -2341,6 +717,57 @@ export class DashboardPageComponent implements OnInit {
 
   ngOnInit(): void {
     this.applyPreset('last30');
+  }
+
+  title(): string {
+    const r = this.data()?.userRole;
+    return r === 'MARKETING' ? 'Marketing Dashboard' : (r === 'REVOPS' || r === 'REVOPS_ADMIN' ? 'RevOps Dashboard' : 'CRM Dashboard');
+  }
+
+  /** Number of pipeline cards on the row, so the grid fills the width. */
+  pipelineCols(): number {
+    return (this.data()?.activitiesByType ? 1 : 0) + (this.rbac.can('deal.view') ? 2 : 0);
+  }
+
+  totalActivities(): number {
+    return (this.data()?.activitiesByType || []).reduce((s, a) => s + a.count, 0);
+  }
+
+  salesKpis(): Kpi[] {
+    const d = this.data();
+    if (!d) return [];
+    const k = d.kpis;
+    const n = (v: number | null | undefined) => formatIndianNumber(v || 0, 0);
+    const cur = (v: number | null | undefined) => formatCrmCurrency(v ?? 0, 'INR', { showDecimals: false });
+    const out: Kpi[] = [
+      { key: 'companies', label: 'Total companies', value: n(k.totalCompanies), sub: 'Active accessible companies', icon: ICONS['company'], accent: 'var(--dx-blue)' },
+      { key: 'contacts', label: 'Total contacts', value: n(k.totalContacts), sub: 'Accessible CRM contacts', icon: ICONS['users'], accent: 'var(--dx-cyan)' }
+    ];
+    if (this.rbac.can('deal.view')) {
+      const win = parseFloat(k.dealWinRateFormatted || '0') || 0;
+      out.push(
+        { key: 'deals', label: 'Total deals', value: n(k.totalDeals), sub: 'Pipeline opportunities', icon: ICONS['deal'], accent: 'var(--dx-teal)' },
+        { key: 'top', label: 'Total top line', value: cur(k.totalTopLine), sub: 'Pipeline gross revenue', icon: ICONS['trend'], accent: 'var(--dx-green)', title: k.totalTopLineFormatted },
+        { key: 'bottom', label: 'Total bottom line', value: cur(k.totalBottomLine), sub: 'Pipeline net profit', icon: ICONS['wallet'], accent: 'var(--dx-rose)', title: k.totalBottomLineFormatted },
+        { key: 'open', label: 'Open deals', value: n(k.totalOpenDeals), sub: 'Active open pipeline deals', icon: ICONS['clock'], accent: 'var(--dx-amber)' },
+        { key: 'win', label: 'Deal win rate', value: k.dealWinRateFormatted || '0.0%', sub: 'Closed won vs closed lost', icon: ICONS['trophy'], accent: 'var(--dx-violet)', meter: Math.min(100, win) },
+        { key: 'avg', label: 'Average deal value', value: cur(k.averageDealValue), sub: 'Avg amount per accessible deal', icon: ICONS['bars'], accent: 'var(--dx-blue)', title: k.averageDealValueFormatted }
+      );
+    }
+    return out;
+  }
+
+  campaignKpis(): Kpi[] {
+    const c = this.data()?.campaigns;
+    if (!c) return [];
+    const n = (v: number) => formatIndianNumber(v || 0, 0);
+    const pct = (v: number | null) => v === null ? '—' : (v * 100).toFixed(1) + '%';
+    return [
+      { key: 'active', label: 'Active campaigns', value: n(c.activeCampaigns), sub: `of ${n(c.totalCampaigns)} campaigns`, icon: ICONS['pulse'], accent: 'var(--dx-green)', link: '/campaigns' },
+      { key: 'sent', label: 'Campaign emails sent', value: n(c.emailsSent), sub: 'Kept out of the email activity charts', icon: ICONS['mail'], accent: 'var(--dx-blue)' },
+      { key: 'open', label: 'Campaign open rate', value: pct(c.openRate), sub: `${n(c.opened)} opened · ${n(c.clicked)} clicked`, icon: ICONS['eye'], accent: 'var(--dx-amber)', meter: c.openRate === null ? undefined : Math.min(100, c.openRate * 100) },
+      { key: 'reply', label: 'Campaign replies', value: n(c.replied), sub: `${c.replyRate === null ? 'No emails sent yet' : pct(c.replyRate) + ' reply rate'} · ${n(c.unsubscribed)} unsubscribed`, icon: ICONS['reply'], accent: 'var(--dx-violet)', meter: c.replyRate === null ? undefined : Math.min(100, c.replyRate * 100) }
+    ];
   }
 
   onPresetChange(preset: string): void {
@@ -2418,7 +845,7 @@ export class DashboardPageComponent implements OnInit {
         }
         this.loading.set(false);
       },
-      error: (err) => {
+      error: () => {
         this.error.set(true);
         this.loading.set(false);
         this.toast.error('Failed to load dashboard metrics');
@@ -2426,145 +853,17 @@ export class DashboardPageComponent implements OnInit {
     });
   }
 
-  // ─── Team Carousel Controls ─────────────────────────────────────────────────
-
   prevTeam(): void {
-    if (this.selectedTeamIdx() > 0) {
-      this.selectedTeamIdx.update(i => i - 1);
-    }
+    if (this.selectedTeamIdx() > 0) this.selectedTeamIdx.update(i => i - 1);
   }
 
   nextTeam(): void {
     const max = (this.data()?.teamAnalytics?.length || 1) - 1;
-    if (this.selectedTeamIdx() < max) {
-      this.selectedTeamIdx.update(i => i + 1);
-    }
-  }
-
-  // ─── Chart Calculations & Geometry ──────────────────────────────────────────
-
-  getMaxStageCount(): number {
-    const stages = this.data()?.dealsByStage || [];
-    return Math.max(...stages.map(s => s.count), 1);
-  }
-
-  getMaxStageAmount(): number {
-    const stages = this.data()?.dealValueByStage || [];
-    return Math.max(...stages.map(s => s.totalAmount || 0), 1);
-  }
-
-  getMaxTeamPipelineCount(pipeline: StageMetric[]): number {
-    if (!pipeline || pipeline.length === 0) return 1;
-    return Math.max(...pipeline.map(s => s.count), 1);
-  }
-
-  getTotalActivitiesCount(): number {
-    const acts = this.data()?.activitiesByType || [];
-    return acts.reduce((sum, a) => sum + a.count, 0);
-  }
-
-  getTotalEmailsCount(): number {
-    const emails = this.data()?.sentVsReceivedEmails || [];
-    return emails.reduce((sum, e) => sum + e.count, 0);
-  }
-
-  getMaxEmailCount(): number {
-    const items = this.data()?.emailActivityOverTime || [];
-    if (items.length === 0) return 1;
-    return Math.max(...items.map(i => (i.sentCount || 0) + (i.receivedCount || 0)), 1);
-  }
-
-  getMaxBreakdownCount(items: { count: number }[] | null | undefined): number {
-    if (!items || items.length === 0) return 1;
-    return Math.max(...items.map(i => i.count), 1);
-  }
-
-  getMaxBreakdownRaw(items: { totalAmountRaw?: number }[] | null | undefined): number {
-    if (!items || items.length === 0) return 1;
-    return Math.max(...items.map(i => i.totalAmountRaw ?? 0), 1);
-  }
-
-  getMidIndex(arr: any[] | null | undefined): number {
-    return Math.floor((arr ? arr.length : 0) / 2);
-  }
-
-  getDonutSegments(items: { count: number; color: string }[] | null | undefined): { color: string; dashArray: string; dashOffset: number }[] {
-    if (!items || items.length === 0) return [];
-    const total = items.reduce((acc, curr) => acc + curr.count, 0);
-    if (total === 0) return [];
-
-    const circumference = 2 * Math.PI * 48; // r=48 -> ~301.59
-    let accumulatedOffset = 0;
-
-    return items.map(item => {
-      const segLength = (item.count / total) * circumference;
-      const dashArray = `${segLength} ${circumference - segLength}`;
-      const dashOffset = -accumulatedOffset;
-      accumulatedOffset += segLength;
-      return {
-        color: item.color,
-        dashArray,
-        dashOffset
-      };
-    });
-  }
-
-  getPoints(points: TimeSeriesPoint[] | null | undefined, width: number, height: number): { x: number; y: number; val: number; label: string }[] {
-    if (!points || points.length === 0) return [];
-    const maxVal = Math.max(...points.map(p => p.count), 1);
-    const stepX = width / Math.max(points.length - 1, 1);
-
-    return points.map((p, idx) => {
-      const x = idx * stepX;
-      const y = height - (p.count / maxVal) * (height - 24) - 12;
-      return {
-        x: Math.round(x * 10) / 10,
-        y: Math.round(y * 10) / 10,
-        val: p.count,
-        label: p.period
-      };
-    });
-  }
-
-  getActivePoints(points: TimeSeriesPoint[] | null | undefined, width: number, height: number): { x: number; y: number; val: number; label: string }[] {
-    const all = this.getPoints(points, width, height);
-    return all.filter(pt => pt.val > 0);
-  }
-
-  getSmoothLinePath(points: TimeSeriesPoint[] | null | undefined, width: number, height: number): string {
-    const pts = this.getPoints(points, width, height);
-    if (pts.length === 0) return '';
-    if (pts.length === 1) return `M ${pts[0].x} ${pts[0].y}`;
-
-    let path = `M ${pts[0].x} ${pts[0].y}`;
-    for (let i = 0; i < pts.length - 1; i++) {
-      const p0 = i > 0 ? pts[i - 1] : pts[i];
-      const p1 = pts[i];
-      const p2 = pts[i + 1];
-      const p3 = i !== pts.length - 2 ? pts[i + 2] : p2;
-
-      const cp1x = p1.x + (p2.x - p0.x) / 6;
-      const cp1y = p1.y + (p2.y - p0.y) / 6;
-      const cp2x = p2.x - (p3.x - p1.x) / 6;
-      const cp2y = p2.y - (p3.y - p1.y) / 6;
-
-      path += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
-    }
-    return path;
-  }
-
-  getSmoothAreaPath(points: TimeSeriesPoint[] | null | undefined, width: number, height: number): string {
-    const pts = this.getPoints(points, width, height);
-    if (pts.length === 0) return '';
-    const linePath = this.getSmoothLinePath(points, width, height);
-    const lastX = pts[pts.length - 1].x;
-    const firstX = pts[0].x;
-    return `${linePath} L ${lastX} ${height + 20} L ${firstX} ${height + 20} Z`;
+    if (this.selectedTeamIdx() < max) this.selectedTeamIdx.update(i => i + 1);
   }
 
   formatDateDisplay(isoDate: string): string {
-    if (!isoDate) return '';
-    return formatCrmDate(isoDate);
+    return isoDate ? formatCrmDate(isoDate) : '';
   }
 
   private formatIso(d: Date): string {
