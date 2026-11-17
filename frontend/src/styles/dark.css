@@ -78,10 +78,20 @@
   --ring-focus: 0 0 0 3px #1f7f69;
 }
 
-/* Smooth cross-fade when the user flips the theme (class is on <html> for ~0.4s only) */
+/* Theme flip. With view transitions the browser cross-fades a snapshot of the old page into the new one.
+   Without them, transitions are muted for the instant of the flip so no element shows a half-way colour. */
 html.theme-switching, html.theme-switching *, html.theme-switching *::before, html.theme-switching *::after {
-  transition: background-color 0.28s ease, color 0.28s ease, border-color 0.28s ease, fill 0.28s ease, box-shadow 0.28s ease !important;
+  transition: none !important;
+  animation-duration: 0s !important;
 }
+::view-transition-old(root), ::view-transition-new(root) { animation: 0.32s ease both; mix-blend-mode: normal; }
+::view-transition-old(root) { animation-name: econz-theme-out; }
+::view-transition-new(root) { animation-name: econz-theme-in; }
+@keyframes econz-theme-out { to { opacity: 0; } }
+@keyframes econz-theme-in { from { opacity: 0; } }
+/* Keep fixed chrome (header, sidebar) from being re-animated on its own while the snapshot fades */
+html.theme-fading * { transition: none !important; }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
 
 :root[data-theme='dark'] ::selection { background: #1f7f69; }
 

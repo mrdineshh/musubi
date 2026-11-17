@@ -53,11 +53,25 @@ export class ThemeService {
   private apply(animate: boolean): void {
     if (!this.active) return;
     const root = document.documentElement;
-    if (animate) {
+    const theme = this.resolved();
+    const flip = () => root.setAttribute('data-theme', theme);
+    if (!animate || root.getAttribute('data-theme') === theme) { flip(); return; }
+
+    // Cross-fade one snapshot of the whole page into the other. Per-element colour transitions looked broken:
+    // text faded while gradients and images snapped, so for a moment dark text sat on a dark background.
+    const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const start = (document as any).startViewTransition?.bind(document);
+    if (start && !reduce) {
+      root.classList.add('theme-fading');
+      const t = start(flip);
+      const done = () => root.classList.remove('theme-fading');
+      t.finished.then(done, done);
+    } else {
+      // No view transitions: switch instantly with every transition muted so nothing is caught half-way.
       root.classList.add('theme-switching');
-      window.setTimeout(() => root.classList.remove('theme-switching'), 400);
+      flip();
+      requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
     }
-    root.setAttribute('data-theme', this.resolved());
   }
 
   private read(): ThemeChoice {
