@@ -61,10 +61,11 @@ Domain is `econz.cloud`; the app will be `<name>.econz.cloud` (frontend only; th
       database can be rebuilt; take a manual backup first (`gcloud sql backups create --instance econz-crm-prod`).
 - [ ] A baseline migration (`V1`) generated with `pg_dump` from the real schema, so an EMPTY database can be built from
       scratch (the old SQL in `db/legacy` cannot).
-- [ ] **Spring Boot upgrade** 3.3.13 -> 3.5.x with spring-cloud-gcp 7.4.x. A first attempt broke `CalendarEventWorkerTest`
-      (protobuf `NoClassDefFoundError`); do it on a cloned test database.
+- [ ] **Spring Boot upgrade** is DONE on branch `chore/spring-boot-3.5` (Boot 3.5.16, spring-cloud-gcp 7.4.10, firebase-admin 9.12.0;
+      the old `gax` pins were what broke Pub/Sub: removed). All 753 unit tests pass. STILL TO DO before merging to `main`: boot it
+      against a clone of `econz-crm-prod`, click through sign-in, Gmail/Calendar sync (on the deployed clone, not locally), contracts
+      PDF, campaigns and the assistant, then merge and deploy.
 - [ ] Flyway OSS 10.22 only lists PostgreSQL up to 17 (Cloud SQL is 18): works with a warning; upgrade when a version supports 18.
-- [ ] Frontend bundle budget warning: `activity-composer.component.ts` styles are 39 kB (budget 32 kB).
 - Working rule: one live database, `econz-crm-prod`. For major changes clone it to a temporary instance, test there, deploy,
   delete the clone (see `deploy/README.md`). Never run a local backend against prod; no Google flows on a clone.
 
@@ -85,7 +86,6 @@ customer decline, phone numbers.
 
 **Parked on purpose**
 - [ ] **Orbit data import.** The `import_refs` table is ready; needs a sample export from Orbit when the time comes.
-- [ ] Live updates for the contract form and for ownership reassignment (the other pages update on their own).
 
 ## 6. Product: Campaigns
 - [ ] Bounce detection (parse mailer-daemon mail in the sender's inbox, or move to a mail provider).
