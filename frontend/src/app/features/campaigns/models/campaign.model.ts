@@ -29,6 +29,7 @@ export interface Campaign {
   status: CampaignStatus;
   ownerId: string;
   ownerName: string;
+  ownerPicture?: string | null;
   startDate: string | null;
   endDate: string | null;
   contactCount: number;

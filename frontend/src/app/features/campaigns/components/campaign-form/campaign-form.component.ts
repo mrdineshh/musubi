@@ -17,14 +17,6 @@ const GOAL_IDEAS = ['Book product demos', 'Grow webinar sign-ups', 'Re-engage co
   template: `
     <form (ngSubmit)="handleSubmit()" class="crm-form rf-form cf-form" novalidate>
 
-      <!-- What comes after this step (new campaigns only) -->
-      <ol class="cf-steps" *ngIf="!isEditMode" aria-label="Campaign setup steps">
-        <li class="cf-step is-current"><span class="cf-step-dot">1</span><span class="cf-step-text"><strong>Define</strong><small>Name, goal, dates</small></span></li>
-        <li class="cf-step"><span class="cf-step-dot">2</span><span class="cf-step-text"><strong>Audience</strong><small>Who receives it</small></span></li>
-        <li class="cf-step"><span class="cf-step-dot">3</span><span class="cf-step-text"><strong>Emails</strong><small>Write the messages</small></span></li>
-        <li class="cf-step"><span class="cf-step-dot">4</span><span class="cf-step-text"><strong>Launch</strong><small>Journey and activate</small></span></li>
-      </ol>
-
       <section class="rf-section cf-anim" style="--cf-delay: 0.04s">
         <header class="rf-section-head">
           <span class="rf-section-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>
@@ -123,20 +115,8 @@ const GOAL_IDEAS = ['Book product demos', 'Grow webinar sign-ups', 'Re-engage co
     /* Entrance: each card rises in turn (backwards fill leaves no transform behind) */
     .cf-anim { animation: cf-rise 0.42s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) var(--cf-delay, 0s) backwards; }
     @keyframes cf-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-    @media (prefers-reduced-motion: reduce) { .cf-anim, .cf-step { animation: none !important; } }
+    @media (prefers-reduced-motion: reduce) { .cf-anim { animation: none !important; } }
 
-    /* Step strip */
-    .cf-steps { list-style: none; margin: 0; padding: 10px 12px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
-      background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-xs); }
-    .cf-step { display: flex; align-items: center; gap: 8px; min-width: 0; position: relative; animation: cf-rise 0.4s ease backwards; }
-    .cf-step:nth-child(2) { animation-delay: 0.05s; } .cf-step:nth-child(3) { animation-delay: 0.1s; } .cf-step:nth-child(4) { animation-delay: 0.15s; }
-    .cf-step-dot { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-      font-size: 10px; font-weight: 800; background: var(--bg-surface-subtle); color: var(--text-muted); border: 1px solid var(--border); }
-    .cf-step.is-current .cf-step-dot { background: var(--primary); color: #fff; border-color: var(--primary); box-shadow: 0 0 0 3px var(--green-100); }
-    .cf-step-text { display: flex; flex-direction: column; min-width: 0; }
-    .cf-step-text strong { font-size: 10.5px; color: var(--text-primary); }
-    .cf-step:not(.is-current) .cf-step-text strong { color: var(--text-secondary); font-weight: 600; }
-    .cf-step-text small { font-size: 9px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .cf-label-row { justify-content: space-between; }
     .cf-counter { font-size: 9px; font-weight: 500; color: var(--text-muted); }
@@ -156,7 +136,6 @@ const GOAL_IDEAS = ['Book product demos', 'Grow webinar sign-ups', 'Re-engage co
     .cf-owner strong { display: block; font-size: 11px; color: var(--text-primary); }
     .cf-owner small { display: block; font-size: 9.5px; color: var(--text-muted); }
 
-    @media (max-width: 640px) { .cf-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   `]
 })
 export class CampaignFormComponent implements OnInit {

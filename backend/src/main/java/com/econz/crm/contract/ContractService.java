@@ -847,7 +847,7 @@ public class ContractService {
     }
 
     private static PersonRef person(User u) {
-        return u == null ? null : new PersonRef(u.getId(), u.getDisplayName(), u.getEmail());
+        return u == null ? null : new PersonRef(u.getId(), u.getDisplayName(), u.getEmail(), u.getProfilePicture());
     }
 
     /** For a completed contract: ACTIVE, EXPIRING_SOON or EXPIRED, from its end date. */

@@ -1003,7 +1003,7 @@ interface VisibilityDimension {
 
       <!-- ── SIGNATURE EDIT/CREATE MODAL ────────────────────────────────────── -->
       <div class="modal-backdrop" *ngIf="showSignatureModal()" (click)="closeSignatureModal()">
-        <div class="crm-modal-container crm-modal-container--md" (click)="$event.stopPropagation()">
+        <div class="crm-modal-container crm-modal-container--md sig-modal" (click)="$event.stopPropagation()">
           <div class="crm-modal-header">
             <div class="crm-modal-header-left">
               <div class="crm-modal-header-icon">
@@ -1034,34 +1034,37 @@ interface VisibilityDimension {
                 />
               </div>
 
-              <div class="crm-form-group" style="margin-top: 12px;">
+              <div class="crm-form-group sig-field">
                 <label class="crm-form-label">Signature Content <span class="required-star">*</span></label>
                 <crm-rich-text-editor
                   [(ngModel)]="signatureFormHtml"
                   name="sigContent"
-                  placeholder="e.g. Best Regards,<br><strong>Your Name</strong><br>Cloud Tech | Econz CRM<br>phone: +91 99999 99999"
-                  [minHeight]="140">
+                  placeholder="Write your signature: name, role, company, phone, website…"
+                  [minHeight]="150">
                 </crm-rich-text-editor>
+                <span class="sig-hint">Use the toolbar for bold, colours, links and images (paste an image URL for your logo).</span>
               </div>
 
-              <div class="crm-form-group" style="margin-top: 12px;">
-                <label class="modal-perm-chip" style="cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
-                  <input
-                    type="checkbox"
-                    id="sigDefaultCheck"
-                    [(ngModel)]="signatureFormIsDefault"
-                    name="sigIsDefault"
-                    style="width: 13px; height: 13px; accent-color: var(--primary, #104b7f);"
-                  />
-                  <span style="font-weight: 500; font-size: 10px; color: var(--text-primary, #0a2342);">Set as default signature for new emails and replies</span>
-                </label>
-              </div>
+              <label class="sig-default" for="sigDefaultCheck" [class.on]="signatureFormIsDefault()">
+                <input
+                  type="checkbox"
+                  id="sigDefaultCheck"
+                  [(ngModel)]="signatureFormIsDefault"
+                  name="sigIsDefault"
+                />
+                <span class="sig-default-text">
+                  <strong>Use as my default signature</strong>
+                  <small>Added automatically to new emails and replies</small>
+                </span>
+              </label>
 
-              <!-- Live Preview Container in Modal -->
-              <div class="sig-preview-modal-box" *ngIf="signatureFormHtml()" style="margin-top: 12px;">
-                <div class="sig-preview-label">Live Preview:</div>
-                <div class="sig-rendered-html" [innerHTML]="sanitizeSig(signatureFormHtml())"></div>
-              </div>
+              <!-- Live preview, shown the way a recipient sees it -->
+              @if (signatureFormHtml()) {
+                <div class="sig-preview-modal-box sig-field">
+                  <div class="sig-preview-label">Live preview</div>
+                  <div class="sig-rendered-html" [innerHTML]="sanitizeSig(signatureFormHtml())"></div>
+                </div>
+              }
             </div>
 
             <div class="crm-modal-footer">
@@ -2386,10 +2389,37 @@ interface VisibilityDimension {
     }
 
     .sig-preview-modal-box {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: var(--radius-lg, 11px);
-      padding: 8px 10px;
+      background: #ffffff;
+      border: 1px solid var(--border, #e2e8f0);
+      border-radius: 10px;
+      padding: 10px 14px 12px;
+      color: #1f2937;
+      max-height: 180px;
+      overflow: auto;
+    }
+    .sig-preview-modal-box .sig-rendered-html { color: #1f2937; font-size: 12px; }
+
+    /* Signature dialog: form column, scrollable body, footer with proper padding */
+    .sig-modal { max-width: 680px; }
+    .sig-modal form, .crm-modal-container form { display: flex; flex-direction: column; min-height: 0; flex: 1; overflow: hidden; }
+    .sig-modal .crm-modal-body { display: flex; flex-direction: column; gap: 16px; padding: 18px 22px; }
+    .sig-modal .crm-form-label { font-size: 11.5px; font-weight: 600; color: var(--text-label, var(--text-secondary)); margin-bottom: 6px; display: block; }
+    .sig-modal .crm-form-input { height: 38px; font-size: 13px; padding: 0 12px; border-radius: 10px; width: 100%; box-sizing: border-box; }
+    .sig-modal .sig-field { margin: 0; }
+    .sig-hint { display: block; margin-top: 6px; font-size: 10.5px; color: var(--text-muted); }
+    .sig-default {
+      display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 12px; cursor: pointer;
+      background: var(--bg-surface-subtle); border: 1px solid var(--border);
+      transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+    }
+    .sig-default:hover { border-color: var(--border-dark); }
+    .sig-default.on { border-color: var(--primary); background: var(--primary-subtle, var(--bg-surface-subtle)); box-shadow: 0 0 0 1px var(--primary) inset; }
+    .sig-default input { width: 16px; height: 16px; accent-color: var(--primary, #104b7f); flex-shrink: 0; margin: 0; }
+    .sig-default-text { display: flex; flex-direction: column; gap: 1px; }
+    .sig-default-text strong { font-size: 12.5px; font-weight: 650; color: var(--text-primary); }
+    .sig-default-text small { font-size: 11px; color: var(--text-muted); }
+    .crm-modal-container .crm-modal-footer {
+      margin: 0; padding: 14px 22px; gap: 10px; background: var(--bg-surface-subtle); border-top: 1px solid var(--border-light, var(--border));
     }
 
     .sig-preview-label {

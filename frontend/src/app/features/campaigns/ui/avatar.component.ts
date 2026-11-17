@@ -10,16 +10,24 @@ const PALETTE: [string, string][] = [
   selector: 'cmp-avatar',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<span class="av" [style.background]="bg" [style.color]="fg" [style.width.px]="size" [style.height.px]="size"
-                   [style.font-size.px]="size * 0.4" [title]="name || ''">{{ initials }}</span>`,
+  template: `<span class="av" [style.background]="showImage ? null : bg" [style.color]="fg" [style.width.px]="size" [style.height.px]="size"
+                   [style.font-size.px]="size * 0.4" [title]="name || ''">
+    @if (showImage) { <img [src]="picture" [alt]="name || ''" referrerpolicy="no-referrer" (error)="failed = true" /> } @else { {{ initials }} }
+  </span>`,
   styles: [`
     :host { display: inline-flex; }
-    .av { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; font-weight: 700; flex-shrink: 0; letter-spacing: 0.02em; }
+    .av { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; font-weight: 700; flex-shrink: 0; letter-spacing: 0.02em; overflow: hidden; }
+    img { width: 100%; height: 100%; object-fit: cover; display: block; }
   `]
 })
 export class AvatarComponent {
   @Input() name: string | null | undefined = '';
+  /** Profile photo; falls back to initials when missing or it fails to load. */
+  @Input() picture: string | null | undefined = null;
   @Input() size = 28;
+  failed = false;
+
+  get showImage(): boolean { return !!this.picture && !this.failed; }
 
   get initials(): string {
     const parts = (this.name ?? '').trim().split(/\s+/).filter(Boolean);

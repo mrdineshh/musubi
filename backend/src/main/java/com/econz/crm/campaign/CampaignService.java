@@ -593,7 +593,7 @@ public class CampaignService {
         boolean sentAny = eng != null && eng.sent() > 0;
         return new CampaignView(
                 c.getId(), c.getName(), c.getDescription(), c.getGoal(), c.getStatus(),
-                c.getOwner().getId(), c.getOwner().getDisplayName(), c.getStartDate(), c.getEndDate(),
+                c.getOwner().getId(), c.getOwner().getDisplayName(), c.getOwner().getProfilePicture(), c.getStartDate(), c.getEndDate(),
                 contactCount, emailCount,
                 sentAny ? CampaignEngagementService.rate(eng.opened(), eng.sent()) : null,
                 sentAny ? CampaignEngagementService.rate(eng.clicked(), eng.sent()) : null,

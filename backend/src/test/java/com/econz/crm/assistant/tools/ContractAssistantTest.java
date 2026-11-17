@@ -43,7 +43,7 @@ class ContractAssistantTest {
     private ContractSummary summary() {
         return new ContractSummary(id, "ORD-IN-2026-0001", ContractKind.ORDER, "Licence", ContractStatus.COMPLETED, "Completed",
                 UUID.randomUUID(), "Acme", "Acme Corp", "acme.com", ContractRegion.IND, "PSNB", ContractCurrency.INR,
-                new BigDecimal("2300"), LocalDate.of(2026, 11, 11), LocalDate.of(2027, 11, 11), new PersonRef(UUID.randomUUID(), "Owner", "o@econz.net"),
+                new BigDecimal("2300"), LocalDate.of(2026, 11, 11), LocalDate.of(2027, 11, 11), new PersonRef(UUID.randomUUID(), "Owner", "o@econz.net", null),
                 "Jane Doe", LocalDateTime.now(), LocalDateTime.now(), "ACTIVE");
     }
 

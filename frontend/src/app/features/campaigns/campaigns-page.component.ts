@@ -127,7 +127,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
             </div>
             <div class="r-goal" *ngIf="item.goal">{{ item.goal }}</div>
             <div class="r-meta">
-              <span class="meta"><cmp-avatar [name]="item.ownerName" [size]="20" />{{ item.ownerName }}</span>
+              <span class="meta"><cmp-avatar [name]="item.ownerName" [picture]="item.ownerPicture" [size]="20" />{{ item.ownerName }}</span>
               <span class="meta" *ngIf="item.startDate || item.endDate">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
                 {{ item.startDate ? (item.startDate | crmDate) : '—' }} – {{ item.endDate ? (item.endDate | crmDate) : '—' }}

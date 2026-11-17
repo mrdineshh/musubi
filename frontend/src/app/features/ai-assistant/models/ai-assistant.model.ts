@@ -70,7 +70,7 @@ export interface AiSuggestedPrompt {
 
 export interface AiContext {
   currentUrl: string;
-  moduleName?: 'campaigns' | 'contracts' | 'tickets' | 'deals' | 'companies' | 'contacts' | 'dashboard' | 'reports' | 'admin';
+  moduleName?: 'campaigns' | 'contracts' | 'tickets' | 'deals' | 'companies' | 'contacts' | 'dashboard' | 'reports' | 'admin' | 'teams';
   recordId?: string;
   recordTitle?: string;
 }

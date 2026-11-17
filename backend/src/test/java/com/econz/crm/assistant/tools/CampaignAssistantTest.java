@@ -43,7 +43,7 @@ class CampaignAssistantTest {
         ctx = new ToolContext(user, new PageContext("/campaigns", "campaigns", id.toString()));
         when(rbac.hasPermission(user, "campaign.view")).thenReturn(true);
         when(campaigns.get(id, user)).thenReturn(new CampaignView(id, "New office", null, "Invite clients", CampaignStatus.ACTIVE,
-                UUID.randomUUID(), "Pardhesh", null, null, 5, 2, 0.5, 0.2, 1L, true, true,
+                UUID.randomUUID(), "Pardhesh", null, null, null, 5, 2, 0.5, 0.2, 1L, true, true,
                 LocalDateTime.now(), LocalDateTime.now(), 4, 2));
         EmailAnalytics e = new EmailAnalytics(UUID.randomUUID(), "Invite", 5, 0, 0, 0, 3, 1, 1, 0.6, 0.2, 0.2);
         when(campaigns.analytics(id)).thenReturn(new CampaignAnalytics(5, 5, 0, 0, 0, 3, 1, 1, 1, 0.6, 0.2, 0.2,

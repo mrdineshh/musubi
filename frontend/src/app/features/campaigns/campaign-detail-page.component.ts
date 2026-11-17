@@ -167,7 +167,7 @@ interface FunnelRow {
                 {{ c.goal }}
               </p>
               <div class="hero-meta">
-                <span class="meta"><cmp-avatar [name]="c.ownerName" [size]="22" /> {{ c.ownerName }}</span>
+                <span class="meta"><cmp-avatar [name]="c.ownerName" [picture]="c.ownerPicture" [size]="22" /> {{ c.ownerName }}</span>
                 <span class="meta" *ngIf="c.startDate || c.endDate">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
                   {{ c.startDate ? (c.startDate | crmDate) : '—' }} – {{ c.endDate ? (c.endDate | crmDate) : '—' }}
@@ -222,7 +222,7 @@ interface FunnelRow {
               <h3 class="cmp-card-title">Campaign details</h3>
               <dl class="defs">
                 <div class="def"><dt>Goal</dt><dd>{{ c.goal || '—' }}</dd></div>
-                <div class="def"><dt>Owner</dt><dd class="owner"><cmp-avatar [name]="c.ownerName" [size]="22" /> {{ c.ownerName }}</dd></div>
+                <div class="def"><dt>Owner</dt><dd class="owner"><cmp-avatar [name]="c.ownerName" [picture]="c.ownerPicture" [size]="22" /> {{ c.ownerName }}</dd></div>
                 <div class="def"><dt>Starts</dt><dd>{{ c.startDate ? (c.startDate | crmDate) : '—' }}</dd></div>
                 <div class="def"><dt>Ends</dt><dd>{{ c.endDate ? (c.endDate | crmDate) : '—' }}</dd></div>
                 <div class="def def--wide" *ngIf="c.description"><dt>Description</dt><dd>{{ c.description }}</dd></div>
@@ -377,7 +377,7 @@ interface FunnelRow {
                 <cmp-email-frame [thumb]="true" [doc]="thumbDoc(e)"></cmp-email-frame>
                 <span class="ethumb-hint">Preview</span>
               </button>
-              <div class="esender"><cmp-avatar [name]="c.ownerName" [size]="20" /> From {{ c.ownerName }}</div>
+              <div class="esender"><cmp-avatar [name]="c.ownerName" [picture]="c.ownerPicture" [size]="20" /> From {{ c.ownerName }}</div>
               <div class="eattach" *ngIf="e.attachments.length" [title]="attachmentNames(e)">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
                 {{ e.attachments.length }} {{ e.attachments.length === 1 ? 'file' : 'files' }} attached

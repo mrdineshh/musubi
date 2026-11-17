@@ -125,7 +125,7 @@ type ViewMode = 'list' | 'board';
               <span class="meta" *ngIf="c.dealType"><span class="cmp-chip cmp-chip--indigo">{{ c.dealType }}</span></span>
               <span class="meta">{{ regionLabel(c.region) }}</span>
               <span class="meta" *ngIf="c.startDate || c.endDate">{{ c.startDate ? (c.startDate | crmDate) : '—' }} – {{ c.endDate ? (c.endDate | crmDate) : '—' }}</span>
-              <span class="meta" *ngIf="c.owner"><cmp-avatar [name]="c.owner.name" [size]="20" />{{ c.owner.name }}</span>
+              <span class="meta" *ngIf="c.owner"><cmp-avatar [name]="c.owner.name" [picture]="c.owner.profilePicture" [size]="20" />{{ c.owner.name }}</span>
             </div>
           </div>
           <div class="r-value" *ngIf="c.kind === 'ORDER'">
@@ -162,7 +162,7 @@ type ViewMode = 'list' | 'board';
               <span class="card-foot">
                 <span *ngIf="c.kind === 'ORDER'" class="card-amount">{{ money(c.totalValue, c.currency) }}</span>
                 <span *ngIf="c.dealType" class="cmp-chip cmp-chip--indigo">{{ c.dealType }}</span>
-                <cmp-avatar *ngIf="c.owner" [name]="c.owner.name" [size]="20" />
+                <cmp-avatar *ngIf="c.owner" [name]="c.owner.name" [picture]="c.owner.profilePicture" [size]="20" />
               </span>
             </a>
             <div class="col-empty" *ngIf="!columnRows(s).length">{{ loading() ? '…' : 'Nothing here' }}</div>

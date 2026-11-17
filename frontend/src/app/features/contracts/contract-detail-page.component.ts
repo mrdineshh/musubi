@@ -1,3 +1,4 @@
+import { UserAvatarComponent } from '../../shared/components/user-avatar/user-avatar.component';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -39,7 +40,7 @@ const FLOW: ContractStatus[] = [
 @Component({
   selector: 'crm-contract-detail-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, CrmDatePipe, ContractStatusPillComponent, ContractsSubnavComponent, SignaturePadComponent],
+  imports: [CommonModule, FormsModule, RouterModule, CrmDatePipe, ContractStatusPillComponent, ContractsSubnavComponent, SignaturePadComponent, UserAvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../campaigns/ui/campaign-theme.css'],
   template: `
@@ -185,7 +186,7 @@ const FLOW: ContractStatus[] = [
               <div><dt>End date</dt><dd>{{ c.summary.endDate | crmDate }}</dd></div>
               <div *ngIf="c.summary.kind === 'NDA'"><dt>Term</dt><dd>{{ c.termMonths ? c.termMonths + ' months' : '—' }}</dd></div>
               <div *ngIf="c.dealId"><dt>Linked deal</dt><dd><a [routerLink]="['/deals', c.dealId]">{{ c.dealName }}</a></dd></div>
-              <div><dt>Owner</dt><dd>{{ c.summary.owner?.name || '—' }}</dd></div>
+              <div><dt>Owner</dt><dd class="who">@if (c.summary.owner; as o) { <crm-user-avatar [name]="o.name" [email]="o.email" [picture]="o.profilePicture" [size]="22"></crm-user-avatar> {{ o.name }} } @else { — }</dd></div>
             </dl>
           </section>
 
@@ -356,6 +357,7 @@ const FLOW: ContractStatus[] = [
     </ng-template>
   `,
   styles: [`
+    .who { display: inline-flex; align-items: center; gap: 7px; }
     .page { padding: 4px 4px 28px; max-width: 1200px; margin: 0 auto; zoom: 0.8; }
     .back { font-size: 12px; color: var(--c-muted); text-decoration: none; }
     .head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; flex-wrap: wrap; margin: 6px 0 14px; }

@@ -83,7 +83,7 @@ public final class ContractDtos {
 
     // ─── Responses ─────────────────────────────────────────────────────────────
 
-    public record PersonRef(UUID id, String name, String email) {}
+    public record PersonRef(UUID id, String name, String email, String profilePicture) {}
 
     /**
      * partnerDiscountPercent, partnerPrice, googleDiscountPercent, buyPrice, profit and marginPercent are filled only for

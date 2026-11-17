@@ -238,7 +238,7 @@ public class AccountProfileService {
         CompanyAccountProfile p = profiles.findById(company.getId()).orElse(null);
         List<AccountTeamEntry> entries = new ArrayList<>();
         for (CompanyAccountTeamMember m : team.findByCompanyId(company.getId())) {
-            entries.add(new AccountTeamEntry(m.getRole(), new PersonRef(m.getUser().getId(), m.getUser().getDisplayName(), m.getUser().getEmail())));
+            entries.add(new AccountTeamEntry(m.getRole(), new PersonRef(m.getUser().getId(), m.getUser().getDisplayName(), m.getUser().getEmail(), m.getUser().getProfilePicture())));
         }
         entries.sort(Comparator.comparing(AccountTeamEntry::role));
         boolean canEdit = canEdit(company, actor);

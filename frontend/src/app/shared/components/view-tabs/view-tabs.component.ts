@@ -1047,7 +1047,16 @@ export interface FormGroup {
       .ve-side { position: static; }
       .ve-share { grid-template-columns: 1fr; }
     }
-    .pop-modal--sm { width: 100%; max-width: 290px; }
+    /* Confirmation dialog: sized to its content (the shared body min-height is for the Manage Views list). */
+    .pop-modal--sm { width: 100%; max-width: 400px; border-radius: 14px; }
+    .pop-modal--sm .pop-modal-header { padding: 16px 18px 0; }
+    .pop-modal--sm .pop-modal-title-wrap { gap: 10px; }
+    .pop-modal--sm .pop-modal-icon-badge { width: 34px; height: 34px; border-radius: 10px; }
+    .pop-modal--sm .pop-modal-title { font-size: 14px; letter-spacing: -0.01em; }
+    .pop-modal--sm .pop-modal-close { padding: 5px; }
+    .pop-modal--sm .pop-modal-body { min-height: 0; flex: 0 1 auto; padding: 12px 18px 6px 62px; }
+    .pop-modal--sm .pop-modal-body p { font-size: 12.5px !important; }
+    .pop-modal--sm .pop-modal-footer { background: transparent; padding: 14px 18px 16px; gap: 8px; }
 
     .pop-modal-header {
       display: flex; align-items: center; justify-content: space-between;

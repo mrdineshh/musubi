@@ -102,6 +102,7 @@ export interface PersonRef {
   id: string;
   name: string;
   email: string;
+  profilePicture?: string | null;
 }
 
 export interface ContractSummary {

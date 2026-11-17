@@ -9,7 +9,8 @@ import {
   ElementRef,
   HostListener,
   ChangeDetectorRef,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
+  ViewChild
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
@@ -31,6 +32,7 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
     <div class="owner-picker-container" [class.is-open]="isOpen" [class.is-disabled]="disabled">
       <!-- Selected Display / Trigger Button -->
       <button
+        #trigger
         type="button"
         class="picker-trigger"
         (click)="toggleDropdown()"
@@ -64,7 +66,9 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
       </button>
 
       <!-- Dropdown Overlay -->
-      <div class="picker-dropdown" *ngIf="isOpen">
+      <div class="picker-dropdown" *ngIf="isOpen"
+           [style.top.px]="dropTop" [style.bottom.px]="dropBottom" [style.left.px]="dropLeft" [style.width.px]="dropWidth"
+           [style.max-height.px]="dropMax">
         <div class="dropdown-search">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
@@ -243,27 +247,28 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
       transform: rotate(180deg);
     }
 
+    /* Fixed + measured from the trigger, so a scrolling dialog body can never clip the list. */
     .picker-dropdown {
-      position: absolute;
-      top: calc(100% + 3px);
-      left: 0;
-      right: 0;
+      position: fixed;
       z-index: 10000;
+      box-sizing: border-box;
+      animation: pickerIn 0.14s cubic-bezier(0.16, 1, 0.3, 1);
       background: var(--bg-surface, #ffffff);
       border: 1px solid var(--border-dark, #c9cfd6);
       border-radius: 8px;
       box-shadow: 0 10px 25px -4px rgba(0, 31, 62, 0.14), 0 4px 10px -2px rgba(0, 31, 62, 0.06);
-      padding: 5px;
-      max-height: 220px;
+      padding: 6px;
       display: flex;
       flex-direction: column;
+      overflow: hidden;
     }
+    @keyframes pickerIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 
     .dropdown-search {
       display: flex;
       align-items: center;
       gap: 5px;
-      padding: 3px 7px;
+      padding: 7px 10px;
       background: var(--bg-surface-subtle, #f8fafc);
       border: 1px solid var(--border, #d4d8dc);
       border-radius: 6px;
@@ -283,7 +288,7 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
       border: none;
       outline: none;
       color: var(--text-primary, #0a2342);
-      font-size: 9.5px;
+      font-size: 12px;
       font-family: inherit;
     }
 
@@ -302,7 +307,9 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
 
     .dropdown-list {
       overflow-y: auto;
-      max-height: 160px;
+      flex: 1 1 auto;
+      min-height: 0;
+      scrollbar-width: thin;
       display: flex;
       flex-direction: column;
       gap: 2px;
@@ -311,9 +318,9 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
     .dropdown-item {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       width: 100%;
-      padding: 4px 6px;
+      padding: 7px 8px;
       background: transparent;
       border: none;
       border-radius: 6px;
@@ -360,6 +367,14 @@ export class OwnerPickerComponent implements OnInit, ControlValueAccessor {
   @Input() placeholder: string = 'Select owner...';
   @Input() disabled: boolean = false;
 
+  @ViewChild('trigger') private triggerRef?: ElementRef<HTMLElement>;
+
+  dropTop: number | null = null;
+  dropBottom: number | null = null;
+  dropLeft = 0;
+  dropWidth = 0;
+  dropMax = 260;
+
   @Output() userSelected = new EventEmitter<UserDto | null>();
   @Output() selectedUserIdChange = new EventEmitter<string | null>();
 
@@ -403,10 +418,32 @@ export class OwnerPickerComponent implements OnInit, ControlValueAccessor {
     if (this.isOpen) {
       this.searchTerm = '';
       this.filteredUsers = [...this.users];
+      this.place();
     } else {
       this.onTouched();
     }
     this.cdr.markForCheck();
+  }
+
+  /** Anchors the list under the trigger (or above it when the space below is short). */
+  private place(): void {
+    const el = this.triggerRef?.nativeElement;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const gap = 4, margin = 12, want = 300;
+    const below = window.innerHeight - r.bottom - margin;
+    const above = r.top - margin;
+    const flip = below < 200 && above > below;
+    this.dropLeft = r.left;
+    this.dropWidth = r.width;
+    this.dropMax = Math.max(160, Math.min(want, flip ? above : below) - gap);
+    this.dropTop = flip ? null : r.bottom + gap;
+    this.dropBottom = flip ? window.innerHeight - r.top + gap : null;
+  }
+
+  @HostListener('window:resize')
+  onResize(): void {
+    if (this.isOpen) { this.place(); this.cdr.markForCheck(); }
   }
 
   filterUsers(): void {

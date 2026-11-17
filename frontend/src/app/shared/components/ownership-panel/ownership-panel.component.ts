@@ -38,6 +38,7 @@ import { ToastService } from '../../../core/services/toast.service';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
 import { RbacService } from '../../../core/auth/rbac.service';
 import { OwnerPickerComponent } from '../owner-picker/owner-picker.component';
+import { SelectMenuComponent, SelectMenuOption } from '../select-menu/select-menu.component';
 import { CrmDatePipe } from '../../pipes/crm-date.pipe';
 import { LiveUpdatesService, onLiveChanges } from '../../../core/services/live-updates.service';
 
@@ -53,7 +54,7 @@ export interface UnifiedTeamItem {
 @Component({
   selector: 'app-ownership-panel',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, OwnerPickerComponent, CrmDatePipe],
+  imports: [CommonModule, FormsModule, RouterModule, OwnerPickerComponent, SelectMenuComponent, CrmDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ownership-panel">
@@ -420,13 +421,13 @@ export interface UnifiedTeamItem {
           <div class="crm-modal-body">
             <div class="form-group crm-form-group">
               <label class="form-label crm-form-label">Select User <span class="required-star">*</span></label>
-              <select class="input filter-select crm-form-select" [(ngModel)]="newShareUserId" [disabled]="loadingActiveUsers">
-                <option value="">— Select a user to share with —</option>
-                <option *ngFor="let u of eligibleUsersForShare" [value]="u.id">
-                  {{ u.name || u.email }} ({{ u.email }})
-                </option>
-              </select>
-              <span *ngIf="loadingActiveUsers" class="loading-hint">Loading active users...</span>
+              <app-select-menu
+                [(ngModel)]="newShareUserId" name="shareUser"
+                [options]="shareUserOptions"
+                [avatars]="true" [loading]="loadingActiveUsers"
+                placeholder="Select a user to share with"
+                searchPlaceholder="Search by name or email…"
+                emptyText="No other active users to share with"></app-select-menu>
             </div>
 
             <div class="form-group crm-form-group" style="margin-top: 10px;">
@@ -496,13 +497,13 @@ export interface UnifiedTeamItem {
           <div class="crm-modal-body">
             <div class="form-group crm-form-group">
               <label class="form-label crm-form-label">Select Team <span class="required-star">*</span></label>
-              <select class="input filter-select crm-form-select" [(ngModel)]="newTeamAccessId" [disabled]="loadingTeamAccessOptions">
-                <option value="">— Select a team —</option>
-                <option *ngFor="let t of eligibleTeamsForAccess" [value]="t.id">
-                  {{ t.name }}
-                </option>
-              </select>
-              <span *ngIf="loadingTeamAccessOptions" class="loading-hint">Loading eligible teams...</span>
+              <app-select-menu
+                [(ngModel)]="newTeamAccessId" name="shareTeam"
+                [options]="teamMenuOptions"
+                [loading]="loadingTeamAccessOptions"
+                placeholder="Select a team"
+                searchPlaceholder="Search teams…"
+                emptyText="No eligible teams available"></app-select-menu>
               <p class="form-hint" *ngIf="isSalesManagerOnly()">
                 As a Sales Manager, you can only assign teams you manage.
               </p>
@@ -1040,12 +1041,12 @@ export interface UnifiedTeamItem {
       position: fixed;
       inset: 0;
       z-index: 9999;
-      background: rgba(15, 23, 42, 0.45);
-      backdrop-filter: blur(2px);
+      background: rgba(8, 24, 48, 0.5);
+      backdrop-filter: blur(3px);
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 10px;
+      padding: 16px;
       animation: modalFadeIn 0.15s ease;
     }
 
@@ -1056,10 +1057,10 @@ export interface UnifiedTeamItem {
 
     .crm-modal-container {
       background: var(--bg-surface, #ffffff);
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
+      border: 1px solid var(--border, #e2e8f0);
+      border-radius: 16px;
       width: 100%;
-      max-width: 440px;
+      max-width: 460px;
       box-shadow: 0 20px 48px -12px rgba(15, 23, 42, 0.22), 0 0 1px 1px rgba(15, 23, 42, 0.05);
       overflow: hidden;
       display: flex;
@@ -1138,26 +1139,27 @@ export interface UnifiedTeamItem {
       font-size: 13px;
     }
     .crm-modal-close-btn:hover {
-      background: #f1f5f9;
+      background: var(--bg-surface-hover, #f1f5f9);
       color: var(--text-primary, #0a2342);
     }
 
     .crm-modal-body {
-      padding: 14px 16px;
+      padding: 18px 22px 20px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 16px;
     }
+    .crm-modal-body > .form-group[style] { margin-top: 0 !important; }
 
     .form-group {
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 6px;
     }
 
     .form-label {
-      font-size: 10px;
+      font-size: 12px;
       font-weight: 600;
       color: var(--text-label, #14304f);
       display: flex;
@@ -1173,27 +1175,28 @@ export interface UnifiedTeamItem {
     .input {
       width: 100%;
       box-sizing: border-box;
-      background: #ffffff;
-      border: 1px solid #d4d8dc;
-      border-radius: 8px;
-      padding: 0 9px;
+      background: var(--bg-surface, #ffffff);
+      border: 1px solid var(--border-dark, #d4d8dc);
+      border-radius: 10px;
+      padding: 0 12px;
       color: var(--text-primary, #0a2342);
-      font-size: 10.5px;
+      font-size: 13px;
       font-weight: 450;
-      height: 28px;
+      height: 40px;
       outline: none;
       font-family: inherit;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
     .input:hover {
-      border-color: #9ba6b3;
+      border-color: var(--primary);
     }
 
     .input:focus {
-      border-color: var(--color-brand-primary, #104b7f);
-      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.12);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent);
     }
+    .input::placeholder { color: var(--text-muted); }
 
     select.filter-select {
       appearance: none;
@@ -1205,51 +1208,60 @@ export interface UnifiedTeamItem {
     }
 
     .form-hint, .loading-hint {
-      font-size: 9px;
+      font-size: 11px;
       color: var(--text-muted, #64748b);
       margin: 2px 0 0;
       line-height: 1.35;
     }
 
     .modal-perm-boxes {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      margin-top: 2px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
     }
+    @media (max-width: 440px) { .modal-perm-boxes { grid-template-columns: 1fr; } }
 
     .modal-perm-chip {
       display: flex;
       align-items: center;
-      gap: 6px;
-      height: 28px;
-      padding: 0 9px;
-      border-radius: 8px;
-      border: 1px solid #d4d8dc;
-      background: #ffffff;
+      gap: 8px;
+      min-height: 40px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-dark, #d4d8dc);
+      background: var(--bg-surface, #ffffff);
       cursor: pointer;
-      font-size: 10px;
-      font-weight: 500;
+      font-size: 12.5px;
+      font-weight: 550;
       color: var(--text-primary, #0a2342);
       user-select: none;
-      transition: all 0.15s ease;
+      transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
     }
+    .modal-perm-chip span { line-height: 1.2; }
 
     .modal-perm-chip:hover:not(.locked) {
       border-color: var(--primary, #104b7f);
-      background: var(--green-50, #eef6fb);
+      background: var(--bg-surface-hover);
     }
+    .modal-perm-chip:has(input:checked):not(.locked) {
+      border-color: var(--primary);
+      background: var(--primary-subtle, var(--bg-surface-subtle));
+      box-shadow: 0 0 0 1px var(--primary) inset;
+    }
+    .modal-perm-chip:focus-within { outline: 2px solid color-mix(in srgb, var(--primary) 50%, transparent); outline-offset: 2px; }
 
     .modal-perm-chip.locked {
-      background: rgba(16, 75, 127, 0.06);
-      border-color: rgba(16, 75, 127, 0.2);
-      color: var(--primary, #104b7f);
+      background: var(--bg-surface-subtle);
+      border-color: var(--border);
+      color: var(--text-muted);
       cursor: default;
     }
 
     .modal-perm-chip input[type="checkbox"] {
-      width: 12px;
-      height: 12px;
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      flex-shrink: 0;
       accent-color: var(--primary, #104b7f);
     }
 
@@ -1264,16 +1276,14 @@ export interface UnifiedTeamItem {
       align-items: center;
       justify-content: flex-end;
       gap: 8px;
-      padding: 10px 16px;
-      border-top: 1px solid #edeff2;
-      background: #f2f8fc;
-      border-bottom-left-radius: 12px;
-      border-bottom-right-radius: 12px;
+      padding: 14px 22px;
+      border-top: 1px solid var(--border-light, #edeff2);
+      background: var(--bg-surface-subtle, #f2f8fc);
     }
 
     .btn-secondary {
-      background: #ffffff;
-      border: 1px solid #d4d8dc;
+      background: var(--bg-surface, #ffffff);
+      border: 1px solid var(--border-dark, #d4d8dc);
       color: var(--text-secondary, #334155);
       padding: 0 12px;
       border-radius: 8px;
@@ -1285,9 +1295,9 @@ export interface UnifiedTeamItem {
     }
 
     .btn-secondary:hover {
-      background: #f8fafc;
-      border-color: #9ba6b3;
-      color: #0a2342;
+      background: var(--bg-surface-hover);
+      border-color: var(--primary);
+      color: var(--text-primary);
     }
 
     .btn-primary {
@@ -1313,6 +1323,10 @@ export interface UnifiedTeamItem {
       opacity: 0.5;
       cursor: not-allowed;
     }
+
+    /* Dialog buttons are larger than the inline ones */
+    .crm-modal-footer .btn { height: 36px; padding: 0 18px; border-radius: 10px; font-size: 12.5px; }
+    :host-context([data-theme='dark']) .crm-modal-footer .btn-primary { color: #06223f; }
   `]
 })
 export class OwnershipPanelComponent implements OnInit, OnChanges {
@@ -1432,6 +1446,14 @@ export class OwnershipPanelComponent implements OnInit, OnChanges {
   }
 
   // ─── Filtered Options for Modals ───────────────────────────────────────────
+
+  get shareUserOptions(): SelectMenuOption[] {
+    return this.eligibleUsersForShare.map(u => ({ value: u.id, label: u.name || u.email, sub: u.name ? u.email : undefined }));
+  }
+
+  get teamMenuOptions(): SelectMenuOption[] {
+    return this.eligibleTeamsForAccess.map(t => ({ value: t.id, label: t.name }));
+  }
 
   get eligibleUsersForShare(): UserDto[] {
     const primaryOwnerId = this.currentOwner?.id;

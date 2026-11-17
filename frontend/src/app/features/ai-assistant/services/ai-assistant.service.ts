@@ -127,7 +127,7 @@ export class AiAssistantService {
     let moduleName: AiContext['moduleName'] = undefined;
     let recordId: string | undefined = undefined;
 
-    const modules: NonNullable<AiContext['moduleName']>[] = ['campaigns', 'contracts', 'tickets', 'deals', 'companies', 'contacts'];
+    const modules: NonNullable<AiContext['moduleName']>[] = ['campaigns', 'contracts', 'tickets', 'deals', 'companies', 'contacts', 'teams'];
     for (const m of modules) {
       if (parts.includes(m)) {
         moduleName = m;

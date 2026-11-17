@@ -32,6 +32,7 @@ public final class CampaignDtos {
             CampaignStatus status,
             UUID ownerId,
             String ownerName,
+            String ownerPicture,
             LocalDate startDate,
             LocalDate endDate,
             long contactCount,

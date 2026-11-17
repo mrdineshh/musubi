@@ -27,7 +27,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
 export interface ReportDefinition {
   key: string;
   name: string;
-  category: 'COMPANIES' | 'CONTACTS' | 'DEALS' | 'ACTIVITIES';
+  category: 'COMPANIES' | 'CONTACTS' | 'DEALS';
   description: string;
   supportedFilters: ('dateRange' | 'stage' | 'owner' | 'industry' | 'lifecycleStage' | 'leadStatus' | 'companyType' | 'activityType' | 'status' | 'direction' | 'recordType')[];
 }
@@ -142,43 +142,6 @@ export const REPORT_CATALOG: ReportDefinition[] = [
     category: 'DEALS',
     description: 'Monthly total deal value created over time.',
     supportedFilters: ['dateRange', 'stage', 'owner']
-  },
-
-  // ─── ACTIVITIES (5) ─────────────────────────────────────────────────────────
-  {
-    key: 'activities-by-type',
-    name: 'Activities by Type',
-    category: 'ACTIVITIES',
-    description: 'CRM activities breakdown by type (Note, Call, Email, Task).',
-    supportedFilters: ['dateRange', 'activityType', 'owner']
-  },
-  {
-    key: 'activities-by-user',
-    name: 'Activities by User',
-    category: 'ACTIVITIES',
-    description: 'Total interactions logged by each team member.',
-    supportedFilters: ['dateRange', 'activityType', 'owner']
-  },
-  {
-    key: 'activities-over-time',
-    name: 'Activities Over Time',
-    category: 'ACTIVITIES',
-    description: 'Monthly activity volume over time using the activity date.',
-    supportedFilters: ['dateRange', 'activityType', 'owner']
-  },
-  {
-    key: 'calls-over-time',
-    name: 'Calls Over Time',
-    category: 'ACTIVITIES',
-    description: 'Monthly logged phone calls volume over time.',
-    supportedFilters: ['dateRange', 'owner']
-  },
-  {
-    key: 'emails-over-time',
-    name: 'Emails Over Time',
-    category: 'ACTIVITIES',
-    description: 'Monthly tracked email volume over time.',
-    supportedFilters: ['dateRange', 'direction', 'owner']
   }
 ];
 
@@ -1375,8 +1338,7 @@ export class ReportsPageComponent implements OnInit {
   private readonly allCategories = [
     { id: 'COMPANIES', label: 'COMPANIES' },
     { id: 'CONTACTS', label: 'CONTACTS' },
-    { id: 'DEALS', label: 'DEALS' },
-    { id: 'ACTIVITIES', label: 'ACTIVITIES' }
+    { id: 'DEALS', label: 'DEALS' }
   ];
   /** Deal reports are only for people who may see deals. */
   get categories() {
@@ -1416,7 +1378,7 @@ export class ReportsPageComponent implements OnInit {
 
   // Search filter for report catalog
   searchQuery = '';
-  openCategories = signal<Set<string>>(new Set(['COMPANIES', 'CONTACTS', 'DEALS', 'ACTIVITIES']));
+  openCategories = signal<Set<string>>(new Set(['COMPANIES', 'CONTACTS', 'DEALS']));
 
   // Predefined report filters
   filters: ReportFilterParams = {
@@ -1487,7 +1449,7 @@ export class ReportsPageComponent implements OnInit {
 
   onSearchChange(): void {
     if (this.searchQuery.trim()) {
-      this.openCategories.set(new Set(['COMPANIES', 'CONTACTS', 'DEALS', 'ACTIVITIES']));
+      this.openCategories.set(new Set(['COMPANIES', 'CONTACTS', 'DEALS']));
     }
   }
 
