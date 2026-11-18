@@ -35,6 +35,9 @@ export interface ActivityResponse {
   attachmentMetadata?: string;
   /** The mailbox owner deleted this email in Gmail; the CRM keeps its copy. */
   deletedInGmail?: boolean | null;
+  /** Set when a campaign sent this email. */
+  campaignId?: string | null;
+  campaignName?: string | null;
   metadata?: Record<string, unknown>;
   associations?: AssociationResponse[];
   meeting?: MeetingResponse;

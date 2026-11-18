@@ -11,6 +11,8 @@ import { EmailThreadComponent, ReplyContext } from '../email-thread/email-thread
 import { ActivityDetailModalComponent } from '../activity-detail-modal/activity-detail-modal.component';
 import { ConfirmationDialogComponent } from '../confirmation-dialog/confirmation-dialog.component';
 import { LoadingStateComponent } from '../states/states.component';
+import { SelectMenuComponent, SelectMenuOption } from '../select-menu/select-menu.component';
+import { DateInputComponent } from '../date-input/date-input.component';
 import { ToastService } from '../../../core/services/toast.service';
 import { RbacService } from '../../../core/auth/rbac.service';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -21,6 +23,69 @@ import { LiveUpdatesService, onLiveChanges } from '../../../core/services/live-u
 type TimelineItem =
   | { kind: 'activity'; activity: ActivityResponse; sortDate: number }
   | { kind: 'thread'; gmailThreadId: string; activities: ActivityResponse[]; sortDate: number };
+
+interface TimelineFilter {
+  range: 'ANY' | 'TODAY' | '7' | '30' | '90' | 'CUSTOM';
+  /** Custom range, as yyyy-mm-dd (inclusive). */
+  from: string;
+  to: string;
+  direction: string;
+  outcome: string;
+  status: string;
+  priority: string;
+  meetType: string;
+  campaign: '' | 'ONLY' | 'HIDE';
+  deleted: '' | 'ONLY' | 'HIDE';
+}
+
+const EMPTY_FILTER: TimelineFilter = {
+  range: 'ANY', from: '', to: '', direction: '', outcome: '', status: '', priority: '', meetType: '', campaign: '', deleted: ''
+};
+
+/** Start and end (epoch ms, local days) of the chosen date range; null for an open end. */
+function dateBounds(f: TimelineFilter): [number | null, number | null] {
+  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const parseDay = (s: string) => {
+    const [y, m, d] = s.slice(0, 10).split('-').map(Number);
+    return y && m && d ? new Date(y, m - 1, d) : null;
+  };
+  switch (f.range) {
+    case 'TODAY': return [startOfDay(new Date()), null];
+    case '7': case '30': case '90': {
+      const d = new Date();
+      d.setDate(d.getDate() - (Number(f.range) - 1));
+      return [startOfDay(d), null];
+    }
+    case 'CUSTOM': {
+      const from = f.from ? parseDay(f.from) : null;
+      const to = f.to ? parseDay(f.to) : null;
+      return [from ? from.getTime() : null, to ? startOfDay(to) + 86_400_000 - 1 : null];
+    }
+    default: return [null, null];
+  }
+}
+
+/** The user created it, attends or organises the meeting, or is a sender or recipient of the email. */
+function involves(a: ActivityResponse, myId: string, myEmail: string): boolean {
+  if (myId && a.createdById === myId) return true;
+  const m = a.meeting;
+  if (m) {
+    if (myEmail && (m.organizerEmail || '').toLowerCase() === myEmail) return true;
+    if ((m.crmUserAttendees ?? []).some(x => (!!myId && x.crmUserId === myId) || (!!myEmail && (x.email || '').toLowerCase() === myEmail))) return true;
+  }
+  if (a.activityType === 'EMAIL' && myEmail) {
+    const people = [a.emailFrom, a.emailTo, a.emailCc, a.emailBcc].filter(Boolean).join(',').toLowerCase();
+    if (people.includes(myEmail)) return true;
+  }
+  return false;
+}
+
+/** Google Meet / in-person / phone / custom, as the meeting form sets it. */
+function meetingType(a: ActivityResponse): string {
+  const m = a.meeting;
+  if (!m) return '';
+  return m.locationType || (m.googleMeetUrl ? 'GOOGLE_MEET' : 'PHYSICAL');
+}
 
 @Component({
   selector: 'crm-activity-timeline',
@@ -33,7 +98,9 @@ type TimelineItem =
     EmailThreadComponent,
     ActivityDetailModalComponent,
     ConfirmationDialogComponent,
-    LoadingStateComponent
+    LoadingStateComponent,
+    SelectMenuComponent,
+    DateInputComponent
   ],
   template: `
     <div class="workspace-timeline-container">
@@ -195,7 +262,83 @@ type TimelineItem =
             <span class="tab-badge-count" *ngIf="getCountForType('EMAIL') > 0">{{ getCountForType('EMAIL') }}</span>
           </button>
         </div>
+
+        <div class="tl-tools">
+          <button type="button" class="tl-chip" [class.on]="mineOnly()" (click)="mineOnly.set(!mineOnly())"
+                  [attr.aria-pressed]="mineOnly()" title="Only activities you created or take part in (attendee, sender or recipient)">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span>Mine</span>
+          </button>
+          <button type="button" class="tl-chip" [class.on]="activeFilterCount() > 0" [class.open]="showFilters()"
+                  (click)="showFilters.set(!showFilters())" [attr.aria-expanded]="showFilters()" title="Filter this list">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5L3 5z"/></svg>
+            <span>Filter</span>
+            <span class="tl-count" *ngIf="activeFilterCount() > 0">{{ activeFilterCount() }}</span>
+          </button>
+        </div>
       </div>
+
+      <!-- ─── FILTERS FOR THE SELECTED TAB ───────────────────────────────── -->
+      @if (showFilters()) {
+        @let f = currentFilter();
+        <div class="tl-filters">
+          <div class="tl-field">
+            <span class="tl-label">{{ selectedTab() === 'TASK' ? 'Due date' : 'Date' }}</span>
+            <app-select-menu class="tl-select" [ngModel]="f.range" (ngModelChange)="setFilter('range', $event)" [options]="rangeOptions" [searchable]="false"></app-select-menu>
+          </div>
+          @if (f.range === 'CUSTOM') {
+            <div class="tl-field">
+              <span class="tl-label">From</span>
+              <crm-date-input class="tl-date" [ngModel]="f.from" (ngModelChange)="setFilter('from', $event || '')" [max]="f.to || null" ariaLabel="From date"></crm-date-input>
+            </div>
+            <div class="tl-field">
+              <span class="tl-label">To</span>
+              <crm-date-input class="tl-date" [ngModel]="f.to" (ngModelChange)="setFilter('to', $event || '')" [min]="f.from || null" ariaLabel="To date"></crm-date-input>
+            </div>
+          }
+          @switch (selectedTab()) {
+            @case ('CALL') {
+              <div class="tl-field">
+                <span class="tl-label">Direction</span>
+                <app-select-menu class="tl-select" [ngModel]="f.direction" (ngModelChange)="setFilter('direction', $event)" [options]="directionOptions" [searchable]="false"></app-select-menu>
+              </div>
+              <div class="tl-field">
+                <span class="tl-label">Outcome</span>
+                <app-select-menu class="tl-select" [ngModel]="f.outcome" (ngModelChange)="setFilter('outcome', $event)" [options]="outcomeOptions" [searchable]="false"></app-select-menu>
+              </div>
+            }
+            @case ('TASK') {
+              <div class="tl-field">
+                <span class="tl-label">Status</span>
+                <app-select-menu class="tl-select" [ngModel]="f.status" (ngModelChange)="setFilter('status', $event)" [options]="statusOptions" [searchable]="false"></app-select-menu>
+              </div>
+              <div class="tl-field">
+                <span class="tl-label">Priority</span>
+                <app-select-menu class="tl-select" [ngModel]="f.priority" (ngModelChange)="setFilter('priority', $event)" [options]="priorityOptions" [searchable]="false"></app-select-menu>
+              </div>
+            }
+            @case ('MEETING') {
+              <div class="tl-field">
+                <span class="tl-label">Type</span>
+                <app-select-menu class="tl-select" [ngModel]="f.meetType" (ngModelChange)="setFilter('meetType', $event)" [options]="meetTypeOptions" [searchable]="false"></app-select-menu>
+              </div>
+            }
+            @case ('EMAIL') {
+              <div class="tl-field">
+                <span class="tl-label">Campaign emails</span>
+                <app-select-menu class="tl-select" [ngModel]="f.campaign" (ngModelChange)="setFilter('campaign', $event)" [options]="campaignOptions" [searchable]="false"></app-select-menu>
+              </div>
+              <div class="tl-field">
+                <span class="tl-label">Deleted in Gmail</span>
+                <app-select-menu class="tl-select" [ngModel]="f.deleted" (ngModelChange)="setFilter('deleted', $event)" [options]="deletedOptions" [searchable]="false"></app-select-menu>
+              </div>
+            }
+          }
+          @if (activeFilterCount() > 0) {
+            <button type="button" class="tl-clear" (click)="clearFilters()">Clear</button>
+          }
+        </div>
+      }
 
       <!-- ─── DOCKED / MODAL: Activity Composer (Add Mode) ──────────────── -->
       <!-- Docked email mode (no backdrop) -->
@@ -266,8 +409,13 @@ type TimelineItem =
         <div class="empty-icon">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
         </div>
-        <p class="empty-title">No {{ selectedTab() === 'ALL' ? 'activities' : selectedTab().toLowerCase() + 's' }} logged yet</p>
-        <p class="empty-subtitle">Use the buttons above to log notes, record calls, create tasks, schedule meetings, or send emails.</p>
+        @if (isFiltering()) {
+          <p class="empty-title">No {{ selectedTab() === 'ALL' ? 'activities' : selectedTab().toLowerCase() + 's' }} match {{ activeFilterCount() === 0 ? 'Mine' : 'these filters' }}</p>
+          <button type="button" class="tl-clear" (click)="clearFilters(); mineOnly.set(false)">Show everything</button>
+        } @else {
+          <p class="empty-title">No {{ selectedTab() === 'ALL' ? 'activities' : selectedTab().toLowerCase() + 's' }} logged yet</p>
+          <p class="empty-subtitle">Use the buttons above to log notes, record calls, create tasks, schedule meetings, or send emails.</p>
+        }
       </div>
 
       <!-- ─── CONNECTED TIMELINE LIST ────────────────────────────────────── -->
@@ -372,6 +520,39 @@ type TimelineItem =
       display: none;
     }
 
+    /* Mine / Filter: same height and type size as the tabs beside them. */
+    .tl-tools { display: flex; align-items: center; gap: 4px; flex-shrink: 0; padding-bottom: 2px; }
+    .tl-chip {
+      display: inline-flex; align-items: center; gap: 3.5px; height: 20px; padding: 0 7px; box-sizing: border-box;
+      font: inherit; font-size: 9.5px; font-weight: 600; white-space: nowrap; cursor: pointer;
+      color: var(--text-secondary); background: var(--bg-surface); border: 1px solid var(--border); border-radius: 999px;
+      transition: background .15s ease, border-color .15s ease, color .15s ease;
+    }
+    .tl-chip:hover { border-color: var(--primary); color: var(--text-primary); }
+    .tl-chip.open { border-color: var(--primary); }
+    .tl-chip.on { color: var(--primary); border-color: var(--primary); background: var(--primary-subtle, var(--bg-surface-subtle)); }
+    .tl-chip:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+    .tl-count {
+      min-width: 13px; height: 13px; padding: 0 3px; box-sizing: border-box; border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 8px; font-weight: 700; color: #fff; background: var(--primary);
+    }
+    .tl-filters {
+      display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 8px; padding: 7px 8px; margin: -2px 0 2px;
+      background: var(--bg-surface); border: 1px solid var(--border); border-radius: 6.5px; box-shadow: 0 1px 2px rgba(0, 31, 62, 0.03);
+      animation: tl-in .14s ease;
+    }
+    @keyframes tl-in { from { opacity: 0; transform: translateY(-3px); } }
+    .tl-field { display: flex; flex-direction: column; gap: 2.5px; min-width: 0; }
+    .tl-label { font-size: 8px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
+    .tl-select { width: 128px; }
+    .tl-date { width: 118px; }
+    .tl-clear {
+      height: 25.5px; padding: 0 6px; border: 0; background: none; cursor: pointer; font: inherit; font-size: 9.5px; font-weight: 600;
+      color: var(--primary); border-radius: 5px;
+    }
+    .tl-clear:hover { background: var(--bg-surface-hover); }
+    .timeline-empty-state .tl-clear { height: auto; padding: 3px 6px; margin-top: 2px; }
     .activity-top-nav {
       display: flex;
       align-items: center;
@@ -645,11 +826,82 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
     return this.canDelete && this.rbac.can('activity.delete');
   }
 
+  // ─── Filters ───────────────────────────────────────────────────────────
+  /** Only what the signed-in user created or takes part in. */
+  mineOnly = signal(false);
+  showFilters = signal(false);
+  /** Each tab keeps its own filters. */
+  private filters = signal<Record<string, TimelineFilter>>({});
+  currentFilter = computed<TimelineFilter>(() => this.filters()[this.selectedTab()] ?? EMPTY_FILTER);
+  activeFilterCount = computed(() => {
+    const f = this.currentFilter();
+    return (f.range !== 'ANY' ? 1 : 0) + [f.direction, f.outcome, f.status, f.priority, f.meetType, f.campaign, f.deleted].filter(Boolean).length;
+  });
+  isFiltering = computed(() => this.mineOnly() || this.activeFilterCount() > 0);
+
+  readonly rangeOptions: SelectMenuOption[] = [
+    { value: 'ANY', label: 'Any time' }, { value: 'TODAY', label: 'Today' }, { value: '7', label: 'Last 7 days' },
+    { value: '30', label: 'Last 30 days' }, { value: '90', label: 'Last 90 days' }, { value: 'CUSTOM', label: 'Custom range' }];
+  readonly directionOptions: SelectMenuOption[] = [
+    { value: '', label: 'Any direction' }, { value: 'OUTBOUND', label: 'Outbound' }, { value: 'INBOUND', label: 'Inbound' }];
+  /** The outcomes the call form offers. */
+  readonly outcomeOptions: SelectMenuOption[] = [{ value: '', label: 'Any outcome' },
+    ...['Connected', 'Left voicemail', 'No answer', 'Busy', 'Wrong number'].map(o => ({ value: o, label: o }))];
+  readonly statusOptions: SelectMenuOption[] = [{ value: '', label: 'Any status' },
+    { value: 'OPEN', label: 'Open' }, { value: 'IN_PROGRESS', label: 'In progress' }, { value: 'COMPLETED', label: 'Completed' }, { value: 'DEFERRED', label: 'Deferred' }];
+  readonly priorityOptions: SelectMenuOption[] = [{ value: '', label: 'Any priority' },
+    { value: 'HIGH', label: 'High' }, { value: 'MEDIUM', label: 'Medium' }, { value: 'LOW', label: 'Low' }];
+  readonly meetTypeOptions: SelectMenuOption[] = [{ value: '', label: 'Any type' },
+    { value: 'GOOGLE_MEET', label: 'Google Meet' }, { value: 'PHYSICAL', label: 'In-person' }, { value: 'PHONE', label: 'Phone' }, { value: 'OTHER', label: 'Custom' }];
+  readonly campaignOptions: SelectMenuOption[] = [
+    { value: '', label: 'Show all' }, { value: 'ONLY', label: 'Campaign only' }, { value: 'HIDE', label: 'Hide campaign' }];
+  readonly deletedOptions: SelectMenuOption[] = [
+    { value: '', label: 'Show all' }, { value: 'ONLY', label: 'Deleted only' }, { value: 'HIDE', label: 'Hide deleted' }];
+
+  setFilter<K extends keyof TimelineFilter>(key: K, value: TimelineFilter[K]): void {
+    const tab = this.selectedTab();
+    this.filters.update(all => ({ ...all, [tab]: { ...(all[tab] ?? EMPTY_FILTER), [key]: value } }));
+  }
+
+  clearFilters(): void {
+    const tab = this.selectedTab();
+    this.filters.update(all => ({ ...all, [tab]: EMPTY_FILTER }));
+  }
+
   filteredActivities = computed(() => {
     const list = this.allActivities();
     const tab = this.selectedTab();
-    if (tab === 'ALL') return list;
-    return list.filter(a => a.activityType === tab);
+    const f = this.currentFilter();
+    const mine = this.mineOnly();
+    const byType = tab === 'ALL' ? list : list.filter(a => a.activityType === tab);
+    if (!mine && f === EMPTY_FILTER) return byType;
+
+    const me = this.rbac.profile();
+    const myId = me?.id ?? '';
+    const myEmail = (me?.email || this.authService.user()?.email || '').toLowerCase();
+    const [from, to] = dateBounds(f);
+    // A reply to a campaign email carries no marker itself: its thread decides.
+    const campaignThreads = new Set(list.filter(a => a.campaignId && a.gmailThreadId).map(a => a.gmailThreadId!));
+    const isCampaign = (a: ActivityResponse) => !!a.campaignId || (!!a.gmailThreadId && campaignThreads.has(a.gmailThreadId));
+
+    return byType.filter(a => {
+      if (mine && !involves(a, myId, myEmail)) return false;
+      if (from !== null || to !== null) {
+        const t = parseUtcDate(a.meeting?.startTime || a.activityDate || a.createdAt)?.getTime() ?? 0;
+        if (from !== null && t < from) return false;
+        if (to !== null && t > to) return false;
+      }
+      if (f.direction && (a.direction || '').toUpperCase() !== f.direction) return false;
+      if (f.outcome && (a.outcome || '') !== f.outcome) return false;
+      if (f.status && (a.status || '').toUpperCase() !== f.status) return false;
+      if (f.priority && (a.priority || '').toUpperCase() !== f.priority) return false;
+      if (f.meetType && meetingType(a) !== f.meetType) return false;
+      if (f.campaign === 'ONLY' && !isCampaign(a)) return false;
+      if (f.campaign === 'HIDE' && isCampaign(a)) return false;
+      if (f.deleted === 'ONLY' && !a.deletedInGmail) return false;
+      if (f.deleted === 'HIDE' && a.deletedInGmail) return false;
+      return true;
+    });
   });
 
   /**

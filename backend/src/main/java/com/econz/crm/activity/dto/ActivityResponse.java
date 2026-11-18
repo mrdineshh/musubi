@@ -53,6 +53,9 @@ public class ActivityResponse {
     private String attachmentMetadata;
     /** The mailbox owner deleted this email in Gmail; the CRM keeps its copy and shows it as deleted there. */
     private Boolean deletedInGmail;
+    /** Set when a campaign sent this email; the timeline marks it as a campaign email. */
+    private UUID campaignId;
+    private String campaignName;
 
     private Map<String, Object> metadata;
 
@@ -85,6 +88,7 @@ public class ActivityResponse {
                 .gmailMessageId(a.getGmailMessageId())
                 .gmailThreadId(a.getGmailThreadId())
                 .emailDirection(a.getEmailDirection())
+                .campaignId(a.getCampaignId())
                 .metadata(a.getMetadata())
                 .associations(associations)
                 .build();

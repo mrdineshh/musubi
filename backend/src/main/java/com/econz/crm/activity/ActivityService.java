@@ -56,6 +56,7 @@ public class ActivityService {
     private final com.econz.crm.meeting.MeetingRepository meetingRepository;
     private final com.econz.crm.meeting.MeetingService meetingService;
     private final com.econz.crm.email.EmailMessageRepository emailMessageRepository;
+    private final com.econz.crm.campaign.CampaignRepository campaignRepository;
 
     @Transactional
     public ActivityResponse create(ActivityCreateRequest req, User currentUser) {
@@ -433,7 +434,7 @@ public class ActivityService {
         String typeStr = activityType != null ? activityType.name() : null;
         List<Activity> activities = activityRepository.findActivitiesForEntity(entityType.name(), entityId, typeStr);
 
-        return activities.stream()
+        List<ActivityResponse> responses = activities.stream()
                 .filter(a -> actor == null || recordAccessService.canAccessActivity(actor, a))
                 .map(a -> {
                     List<AssociationResponse> associations = associationRepository
@@ -444,6 +445,20 @@ public class ActivityService {
                     return toResponse(a, associations, actor);
                 })
                 .collect(Collectors.toList());
+        nameCampaigns(responses);
+        return responses;
+    }
+
+    /** Fills in the campaign name on campaign emails (one lookup for the whole timeline). */
+    private void nameCampaigns(List<ActivityResponse> responses) {
+        java.util.Set<UUID> ids = responses.stream().map(ActivityResponse::getCampaignId)
+                .filter(java.util.Objects::nonNull).collect(Collectors.toSet());
+        if (ids.isEmpty()) return;
+        Map<UUID, String> names = new java.util.HashMap<>();
+        campaignRepository.findAllById(ids).forEach(c -> names.put(c.getId(), c.getName()));
+        for (ActivityResponse r : responses) {
+            if (r.getCampaignId() != null) r.setCampaignName(names.get(r.getCampaignId()));
+        }
     }
 
     @Transactional(readOnly = true)

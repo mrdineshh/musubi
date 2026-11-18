@@ -156,3 +156,10 @@ html.theme-fading * { transition: none !important; }
 /* Confirm dialog "warning" button has no style of its own; give it the amber warning look in dark */
 :root[data-theme='dark'][data-theme='dark'] .btn-warning { background: #d97706; border-color: #d97706; color: #ffffff; }
 :root[data-theme='dark'][data-theme='dark'] .btn-warning:hover { background: #b45309; border-color: #b45309; }
+
+/* Timeline icons: the light style draws a white border and pale rings around note, call, task and meeting icons, which
+   read as a white circle on navy. Match the email icon instead (navy gap ring + a faint mint edge). */
+:root[data-theme='dark'] crm-activity-item .timeline-node {
+  border: 1px solid var(--green-100) !important;
+  box-shadow: 0 0 0 2px var(--bg-surface) !important;
+}

@@ -117,6 +117,7 @@ import { ReplyContext } from '../email-thread/email-thread.component';
               [class.direction-received]="activity.emailDirection === 'RECEIVED'">
               {{ activity.emailDirection === 'SENT' ? 'Sent' : 'Received' }}
             </span>
+            <span *ngIf="activity.activityType === 'EMAIL' && activity.campaignId" class="campaign-badge" [title]="'Sent by the campaign ' + (activity.campaignName || '')"><svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>Campaign</span>
             <span *ngIf="activity.activityType === 'EMAIL' && activity.deletedInGmail" class="deleted-badge" title="The mailbox owner deleted this email in Gmail. The CRM keeps its copy.">Deleted in Gmail</span>
 
             <!-- Gmail Pill -->
@@ -508,6 +509,11 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       background: #edf5fb;
       color: #0f4679;
       border-color: #ddecf7;
+    }
+    .campaign-badge {
+      display: inline-flex; align-items: center; gap: 3px;
+      font-size: 9px; font-weight: 700; letter-spacing: 0.02em; padding: 1px 7px; border-radius: 999px; white-space: nowrap;
+      color: var(--info, #0369a1); background: var(--info-bg, #e8f4fb); border: 1px solid var(--info-border, #bfdff2);
     }
     .deleted-badge {
       font-size: 9px; font-weight: 700; letter-spacing: 0.02em; padding: 1px 7px; border-radius: 999px; white-space: nowrap;

@@ -73,6 +73,7 @@ export interface ReplyContext {
               [class.direction-received]="latestMsg()?.emailDirection === 'RECEIVED'">
               {{ latestMsg()?.emailDirection === 'SENT' ? 'Sent' : 'Received' }}
             </span>
+            <span *ngIf="campaignMsg() as cm" class="campaign-badge" [title]="'Sent by the campaign ' + (cm.campaignName || '')"><svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>Campaign</span>
             <span *ngIf="latestMsg()?.deletedInGmail" class="deleted-badge" title="The mailbox owner deleted this email in Gmail. The CRM keeps its copy.">Deleted in Gmail</span>
 
             <!-- Gmail Pill -->
@@ -146,6 +147,7 @@ export interface ReplyContext {
                   [class.direction-received]="msg.emailDirection === 'RECEIVED'">
                   {{ msg.emailDirection === 'SENT' ? 'Sent' : 'Received' }}
                 </span>
+                <span *ngIf="msg.campaignId" class="campaign-badge" [title]="'Sent by the campaign ' + (msg.campaignName || '')"><svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>Campaign</span>
                 <span *ngIf="msg.deletedInGmail" class="deleted-badge" title="Deleted in Gmail; the CRM keeps its copy.">Deleted in Gmail</span>
                 <span class="earlier-snippet">{{ truncate(msg.body || 'No content preview', 80) }}</span>
               </div>
@@ -172,6 +174,7 @@ export interface ReplyContext {
                     [class.direction-received]="msg.emailDirection === 'RECEIVED'">
                     {{ msg.emailDirection === 'SENT' ? 'Sent' : 'Received' }}
                   </span>
+                  <span *ngIf="msg.campaignId" class="campaign-badge" [title]="'Sent by the campaign ' + (msg.campaignName || '')"><svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>Campaign</span>
                   <span *ngIf="msg.deletedInGmail" class="deleted-badge" title="The mailbox owner deleted this email in Gmail. The CRM keeps its copy.">Deleted in Gmail</span>
                 </div>
                 <button
@@ -401,6 +404,11 @@ export interface ReplyContext {
       background: #edf5fb;
       color: #0f4679;
       border: 1px solid #ddecf7;
+    }
+    .campaign-badge {
+      display: inline-flex; align-items: center; gap: 3px;
+      font-size: 9px; font-weight: 700; letter-spacing: 0.02em; padding: 1px 7px; border-radius: 999px; white-space: nowrap;
+      color: var(--info, #0369a1); background: var(--info-bg, #e8f4fb); border: 1px solid var(--info-border, #bfdff2);
     }
     .deleted-badge {
       font-size: 9px; font-weight: 700; letter-spacing: 0.02em; padding: 1px 7px; border-radius: 999px; white-space: nowrap;
@@ -838,6 +846,9 @@ export class EmailThreadComponent {
       return timeA - timeB;
     })
   );
+
+  /** The campaign email in this thread, if a campaign started it (replies to it carry no marker of their own). */
+  campaignMsg = computed((): ActivityResponse | undefined => this.sortedMessages().find(m => !!m.campaignId));
 
   latestMsg = computed((): ActivityResponse | undefined => {
     const msgs = this.sortedMessages();
