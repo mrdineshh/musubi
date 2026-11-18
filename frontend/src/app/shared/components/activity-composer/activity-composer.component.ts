@@ -1,5 +1,6 @@
 import { Component, Input, Output, EventEmitter, OnInit, OnChanges, OnDestroy, AfterViewInit, SimpleChanges, HostListener, inject, signal, computed, ViewChild, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { UserAvatarComponent } from '../user-avatar/user-avatar.component';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { ActivityApiService, ActivityCreateRequest, ActivityResponse, ActivityType, ActivityUpdateRequest } from '../../../core/services/api/activity-api.service';
@@ -128,7 +129,7 @@ export function replaceSignatureBlock(emailHtml: string, signatureHtml: string |
 @Component({
   selector: 'crm-activity-composer',
   standalone: true,
-  imports: [DateInputComponent, CommonModule, FormsModule, RouterModule, RichTextEditorComponent, AiDraftChatComponent],
+  imports: [DateInputComponent, CommonModule, FormsModule, RouterModule, RichTextEditorComponent, AiDraftChatComponent, UserAvatarComponent],
   template: `
     <!-- ════════════════════════════════════════════════════════════════════════ -->
     <!-- MODE 1: DOCKED FLOATING EMAIL COMPOSER (GMAIL / HUBSPOT STYLE)           -->
@@ -200,7 +201,7 @@ export function replaceSignatureBlock(emailHtml: string, signatureHtml: string |
             <div class="email-field-row email-from-row">
               <span class="field-label">From</span>
               <div class="from-info-wrap" title="Sent from your connected Gmail">
-                <span class="from-avatar">{{ (currentUserName() || currentUserEmail() || '?').charAt(0).toUpperCase() }}</span>
+                <crm-user-avatar [name]="currentUserName()" [email]="currentUserEmail()" [picture]="rbac.profile()?.profilePicture" [size]="20"></crm-user-avatar>
                 <span class="from-email-address">{{ currentUserEmail() }}</span>
                 <span class="from-gmail-badge">Gmail</span>
               </div>
@@ -215,7 +216,7 @@ export function replaceSignatureBlock(emailHtml: string, signatureHtml: string |
                   *ngFor="let r of toRecipients()"
                   class="email-recipient-chip"
                   [class.fixed]="r.isFixed">
-                  <span class="chip-avatar">{{ (r.name || r.email).charAt(0).toUpperCase() }}</span>
+                  <crm-user-avatar [name]="r.name || r.email" [email]="r.email" [size]="12"></crm-user-avatar>
                   <span class="chip-name" [title]="r.email">{{ r.name && r.name !== r.email ? (r.name + ' <' + r.email + '>') : r.email }}</span>
                   <button
                     *ngIf="!r.isFixed"
@@ -924,9 +925,7 @@ export function replaceSignatureBlock(emailHtml: string, signatureHtml: string |
                 *ngFor="let att of meetingAttendees()"
                 class="crm-attendee-chip"
                 [class.is-locked]="isAttendeeLocked(att)">
-                <div class="crm-attendee-avatar" [ngStyle]="{ 'background-color': getAvatarColor(att.displayName || att.email).bg, 'color': getAvatarColor(att.displayName || att.email).color }">
-                  {{ getInitials(att.displayName || att.email) }}
-                </div>
+                <crm-user-avatar [name]="att.displayName || att.email" [email]="att.email" [size]="18"></crm-user-avatar>
                 <div class="crm-attendee-meta">
                   <span class="crm-attendee-name">
                     {{ att.displayName || att.email }}
@@ -1079,9 +1078,13 @@ export function replaceSignatureBlock(emailHtml: string, signatureHtml: string |
                       class="crm-mention-item"
                       [class.active]="idx === mentionSelectedIndex()"
                       (mousedown)="selectMentionModal(m, $event)">
-                      <div class="crm-mention-avatar" [ngStyle]="{ 'background-color': getAvatarColor(m.name).bg, 'color': getAvatarColor(m.name).color }">
-                        {{ getInitials(m.name) }}
-                      </div>
+                      @if (m.type === 'USER') {
+                        <crm-user-avatar [name]="m.name" [email]="m.email" [userId]="m.id" [size]="18"></crm-user-avatar>
+                      } @else {
+                        <div class="crm-mention-avatar" [ngStyle]="{ 'background-color': getAvatarColor(m.name).bg, 'color': getAvatarColor(m.name).color }">
+                          {{ getInitials(m.name) }}
+                        </div>
+                      }
                       <div class="crm-mention-info">
                         <span class="crm-mention-name">{{ m.name }}</span>
                         <span class="crm-mention-sub" *ngIf="m.email">{{ m.email }}</span>
@@ -1112,9 +1115,7 @@ export function replaceSignatureBlock(emailHtml: string, signatureHtml: string |
             <div *ngIf="activeType() === 'NOTE' || activeType() === 'CALL'" class="crm-sidebar-field">
               <label class="crm-sidebar-label">Author / Logged By</label>
               <div class="crm-sidebar-author-box">
-                <div class="crm-author-avatar" [ngStyle]="{ 'background-color': getAvatarColor(currentUserName() || currentUserEmail()).bg, 'color': getAvatarColor(currentUserName() || currentUserEmail()).color }">
-                  {{ getInitials(currentUserName() || currentUserEmail()) }}
-                </div>
+                <crm-user-avatar [name]="currentUserName()" [email]="currentUserEmail()" [picture]="rbac.profile()?.profilePicture" [size]="20"></crm-user-avatar>
                 <div class="crm-author-meta">
                   <span class="crm-author-name">{{ currentUserName() || 'Current User' }}</span>
                   <span class="crm-author-email">{{ currentUserEmail() }}</span>
@@ -1297,7 +1298,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
   private userApi = inject(UserApiService);
   private toast = inject(ToastService);
   private confirmDialog = inject(ConfirmDialogService);
-  private rbac = inject(RbacService);
+  protected rbac = inject(RbacService);
 
   activeType = signal<ActivityType>('NOTE');
   submitting = signal(false);

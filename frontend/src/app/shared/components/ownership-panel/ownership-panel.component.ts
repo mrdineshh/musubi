@@ -11,6 +11,7 @@ import {
   ChangeDetectorRef
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { UserAvatarComponent } from '../user-avatar/user-avatar.component';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { Observable } from 'rxjs';
@@ -54,7 +55,7 @@ export interface UnifiedTeamItem {
 @Component({
   selector: 'app-ownership-panel',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, OwnerPickerComponent, SelectMenuComponent, CrmDatePipe],
+  imports: [CommonModule, FormsModule, RouterModule, OwnerPickerComponent, SelectMenuComponent, CrmDatePipe, UserAvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ownership-panel">
@@ -82,9 +83,7 @@ export interface UnifiedTeamItem {
         </div>
 
         <div class="record-card" *ngIf="currentOwner; else noOwnerTpl">
-          <span class="avatar-circle" [style.background-color]="getAvatarBg(currentOwner.name)">
-            {{ getInitials(currentOwner.name) }}
-          </span>
+          <crm-user-avatar [name]="currentOwner.name" [email]="currentOwner.email" [userId]="currentOwner.id" [size]="18"></crm-user-avatar>
           <div class="card-details">
             <span class="card-title">{{ currentOwner.name }}</span>
             <span class="card-subtitle">{{ currentOwner.email }}</span>
@@ -175,9 +174,7 @@ export interface UnifiedTeamItem {
 
         <div class="items-list" *ngIf="!loadingSharing && userSharesList.length > 0">
           <div class="share-row" *ngFor="let u of userSharesList">
-            <span class="avatar-circle" [style.background-color]="getAvatarBg(u.userName)">
-              {{ getInitials(u.userName) }}
-            </span>
+            <crm-user-avatar [name]="u.userName" [email]="u.userEmail" [userId]="u.userId" [size]="18"></crm-user-avatar>
             <div class="share-content">
               <div class="share-title-row">
                 <span class="share-name">{{ u.userName }}</span>
@@ -1448,7 +1445,7 @@ export class OwnershipPanelComponent implements OnInit, OnChanges {
   // ─── Filtered Options for Modals ───────────────────────────────────────────
 
   get shareUserOptions(): SelectMenuOption[] {
-    return this.eligibleUsersForShare.map(u => ({ value: u.id, label: u.name || u.email, sub: u.name ? u.email : undefined }));
+    return this.eligibleUsersForShare.map(u => ({ value: u.id, label: u.name || u.email, sub: u.name ? u.email : undefined, picture: u.profilePicture }));
   }
 
   get teamMenuOptions(): SelectMenuOption[] {

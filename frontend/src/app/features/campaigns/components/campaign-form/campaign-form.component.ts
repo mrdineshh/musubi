@@ -1,5 +1,6 @@
 import { Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { UserAvatarComponent } from '../../../../shared/components/user-avatar/user-avatar.component';
 import { FormsModule } from '@angular/forms';
 import { Campaign, CampaignRequest } from '../../models/campaign.model';
 import { RbacService } from '../../../../core/auth/rbac.service';
@@ -12,7 +13,7 @@ const GOAL_IDEAS = ['Book product demos', 'Grow webinar sign-ups', 'Re-engage co
 @Component({
   selector: 'crm-campaign-form',
   standalone: true,
-  imports: [DateInputComponent, CommonModule, FormsModule],
+  imports: [DateInputComponent, CommonModule, FormsModule, UserAvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form (ngSubmit)="handleSubmit()" class="crm-form rf-form cf-form" novalidate>
@@ -93,7 +94,7 @@ const GOAL_IDEAS = ['Book product demos', 'Grow webinar sign-ups', 'Re-engage co
           </div>
           <div class="form-group form-group--full" *ngIf="!canAssignOwner">
             <div class="cf-owner">
-              <span class="cf-owner-avatar">{{ initials(ownerName()) }}</span>
+              <crm-user-avatar [name]="ownerName()" [userId]="initialData?.ownerId || rbac.profile()?.id" [size]="28"></crm-user-avatar>
               <span><strong>{{ ownerName() }}</strong><small>You own the campaigns you create</small></span>
             </div>
           </div>
@@ -139,7 +140,7 @@ const GOAL_IDEAS = ['Book product demos', 'Grow webinar sign-ups', 'Re-engage co
   `]
 })
 export class CampaignFormComponent implements OnInit {
-  private rbac = inject(RbacService);
+  protected rbac = inject(RbacService);
   private userApi = inject(UserApiService);
 
   @Input() initialData?: Campaign;

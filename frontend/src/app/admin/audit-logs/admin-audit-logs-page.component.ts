@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { UserAvatarComponent } from '../../shared/components/user-avatar/user-avatar.component';
 import { FormsModule } from '@angular/forms';
 import { AuditLogsApiService, AuditLogDto, AuditLogSearchParams } from '../../core/services/api/audit-logs-api.service';
 import { UserApiService, UserDto } from '../../core/services/api/user-api.service';
@@ -11,7 +12,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
 @Component({
   selector: 'crm-admin-audit-logs-page',
   standalone: true,
-  imports: [DateInputComponent, CommonModule, FormsModule],
+  imports: [DateInputComponent, CommonModule, FormsModule, UserAvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page-container">
@@ -240,9 +241,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
                 </td>
                 <td style="padding: 4.5px 8px;">
                   <div style="display: flex; align-items: center; gap: 5px;">
-                    <div style="width: 18px; height: 18px; border-radius: 50%; background: var(--color-brand-mint, #e1e7ee); color: var(--color-brand-dark, #062e57); font-weight: 700; font-size: 8px; display: flex; align-items: center; justify-content: center; border: 1px solid #c7d2de; flex-shrink: 0;">
-                      {{ log.actorName ? log.actorName.charAt(0).toUpperCase() : 'S' }}
-                    </div>
+                    <crm-user-avatar [name]="log.actorName || 'System'" [email]="log.actorEmail" [userId]="log.actorId" [size]="18"></crm-user-avatar>
                     <div>
                       <div style="font-weight: 600; font-size: 10px; color: var(--text-primary);">{{ log.actorName || 'System' }}</div>
                       <div style="font-size: 8.5px; color: var(--text-secondary);">{{ log.actorEmail || '' }}</div>

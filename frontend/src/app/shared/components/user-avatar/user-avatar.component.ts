@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, Input, OnChanges, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, OnChanges, inject, signal } from '@angular/core';
+import { UserDirectoryService } from '../../../core/services/user-directory.service';
 
 /** Soft background + strong text pairs; picked from the name so a person always gets the same colour. */
 const PALETTE: [string, string][] = [
@@ -8,17 +9,19 @@ const PALETTE: [string, string][] = [
 
 /**
  * A person's avatar, the same everywhere: their Google profile photo when there is one (and it loads),
- * otherwise their initials on a colour derived from their name.
+ * otherwise their initials on a colour derived from their name. When no picture is passed, the photo is
+ * looked up by user id or email from the user directory.
  */
 @Component({
   selector: 'crm-user-avatar',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    @let src = resolved();
     <span class="ua" [style.width.px]="size" [style.height.px]="size" [style.font-size.px]="size * 0.38"
-          [style.background]="showImage() ? null : colours[0]" [style.color]="colours[1]" [title]="name || email || ''">
-      @if (showImage()) {
-        <img [src]="picture" [alt]="name || email || ''" referrerpolicy="no-referrer" (error)="failed.set(true)" />
+          [style.background]="src ? null : colours[0]" [style.color]="colours[1]" [title]="name || email || ''">
+      @if (src) {
+        <img [src]="src" [alt]="name || email || ''" referrerpolicy="no-referrer" (error)="failed.set(true)" />
       } @else {
         {{ initials }}
       }
@@ -32,8 +35,11 @@ const PALETTE: [string, string][] = [
   `]
 })
 export class UserAvatarComponent implements OnChanges {
+  private directory = inject(UserDirectoryService);
+
   @Input() name: string | null | undefined = '';
   @Input() email: string | null | undefined = '';
+  @Input() userId: string | null | undefined = null;
   @Input() picture: string | null | undefined = null;
   @Input() size = 28;
 
@@ -41,8 +47,10 @@ export class UserAvatarComponent implements OnChanges {
   initials = '?';
   colours: [string, string] = PALETTE[0];
 
-  showImage(): boolean {
-    return !!this.picture && !this.failed();
+  /** The photo to show, or null for initials. Reads the directory signal so a late load re-renders. */
+  resolved(): string | null {
+    if (this.failed()) return null;
+    return this.picture || this.directory.pictureFor(this.userId, this.email);
   }
 
   ngOnChanges(): void {

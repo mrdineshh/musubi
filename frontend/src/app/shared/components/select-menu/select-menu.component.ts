@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, HostListener, Input, ViewChild, forwardRef, inject
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { UserAvatarComponent } from '../user-avatar/user-avatar.component';
 import { FormsModule, ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 export interface SelectMenuOption {
@@ -9,6 +10,8 @@ export interface SelectMenuOption {
   label: string;
   /** Second line (for example an email address). */
   sub?: string;
+  /** Profile photo for avatar lists; when absent the avatar looks it up from the value (a user id) and sub (an email). */
+  picture?: string | null;
 }
 
 /**
@@ -19,7 +22,7 @@ export interface SelectMenuOption {
 @Component({
   selector: 'app-select-menu',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, UserAvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => SelectMenuComponent), multi: true }],
   template: `
@@ -27,7 +30,7 @@ export interface SelectMenuOption {
       <button #trigger type="button" class="trigger" (click)="toggle()" [disabled]="disabled || loading"
               [attr.aria-expanded]="open" aria-haspopup="listbox">
         @if (selected; as s) {
-          @if (avatars) { <span class="avatar" [style.background]="tint(s.label)">{{ initials(s.label) }}</span> }
+          @if (avatars) { <crm-user-avatar [name]="s.label" [email]="s.sub" [userId]="s.value" [picture]="s.picture" [size]="18"></crm-user-avatar> }
           <span class="text">
             <span class="label">{{ s.label }}</span>
             @if (s.sub) { <span class="sub">{{ s.sub }}</span> }
@@ -51,7 +54,7 @@ export interface SelectMenuOption {
           <div class="list">
             @for (o of shown; track o.value) {
               <button type="button" class="opt" role="option" [class.sel]="o.value === value" [attr.aria-selected]="o.value === value" (click)="pick(o)">
-                @if (avatars) { <span class="avatar" [style.background]="tint(o.label)">{{ initials(o.label) }}</span> }
+                @if (avatars) { <crm-user-avatar [name]="o.label" [email]="o.sub" [userId]="o.value" [picture]="o.picture" [size]="18"></crm-user-avatar> }
                 <span class="text">
                   <span class="label">{{ o.label }}</span>
                   @if (o.sub) { <span class="sub">{{ o.sub }}</span> }
@@ -87,10 +90,6 @@ export interface SelectMenuOption {
     .placeholder { font-size: 9px; color: var(--text-muted); }
     .chev { flex-shrink: 0; color: var(--text-muted); transition: transform .2s ease; }
     .open .chev { transform: rotate(180deg); color: var(--primary); }
-    .avatar {
-      width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
-      font-size: 9px; font-weight: 700; color: #fff; letter-spacing: .02em;
-    }
 
     .panel {
       position: fixed; z-index: 10000; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; padding: 4px;
@@ -210,18 +209,6 @@ export class SelectMenuComponent implements ControlValueAccessor {
   @HostListener('document:click', ['$event'])
   onDocClick(e: MouseEvent): void {
     if (this.open && !this.host.nativeElement.contains(e.target)) this.close();
-  }
-
-  initials(name: string): string {
-    const p = (name || '?').trim().split(/\s+/);
-    return (p.length > 1 ? p[0][0] + p[1][0] : name.slice(0, 2)).toUpperCase();
-  }
-
-  tint(name: string): string {
-    const colors = ['#3b82f6', '#8b5cf6', '#ec4899', '#f97316', '#0e9f87', '#2080bb', '#6366f1', '#d98a14', '#ef4444'];
-    let h = 0;
-    for (let i = 0; i < name.length; i++) h = name.charCodeAt(i) + ((h << 5) - h);
-    return colors[Math.abs(h) % colors.length];
   }
 
   writeValue(v: string | null): void { this.value = v ?? ''; this.cdr.markForCheck(); }

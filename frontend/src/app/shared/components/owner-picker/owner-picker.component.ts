@@ -13,13 +13,14 @@ import {
   ViewChild
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { UserAvatarComponent } from '../user-avatar/user-avatar.component';
 import { FormsModule, ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { UserApiService, UserDto } from '../../../core/services/api/user-api.service';
 
 @Component({
   selector: 'app-owner-picker',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, UserAvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [
     {
@@ -40,9 +41,7 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
         [attr.aria-expanded]="isOpen"
       >
         <div class="selected-content" *ngIf="selectedUser; else unassignedTpl">
-          <span class="user-avatar" [style.background-color]="getAvatarBg(selectedUser.name)">
-            {{ getInitials(selectedUser.name) }}
-          </span>
+          <crm-user-avatar [name]="selectedUser.name" [email]="selectedUser.email" [userId]="selectedUser.id" [picture]="selectedUser.profilePicture" [size]="17"></crm-user-avatar>
           <div class="user-info">
             <span class="user-name">{{ selectedUser.name }}</span>
             <span class="user-email">{{ selectedUser.email }}</span>
@@ -114,9 +113,7 @@ import { UserApiService, UserDto } from '../../../core/services/api/user-api.ser
             [class.is-selected]="selectedUserId === u.id"
             (click)="selectUser(u)"
           >
-            <span class="user-avatar" [style.background-color]="getAvatarBg(u.name)">
-              {{ getInitials(u.name) }}
-            </span>
+            <crm-user-avatar [name]="u.name" [email]="u.email" [userId]="u.id" [picture]="u.profilePicture" [size]="17"></crm-user-avatar>
             <div class="user-info">
               <span class="user-name">{{ u.name }}</span>
               <span class="user-email">{{ u.email }}</span>
