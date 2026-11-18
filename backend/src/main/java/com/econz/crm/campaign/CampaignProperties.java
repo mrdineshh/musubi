@@ -22,7 +22,11 @@ public class CampaignProperties {
     private int consumerDailyLimit = 500;
 
     /** Gmail's own daily recipient limit for Google Workspace senders (any other domain). */
-    private int workspaceDailyLimit = 2000;
+    /**
+     * Our own cap, set well below Gmail's Workspace maximum (2000/day): running at Google's limit from a person's mailbox
+     * risks the account being suspended. See app.campaigns.workspace-daily-limit.
+     */
+    private int workspaceDailyLimit = 500;
 
     /** Sends attempted per run of the send job. */
     private int batchSize = 40;

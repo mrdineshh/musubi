@@ -41,15 +41,19 @@ Domain is `econz.cloud`; the app will be `<name>.econz.cloud` (frontend only; th
       server. Remove it once everyone has connected (check `user_oauth_tokens` for rows without a refresh token).
 - [ ] **Database user.** The backend connects as `postgres` (superuser). Create a dedicated user with only the rights the app
       needs (Flyway needs DDL rights, so either a separate migration user or a owner-level app user) and switch `DB_USERNAME`.
-- [ ] Email/calendar hardening, smaller items from the 2026-11-17 review: make the OAuth `state` nonce single-use; rate limit the
-      public Pub/Sub / calendar webhook endpoints (see Cloud Armor below); stop hardcoding `pardhesh.m@econz.net` as bootstrap
+- [ ] **Remove `localhost` from Firebase Authentication > Settings > Authorized domains** before production (it lets a sign-in
+      popup run from a local copy of the app). Found in the 2026-11-18 review.
+- [ ] Email/calendar hardening, smaller items from the 2026-11-17 review: make the OAuth `state` nonce single-use; stop hardcoding `pardhesh.m@econz.net` as bootstrap
       admin and fallback owner (`UserService.isBootstrapAdminEmail`, `AdminService.deleteUser`); unit tests for the new access
       checks on email send and meeting create.
 - [ ] Campaign sending is ON in production (`CAMPAIGN_SENDING_ENABLED=true`) while the Campaigns section still lists a postal
       address in the footer and bounce detection as open: confirm that is intended before real sends.
 - [ ] **"API key 1"** (Vertex AI only, no app restriction): find what uses it, then delete or restrict it. Also the Gemini
       keys `connecter_project` and `synthetic_data_project` if they are not used.
-- [ ] Cloud Armor / edge rate limiting for unauthenticated traffic (only a per-user cap exists today).
+- [ ] Cloud Armor / edge rate limiting (optional now). Since 2026-11-18 the app itself limits per client address: 60/min for the
+      signing page, unsubscribe and the OAuth callback, 1200/min for campaign open/click links (`PublicRateLimiter`,
+      `API_RATE_LIMIT_*` settings), on top of the 600/min per signed-in user. Google's pushes are verified by token instead.
+      The in-app limit is per Cloud Run instance; an edge rule would add a global cap and block floods before they cost CPU.
 - [ ] In the OAuth consent screen remove any Sheets / Drive scope (`drive.file`, `spreadsheets`) and disable the Sheets and
       Drive APIs if nothing else uses them (the app stopped asking for them on 2026-11-02).
 - [ ] **Know and tell users:** the app asks for `gmail.readonly` and `gmail.send` (whole mailbox, send as the user), so anyone
@@ -121,6 +125,12 @@ customer decline, phone numbers.
 - Profile pictures in Contracts and Campaigns; assistant guide and navigation updated.
 - Live updates for the contract form and ownership reassignment; activity-composer styles split (budget warning gone).
 - Email/calendar security fixes: browser tokens must belong to the user, send/meeting access checks, Google disconnected when a user is deleted, Pub/Sub verifier fails closed, failed invites reported.
+- 2026-11-18 review fixes: sign-in requires a verified email and never re-links an account to another identity; the API
+  routes on the normalised path, refuses path tricks and never hands a controller an empty user; per-address limits on
+  public endpoints; received emails cannot cover the CRM screen (pinned positioning stripped, body contained); campaign
+  limit lowered to 500/day per sender for Workspace too (documented in `application.yml`).
+- Email/calendar end-to-end test passed; fixed during it: thread card refresh on replies, large inline images, mail deleted
+  in Gmail kept as "Deleted in Gmail", pasted signatures mangled on send.
 
 ## 10. Done recently (2026-11-16)
 - Frontend clone in us-central1; extension has a fixed `key`; extension ID pinned in the backend CORS settings.

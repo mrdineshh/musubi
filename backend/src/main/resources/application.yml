@@ -129,9 +129,11 @@ app:
     sending-enabled: ${CAMPAIGN_SENDING_ENABLED:false}
     # Public URL of this backend (no trailing slash); used for the unsubscribe link inside emails.
     public-base-url: ${CAMPAIGN_PUBLIC_BASE_URL:}
-    # Gmail's own limits per sender per rolling 24 hours.
+    # Campaign emails per sender per rolling 24 hours. Deliberately below Gmail's own caps (500 for a personal
+    # account, 2000 for Workspace): sending at Google's maximum from a person's mailbox risks Google suspending that
+    # account. Raise only with a dedicated sending provider.
     consumer-daily-limit: 500
-    workspace-daily-limit: 2000
+    workspace-daily-limit: 500
   scheduling:
     # true: periodic jobs run on an in-process timer (local development / always-on CPU).
     # false: Cloud Scheduler triggers them over HTTP (POST /api/v1/internal/jobs/{name}) - production.

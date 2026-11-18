@@ -22,6 +22,10 @@ import java.util.regex.Pattern;
 public class HtmlSanitizerService {
 
     private static final Safelist EMAIL_SAFELIST;
+    /** position: fixed / sticky declarations (with an optional !important). */
+    private static final Pattern PINNED_POSITION =
+            Pattern.compile("(?i)position\\s*:\\s*(fixed|sticky)\\s*(!\\s*important)?\\s*;?");
+
     private static final Pattern DANGEROUS_CSS_PATTERN =
             Pattern.compile("(?i)(javascript|expression|behavior|vbscript|include-source|url\\s*\\(\\s*['\"]?\\s*javascript)", Pattern.CASE_INSENSITIVE);
 
@@ -86,6 +90,12 @@ public class HtmlSanitizerService {
                 String style = el.attr("style");
                 if (style != null && DANGEROUS_CSS_PATTERN.matcher(style).find()) {
                     el.removeAttr("style");
+                    continue;
+                }
+                // An email is shown inside the CRM page: content pinned to the screen could cover the app (a fake
+                // "sign in again" box). Gmail drops these too.
+                if (style != null && PINNED_POSITION.matcher(style).find()) {
+                    el.attr("style", PINNED_POSITION.matcher(style).replaceAll(""));
                 }
             }
 

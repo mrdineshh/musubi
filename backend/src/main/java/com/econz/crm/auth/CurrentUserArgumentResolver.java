@@ -26,6 +26,12 @@ public class CurrentUserArgumentResolver implements HandlerMethodArgumentResolve
                                   NativeWebRequest webRequest,
                                   WebDataBinderFactory binderFactory) {
         HttpServletRequest request = (HttpServletRequest) webRequest.getNativeRequest();
-        return request.getAttribute("authenticatedUser");
+        Object user = request.getAttribute("authenticatedUser");
+        // Several services treat "no user" as a trusted system call. A controller that asks for the current user
+        // must therefore never receive null, whatever path or filter mistake let the request through.
+        if (user == null) {
+            throw new com.econz.crm.common.exception.UnauthorizedException("Sign in to continue.");
+        }
+        return user;
     }
 }

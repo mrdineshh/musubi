@@ -26,6 +26,7 @@ public class FirebaseAuthFilter extends OncePerRequestFilter {
     private final ObjectMapper objectMapper;
     private final com.econz.crm.common.config.AllowedOrigins allowedOrigins;
     private final ApiRateLimiter rateLimiter;
+    private final PublicRateLimiter publicRateLimiter;
 
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request,
@@ -33,12 +34,32 @@ public class FirebaseAuthFilter extends OncePerRequestFilter {
                                     @NonNull FilterChain chain)
             throws ServletException, IOException {
 
-        String path = request.getRequestURI();
+        // Decide on the path the server will actually route (decoded, ";" parameters removed, "." and ".." resolved),
+        // never on the raw URI: "/api/v1/public/sign/../../v1/users" must not count as a public signing URL.
+        String raw = request.getRequestURI();
+        String path = request.getServletPath() + (request.getPathInfo() != null ? request.getPathInfo() : "");
 
         // Only enforce auth on /api/** paths
-        if (!path.startsWith("/api/")) {
+        if (!path.startsWith("/api/") && (raw == null || !raw.startsWith("/api/"))) {
             chain.doFilter(request, response);
             return;
+        }
+
+        // No legitimate client sends dot segments, path parameters or encoded slashes/dots to the API.
+        if (raw != null && looksLikePathTrickery(raw)) {
+            sendError(request, response, HttpServletResponse.SC_BAD_REQUEST, "BAD_REQUEST", "Invalid request path.");
+            return;
+        }
+
+        // Pages and links used without a CRM account are limited per client address.
+        PublicRateLimiter.Tier tier = publicTier(path);
+        if (tier != null) {
+            int retryAfter = publicRateLimiter.tryAcquire(clientIp(request), tier);
+            if (retryAfter > 0) {
+                response.setHeader("Retry-After", String.valueOf(retryAfter));
+                sendError(request, response, 429, "RATE_LIMITED", "Too many requests. Please wait a moment and try again.");
+                return;
+            }
         }
 
         // Allow CORS preflight through
@@ -112,6 +133,34 @@ public class FirebaseAuthFilter extends OncePerRequestFilter {
         } catch (UnauthorizedException ex) {
             sendError(request, response, HttpServletResponse.SC_UNAUTHORIZED, "UNAUTHORIZED", ex.getMessage());
         }
+    }
+
+    static boolean looksLikePathTrickery(String rawUri) {
+        String u = rawUri.toLowerCase(java.util.Locale.ROOT);
+        return u.contains("/../") || u.endsWith("/..") || u.contains("/./") || u.contains(";")
+                || u.contains("%2e") || u.contains("%2f") || u.contains("%5c") || u.contains("\\");
+    }
+
+    /** Which public tier a path belongs to, or null for everything else (signed-in API, Google-verified pushes). */
+    static PublicRateLimiter.Tier publicTier(String path) {
+        if (path.startsWith("/api/v1/public/campaign/t/")) return PublicRateLimiter.Tier.TRACKING;
+        if (path.equals("/api/v1/public/sign") || path.startsWith("/api/v1/public/sign/")
+                || path.startsWith("/api/v1/public/campaign/")
+                || path.equals("/api/v1/integrations/google/oauth/callback")) {
+            return PublicRateLimiter.Tier.STRICT;
+        }
+        return null;
+    }
+
+    /** Cloud Run appends the real client address as the LAST X-Forwarded-For entry; earlier ones can be forged. */
+    static String clientIp(HttpServletRequest request) {
+        String xff = request.getHeader("X-Forwarded-For");
+        if (xff != null && !xff.isBlank()) {
+            String[] parts = xff.split(",");
+            String last = parts[parts.length - 1].trim();
+            if (!last.isEmpty()) return last;
+        }
+        return request.getRemoteAddr();
     }
 
     private void sendError(HttpServletRequest request, HttpServletResponse response, int status, String code, String message)

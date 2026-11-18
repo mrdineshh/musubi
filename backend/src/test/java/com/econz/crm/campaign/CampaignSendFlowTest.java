@@ -120,7 +120,7 @@ class CampaignSendFlowTest {
     void dailyLimitFollowsGmailAccountType() {
         assertEquals(500, policy.dailyLimit(owner));
         assertEquals(500, policy.dailyLimit(User.builder().email("X@GoogleMail.com").build()));
-        assertEquals(2000, policy.dailyLimit(other));
+        assertEquals(500, policy.dailyLimit(other), "our own cap: below Gmail's 2000 Workspace maximum");
     }
 
     @Test

@@ -136,4 +136,18 @@ public class UserServiceUnitTest {
         assertNotNull(authenticated);
         assertEquals("SUPER_ADMIN", authenticated.getRole().getName());
     }
+
+    @Test
+    @DisplayName("an account already linked to one sign-in identity is never handed to another that claims the same email")
+    void refusesToRelinkAnAccountToAnotherIdentity() {
+        User linked = User.builder().id(UUID.randomUUID()).email("pardhesh.m@econz.net").name("P")
+                .firebaseUid("original-uid").role(superAdminRole).build();
+        org.mockito.Mockito.when(userRepository.findByFirebaseUid("attacker-uid")).thenReturn(java.util.Optional.empty());
+        org.mockito.Mockito.when(userRepository.findByEmailIgnoreCase("pardhesh.m@econz.net")).thenReturn(java.util.Optional.of(linked));
+
+        org.junit.jupiter.api.Assertions.assertThrows(com.econz.crm.common.exception.UnauthorizedException.class,
+                () -> userService.authenticateOAuthUser("attacker-uid", "pardhesh.m@econz.net", "X", null));
+        org.junit.jupiter.api.Assertions.assertEquals("original-uid", linked.getFirebaseUid());
+        org.mockito.Mockito.verify(userRepository, org.mockito.Mockito.never()).save(org.mockito.ArgumentMatchers.any());
+    }
 }

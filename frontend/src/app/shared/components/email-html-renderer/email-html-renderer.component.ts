@@ -84,6 +84,9 @@ export interface EmailAttachmentItem {
     </div>
   `,
   styles: [`
+    /* Keep an email inside its own box: whatever its HTML positions (absolute, oversized, or classes borrowed from the
+       app) is clipped here and cannot cover the rest of the CRM. */
+    .email-html-body { position: relative; overflow: hidden; contain: paint; isolation: isolate; }
     .email-renderer-container {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       font-size: 10px;

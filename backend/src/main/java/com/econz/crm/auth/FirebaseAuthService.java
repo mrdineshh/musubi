@@ -31,6 +31,13 @@ public class FirebaseAuthService {
     public User verifyAndGetUser(String idToken) {
         try {
             FirebaseToken decoded = FirebaseAuth.getInstance().verifyIdToken(idToken);
+            // Accounts are matched by email, and the bootstrap address becomes super admin, so the email must be one
+            // the identity provider has verified. Google always verifies; this matters if another sign-in method
+            // (for example email and password) is ever enabled in Firebase.
+            if (!decoded.isEmailVerified()) {
+                log.warn("Login rejected: unverified email {}", decoded.getEmail());
+                throw new UnauthorizedException("Your sign-in email is not verified. Sign in with your Google work account.");
+            }
             return userService.authenticateOAuthUser(
                     decoded.getUid(),
                     decoded.getEmail(),

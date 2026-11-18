@@ -85,4 +85,15 @@ class HtmlSanitizerServiceTest {
         assertTrue(plain.contains("Item A"));
         assertTrue(plain.contains("Item B"));
     }
+
+    @org.junit.jupiter.api.Test
+    @org.junit.jupiter.api.DisplayName("content pinned to the screen (position fixed / sticky) is unpinned; other styles stay")
+    void unpinsFixedAndStickyContent() {
+        String out = sanitizer.sanitize("<div style=\"position: fixed !important; top:0; left:0; color:red\">Sign in again</div>"
+                + "<p style=\"position:sticky;font-weight:bold\">x</p><span style=\"position:relative\">y</span>");
+        org.junit.jupiter.api.Assertions.assertFalse(out.toLowerCase().contains("fixed"), out);
+        org.junit.jupiter.api.Assertions.assertFalse(out.toLowerCase().contains("sticky"), out);
+        org.junit.jupiter.api.Assertions.assertTrue(out.contains("color:red"), out);
+        org.junit.jupiter.api.Assertions.assertTrue(out.contains("position:relative"), out);
+    }
 }

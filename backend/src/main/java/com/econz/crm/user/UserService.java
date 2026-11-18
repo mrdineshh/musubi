@@ -72,6 +72,14 @@ public class UserService {
                             : null;
 
                     if (preCreated != null) {
+                        // A CRM account is linked to one sign-in identity. Never move it to another one that merely
+                        // claims the same email: that would hand over the account (and, for the bootstrap address,
+                        // super admin). An administrator can clear the link if a person's identity really changed.
+                        if (preCreated.getFirebaseUid() != null && !preCreated.getFirebaseUid().equals(firebaseUid)) {
+                            log.warn("Login rejected: {} is already linked to another sign-in identity", email);
+                            throw new UnauthorizedException(
+                                    "This CRM account is already linked to a different sign-in. Contact an administrator.");
+                        }
                         preCreated.setFirebaseUid(firebaseUid);
                         if (name != null && (preCreated.getName() == null || preCreated.getName().isBlank())) {
                             preCreated.setName(name);
