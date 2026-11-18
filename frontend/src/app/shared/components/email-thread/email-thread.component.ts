@@ -778,8 +778,15 @@ export class EmailThreadComponent {
   private toast = inject(ToastService);
   private authService = inject(AuthService);
 
-  /** All EMAIL activities that share the same gmailThreadId, sorted desc by date. */
-  @Input({ required: true }) threadActivities: ActivityResponse[] = [];
+  /**
+   * All EMAIL activities that share the same gmailThreadId.
+   * Stored in a signal: the computed values below (order, latest message, subject) must refresh when a reply is
+   * added to a thread that is already on screen. With a plain field they kept their first value until a page reload.
+   */
+  private readonly threadActivitiesSignal = signal<ActivityResponse[]>([]);
+  @Input({ required: true })
+  set threadActivities(value: ActivityResponse[]) { this.threadActivitiesSignal.set(value ?? []); }
+  get threadActivities(): ActivityResponse[] { return this.threadActivitiesSignal(); }
   /** Whether the current user can reply (has activity.create permission). */
   @Input() canReply = true;
 
