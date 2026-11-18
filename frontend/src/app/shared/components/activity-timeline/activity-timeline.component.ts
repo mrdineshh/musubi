@@ -186,7 +186,7 @@ function meetingType(a: ActivityResponse): string {
               <path d="M2 12l10 5 10-5"></path>
             </svg>
             <span>All</span>
-            <span class="tab-badge-count">{{ allActivities().length }}</span>
+            <span class="tab-badge-count">{{ tabCounts()['ALL'] }}</span>
           </button>
           
           <!-- Notes -->
@@ -202,7 +202,7 @@ function meetingType(a: ActivityResponse): string {
               <line x1="16" y1="17" x2="8" y2="17"></line>
             </svg>
             <span>Notes</span>
-            <span class="tab-badge-count" *ngIf="getCountForType('NOTE') > 0">{{ getCountForType('NOTE') }}</span>
+            <span class="tab-badge-count" *ngIf="isFiltering() || tabCounts()['NOTE'] > 0">{{ tabCounts()['NOTE'] }}</span>
           </button>
 
           <!-- Calls -->
@@ -215,7 +215,7 @@ function meetingType(a: ActivityResponse): string {
               <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
             </svg>
             <span>Calls</span>
-            <span class="tab-badge-count" *ngIf="getCountForType('CALL') > 0">{{ getCountForType('CALL') }}</span>
+            <span class="tab-badge-count" *ngIf="isFiltering() || tabCounts()['CALL'] > 0">{{ tabCounts()['CALL'] }}</span>
           </button>
 
           <!-- Tasks -->
@@ -229,7 +229,7 @@ function meetingType(a: ActivityResponse): string {
               <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
             </svg>
             <span>Tasks</span>
-            <span class="tab-badge-count" *ngIf="getCountForType('TASK') > 0">{{ getCountForType('TASK') }}</span>
+            <span class="tab-badge-count" *ngIf="isFiltering() || tabCounts()['TASK'] > 0">{{ tabCounts()['TASK'] }}</span>
           </button>
 
           <!-- Meetings -->
@@ -245,7 +245,7 @@ function meetingType(a: ActivityResponse): string {
               <line x1="3" y1="10" x2="21" y2="10"></line>
             </svg>
             <span>Meetings</span>
-            <span class="tab-badge-count" *ngIf="getCountForType('MEETING') > 0">{{ getCountForType('MEETING') }}</span>
+            <span class="tab-badge-count" *ngIf="isFiltering() || tabCounts()['MEETING'] > 0">{{ tabCounts()['MEETING'] }}</span>
           </button>
 
           <!-- Emails -->
@@ -259,7 +259,7 @@ function meetingType(a: ActivityResponse): string {
               <polyline points="22,6 12,13 2,6"></polyline>
             </svg>
             <span>Emails</span>
-            <span class="tab-badge-count" *ngIf="getCountForType('EMAIL') > 0">{{ getCountForType('EMAIL') }}</span>
+            <span class="tab-badge-count" *ngIf="isFiltering() || tabCounts()['EMAIL'] > 0">{{ tabCounts()['EMAIL'] }}</span>
           </button>
         </div>
 
@@ -868,10 +868,10 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
     this.filters.update(all => ({ ...all, [tab]: EMPTY_FILTER }));
   }
 
-  filteredActivities = computed(() => {
+  /** One tab's activities after its own filters and "Mine". */
+  private applyFilters(tab: string): ActivityResponse[] {
     const list = this.allActivities();
-    const tab = this.selectedTab();
-    const f = this.currentFilter();
+    const f = this.filters()[tab] ?? EMPTY_FILTER;
     const mine = this.mineOnly();
     const byType = tab === 'ALL' ? list : list.filter(a => a.activityType === tab);
     if (!mine && f === EMPTY_FILTER) return byType;
@@ -902,6 +902,15 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
       if (f.deleted === 'HIDE' && a.deletedInGmail) return false;
       return true;
     });
+  }
+
+  filteredActivities = computed(() => this.applyFilters(this.selectedTab()));
+
+  /** The number on each tab: what that tab would show with its own filters (and Mine) applied. */
+  tabCounts = computed<Record<string, number>>(() => {
+    const out: Record<string, number> = {};
+    for (const t of ['ALL', 'NOTE', 'CALL', 'TASK', 'MEETING', 'EMAIL']) out[t] = this.applyFilters(t).length;
+    return out;
   });
 
   /**
@@ -975,10 +984,6 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
         if (!quiet) this.toast.error(err, 'Failed to load activity timeline.');
       }
     });
-  }
-
-  getCountForType(type: ActivityType): number {
-    return this.allActivities().filter(a => a.activityType === type).length;
   }
 
   setTab(tab: string) {
