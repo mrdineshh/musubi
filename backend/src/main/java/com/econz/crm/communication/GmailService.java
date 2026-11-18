@@ -1355,10 +1355,10 @@ public class GmailService {
                 "<style>" +
                 "body{margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#000;line-height:1.4;}" +
                 "p{margin:0 0 8px 0;padding:0;}" +
-                ".crm-signature p, .crm-signature td p, table td p{margin:0 0 2px 0;padding:0;line-height:1.35;}" +
+                ".crm-signature p, .crm-signature td p{margin:0 0 2px 0;padding:0;line-height:1.35;}" +
                 ".crm-signature{margin-top:14px;margin-bottom:0;padding:0;}" +
-                "table{border-collapse:collapse;margin:0;padding:0;}" +
-                "img{border:0;display:block;}" +
+                // No global img/table rules: they re-laid-out pasted signatures (icons in a row were stacked, table
+                // spacing changed). Whatever the user pasted is sent as they wrote it.
                 "</style>" +
                 "</head><body>" +
                 htmlBody +

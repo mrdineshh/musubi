@@ -97,13 +97,13 @@ public class HtmlSanitizerService {
                 }
             }
             // Normalize paragraphs and headings inside signature or table cells to avoid huge spacing gaps
-            for (Element p : doc.select(".crm-signature p, .crm-signature table td p, .crm-signature div p, table td p")) {
+            for (Element p : doc.select(".crm-signature p, .crm-signature table td p, .crm-signature div p")) {
                 String style = p.attr("style");
                 if (!style.contains("margin")) {
                     p.attr("style", (style.isEmpty() ? "" : style + ";") + "margin:0 0 2px 0;padding:0;line-height:1.35;");
                 }
             }
-            for (Element tbl : doc.select(".crm-signature table, table")) {
+            for (Element tbl : doc.select(".crm-signature table")) {
                 String style = tbl.attr("style");
                 if (!style.contains("border-collapse")) {
                     tbl.attr("style", (style.isEmpty() ? "" : style + ";") + "border-collapse:collapse;margin:0;padding:0;");
