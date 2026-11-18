@@ -55,14 +55,19 @@ class RecordChangeWriter {
                 if (!activityIds.isEmpty()) {
                     try (PreparedStatement ps = c.prepareStatement(INSERT_ACTIVITY_LINKS)) {
                         ps.setArray(1, c.createArrayOf("uuid", activityIds.toArray()));
-                        ps.executeUpdate();
+                        int linked = ps.executeUpdate();
+                        if (linked == 0) {
+                            // An activity with no linked record: nobody's timeline is told. Worth knowing when a page does not refresh.
+                            log.info("[RecordChanges] Activity change(s) {} are linked to no record; no timeline notified", activityIds);
+                        }
                     }
                 }
             } finally {
                 if (!autoCommit) c.setAutoCommit(false);
             }
         } catch (Exception e) {
-            log.debug("[RecordChanges] Could not write {} change(s): {}", changes.size() + activityIds.size(), e.getMessage());
+            // Was debug: a failed note means a page silently does not refresh, so it has to be visible.
+            log.warn("[RecordChanges] Could not write {} change note(s): {}", changes.size() + activityIds.size(), e.getMessage());
         }
     }
 }

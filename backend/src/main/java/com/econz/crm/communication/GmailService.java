@@ -824,6 +824,7 @@ public class GmailService {
                     .get("me", gmailMessageId)
                     .setFormat("FULL")
                     .execute();
+            hydrateInlineImages(gmail, full);
             ingestionService.ingest(user, parseMessage(full, true), List.of());
             return true;
         } catch (GoogleJsonResponseException e) {
@@ -837,6 +838,53 @@ public class GmailService {
             log.error("[GmailService] Failed to process gmailMessageId={} userId={}: {}", gmailMessageId, user.getId(), e.getMessage(), e);
             return false;
         }
+    }
+
+    /** Largest single inline image, and total inline image bytes per message, that are fetched and embedded. */
+    private static final long INLINE_IMAGE_MAX_BYTES = 4L * 1024 * 1024;
+    private static final long INLINE_IMAGES_TOTAL_BYTES = 8L * 1024 * 1024;
+
+    /**
+     * Gmail only includes the bytes of SMALL message parts in the message itself; a pasted screenshot or photo comes
+     * as a separate attachment (attachmentId, no data). Without its bytes the email's {@code cid:} image can never be
+     * shown and arrives in the CRM as an empty box. Fetch those images so they are embedded with the body.
+     */
+    private void hydrateInlineImages(Gmail gmail, com.google.api.services.gmail.model.Message msg) {
+        if (msg == null || msg.getPayload() == null) return;
+        hydrateInlineParts(gmail, msg.getId(), msg.getPayload(), new long[]{INLINE_IMAGES_TOTAL_BYTES});
+    }
+
+    private void hydrateInlineParts(Gmail gmail, String messageId, MessagePart part, long[] budget) {
+        if (part == null) return;
+        var body = part.getBody();
+        if (body != null && body.getData() == null && body.getAttachmentId() != null
+                && part.getMimeType() != null && part.getMimeType().toLowerCase().startsWith("image/")
+                && hasContentId(part)) {
+            long size = body.getSize() != null ? body.getSize() : 0;
+            if (size > 0 && size <= INLINE_IMAGE_MAX_BYTES && size <= budget[0]) {
+                try {
+                    com.google.api.services.gmail.model.MessagePartBody fetched = gmail.users().messages().attachments()
+                            .get("me", messageId, body.getAttachmentId()).execute();
+                    if (fetched != null && fetched.getData() != null) {
+                        body.setData(fetched.getData());
+                        budget[0] -= size;
+                    }
+                } catch (Exception e) {
+                    log.warn("[GmailService] Could not fetch an inline image for gmailMessageId={}: {}", messageId, e.getMessage());
+                }
+            }
+        }
+        if (part.getParts() != null) {
+            for (MessagePart sub : part.getParts()) hydrateInlineParts(gmail, messageId, sub, budget);
+        }
+    }
+
+    private static boolean hasContentId(MessagePart part) {
+        if (part.getHeaders() == null) return false;
+        for (var h : part.getHeaders()) {
+            if ("Content-ID".equalsIgnoreCase(h.getName()) && h.getValue() != null && !h.getValue().isBlank()) return true;
+        }
+        return false;
     }
 
     private void notifyUnrelated(ParsedEmail headers) {
@@ -929,6 +977,7 @@ public class GmailService {
         if (thread != null && thread.getMessages() != null) {
             for (com.google.api.services.gmail.model.Message m : thread.getMessages()) {
                 if (hasSkippedLabel(m.getLabelIds())) continue;
+                hydrateInlineImages(gmail, m);
                 EmailIngestionService.Result r = ingestionService.ingest(user, parseMessage(m, true), forcedContacts);
                 if (r.threadId() != null) crmThreadId = r.threadId();
                 switch (r.outcome()) {

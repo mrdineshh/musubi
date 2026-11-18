@@ -95,20 +95,20 @@ class EmailSyncMailboxTest {
     }
 
     @Test
-    @DisplayName("when the LAST mailbox that held the email deletes it, the CRM message and its activity are removed")
-    void lastMailboxDeletionRemovesMessage() {
+    @DisplayName("when the LAST mailbox that held the email deletes it, the CRM keeps it and marks it as deleted in Gmail")
+    void lastMailboxDeletionKeepsMessageMarkedDeleted() {
         EmailMessageMailbox aliceRef = msgRef(alice, "A-msg", "A-thread");
         when(messageMailboxRepository.findByUserIdAndGmailMessageId(alice.getId(), "A-msg")).thenReturn(Optional.of(aliceRef));
         when(messageMailboxRepository.countByMessageId(message.getId())).thenReturn(0L);
-        UUID activityId = message.getActivity().getId();
 
         assertTrue(service.syncMessageDeletion("A-msg", alice));
 
         assertEquals(MessageState.DELETED, message.getMessageState());
         assertNotNull(message.getDeletedAt());
-        verify(activityRepository).deleteById(activityId);
+        assertNotNull(message.getActivity(), "the timeline entry stays");
+        verify(activityRepository, never()).deleteById(any());
         verify(outboxService, atLeastOnce()).appendEvent(any(), any(), any(), any(), any());
-        assertEquals(EmailThreadStatus.DELETED, thread.getStatus(), "thread with no messages left is marked deleted");
+        assertNotEquals(EmailThreadStatus.DELETED, thread.getStatus(), "the conversation stays on the records");
     }
 
     @Test

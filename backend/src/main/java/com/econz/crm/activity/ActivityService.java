@@ -192,6 +192,7 @@ public class ActivityService {
                         .ifPresent(em -> {
                             response.setBodyHtml(em.getBodyHtml());
                             response.setAttachmentMetadata(em.getAttachmentMetadata());
+                            response.setDeletedInGmail(em.getMessageState() == com.econz.crm.email.MessageState.DELETED);
                         });
                 if ((response.getBodyHtml() == null || response.getBodyHtml().isBlank()) && activity.getGmailMessageId() != null) {
                     emailMessageRepository.findByGmailMessageId(activity.getGmailMessageId())

@@ -73,6 +73,7 @@ export interface ReplyContext {
               [class.direction-received]="latestMsg()?.emailDirection === 'RECEIVED'">
               {{ latestMsg()?.emailDirection === 'SENT' ? 'Sent' : 'Received' }}
             </span>
+            <span *ngIf="latestMsg()?.deletedInGmail" class="deleted-badge" title="The mailbox owner deleted this email in Gmail. The CRM keeps its copy.">Deleted in Gmail</span>
 
             <!-- Gmail Pill -->
             <button
@@ -145,6 +146,7 @@ export interface ReplyContext {
                   [class.direction-received]="msg.emailDirection === 'RECEIVED'">
                   {{ msg.emailDirection === 'SENT' ? 'Sent' : 'Received' }}
                 </span>
+                <span *ngIf="msg.deletedInGmail" class="deleted-badge" title="Deleted in Gmail; the CRM keeps its copy.">Deleted in Gmail</span>
                 <span class="earlier-snippet">{{ truncate(msg.body || 'No content preview', 80) }}</span>
               </div>
               <div class="earlier-msg-right">
@@ -170,6 +172,7 @@ export interface ReplyContext {
                     [class.direction-received]="msg.emailDirection === 'RECEIVED'">
                     {{ msg.emailDirection === 'SENT' ? 'Sent' : 'Received' }}
                   </span>
+                  <span *ngIf="msg.deletedInGmail" class="deleted-badge" title="The mailbox owner deleted this email in Gmail. The CRM keeps its copy.">Deleted in Gmail</span>
                 </div>
                 <button
                   *ngIf="!last"
@@ -398,6 +401,10 @@ export interface ReplyContext {
       background: #edf5fb;
       color: #0f4679;
       border: 1px solid #ddecf7;
+    }
+    .deleted-badge {
+      font-size: 9px; font-weight: 700; letter-spacing: 0.02em; padding: 1px 7px; border-radius: 999px; white-space: nowrap;
+      color: var(--danger, #b91c1c); background: var(--danger-light, #fbeeed); border: 1px solid var(--danger-border, #f5c6c6);
     }
     .direction-received {
       background: #edf5fa;

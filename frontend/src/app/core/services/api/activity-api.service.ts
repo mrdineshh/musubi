@@ -33,6 +33,8 @@ export interface ActivityResponse {
   emailDirection?: 'SENT' | 'RECEIVED';
   bodyHtml?: string;
   attachmentMetadata?: string;
+  /** The mailbox owner deleted this email in Gmail; the CRM keeps its copy. */
+  deletedInGmail?: boolean | null;
   metadata?: Record<string, unknown>;
   associations?: AssociationResponse[];
   meeting?: MeetingResponse;

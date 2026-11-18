@@ -117,6 +117,7 @@ import { ReplyContext } from '../email-thread/email-thread.component';
               [class.direction-received]="activity.emailDirection === 'RECEIVED'">
               {{ activity.emailDirection === 'SENT' ? 'Sent' : 'Received' }}
             </span>
+            <span *ngIf="activity.activityType === 'EMAIL' && activity.deletedInGmail" class="deleted-badge" title="The mailbox owner deleted this email in Gmail. The CRM keeps its copy.">Deleted in Gmail</span>
 
             <!-- Gmail Pill -->
             <span *ngIf="activity.activityType === 'EMAIL' && activity.gmailMessageId" class="gmail-badge" title="Synced from Gmail">
@@ -507,6 +508,10 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       background: #edf5fb;
       color: #0f4679;
       border-color: #ddecf7;
+    }
+    .deleted-badge {
+      font-size: 9px; font-weight: 700; letter-spacing: 0.02em; padding: 1px 7px; border-radius: 999px; white-space: nowrap;
+      color: var(--danger, #b91c1c); background: var(--danger-light, #fbeeed); border: 1px solid var(--danger-border, #f5c6c6);
     }
     .direction-received {
       background: #edf5fa;

@@ -51,6 +51,8 @@ public class ActivityResponse {
     private String emailDirection;  // "SENT" | "RECEIVED"
     private String bodyHtml;
     private String attachmentMetadata;
+    /** The mailbox owner deleted this email in Gmail; the CRM keeps its copy and shows it as deleted there. */
+    private Boolean deletedInGmail;
 
     private Map<String, Object> metadata;
 

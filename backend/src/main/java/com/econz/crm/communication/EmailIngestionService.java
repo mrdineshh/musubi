@@ -459,7 +459,8 @@ public class EmailIngestionService {
         EmailThread thread = m.getThread();
         m.setMessageState(MessageState.ACTIVE);
         m.setDeletedAt(null);
-        m.setActivity(createActivity(thread, owner, p, matchContacts(owner, p)));
+        // Messages deleted before the CRM started keeping them have lost their timeline entry: make a new one.
+        if (m.getActivity() == null) m.setActivity(createActivity(thread, owner, p, matchContacts(owner, p)));
         messageRepository.save(m);
         thread.setStatus(EmailThreadStatus.ACTIVE);
         bumpThreadCounters(thread, m.getSentAt());

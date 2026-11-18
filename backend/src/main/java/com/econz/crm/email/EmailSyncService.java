@@ -99,52 +99,16 @@ public class EmailSyncService {
             return true;
         }
 
-        log.info("[EmailSyncService] Syncing deletion for messageId={} gmailMessageId={}",
+        // Business rule: the CRM keeps the customer correspondence even when the mailbox owner deletes it in Gmail.
+        // The message stays on the timeline, marked "Deleted in Gmail"; nothing is removed from the records it is
+        // attached to. (A message that comes back to a mailbox is simply marked active again.)
+        log.info("[EmailSyncService] Gmail copy deleted: keeping messageId={} in the CRM, marked as deleted in Gmail (gmailMessageId={})",
                 msg.getId(), gmailMessageId);
 
-        // 1. Mark EmailMessage as DELETED
         msg.setMessageState(MessageState.DELETED);
         msg.setDeletedAt(LocalDateTime.now(ZoneOffset.UTC));
-
-        // 2. Delete the mirror Activity so it disappears from CRM Activity Timeline
-        Activity activity = msg.getActivity();
-        if (activity != null) {
-            UUID actId = activity.getId();
-            // Detach the message from its activity first (the FK would otherwise cascade-delete the message row).
-            // Any failure propagates: swallowing it left the database transaction aborted and failed silently.
-            msg.setActivity(null);
-            emailMessageRepository.saveAndFlush(msg);
-
-            // Delete activity and associations
-            associationRepository.deleteByFromObjectTypeAndFromRecordId(ObjectType.ACTIVITY, actId);
-            associationRepository.deleteByToObjectTypeAndToRecordId(ObjectType.ACTIVITY, actId);
-            activityRepository.deleteById(actId);
-
-            outboxService.appendEvent(
-                    CrmEventType.ACTIVITY_DELETED, "ACTIVITY", actId, actor != null ? actor.getId() : null,
-                    Map.of("deletedId", actId.toString(),
-                            "activityType", "EMAIL",
-                            "reason", "GMAIL_MESSAGE_DELETED")
-            );
-        }
-
         emailMessageRepository.saveAndFlush(msg);
-
-        // 3. Update parent thread counters and status
         EmailThread thread = msg.getThread();
-        if (thread != null) {
-            List<EmailMessage> remainingActive = emailMessageRepository.findActiveByThreadId(thread.getId());
-            thread.setMessageCount(remainingActive.size());
-
-            if (remainingActive.isEmpty()) {
-                thread.setStatus(EmailThreadStatus.DELETED);
-                log.info("[EmailSyncService] All messages in threadId={} deleted — marking thread DELETED", thread.getId());
-            } else {
-                Optional<EmailMessage> latest = emailMessageRepository.findLatestActiveByThreadId(thread.getId());
-                latest.ifPresent(l -> thread.setLastMessageAt(l.getSentAt()));
-            }
-            emailThreadRepository.save(thread);
-        }
 
         // 4. Emit EMAIL_MESSAGE_DELETED outbox event (Spec §15.1)
         outboxService.appendEvent(
@@ -353,7 +317,7 @@ public class EmailSyncService {
             // Thread state follows the messages that are still on the timeline.
             List<EmailMessage> activeAfter = emailMessageRepository.findActiveByThreadId(thread.getId());
             thread.setMessageCount(activeAfter.size());
-            thread.setStatus(activeAfter.isEmpty() ? EmailThreadStatus.DELETED : EmailThreadStatus.ACTIVE);
+            thread.setStatus(EmailThreadStatus.ACTIVE);   // the conversation stays on the records, whatever Gmail still holds
             emailThreadRepository.save(thread);
 
             recordSyncSuccess(user, null);
