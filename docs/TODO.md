@@ -1,26 +1,39 @@
 # Econz CRM - to do
 
-The single to-do list. Last updated 2026-11-17. Tick an item off or delete it once it is done and checked.
+The single to-do list. Last updated 2026-11-18 (live: backend 00148-ct9 rel-20261118-3, frontend 00154-j5z rel-20261118-2). Tick an item off or delete it once it is done and checked.
 Decisions, how things work and deploy history live in the project memory notes, not here.
 
 Sections: 1 Go-live (do next) · 2 Security and access · 3 Operations · 4 Data and platform · 5 Product: Contracts ·
-6 Product: Campaigns · 7 Product: everything else · 8 Documentation · 9 Not wanted / decided against · 10 Done recently
+6 Product: Campaigns · 7 Product: everything else · 8 Documentation · 9 Not wanted / decided against · 10-11 Done recently
 
 ---
 
 ## 1. Go-live: domain and extension (do next)
 Domain is `econz.cloud`; the app will be `<name>.econz.cloud` (frontend only; the backend keeps its run.app URL).
+**Route (decided 2026-11-17):** Cloud Run domain mapping is out (needs Search Console ownership, which Pardhesh does not
+have; the admin controls the DNS). Instead: a global external Application Load Balancer in front of the frontend, with a
+Google-managed certificate. The admin only adds one A record. Global static IP **`econz-crm-ip` = `34.110.191.42`** is
+reserved (not attached to anything yet).
 
-- [ ] **Pick the hostname** (for example `crm.econz.cloud`).
-- [ ] **DNS and Search Console.** Who can add DNS records, and verify `econz.cloud` in Search Console for
-      `pardhesh.m@econz.net` (needed before Cloud Run will map it).
-- [ ] **Map the hostname** to the `us-central1` frontend (`econz-crm-frontend`, created 2026-11-16 because domain mappings
-      are not available in asia-south1). The asia-south1 frontend stays as a fallback. Add the DNS records Cloud Run
-      returns; the certificate takes minutes to an hour.
-- [ ] **Update every place that holds the old frontend URL:** backend `CORS_ALLOWED_ORIGINS` and `FRONTEND_URL`
-      (also the signing-link base), Firebase authorized domains, Google OAuth authorized JS origins, Firebase API key
-      referrers (website restrictions). The OAuth redirect URI and `apiBaseUrl` stay on the backend run.app URL, so no
-      frontend rebuild is needed. Users sign in again after the cutover.
+Order:
+- [ ] **1. Admin picks the application name** and creates the DNS A record `<name>.econz.cloud -> 34.110.191.42`
+      (DNS-only if the DNS host proxies; allow `pki.goog` if there are CAA records). Can be done before the load balancer exists.
+- [ ] **2. Build the load balancer** (needs the name): serverless NEG -> `econz-crm-frontend` (asia-south1), global backend
+      service, URL map, managed certificate for `<name>.econz.cloud`, target HTTPS proxy, forwarding rule on 443 bound to
+      `econz-crm-ip`, plus an HTTP->HTTPS redirect on 80. The certificate stays PROVISIONING until the A record is visible
+      (usually 15-60 min). About 18 USD a month. Additive: the run.app URLs keep working throughout.
+- [ ] **3. Verify:** `https://<name>.econz.cloud` serves the frontend, valid certificate, deep routes return 200, HTTP redirects.
+- [ ] **4. Point the app at the new origin:** backend `CORS_ALLOWED_ORIGINS` and `FRONTEND_URL` (also the signing-link base;
+      redeploy the backend, ideally with the next release), Firebase authorized domains (add the new one and remove
+      `localhost`), and two console-only edits: the OAuth client's authorized JavaScript origins and the Firebase browser key's
+      website restrictions (`https://<name>.econz.cloud/*`). `apiBaseUrl` stays on the backend run.app URL, so no frontend
+      rebuild. Users sign in again after the cutover. **Keep the old asia-south1 frontend** (its address is in signing links
+      already emailed to customers).
+- [ ] **5. End-to-end test** on the new address: sign in, connect Google, data loads, email/calendar sync, signing link, sign out.
+- [ ] **6. Cleanup:** delete the unused `us-central1` frontend (`econz-crm-frontend`, created 2026-11-16 for the abandoned
+      Cloud Run mapping route); update the tester guide URL.
+- [ ] Later, optional: put the backend behind the same load balancer as `api.<name>.econz.cloud` (same IP, one more DNS line
+      and certificate name); Cloud Armor in front.
 - [ ] **Extension.** Put the new domain in `host_permissions` and the `crm-bridge.js` match in `extension/manifest.json`
       **before** distributing (adding hosts later forces users to re-approve), set it in `extension/config.js`, drop
       the old `xeuhfncoxa` / `asia-south1` frontend hosts. The ID is fixed by the manifest `key`
@@ -132,7 +145,7 @@ customer decline, phone numbers.
 - Email/calendar end-to-end test passed; fixed during it: thread card refresh on replies, large inline images, mail deleted
   in Gmail kept as "Deleted in Gmail", pasted signatures mangled on send.
 
-## 10. Done recently (2026-11-16)
+## 11. Done earlier (2026-11-16)
 - Frontend clone in us-central1; extension has a fixed `key`; extension ID pinned in the backend CORS settings.
 - Token encryption fails closed (refuses to start without `GOOGLE_TOKEN_ENC_KEY`, unless `ALLOW_PLAINTEXT_TOKENS=true`).
 - Verified 0 plaintext tokens in `user_oauth_tokens`.
