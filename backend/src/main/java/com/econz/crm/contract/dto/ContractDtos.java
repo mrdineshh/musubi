@@ -77,9 +77,12 @@ public final class ContractDtos {
             /** The named agreement template to use; empty for the default of the kind. */
             UUID templateDocId,
             /** An order made without choosing a deal gets a new one: New Business or Existing Business (a renewal is always existing). */
-            String dealBusinessType) {
+            String dealBusinessType,
+            /** The new deal's name (defaults to the contract's title) and its expected close date (defaults to the start date). */
+            String dealName,
+            LocalDate dealCloseDate) {
 
-        /** Without a deal business type: the callers that never ask for one. */
+        /** Without any deal input: the callers that never ask for one. */
         public ContractRequest(ContractKind kind, String title, UUID companyId, UUID dealId, ContractRegion region, String dealType,
                                ContractCurrency currency, LocalDate startDate, LocalDate endDate, Integer termMonths,
                                String customerName, String customerIndustry, String customerAddress, String customerTaxId,
@@ -91,7 +94,7 @@ public final class ContractDtos {
             this(kind, title, companyId, dealId, region, dealType, currency, startDate, endDate, termMonths, customerName,
                     customerIndustry, customerAddress, customerTaxId, vatPercent, signatoryContactId, signatoryName, signatoryEmail,
                     signatoryPhone, signatoryDesignation, signatoryAddress, ndaMutual, ndaConfidentialityYears, ndaGoverningLaw,
-                    ndaPurpose, description, customerShortName, customerTaxType, billTo, ccEmails, lineItems, templateDocId, null);
+                    ndaPurpose, description, customerShortName, customerTaxType, billTo, ccEmails, lineItems, templateDocId, null, null, null);
         }
     }
 

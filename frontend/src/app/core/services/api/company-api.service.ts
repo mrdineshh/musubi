@@ -38,6 +38,8 @@ export interface Company {
 }
 
 export interface CompanyCreateRequest {
+  /** Every company has an account manager; left out, it is the person creating the company. */
+  accountManagerId?: string;
   companyName: string;
   gstNumber?: string;
   panNumber?: string;

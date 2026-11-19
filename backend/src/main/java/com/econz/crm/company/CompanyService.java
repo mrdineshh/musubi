@@ -59,6 +59,7 @@ public class CompanyService {
     private final SavedViewAccessService savedViewAccessService;
     private final ViewFilterExecutor viewFilterExecutor;
     private final com.econz.crm.contract.AccountProfileService accountProfileService;
+    private final com.econz.crm.contract.AccountManagerAssigner accountManagerAssigner;
 
     // ─── Create ──────────────────────────────────────────────────────────────
 
@@ -97,6 +98,7 @@ public class CompanyService {
                 .build();
 
         Company saved = companyRepository.save(company);
+        accountManagerAssigner.assign(saved, req.getAccountManagerId(), actor, true);
         if (req.getGstNumber() != null || req.getPanNumber() != null || req.getVatNumber() != null) {
             accountProfileService.saveTaxIds(saved.getId(), req.getGstNumber(), req.getPanNumber(), req.getVatNumber(), actor);
         }

@@ -62,6 +62,7 @@ public class ContactService {
     private final ViewFilterExecutor viewFilterExecutor;
     private final com.econz.crm.campaign.EmailSuppressionRepository suppressionRepository;
     private final com.econz.crm.campaign.CampaignContactRepository campaignMembers;
+    private final com.econz.crm.contract.AccountManagerAssigner accountManagerAssigner;
 
     // ─── Create ──────────────────────────────────────────────────────────────
 
@@ -89,6 +90,7 @@ public class ContactService {
                         .createdBy(actor)
                         .build();
                 company = companyRepository.save(c);
+                accountManagerAssigner.assign(company, null, actor, false);
             } else if (company.getDomain() == null && domain != null && !domain.isBlank()) {
                 company.setDomain(domain);
                 companyRepository.save(company);

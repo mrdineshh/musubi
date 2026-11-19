@@ -55,6 +55,7 @@ public class ExtensionService {
     private final EmailThreadAccess threadAccess;
     private final TransactionTemplate tx;
     private final com.econz.crm.audit.AuditLogService auditLogService;
+    private final com.econz.crm.contract.AccountManagerAssigner accountManagerAssigner;
 
     // ── Auto-Sync ─────────────────────────────────────────────────────────────
 
@@ -710,6 +711,7 @@ public class ExtensionService {
                         .createdBy(actor)
                         .build();
                 company = companyRepository.save(c);
+                accountManagerAssigner.assign(company, null, actor, false);
                 log.info("[ExtensionService] Created company: {} with domain {} (id={})", company.getCompanyName(), company.getDomain(), company.getId());
                 auditLogService.log(actor, "COMPANY_CREATED", "COMPANY", company.getId(),
                         "Company created from Gmail extension: " + company.getCompanyName(),

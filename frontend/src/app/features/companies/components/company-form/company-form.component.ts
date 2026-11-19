@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, OnInit, inject, ViewChild, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, inject, signal, ViewChild, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Company, CompanyCreateRequest } from '../../../../core/services/api/company-api.service';
@@ -9,6 +9,7 @@ import { CustomPropertyFormFieldsComponent } from '../../../../shared/components
 import { OwnerPickerComponent } from '../../../../shared/components/owner-picker/owner-picker.component';
 import { TeamPickerComponent } from '../../../../shared/components/team-picker/team-picker.component';
 import { RbacService } from '../../../../core/auth/rbac.service';
+import { UserApiService, UserDto } from '../../../../core/services/api/user-api.service';
 import { PhoneInputComponent } from '../../../../shared/components/phone-input/phone-input.component';
 
 export interface CompanyFormPayload extends CompanyCreateRequest {
@@ -125,6 +126,17 @@ export interface CompanyFormPayload extends CompanyCreateRequest {
           </div>
         </header>
         <div class="form-grid">
+          <div class="form-group" *ngIf="!initialData">
+            <label class="form-label" for="accountManagerId">Account manager <span class="required-star">*</span></label>
+            <select id="accountManagerId" formControlName="accountManagerId" class="filter-select">
+              <option value="">Select the account manager…</option>
+              <option *ngFor="let u of managers()" [value]="u.id">{{ u.name }}</option>
+            </select>
+            <div *ngIf="form.get('accountManagerId')?.invalid && form.get('accountManagerId')?.touched" class="form-error">
+              Account manager is required. They approve this company's contracts before RevOps.
+            </div>
+          </div>
+
           <div class="form-group">
             <label class="form-label">Primary Owner</label>
             <app-owner-picker
@@ -250,6 +262,7 @@ export class CompanyFormComponent implements OnInit {
 
   private fb = inject(FormBuilder);
   private contractApi = inject(ContractApiService);
+  private userApi = inject(UserApiService);
   private cdr = inject(ChangeDetectorRef);
   rbac = inject(RbacService);
 
@@ -271,6 +284,7 @@ export class CompanyFormComponent implements OnInit {
     companyType: [''],
     lifecycleStage: [''],
     ownerId: [null],
+    accountManagerId: [''],
     assignedTeamId: [null],
     description: [''],
     linkedinCompanyPage: [''],
@@ -283,7 +297,22 @@ export class CompanyFormComponent implements OnInit {
   panError(): string { return panProblem(this.form.value.panNumber); }
   mismatchError(): string { return this.gstError() || this.panError() ? '' : taxMismatch(this.form.value.gstNumber, this.form.value.panNumber); }
 
+  /** Who can be the account manager: everyone except Marketing. */
+  readonly managers = signal<UserDto[]>([]);
+
   ngOnInit(): void {
+    if (!this.initialData) {
+      // a new company must have an account manager: the person creating it unless they are in Marketing
+      this.form.get('accountManagerId')?.addValidators(Validators.required);
+      this.userApi.list().subscribe({
+        next: r => {
+          this.managers.set((r.data ?? []).filter(u => u.roleName !== 'MARKETING'));
+          const me = this.rbac.profile()?.id;
+          if (me && !this.rbac.isMarketing() && !this.form.value.accountManagerId) this.form.patchValue({ accountManagerId: me });
+          this.cdr.markForCheck();
+        }
+      });
+    }
     if (this.initialData) {
       this.form.patchValue({
         ...this.initialData,
@@ -310,6 +339,7 @@ export class CompanyFormComponent implements OnInit {
     }
     if (this.form.valid) {
       const raw = { ...this.form.value };
+      if (this.initialData) delete raw.accountManagerId; // changed from the company's account section, not here
       raw.gstNumber = normalizeTaxId(raw.gstNumber);
       raw.panNumber = normalizeTaxId(raw.panNumber);
       const cleaned: any = {};

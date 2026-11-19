@@ -21,7 +21,7 @@ import java.util.UUID;
  * Contracts API. Permissions and record visibility are checked in {@link ContractService}.
  *
  * <ul>
- *   <li>GET / (list), GET /overview, GET /by-company/{companyId}, GET /catalog</li>
+ *   <li>GET / (list), GET /overview, GET /by-company/{companyId}, GET /by-deal/{dealId}, GET /catalog</li>
  *   <li>GET|PUT|DELETE /{id}, POST /</li>
  *   <li>POST /{id}/submit, /approve, /reject, /reopen, /cancel</li>
  *   <li>GET /dashboard; GET /fx-rates; PUT /fx-rates/{currency}; POST /fx-rates/{currency}/auto, /fx-rates/refresh</li>
@@ -94,6 +94,11 @@ public class ContractController {
     @GetMapping("/by-company/{companyId}")
     public ResponseEntity<ApiResponse<List<ContractSummary>>> byCompany(@PathVariable UUID companyId, @CurrentUser User user) {
         return ResponseEntity.ok(ApiResponse.of(service.forCompany(companyId, user)));
+    }
+
+    @GetMapping("/by-deal/{dealId}")
+    public ResponseEntity<ApiResponse<List<ContractSummary>>> byDeal(@PathVariable UUID dealId, @CurrentUser User user) {
+        return ResponseEntity.ok(ApiResponse.of(service.forDeal(dealId, user)));
     }
 
     @GetMapping("/awaiting-manager")

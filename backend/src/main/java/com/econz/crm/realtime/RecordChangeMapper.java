@@ -88,6 +88,8 @@ final class RecordChangeMapper {
         } else if (entity instanceof Contract c) {
             add(changes, "CONTRACT", c.getId(), RECORD);
             if (c.getCompany() != null) add(changes, "COMPANY", c.getCompany().getId(), RELATED);
+            // the deal page shows its own order and contract list
+            if (c.getDeal() != null) add(changes, "DEAL", c.getDeal().getId(), RELATED);
         } else if (entity instanceof ContractEvent e) {
             add(changes, "CONTRACT", e.getContractId(), RECORD);
         } else if (entity instanceof Campaign c) {

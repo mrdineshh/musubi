@@ -660,7 +660,9 @@ export class RelatedRecordsPanelComponent implements OnInit, OnChanges {
   constructor() {
     // A contract of this company was created or moved on: reload the contract list.
     onLiveChanges(
-      this.live.watch(c => c.type === 'COMPANY' && c.kind === 'RELATED' && c.recordId === this.companyIdForContracts()),
+      this.live.watch(c => c.kind === 'RELATED' && (this.currentType === 'DEAL'
+        ? c.type === 'DEAL' && c.recordId === this.currentId
+        : c.type === 'COMPANY' && c.recordId === this.companyIdForContracts())),
       () => this.loadContracts(true));
     // Campaigns change status on their own (scheduled, running, completed).
     onLiveChanges(this.live.watch(c => c.type === 'CAMPAIGN' && c.kind === 'RECORD'), () => this.loadCampaigns());
@@ -678,13 +680,16 @@ export class RelatedRecordsPanelComponent implements OnInit, OnChanges {
     if (changes['company'] && !changes['company'].firstChange) this.loadContracts();
   }
 
-  /** A company's contracts; a contact or deal shows the contracts of its company. */
+  /** A company's contracts; a contact shows the contracts of its company, and a deal only its own. */
   private loadContracts(force = false): void {
     if (!this.rbac.can('contract.view')) return;
     const companyId = this.companyIdForContracts();
-    if (!companyId || (!force && companyId === this.contractsFor)) return;
-    this.contractsFor = companyId;
-    this.contractApi.byCompany(companyId).subscribe({
+    if (!companyId) return;
+    const key = this.currentType === 'DEAL' ? 'deal:' + this.currentId : companyId;
+    if (!force && key === this.contractsFor) return;
+    this.contractsFor = key;
+    const request = this.currentType === 'DEAL' ? this.contractApi.byDeal(this.currentId) : this.contractApi.byCompany(companyId);
+    request.subscribe({
       next: r => (this.relatedContracts = r.data),
       error: () => (this.relatedContracts = [])
     });

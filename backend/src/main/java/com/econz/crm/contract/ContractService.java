@@ -127,6 +127,18 @@ public class ContractService {
                 .filter(c -> canView(actor, c)).map(this::toSummary).toList();
     }
 
+    /** The contracts linked to one deal (a deal page lists only these). Needs access to the deal, like the deal itself. */
+    @Transactional(readOnly = true)
+    public List<ContractSummary> forDeal(UUID dealId, User actor) {
+        Deal deal = dealRepository.findById(dealId)
+                .orElseThrow(() -> ResourceNotFoundException.of("Deal", "id", dealId));
+        if (!rbac.isAdmin(actor) && !(rbac.hasPermission(actor, "deal.view") && access.canViewDeal(actor, deal))) {
+            throw new ForbiddenException("You do not have access to this deal.");
+        }
+        return contracts.findByDealIdOrderByCreatedAtDesc(dealId).stream()
+                .filter(c -> canView(actor, c)).map(this::toSummary).toList();
+    }
+
     // ─── Create / update / delete ──────────────────────────────────────────────
 
     @Transactional
@@ -138,11 +150,12 @@ public class ContractService {
         c.setCreatedBy(actor);
         c.setOwner(actor);   // whoever creates a contract owns it, and that does not change
         apply(c, req, actor, false);
+        requireFirstSection(c);
         c.setContractNumber(nextNumber(c.getKind(), c.getRegion()));
         Contract saved = contracts.save(c);
         event(saved, "CREATED", null, ContractStatus.DRAFT, actor, saved.getContractNumber() + " created");
         noteNewContact(saved, actor);
-        Deal dealMade = saved.getDeal() == null ? orderDeals.ensureDeal(saved, req.dealBusinessType(), actor) : orderDeals.ensureDeal(saved, null, actor);
+        Deal dealMade = orderDeals.ensureDeal(saved, req.dealBusinessType(), req.dealName(), req.dealCloseDate(), actor);
         if (dealMade != null && req.dealId() == null) {
             event(saved, "DEAL_CREATED", saved.getStatus(), saved.getStatus(), actor, "Deal \"" + dealMade.getDealName() + "\" created for this order");
         }
@@ -151,6 +164,35 @@ public class ContractService {
                 "Contract created: " + saved.getContractNumber() + " (" + saved.getTitle() + ")", null,
                 Map.of("kind", saved.getKind().name(), "company", saved.getCustomerName()), null);
         return toView(saved, actor);
+    }
+
+    /**
+     * A contract made by hand starts with its first section complete: the company's legal details and the signing authority.
+     * (The form makes the user fill it in; this keeps every other way in the same.) A draft the system makes for a deal is
+     * exempt, and cannot move on until it is complete.
+     */
+    private void requireFirstSection(Contract c) {
+        List<String> company = new ArrayList<>(), signing = new ArrayList<>();
+        if (blank(c.getCustomerName())) company.add("legal name");
+        if (blank(c.getCustomerShortName())) company.add("short name");
+        if (blank(c.getCustomerTaxId())) company.add(c.getRegion() == ContractRegion.IND ? "PAN or GST number" : "VAT / tax number");
+        if (blank(c.getCustomerIndustry())) company.add("industry");
+        if (blank(c.getCustomerAddress())) company.add("address");
+        if (blank(c.getSignatoryName())) signing.add("name");
+        if (blank(c.getSignatoryEmail())) signing.add("email");
+        if (blank(c.getSignatoryPhone())) signing.add("mobile number");
+        if (blank(c.getSignatoryDesignation())) signing.add("designation");
+        if (c.getKind() == ContractKind.ORDER && blank(c.getDealType())) signing.add("deal type");
+        if (company.isEmpty() && signing.isEmpty()) return;
+        StringBuilder msg = new StringBuilder();
+        if (!company.isEmpty()) {
+            msg.append("The company's ").append(String.join(", ", company)).append(" is missing. These come from the company record and cannot be typed on a contract: ")
+                    .append("ask the company's account manager to add them on the company page. ");
+        }
+        if (!signing.isEmpty()) {
+            msg.append("Fill in the signing authority's / deal's ").append(String.join(", ", signing)).append(".");
+        }
+        throw new IllegalArgumentException(msg.toString().trim());
     }
 
     /**
@@ -201,7 +243,7 @@ public class ContractService {
         event(saved, "UPDATED", saved.getStatus(), saved.getStatus(), actor, "Details updated");
         noteNewContact(saved, actor);
         boolean hadDeal = saved.getDeal() != null;
-        Deal dealMade = orderDeals.ensureDeal(saved, req.dealBusinessType(), actor);
+        Deal dealMade = orderDeals.ensureDeal(saved, req.dealBusinessType(), req.dealName(), req.dealCloseDate(), actor);
         if (dealMade != null && !hadDeal) {
             event(saved, "DEAL_CREATED", saved.getStatus(), saved.getStatus(), actor, "Deal \"" + dealMade.getDealName() + "\" created for this order");
         }
@@ -529,12 +571,13 @@ public class ContractService {
         if (blank(c.getSignatoryEmail())) missing.add("signing authority email");
         if (blank(c.getSignatoryPhone())) missing.add("signing authority mobile number");
         if (blank(c.getSignatoryDesignation())) missing.add("signing authority designation");
+        // the customer's legal details come from the company record, for orders and NDAs alike
+        if (blank(c.getCustomerName())) missing.add("customer company name");
+        if (blank(c.getCustomerShortName())) missing.add("company short name");
+        if (blank(c.getCustomerTaxId())) missing.add(c.getRegion() == ContractRegion.IND ? "PAN or GST number" : "VAT / tax number");
+        if (blank(c.getCustomerIndustry())) missing.add("industry");
+        if (blank(c.getCustomerAddress())) missing.add("customer company address");
         if (c.getKind() == ContractKind.ORDER) {
-            if (blank(c.getCustomerName())) missing.add("customer company name");
-            if (blank(c.getCustomerShortName())) missing.add("company short name");
-            if (blank(c.getCustomerTaxId())) missing.add(c.getRegion() == ContractRegion.IND ? "PAN or GST number" : "VAT / tax number");
-            if (blank(c.getCustomerIndustry())) missing.add("industry");
-            if (blank(c.getCustomerAddress())) missing.add("customer company address");
             if (blank(c.getDealType())) missing.add("deal type");
             if (c.getLineItems().isEmpty()) {
                 missing.add("at least one product");
@@ -554,6 +597,8 @@ public class ContractService {
             if (c.getStartDate() == null) missing.add("start date");
             if (c.getNdaMutual() == null) missing.add("whether the NDA is mutual or one-way");
             if (c.getNdaConfidentialityYears() == null) missing.add("confidentiality period");
+            if (blank(c.getNdaGoverningLaw())) missing.add("governing law");
+            if (blank(c.getNdaPurpose())) missing.add("purpose");
         }
         if (!missing.isEmpty()) {
             throw new IllegalArgumentException("Before submitting, add: " + String.join(", ", missing) + ".");
@@ -642,15 +687,27 @@ public class ContractService {
     /** Customer details: what the request says, otherwise the company's account profile, otherwise the company itself. */
     private void applyCustomer(Contract c, ContractRequest req, Company company) {
         CompanyAccountProfile p = profiles.findById(company.getId()).orElse(null);
-        String name = firstNonBlank(req.customerName(), p != null ? p.getLegalName() : null, company.getCompanyName());
+        // The legal details belong to the company record and are not edited on a contract: the record wins, and what the request
+        // carries is used only for a company that has no record of them (and such a contract cannot be made by hand).
+        String name = firstNonBlank(p != null ? p.getLegalName() : null, req.customerName(), company.getCompanyName());
         c.setCustomerName(name);
-        c.setCustomerShortName(firstNonBlank(req.customerShortName(), p != null ? p.getShortName() : null, null));
-        c.setCustomerIndustry(firstNonBlank(req.customerIndustry(), p != null ? p.getIndustry() : null, company.getIndustry()));
-        c.setCustomerAddress(firstNonBlank(req.customerAddress(), p != null ? p.getLegalAddress() : null, null));
-        String profileTax = p == null ? null : (c.getRegion() == ContractRegion.IND
-                ? firstNonBlank(p.getGstNumber(), p.getVatNumber(), null) : firstNonBlank(p.getVatNumber(), p.getGstNumber(), null));
-        c.setCustomerTaxId(firstNonBlank(req.customerTaxId(), profileTax, null));
-        c.setCustomerTaxType(taxType(req.customerTaxType(), c.getRegion(), c.getCustomerTaxId(), p));
+        c.setCustomerShortName(firstNonBlank(p != null ? p.getShortName() : null, req.customerShortName(), null));
+        c.setCustomerIndustry(firstNonBlank(p != null ? p.getIndustry() : null, req.customerIndustry(), company.getIndustry()));
+        c.setCustomerAddress(firstNonBlank(p != null ? p.getLegalAddress() : null, req.customerAddress(), null));
+        // Which of the company's numbers goes on the contract (PAN or GST for India) is the user's choice; the number itself is the record's.
+        String wanted = blank(req.customerTaxType()) ? "" : req.customerTaxType().trim().toUpperCase();
+        String profileTax = null, pickedType = null;
+        if (p != null) {
+            if ("PAN".equals(wanted) && !blank(p.getPanNumber())) { profileTax = p.getPanNumber(); pickedType = "PAN"; }
+            else if ("GST".equals(wanted) && !blank(p.getGstNumber())) { profileTax = p.getGstNumber(); pickedType = "GST"; }
+            else if ("VAT".equals(wanted) && !blank(p.getVatNumber())) { profileTax = p.getVatNumber(); pickedType = "VAT"; }
+            else {
+                profileTax = c.getRegion() == ContractRegion.IND
+                        ? firstNonBlank(p.getGstNumber(), p.getVatNumber(), null) : firstNonBlank(p.getVatNumber(), p.getGstNumber(), null);
+            }
+        }
+        c.setCustomerTaxId(firstNonBlank(profileTax, req.customerTaxId(), null));
+        c.setCustomerTaxType(pickedType != null ? pickedType : taxType(profileTax != null ? null : req.customerTaxType(), c.getRegion(), c.getCustomerTaxId(), p));
         c.setVatPercent(req.vatPercent() != null ? req.vatPercent() : (p != null ? p.getDefaultVatPercent() : null));
         c.setBillTo(req.kind() == ContractKind.ORDER ? (req.billTo() != null ? req.billTo() : BillTo.DIRECT) : null);
         c.setCcEmails(normalizeEmails(req.ccEmails()));

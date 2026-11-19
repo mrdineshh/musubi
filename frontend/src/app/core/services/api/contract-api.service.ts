@@ -82,6 +82,11 @@ export class ContractApiService {
     return this.api.get<ApiResponse<ContractSummary[]>>(`${this.base}/by-company/${companyId}`);
   }
 
+  /** The contracts linked to one deal. */
+  byDeal(dealId: string): Observable<ApiResponse<ContractSummary[]>> {
+    return this.api.get<ApiResponse<ContractSummary[]>>(`${this.base}/by-deal/${dealId}`);
+  }
+
   get(id: string): Observable<ApiResponse<Contract>> {
     return this.api.get<ApiResponse<Contract>>(`${this.base}/${id}`);
   }

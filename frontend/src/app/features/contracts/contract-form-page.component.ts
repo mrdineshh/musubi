@@ -64,10 +64,12 @@ interface FormState {
   companyId: string;
   companyName: string;
   dealId: string;
-  /** A new deal is made with the order, or an existing one (with no contract yet) is used. */
-  dealMode: 'NEW' | 'EXISTING';
-  /** Type of business of the deal made with the order. */
+  /** Type of business of the deal made with the order (New Business or Existing Business). */
   dealBusiness: string;
+  /** The new deal's name; empty means the same as the contract's title. */
+  dealName: string;
+  /** The new deal's expected close date. */
+  dealCloseDate: string;
   region: ContractRegion;
   dealType: string;
   currency: ContractCurrency;
@@ -125,7 +127,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
         <div>
           <a class="back" [routerLink]="editingId ? ['/contracts', editingId] : ['/contracts', f.kind === 'ORDER' ? 'orders' : 'ndas']">← Back</a>
           <h1 class="title">{{ editingId ? 'Edit ' : 'New ' }}{{ f.kind === 'NDA' ? 'NDA' : 'order' }}</h1>
-          <p class="subtitle">Saved as a draft. Fields marked <span class="req">*</span> are needed before it can be submitted for approval, which you do from the contract page.</p>
+          <p class="subtitle">Saved as a draft. Fields marked <span class="req">*</span> are required: every field of a section must be filled before the next one opens, and all of them before it can be sent for approval from the contract page.</p>
         </div>
         <div class="deal-total" *ngIf="f.kind === 'ORDER' && step() === 2">
           <span>Total deal value (ACV)</span>
@@ -142,7 +144,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
 
       <ol class="stepper" *ngIf="!loading()" aria-label="Steps">
         <li *ngFor="let st of steps(); let i = index" [class.on]="step() === i + 1" [class.done]="step() > i + 1">
-          <button type="button" class="st-btn" (click)="goTo(i + 1)" [disabled]="i + 1 > step() && !canSave()" [id]="'step-' + (i + 1)">
+          <button type="button" class="st-btn" (click)="goTo(i + 1)" [id]="'step-' + (i + 1)">
             <span class="st-dot">{{ step() > i + 1 ? '✓' : i + 1 }}</span><span class="st-label">{{ st }}</span>
           </button>
         </li>
@@ -150,7 +152,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
 
       <div *ngIf="loading()" class="cmp-card block"><div class="cmp-skeleton" style="height:16px;width:30%"></div></div>
 
-      <form *ngIf="!loading()" (ngSubmit)="save()" #form="ngForm" novalidate>
+      <form *ngIf="!loading()" (ngSubmit)="save()" #form="ngForm" novalidate [class.show-errors]="errorsShown()">
 
         <!-- ═══ Step 1: deal settings, customer, signing authority ═══ -->
         <section class="cmp-card block" [hidden]="step() !== 1">
@@ -158,7 +160,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
             <h2 class="sec">Account</h2>
             <div class="typeahead search">
               <input class="cmp-input" name="company" [ngModel]="f.companyName" (ngModelChange)="onCompanyText($event)" autocomplete="off"
-                     placeholder="Search accounts…" id="ctr-company" [disabled]="!!editingId || newCustomerOpen()" aria-label="Search accounts" />
+                     placeholder="Search accounts…" id="ctr-company" [class.miss]="isMissing('Account (company)')" [disabled]="!!editingId || newCustomerOpen()" aria-label="Search accounts" />
               <ul class="menu cmp-card" *ngIf="companyMatches().length && showCompanyMenu()">
                 <li *ngFor="let c of companyMatches()" (mousedown)="pickCompany(c)">{{ c.companyName }}<small *ngIf="c.domain"> · {{ c.domain }}</small></li>
               </ul>
@@ -179,25 +181,25 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
               <button type="button" class="chip" *ngFor="let r of regionChips" [class.on]="f.region === r.value" (click)="setRegion(r.value)" [id]="'ctr-nc-region-' + r.value" role="radio" [attr.aria-checked]="f.region === r.value">{{ r.label }}</button>
             </div>
             <div class="newcust-row">
-              <label class="fld"><span class="lbl">Company name *</span><input class="cmp-input" name="ncName" [(ngModel)]="ncName" maxlength="255" id="ctr-nc-name" /></label>
-              <label class="fld"><span class="lbl">Main domain *</span><input class="cmp-input" name="ncDomain" [(ngModel)]="ncDomain" placeholder="acme.com" maxlength="255" id="ctr-nc-domain" /></label>
+              <label class="fld"><span class="lbl">Company name <b class="req">*</b></span><input class="cmp-input" name="ncName" [(ngModel)]="ncName" maxlength="255" id="ctr-nc-name" /></label>
+              <label class="fld"><span class="lbl">Main domain <b class="req">*</b></span><input class="cmp-input" name="ncDomain" [(ngModel)]="ncDomain" placeholder="acme.com" maxlength="255" id="ctr-nc-domain" /></label>
               <label class="fld"><span class="lbl">Legal name</span><input class="cmp-input" name="ncLegal" [(ngModel)]="ncLegalName" placeholder="As on the registration (defaults to the company name)" maxlength="255" id="ctr-nc-legal" /></label>
-              <label class="fld"><span class="lbl">Company short name *</span><input class="cmp-input" name="ncShort" [(ngModel)]="ncShort" maxlength="100" id="ctr-nc-short" /></label>
+              <label class="fld"><span class="lbl">Company short name <b class="req">*</b></span><input class="cmp-input" name="ncShort" [(ngModel)]="ncShort" maxlength="100" id="ctr-nc-short" /></label>
               <ng-container *ngIf="f.region === 'IND'">
-                <label class="fld"><span class="lbl">GST number{{ ncPan.trim() ? '' : ' *' }}</span><input class="cmp-input" name="ncGst" [(ngModel)]="ncGst" maxlength="20" placeholder="27AAPFU0939F1ZV" id="ctr-nc-gst" />
+                <label class="fld"><span class="lbl">GST number<b class="req">{{ ncPan.trim() ? '' : ' *' }}</b></span><input class="cmp-input" name="ncGst" [(ngModel)]="ncGst" maxlength="20" placeholder="27AAPFU0939F1ZV" id="ctr-nc-gst" />
                   <span class="warn" *ngIf="ncGstError()">{{ ncGstError() }}</span></label>
-                <label class="fld"><span class="lbl">PAN{{ ncGst.trim() ? '' : ' *' }}</span><input class="cmp-input" name="ncPan" [(ngModel)]="ncPan" maxlength="12" placeholder="AAPFU0939F" id="ctr-nc-pan" />
+                <label class="fld"><span class="lbl">PAN<b class="req">{{ ncGst.trim() ? '' : ' *' }}</b></span><input class="cmp-input" name="ncPan" [(ngModel)]="ncPan" maxlength="12" placeholder="AAPFU0939F" id="ctr-nc-pan" />
                   <span class="warn" *ngIf="ncPanError()">{{ ncPanError() }}</span></label>
                 <span class="warn span2" *ngIf="ncMismatch()">{{ ncMismatch() }}</span>
               </ng-container>
-              <label class="fld" *ngIf="f.region !== 'IND'"><span class="lbl">VAT / tax number *</span><input class="cmp-input" name="ncVat" [(ngModel)]="ncVat" maxlength="50" id="ctr-nc-vat" /></label>
-              <label class="fld"><span class="lbl">Industry *</span>
+              <label class="fld" *ngIf="f.region !== 'IND'"><span class="lbl">VAT / tax number <b class="req">*</b></span><input class="cmp-input" name="ncVat" [(ngModel)]="ncVat" maxlength="50" id="ctr-nc-vat" /></label>
+              <label class="fld"><span class="lbl">Industry <b class="req">*</b></span>
                 <select class="cmp-select" name="ncIndustry" [(ngModel)]="ncIndustry" id="ctr-nc-industry">
                   <option value="">Select industry…</option>
                   <option *ngFor="let i of industries" [value]="i">{{ i }}</option>
                 </select>
               </label>
-              <label class="fld span2"><span class="lbl">Registered address *</span><input class="cmp-input" name="ncAddress" [(ngModel)]="ncAddress" maxlength="1000" id="ctr-nc-address" /></label>
+              <label class="fld span2"><span class="lbl">Registered address <b class="req">*</b></span><input class="cmp-input" name="ncAddress" [(ngModel)]="ncAddress" maxlength="1000" id="ctr-nc-address" /></label>
             </div>
             <div class="newcust-actions">
               <button type="button" class="cmp-btn cmp-btn--sm" (click)="cancelNewCustomer()">Cancel</button>
@@ -211,22 +213,22 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
         <section class="cmp-card block" [hidden]="step() !== 1 || !accountChosen()">
           <h2 class="sec">{{ f.kind === 'ORDER' ? 'Deal settings' : 'NDA settings' }}</h2>
           <div class="two">
-            <div class="fld"><span class="lbl">Econz entity *</span>
+            <div class="fld"><span class="lbl">Econz entity <b class="req">*</b></span>
               <div class="chips" role="radiogroup" aria-label="Econz entity">
                 <button type="button" class="chip" *ngFor="let r of regionChips" [class.on]="f.region === r.value" (click)="setRegion(r.value)" [id]="'ctr-region-' + r.value" role="radio" [attr.aria-checked]="f.region === r.value">{{ r.label }}</button>
               </div>
             </div>
-            <div class="fld" *ngIf="f.kind === 'ORDER'"><span class="lbl">Deal type *</span>
-              <div class="chips" role="radiogroup" aria-label="Deal type">
+            <div class="fld" *ngIf="f.kind === 'ORDER'"><span class="lbl">Deal type <b class="req">*</b></span>
+              <div class="chips" role="radiogroup" aria-label="Deal type" [class.miss-box]="isMissing('Deal type')">
                 <button type="button" class="chip" *ngFor="let t of dealTypes()" [class.on]="f.dealType === t.code" (click)="f.dealType = t.code" [id]="'ctr-deal-type-' + t.code" role="radio" [attr.aria-checked]="f.dealType === t.code">{{ t.label }} ({{ t.partnerDiscount }}%)</button>
               </div>
             </div>
-            <div class="fld" *ngIf="f.kind === 'ORDER'"><span class="lbl">Currency *</span>
+            <div class="fld" *ngIf="f.kind === 'ORDER'"><span class="lbl">Currency <b class="req">*</b></span>
               <div class="chips" role="radiogroup" aria-label="Currency">
                 <button type="button" class="chip" *ngFor="let c of currencyChips" [class.on]="f.currency === c.value" (click)="f.currency = c.value" [id]="'ctr-currency-' + c.value" role="radio" [attr.aria-checked]="f.currency === c.value">{{ c.label }}</button>
               </div>
             </div>
-            <div class="fld" *ngIf="f.kind === 'ORDER'"><span class="lbl">Bill to *</span>
+            <div class="fld" *ngIf="f.kind === 'ORDER'"><span class="lbl">Bill to <b class="req">*</b></span>
               <div class="chips" role="radiogroup" aria-label="Bill to">
                 <button type="button" class="chip" *ngFor="let b of billToOptions" [class.on]="f.billTo === b.value" (click)="f.billTo = b.value" [id]="'ctr-billto-' + b.value" role="radio" [attr.aria-checked]="f.billTo === b.value">{{ b.label }}</button>
               </div>
@@ -237,63 +239,68 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
             <label class="fld"><span class="lbl">Title</span>
               <input class="cmp-input" name="title" [(ngModel)]="f.title" maxlength="255" [placeholder]="defaultTitle()" id="ctr-title" />
             </label>
-            <div class="fld deal-fld" *ngIf="f.kind === 'ORDER'">
-              <span class="lbl">Deal</span>
-              <ng-container *ngIf="editingId && f.dealId; else dealChoice">
-                <a class="deal-link" [routerLink]="['/deals', f.dealId]" id="ctr-deal-link">{{ linkedDealName() || 'Open the deal' }}</a>
-                <span class="hint tight">Every order has a deal. Its stage and amounts follow this order.</span>
-              </ng-container>
-              <ng-template #dealChoice>
-                <div class="chips" role="radiogroup" aria-label="Deal">
-                  <button type="button" class="chip" [class.on]="f.dealMode === 'NEW'" (click)="setDealMode('NEW')" id="ctr-deal-new" role="radio" [attr.aria-checked]="f.dealMode === 'NEW'">Create a new deal</button>
-                  <button type="button" class="chip" [class.on]="f.dealMode === 'EXISTING'" (click)="setDealMode('EXISTING')" [disabled]="!f.companyId || !rbac.can('deal.view')" id="ctr-deal-existing" role="radio" [attr.aria-checked]="f.dealMode === 'EXISTING'">Use an existing deal</button>
-                </div>
-                <ng-container *ngIf="f.dealMode === 'NEW'">
-                  <div class="chips deal-type" role="radiogroup" aria-label="Type of business">
-                    <button type="button" class="chip" *ngFor="let t of businessTypes" [class.on]="effectiveBusinessType() === t.value"
-                            [disabled]="f.dealType === 'RENEWAL'" (click)="f.dealBusiness = t.value" [id]="'ctr-deal-biz-' + t.key" role="radio" [attr.aria-checked]="effectiveBusinessType() === t.value">{{ t.label }}</button>
-                  </div>
-                  <span class="hint tight">A deal is created with this order, at Negotiation, and its stage and amounts follow the order.{{ f.dealType === 'RENEWAL' ? ' A renewal is always existing business.' : '' }}</span>
-                </ng-container>
-                <ng-container *ngIf="f.dealMode === 'EXISTING'">
-                  <select class="cmp-select" name="deal" [ngModel]="f.dealId" (ngModelChange)="chooseDeal($event)" id="ctr-deal">
-                    <option value="">Select a deal…</option>
-                    <option *ngFor="let d of deals()" [value]="d.id">{{ d.dealName }}{{ d.linkedOrder ? ' — has contract ' + d.linkedOrder.contractNumber : '' }}</option>
-                  </select>
-                  <span class="hint tight">You can pick a deal that has no contract yet. A deal that already has one cannot be used.</span>
-                  <span class="deal-error" *ngIf="dealError()" role="alert" id="ctr-deal-error">{{ dealError() }}</span>
-                </ng-container>
-              </ng-template>
-            </div>
           </div>
+        </section>
+
+        <section class="cmp-card block" *ngIf="f.kind === 'ORDER'" [hidden]="step() !== 1 || !accountChosen()" id="ctr-deal-section">
+          <h2 class="sec">Deal</h2>
+          <ng-container *ngIf="f.dealId; else newDeal">
+            <a class="deal-link" [routerLink]="['/deals', f.dealId]" id="ctr-deal-link">{{ linkedDealName() || 'Open the deal' }}</a>
+            <span class="hint tight">Every order has a deal. Its stage and amounts follow this order.</span>
+          </ng-container>
+          <ng-template #newDeal>
+            <p class="hint tight">A deal is created with this order. You are its owner, and its stage and amounts follow the contract.</p>
+            <div class="two">
+              <label class="fld"><span class="lbl">Deal name</span>
+                <input class="cmp-input" name="dealName" [(ngModel)]="f.dealName" maxlength="255" [placeholder]="f.title.trim() || defaultTitle()" id="ctr-deal-name" />
+                <span class="hint tight">The same as the contract's name unless you change it. It can be renamed on the deal later.</span>
+              </label>
+              <label class="fld"><span class="lbl">Expected close date <b class="req">*</b></span>
+                <crm-date-input class="cmp-input" name="dealClose" [(ngModel)]="f.dealCloseDate" inputId="ctr-deal-close" [class.miss]="isMissing('Expected close date')"></crm-date-input>
+              </label>
+            </div>
+            <div class="fld"><span class="lbl">Type of business <b class="req">*</b></span>
+              <div class="chips" role="radiogroup" aria-label="Type of business">
+                <button type="button" class="chip" *ngFor="let t of businessTypes" [class.on]="effectiveBusinessType() === t.value"
+                        [disabled]="f.dealType === 'RENEWAL'" (click)="f.dealBusiness = t.value" [id]="'ctr-deal-biz-' + t.key" role="radio" [attr.aria-checked]="effectiveBusinessType() === t.value">{{ t.label }}</button>
+              </div>
+              <span class="hint tight" *ngIf="f.dealType === 'RENEWAL'">A renewal is always existing business.</span>
+            </div>
+            <div class="deal-preview" id="ctr-deal-preview" aria-label="How the deal will look until the contract has products">
+              <div><span>Stage</span><strong>Set by the contract</strong></div>
+              <div><span>Amount</span><strong>–</strong></div>
+              <div><span>Top line</span><strong>–</strong></div>
+              <div><span>Bottom line</span><strong>–</strong></div>
+            </div>
+          </ng-template>
         </section>
 
         <section class="cmp-card block" [hidden]="step() !== 1 || !accountChosen()">
           <h2 class="sec">Customer</h2>
           <p class="warn" *ngIf="lockedMissing().length">The company record has no {{ lockedMissing().join(', ') }}. <a [routerLink]="['/companies', f.companyId]" target="_blank" rel="noopener">Add it on the company</a>, then pick the account again.</p>
           <div class="two">
-            <label class="fld"><span class="lbl">Customer company name *</span>
-              <input class="cmp-input" name="customerName" [(ngModel)]="f.customerName" maxlength="255" id="ctr-customer-name" [readOnly]="locked()" [class.locked]="locked()" />
+            <label class="fld"><span class="lbl">Customer company name <b class="req">*</b></span>
+              <input class="cmp-input" name="customerName" [(ngModel)]="f.customerName" maxlength="255" id="ctr-customer-name" [class.miss]="isMissing('Customer company name')" [readOnly]="locked()" [class.locked]="locked()" />
             </label>
-            <label class="fld"><span class="lbl">Company short name{{ star() }}</span>
-              <input class="cmp-input" name="customerShortName" [(ngModel)]="f.customerShortName" maxlength="100" id="ctr-short-name" [readOnly]="locked()" [class.locked]="locked()" />
+            <label class="fld"><span class="lbl">Company short name<b class="req">{{ star() }}</b></span>
+              <input class="cmp-input" name="customerShortName" [(ngModel)]="f.customerShortName" maxlength="100" id="ctr-short-name" [class.miss]="isMissing('Company short name')" [readOnly]="locked()" [class.locked]="locked()" />
             </label>
-            <div class="fld"><span class="lbl">{{ f.region === 'IND' ? 'Tax number' : 'VAT / tax number' }}{{ star() }}</span>
+            <div class="fld"><span class="lbl">{{ f.region === 'IND' ? 'Tax number' : 'VAT / tax number' }}<b class="req">{{ star() }}</b></span>
               <div class="taxrow">
                 <div class="radios" *ngIf="f.region === 'IND'" role="radiogroup" aria-label="Tax number type">
                   <label><input type="radio" name="taxType" value="PAN" [ngModel]="f.taxType" (ngModelChange)="setTaxType($event)" /> PAN</label>
                   <label><input type="radio" name="taxType" value="GST" [ngModel]="f.taxType" (ngModelChange)="setTaxType($event)" /> GST</label>
                 </div>
-                <input class="cmp-input" name="customerTaxId" [(ngModel)]="f.customerTaxId" maxlength="100" id="ctr-tax-id" [readOnly]="locked()" [class.locked]="locked()"
+                <input class="cmp-input" name="customerTaxId" [(ngModel)]="f.customerTaxId" maxlength="100" id="ctr-tax-id" [class.miss]="isMissing(f.region === 'IND' ? 'Tax number (PAN or GST)' : 'VAT / tax number')" [readOnly]="locked()" [class.locked]="locked()"
                        [placeholder]="f.region !== 'IND' ? 'VAT / tax number' : (f.taxType === 'PAN' ? 'ABCDE1234F' : '27AAPFU0939F1ZV')" />
               </div>
               <span class="warn" *ngIf="taxFormatWarning()">{{ taxFormatWarning() }}</span>
             </div>
-            <label class="fld"><span class="lbl">Industry{{ star() }}</span>
-              <input class="cmp-input" name="customerIndustry" [(ngModel)]="f.customerIndustry" maxlength="100" id="ctr-industry" [readOnly]="locked()" [class.locked]="locked()" />
+            <label class="fld"><span class="lbl">Industry<b class="req">{{ star() }}</b></span>
+              <input class="cmp-input" name="customerIndustry" [(ngModel)]="f.customerIndustry" maxlength="100" id="ctr-industry" [class.miss]="isMissing('Industry')" [readOnly]="locked()" [class.locked]="locked()" />
             </label>
-            <label class="fld span2"><span class="lbl">Customer company address{{ star() }}</span>
-              <input class="cmp-input" name="customerAddress" [(ngModel)]="f.customerAddress" maxlength="1000" id="ctr-address" [readOnly]="locked()" [class.locked]="locked()" />
+            <label class="fld span2"><span class="lbl">Customer company address<b class="req">{{ star() }}</b></span>
+              <input class="cmp-input" name="customerAddress" [(ngModel)]="f.customerAddress" maxlength="1000" id="ctr-address" [class.miss]="isMissing('Customer company address')" [readOnly]="locked()" [class.locked]="locked()" />
             </label>
             <label class="fld" *ngIf="f.kind === 'ORDER'"><span class="lbl">VAT / GST %</span>
               <input class="cmp-input" type="number" min="0" max="100" step="any" name="vatPercent" [(ngModel)]="f.vatPercent" />
@@ -310,22 +317,22 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
                 <option *ngFor="let c of contacts()" [value]="c.id">{{ c.firstName }} {{ c.lastName }}<ng-container *ngIf="c.jobTitle"> — {{ c.jobTitle }}</ng-container></option>
               </select>
             </label>
-            <label class="fld"><span class="lbl">POC name *</span>
-              <input class="cmp-input" name="signatoryName" [(ngModel)]="f.signatoryName" maxlength="255" id="ctr-sig-name" />
+            <label class="fld"><span class="lbl">POC name <b class="req">*</b></span>
+              <input class="cmp-input" name="signatoryName" [(ngModel)]="f.signatoryName" maxlength="255" id="ctr-sig-name" [class.miss]="isMissing('POC name')" />
             </label>
-            <label class="fld"><span class="lbl">POC email *</span>
-              <input class="cmp-input" type="email" name="signatoryEmail" [(ngModel)]="f.signatoryEmail" maxlength="255" id="ctr-sig-email" />
+            <label class="fld"><span class="lbl">POC email <b class="req">*</b></span>
+              <input class="cmp-input" type="email" name="signatoryEmail" [(ngModel)]="f.signatoryEmail" maxlength="255" id="ctr-sig-email" [class.miss]="isMissing('POC email')" />
             </label>
-            <div class="fld"><span class="lbl">POC mobile number *</span>
+            <div class="fld"><span class="lbl">POC mobile number <b class="req">*</b></span>
               <div class="phone">
                 <select class="cmp-select" name="phoneCode" [(ngModel)]="f.phoneCode" aria-label="Country code">
                   <option *ngFor="let p of phoneCodes" [value]="p.code">{{ p.label }}</option>
                 </select>
-                <input class="cmp-input" name="phoneNumber" [(ngModel)]="f.phoneNumber" maxlength="30" inputmode="tel" id="ctr-sig-phone" />
+                <input class="cmp-input" name="phoneNumber" [(ngModel)]="f.phoneNumber" maxlength="30" inputmode="tel" id="ctr-sig-phone" [class.miss]="isMissing('POC mobile number')" />
               </div>
             </div>
-            <label class="fld"><span class="lbl">Designation *</span>
-              <input class="cmp-input" name="signatoryDesignation" [(ngModel)]="f.signatoryDesignation" maxlength="255" id="ctr-sig-designation" />
+            <label class="fld"><span class="lbl">Designation <b class="req">*</b></span>
+              <input class="cmp-input" name="signatoryDesignation" [(ngModel)]="f.signatoryDesignation" maxlength="255" id="ctr-sig-designation" [class.miss]="isMissing('Designation')" />
             </label>
             <label class="fld span2"><span class="lbl">CC email</span>
               <input class="cmp-input" name="ccEmails" [(ngModel)]="f.ccEmails" maxlength="1000" placeholder="Up to 5 addresses, separated by commas" id="ctr-cc" />
@@ -367,16 +374,16 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
             <p class="note" *ngIf="l.plan === 'FLEX'">Flex: month to month. An end date is optional.</p>
 
             <div class="sku-row">
-              <div class="fld typeahead"><span class="lbl">Domain *</span>
+              <div class="fld typeahead"><span class="lbl">Domain <b class="req">*</b></span>
                 <input class="cmp-input" [name]="'domain' + i" [ngModel]="l.domainText" (ngModelChange)="onDomainText(l, $event)" autocomplete="off"
-                       placeholder="Start typing…" (focus)="domainMenu.set(i)" (blur)="closeDomainMenu(i)" [id]="'ctr-domain-' + i" [disabled]="!f.companyId" />
+                       placeholder="Start typing…" (focus)="domainMenu.set(i)" (blur)="closeDomainMenu(i)" [id]="'ctr-domain-' + i" [class.miss]="lineBad(i, 'Domain')" [disabled]="!f.companyId" />
                 <ul class="menu cmp-card" *ngIf="domainMenu() === i && (domainMatches(l).length || canAddDomain(l))">
                   <li *ngFor="let d of domainMatches(l)" (mousedown)="pickDomain(l, d)" [class.lost]="d.status === 'LOST'">{{ d.domain }}<small *ngIf="d.status === 'LOST'"> · lost</small></li>
                   <li class="menu-new" *ngIf="canAddDomain(l)" (mousedown)="addDomainFor(l)">+ Add "{{ l.domainText.trim() }}" as a new domain</li>
                 </ul>
               </div>
-              <label class="fld"><span class="lbl">SKU *</span>
-                <select class="cmp-select" [name]="'sku' + i" [(ngModel)]="l.skuId" [id]="'ctr-sku-' + i">
+              <label class="fld"><span class="lbl">SKU <b class="req">*</b></span>
+                <select class="cmp-select" [name]="'sku' + i" [(ngModel)]="l.skuId" [id]="'ctr-sku-' + i" [class.miss]="lineBad(i, 'SKU')">
                   <option value="">Select a SKU…</option>
                   <ng-container *ngFor="let g of skuGroups()">
                     <optgroup [label]="g.label">
@@ -385,10 +392,10 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
                   </ng-container>
                 </select>
               </label>
-              <div class="fld"><span class="lbl">Quantity *</span>
+              <div class="fld"><span class="lbl">Quantity <b class="req">*</b></span>
                 <div class="stepper-qty">
                   <button type="button" (click)="bump(l, -1)" aria-label="Fewer" [disabled]="l.quantity <= 1">−</button>
-                  <input type="number" min="1" step="1" [name]="'qty' + i" [(ngModel)]="l.quantity" [id]="'ctr-qty-' + i" aria-label="Quantity" />
+                  <input type="number" min="1" step="1" [name]="'qty' + i" [(ngModel)]="l.quantity" [id]="'ctr-qty-' + i" [class.miss]="lineBad(i, 'Quantity')" aria-label="Quantity" />
                   <button type="button" (click)="bump(l, 1)" aria-label="More">+</button>
                 </div>
               </div>
@@ -411,8 +418,8 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
 
             <div class="calc">
               <div class="fld"><span class="lbl">Buy price / net</span><div class="ro ro--plain" [id]="'ctr-buy-' + i">{{ amount(calc(l)?.unitBuy) }}</div></div>
-              <div class="fld"><span class="lbl lbl--sell">Selling price *</span>
-                <input class="cmp-input" type="number" min="0" step="any" [name]="'sell' + i" [(ngModel)]="l.unitSell" placeholder="Type here…" [id]="'ctr-sell-' + i" />
+              <div class="fld"><span class="lbl lbl--sell">Selling price <b class="req">*</b></span>
+                <input class="cmp-input" type="number" min="0" step="any" [name]="'sell' + i" [(ngModel)]="l.unitSell" placeholder="Type here…" [id]="'ctr-sell-' + i" [class.miss]="lineBad(i, 'Selling price')" />
                 <span class="hint tight">Per unit · {{ l.quantity || 0 }} × = {{ amount(calc(l)?.sell) || money(0) }}</span>
               </div>
               <div class="fld"><span class="lbl lbl--profit">Total profit</span>
@@ -426,17 +433,17 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
             <p class="warn" *ngIf="(calc(l)?.profit ?? 0) < 0" [id]="'ctr-below-cost-' + i">Selling below the buy price. The approver will see this.</p>
 
             <div class="three dates">
-              <label class="fld"><span class="lbl">Start date *</span>
-                <crm-date-input class="cmp-input" [name]="'start' + i" [ngModel]="l.startDate" (ngModelChange)="onStart(l, $event)" [inputId]="'ctr-start-' + i"></crm-date-input>
+              <label class="fld"><span class="lbl">Start date <b class="req">*</b></span>
+                <crm-date-input class="cmp-input" [name]="'start' + i" [ngModel]="l.startDate" (ngModelChange)="onStart(l, $event)" [inputId]="'ctr-start-' + i" [class.miss]="lineBad(i, 'Start date')"></crm-date-input>
               </label>
-              <label class="fld" *ngIf="l.plan !== 'ONE_TIME'"><span class="lbl">End date{{ l.plan === 'FLEX' ? ' (optional)' : ' *' }}</span>
-                <crm-date-input class="cmp-input" [name]="'end' + i" [ngModel]="l.endDate" (ngModelChange)="onEnd(l, $event)" [inputId]="'ctr-end-' + i"></crm-date-input>
+              <label class="fld" *ngIf="l.plan !== 'ONE_TIME'"><span class="lbl">End date<ng-container *ngIf="l.plan === 'FLEX'"> (optional)</ng-container><b class="req" *ngIf="l.plan !== 'FLEX'"> *</b></span>
+                <crm-date-input class="cmp-input" [name]="'end' + i" [ngModel]="l.endDate" (ngModelChange)="onEnd(l, $event)" [inputId]="'ctr-end-' + i" [class.miss]="lineBad(i, 'End date')"></crm-date-input>
               </label>
-              <label class="fld" *ngIf="l.plan !== 'ONE_TIME'"><span class="lbl">Renewal date *</span>
-                <crm-date-input class="cmp-input" [name]="'renew' + i" [ngModel]="l.renewalDate" (ngModelChange)="onRenewal(l, $event)" [inputId]="'ctr-renew-' + i"></crm-date-input>
+              <label class="fld" *ngIf="l.plan !== 'ONE_TIME'"><span class="lbl">Renewal date <b class="req">*</b></span>
+                <crm-date-input class="cmp-input" [name]="'renew' + i" [ngModel]="l.renewalDate" (ngModelChange)="onRenewal(l, $event)" [inputId]="'ctr-renew-' + i" [class.miss]="lineBad(i, 'Renewal date')"></crm-date-input>
               </label>
             </div>
-            <p class="warn" *ngIf="l.plan !== 'ONE_TIME' && l.startDate && !l.renewalDate">Please select renewal date</p>
+            
           </div>
 
           <button type="button" class="add-product" (click)="addLine()" id="ctr-add-line" *ngIf="skuCount()">⊕ Add another product</button>
@@ -456,27 +463,27 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
 
             <p class="note" id="ctr-nda-mutual-note">Econz NDAs are mutual: both sides share confidential information.</p>
 
-            <div class="fld" style="margin-top:16px"><span class="lbl">Confidentiality period *</span>
+            <div class="fld" style="margin-top:16px"><span class="lbl">Confidentiality period <b class="req">*</b></span>
               <div class="chips" role="radiogroup" aria-label="Confidentiality period">
                 <button type="button" class="chip" *ngFor="let y of ndaYears" [class.on]="f.ndaConfidentialityYears === y" (click)="f.ndaConfidentialityYears = y" [id]="'ctr-nda-years-' + y" role="radio" [attr.aria-checked]="f.ndaConfidentialityYears === y">{{ y }} year{{ y === 1 ? '' : 's' }}</button>
-                <input class="cmp-input years-other" type="number" min="1" max="99" name="ndaYears" [(ngModel)]="f.ndaConfidentialityYears" placeholder="Other" aria-label="Other number of years" id="ctr-nda-years" />
+                <input class="cmp-input years-other" type="number" min="1" max="99" name="ndaYears" [(ngModel)]="f.ndaConfidentialityYears" placeholder="Other" aria-label="Other number of years" id="ctr-nda-years" [class.miss]="isMissing('Confidentiality period')" />
               </div>
             </div>
 
             <div class="two dates">
-              <label class="fld"><span class="lbl">Effective from *</span>
-                <crm-date-input class="cmp-input" name="ndaStart" [(ngModel)]="f.startDate" inputId="ctr-start"></crm-date-input>
+              <label class="fld"><span class="lbl">Effective from <b class="req">*</b></span>
+                <crm-date-input class="cmp-input" name="ndaStart" [(ngModel)]="f.startDate" inputId="ctr-start" [class.miss]="isMissing('Effective from')"></crm-date-input>
               </label>
-              <label class="fld"><span class="lbl">Governing law</span>
-                <input class="cmp-input" name="ndaLaw" [(ngModel)]="f.ndaGoverningLaw" maxlength="255" placeholder="India" />
-                <span class="hint tight">Whose laws apply. Leave empty for the laws of India; disputes go to the courts in Bangalore.</span>
+              <label class="fld"><span class="lbl">Governing law <b class="req">*</b></span>
+                <input class="cmp-input" name="ndaLaw" [(ngModel)]="f.ndaGoverningLaw" maxlength="255" placeholder="India" [class.miss]="isMissing('Governing law')" />
+                <span class="hint tight">Whose laws apply, for example India (disputes then go to the courts in Bangalore).</span>
               </label>
             </div>
-            <p class="warn" *ngIf="!f.startDate">Please select the effective date</p>
+            
 
-            <label class="fld" style="margin-top:14px"><span class="lbl">Purpose</span>
-              <textarea class="cmp-input area" rows="3" name="ndaPurpose" [(ngModel)]="f.ndaPurpose" maxlength="1000" placeholder="sharing business leads between the Parties"></textarea>
-              <span class="hint tight">Completes the sentence "…disclose confidential information during the course of ___". Leave empty for "sharing business leads between the Parties".</span>
+            <label class="fld" style="margin-top:14px"><span class="lbl">Purpose <b class="req">*</b></span>
+              <textarea class="cmp-input area" rows="3" name="ndaPurpose" [(ngModel)]="f.ndaPurpose" maxlength="1000" placeholder="sharing business leads between the Parties" [class.miss]="isMissing('Purpose')"></textarea>
+              <span class="hint tight">Completes the sentence "…disclose confidential information during the course of ___", for example "sharing business leads between the Parties".</span>
             </label>
           </div>
         </section>
@@ -527,13 +534,15 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
           <textarea class="cmp-input area" rows="3" name="description" [(ngModel)]="f.description" placeholder="Anything the approver should know. Not printed on the contract."></textarea>
         </section>
 
+        <div class="banner banner--err cmp-card" *ngIf="formError() && (missing(step()).length || draftBlockers().length)" role="alert" id="ctr-form-error">{{ formError() }}</div>
+
         <div class="actions">
           <a class="cmp-btn" [routerLink]="editingId ? ['/contracts', editingId] : ['/contracts', f.kind === 'ORDER' ? 'orders' : 'ndas']">Cancel</a>
           <span class="grow"></span>
           <button type="button" class="cmp-btn" *ngIf="step() > 1" (click)="goTo(step() - 1)" id="btn-step-back">Back</button>
-          <button type="button" class="cmp-btn" *ngIf="step() < 3" (click)="save()" [disabled]="saving() || !canSave()" id="btn-save-draft-early">Save draft</button>
-          <button type="button" class="cmp-btn cmp-btn--primary" *ngIf="step() < 3" (click)="goTo(step() + 1)" [disabled]="!canSave()" id="btn-step-next">Next step →</button>
-          <button type="submit" class="cmp-btn cmp-btn--primary" *ngIf="step() === 3" [disabled]="saving() || !canSave()" id="btn-save-contract">
+          <button type="button" class="cmp-btn" *ngIf="step() < 3" (click)="save()" [disabled]="saving()" id="btn-save-draft-early">Save draft</button>
+          <button type="button" class="cmp-btn cmp-btn--primary" *ngIf="step() < 3" (click)="goTo(step() + 1)" id="btn-step-next">Next step →</button>
+          <button type="submit" class="cmp-btn cmp-btn--primary" *ngIf="step() === 3" [disabled]="saving()" id="btn-save-contract">
             {{ saving() ? 'Saving…' : (editingId ? 'Save changes' : 'Save draft') }}
           </button>
         </div>
@@ -574,6 +583,14 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
     .deal-fld { display: flex; flex-direction: column; gap: 6px; }
     .deal-fld .chips.deal-type { margin-top: 2px; }
     .chip:disabled { opacity: .55; cursor: not-allowed; }
+    /* A required field that is still empty after a failed Next or Save. */
+    .miss, .show-errors .miss { border-color: var(--danger, #b91c1c) !important; box-shadow: 0 0 0 2px rgba(185, 28, 28, .16) !important; }
+    .miss-box { outline: 2px solid rgba(185, 28, 28, .45); outline-offset: 3px; border-radius: 10px; }
+    .banner--err { background: #fef2f2; border-color: #f3b5b5; color: #991b1b; font-weight: 600; margin: 4px 0 10px; }
+    .deal-preview { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 12px; padding: 10px 12px; border: 1px dashed var(--c-line); border-radius: 10px; background: var(--c-surface-2, transparent); }
+    .deal-preview div { display: flex; flex-direction: column; gap: 2px; }
+    .deal-preview span { font-size: 11px; color: var(--c-muted); font-weight: 600; }
+    .deal-preview strong { font-size: 13px; color: var(--c-ink-2); }
     .deal-link { font-size: 13px; font-weight: 700; color: var(--c-brand-3); text-decoration: none; }
     .deal-link:hover { text-decoration: underline; }
     .deal-error { font-size: 12px; font-weight: 600; color: var(--danger, #b91c1c); }
@@ -725,7 +742,6 @@ export class ContractFormPageComponent implements OnInit {
   readonly showCompanyMenu = signal(false);
   readonly domainMenu = signal<number | null>(null);
   readonly contacts = signal<Contact[]>([]);
-  readonly deals = signal<Deal[]>([]);
   readonly profile = signal<AccountProfile | null>(null);
   readonly domains = computed<CompanyDomain[]>(() => this.profile()?.domains ?? []);
 
@@ -744,8 +760,8 @@ export class ContractFormPageComponent implements OnInit {
 
   kindLabel(): string { return CONTRACT_KIND_LABELS[this.f.kind]; }
 
-  /** The asterisk of a field an order needs before it can be submitted; an NDA only needs the customer and the signer's name and email. */
-  star(): string { return this.f.kind === 'ORDER' ? ' *' : ''; }
+  /** The asterisk of a required field: orders and NDAs need the same company and signing details. */
+  star(): string { return ' *'; }
 
   // ─── Steps ─────────────────────────────────────────────────────────────────
 
@@ -755,11 +771,127 @@ export class ContractFormPageComponent implements OnInit {
       : ['Parties and signatory', 'NDA terms', 'Review and agreement'];
   }
 
+  /** Going back is always possible; going forward needs every section before the target to be complete. */
+  canGoTo(n: number): boolean {
+    if (n <= this.step()) return true;
+    for (let k = 1; k < n; k++) if (this.missing(k).length) return false;
+    return true;
+  }
+
   goTo(n: number): void {
     if (n < 1 || n > 3) return;
-    if (n > this.step() && !this.canSave()) return;
+    if (n > this.step()) {
+      for (let k = 1; k < n; k++) {
+        const gaps = this.missing(k);
+        if (gaps.length) {
+          // stop in the first section that is not complete, and say what is missing
+          this.step.set(k);
+          this.showMissing(gaps);
+          return;
+        }
+      }
+    }
+    this.formError.set('');
+    this.errorsShown.set(false);
     this.step.set(n);
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ─── Required fields ───────────────────────────────────────────────────────
+
+  /** After a failed Next / Save: the fields to mark in red and the line that lists them. */
+  readonly errorsShown = signal(false);
+  readonly formError = signal('');
+
+  private showMissing(gaps: string[]): void {
+    this.errorsShown.set(true);
+    this.formError.set('These fields are required: ' + gaps.join(', ') + '.');
+    if (typeof window !== 'undefined') setTimeout(() => document.querySelector('.show-errors .ng-invalid, .show-errors .miss')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 0);
+    this.cdr.markForCheck();
+  }
+
+  /** What a section still lacks, by the name on the form. Section 3 is only a review. */
+  missing(step: number): string[] {
+    const f = this.f, out: string[] = [];
+    const blank = (v: string | null | undefined) => !v || !v.trim();
+    if (step === 1) {
+      if (!f.companyId) out.push('Account (company)');
+      if (f.kind === 'ORDER') {
+        if (blank(f.dealType)) out.push('Deal type');
+        if (!f.dealId && !this.editingId && blank(f.dealCloseDate)) out.push('Expected close date');
+      }
+      if (blank(f.customerName)) out.push('Customer company name');
+      if (blank(f.customerShortName)) out.push('Company short name');
+      if (blank(f.customerTaxId)) out.push(f.region === 'IND' ? 'Tax number (PAN or GST)' : 'VAT / tax number');
+      if (blank(f.customerIndustry)) out.push('Industry');
+      if (blank(f.customerAddress)) out.push('Customer company address');
+      if (blank(f.signatoryName)) out.push('POC name');
+      if (blank(f.signatoryEmail)) out.push('POC email');
+      if (blank(f.phoneNumber)) out.push('POC mobile number');
+      if (blank(f.signatoryDesignation)) out.push('Designation');
+    } else if (step === 2) {
+      if (f.kind === 'NDA') {
+        if (!f.ndaConfidentialityYears) out.push('Confidentiality period');
+        if (blank(f.startDate)) out.push('Effective from');
+        if (blank(f.ndaGoverningLaw)) out.push('Governing law');
+        if (blank(f.ndaPurpose)) out.push('Purpose');
+      } else {
+        const started = this.lines.filter(l => this.lineStarted(l));
+        if (!started.length) out.push('At least one product');
+        this.lines.forEach((l, i) => { if (this.lineStarted(l)) for (const g of this.lineGaps(l)) out.push(`${g} (product ${i + 1})`); });
+      }
+    }
+    return out;
+  }
+
+  /** A product line the user has begun, by anything beyond what a blank line already holds. */
+  lineStarted(l: LineDraft): boolean {
+    return !!(l.skuId || l.domainText.trim() || l.startDate || l.endDate || l.renewalDate || l.unitSell !== null || l.googlePercent);
+  }
+
+  lineGaps(l: LineDraft): string[] {
+    const out: string[] = [];
+    if (!l.skuId) out.push('SKU');
+    if (!(l.quantity > 0)) out.push('Quantity');
+    if (!l.domainId) out.push('Domain');
+    if (!l.startDate) out.push('Start date');
+    if (l.plan !== 'ONE_TIME' && l.plan !== 'FLEX' && !l.endDate) out.push('End date');
+    if (l.plan !== 'ONE_TIME' && !l.renewalDate) out.push('Renewal date');
+    if (!(l.unitSell !== null && Number(l.unitSell) > 0)) out.push('Selling price');
+    return out;
+  }
+
+  /** Marks a product field red after a failed Next or Save. With no product started at all, the first one is what is missing. */
+  lineBad(i: number, gap: string): boolean {
+    if (!this.errorsShown() || this.step() !== 2) return false;
+    const l = this.lines[i];
+    if (l && this.lineStarted(l)) return this.lineGaps(l).includes(gap);
+    return i === 0 && !this.lines.some(x => this.lineStarted(x)) && ['SKU', 'Domain', 'Start date', 'Selling price'].includes(gap);
+  }
+
+  /** Whether any field of the section has been touched (a blank section may be left empty in a first draft). */
+  private sectionStarted(step: number): boolean {
+    const f = this.f;
+    if (step !== 2) return true;
+    if (f.kind === 'NDA') return !!(f.ndaConfidentialityYears || f.startDate || f.ndaGoverningLaw.trim() || f.ndaPurpose.trim());
+    return this.lines.some(l => this.lineStarted(l));
+  }
+
+  /**
+   * A first draft saved by hand needs the first section complete, and a later section either complete or untouched.
+   * Saving changes to a draft that exists (including one the system made) is always allowed.
+   */
+  draftBlockers(): string[] {
+    if (this.editingId) return [];
+    const first = this.missing(1);
+    if (first.length) return first;
+    if (this.sectionStarted(2)) return this.f.kind === 'ORDER' ? this.missing(2).filter(m => m !== 'At least one product') : this.missing(2);
+    return [];
+  }
+
+  /** Required fields in red: bound to the form so a field turns red as soon as it is filled. */
+  isMissing(label: string): boolean {
+    return this.errorsShown() && this.missing(this.step()).some(m => m === label || m.startsWith(label + ' ('));
   }
 
   regionLabel(): string { return REGION_CHIPS.find(r => r.value === this.f.region)?.label ?? this.f.region; }
@@ -795,7 +927,7 @@ export class ContractFormPageComponent implements OnInit {
   accountChosen(): boolean { return !!this.f.companyId || !!this.editingId; }
 
   /** A new contract copies the company record and cannot change it, so the two can never differ. */
-  locked(): boolean { return !this.editingId && !!this.f.companyId; }
+  locked(): boolean { return !!this.f.companyId; }
 
   /** Which of the required details the company record lacks, for a contract that cannot fix them itself. */
   lockedMissing(): string[] {
@@ -924,7 +1056,7 @@ export class ContractFormPageComponent implements OnInit {
               next: r => {
                 this.pickCompany(r.data);
                 this.f.dealId = deal.id;
-                this.f.dealMode = 'EXISTING';
+                this.linkedDealName.set(deal.dealName);
                 if (!this.f.title) this.f.title = deal.dealName;
                 this.cdr.markForCheck();
               },
@@ -969,7 +1101,7 @@ export class ContractFormPageComponent implements OnInit {
 
   private emptyForm(kind: ContractKind): FormState {
     return {
-      kind, title: '', companyId: '', companyName: '', dealId: '', dealMode: 'NEW', dealBusiness: 'New Business', region: 'IND', dealType: '', currency: 'INR', billTo: 'DIRECT',
+      kind, title: '', companyId: '', companyName: '', dealId: '', dealBusiness: 'New Business', dealName: '', dealCloseDate: '', region: 'IND', dealType: '', currency: 'INR', billTo: 'DIRECT',
       startDate: '', customerName: '', customerShortName: '', customerIndustry: '', customerAddress: '', customerTaxId: '', taxType: 'GST',
       vatPercent: null, signatoryContactId: '', signatoryName: '', signatoryEmail: '', phoneCode: '+91', phoneNumber: '',
       signatoryDesignation: '', ccEmails: '', templateDocId: '', ndaMutual: true, ndaConfidentialityYears: null, ndaGoverningLaw: '', ndaPurpose: '', description: ''
@@ -988,7 +1120,7 @@ export class ContractFormPageComponent implements OnInit {
     this.linkedDealName.set(c.dealName ?? "");
     const phone = this.splitPhone(c.signatoryPhone ?? '', s.region);
     this.f = {
-      kind: s.kind, title: s.title, companyId: s.companyId, companyName: s.companyName, dealId: c.dealId ?? '', dealMode: c.dealId ? 'EXISTING' : 'NEW', dealBusiness: 'New Business',
+      kind: s.kind, title: s.title, companyId: s.companyId, companyName: s.companyName, dealId: c.dealId ?? '', dealBusiness: 'New Business', dealName: '', dealCloseDate: '',
       region: s.region, dealType: s.dealType ?? '', currency: s.currency, billTo: c.billTo ?? 'DIRECT',
       startDate: s.startDate ?? '', customerName: s.customerName, customerShortName: c.customerShortName ?? '',
       customerIndustry: c.customerIndustry ?? '', customerAddress: c.customerAddress ?? '', customerTaxId: c.customerTaxId ?? '',
@@ -1077,9 +1209,16 @@ export class ContractFormPageComponent implements OnInit {
           const only = active.length === 1 ? active[0] : null;
           if (only) this.lines.forEach(l => { if (!l.domainId) { l.domainId = only.id; l.domainText = only.domain; } });
         } else {
-          // Editing: the contract keeps its own number, the company's other number is there if the type is switched.
+          // Editing a draft: the legal details follow the company record (the server copies them again on save), and the
+          // company's other number is there if the type is switched.
           if (p.gstNumber && !this.taxStash['GST']) this.taxStash['GST'] = p.gstNumber;
           if (p.panNumber && !this.taxStash['PAN']) this.taxStash['PAN'] = p.panNumber;
+          this.f.customerName = p.legalName || this.f.customerName;
+          this.f.customerShortName = p.shortName || this.f.customerShortName;
+          this.f.customerIndustry = p.industry || this.f.customerIndustry;
+          this.f.customerAddress = p.legalAddress || this.f.customerAddress;
+          const own = this.f.taxType === 'PAN' ? p.panNumber : this.f.taxType === 'GST' ? p.gstNumber : p.vatNumber;
+          if (own) this.f.customerTaxId = own;
         }
         this.cdr.markForCheck();
       },
@@ -1092,11 +1231,6 @@ export class ContractFormPageComponent implements OnInit {
     this.contactApi.list({ companyId, size: 100 }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: r => { this.contacts.set(r.data.content); this.cdr.markForCheck(); }, error: () => this.contacts.set([])
     });
-    if (this.rbac.can('deal.view')) {
-      this.dealApi.list({ companyId, size: 100 }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: r => { this.deals.set(r.data.content); this.cdr.markForCheck(); }, error: () => this.deals.set([])
-      });
-    }
   }
 
   pickContact(contactId: string): void {
@@ -1286,8 +1420,6 @@ export class ContractFormPageComponent implements OnInit {
   // ─── Save ──────────────────────────────────────────────────────────────────
 
   canSave(): boolean {
-    // choosing "an existing deal" means choosing one
-    if (this.f.kind === 'ORDER' && !this.editingId && this.f.dealMode === 'EXISTING' && !this.f.dealId) return false;
     return !!this.f.companyId && !!this.f.currency;
   }
 
@@ -1295,7 +1427,6 @@ export class ContractFormPageComponent implements OnInit {
     { key: 'new', value: 'New Business', label: 'New business' },
     { key: 'existing', value: 'Existing Business', label: 'Existing business' }
   ];
-  readonly dealError = signal('');
   readonly linkedDealName = signal('');
 
   /** A renewal is always existing business, whatever was clicked. */
@@ -1303,24 +1434,6 @@ export class ContractFormPageComponent implements OnInit {
     return this.f.dealType === 'RENEWAL' ? 'Existing Business' : this.f.dealBusiness;
   }
 
-  setDealMode(mode: 'NEW' | 'EXISTING'): void {
-    this.f.dealMode = mode;
-    if (mode === 'NEW') this.f.dealId = '';
-    this.dealError.set('');
-  }
-
-  /** A deal that already has a contract cannot be used: say so and clear the choice. */
-  chooseDeal(id: string): void {
-    const d = this.deals().find(x => x.id === id);
-    if (d?.linkedOrder) {
-      this.dealError.set(`A contract already exists for this deal (${d.linkedOrder.contractNumber}). Pick a deal without a contract, or create a new deal.`);
-      this.f.dealId = '';
-    } else {
-      this.dealError.set('');
-      this.f.dealId = id;
-    }
-    this.cdr.markForCheck();
-  }
 
   private phone(): string | null {
     const n = this.f.phoneNumber.trim();
@@ -1329,6 +1442,13 @@ export class ContractFormPageComponent implements OnInit {
 
   save(): void {
     if (!this.canSave() || this.saving()) return;
+    const blockers = this.draftBlockers();
+    if (blockers.length) {
+      // stay in the section: this one when it is the incomplete one, otherwise the first section that lacks something
+      if (this.missing(this.step()).length === 0 && this.missing(1).length) this.step.set(1);
+      this.showMissing(blockers);
+      return;
+    }
     this.saving.set(true);
     const f = this.f;
     const nn = (s: string) => (s && s.trim() ? s.trim() : null);
@@ -1345,6 +1465,8 @@ export class ContractFormPageComponent implements OnInit {
       kind: f.kind, title: f.title.trim() || this.defaultTitle(), companyId: f.companyId,
       dealId: isOrder ? nn(f.dealId) : null,
       dealBusinessType: isOrder && !nn(f.dealId) ? this.effectiveBusinessType() : null,
+      dealName: isOrder && !nn(f.dealId) ? nn(f.dealName) : null,
+      dealCloseDate: isOrder && !nn(f.dealId) ? nn(f.dealCloseDate) : null,
       region: f.region, dealType: isOrder ? nn(f.dealType) : null, currency: f.currency,
       startDate: isOrder ? null : nn(f.startDate), endDate: null, termMonths: null,
       customerName: nn(f.customerName), customerIndustry: nn(f.customerIndustry), customerAddress: nn(f.customerAddress),

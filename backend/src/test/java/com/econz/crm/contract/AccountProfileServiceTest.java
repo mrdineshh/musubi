@@ -248,4 +248,14 @@ class AccountProfileServiceTest {
         assertEquals("Lead", deal.getDealStage());
         verify(contractService, never()).cancelOrderOfDeal(any(), any(), anyString());
     }
+
+    @Test
+    void theAccountManagerCanBeChangedButNeverRemoved() {
+        var emptied = new java.util.HashMap<String, UUID>();
+        emptied.put("ACCOUNT_MANAGER", null);
+        var req = new com.econz.crm.contract.dto.ContractDtos.AccountTeamRequest(emptied);
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> service.saveTeam(company.getId(), req, admin));
+        assertTrue(e.getMessage().contains("must have an account manager"));
+        verify(team, never()).deleteByCompanyIdAndRole(any(), any());
+    }
 }

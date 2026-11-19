@@ -48,26 +48,31 @@ public class OrderDealCreator {
      * @return the order's deal (new or existing); null for an NDA
      */
     public Deal ensureDeal(Contract c, String businessType, User actor) {
+        return ensureDeal(c, businessType, null, null, actor);
+    }
+
+    /** As above, with the deal name and expected close date the user typed (empty: the contract's title and start date). */
+    public Deal ensureDeal(Contract c, String businessType, String dealName, LocalDate closeDate, User actor) {
         if (c.getKind() != ContractKind.ORDER) return null;
         Deal deal = c.getDeal();
         if (deal == null) {
-            deal = create(c, businessType, actor);
+            deal = create(c, businessType, dealName, closeDate, actor);
             c.setDeal(deal);
         }
         addSignatory(deal, c);
         return deal;
     }
 
-    private Deal create(Contract c, String businessType, User actor) {
+    private Deal create(Contract c, String businessType, String dealName, LocalDate closeDate, User actor) {
         boolean renewal = "RENEWAL".equalsIgnoreCase(c.getDealType());
         String type = renewal || EXISTING_BUSINESS.equalsIgnoreCase(businessType) ? EXISTING_BUSINESS : NEW_BUSINESS;
         User owner = c.getOwner() != null ? c.getOwner() : actor;
         Deal deal = Deal.builder()
-                .dealName(c.getTitle())
+                .dealName(dealName != null && !dealName.isBlank() ? dealName.trim() : c.getTitle())
                 .company(c.getCompany())
                 .pipeline(renewal ? RENEWALS_PIPELINE : SALES_PIPELINE)
                 .dealStage(ContractDealSync.NEGOTIATION)
-                .closeDate(c.getStartDate() != null ? c.getStartDate() : LocalDate.now(ZoneOffset.UTC))
+                .closeDate(closeDate != null ? closeDate : c.getStartDate() != null ? c.getStartDate() : LocalDate.now(ZoneOffset.UTC))
                 .dealOwner(owner)
                 .dealType(type)
                 .currency(c.getCurrency().name())

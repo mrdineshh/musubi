@@ -90,7 +90,7 @@ class ContractServiceTest {
         });
         when(events.findByContractIdOrderByCreatedAtDesc(any())).thenReturn(List.of());
         when(companies.findById(company.getId())).thenReturn(Optional.of(company));
-        when(profiles.findById(any())).thenReturn(Optional.empty());
+        when(profiles.findById(any())).thenReturn(Optional.of(completeProfile()));
         ContractDealType psnb = new ContractDealType();
         psnb.setCode("PSNB");
         psnb.setLabel("PSNB");
@@ -163,6 +163,19 @@ class ContractServiceTest {
         return s;
     }
 
+    /** What a company's record holds for a contract to be made by hand: the legal details cannot be typed on a contract. */
+    private CompanyAccountProfile completeProfile() {
+        CompanyAccountProfile p = new CompanyAccountProfile();
+        p.setCompanyId(company.getId());
+        p.setLegalName("Acme Corporation Pvt Ltd");
+        p.setShortName("ACME");
+        p.setGstNumber("27ABCDE1234F1Z5");
+        p.setVatNumber("VAT-123");
+        p.setIndustry("Retail");
+        p.setLegalAddress("1 Main Road, Pune");
+        return p;
+    }
+
     private static final LocalDate START = LocalDate.of(2026, 4, 1);
 
     /** A 12 month yearly line starting on 1 April 2026 for the test domain, with the given quantity and selling price. */
@@ -186,7 +199,7 @@ class ContractServiceTest {
     private ContractRequest orderWith(String customerShortName, String taxId, String taxType, BillTo billTo, String cc, List<LineItemRequest> lines) {
         return new ContractRequest(ContractKind.ORDER, "Licence", company.getId(), null, ContractRegion.IND,
                 "PSNB", ContractCurrency.INR, null, null, null,
-                null, null, null, taxId, null, null, "Jane Doe", "jane@acme.com", null, "CFO", null,
+                null, null, null, taxId, null, null, "Jane Doe", "jane@acme.com", "+91 9876543210", "CFO", null,
                 null, null, null, null, null, customerShortName, taxType, billTo, cc, lines, null);
     }
 
@@ -204,7 +217,7 @@ class ContractServiceTest {
         ContractView v = draft(twoLines());
         assertEquals(ContractStatus.DRAFT, v.summary().status());
         assertEquals("ORD-IN-" + LocalDate.now().getYear() + "-0001", v.summary().contractNumber());
-        assertEquals("Acme Corp", v.summary().customerName());
+        assertEquals("Acme Corporation Pvt Ltd", v.summary().customerName());
         assertEquals("acme.com", v.summary().domain(), "the contract shows the first line's domain");
         assertEquals(new BigDecimal("1800.00"), v.lineItems().get(0).sellingPrice());
         assertEquals(new BigDecimal("2300.00"), v.summary().totalValue());
@@ -369,6 +382,7 @@ class ContractServiceTest {
         p.setShortName("ACME");
         p.setGstNumber("27ABCDE1234F1Z5");
         p.setLegalAddress("1 Main Road, Pune");
+        p.setIndustry("Retail");
         p.setDefaultVatPercent(new BigDecimal("18"));
         when(profiles.findById(company.getId())).thenReturn(Optional.of(p));
         ContractView v = service.create(orderWith(null, null, null, null, null, twoLines()), owner); // none of those details typed in
@@ -382,8 +396,12 @@ class ContractServiceTest {
 
     @Test
     void theTaxNumberTypeAndBillToAreKeptAndTheCcListIsCleanedUp() {
-        ContractView v = service.create(orderWith("ACME", "AAACA1234A", "pan", BillTo.RESELLER, " A@x.com; b@y.com ,a@x.com ", twoLines()), owner);
-        assertEquals("PAN", v.customerTaxType());
+        CompanyAccountProfile both = completeProfile();
+        both.setPanNumber("AAACA1234A");
+        when(profiles.findById(company.getId())).thenReturn(Optional.of(both));
+        ContractView v = service.create(orderWith("ACME", "TYPED-ON-THE-FORM", "pan", BillTo.RESELLER, " A@x.com; b@y.com ,a@x.com ", twoLines()), owner);
+        assertEquals("PAN", v.customerTaxType(), "the user picks which of the company's numbers is printed");
+        assertEquals("AAACA1234A", v.customerTaxId(), "the number is the company record's, not what the form carried");
         assertEquals("ACME", v.customerShortName());
         assertEquals(BillTo.RESELLER, v.billTo());
         assertEquals("a@x.com,b@y.com", v.ccEmails(), "lower case, no duplicates");
@@ -424,12 +442,19 @@ class ContractServiceTest {
     }
 
     @Test
-    void anOrderNeedsTheCustomerAndSigningDetailsOfTheFormToBeSubmitted() {
+    void aContractMadeByHandNeedsTheCompanyDetailsAndTheSigningAuthorityAndASystemDraftCannotMoveOnWithoutThem() {
+        when(profiles.findById(any())).thenReturn(Optional.empty()); // a company with no legal details on record
         ContractRequest bare = new ContractRequest(ContractKind.ORDER, "Licence", company.getId(), null, ContractRegion.IND,
                 "PSNB", ContractCurrency.INR, null, null, null,
                 null, null, null, null, null, null, "Jane Doe", "jane@acme.com", null, null, null,
                 null, null, null, null, null, null, null, null, null, twoLines(), null);
-        service.create(bare, owner);
+        String refused = assertThrows(IllegalArgumentException.class, () -> service.create(bare, owner)).getMessage();
+        for (String needed : new String[] {"short name", "PAN or GST number", "address", "mobile number", "designation", "account manager"}) {
+            assertTrue(refused.contains(needed), needed + " in: " + refused);
+        }
+
+        // the system may still make the draft for a deal, but it cannot be submitted until everything is filled in
+        service.createDraftForDeal(bare, owner, owner, "made for a deal");
         Contract c = stored();
         String message = assertThrows(IllegalArgumentException.class, () -> service.submit(c.getId(), owner)).getMessage();
         for (String needed : new String[] {"company short name", "PAN or GST number", "customer company address", "mobile number", "designation"}) {
@@ -548,7 +573,7 @@ class ContractServiceTest {
     void ndaNeedsItsOwnTermsAndHasNoLines() {
         ContractRequest nda = new ContractRequest(ContractKind.NDA, "Mutual NDA", company.getId(), null,
                 ContractRegion.US, null, ContractCurrency.USD, LocalDate.of(2026, 5, 1), null, null,
-                null, null, null, null, null, null, "Jane Doe", "jane@acme.com", null, null, null,
+                null, null, null, null, null, null, "Jane Doe", "jane@acme.com", "+1 555 0100", "CFO", null,
                 null, null, null, null, null, null, null, null, null, List.of(line(workspace, "1", "100")), null);
         ContractView v = service.create(nda, owner);
         assertTrue(v.summary().contractNumber().startsWith("NDA-US-"));
@@ -607,7 +632,7 @@ class ContractServiceTest {
         return new ContractRequest(ContractKind.ORDER, "Annual licence", company.getId(), dealId, ContractRegion.IND,
                 dealType, ContractCurrency.INR, START, null, null,
                 null, null, "1 Main Road, Pune", "27ABCDE1234F1Z5", null, null, "Jane Doe", "jane@acme.com", "+91 9876543210", "CFO", null,
-                null, null, null, null, null, "ACME", null, null, null, twoLines(), null, businessType);
+                null, null, null, null, null, "ACME", null, null, null, twoLines(), null, businessType, null, null);
     }
 
     private com.econz.crm.deal.Deal dealMadeFor(Contract c) {
@@ -696,7 +721,7 @@ class ContractServiceTest {
         com.econz.crm.deal.Deal d = deal("Negotiation");
         ContractRequest nda = new ContractRequest(ContractKind.NDA, "Mutual NDA", company.getId(), d.getId(),
                 ContractRegion.US, null, ContractCurrency.USD, LocalDate.of(2026, 5, 1), null, null,
-                null, null, null, null, null, null, "Jane Doe", "jane@acme.com", null, null, null,
+                null, null, null, null, null, null, "Jane Doe", "jane@acme.com", "+1 555 0100", "CFO", null,
                 null, null, null, null, null, null, null, null, null, List.of(), null);
         service.create(nda, owner);
         assertNull(stored().getDeal());

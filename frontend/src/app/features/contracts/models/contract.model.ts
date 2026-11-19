@@ -295,6 +295,9 @@ export interface Contract {
 export interface ContractRequest {
   /** An order made without choosing a deal gets a new one of this type (New Business or Existing Business). */
   dealBusinessType?: string | null;
+  /** The new deal's name (empty: the contract's title) and expected close date. */
+  dealName?: string | null;
+  dealCloseDate?: string | null;
   kind: ContractKind;
   title: string;
   companyId: string;

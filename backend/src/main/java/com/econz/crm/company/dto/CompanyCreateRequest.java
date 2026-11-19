@@ -48,6 +48,12 @@ public class CompanyCreateRequest {
      */
     private java.util.UUID assignedTeamId;
 
+    /**
+     * The company's account manager. Every company has one: when left out it is the person creating the company, and a
+     * Marketing user (who cannot be one) must choose someone.
+     */
+    private java.util.UUID accountManagerId;
+
     /** Optional legal and tax numbers. They are kept on the company's account profile and checked there. */
     @jakarta.validation.constraints.Size(max = 50) private String gstNumber;
     @jakarta.validation.constraints.Size(max = 50) private String panNumber;

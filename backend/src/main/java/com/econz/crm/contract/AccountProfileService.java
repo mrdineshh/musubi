@@ -126,6 +126,10 @@ public class AccountProfileService {
         Company company = requireEditable(companyId, actor);
         User previousManager = renewals.accountManagerOf(companyId);
         Map<String, UUID> wanted = req.members() == null ? Map.of() : req.members();
+        // every company keeps an account manager: it can be changed, never emptied
+        if (wanted.containsKey(AccountTeamRole.ACCOUNT_MANAGER.name()) && wanted.get(AccountTeamRole.ACCOUNT_MANAGER.name()) == null) {
+            throw new IllegalArgumentException("A company must have an account manager. Choose one instead of removing it.");
+        }
         for (AccountTeamRole role : AccountTeamRole.values()) {
             if (!wanted.containsKey(role.name())) continue;
             UUID userId = wanted.get(role.name());
