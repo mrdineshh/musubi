@@ -53,6 +53,8 @@ interface LineDraft {
   /** While true, the end and renewal dates follow the plan and the start date; typing a date by hand switches this off. */
   endAuto: boolean;
   renewalAuto: boolean;
+  /** Consider this product for renewal: only then is a renewal date asked and a renewal deal made. */
+  renew: boolean;
   googlePercent: number | null;
   /** What the customer pays per unit; the line total is this x quantity. */
   unitSell: number | null;
@@ -305,7 +307,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
         <section class="cmp-card block" [hidden]="step() !== 1 || !accountChosen()">
           <h2 class="sec">Signing authority</h2>
           <div class="two">
-            <label class="fld span2"><span class="lbl">Pick from the company's contacts</span>
+            <label class="fld span2"><span class="lbl">{{ f.dealId ? "Pick from the deal's contacts" : "Pick from the company's contacts" }}</span>
               <select class="cmp-select" name="signatoryContact" [ngModel]="f.signatoryContactId" (ngModelChange)="pickContact($event)" [disabled]="!f.companyId">
                 <option value="">Enter manually</option>
                 <option *ngFor="let c of contacts()" [value]="c.id">{{ c.firstName }} {{ c.lastName }}<ng-container *ngIf="c.jobTitle"> — {{ c.jobTitle }}</ng-container></option>
@@ -433,9 +435,14 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
               <label class="fld" *ngIf="l.plan !== 'ONE_TIME'"><span class="lbl">End date<ng-container *ngIf="l.plan === 'FLEX'"> (optional)</ng-container><b class="req" *ngIf="l.plan !== 'FLEX'"> *</b></span>
                 <crm-date-input class="cmp-input" [name]="'end' + i" [ngModel]="l.endDate" (ngModelChange)="onEnd(l, $event)" [inputId]="'ctr-end-' + i" [class.miss]="lineBad(i, 'End date')"></crm-date-input>
               </label>
-              <label class="fld" *ngIf="l.plan !== 'ONE_TIME'"><span class="lbl">Renewal date <b class="req">*</b></span>
+              <label class="fld" *ngIf="l.plan !== 'ONE_TIME' && l.renew"><span class="lbl">Renewal date <b class="req">*</b></span>
                 <crm-date-input class="cmp-input" [name]="'renew' + i" [ngModel]="l.renewalDate" (ngModelChange)="onRenewal(l, $event)" [inputId]="'ctr-renew-' + i" [class.miss]="lineBad(i, 'Renewal date')"></crm-date-input>
               </label>
+            </div>
+            <div class="renew-row" *ngIf="l.plan !== 'ONE_TIME'">
+              <label class="renew-chk"><input type="checkbox" [name]="'renews' + i" [ngModel]="l.renew" (ngModelChange)="onRenewToggle(l, $event)" [id]="'ctr-renews-' + i" /> Consider this product for renewal</label>
+              <span class="hint tight" *ngIf="l.renew">A renewal deal and its draft contract are made {{ renewLeadDays }} days before the renewal date.</span>
+              <span class="hint tight" *ngIf="!l.renew">No renewal deal is made for this product.</span>
             </div>
             
           </div>
@@ -577,6 +584,9 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
     .deal-fld { display: flex; flex-direction: column; gap: 6px; }
     .deal-fld .chips.deal-type { margin-top: 2px; }
     .chip:disabled { opacity: .55; cursor: not-allowed; }
+    .renew-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+    .renew-chk { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; color: var(--c-ink-2); cursor: pointer; }
+    .renew-chk input { width: 16px; height: 16px; accent-color: var(--c-brand-3, #1a6fa7); }
     /* A required field that is still empty after a failed Next or Save. */
     .miss, .show-errors .miss { border-color: var(--danger, #b91c1c) !important; box-shadow: 0 0 0 2px rgba(185, 28, 28, .16) !important; }
     .miss-box { outline: 2px solid rgba(185, 28, 28, .45); outline-offset: 3px; border-radius: 10px; }
@@ -846,7 +856,7 @@ export class ContractFormPageComponent implements OnInit {
     if (!l.domainId) out.push('Domain');
     if (!l.startDate) out.push('Start date');
     if (l.plan !== 'ONE_TIME' && l.plan !== 'FLEX' && !l.endDate) out.push('End date');
-    if (l.plan !== 'ONE_TIME' && !l.renewalDate) out.push('Renewal date');
+    if (l.plan !== 'ONE_TIME' && l.renew && !l.renewalDate) out.push('Renewal date');
     if (!(l.unitSell !== null && Number(l.unitSell) > 0)) out.push('Selling price');
     return out;
   }
@@ -1047,6 +1057,7 @@ export class ContractFormPageComponent implements OnInit {
                 this.pickCompany(r.data);
                 this.f.dealId = deal.id;
                 this.linkedDealName.set(deal.dealName);
+                this.loadContactsFor(deal.companyId);
                 if (!this.f.title) this.f.title = deal.dealName;
                 this.cdr.markForCheck();
               },
@@ -1101,7 +1112,7 @@ export class ContractFormPageComponent implements OnInit {
   private blankLine(): LineDraft {
     return {
       skuId: '', quantity: 1, plan: 'M12', payment: 'YEARLY', creditDays: 0, domainId: '', domainText: '', startDate: '', endDate: '', renewalDate: '',
-      endAuto: true, renewalAuto: true, googlePercent: null, unitSell: null
+      endAuto: true, renewalAuto: true, renew: true, googlePercent: null, unitSell: null
     };
   }
 
@@ -1125,7 +1136,7 @@ export class ContractFormPageComponent implements OnInit {
       ? c.lineItems.map(l => ({
           skuId: l.skuId ?? '', quantity: l.quantity, plan: l.subscriptionPlan, payment: l.paymentPlan, creditDays: l.creditDays,
           domainId: l.domainId ?? '', domainText: l.domain ?? '', startDate: l.startDate ?? '', endDate: l.endDate ?? '', renewalDate: l.renewalDate ?? '',
-          endAuto: false, renewalAuto: false, googlePercent: l.googleDiscountPercent || null, unitSell: l.unitSellPrice
+          endAuto: false, renewalAuto: false, renew: l.renewalEnabled ?? !!l.renewalDate, googlePercent: l.googleDiscountPercent || null, unitSell: l.unitSellPrice
         }))
       : [this.blankLine()];
     this.taxStash = { GST: '', PAN: '' };
@@ -1218,6 +1229,17 @@ export class ContractFormPageComponent implements OnInit {
         this.cdr.markForCheck();
       }
     });
+    this.loadContactsFor(companyId);
+  }
+
+  /** The people the signing authority can be picked from: the deal's contacts when the contract belongs to a deal, otherwise the company's. */
+  private loadContactsFor(companyId: string): void {
+    if (this.f.dealId) {
+      this.dealApi.getContacts(this.f.dealId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: r => { this.contacts.set(r.data as Contact[]); this.cdr.markForCheck(); }, error: () => this.contacts.set([])
+      });
+      return;
+    }
     this.contactApi.list({ companyId, size: 100 }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: r => { this.contacts.set(r.data.content); this.cdr.markForCheck(); }, error: () => this.contacts.set([])
     });
@@ -1362,8 +1384,8 @@ export class ContractFormPageComponent implements OnInit {
 
   onPlan(l: LineDraft, plan: SubscriptionPlan): void {
     l.plan = plan;
-    if (plan === 'ONE_TIME') { l.endDate = ''; l.renewalDate = ''; l.payment = 'ONE_TIME'; }
-    else if (l.payment === 'ONE_TIME') l.payment = 'YEARLY';
+    if (plan === 'ONE_TIME') { l.endDate = ''; l.renewalDate = ''; l.payment = 'ONE_TIME'; l.renew = false; }
+    else if (l.payment === 'ONE_TIME') { l.payment = 'YEARLY'; l.renew = true; }
     l.endAuto = true;
     l.renewalAuto = true;
     this.recompute(l);
@@ -1374,6 +1396,14 @@ export class ContractFormPageComponent implements OnInit {
   onEnd(l: LineDraft, v: string): void { l.endDate = v ?? ''; l.endAuto = false; this.recompute(l); }
 
   onRenewal(l: LineDraft, v: string): void { l.renewalDate = v ?? ''; l.renewalAuto = false; }
+
+  /** Renewal on: a date is needed, suggested a year after the start; renewal off: no date and no renewal deal. */
+  onRenewToggle(l: LineDraft, on: boolean): void {
+    l.renew = on;
+    if (!on) { l.renewalDate = ''; return; }
+    l.renewalAuto = true;
+    this.recompute(l);
+  }
 
   private recompute(l: LineDraft): void {
     if (l.plan === 'ONE_TIME') return;
@@ -1412,6 +1442,9 @@ export class ContractFormPageComponent implements OnInit {
   canSave(): boolean {
     return !!this.f.companyId && !!this.f.currency;
   }
+
+  /** A renewal deal is made this many days before the renewal date (the server decides; this is only for the hint). */
+  readonly renewLeadDays = 60;
 
   readonly businessTypes = [
     { key: 'new', value: 'New Business', label: 'New business' },
@@ -1459,7 +1492,8 @@ export class ContractFormPageComponent implements OnInit {
       ? this.filledLines().map(l => ({
           skuId: l.skuId, quantity: Number(l.quantity), subscriptionPlan: l.plan, paymentPlan: l.payment, creditDays: l.creditDays,
           domainId: nn(l.domainId), startDate: nn(l.startDate), endDate: l.plan === 'ONE_TIME' ? null : nn(l.endDate),
-          renewalDate: l.plan === 'ONE_TIME' ? null : nn(l.renewalDate), googleDiscountPercent: l.googlePercent ? Number(l.googlePercent) : null,
+          renewalEnabled: l.plan !== 'ONE_TIME' && l.renew,
+          renewalDate: l.plan === 'ONE_TIME' || !l.renew ? null : nn(l.renewalDate), googleDiscountPercent: l.googlePercent ? Number(l.googlePercent) : null,
           unitSellPrice: Number(l.unitSell ?? 0)
         }))
       : [];

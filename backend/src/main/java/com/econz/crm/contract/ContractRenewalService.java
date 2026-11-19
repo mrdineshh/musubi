@@ -62,6 +62,7 @@ public class ContractRenewalService {
     private final OutboxService outbox;
     private final AuditLogService audit;
     private final org.springframework.context.ApplicationEventPublisher events;
+    private final ContractRepository contracts;
 
     /** The person who looks after this contract: the company's account manager, otherwise the contract owner. */
     public User managerFor(Contract c) {
@@ -135,17 +136,29 @@ public class ContractRenewalService {
         return contact;
     }
 
-    /**
-     * Creates the renewal Deals for a completed order. Safe to call again: lines that already have one are skipped.
-     *
-     * <p>One Deal per renewal date: when every recurring product renews on the same day (the usual case) the whole contract
-     * has one renewal Deal, worth the yearly total of those products; products with a different renewal date get a Deal
-     * of their own. A product whose domain is marked lost is not renewed, and One-Time products never are.</p>
-     */
+    /** A renewal deal is made this many days before the renewal date. */
+    public static final int RENEWAL_LEAD_DAYS = 60;
+
+    /** Today's renewals for one completed order. */
     public Result createRenewals(Contract c, User actor) {
+        return createRenewals(c, actor, java.time.LocalDate.now(java.time.ZoneOffset.UTC));
+    }
+
+    /**
+     * Creates the renewal Deals that are due for a completed order: those of its renewal-enabled products whose renewal date is
+     * within {@link #RENEWAL_LEAD_DAYS} days of {@code today}. Safe to call again: a product that already has a renewal deal is
+     * skipped, and so is one whose domain has been marked lost.
+     *
+     * <p>One Deal per domain and renewal date: the products of one domain that renew on the same day share a renewal Deal, worth
+     * their yearly total; a product on another domain, or renewing on another day, gets a Deal of its own. A lost domain then
+     * closes its renewal deal alone. One-Time products and products with renewal turned off never get one.</p>
+     */
+    public Result createRenewals(Contract c, User actor, java.time.LocalDate today) {
         if (c.getKind() != ContractKind.ORDER) return Result.notApplicable();
+        java.time.LocalDate cutoff = today.plusDays(RENEWAL_LEAD_DAYS);
         List<ContractLineItem> due = c.getLineItems().stream()
-                .filter(l -> l.getSubscriptionPlan().recurring() && l.getDomain() != null && l.getRenewalDate() != null && l.getRenewalDealId() == null
+                .filter(l -> l.isRenewalEnabled() && l.getSubscriptionPlan().recurring() && l.getDomain() != null && l.getRenewalDate() != null
+                        && l.getRenewalDealId() == null && !l.getRenewalDate().isAfter(cutoff)
                         && l.getDomain().getStatus() != CompanyDomain.Status.LOST)
                 .toList();
         if (due.isEmpty()) return Result.notApplicable();
@@ -169,11 +182,36 @@ public class ContractRenewalService {
             c.setSignatoryContact(contact);
         }
 
-        java.util.Map<java.time.LocalDate, List<ContractLineItem>> byDate = new java.util.TreeMap<>();
-        for (ContractLineItem l : due) byDate.computeIfAbsent(l.getRenewalDate(), d -> new ArrayList<>()).add(l);
+        record Key(java.util.UUID domainId, java.time.LocalDate date) {}
+        java.util.Map<Key, List<ContractLineItem>> groups = new java.util.TreeMap<>(
+                java.util.Comparator.comparing(Key::date).thenComparing(k -> k.domainId().toString()));
+        for (ContractLineItem l : due) groups.computeIfAbsent(new Key(l.getDomain().getId(), l.getRenewalDate()), k -> new ArrayList<>()).add(l);
         List<Deal> deals = new ArrayList<>();
-        for (List<ContractLineItem> group : byDate.values()) deals.add(renewalDeal(c, group, contact, owner, actor));
+        for (List<ContractLineItem> group : groups.values()) deals.add(renewalDeal(c, group, contact, owner, actor));
         return new Result(deals, created, null);
+    }
+
+    /**
+     * The daily job: makes the renewal deals that have come due for every completed order. Each renewal deal gets its draft
+     * contract straight away (see DealDraftCreator), owned by the company's account manager.
+     *
+     * @return how many renewal deals were created
+     */
+    @org.springframework.transaction.annotation.Transactional
+    public int createDueRenewalDeals() {
+        java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneOffset.UTC);
+        int created = 0;
+        for (Contract c : contracts.findCompletedWithRenewalsDue(today.plusDays(RENEWAL_LEAD_DAYS))) {
+            User actor = c.getSigningSender() != null ? c.getSigningSender() : c.getOwner();
+            try {
+                created += createRenewals(c, actor, today).deals().size();
+                contracts.save(c);
+            } catch (RuntimeException e) {
+                org.slf4j.LoggerFactory.getLogger(ContractRenewalService.class)
+                        .warn("[ContractRenewal] Could not make the renewal deals of {}: {}", c.getContractNumber(), e.getMessage());
+            }
+        }
+        return created;
     }
 
     private static final java.time.format.DateTimeFormatter LONG_DATE = java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy", java.util.Locale.ENGLISH);
@@ -186,7 +224,7 @@ public class ContractRenewalService {
         String what = group.stream().map(l -> l.getProductName() + " (" + l.getDomain().getDomain() + ")").collect(java.util.stream.Collectors.joining(", "));
         String name = group.size() == 1
                 ? c.getCustomerName() + " - " + first.getDomain().getDomain() + " - " + first.getProductName() + " renewal " + due.getYear()
-                : c.getCustomerName() + " - renewal " + due.format(LONG_DATE);
+                : c.getCustomerName() + " - " + first.getDomain().getDomain() + " - renewal " + due.format(LONG_DATE);
         Deal deal = Deal.builder()
                 .dealName(name)
                 .company(c.getCompany())

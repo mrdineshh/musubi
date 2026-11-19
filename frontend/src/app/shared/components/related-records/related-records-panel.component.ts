@@ -225,7 +225,8 @@ type RelatedSection = 'CONTACTS' | 'DEALS' | 'CONTRACTS' | 'TICKETS' | 'CAMPAIGN
           </div>
         </div>
 
-        <div *ngIf="relatedContracts.length === 0" class="empty-related-text">
+        <div *ngIf="relatedContracts.length === 0 && !contractsLoaded" class="empty-related-text">Loading…</div>
+        <div *ngIf="relatedContracts.length === 0 && contractsLoaded" class="empty-related-text">
           No contracts on file.
         </div>
       </div>
@@ -642,6 +643,8 @@ export class RelatedRecordsPanelComponent implements OnInit, OnChanges {
   readonly campaignStatusLabels = CAMPAIGN_STATUS_LABELS;
   readonly contractStatusLabels = CONTRACT_STATUS_LABELS;
   private contractsFor: string | null = null;
+  /** False until the contracts have arrived, so the card says Loading instead of "none" while it waits. */
+  contractsLoaded = false;
 
   @Input({ required: true }) currentType!: ObjectType;
   @Input({ required: true }) currentId!: string;
@@ -682,16 +685,17 @@ export class RelatedRecordsPanelComponent implements OnInit, OnChanges {
 
   /** A company's contracts; a contact shows the contracts of its company, and a deal only its own. */
   private loadContracts(force = false): void {
-    if (!this.rbac.can('contract.view')) return;
-    const companyId = this.companyIdForContracts();
+    if (!this.rbac.can('contract.view')) { this.contractsLoaded = true; return; }
+    // a deal's contracts need only the deal's id, so they do not wait for the company to arrive
+    const companyId = this.currentType === 'DEAL' ? this.currentId : this.companyIdForContracts();
     if (!companyId) return;
     const key = this.currentType === 'DEAL' ? 'deal:' + this.currentId : companyId;
     if (!force && key === this.contractsFor) return;
     this.contractsFor = key;
     const request = this.currentType === 'DEAL' ? this.contractApi.byDeal(this.currentId) : this.contractApi.byCompany(companyId);
     request.subscribe({
-      next: r => (this.relatedContracts = r.data),
-      error: () => (this.relatedContracts = [])
+      next: r => { this.relatedContracts = r.data; this.contractsLoaded = true; },
+      error: () => { this.relatedContracts = []; this.contractsLoaded = true; }
     });
   }
 

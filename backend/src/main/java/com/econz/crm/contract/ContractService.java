@@ -432,6 +432,18 @@ public class ContractService {
         if (r.deals().isEmpty() && r.reason() != null) {
             event(c, "RENEWAL_DEAL_SKIPPED", c.getStatus(), c.getStatus(), actor, "No renewal deal was created: " + r.reason() + ".");
         }
+        // the renewal deals still to come are made ContractRenewalService.RENEWAL_LEAD_DAYS days before each renewal date
+        java.util.TreeSet<LocalDate> later = new java.util.TreeSet<>();
+        for (ContractLineItem l : c.getLineItems()) {
+            if (l.isRenewalEnabled() && l.getRenewalDealId() == null && l.getRenewalDate() != null
+                    && (l.getDomain() == null || l.getDomain().getStatus() != CompanyDomain.Status.LOST)) later.add(l.getRenewalDate());
+        }
+        if (!later.isEmpty()) {
+            java.time.format.DateTimeFormatter f = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+            event(c, "RENEWAL_SCHEDULED", c.getStatus(), c.getStatus(), actor,
+                    "Renewal deals will be created " + ContractRenewalService.RENEWAL_LEAD_DAYS + " days before each renewal date (next renewal: "
+                            + later.first().format(f) + ").");
+        }
     }
 
     @Transactional
@@ -611,7 +623,7 @@ public class ContractService {
                     if (l.getStartDate() == null) missing.add("the start date of " + what);
                     if (l.getSubscriptionPlan().recurring()) {
                         if (l.getSubscriptionPlan().fixedMonths() != null && l.getEndDate() == null) missing.add("the end date of " + what);
-                        if (l.getRenewalDate() == null) missing.add("the renewal date of " + what);
+                        if (l.isRenewalEnabled() && l.getRenewalDate() == null) missing.add("the renewal date of " + what);
                     }
                 }
                 if (c.getTotalValue() == null || c.getTotalValue().signum() <= 0) missing.add("a selling price above zero");
@@ -750,6 +762,13 @@ public class ContractService {
             if (contact.getCompany() == null || !contact.getCompany().getId().equals(company.getId())) {
                 throw new IllegalArgumentException("The signing authority must be a contact of this company.");
             }
+            // a contract that belongs to a deal is signed by one of that deal's contacts
+            if (c.getDeal() != null && !c.getDeal().getDealContacts().isEmpty()) {
+                UUID picked = contact.getId();
+                if (c.getDeal().getDealContacts().stream().noneMatch(dc -> dc.getContact().getId().equals(picked))) {
+                    throw new IllegalArgumentException("The signing authority must be one of the deal's contacts. Add the person to the deal first, or choose one of its contacts.");
+                }
+            }
         }
         c.setSignatoryContact(contact);
         String contactName = contact == null ? null : (contact.getFirstName() + " " + contact.getLastName()).trim();
@@ -791,14 +810,17 @@ public class ContractService {
             LocalDate start = r.startDate();
             LocalDate end = r.endDate();
             LocalDate renewal = r.renewalDate();
+            // a recurring product is considered for renewal unless the user turned that off; only then does it have a renewal date
+            boolean renews = plan.recurring() && (r.renewalEnabled() == null || r.renewalEnabled());
             if (!plan.recurring()) {
                 end = null;
                 renewal = null;
             } else {
                 // a committed plan ends when the commitment does; Flex runs month to month and has an end date only if given
                 if (end == null && start != null && plan.fixedMonths() != null) end = start.plusMonths(plan.fixedMonths()).minusDays(1);
-                // as in Orbit, every recurring line comes up for renewal a year after it starts
-                if (renewal == null) renewal = LinePricing.renewalDate(plan, start);
+                // as in Orbit, a line that renews comes up for renewal a year after it starts unless a date was given
+                if (!renews) renewal = null;
+                else if (renewal == null) renewal = LinePricing.renewalDate(plan, start);
             }
             if (start != null && end != null && end.isBefore(start)) {
                 throw new IllegalArgumentException("The end date of " + sku.getName() + " cannot be before its start date.");
@@ -821,6 +843,7 @@ public class ContractService {
             li.setStartDate(start);
             li.setEndDate(end);
             li.setRenewalDate(renewal);
+            li.setRenewalEnabled(renews);
             li.setTermMonths(months);
 
             BigDecimal partner = sku.isPartnerDiscount() ? dealTypeDiscount : BigDecimal.ZERO;
@@ -978,7 +1001,7 @@ public class ContractService {
                 LinePricing.customerDiscount(l.getListTotal(), l.getLineTotal()),
                 LinePricing.acv(l.getSubscriptionPlan(), l.getLineTotal()), l.getRenewalDealId(), share,
                 unitSell(l), buy != null && l.getQuantity().signum() > 0 ? buy.divide(l.getQuantity(), 2, RoundingMode.HALF_UP) : null,
-                l.getSchedule(), l.getUnitPrice());
+                l.getSchedule(), l.getUnitPrice(), l.isRenewalEnabled());
     }
 
     /** The unit selling price of a line; older lines without one get what their total implies. */

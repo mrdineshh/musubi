@@ -33,6 +33,7 @@ class ContractRenewalServiceTest {
     private OwnershipService ownership;
     private NotificationService notifications;
     private ContractRenewalService service;
+    private ContractRepository contracts;
 
     private final User contractOwner = User.builder().id(UUID.randomUUID()).name("Owner").email("o@econz.net").build();
     private final User accountMgr = User.builder().id(UUID.randomUUID()).name("Account").email("a@econz.net").build();
@@ -60,8 +61,9 @@ class ContractRenewalServiceTest {
             d.setId(UUID.randomUUID());
             return d;
         });
+        contracts = mock(ContractRepository.class);
         service = new ContractRenewalService(team, contacts, deals, ownership, notifications,
-                mock(OutboxService.class), mock(AuditLogService.class), mock(org.springframework.context.ApplicationEventPublisher.class));
+                mock(OutboxService.class), mock(AuditLogService.class), mock(org.springframework.context.ApplicationEventPublisher.class), contracts);
     }
 
     private void member(AccountTeamRole role, User user) {
@@ -71,6 +73,9 @@ class ContractRenewalServiceTest {
         m.setUser(user);
         members.add(m);
     }
+
+    /** The day the renewals are made: both Apr and Oct 2027 renewals are within 60 days of it (or past). */
+    private static final LocalDate TODAY = LocalDate.of(2027, 10, 1);
 
     private CompanyDomain domain(String name) {
         CompanyDomain d = new CompanyDomain();
@@ -92,6 +97,7 @@ class ContractRenewalServiceTest {
         l.setStartDate(LocalDate.of(2026, 4, 1));
         l.setEndDate(plan.recurring() ? LocalDate.of(2027, 3, 31) : null);
         l.setRenewalDate(renewal);
+        l.setRenewalEnabled(plan.recurring() && renewal != null);
         return l;
     }
 
@@ -120,7 +126,7 @@ class ContractRenewalServiceTest {
         Contract c = order();
         c.getLineItems().add(line("Setup", SubscriptionPlan.ONE_TIME, c.getLineItems().get(0).getDomain(), "50000.00", null));
 
-        ContractRenewalService.Result r = service.createRenewals(c, actor);
+        ContractRenewalService.Result r = service.createRenewals(c, actor, TODAY);
 
         assertEquals(2, r.deals().size(), "the one-time setup has no renewal");
         Deal first = r.deals().get(0);
@@ -144,16 +150,18 @@ class ContractRenewalServiceTest {
     }
 
     @Test
-    void productsThatRenewOnTheSameDayShareOneRenewalDealForTheWholeContract() {
+    void productsOfOneDomainThatRenewOnTheSameDayShareOneRenewalDeal() {
         member(AccountTeamRole.ACCOUNT_MANAGER, accountMgr);
         Contract c = order();
+        // the second product moves onto the first one's domain and date
+        c.getLineItems().get(1).setDomain(c.getLineItems().get(0).getDomain());
         c.getLineItems().get(1).setRenewalDate(LocalDate.of(2027, 4, 1));
 
-        ContractRenewalService.Result r = service.createRenewals(c, actor);
+        ContractRenewalService.Result r = service.createRenewals(c, actor, TODAY);
 
-        assertEquals(1, r.deals().size(), "one deal for the whole contract");
+        assertEquals(1, r.deals().size(), "one deal for the domain on that day");
         Deal d = r.deals().get(0);
-        assertEquals("Acme Corp - renewal 01 Apr 2027", d.getDealName());
+        assertEquals("Acme Corp - acme.com - renewal 01 Apr 2027", d.getDealName());
         assertEquals(0, new BigDecimal("1500000.00").compareTo(d.getAmount()), "the yearly total of both products");
         assertEquals("Renewals", d.getPipeline());
         assertEquals(d.getId(), c.getLineItems().get(0).getRenewalDealId());
@@ -162,12 +170,66 @@ class ContractRenewalServiceTest {
     }
 
     @Test
+    void productsOnDifferentDomainsGetTheirOwnDealEvenOnTheSameDay() {
+        member(AccountTeamRole.ACCOUNT_MANAGER, accountMgr);
+        Contract c = order();
+        c.getLineItems().get(1).setRenewalDate(LocalDate.of(2027, 4, 1)); // acme.com and acme.io, same day
+
+        ContractRenewalService.Result r = service.createRenewals(c, actor, TODAY);
+
+        assertEquals(2, r.deals().size(), "a lost domain must be able to close its own deal");
+        assertNotEquals(c.getLineItems().get(0).getRenewalDealId(), c.getLineItems().get(1).getRenewalDealId());
+    }
+
+    @Test
+    void aRenewalDealIsMadeSixtyDaysBeforeTheRenewalDateNotBefore() {
+        member(AccountTeamRole.ACCOUNT_MANAGER, accountMgr);
+        Contract c = order(); // renewals on 1 Apr 2027 and 1 Oct 2027
+
+        assertTrue(service.createRenewals(c, actor, LocalDate.of(2027, 1, 1)).deals().isEmpty(), "three months ahead: too early");
+        assertNull(c.getLineItems().get(0).getRenewalDealId());
+
+        assertEquals(1, service.createRenewals(c, actor, LocalDate.of(2027, 2, 1)).deals().size(), "59 days ahead: the April renewal is due");
+        assertNotNull(c.getLineItems().get(0).getRenewalDealId());
+        assertNull(c.getLineItems().get(1).getRenewalDealId(), "the October one is not due yet");
+    }
+
+    @Test
+    void aProductWithRenewalTurnedOffNeverGetsARenewalDeal() {
+        member(AccountTeamRole.ACCOUNT_MANAGER, accountMgr);
+        Contract c = order();
+        c.getLineItems().get(1).setRenewalEnabled(false);
+        c.getLineItems().get(1).setRenewalDate(null);
+
+        ContractRenewalService.Result r = service.createRenewals(c, actor, TODAY);
+
+        assertEquals(1, r.deals().size());
+        assertNull(c.getLineItems().get(1).getRenewalDealId());
+    }
+
+    @Test
+    void theDailyJobMakesTheDealsThatHaveComeDueForCompletedOrders() {
+        member(AccountTeamRole.ACCOUNT_MANAGER, accountMgr);
+        Contract c = order();
+        c.setOwner(contractOwner);
+        // due when the job runs: the renewal date of the first product is moved to 30 days from now
+        c.getLineItems().get(0).setRenewalDate(LocalDate.now(java.time.ZoneOffset.UTC).plusDays(30));
+        when(contracts.findCompletedWithRenewalsDue(any())).thenReturn(List.of(c));
+
+        int made = service.createDueRenewalDeals();
+
+        assertEquals(1, made);
+        assertNotNull(c.getLineItems().get(0).getRenewalDealId());
+        verify(contracts).save(c);
+    }
+
+    @Test
     void aProductWhoseDomainIsLostIsNotRenewed() {
         member(AccountTeamRole.ACCOUNT_MANAGER, accountMgr);
         Contract c = order();
         c.getLineItems().get(1).getDomain().setStatus(CompanyDomain.Status.LOST);
 
-        ContractRenewalService.Result r = service.createRenewals(c, actor);
+        ContractRenewalService.Result r = service.createRenewals(c, actor, TODAY);
 
         assertEquals(1, r.deals().size());
         assertEquals("Acme Corp - acme.com - Workspace renewal 2027", r.deals().get(0).getDealName());
@@ -181,14 +243,14 @@ class ContractRenewalServiceTest {
         two.setTermMonths(24);
         c.getLineItems().clear();
         c.getLineItems().add(two);
-        ContractRenewalService.Result r = service.createRenewals(c, actor);
+        ContractRenewalService.Result r = service.createRenewals(c, actor, LocalDate.of(2028, 3, 1));
         assertEquals(new BigDecimal("2400000.00"), r.deals().get(0).getAmount());
     }
 
     @Test
     void createsAContactFromTheTypedSigningAuthorityOnceForAllTheDeals() {
         Contract c = order();
-        ContractRenewalService.Result r = service.createRenewals(c, actor);
+        ContractRenewalService.Result r = service.createRenewals(c, actor, TODAY);
 
         assertTrue(r.contactCreated());
         assertEquals(2, r.deals().size());
@@ -207,7 +269,7 @@ class ContractRenewalServiceTest {
     void aSingleWordNameStillMakesAValidContact() {
         Contract c = order();
         c.setSignatoryName("Madonna");
-        service.createRenewals(c, actor);
+        service.createRenewals(c, actor, TODAY);
         ArgumentCaptor<Contact> cap = ArgumentCaptor.forClass(Contact.class);
         verify(contacts).save(cap.capture());
         assertEquals("Madonna", cap.getValue().getFirstName());
@@ -220,7 +282,7 @@ class ContractRenewalServiceTest {
         when(contacts.findByEmailIgnoreCase("jane@acme.com")).thenReturn(Optional.of(existing));
         Contract c = order();
 
-        ContractRenewalService.Result r = service.createRenewals(c, actor);
+        ContractRenewalService.Result r = service.createRenewals(c, actor, TODAY);
 
         assertFalse(r.contactCreated());
         verify(contacts, never()).save(any(Contact.class));
@@ -233,7 +295,7 @@ class ContractRenewalServiceTest {
         Contact chosen = Contact.builder().id(UUID.randomUUID()).email("x@acme.com").company(company).build();
         Contract c = order();
         c.setSignatoryContact(chosen);
-        ContractRenewalService.Result r = service.createRenewals(c, actor);
+        ContractRenewalService.Result r = service.createRenewals(c, actor, TODAY);
         assertEquals(2, r.deals().size());
         verify(contacts, never()).findByEmailIgnoreCase(any());
         verify(contacts, never()).save(any(Contact.class));
@@ -246,7 +308,7 @@ class ContractRenewalServiceTest {
         when(contacts.findByEmailIgnoreCase("jane@acme.com")).thenReturn(Optional.of(elsewhere));
         Contract c = order();
 
-        ContractRenewalService.Result r = service.createRenewals(c, actor);
+        ContractRenewalService.Result r = service.createRenewals(c, actor, TODAY);
 
         assertTrue(r.deals().isEmpty());
         assertTrue(r.reason().contains("another company"), r.reason());
@@ -258,7 +320,7 @@ class ContractRenewalServiceTest {
     void noEmailAndNoContactMeansNoDeal() {
         Contract c = order();
         c.setSignatoryEmail(" ");
-        ContractRenewalService.Result r = service.createRenewals(c, actor);
+        ContractRenewalService.Result r = service.createRenewals(c, actor, TODAY);
         assertTrue(r.deals().isEmpty());
         assertNotNull(r.reason());
     }
@@ -266,33 +328,33 @@ class ContractRenewalServiceTest {
     @Test
     void neverMakesTheRenewalOfALineTwice() {
         Contract c = order();
-        assertEquals(2, service.createRenewals(c, actor).deals().size());
+        assertEquals(2, service.createRenewals(c, actor, TODAY).deals().size());
         verify(deals, times(2)).save(any(Deal.class));
 
-        ContractRenewalService.Result again = service.createRenewals(c, actor);
+        ContractRenewalService.Result again = service.createRenewals(c, actor, TODAY);
         assertTrue(again.deals().isEmpty());
         assertNull(again.reason());
         verify(deals, times(2)).save(any(Deal.class));
 
         Contract partly = order();
         partly.getLineItems().get(0).setRenewalDealId(UUID.randomUUID());
-        assertEquals(1, service.createRenewals(partly, actor).deals().size(), "only the line without one");
+        assertEquals(1, service.createRenewals(partly, actor, TODAY).deals().size(), "only the line without one");
     }
 
     @Test
     void ndasOneTimeLinesAndLinesWithoutADomainHaveNoRenewal() {
         Contract nda = order();
         nda.setKind(ContractKind.NDA);
-        assertTrue(service.createRenewals(nda, actor).deals().isEmpty());
+        assertTrue(service.createRenewals(nda, actor, TODAY).deals().isEmpty());
 
         Contract oneTime = order();
         oneTime.getLineItems().clear();
         oneTime.getLineItems().add(line("Setup", SubscriptionPlan.ONE_TIME, domain("acme.com"), "5000", null));
-        assertTrue(service.createRenewals(oneTime, actor).deals().isEmpty());
+        assertTrue(service.createRenewals(oneTime, actor, TODAY).deals().isEmpty());
 
         Contract noDomain = order();
         noDomain.getLineItems().forEach(l -> l.setDomain(null));
-        assertTrue(service.createRenewals(noDomain, actor).deals().isEmpty());
+        assertTrue(service.createRenewals(noDomain, actor, TODAY).deals().isEmpty());
         verify(deals, never()).save(any(Deal.class));
     }
 

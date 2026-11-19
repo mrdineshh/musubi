@@ -79,6 +79,10 @@ public class ContractLineItem {
     @Column(name = "renewal_date")
     private LocalDate renewalDate;
 
+    /** Whether this product is considered for renewal: only then does it have a renewal date and a renewal deal. */
+    @Column(name = "renewal_enabled", nullable = false)
+    private boolean renewalEnabled;
+
     @Column(name = "term_months")
     private Integer termMonths;
 

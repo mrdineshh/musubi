@@ -92,6 +92,11 @@ public interface ContractRepository extends JpaRepository<Contract, UUID> {
             + "ORDER BY CASE WHEN c.status = com.econz.crm.contract.ContractStatus.COMPLETED THEN 0 ELSE 1 END, c.updatedAt DESC")
     List<Contract> findLiveOrdersOfDeal(@Param("dealId") UUID dealId);
 
+    /** Completed orders with a product whose renewal deal is due to be made (renewal on or before the cutoff). */
+    @Query("SELECT DISTINCT c FROM Contract c JOIN c.lineItems l WHERE c.status = com.econz.crm.contract.ContractStatus.COMPLETED "
+            + "AND l.renewalEnabled = true AND l.renewalDealId IS NULL AND l.renewalDate IS NOT NULL AND l.renewalDate <= :cutoff")
+    List<Contract> findCompletedWithRenewalsDue(@Param("cutoff") java.time.LocalDate cutoff);
+
     /** Every contract linked to a deal, newest first (a deal page lists only these, not the whole company's). */
     List<Contract> findByDealIdOrderByCreatedAtDesc(UUID dealId);
 

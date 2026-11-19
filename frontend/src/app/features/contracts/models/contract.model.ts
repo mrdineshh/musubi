@@ -151,6 +151,8 @@ export interface LineItem {
   startDate: string | null;
   endDate: string | null;
   renewalDate: string | null;
+  /** Whether the product is considered for renewal: only then does it have a renewal date and a renewal deal. */
+  renewalEnabled?: boolean;
   termMonths: number | null;
   unitPrice: number;
   listTotal: number | null;
@@ -183,6 +185,8 @@ export interface LineItemRequest {
   startDate: string | null;
   endDate: string | null;
   renewalDate: string | null;
+  /** Whether the product is considered for renewal (recurring plans only). */
+  renewalEnabled: boolean;
   googleDiscountPercent: number | null;
   unitSellPrice: number;
 }

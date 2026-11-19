@@ -142,7 +142,7 @@ public class DealDraftCreator {
                 items.add(new LineItemRequest(line.getSkuId(), line.getQuantity(), line.getSubscriptionPlan(),
                         line.getPaymentPlan(), line.getCreditDays(),
                         line.getDomain() != null ? line.getDomain().getId() : null,
-                        line.getRenewalDate(), null, null, line.getGoogleDiscountPercent(), line.getUnitSellPrice()));
+                        line.getRenewalDate(), null, null, line.getGoogleDiscountPercent(), line.getUnitSellPrice(), true));
                 copied.add(label);
             } else {
                 productNote.append(" ").append(label).append(" could not be copied (no longer sold in ").append(currency)

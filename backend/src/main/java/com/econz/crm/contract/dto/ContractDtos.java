@@ -35,7 +35,18 @@ public final class ContractDtos {
             LocalDate renewalDate,
             @DecimalMin("0") @DecimalMax("99.99") BigDecimal googleDiscountPercent,
             /** What the customer pays per unit; the line total is this x quantity. */
-            @NotNull @DecimalMin("0") BigDecimal unitSellPrice) {}
+            @NotNull @DecimalMin("0") BigDecimal unitSellPrice,
+            /** Whether the product is considered for renewal (recurring plans only); empty means yes. */
+            Boolean renewalEnabled) {
+
+        /** Without the renewal choice: the product renews, as it always did. */
+        public LineItemRequest(UUID skuId, BigDecimal quantity, SubscriptionPlan subscriptionPlan, PaymentPlan paymentPlan,
+                               Integer creditDays, UUID domainId, LocalDate startDate, LocalDate endDate, LocalDate renewalDate,
+                               BigDecimal googleDiscountPercent, BigDecimal unitSellPrice) {
+            this(skuId, quantity, subscriptionPlan, paymentPlan, creditDays, domainId, startDate, endDate, renewalDate,
+                    googleDiscountPercent, unitSellPrice, null);
+        }
+    }
 
     /**
      * Create and update share this shape. Customer and signatory fields left empty are filled from the company's
@@ -118,7 +129,8 @@ public final class ContractDtos {
                                BigDecimal partnerDiscountPercent, BigDecimal partnerPrice, BigDecimal googleDiscountPercent,
                                BigDecimal buyPrice, BigDecimal sellingPrice, BigDecimal profit, BigDecimal marginPercent,
                                BigDecimal customerDiscountPercent, BigDecimal acv, UUID renewalDealId, BigDecimal sharePercent,
-                               BigDecimal unitSellPrice, BigDecimal unitBuyPrice, ProductSchedule schedule, BigDecimal unitListPrice) {}
+                               BigDecimal unitSellPrice, BigDecimal unitBuyPrice, ProductSchedule schedule, BigDecimal unitListPrice,
+                               boolean renewalEnabled) {}
 
     public record EventView(UUID id, String eventType, ContractStatus fromStatus, ContractStatus toStatus,
                             String actorName, String detail, LocalDateTime createdAt) {}

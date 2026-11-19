@@ -862,6 +862,64 @@ class ContractServiceTest {
         assertFalse(service.deleteIfUntouchedDraft(submitted, owner));
     }
 
+    private LineItemRequest renewalLine(boolean renews, LocalDate renewalDate) {
+        return new LineItemRequest(workspace.getId(), new BigDecimal("2"), SubscriptionPlan.M12, PaymentPlan.YEARLY, 30, domain.getId(),
+                START, null, renewalDate, null, new BigDecimal("900"), renews);
+    }
+
+    @Test
+    void aProductWithRenewalTurnedOffHasNoRenewalDateAndOneThatRenewsGetsADefault() {
+        service.create(order(List.of(renewalLine(false, LocalDate.of(2027, 3, 1)))), owner);
+        ContractLineItem off = stored().getLineItems().get(0);
+        assertFalse(off.isRenewalEnabled());
+        assertNull(off.getRenewalDate(), "no renewal date when the product is not considered for renewal");
+
+        service.create(order(List.of(renewalLine(true, null))), owner);
+        ContractLineItem on = stored().getLineItems().get(0);
+        assertTrue(on.isRenewalEnabled());
+        assertEquals(START.plusYears(1).minusDays(1), on.getRenewalDate(), "a year after it starts unless a date was given");
+
+        // a product built the old way (no choice given) still renews
+        service.create(order(List.of(line(workspace, "2", "1800"))), owner);
+        assertTrue(stored().getLineItems().get(0).isRenewalEnabled());
+    }
+
+    @Test
+    void aOneTimeProductIsNeverConsideredForRenewal() {
+        service.create(order(List.of(plan(oneTime, "1", SubscriptionPlan.ONE_TIME, "5000", null, domain.getId()))), owner);
+        ContractLineItem l = stored().getLineItems().get(0);
+        assertFalse(l.isRenewalEnabled());
+        assertNull(l.getRenewalDate());
+    }
+
+    @Test
+    void theSigningAuthorityOfADealsContractMustBeOneOfTheDealsContacts() {
+        com.econz.crm.deal.Deal d = deal("Lead");
+        com.econz.crm.contact.Contact onDeal = com.econz.crm.contact.Contact.builder().id(UUID.randomUUID()).firstName("Jane").lastName("Doe").company(company).build();
+        com.econz.crm.contact.Contact other = com.econz.crm.contact.Contact.builder().id(UUID.randomUUID()).firstName("Joe").lastName("Bloggs").company(company).build();
+        d.getDealContacts().add(com.econz.crm.deal.DealContact.builder().deal(d).contact(onDeal)
+                .id(new com.econz.crm.deal.DealContactId(d.getId(), onDeal.getId())).build());
+        ContactRepository contactsRepo = mock(ContactRepository.class);
+        when(contactsRepo.findById(onDeal.getId())).thenReturn(Optional.of(onDeal));
+        when(contactsRepo.findById(other.getId())).thenReturn(Optional.of(other));
+        ContractService svc = new ContractService(contracts, events, dealTypes, skus, domains, renewals,
+                new ContractDealSync(dealRepo, mock(AuditLogService.class), notifications),
+                new OrderDealCreator(dealRepo, mock(com.econz.crm.ownership.OwnershipService.class),
+                        mock(com.econz.crm.outbox.OutboxService.class), mock(AuditLogService.class)),
+                mock(ContractFxService.class), documentService, profiles, companies, contactsRepo, dealRepo, users, rbac, access,
+                mock(VisibilityScopeHelper.class), mock(com.econz.crm.contract.agreement.AgreementTemplateService.class), mock(AuditLogService.class), notifications, jdbc);
+
+        ContractRequest withOther = new ContractRequest(ContractKind.ORDER, "Licence", company.getId(), d.getId(), ContractRegion.IND,
+                "PSNB", ContractCurrency.INR, null, null, null, null, null, null, null, null, other.getId(), null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, twoLines(), null);
+        assertThrows(IllegalArgumentException.class, () -> svc.create(withOther, owner));
+
+        ContractRequest withDealContact = new ContractRequest(ContractKind.ORDER, "Licence", company.getId(), d.getId(), ContractRegion.IND,
+                "PSNB", ContractCurrency.INR, null, null, null, null, null, null, null, null, onDeal.getId(), null, "jane@acme.com", "+91 9876543210", "CFO", null,
+                null, null, null, null, null, null, null, null, null, twoLines(), null);
+        assertDoesNotThrow(() -> svc.create(withDealContact, owner));
+    }
+
     private Contract stored() {
         org.mockito.ArgumentCaptor<Contract> cap = org.mockito.ArgumentCaptor.forClass(Contract.class);
         verify(contracts, atLeastOnce()).save(cap.capture());
