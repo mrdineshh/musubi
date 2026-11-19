@@ -40,6 +40,7 @@ import static org.mockito.Mockito.*;
 class DealOrderLockTest {
 
     private DealRepository deals;
+    private ContactRepository contactRepo;
     private ContractRepository contracts;
     private ApplicationEventPublisher events;
     private DealService service;
@@ -55,7 +56,8 @@ class DealOrderLockTest {
         events = mock(ApplicationEventPublisher.class);
         RbacService rbac = mock(RbacService.class);
         when(rbac.isAdmin(any())).thenReturn(true);
-        service = new DealService(deals, mock(NotificationService.class), mock(CompanyService.class), mock(ContactRepository.class),
+        contactRepo = mock(ContactRepository.class);
+        service = new DealService(deals, mock(NotificationService.class), mock(CompanyService.class), contactRepo,
                 mock(TeamRepository.class), mock(TeamMemberRepository.class), mock(UserRepository.class), mock(OutboxService.class),
                 mock(OwnershipService.class), rbac, mock(RecordAccessService.class), mock(UserVisibilityConfigRepository.class),
                 mock(UserVisibilityService.class), mock(AuditLogService.class), mock(SavedViewService.class),
@@ -128,6 +130,27 @@ class DealOrderLockTest {
         verify(events).publishEvent(new DealEnteredNegotiationEvent(deal.getId(), admin.getId()));
         service.update(deal.getId(), stage("Negotiation"), admin);
         verify(events, times(1)).publishEvent(any(DealEnteredNegotiationEvent.class));
+    }
+
+    @Test
+    void savingTheSameContactsKeepsTheExistingRowsAndOnlyAddsOrRemovesTheDifference() {
+        com.econz.crm.contact.Contact keep = com.econz.crm.contact.Contact.builder().id(UUID.randomUUID()).company(company).build();
+        com.econz.crm.contact.Contact drop = com.econz.crm.contact.Contact.builder().id(UUID.randomUUID()).company(company).build();
+        com.econz.crm.contact.Contact add = com.econz.crm.contact.Contact.builder().id(UUID.randomUUID()).company(company).build();
+        DealContact keepRow = DealContact.builder().deal(deal).contact(keep).id(new DealContactId(deal.getId(), keep.getId())).build();
+        DealContact dropRow = DealContact.builder().deal(deal).contact(drop).id(new DealContactId(deal.getId(), drop.getId())).build();
+        deal.getDealContacts().add(keepRow);
+        deal.getDealContacts().add(dropRow);
+        for (var c : java.util.List.of(keep, drop, add)) when(contactRepo.findById(c.getId())).thenReturn(Optional.of(c));
+
+        DealUpdateRequest r = new DealUpdateRequest();
+        r.setContactIds(java.util.List.of(keep.getId(), add.getId()));
+        service.update(deal.getId(), r, admin);
+
+        assertEquals(2, deal.getDealContacts().size());
+        assertTrue(deal.getDealContacts().contains(keepRow), "a contact that stays is the same row, not removed and re-added");
+        assertFalse(deal.getDealContacts().contains(dropRow));
+        assertTrue(deal.getDealContacts().stream().anyMatch(dc -> dc.getContact() == add));
     }
 
     @Test

@@ -278,6 +278,9 @@ public class DealService {
             throw new ForbiddenException("You do not have permission to edit this deal.");
         }
 
+        // First, before anything changes: it queries the order, and a query flushes whatever is half changed
+        guardOrderControlledFields(deal, req);
+
         if (req.getDealName() != null) {
             if (req.getDealName().isBlank()) throw new IllegalArgumentException("Deal name cannot be blank.");
             deal.setDealName(req.getDealName().trim());
@@ -295,14 +298,20 @@ public class DealService {
                 throw new RelationshipConflictException("At least one contact is required.");
             }
             List<Contact> newContacts = resolveAndValidateContacts(req.getContactIds(), effectiveCompany);
-            deal.getDealContacts().clear(); // orphanRemoval deletes old rows
+            // Change only what differs: removing and re-adding a contact that stays would put two objects with the same
+            // id in the session, which fails as soon as anything flushes in between.
+            Set<UUID> wanted = new HashSet<>();
+            for (Contact c : newContacts) wanted.add(c.getId());
+            deal.getDealContacts().removeIf(dc -> !wanted.contains(dc.getContact().getId())); // orphanRemoval deletes them
+            Set<UUID> kept = new HashSet<>();
+            for (DealContact dc : deal.getDealContacts()) kept.add(dc.getContact().getId());
             for (Contact c : newContacts) {
-                DealContact dc = DealContact.builder()
+                if (kept.contains(c.getId())) continue;
+                deal.getDealContacts().add(DealContact.builder()
                         .deal(deal)
                         .contact(c)
                         .id(new DealContactId(deal.getId(), c.getId()))
-                        .build();
-                deal.getDealContacts().add(dc);
+                        .build());
             }
         } else if (req.getCompanyId() != null && !req.getCompanyId().equals(deal.getCompany().getId())) {
             // Company changed but contacts not provided — validate existing contacts still belong to new company
@@ -315,8 +324,6 @@ public class DealService {
                     "Update contactIds at the same time to provide valid contacts for the new company.");
             }
         }
-
-        guardOrderControlledFields(deal, req);
 
         if (req.getCompanyId() != null) deal.setCompany(effectiveCompany);
 
