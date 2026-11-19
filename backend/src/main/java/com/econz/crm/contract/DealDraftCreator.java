@@ -36,8 +36,7 @@ import java.util.UUID;
  * type (new or existing business) does not decide it. A renewal deal (made when an earlier order completed) gets a
  * Renewal draft with the product line it renews copied in, at the price paid last time.</p>
  *
- * <p>Owner: the deal owner when they may own contracts, otherwise the company's account manager (renewal manager first
- * for a renewal), otherwise whoever moved the deal. Runs after the deal is saved, in its own transaction: if the draft
+ * <p>Owner: the deal owner when they may own contracts, otherwise the company's account manager, otherwise whoever moved the deal. Runs after the deal is saved, in its own transaction: if the draft
  * cannot be made, the deal change still stands and the reason is logged.</p>
  */
 @Slf4j
@@ -87,7 +86,7 @@ public class DealDraftCreator {
         ContractLineItem previousLine = renewed.isEmpty() ? null : renewed.get(0);
         Contract previous = previousLine == null ? null : previousLine.getContract();
 
-        User owner = ownerFor(deal, previous != null, actor);
+        User owner = ownerFor(deal, actor);
         if (owner == null) {
             log.warn("[DealDraftCreator] Deal {} entered Negotiation but nobody who can own contracts was found; no draft made", dealId);
             return;
@@ -163,17 +162,11 @@ public class DealDraftCreator {
         log.info("[DealDraftCreator] Draft {} created for deal {} (owner {})", draft.getContractNumber(), dealId, owner.getEmail());
     }
 
-    /** The deal owner, else the account manager (renewal manager first for a renewal), else whoever moved the deal. */
-    private User ownerFor(Deal deal, boolean renewal, User actor) {
+    /** The deal owner, else the company's account manager, else whoever moved the deal. */
+    private User ownerFor(Deal deal, User actor) {
         if (rbac.canOwnContracts(deal.getDealOwner())) return deal.getDealOwner();
-        List<AccountTeamRole> order = renewal
-                ? List.of(AccountTeamRole.RENEWAL_MANAGER, AccountTeamRole.ACCOUNT_MANAGER)
-                : List.of(AccountTeamRole.ACCOUNT_MANAGER, AccountTeamRole.RENEWAL_MANAGER);
-        List<CompanyAccountTeamMember> team = accountTeam.findByCompanyId(deal.getCompany().getId());
-        for (AccountTeamRole role : order) {
-            for (CompanyAccountTeamMember m : team) {
-                if (m.getRole() == role && rbac.canOwnContracts(m.getUser())) return m.getUser();
-            }
+        for (CompanyAccountTeamMember m : accountTeam.findByCompanyId(deal.getCompany().getId())) {
+            if (m.getRole() == AccountTeamRole.ACCOUNT_MANAGER && rbac.canOwnContracts(m.getUser())) return m.getUser();
         }
         return rbac.canOwnContracts(actor) ? actor : null;
     }

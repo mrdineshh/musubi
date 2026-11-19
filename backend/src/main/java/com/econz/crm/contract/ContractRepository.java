@@ -26,7 +26,7 @@ public interface ContractRepository extends JpaRepository<Contract, UUID> {
              OR (:canOwned = true AND c.owner.id = :actorId)
              OR (:canCreated = true AND c.createdBy.id = :actorId)
              OR EXISTS (SELECT 1 FROM CompanyAccountTeamMember m WHERE m.companyId = c.company.id AND m.user.id = :actorId
-                    AND m.role IN (com.econz.crm.contract.AccountTeamRole.ACCOUNT_MANAGER, com.econz.crm.contract.AccountTeamRole.RENEWAL_MANAGER))
+                    AND m.role = com.econz.crm.contract.AccountTeamRole.ACCOUNT_MANAGER)
              OR (:canShared = true AND EXISTS (SELECT 1 FROM RecordUserShare s
                     WHERE s.objectType = 'CONTRACT' AND s.recordId = c.id AND s.user.id = :actorId))
              OR (:canTeam = true AND EXISTS (SELECT 1 FROM RecordTeamAccess t

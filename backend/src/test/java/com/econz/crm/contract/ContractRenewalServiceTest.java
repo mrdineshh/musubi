@@ -115,9 +115,8 @@ class ContractRenewalServiceTest {
     }
 
     @Test
-    void createsOneRenewalDealPerRecurringLineOwnedByTheRenewalManager() {
+    void createsOneRenewalDealPerRecurringLineOwnedByTheAccountManager() {
         member(AccountTeamRole.ACCOUNT_MANAGER, accountMgr);
-        member(AccountTeamRole.RENEWAL_MANAGER, renewalMgr);
         Contract c = order();
         c.getLineItems().add(line("Setup", SubscriptionPlan.ONE_TIME, c.getLineItems().get(0).getDomain(), "50000.00", null));
 
@@ -128,7 +127,7 @@ class ContractRenewalServiceTest {
         assertEquals("Acme Corp - acme.com - Workspace renewal 2027", first.getDealName());
         assertEquals(new BigDecimal("1200000.00"), first.getAmount(), "amount is the line's annual value");
         assertEquals(LocalDate.of(2027, 4, 1), first.getCloseDate(), "close date is the line's renewal date");
-        assertEquals(renewalMgr, first.getDealOwner());
+        assertEquals(accountMgr, first.getDealOwner());
         assertEquals("Existing Business", first.getDealType());
         assertEquals("INR", first.getCurrency());
         assertEquals(1, first.getDealContacts().size());
@@ -139,9 +138,9 @@ class ContractRenewalServiceTest {
         assertEquals(first.getId(), c.getLineItems().get(0).getRenewalDealId());
         assertEquals(second.getId(), c.getLineItems().get(1).getRenewalDealId());
         assertNull(c.getLineItems().get(2).getRenewalDealId());
-        verify(notifications, times(2)).notify(eq(renewalMgr), eq(actor), any());
-        verify(ownership).recordInitialOwnership(eq("DEAL"), eq(first.getId()), eq(renewalMgr), eq(actor));
-        verify(ownership).recordInitialOwnership(eq("DEAL"), eq(second.getId()), eq(renewalMgr), eq(actor));
+        verify(notifications, times(2)).notify(eq(accountMgr), eq(actor), any());
+        verify(ownership).recordInitialOwnership(eq("DEAL"), eq(first.getId()), eq(accountMgr), eq(actor));
+        verify(ownership).recordInitialOwnership(eq("DEAL"), eq(second.getId()), eq(accountMgr), eq(actor));
     }
 
     @Test
@@ -267,45 +266,40 @@ class ContractRenewalServiceTest {
     }
 
     @Test
-    void ownerFallsBackFromRenewalManagerToAccountManagerToTheContractOwner() {
+    void ownerFallsBackFromAccountManagerToTheContractOwner() {
         Contract c = order();
         assertEquals(contractOwner, service.renewalOwner(c));
         member(AccountTeamRole.ACCOUNT_MANAGER, accountMgr);
         assertEquals(accountMgr, service.renewalOwner(c));
-        member(AccountTeamRole.RENEWAL_MANAGER, renewalMgr);
-        assertEquals(renewalMgr, service.renewalOwner(c));
     }
 
     @Test
-    void onlyTheAccountAndRenewalManagersCountAsManagers() {
+    void onlyTheAccountManagerCountsAsTheManager() {
         member(AccountTeamRole.ACCOUNT_MANAGER, accountMgr);
-        member(AccountTeamRole.RENEWAL_MANAGER, renewalMgr);
         Contract c = order();
         assertTrue(service.isManager(c, accountMgr));
-        assertTrue(service.isManager(c, renewalMgr));
+        assertFalse(service.isManager(c, renewalMgr));
         assertFalse(service.isManager(c, contractOwner));
         assertFalse(service.isManager(c, null));
     }
 
     @Test
-    void theManagerForTheEmailCopyDependsOnTheKindOfDeal() {
+    void theManagerForTheEmailCopyIsTheAccountManagerWhateverTheKindOfDeal() {
         member(AccountTeamRole.ACCOUNT_MANAGER, accountMgr);
-        member(AccountTeamRole.RENEWAL_MANAGER, renewalMgr);
         Contract renewal = order();
         renewal.setDealType("RENEWAL");
-        assertEquals(renewalMgr, service.managerFor(renewal));
+        assertEquals(accountMgr, service.managerFor(renewal));
         Contract psnb = order();
         psnb.setDealType("PSNB");
         assertEquals(accountMgr, service.managerFor(psnb));
     }
 
     @Test
-    void theApprovingManagerIsTheRenewalManagerForARenewalAndTheAccountManagerOtherwise() {
+    void theApprovingManagerIsTheAccountManagerForEveryKindOfContract() {
         member(AccountTeamRole.ACCOUNT_MANAGER, accountMgr);
-        member(AccountTeamRole.RENEWAL_MANAGER, renewalMgr);
         Contract renewal = order();
         renewal.setDealType("RENEWAL");
-        assertEquals(renewalMgr, service.approvalManager(renewal));
+        assertEquals(accountMgr, service.approvalManager(renewal));
         Contract psnb = order();
         psnb.setDealType("PSNB");
         assertEquals(accountMgr, service.approvalManager(psnb));
@@ -323,14 +317,14 @@ class ContractRenewalServiceTest {
         assertTrue(service.missingManagerWarning(psnb).contains("no account manager"));
         Contract renewal = order();
         renewal.setDealType("RENEWAL");
-        assertTrue(service.missingManagerWarning(renewal).contains("no renewal manager"));
+        assertTrue(service.missingManagerWarning(renewal).contains("no account manager"), "renewals need the account manager too");
         Contract nda = order();
         nda.setKind(ContractKind.NDA);
         assertTrue(service.missingManagerWarning(nda).contains("NDA"));
-        // an account manager does not stand in for a missing renewal manager
         member(AccountTeamRole.ACCOUNT_MANAGER, accountMgr);
-        assertNull(service.approvalManager(renewal));
+        assertEquals(accountMgr, service.approvalManager(renewal));
         assertNull(service.missingManagerWarning(psnb));
+        assertNull(service.missingManagerWarning(renewal));
     }
 
     // ─── The signing authority typed in by hand becomes a CRM contact ───

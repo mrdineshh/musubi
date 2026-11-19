@@ -24,7 +24,7 @@ import java.util.UUID;
  *       are told (once each).</li>
  *   <li>If the team changes while a contract waits, the approval follows: the new manager is told; if nobody is left (removed,
  *       deleted), the contract goes on to RevOps.</li>
- *   <li>When a company's renewal manager changes, its open renewal Deals that belonged to the previous one move to the new one.</li>
+ *   <li>When a company's account manager changes, its open renewal Deals that belonged to the previous one move to the new one.</li>
  * </ul>
  */
 @Slf4j
@@ -120,25 +120,24 @@ public class ContractManagerFollowUp {
     }
 
     /**
-     * Called when a company's account team was saved. {@code previousRenewalOwner} is who looked after its renewals before
-     * (the renewal manager, else the account manager).
+     * Called when a company's account team was saved. {@code previousManager} is who was its account manager before.
      */
     @Transactional
-    public void teamChanged(UUID companyId, User previousRenewalOwner, User actor) {
+    public void teamChanged(UUID companyId, User previousManager, User actor) {
         LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
         for (Contract c : contracts.findByCompanyIdOrderByCreatedAtDesc(companyId)) {
             if (c.getStatus() == ContractStatus.PENDING_MANAGER_APPROVAL) settle(c, actor, now);
         }
-        User now_ = renewals.renewalOwnerOf(companyId);
-        if (now_ == null || previousRenewalOwner == null || previousRenewalOwner.getId().equals(now_.getId())) return;
+        User now_ = renewals.accountManagerOf(companyId);
+        if (now_ == null || previousManager == null || previousManager.getId().equals(now_.getId())) return;
         List<UUID> ids = lines.findRenewalDealIdsOfCompany(companyId);
         if (ids.isEmpty()) return;
         int moved = 0;
         for (Deal d : deals.findAllById(ids)) {
             boolean open = !"Closed Won".equalsIgnoreCase(d.getDealStage()) && !"Closed Lost".equalsIgnoreCase(d.getDealStage());
-            boolean wasTheirs = d.getDealOwner() != null && d.getDealOwner().getId().equals(previousRenewalOwner.getId());
+            boolean wasTheirs = d.getDealOwner() != null && d.getDealOwner().getId().equals(previousManager.getId());
             if (open && wasTheirs) {
-                ownership.reassignDealToManager(d, now_, actor, "The company's renewal manager changed");
+                ownership.reassignDealToManager(d, now_, actor, "The company's account manager changed");
                 moved++;
             }
         }

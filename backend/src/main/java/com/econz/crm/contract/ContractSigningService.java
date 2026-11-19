@@ -27,7 +27,7 @@ import java.util.UUID;
  *
  * <ol>
  *   <li>The Head of RevOps signs inside the CRM ({@link #signInternal}): APPROVED to INTERNAL_SIGNED.</li>
- *   <li>The contract is sent ({@link #send}): the customer gets an emailed link, and the account or renewal manager a
+ *   <li>The contract is sent ({@link #send}): the customer gets an emailed link, and the account manager a
  *       copy. INTERNAL_SIGNED to SENT_FOR_SIGNATURE. Reminders can follow ({@link #remind}, and automatically).</li>
  *   <li>The customer opens the link, proves they own the email address with a one-time code, reads the document and
  *       signs ({@link #sign}). The contract completes, the finished document and certificate are made, the signed copy
@@ -222,7 +222,7 @@ public class ContractSigningService {
     /**
      * Instead of the CRM's signing page the customer signs a clean PDF in whatever tool they use and sends it back. Possible
      * any time after Econz has signed, even after the signing link went out (the link then stops working). Open to the
-     * company's account or renewal manager, administrators and contract managers; no RevOps confirmation is needed.
+     * company's account manager, administrators and contract managers; no RevOps confirmation is needed.
      *
      * @param emailCustomer true: the clean document is emailed to the customer now; false: the manager sends it themselves
      *                      (it is kept under the contract's documents)
@@ -335,7 +335,7 @@ public class ContractSigningService {
 
     private void requireOwnToolAccess(Contract c, User actor) {
         if (!contractService.canUseExternalSigning(actor, c)) {
-            throw new ForbiddenException("Only the company's account manager, its renewal manager or an administrator can do this.");
+            throw new ForbiddenException("Only the company's account manager or an administrator can do this.");
         }
     }
 

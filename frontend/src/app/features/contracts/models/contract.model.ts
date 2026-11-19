@@ -15,7 +15,7 @@ export type ContractStatus =
 
 export type ContractRegion = 'IND' | 'US' | 'UAE' | 'UK';
 export type ContractCurrency = 'INR' | 'USD' | 'AED' | 'GBP';
-export type AccountTeamRole = 'ACCOUNT_MANAGER' | 'RENEWAL_MANAGER';
+export type AccountTeamRole = 'ACCOUNT_MANAGER';
 
 export type SubscriptionPlan = 'M12' | 'M24' | 'M36' | 'FLEX' | 'ONE_TIME';
 export type PaymentPlan = 'YEARLY' | 'HALF_YEARLY' | 'QUARTERLY' | 'MONTHLY' | 'ONE_TIME';
@@ -89,8 +89,7 @@ export const REGIONS: { value: ContractRegion; label: string }[] = [
 export const CURRENCIES: ContractCurrency[] = ['INR', 'USD', 'AED', 'GBP'];
 
 export const ACCOUNT_TEAM_ROLES: { value: AccountTeamRole; label: string }[] = [
-  { value: 'ACCOUNT_MANAGER', label: 'Account manager' },
-  { value: 'RENEWAL_MANAGER', label: 'Renewal manager' }
+  { value: 'ACCOUNT_MANAGER', label: 'Account manager' }
 ];
 
 /** Statuses a board shows as columns, left to right. Rejected and cancelled are at the end. */
@@ -286,7 +285,7 @@ export interface Contract {
   canRemind: boolean;
   /** Set on a draft whose company has nobody to approve it before RevOps. */
   managerWarning: string | null;
-  /** Who the contract is waiting for while it is with the account or renewal manager. */
+  /** Who the contract is waiting for while it is with the account manager. */
   approvalManager: PersonRef | null;
   /** The named agreement template chosen (null: the default) and, for display, its name and version. */
   templateDocId: string | null;

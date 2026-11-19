@@ -18,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
 
 /**
- * A company's legal and tax details and its Econz account team (account, technical and renewal manager).
+ * A company's legal and tax details and its Econz account team (the account manager).
  * Anyone who can see the company can read them; changing them needs company.edit and edit access to the company.
  * A change applies to contracts made afterwards: existing contracts keep the copy they were made with.
  */
@@ -124,18 +124,18 @@ public class AccountProfileService {
     @Transactional
     public AccountProfileView saveTeam(UUID companyId, AccountTeamRequest req, User actor) {
         Company company = requireEditable(companyId, actor);
-        User previousRenewalOwner = renewals.renewalOwnerOf(companyId);
-        Map<AccountTeamRole, UUID> wanted = req.members() == null ? Map.of() : req.members();
+        User previousManager = renewals.accountManagerOf(companyId);
+        Map<String, UUID> wanted = req.members() == null ? Map.of() : req.members();
         for (AccountTeamRole role : AccountTeamRole.values()) {
-            if (!wanted.containsKey(role)) continue;
-            UUID userId = wanted.get(role);
+            if (!wanted.containsKey(role.name())) continue;
+            UUID userId = wanted.get(role.name());
             team.deleteByCompanyIdAndRole(companyId, role);
             team.flush();
             if (userId == null) continue;
             User user = userRepository.findById(userId)
                     .orElseThrow(() -> ResourceNotFoundException.of("User", "id", userId));
             if (rbac.isMarketing(user)) {
-                throw new IllegalArgumentException(user.getDisplayName() + " is in Marketing, and Marketing users cannot be an account or renewal manager.");
+                throw new IllegalArgumentException(user.getDisplayName() + " is in Marketing, and Marketing users cannot be an account manager.");
             }
             CompanyAccountTeamMember m = new CompanyAccountTeamMember();
             m.setCompanyId(companyId);
@@ -146,8 +146,8 @@ public class AccountProfileService {
         }
         audit.log(actor, "COMPANY_ACCOUNT_TEAM_UPDATED", "COMPANY", companyId,
                 "Account team updated for " + company.getCompanyName(), null, null, null);
-        // Contracts waiting for the manager follow the new team, and open renewal deals follow the renewal manager.
-        followUp.teamChanged(companyId, previousRenewalOwner, actor);
+        // Contracts waiting for the manager follow the new team, and open renewal deals follow the account manager.
+        followUp.teamChanged(companyId, previousManager, actor);
         return view(company, actor);
     }
 

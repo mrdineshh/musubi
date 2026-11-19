@@ -61,70 +61,45 @@ public class ContractRenewalService {
     private final OutboxService outbox;
     private final AuditLogService audit;
 
-    /** The person who looks after this contract: the renewal manager for renewals, otherwise the account manager. */
+    /** The person who looks after this contract: the company's account manager, otherwise the contract owner. */
     public User managerFor(Contract c) {
-        boolean renewal = "RENEWAL".equalsIgnoreCase(c.getDealType());
-        return pick(c, renewal
-                ? List.of(AccountTeamRole.RENEWAL_MANAGER, AccountTeamRole.ACCOUNT_MANAGER)
-                : List.of(AccountTeamRole.ACCOUNT_MANAGER, AccountTeamRole.RENEWAL_MANAGER));
+        User m = c.getCompany() == null ? null : accountManagerOf(c.getCompany().getId());
+        return m != null ? m : c.getOwner();
     }
 
-    /** True when the user is the company's account manager or renewal manager. */
+    /** True when the user is the company's account manager. */
     public boolean isManager(Contract c, User user) {
         if (user == null || c.getCompany() == null) return false;
-        for (CompanyAccountTeamMember m : accountTeam.findByCompanyId(c.getCompany().getId())) {
-            boolean managerRole = m.getRole() == AccountTeamRole.ACCOUNT_MANAGER || m.getRole() == AccountTeamRole.RENEWAL_MANAGER;
-            if (managerRole && m.getUser() != null && m.getUser().getId().equals(user.getId())) return true;
-        }
-        return false;
+        User m = accountManagerOf(c.getCompany().getId());
+        return m != null && m.getId().equals(user.getId());
     }
 
     /**
-     * The person whose approval comes before RevOps: the company's renewal manager for a Renewal contract, otherwise its
-     * account manager. Null when none is set (or the person is no longer active); the contract then goes straight to RevOps.
+     * The person whose approval comes before RevOps: the company's account manager, for every contract (renewals included).
+     * Null when none is set; the contract then goes straight to RevOps.
      */
     public User approvalManager(Contract c) {
-        if (c.getCompany() == null) return null;
-        AccountTeamRole role = "RENEWAL".equalsIgnoreCase(c.getDealType()) ? AccountTeamRole.RENEWAL_MANAGER : AccountTeamRole.ACCOUNT_MANAGER;
-        for (CompanyAccountTeamMember m : accountTeam.findByCompanyId(c.getCompany().getId())) {
-            if (m.getRole() == role && m.getUser() != null) return m.getUser();
-        }
-        return null;
+        return c.getCompany() == null ? null : accountManagerOf(c.getCompany().getId());
     }
 
     /** What to tell the person preparing a contract when its company has nobody to approve it first. */
     public String missingManagerWarning(Contract c) {
         if (approvalManager(c) != null) return null;
-        boolean renewal = "RENEWAL".equalsIgnoreCase(c.getDealType());
-        String who = renewal ? "renewal manager" : "account manager";
-        return "This company has no " + who + ", so this " + (c.getKind() == ContractKind.NDA ? "NDA" : "order")
-                + " goes straight to RevOps for approval. Add a " + who + " on the company page to have them approve it first.";
+        return "This company has no account manager, so this " + (c.getKind() == ContractKind.NDA ? "NDA" : "order")
+                + " goes straight to RevOps for approval. Add an account manager on the company page to have them approve it first.";
     }
 
-    /** Who owns the renewal Deal: renewal manager, else account manager, else the contract owner. */
+    /** Who owns a renewal Deal: the company's account manager, otherwise the contract owner. */
     public User renewalOwner(Contract c) {
-        return pick(c, List.of(AccountTeamRole.RENEWAL_MANAGER, AccountTeamRole.ACCOUNT_MANAGER));
+        return managerFor(c);
     }
 
-    /** The company's renewal manager, else its account manager (active people only); null when there is neither. */
-    public User renewalOwnerOf(UUID companyId) {
-        List<CompanyAccountTeamMember> team = accountTeam.findByCompanyId(companyId);
-        for (AccountTeamRole role : List.of(AccountTeamRole.RENEWAL_MANAGER, AccountTeamRole.ACCOUNT_MANAGER)) {
-            for (CompanyAccountTeamMember m : team) {
-                if (m.getRole() == role && m.getUser() != null) return m.getUser();
-            }
+    /** The company's account manager; null when it has none. */
+    public User accountManagerOf(UUID companyId) {
+        for (CompanyAccountTeamMember m : accountTeam.findByCompanyId(companyId)) {
+            if (m.getRole() == AccountTeamRole.ACCOUNT_MANAGER && m.getUser() != null) return m.getUser();
         }
         return null;
-    }
-
-    private User pick(Contract c, List<AccountTeamRole> order) {
-        List<CompanyAccountTeamMember> team = accountTeam.findByCompanyId(c.getCompany().getId());
-        for (AccountTeamRole role : order) {
-            for (CompanyAccountTeamMember m : team) {
-                if (m.getRole() == role && m.getUser() != null) return m.getUser();
-            }
-        }
-        return c.getOwner();
     }
 
     private static final java.util.regex.Pattern EMAIL = java.util.regex.Pattern.compile("^[^\\s@,;]+@[^\\s@,;]+\\.[^\\s@,;]+$");

@@ -697,15 +697,12 @@ export class ContractFormPageComponent implements OnInit {
   readonly profile = signal<AccountProfile | null>(null);
   readonly domains = computed<CompanyDomain[]>(() => this.profile()?.domains ?? []);
 
-  /** Shown once a company is chosen: who approves before RevOps is its account manager (renewal manager for a renewal). */
+  /** Shown once a company is chosen: who approves before RevOps is its account manager. */
   managerWarning(): string | null {
     const p = this.profile();
     if (!p || !this.f.companyId) return null;
-    const renewal = this.f.kind === 'ORDER' && this.f.dealType === 'RENEWAL';
-    const role = renewal ? 'RENEWAL_MANAGER' : 'ACCOUNT_MANAGER';
-    if (p.team.some(m => m.role === role)) return null;
-    const who = renewal ? 'renewal manager' : 'account manager';
-    return `This company has no ${who}, so this ${this.f.kind === 'NDA' ? 'NDA' : 'order'} goes straight to RevOps for approval. Add a ${who} on the company page to have them approve it first.`;
+    if (p.team.some(m => m.role === 'ACCOUNT_MANAGER')) return null;
+    return `This company has no account manager, so this ${this.f.kind === 'NDA' ? 'NDA' : 'order'} goes straight to RevOps for approval. Add an account manager on the company page to have them approve it first.`;
   }
   readonly dealTypes = computed(() => this.catalog().dealTypes.filter(t => t.active));
   private readonly companyText$ = new Subject<string>();

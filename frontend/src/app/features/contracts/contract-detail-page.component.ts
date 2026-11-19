@@ -504,8 +504,8 @@ export class ContractDetailPageComponent implements OnInit {
     return !!c.approvalManager && c.approvalManager.id === this.rbac.profile()?.id;
   }
 
-  managerRole(c: Contract): string {
-    return (c.summary.dealType || '').toUpperCase() === 'RENEWAL' ? 'renewal manager' : 'account manager';
+  managerRole(_c: Contract): string {
+    return 'account manager';
   }
 
   canPullBack(c: Contract): boolean {
@@ -580,7 +580,7 @@ export class ContractDetailPageComponent implements OnInit {
     const ok = await this.confirm.confirm({
       title: 'Send to the customer?',
       message: `${c.summary.signatoryName} (${c.signatoryEmail}) will get an email with a link to review and sign ${c.summary.contractNumber}. ` +
-        'The account or renewal manager gets a copy.',
+        'The account manager gets a copy.',
       confirmText: 'Send', confirmTheme: 'primary'
     });
     if (ok) this.run(this.api.send(c.summary.id), 'Sent to the customer for signature');

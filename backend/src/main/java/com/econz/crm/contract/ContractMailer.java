@@ -102,7 +102,7 @@ public class ContractMailer {
         send(sender, signer.getEmail(), subject, plain, layout("Your signing code", body), null);
     }
 
-    /** To the account or renewal manager when a contract goes out to the customer. */
+    /** To the account manager when a contract goes out to the customer. */
     public void sendManagerCopy(Contract c, ContractSigner customer, User manager, User sender) {
         String domain = c.getDomain() == null ? "" : c.getDomain().getDomain();
         String subject = "Sent to customer: " + c.getContractNumber() + " " + c.getCustomerName();
@@ -143,7 +143,7 @@ public class ContractMailer {
         send(sender, signer.getEmail(), subject, plain, layout("Econz replied to your comments", body), attachment(doc, pdf));
     }
 
-    /** To the sender and the account or renewal manager when the customer sends the contract back with comments. */
+    /** To the sender and the account manager when the customer sends the contract back with comments. */
     public void sendChangesRequested(Contract c, ContractSigner customer, String summary, String message, User to, User sender) {
         String subject = "Changes requested: " + c.getContractNumber() + " " + c.getCustomerName();
         String link = contractLink(c) + "/review";
@@ -165,7 +165,7 @@ public class ContractMailer {
         send(sender, to.getEmail(), subject, plain, layout("Customer asked for changes", body), null);
     }
 
-    /** To the sender and the account or renewal manager when the customer declines to sign. */
+    /** To the sender and the account manager when the customer declines to sign. */
     public void sendDeclined(Contract c, ContractSigner customer, String reason, User to, User sender) {
         String subject = "Declined by customer: " + c.getContractNumber() + " " + c.getCustomerName();
         String plain = "Hello " + to.getDisplayName() + ",\n\n" + customer.getName() + " (" + c.getCustomerName() + ") declined to sign "

@@ -126,9 +126,9 @@ class ContractManagerFollowUpTest {
     }
 
     @Test
-    void openRenewalDealsOfThePreviousRenewalManagerMoveToTheNewOne() {
+    void openRenewalDealsOfThePreviousAccountManagerMoveToTheNewOne() {
         when(contracts.findByCompanyIdOrderByCreatedAtDesc(company.getId())).thenReturn(List.of());
-        when(renewals.renewalOwnerOf(company.getId())).thenReturn(newManager);
+        when(renewals.accountManagerOf(company.getId())).thenReturn(newManager);
         Deal mine = deal("Lead", manager);
         Deal closed = deal("Closed Won", manager);
         Deal someoneElses = deal("Lead", owner);
@@ -145,9 +145,9 @@ class ContractManagerFollowUpTest {
     }
 
     @Test
-    void nothingMovesWhenTheRenewalOwnerIsTheSame() {
+    void nothingMovesWhenTheAccountManagerIsTheSame() {
         when(contracts.findByCompanyIdOrderByCreatedAtDesc(company.getId())).thenReturn(List.of());
-        when(renewals.renewalOwnerOf(company.getId())).thenReturn(manager);
+        when(renewals.accountManagerOf(company.getId())).thenReturn(manager);
         followUp.teamChanged(company.getId(), manager, person("Admin"));
         verifyNoInteractions(ownership);
     }

@@ -19,7 +19,7 @@ import {
 import { LiveUpdatesService, onLiveChanges } from '../../../core/services/live-updates.service';
 
 /**
- * A customer company's Econz account team (account and renewal manager) and its legal and tax details.
+ * A customer company's Econz account manager and its legal and tax details.
  * These fill in the customer block of new contracts; contracts already made keep their own copy.
  */
 @Component({
@@ -77,13 +77,11 @@ import { LiveUpdatesService, onLiveChanges } from '../../../core/services/live-u
       <form class="ap-body" *ngIf="editing()" (ngSubmit)="save(p)">
         <div class="ap-group">
           <label class="ap-f" *ngFor="let r of roles"><span>{{ r.label }}</span>
-            <select [(ngModel)]="team[r.value]" [name]="r.value" [disabled]="r.value === 'RENEWAL_MANAGER' && sameManager">
+            <select [(ngModel)]="team[r.value]" [name]="r.value">
               <option value="">Not assigned</option>
               <option *ngFor="let u of users()" [value]="u.id">{{ u.name }}</option>
             </select>
           </label>
-          <label class="ap-chk"><input type="checkbox" [(ngModel)]="sameManager" name="sameManager" (ngModelChange)="onSameChange()" id="chk-same-manager" />
-            Renewal manager is the account manager</label>
         </div>
         <div class="ap-group">
           <label class="ap-f"><span>Legal name</span><input [(ngModel)]="form.legalName" name="legalName" maxlength="255" /></label>
@@ -168,8 +166,7 @@ export class AccountProfilePanelComponent implements OnChanges {
   readonly saving = signal(false);
 
   newDomain = '';
-  sameManager = true;
-  team: Record<AccountTeamRole, string> = { ACCOUNT_MANAGER: '', RENEWAL_MANAGER: '' };
+  team: Record<AccountTeamRole, string> = { ACCOUNT_MANAGER: '' };
   form = this.blankForm();
 
   private live = inject(LiveUpdatesService);
@@ -243,10 +240,6 @@ export class AccountProfilePanelComponent implements OnChanges {
   mismatchError(): string { return this.gstError() || this.panError() ? '' : taxMismatch(this.form.gstNumber, this.form.panNumber); }
   hasTaxError(): boolean { return !!(this.gstError() || this.panError() || this.mismatchError()); }
 
-  onSameChange(): void {
-    if (this.sameManager) this.team.RENEWAL_MANAGER = this.team.ACCOUNT_MANAGER;
-  }
-
   startEdit(p: AccountProfile): void {
     this.form = {
       legalName: p.legalName, shortName: p.shortName, gstNumber: p.gstNumber, vatNumber: p.vatNumber, panNumber: p.panNumber, taxNotes: p.taxNotes,
@@ -254,8 +247,6 @@ export class AccountProfilePanelComponent implements OnChanges {
       defaultVatPercent: p.defaultVatPercent
     };
     for (const r of this.roles) this.team[r.value] = p.team.find(t => t.role === r.value)?.user.id ?? '';
-    // Most accounts have one person doing both jobs, so that is the starting point unless they differ today.
-    this.sameManager = this.team.ACCOUNT_MANAGER === this.team.RENEWAL_MANAGER;
     if (!this.users().length) {
       this.userApi.list().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: r => this.users.set((r.data ?? []).filter(u => u.roleName !== 'MARKETING')) });
     }
@@ -269,7 +260,6 @@ export class AccountProfilePanelComponent implements OnChanges {
     this.saving.set(true);
     const members: Partial<Record<AccountTeamRole, string | null>> = {};
     for (const r of this.roles) members[r.value] = this.team[r.value] || null;
-    if (this.sameManager) members.RENEWAL_MANAGER = this.team.ACCOUNT_MANAGER || null;
     this.api.saveAccountProfile(p.companyId, this.form).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => this.api.saveAccountTeam(p.companyId, members).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: r => { this.saving.set(false); this.editing.set(false); this.profile.set(r.data); this.toast.success('Account details saved'); },

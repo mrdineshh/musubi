@@ -10,7 +10,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-/** One of our people on a customer account: account, technical or renewal manager. */
+/** One of our people on a customer account: its account manager. */
 @Entity
 @Table(name = "company_account_team")
 @Getter

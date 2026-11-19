@@ -227,7 +227,7 @@ public class ContractService {
         c.setManagerWaitSince(managerFirst ? java.time.LocalDateTime.now(java.time.ZoneOffset.UTC) : null);
         c.setManagerRemindedAt(null);
         c.setManagerEscalatedAt(null);
-        String role = "RENEWAL".equalsIgnoreCase(c.getDealType()) ? "renewal manager" : "account manager";
+        String role = "account manager";
         changeStatus(c, target, actor, managerFirst
                 ? actor.getDisplayName() + " submitted it to " + manager.getDisplayName() + " for approval as the company's " + role + ". After that it goes to RevOps."
                 : "Submitted for approval");
@@ -278,7 +278,7 @@ public class ContractService {
 
     private void requireManagerDecision(Contract c, User actor) {
         if (!canDecideAsManager(actor, c)) {
-            throw new ForbiddenException("Only the company's account manager (renewal manager for a renewal) can approve or reject this at this step.");
+            throw new ForbiddenException("Only the company's account manager can approve or reject this at this step.");
         }
     }
 
@@ -289,7 +289,7 @@ public class ContractService {
             requireManagerDecision(c, actor);
             requireTransition(c, ContractStatus.PENDING_APPROVAL);
             User expected = renewals.approvalManager(c);
-            String role = "RENEWAL".equalsIgnoreCase(c.getDealType()) ? "renewal manager" : "account manager";
+            String role = "account manager";
             boolean inPlace = expected != null && !expected.getId().equals(actor.getId());
             changeStatus(c, ContractStatus.PENDING_APPROVAL, actor, inPlace
                     ? actor.getDisplayName() + " approved it in place of " + expected.getDisplayName() + ", the company's " + role + ". Now with RevOps."
@@ -412,7 +412,7 @@ public class ContractService {
 
     /**
      * Switching a contract to the customer's own signing tool, uploading their signed copy and recording a decline:
-     * the company's account manager or renewal manager, an administrator, or someone who manages contracts.
+     * the company's account manager, an administrator, or someone who manages contracts.
      */
     boolean canUseExternalSigning(User actor, Contract c) {
         return rbac.hasPermission(actor, "contract.view")

@@ -528,7 +528,7 @@ class ContractServiceTest {
     }
 
     @Test
-    void theCompanysAccountOrRenewalManagerCanOpenItsContracts() {
+    void theCompanysAccountManagerCanOpenItsContracts() {
         Contract c = stored(draft(twoLines()));
         when(access.canViewContract(any(), any())).thenReturn(false);
         User manager = User.builder().id(UUID.randomUUID()).name("M").email("m@econz.net").build();

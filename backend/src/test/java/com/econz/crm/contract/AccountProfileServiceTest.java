@@ -22,7 +22,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.*;
 
-/** Who may change a company's account details, and who may be its account or renewal manager. */
+/** Who may change a company's account details, and who may be its account manager. */
 class AccountProfileServiceTest {
 
     private CompanyAccountProfileRepository profiles;
@@ -84,7 +84,7 @@ class AccountProfileServiceTest {
     }
 
     private static com.econz.crm.contract.dto.ContractDtos.AccountTeamRequest team(AccountTeamRole role, User user) {
-        return new com.econz.crm.contract.dto.ContractDtos.AccountTeamRequest(Map.of(role, user.getId()));
+        return new com.econz.crm.contract.dto.ContractDtos.AccountTeamRequest(Map.of(role.name(), user.getId()));
     }
 
     @Test
@@ -108,7 +108,7 @@ class AccountProfileServiceTest {
     }
 
     @Test
-    void aMarketingUserCannotBeAnAccountOrRenewalManager() {
+    void aMarketingUserCannotBeAnAccountManager() {
         for (AccountTeamRole role : AccountTeamRole.values()) {
             IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
                     () -> service.saveTeam(company.getId(), team(role, marketing), manager));
@@ -177,5 +177,14 @@ class AccountProfileServiceTest {
         when(contractService.cancelOrderOfDeal(any(), any(), anyString())).thenReturn(null);
         service.setDomainStatus(company.getId(), lostDomainId, CompanyDomain.Status.LOST, null, admin);
         assertEquals("Closed Lost", deal.getDealStage());
+    }
+
+    @Test
+    void aPageOpenedBeforeTheRenewalManagerWasRemovedStillSavesAndTheOldRoleIsIgnored() {
+        when(users.findById(manager.getId())).thenReturn(Optional.of(manager));
+        var req = new com.econz.crm.contract.dto.ContractDtos.AccountTeamRequest(
+                Map.of("ACCOUNT_MANAGER", manager.getId(), "RENEWAL_MANAGER", creator.getId()));
+        assertDoesNotThrow(() -> service.saveTeam(company.getId(), req, admin));
+        verify(team, times(1)).save(any(CompanyAccountTeamMember.class));
     }
 }

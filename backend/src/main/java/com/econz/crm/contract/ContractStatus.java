@@ -5,7 +5,7 @@ import java.util.Set;
 
 /**
  * Contract workflow. Econz signs first (the Head of RevOps), then the contract goes to the customer:
- * DRAFT -> PENDING_MANAGER_APPROVAL (the company's account manager, or its renewal manager for a renewal; skipped
+ * DRAFT -> PENDING_MANAGER_APPROVAL (the company's account manager; skipped
  * when there is none or when that person sent it) -> PENDING_APPROVAL -> APPROVED -> INTERNAL_SIGNED -> SENT_FOR_SIGNATURE -> CUSTOMER_SIGNED -> COMPLETED.
  * A rejected contract goes back to DRAFT for changes. Anything not finished can be cancelled.
  * The customer can send the contract back with comments instead of signing (CHANGES_REQUESTED): Econz then answers and

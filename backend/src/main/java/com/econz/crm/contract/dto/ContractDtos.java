@@ -218,7 +218,8 @@ public final class ContractDtos {
             boolean canEdit) {}
 
     /** A null userId clears that role. */
-    public record AccountTeamRequest(Map<AccountTeamRole, UUID> members) {}
+    /** Keyed by role name; only ACCOUNT_MANAGER counts. A page opened before the renewal manager was removed may still send that key, and it is ignored. */
+    public record AccountTeamRequest(Map<String, UUID> members) {}
 
     // ─── Exchange rates and the dashboard ──────────────────────────────────────
 

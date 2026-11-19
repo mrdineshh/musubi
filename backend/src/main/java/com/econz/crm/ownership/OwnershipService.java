@@ -154,7 +154,7 @@ public class OwnershipService {
     }
 
     /**
-     * A renewal Deal follows its company's renewal manager. The system moves it, so the usual "who may reassign" check does not
+     * A renewal Deal follows its company's account manager. The system moves it, so the usual "who may reassign" check does not
      * apply; the change is written to the deal's ownership history and the audit log, and both people are told.
      */
     @Transactional
