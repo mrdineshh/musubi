@@ -1,0 +1,200 @@
+package com.econz.crm.contract;
+
+import com.econz.crm.company.Company;
+import com.econz.crm.contact.Contact;
+import com.econz.crm.contract.dto.ContractDtos.ContractRequest;
+import com.econz.crm.deal.Deal;
+import com.econz.crm.deal.DealContact;
+import com.econz.crm.deal.DealContactId;
+import com.econz.crm.deal.DealRepository;
+import com.econz.crm.notification.NotificationService;
+import com.econz.crm.rbac.RbacService;
+import com.econz.crm.user.User;
+import com.econz.crm.user.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.transaction.PlatformTransactionManager;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.*;
+
+class DealDraftCreatorTest {
+
+    private DealRepository deals;
+    private ContractRepository contracts;
+    private ContractLineItemRepository lines;
+    private ContractDealTypeRepository dealTypes;
+    private ProductSkuRepository skus;
+    private CompanyAccountProfileRepository profiles;
+    private CompanyAccountTeamRepository accountTeam;
+    private UserRepository users;
+    private RbacService rbac;
+    private ContractService contractService;
+    private DealDraftCreator creator;
+
+    private final User seller = User.builder().id(UUID.randomUUID()).name("Seller").email("s@econz.net").build();
+    private final User marketer = User.builder().id(UUID.randomUUID()).name("Marketer").email("m@econz.net").build();
+    private final User manager = User.builder().id(UUID.randomUUID()).name("Manager").email("am@econz.net").build();
+    private final Company company = Company.builder().id(UUID.randomUUID()).companyName("Acme Corp").build();
+
+    @BeforeEach
+    void setUp() {
+        deals = mock(DealRepository.class);
+        contracts = mock(ContractRepository.class);
+        lines = mock(ContractLineItemRepository.class);
+        dealTypes = mock(ContractDealTypeRepository.class);
+        skus = mock(ProductSkuRepository.class);
+        profiles = mock(CompanyAccountProfileRepository.class);
+        accountTeam = mock(CompanyAccountTeamRepository.class);
+        users = mock(UserRepository.class);
+        rbac = mock(RbacService.class);
+        contractService = mock(ContractService.class);
+        creator = new DealDraftCreator(deals, contracts, lines, dealTypes, skus, profiles, accountTeam, users, rbac,
+                contractService, mock(NotificationService.class), mock(PlatformTransactionManager.class));
+
+        when(contracts.findLiveOrderOfDeal(any())).thenReturn(Optional.empty());
+        when(lines.findByRenewalDealId(any())).thenReturn(List.of());
+        when(accountTeam.findByCompanyId(any())).thenReturn(List.of());
+        when(users.findById(seller.getId())).thenReturn(Optional.of(seller));
+        when(rbac.canOwnContracts(any())).thenAnswer(i -> i.getArgument(0) != null && i.getArgument(0) != marketer);
+        when(contractService.createDraftForDeal(any(), any(), any(), anyString())).thenAnswer(i -> {
+            Contract c = new Contract();
+            c.setId(UUID.randomUUID());
+            c.setContractNumber("ORD-IN-2026-0042");
+            return c;
+        });
+    }
+
+    private Deal deal(String stage, User owner, Contact... contacts) {
+        Deal d = Deal.builder().id(UUID.randomUUID()).dealName("Acme rollout").company(company).dealStage(stage)
+                .dealOwner(owner).currency("USD").closeDate(LocalDate.of(2026, 12, 1)).build();
+        for (Contact c : contacts) {
+            d.getDealContacts().add(DealContact.builder().deal(d).contact(c).id(new DealContactId(d.getId(), c.getId())).build());
+        }
+        when(deals.findById(d.getId())).thenReturn(Optional.of(d));
+        return d;
+    }
+
+    private ContractRequest madeRequest(User expectedOwner) {
+        ArgumentCaptor<ContractRequest> req = ArgumentCaptor.forClass(ContractRequest.class);
+        verify(contractService).createDraftForDeal(req.capture(), eq(expectedOwner), any(), anyString());
+        return req.getValue();
+    }
+
+    private static <T> T eq(T v) { return org.mockito.ArgumentMatchers.eq(v); }
+
+    @Test
+    void aNewBusinessDealGetsADraftOrderWithItsDetailsAndNoDealType() {
+        Contact jane = Contact.builder().id(UUID.randomUUID()).firstName("Jane").lastName("Doe").company(company).build();
+        Deal d = deal("Negotiation", seller, jane);
+        CompanyAccountProfile p = new CompanyAccountProfile();
+        p.setRegion(ContractRegion.UK);
+        p.setDefaultCurrency(ContractCurrency.GBP);
+        when(profiles.findById(company.getId())).thenReturn(Optional.of(p));
+
+        creator.create(d.getId(), seller.getId());
+
+        ContractRequest r = madeRequest(seller);
+        assertEquals(ContractKind.ORDER, r.kind());
+        assertEquals("Acme rollout", r.title());
+        assertEquals(d.getId(), r.dealId());
+        assertNull(r.dealType(), "PSNB or BT is the owner's choice");
+        assertEquals(ContractRegion.UK, r.region());
+        assertEquals(ContractCurrency.GBP, r.currency());
+        assertEquals(jane.getId(), r.signatoryContactId(), "the deal's only contact signs");
+        assertEquals(LocalDate.of(2026, 12, 1), r.startDate());
+        assertTrue(r.lineItems().isEmpty());
+        assertNotNull(d.getContractDraftCreatedAt(), "a deal gets its draft only once");
+    }
+
+    @Test
+    void withoutAnAccountProfileTheDealCurrencyDecidesRegionAndCurrency() {
+        Deal d = deal("Negotiation", seller);
+        when(profiles.findById(any())).thenReturn(Optional.empty());
+        creator.create(d.getId(), seller.getId());
+        ContractRequest r = madeRequest(seller);
+        assertEquals(ContractCurrency.USD, r.currency());
+        assertEquals(ContractRegion.US, r.region());
+        assertNull(r.signatoryContactId(), "no contact on the deal: left for the owner");
+    }
+
+    @Test
+    void anOwnerWhoCannotOwnContractsHandsTheDraftToTheAccountManager() {
+        Deal d = deal("Negotiation", marketer);
+        when(profiles.findById(any())).thenReturn(Optional.empty());
+        CompanyAccountTeamMember am = new CompanyAccountTeamMember();
+        am.setRole(AccountTeamRole.ACCOUNT_MANAGER);
+        am.setUser(manager);
+        when(accountTeam.findByCompanyId(company.getId())).thenReturn(List.of(am));
+        creator.create(d.getId(), seller.getId());
+        madeRequest(manager);
+    }
+
+    @Test
+    void nothingIsMadeTwiceOrWhenTheDealAlreadyHasAnOrderOrIsNotInNegotiation() {
+        Deal again = deal("Negotiation", seller);
+        again.setContractDraftCreatedAt(java.time.LocalDateTime.now());
+        creator.create(again.getId(), seller.getId());
+
+        Deal elsewhere = deal("Proposal", seller);
+        creator.create(elsewhere.getId(), seller.getId());
+
+        Deal withOrder = deal("Negotiation", seller);
+        when(contracts.findLiveOrderOfDeal(withOrder.getId())).thenReturn(Optional.of(new Contract()));
+        creator.create(withOrder.getId(), seller.getId());
+        assertNotNull(withOrder.getContractDraftCreatedAt(), "an order made by hand means no draft later either");
+
+        verify(contractService, never()).createDraftForDeal(any(), any(), any(), anyString());
+    }
+
+    @Test
+    void aRenewalDealGetsARenewalDraftWithTheRenewedProductCopied() {
+        Deal d = deal("Negotiation", seller);
+        Contract previous = new Contract();
+        previous.setContractNumber("ORD-IN-2025-0003");
+        previous.setCurrency(ContractCurrency.INR);
+        previous.setRegion(ContractRegion.IND);
+        previous.setCustomerName("Acme Corporation Pvt Ltd");
+        previous.setSignatoryEmail("jane@acme.com");
+        CompanyDomain domain = new CompanyDomain();
+        domain.setId(UUID.randomUUID());
+        ContractLineItem line = new ContractLineItem();
+        line.setContract(previous);
+        line.setSkuId(UUID.randomUUID());
+        line.setProductName("Workspace Business");
+        line.setQuantity(new BigDecimal("25"));
+        line.setSubscriptionPlan(SubscriptionPlan.M12);
+        line.setPaymentPlan(PaymentPlan.YEARLY);
+        line.setDomain(domain);
+        line.setRenewalDate(LocalDate.of(2027, 4, 1));
+        line.setUnitSellPrice(new BigDecimal("900"));
+        when(lines.findByRenewalDealId(d.getId())).thenReturn(List.of(line));
+        ProductSku sku = mock(ProductSku.class);
+        when(sku.isActive()).thenReturn(true);
+        when(sku.priceFor(ContractCurrency.INR, SubscriptionPlan.M12)).thenReturn(new ProductSkuPrice());
+        when(skus.findById(line.getSkuId())).thenReturn(Optional.of(sku));
+        ContractDealType renewal = new ContractDealType();
+        renewal.setCode("RENEWAL");
+        when(dealTypes.findById("RENEWAL")).thenReturn(Optional.of(renewal));
+
+        creator.create(d.getId(), seller.getId());
+
+        ContractRequest r = madeRequest(seller);
+        assertEquals("RENEWAL", r.dealType());
+        assertEquals(ContractCurrency.INR, r.currency());
+        assertEquals("Acme Corporation Pvt Ltd", r.customerName());
+        assertEquals(1, r.lineItems().size());
+        assertEquals(line.getSkuId(), r.lineItems().get(0).skuId());
+        assertEquals(LocalDate.of(2027, 4, 1), r.lineItems().get(0).startDate(), "the renewal starts on the renewal date");
+        assertEquals(0, new BigDecimal("900").compareTo(r.lineItems().get(0).unitSellPrice()));
+    }
+}

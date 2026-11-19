@@ -93,4 +93,8 @@ public class Deal {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "assigned_team_id")
     private Team assignedTeam;
+
+    /** When a draft order was made automatically for this deal (it entered Negotiation); a deal gets one only once. */
+    @Column(name = "contract_draft_created_at")
+    private java.time.LocalDateTime contractDraftCreatedAt;
 }

@@ -9,6 +9,10 @@ import com.econz.crm.company.Company;
 import com.econz.crm.company.CompanyService;
 import com.econz.crm.contact.Contact;
 import com.econz.crm.contact.ContactRepository;
+import com.econz.crm.contract.Contract;
+import com.econz.crm.contract.ContractDealSync;
+import com.econz.crm.contract.ContractRepository;
+import com.econz.crm.contract.ContractStatus;
 import com.econz.crm.deal.dto.DealCreateRequest;
 import com.econz.crm.deal.dto.DealResponse;
 import com.econz.crm.deal.dto.DealUpdateRequest;
@@ -32,6 +36,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -59,6 +64,8 @@ public class DealService {
     private final SavedViewService savedViewService;
     private final SavedViewAccessService savedViewAccessService;
     private final ViewFilterExecutor viewFilterExecutor;
+    private final ContractRepository contractRepository;
+    private final ApplicationEventPublisher events;
 
     // ─── Create ───────────────────────────────────────────────────────────────
 
@@ -99,6 +106,9 @@ public class DealService {
 
         Deal saved = dealRepository.save(deal); // cascade saves deal_contacts
         ownershipService.recordInitialOwnership("DEAL", saved.getId(), dealOwner, actor);
+        if (ContractDealSync.NEGOTIATION.equalsIgnoreCase(saved.getDealStage())) {
+            events.publishEvent(new DealEnteredNegotiationEvent(saved.getId(), actor.getId()));
+        }
         notificationService.notify(dealOwner, actor, com.econz.crm.notification.NotificationService.Draft.of(
                 com.econz.crm.notification.NotificationType.NEW_DEAL, "DEAL", "New deal assigned to you",
                 actor.getDisplayName() + " created deal \"" + saved.getDealName() + "\" with you as the owner.",
@@ -127,7 +137,16 @@ public class DealService {
         if (!rbacService.isAdmin(actor) && !recordAccessService.canViewDeal(actor, d)) {
             throw new ForbiddenException("You do not have access to this deal.");
         }
-        return DealResponse.from(d, actor, recordAccessService, rbacService);
+        DealResponse response = DealResponse.from(d, actor, recordAccessService, rbacService);
+        response.setLinkedOrder(linkedOrder(d.getId()));
+        return response;
+    }
+
+    /** The order the deal follows, for the deal page (its card, and which fields are locked). */
+    private DealResponse.LinkedOrder linkedOrder(UUID dealId) {
+        return contractRepository.findLiveOrderOfDeal(dealId).map(o -> new DealResponse.LinkedOrder(o.getId(), o.getContractNumber(),
+                o.getStatus().name(), o.getStatus().label(), o.getTotalValue(), o.getCurrency().name(),
+                !o.getLineItems().isEmpty() && o.getTotalValue() != null && o.getTotalValue().signum() > 0)).orElse(null);
     }
 
     @Transactional(readOnly = true)
@@ -297,6 +316,8 @@ public class DealService {
             }
         }
 
+        guardOrderControlledFields(deal, req);
+
         if (req.getCompanyId() != null) deal.setCompany(effectiveCompany);
 
         // Scalar field updates
@@ -329,7 +350,12 @@ public class DealService {
 
         Deal updatedDeal = dealRepository.save(deal);
         notifyDealChanges(updatedDeal, previousStage, previousOwner, actor);
+        if (ContractDealSync.NEGOTIATION.equalsIgnoreCase(updatedDeal.getDealStage())
+                && !ContractDealSync.NEGOTIATION.equalsIgnoreCase(previousStage)) {
+            events.publishEvent(new DealEnteredNegotiationEvent(updatedDeal.getId(), actor.getId()));
+        }
         DealResponse response = DealResponse.from(updatedDeal);
+        response.setLinkedOrder(linkedOrder(updatedDeal.getId()));
         outboxService.appendEvent(
                 CrmEventType.DEAL_UPDATED, "DEAL", response.getId(),
                 actor.getId(),
@@ -345,6 +371,10 @@ public class DealService {
     @Transactional
     public void delete(UUID id, User actor) {
         Deal deal = findOrThrow(id);
+        contractRepository.findLiveOrderOfDeal(id).ifPresent(order -> {
+            throw new IllegalArgumentException("This deal has the order " + order.getContractNumber()
+                    + ". Cancel the order first, then delete the deal.");
+        });
         UUID deletedId = deal.getId();
         String dealName = deal.getDealName();
         dealRepository.delete(deal);
@@ -359,6 +389,47 @@ public class DealService {
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────────────
+
+    /**
+     * A deal with an order follows it: Contract Sent and Closed Won are set only by the order, Closed Lost needs the order
+     * cancelled (or declined) first, a won deal's stage no longer changes, and once the order has products the amounts and
+     * currency come from it. The company cannot change under an order either.
+     */
+    private void guardOrderControlledFields(Deal deal, DealUpdateRequest req) {
+        Contract order = contractRepository.findLiveOrderOfDeal(deal.getId()).orElse(null);
+        if (order == null) return;
+        String no = order.getContractNumber();
+        String next = req.getDealStage();
+        if (next != null && !next.trim().equalsIgnoreCase(deal.getDealStage() == null ? "" : deal.getDealStage().trim())) {
+            if (order.getStatus() == ContractStatus.COMPLETED) {
+                throw new IllegalArgumentException("This deal was won with " + no + ". Its stage follows the order and cannot be changed.");
+            }
+            if (ContractDealSync.CLOSED_WON.equalsIgnoreCase(next.trim())) {
+                throw new IllegalArgumentException("Closed Won is set automatically when the customer signs " + no + ".");
+            }
+            if (ContractDealSync.CONTRACT_SENT.equalsIgnoreCase(next.trim())) {
+                throw new IllegalArgumentException("Contract Sent is set automatically when " + no + " is sent to the customer.");
+            }
+            if (ContractDealSync.CLOSED_LOST.equalsIgnoreCase(next.trim()) && order.getStatus() != ContractStatus.REJECTED) {
+                throw new IllegalArgumentException("This deal has the order " + no + " in progress. Cancel the order first, then mark the deal as lost.");
+            }
+        }
+        if (req.getCompanyId() != null && !req.getCompanyId().equals(deal.getCompany().getId())) {
+            throw new IllegalArgumentException("The company of this deal cannot change while it has the order " + no + ".");
+        }
+        boolean priced = !order.getLineItems().isEmpty() && order.getTotalValue() != null && order.getTotalValue().signum() > 0;
+        if (priced && (changed(req.getAmount(), deal.getAmount()) || changed(req.getTopLine(), deal.getTopLine())
+                || changed(req.getBottomLine(), deal.getBottomLine())
+                || (req.getCurrency() != null && !req.getCurrency().equalsIgnoreCase(String.valueOf(deal.getCurrency()))))) {
+            throw new IllegalArgumentException("The amount, top line, bottom line and currency of this deal come from the order " + no
+                    + ". Change them on the order.");
+        }
+    }
+
+    /** A value sent in the request that differs from the stored one (null in the request means "not changing"). */
+    private static boolean changed(java.math.BigDecimal requested, java.math.BigDecimal current) {
+        return requested != null && (current == null || requested.compareTo(current) != 0);
+    }
 
     /** Stage moves go to the owner and the creator; a new owner is told they have the deal. */
     private void notifyDealChanges(Deal deal, String previousStage, User previousOwner, User actor) {

@@ -46,6 +46,7 @@ class ContractServiceTest {
     private NotificationService notifications;
     private JdbcTemplate jdbc;
     private ContractService service;
+    private DealRepository dealRepo;
 
     private final User owner = User.builder().id(UUID.randomUUID()).name("Owner").email("o@econz.net").build();
     private final User head = User.builder().id(UUID.randomUUID()).name("Head").email("h@econz.net").build();
@@ -78,6 +79,9 @@ class ContractServiceTest {
         access = mock(RecordAccessService.class);
         notifications = mock(NotificationService.class);
         jdbc = mock(JdbcTemplate.class);
+        dealRepo = mock(DealRepository.class);
+        when(contracts.findLiveOrdersOfDeal(any())).thenReturn(List.of());
+        when(contracts.findLiveOrderOfDeal(any())).thenCallRealMethod();
 
         when(contracts.save(any(Contract.class))).thenAnswer(i -> {
             Contract c = i.getArgument(0);
@@ -125,8 +129,10 @@ class ContractServiceTest {
         when(access.canEditContract(any(), any())).thenAnswer(i -> i.getArgument(0) != viewer);
         when(access.canViewCompany(any(), any())).thenReturn(true);
 
-        service = new ContractService(contracts, events, dealTypes, skus, domains, renewals, mock(ContractFxService.class), documentService, profiles, companies,
-                mock(ContactRepository.class), mock(DealRepository.class), users, rbac, access,
+        service = new ContractService(contracts, events, dealTypes, skus, domains, renewals,
+                new ContractDealSync(dealRepo, mock(AuditLogService.class), notifications),
+                mock(ContractFxService.class), documentService, profiles, companies,
+                mock(ContactRepository.class), dealRepo, users, rbac, access,
                 mock(VisibilityScopeHelper.class), mock(com.econz.crm.contract.agreement.AgreementTemplateService.class), mock(AuditLogService.class), notifications, jdbc);
     }
 
@@ -552,6 +558,98 @@ class ContractServiceTest {
         assertTrue(ContractStatus.APPROVED.allowedNext().contains(ContractStatus.INTERNAL_SIGNED));
         assertFalse(ContractStatus.APPROVED.allowedNext().contains(ContractStatus.SENT_FOR_SIGNATURE));
         assertTrue(ContractStatus.INTERNAL_SIGNED.allowedNext().contains(ContractStatus.SENT_FOR_SIGNATURE));
+    }
+
+    // ─── Deal ↔ order ──────────────────────────────────────────────────────────
+
+    private com.econz.crm.deal.Deal deal(String stage) {
+        com.econz.crm.deal.Deal d = com.econz.crm.deal.Deal.builder().id(UUID.randomUUID()).dealName("Acme rollout").company(company)
+                .dealStage(stage).amount(new BigDecimal("999")).currency("USD").dealOwner(owner).build();
+        when(dealRepo.findById(d.getId())).thenReturn(Optional.of(d));
+        when(access.canViewDeal(any(), any())).thenReturn(true);
+        return d;
+    }
+
+    private ContractRequest orderForDeal(UUID dealId, ContractKind kind, List<LineItemRequest> lines) {
+        return new ContractRequest(kind, "Annual licence", company.getId(), dealId, ContractRegion.IND,
+                kind == ContractKind.ORDER ? "PSNB" : null, ContractCurrency.INR, null, null, null,
+                null, null, "1 Main Road, Pune", "27ABCDE1234F1Z5", null, null, "Jane Doe", "jane@acme.com", "+91 9876543210", "CFO", null,
+                null, null, null, null, null, "ACME", null, null, null, lines, null);
+    }
+
+    @Test
+    void theDealTakesItsAmountsAndCurrencyFromItsOrder() {
+        com.econz.crm.deal.Deal d = deal("Negotiation");
+        service.create(orderForDeal(d.getId(), ContractKind.ORDER, twoLines()), owner);
+        assertEquals(0, new BigDecimal("2300").compareTo(d.getAmount()));
+        assertEquals(0, new BigDecimal("2300").compareTo(d.getTopLine()));
+        Contract c = stored();
+        assertEquals(0, c.getTotalValue().subtract(c.getTotalCost()).compareTo(d.getBottomLine()), "bottom line = value less cost");
+        assertEquals("INR", d.getCurrency());
+    }
+
+    @Test
+    void anOrderWithoutProductsLeavesTheDealAmountAlone() {
+        com.econz.crm.deal.Deal d = deal("Negotiation");
+        service.create(orderForDeal(d.getId(), ContractKind.ORDER, List.of()), owner);
+        assertEquals(0, new BigDecimal("999").compareTo(d.getAmount()));
+        assertEquals("USD", d.getCurrency());
+    }
+
+    @Test
+    void anNdaIsNeverLinkedToADeal() {
+        com.econz.crm.deal.Deal d = deal("Negotiation");
+        ContractRequest nda = new ContractRequest(ContractKind.NDA, "Mutual NDA", company.getId(), d.getId(),
+                ContractRegion.US, null, ContractCurrency.USD, LocalDate.of(2026, 5, 1), null, null,
+                null, null, null, null, null, null, "Jane Doe", "jane@acme.com", null, null, null,
+                null, null, null, null, null, null, null, null, null, List.of(), null);
+        service.create(nda, owner);
+        assertNull(stored().getDeal());
+    }
+
+    @Test
+    void aDealHasOneOrderAtATime() {
+        com.econz.crm.deal.Deal d = deal("Negotiation");
+        Contract existing = new Contract();
+        existing.setId(UUID.randomUUID());
+        existing.setContractNumber("ORD-IN-2026-0007");
+        when(contracts.findLiveOrdersOfDeal(d.getId())).thenReturn(List.of(existing));
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> service.create(orderForDeal(d.getId(), ContractKind.ORDER, twoLines()), owner));
+        assertTrue(ex.getMessage().contains("ORD-IN-2026-0007"));
+    }
+
+    @Test
+    void theDealStageFollowsTheOrderThroughSendingSigningAndDeclining() {
+        com.econz.crm.deal.Deal d = deal("Negotiation");
+        service.create(orderForDeal(d.getId(), ContractKind.ORDER, twoLines()), owner);
+        Contract c = stored();
+
+        c.setStatus(ContractStatus.PENDING_APPROVAL);
+        service.changeStatus(c, ContractStatus.REJECTED, head, "internal");
+        assertEquals("Negotiation", d.getDealStage(), "an internal rejection does not lose the deal");
+
+        c.setStatus(ContractStatus.INTERNAL_SIGNED);
+        service.changeStatus(c, ContractStatus.SENT_FOR_SIGNATURE, head, "sent");
+        assertEquals("Contract Sent", d.getDealStage());
+
+        service.changeStatus(c, ContractStatus.CHANGES_REQUESTED, null, "Customer", "comments");
+        assertEquals("Negotiation", d.getDealStage());
+
+        c.setStatus(ContractStatus.SENT_FOR_SIGNATURE);
+        service.changeStatus(c, ContractStatus.REJECTED, null, "Customer", "declined");
+        assertEquals("Closed Lost", d.getDealStage(), "the customer declining loses the deal");
+
+        service.changeStatus(c, ContractStatus.DRAFT, owner, "reopened");
+        assertEquals("Negotiation", d.getDealStage(), "reopening a declined order puts the deal back in negotiation");
+
+        service.changeStatus(c, ContractStatus.CANCELLED, owner, "cancelled");
+        assertEquals("Negotiation", d.getDealStage());
+
+        c.setStatus(ContractStatus.CUSTOMER_SIGNED);
+        service.changeStatus(c, ContractStatus.COMPLETED, null, "Customer", "signed");
+        assertEquals("Closed Won", d.getDealStage());
+        assertEquals(LocalDate.now(java.time.ZoneOffset.UTC), d.getCloseDate());
     }
 
     private Contract stored() {

@@ -35,6 +35,19 @@ export interface Deal {
   canEdit?: boolean;
   canDelete?: boolean;
   canActivity?: boolean;
+  /** The order this deal follows (its stage and amounts come from it); set when one deal is read. */
+  linkedOrder?: LinkedOrder | null;
+}
+
+export interface LinkedOrder {
+  id: string;
+  contractNumber: string;
+  status: string;
+  statusLabel: string;
+  totalValue?: number | null;
+  currency: string;
+  /** The order has products and a value, so the deal's amounts come from it. */
+  priced: boolean;
 }
 
 export interface DealCreateRequest {

@@ -57,6 +57,7 @@ public class ContractService {
     private final ProductSkuRepository skus;
     private final CompanyDomainRepository domains;
     private final ContractRenewalService renewals;
+    private final ContractDealSync dealSync;
     private final ContractFxService fx;
     private final ContractDocumentService documentService;
     private final CompanyAccountProfileRepository profiles;
@@ -135,15 +136,42 @@ public class ContractService {
         c.setStatus(ContractStatus.DRAFT);
         c.setCreatedBy(actor);
         c.setOwner(actor);   // whoever creates a contract owns it, and that does not change
-        apply(c, req, actor);
+        apply(c, req, actor, false);
         c.setContractNumber(nextNumber(c.getKind(), c.getRegion()));
         Contract saved = contracts.save(c);
         event(saved, "CREATED", null, ContractStatus.DRAFT, actor, saved.getContractNumber() + " created");
         noteNewContact(saved, actor);
+        dealSync.syncAmounts(saved, actor);
         audit.log(actor, "CONTRACT_CREATED", "CONTRACT", saved.getId(),
                 "Contract created: " + saved.getContractNumber() + " (" + saved.getTitle() + ")", null,
                 Map.of("kind", saved.getKind().name(), "company", saved.getCustomerName()), null);
         return toView(saved, actor);
+    }
+
+    /**
+     * A draft order made by the system for a deal that entered Negotiation (see {@link DealDraftCreator}). No permission or
+     * visibility checks: the deal owner (or account manager) gets it whatever their own access to the company.
+     *
+     * @param owner who owns the draft
+     * @param actor who moved the deal (written on the timeline and the audit log)
+     */
+    @Transactional
+    public Contract createDraftForDeal(ContractRequest req, User owner, User actor, String detail) {
+        Contract c = new Contract();
+        c.setKind(req.kind());
+        c.setStatus(ContractStatus.DRAFT);
+        c.setCreatedBy(actor != null ? actor : owner);
+        c.setOwner(owner);
+        apply(c, req, actor != null ? actor : owner, true);
+        c.setContractNumber(nextNumber(c.getKind(), c.getRegion()));
+        Contract saved = contracts.save(c);
+        event(saved, "CREATED", null, ContractStatus.DRAFT, actor, saved.getContractNumber() + " created automatically. " + detail);
+        noteNewContact(saved, actor);
+        dealSync.syncAmounts(saved, actor);
+        audit.log(actor, "CONTRACT_CREATED", "CONTRACT", saved.getId(),
+                "Contract created automatically: " + saved.getContractNumber() + " (" + saved.getTitle() + ")", null,
+                Map.of("kind", saved.getKind().name(), "company", saved.getCustomerName(), "deal", saved.getDeal() != null ? saved.getDeal().getId().toString() : ""), null);
+        return saved;
     }
 
     /** The timeline says so when saving made a CRM contact of the signing authority. */
@@ -162,10 +190,11 @@ public class ContractService {
             throw new IllegalArgumentException("A contract can be changed only while it is a draft or rejected.");
         }
         if (req.kind() != c.getKind()) throw new IllegalArgumentException("The kind of a contract cannot be changed.");
-        apply(c, req, actor);
+        apply(c, req, actor, false);
         Contract saved = contracts.save(c);
         event(saved, "UPDATED", saved.getStatus(), saved.getStatus(), actor, "Details updated");
         noteNewContact(saved, actor);
+        dealSync.syncAmounts(saved, actor);
         audit.log(actor, "CONTRACT_UPDATED", "CONTRACT", saved.getId(),
                 "Contract updated: " + saved.getContractNumber(), null, null, null);
         return toView(saved, actor);
@@ -417,6 +446,8 @@ public class ContractService {
         audit.log(actor, "CONTRACT_STATUS_CHANGED", "CONTRACT", c.getId(),
                 c.getContractNumber() + ": " + from.label() + " -> " + target.label(), null,
                 Map.of("from", from.name(), "to", target.name()), null);
+        String dealNote = dealSync.onStatusChange(c, from, target, actor);
+        if (dealNote != null) event(c, "DEAL_UPDATED", target, target, actor, actorName, dealNote);
     }
 
     void event(Contract c, String type, ContractStatus from, ContractStatus to, User actor, String detail) {
@@ -480,10 +511,11 @@ public class ContractService {
 
     // ─── Applying a request ────────────────────────────────────────────────────
 
-    private void apply(Contract c, ContractRequest req, User actor) {
+    /** @param system made by the system for a deal: no access checks for the user */
+    private void apply(Contract c, ContractRequest req, User actor, boolean system) {
         Company company = companyRepository.findById(req.companyId())
                 .orElseThrow(() -> ResourceNotFoundException.of("Company", "id", req.companyId()));
-        if (!rbac.isAdmin(actor) && !access.canViewCompany(actor, company)) {
+        if (!system && !rbac.isAdmin(actor) && !access.canViewCompany(actor, company)) {
             throw new ForbiddenException("You do not have access to this company.");
         }
         c.setCompany(company);
@@ -499,8 +531,9 @@ public class ContractService {
         c.setDescription(blankToNull(req.description()));
         c.setUpdatedBy(actor);
 
-        // Deal link (optional): the deal must belong to the same company and be visible to the user.
-        if (req.dealId() == null) {
+        // Deal link (orders only, optional): the deal must belong to the same company and be visible to the user, and a
+        // deal has one order at a time (its stage and amounts follow that order). NDAs are not connected to deals.
+        if (req.dealId() == null || req.kind() == ContractKind.NDA) {
             c.setDeal(null);
         } else {
             Deal deal = dealRepository.findById(req.dealId())
@@ -508,8 +541,14 @@ public class ContractService {
             if (!deal.getCompany().getId().equals(company.getId())) {
                 throw new IllegalArgumentException("The deal belongs to a different company.");
             }
-            if (!rbac.isAdmin(actor) && !(rbac.hasPermission(actor, "deal.view") && access.canViewDeal(actor, deal))) {
+            if (!system && !rbac.isAdmin(actor) && !(rbac.hasPermission(actor, "deal.view") && access.canViewDeal(actor, deal))) {
                 throw new ForbiddenException("You do not have access to this deal.");
+            }
+            for (Contract other : contracts.findLiveOrdersOfDeal(deal.getId())) {
+                if (!other.getId().equals(c.getId())) {
+                    throw new IllegalArgumentException("The deal \"" + deal.getDealName() + "\" already has the order " + other.getContractNumber()
+                            + ". A deal has one order: cancel that one first, or create a new deal for this order.");
+                }
             }
             c.setDeal(deal);
         }

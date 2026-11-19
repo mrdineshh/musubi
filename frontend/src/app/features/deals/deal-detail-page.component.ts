@@ -6,6 +6,7 @@ import { DealApiService, Deal } from '../../core/services/api/deal-api.service';
 import { Company } from '../../core/services/api/company-api.service';
 import { Contact } from '../../core/services/api/contact-api.service';
 import { ToastService } from '../../core/services/toast.service';
+import { RbacService } from '../../core/auth/rbac.service';
 import { LiveUpdatesService, LiveBatch, onLiveChanges } from '../../core/services/live-updates.service';
 import { DealFormComponent } from './components/deal-form/deal-form.component';
 import { ConfirmationDialogComponent } from '../../shared/components/confirmation-dialog/confirmation-dialog.component';
@@ -210,6 +211,25 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
           </div>
         </div>
 
+        <!-- Order: the deal's stage and amounts follow it -->
+        <div class="info-card order-card">
+          <div class="info-card-header">
+            <h3 class="info-card-title">Order</h3>
+          </div>
+          @if (deal()?.linkedOrder; as o) {
+            <a class="order-row" [routerLink]="['/contracts', o.id]" title="Open the order">
+              <span class="order-no">{{ o.contractNumber }}</span>
+              <span class="status-badge" [ngClass]="orderBadge(o.status)">{{ o.statusLabel }}</span>
+              <span class="order-value" *ngIf="o.priced">{{ o.totalValue | crmCurrency:o.currency }}</span>
+            </a>
+            <p class="order-note">The stage and amounts of this deal follow this order.</p>
+          } @else {
+            <p class="order-note">No order yet. A draft order is created automatically when this deal moves to <strong>Negotiation</strong>.</p>
+            <a *ngIf="canCreateOrder()" class="btn btn-secondary btn-sm order-create" routerLink="/contracts/new"
+               [queryParams]="{ kind: 'ORDER', dealId: dealId }">Create order now</a>
+          }
+        </div>
+
         <!-- Ownership, Sharing & Team Access Panel -->
         <app-ownership-panel
           objectType="deal"
@@ -315,6 +335,18 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
     </crm-confirmation-dialog>
   `,
   styles: [`
+    /* Order card: same type sizes as the property rows above it. */
+    .order-card .order-row {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 8px; margin: 2px 0 4px;
+      border: 1px solid var(--border); border-radius: 6px; background: var(--bg-surface-subtle);
+      text-decoration: none; color: inherit; transition: border-color .15s ease, background .15s ease;
+    }
+    .order-card .order-row:hover { border-color: var(--primary); background: var(--bg-surface-hover); }
+    .order-no { font-size: 10.5px; font-weight: 700; color: var(--primary); }
+    .order-value { margin-left: auto; font-size: 10.5px; font-weight: 650; color: var(--text-primary); }
+    .order-note { font-size: 9.5px; line-height: 1.45; color: var(--text-secondary); margin: 2px 0 0; }
+    .order-note strong { color: var(--text-primary); font-weight: 650; }
+    .order-create { margin-top: 6px; }
 
     .workspace-page-container {
       display: flex;
@@ -410,6 +442,21 @@ export class DealDetailPageComponent implements OnInit {
   private api = inject(DealApiService);
   private propApi = inject(CustomPropertyApiService);
   private toast = inject(ToastService);
+  private rbac = inject(RbacService);
+
+  /** Anyone who may create contracts and edit this deal can start its order by hand. */
+  canCreateOrder(): boolean {
+    return this.rbac.can('contract.create') && this.deal()?.canEdit !== false;
+  }
+
+  orderBadge(status: string): string {
+    switch (status) {
+      case 'COMPLETED': return 'badge-green';
+      case 'REJECTED': return 'badge-danger';
+      case 'CANCELLED': return 'badge-gray';
+      default: return 'badge-amber';
+    }
+  }
 
   dealId = '';
   deal = signal<Deal | undefined>(undefined);

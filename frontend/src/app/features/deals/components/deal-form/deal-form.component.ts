@@ -1,7 +1,7 @@
 import { Component, Input, Output, EventEmitter, OnInit, inject, ViewChild, ChangeDetectionStrategy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
-import { Deal, DealCreateRequest } from '../../../../core/services/api/deal-api.service';
+import { Deal, DealCreateRequest, LinkedOrder } from '../../../../core/services/api/deal-api.service';
 import { Company, CompanyApiService, CompanyCreateRequest } from '../../../../core/services/api/company-api.service';
 import { Contact, ContactApiService, ContactCreateRequest } from '../../../../core/services/api/contact-api.service';
 import { CompanyFormComponent } from '../../../companies/components/company-form/company-form.component';
@@ -55,8 +55,11 @@ export interface DealFormPayload extends DealCreateRequest {
             <label class="form-label" for="dealStage">Deal Stage <span class="required-star">*</span></label>
             <select id="dealStage" formControlName="dealStage" class="filter-select">
               <option value="">Select stage...</option>
-              <option *ngFor="let st of dealStages" [value]="st">{{ st }}</option>
+              <option *ngFor="let st of dealStages" [value]="st" [disabled]="stageLocked(st)">{{ st }}{{ stageLocked(st) ? ' (set by the order)' : '' }}</option>
             </select>
+            <p class="rf-hint" *ngIf="linked as o">
+              Follows the order <strong>{{ o.contractNumber }}</strong> ({{ o.statusLabel }}): Contract Sent, Closed Won and Closed Lost are set by the order{{ o.status === 'COMPLETED' ? ', and a won deal keeps its stage' : '' }}.
+            </p>
             <div *ngIf="form.get('dealStage')?.invalid && form.get('dealStage')?.touched" class="form-error">
               Deal stage is required.
             </div>
@@ -100,10 +103,12 @@ export interface DealFormPayload extends DealCreateRequest {
           <div class="form-group">
             <label class="form-label" for="currency">Currency</label>
             <select id="currency" formControlName="currency" class="filter-select">
-              <option value="USD">USD ($)</option>
-              <option value="EUR">EUR (€)</option>
-              <option value="GBP">GBP (£)</option>
               <option value="INR">INR (₹)</option>
+              <option value="USD">USD ($)</option>
+              <option value="AED">AED (د.إ)</option>
+              <option value="GBP">GBP (£)</option>
+              <!-- older deals in euros keep their currency until it is changed -->
+              <option *ngIf="initialData?.currency === 'EUR'" value="EUR">EUR (€)</option>
             </select>
           </div>
 
@@ -116,6 +121,9 @@ export interface DealFormPayload extends DealCreateRequest {
             <label class="form-label" for="bottomLine">Bottom Line (Profit)</label>
             <input id="bottomLine" type="number" formControlName="bottomLine" class="input" min="0" placeholder="e.g. 200000" />
           </div>
+          <p class="rf-hint rf-hint--wide" *ngIf="linked?.priced">
+            Amount, top line, bottom line and currency come from the order <strong>{{ linked!.contractNumber }}</strong>. Change the products or prices on the order.
+          </p>
         </div>
       </section>
       <section class="rf-section">
@@ -250,6 +258,11 @@ export interface DealFormPayload extends DealCreateRequest {
   `,
   styles: [`
     .rf-multi { min-height: 72px; }
+    /* Same type size as the form's other notes (.rf-note), under the field it explains. */
+    .rf-hint { font-size: 10px; line-height: 1.4; color: var(--text-secondary); margin: 4px 0 0; }
+    .rf-hint strong { color: var(--text-primary); font-weight: 650; }
+    .rf-hint--wide { grid-column: 1 / -1; margin-top: -2px; padding: 6px 8px; border-radius: 6px;
+                     background: var(--info-bg, #eef6fb); border: 1px solid var(--info-border, #c4e0f1); }
   `]
 })
 export class DealFormComponent implements OnInit {
@@ -295,8 +308,27 @@ export class DealFormComponent implements OnInit {
     contactIds: [[], Validators.required],
   });
 
+  /** The order this deal follows, when editing a deal that has one. */
+  linked: LinkedOrder | null = null;
+
+  /** Stages only the order sets (and every stage once the order completed). The current stage stays selectable. */
+  stageLocked(stage: string): boolean {
+    const o = this.linked;
+    if (!o || stage === this.initialData?.dealStage) return false;
+    if (o.status === 'COMPLETED') return true;
+    if (stage === 'Closed Won' || stage === 'Contract Sent') return true;
+    return stage === 'Closed Lost' && o.status !== 'REJECTED';
+  }
+
   ngOnInit(): void {
     this.loadCompanies();
+    this.linked = this.initialData?.linkedOrder ?? null;
+    if (this.linked) {
+      // the order decides these; disabled controls are not sent, so the deal keeps the order's values
+      this.form.get('companyId')?.disable();
+      if (this.linked.status === 'COMPLETED') this.form.get('dealStage')?.disable();
+      if (this.linked.priced) ['amount', 'currency', 'topLine', 'bottomLine'].forEach(k => this.form.get(k)?.disable());
+    }
     if (this.initialData) {
       const companyId = this.initialData.company?.id || this.initialData.companyId || '';
       this.form.patchValue({

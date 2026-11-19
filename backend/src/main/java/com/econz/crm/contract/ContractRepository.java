@@ -81,6 +81,19 @@ public interface ContractRepository extends JpaRepository<Contract, UUID> {
     @EntityGraph(attributePaths = {"owner", "company"})
     List<Contract> findByCompanyIdOrderByCreatedAtDesc(UUID companyId);
 
+    /**
+     * The orders of a deal that are not cancelled, the one the deal follows first: a completed order, then the most
+     * recently changed. A deal has at most one such order; older data may have more.
+     */
+    @Query("SELECT c FROM Contract c WHERE c.deal.id = :dealId AND c.kind = com.econz.crm.contract.ContractKind.ORDER "
+            + "AND c.status <> com.econz.crm.contract.ContractStatus.CANCELLED "
+            + "ORDER BY CASE WHEN c.status = com.econz.crm.contract.ContractStatus.COMPLETED THEN 0 ELSE 1 END, c.updatedAt DESC")
+    List<Contract> findLiveOrdersOfDeal(@Param("dealId") UUID dealId);
+
+    default java.util.Optional<Contract> findLiveOrderOfDeal(UUID dealId) {
+        return findLiveOrdersOfDeal(dealId).stream().findFirst();
+    }
+
     long countByCompanyId(UUID companyId);
 
     /** Everything a person owns, for ownership transfer and for the checks before a user is deleted. */

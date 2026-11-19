@@ -626,8 +626,11 @@ export class DealsPageComponent implements OnInit {
   }
 
   openEdit(deal: Deal) {
-    this.selectedDeal.set(deal);
-    this.viewState.set('edit');
+    // the full deal carries its order, which decides the fields the form locks
+    this.api.get(deal.id).subscribe({
+      next: r => { this.selectedDeal.set(r.data); this.viewState.set('edit'); },
+      error: () => { this.selectedDeal.set(deal); this.viewState.set('edit'); }
+    });
   }
 
   openDetails(deal: Deal) {

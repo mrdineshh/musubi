@@ -51,6 +51,12 @@ public class DealResponse {
     private Boolean canDelete;
     private Boolean canActivity;
 
+    /** The order this deal follows (stage and amounts come from it); null when it has none. Set on the single-deal read. */
+    private LinkedOrder linkedOrder;
+
+    public record LinkedOrder(UUID id, String contractNumber, String status, String statusLabel,
+                              BigDecimal totalValue, String currency, boolean priced) {}
+
     public static DealResponse from(Deal d) {
         List<ContactSummary> contacts = d.getDealContacts().stream()
                 .map(dc -> new ContactSummary(

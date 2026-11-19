@@ -233,8 +233,8 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
             <label class="fld"><span class="lbl">Title</span>
               <input class="cmp-input" name="title" [(ngModel)]="f.title" maxlength="255" [placeholder]="defaultTitle()" id="ctr-title" />
             </label>
-            <label class="fld"><span class="lbl">Linked deal (optional)</span>
-              <select class="cmp-select" name="deal" [(ngModel)]="f.dealId" [disabled]="!f.companyId">
+            <label class="fld" *ngIf="f.kind === 'ORDER'"><span class="lbl">Linked deal (optional)</span>
+              <select class="cmp-select" name="deal" [(ngModel)]="f.dealId" [disabled]="!f.companyId" title="The deal's stage and amounts follow this order">
                 <option value="">No deal</option>
                 <option *ngFor="let d of deals()" [value]="d.id">{{ d.dealName }}</option>
               </select>
@@ -885,7 +885,25 @@ export class ContractFormPageComponent implements OnInit {
       this.applyDefaultDealType();
       this.loadTemplates(kind);
       const companyId = this.route.snapshot.queryParamMap.get('companyId');
-      if (companyId) {
+      const fromDeal = kind === 'ORDER' ? this.route.snapshot.queryParamMap.get('dealId') : null;
+      if (fromDeal) {
+        // "Create order" on a deal page: the order starts from the deal's company and name, linked to the deal
+        this.dealApi.get(fromDeal).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+          next: d => {
+            const deal = d.data;
+            this.companyApi.get(deal.companyId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+              next: r => {
+                this.pickCompany(r.data);
+                this.f.dealId = deal.id;
+                if (!this.f.title) this.f.title = deal.dealName;
+                this.cdr.markForCheck();
+              },
+              error: () => { /* the user can pick a company by hand */ }
+            });
+          },
+          error: () => { /* the user can pick the deal by hand */ }
+        });
+      } else if (companyId) {
         this.companyApi.get(companyId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
           next: r => this.pickCompany(r.data),
           error: () => { /* the user can pick a company by hand */ }
