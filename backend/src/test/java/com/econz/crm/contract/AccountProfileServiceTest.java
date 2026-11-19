@@ -18,6 +18,8 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.*;
 
 /** Who may change a company's account details, and who may be its account or renewal manager. */
@@ -29,6 +31,10 @@ class AccountProfileServiceTest {
     private UserRepository users;
     private RbacService rbac;
     private AccountProfileService service;
+    private CompanyDomainRepository domainRepo;
+    private ContractLineItemRepository lineRepo;
+    private com.econz.crm.deal.DealRepository dealRepo;
+    private ContractService contractService;
 
     private final User creator = person("Creator");
     private final User manager = person("Manager");
@@ -50,9 +56,14 @@ class AccountProfileServiceTest {
         users = mock(UserRepository.class);
         rbac = mock(RbacService.class);
         RecordAccessService access = mock(RecordAccessService.class);
-        service = new AccountProfileService(profiles, team, mock(CompanyDomainRepository.class), mock(ContractLineItemRepository.class),
-                mock(com.econz.crm.deal.DealRepository.class), mock(com.econz.crm.notification.NotificationService.class),
-                companies, users, rbac, access, mock(AuditLogService.class), mock(ContractManagerFollowUp.class), mock(ContractRenewalService.class));
+        domainRepo = mock(CompanyDomainRepository.class);
+        lineRepo = mock(ContractLineItemRepository.class);
+        dealRepo = mock(com.econz.crm.deal.DealRepository.class);
+        contractService = mock(ContractService.class);
+        service = new AccountProfileService(profiles, team, domainRepo, lineRepo,
+                dealRepo, mock(com.econz.crm.notification.NotificationService.class),
+                companies, users, rbac, access, mock(AuditLogService.class), mock(ContractManagerFollowUp.class), mock(ContractRenewalService.class),
+                contractService);
         when(companies.findById(company.getId())).thenReturn(Optional.of(company));
         when(profiles.findById(any())).thenReturn(Optional.empty());
         when(rbac.isAdmin(admin)).thenReturn(true);
@@ -120,5 +131,51 @@ class AccountProfileServiceTest {
         // the account manager can change them
         assertDoesNotThrow(() -> service.saveTaxIds(company.getId(), null, null, "VAT-123", manager)
         );
+    }
+
+    private com.econz.crm.deal.Deal renewalDealOfLostDomain(String stage) {
+        CompanyDomain cd = new CompanyDomain();
+        cd.setId(UUID.randomUUID());
+        cd.setCompanyId(company.getId());
+        cd.setDomain("acme.com");
+        when(domainRepo.findById(cd.getId())).thenReturn(Optional.of(cd));
+        com.econz.crm.deal.Deal deal = com.econz.crm.deal.Deal.builder().id(UUID.randomUUID()).dealName("Acme renewal 2027")
+                .company(company).dealStage(stage).dealOwner(manager).build();
+        ContractLineItem line = new ContractLineItem();
+        line.setRenewalDealId(deal.getId());
+        when(lineRepo.findRenewalLinesOfDomain(cd.getId())).thenReturn(List.of(line));
+        when(dealRepo.findById(deal.getId())).thenReturn(Optional.of(deal));
+        lostDomainId = cd.getId();
+        return deal;
+    }
+
+    private UUID lostDomainId;
+
+    @Test
+    void markingADomainLostCancelsTheRenewalOrderInProgressAndThenClosesTheDealAsLost() {
+        com.econz.crm.deal.Deal deal = renewalDealOfLostDomain("Negotiation");
+        when(contractService.cancelOrderOfDeal(eq(deal.getId()), any(), anyString())).thenAnswer(i -> {
+            deal.setDealStage("Negotiation"); // what cancelling does to a deal
+            return "ORD-IN-2026-0042";
+        });
+        service.setDomainStatus(company.getId(), lostDomainId, CompanyDomain.Status.LOST, "churned", admin);
+        verify(contractService).cancelOrderOfDeal(eq(deal.getId()), eq(admin), contains("acme.com"));
+        assertEquals("Closed Lost", deal.getDealStage(), "the deal ends as lost, not back in negotiation");
+    }
+
+    @Test
+    void aRenewalDealThatIsAlreadyClosedIsLeftAloneAndItsOrderIsNotTouched() {
+        com.econz.crm.deal.Deal won = renewalDealOfLostDomain("Closed Won");
+        service.setDomainStatus(company.getId(), lostDomainId, CompanyDomain.Status.LOST, null, admin);
+        assertEquals("Closed Won", won.getDealStage());
+        verify(contractService, never()).cancelOrderOfDeal(any(), any(), anyString());
+    }
+
+    @Test
+    void aLostDomainWithoutAnOrderJustClosesTheDeal() {
+        com.econz.crm.deal.Deal deal = renewalDealOfLostDomain("Lead");
+        when(contractService.cancelOrderOfDeal(any(), any(), anyString())).thenReturn(null);
+        service.setDomainStatus(company.getId(), lostDomainId, CompanyDomain.Status.LOST, null, admin);
+        assertEquals("Closed Lost", deal.getDealStage());
     }
 }

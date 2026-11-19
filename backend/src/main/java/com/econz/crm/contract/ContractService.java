@@ -383,6 +383,22 @@ public class ContractService {
         return toView(contracts.save(c), actor);
     }
 
+    /**
+     * Cancels the unfinished order of a deal, for a system action (a domain marked lost): no permission checks, because the
+     * person acting need not work on contracts. A finished order (completed, cancelled) is left alone.
+     *
+     * @return the number of the order that was cancelled, or null when there was nothing to cancel
+     */
+    @Transactional
+    public String cancelOrderOfDeal(UUID dealId, User actor, String reason) {
+        Contract c = contracts.findLiveOrderOfDeal(dealId).orElse(null);
+        if (c == null || !c.getStatus().allowedNext().contains(ContractStatus.CANCELLED)) return null;
+        changeStatus(c, ContractStatus.CANCELLED, actor, "Cancelled: " + reason);
+        notifyOwner(c, actor, "Contract cancelled", c.getContractNumber() + " was cancelled: " + reason);
+        contracts.save(c);
+        return c.getContractNumber();
+    }
+
     // ─── Access ────────────────────────────────────────────────────────────────
 
     boolean canApprove(User actor) {
