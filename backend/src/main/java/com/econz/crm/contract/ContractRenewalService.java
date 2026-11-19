@@ -46,6 +46,7 @@ public class ContractRenewalService {
 
     static final String DEAL_TYPE = "Existing Business";
     static final String FIRST_STAGE = "Lead";
+    static final String PIPELINE = "Renewals";
 
     /** deals is empty when nothing was created; reason says why (null when the order simply has no renewals). */
     public record Result(List<Deal> deals, boolean contactCreated, String reason) {
@@ -133,11 +134,18 @@ public class ContractRenewalService {
         return contact;
     }
 
-    /** Creates the renewal Deals for a completed order. Safe to call again: lines that already have one are skipped. */
+    /**
+     * Creates the renewal Deals for a completed order. Safe to call again: lines that already have one are skipped.
+     *
+     * <p>One Deal per renewal date: when every recurring product renews on the same day (the usual case) the whole contract
+     * has one renewal Deal, worth the yearly total of those products; products with a different renewal date get a Deal
+     * of their own. A product whose domain is marked lost is not renewed, and One-Time products never are.</p>
+     */
     public Result createRenewals(Contract c, User actor) {
         if (c.getKind() != ContractKind.ORDER) return Result.notApplicable();
         List<ContractLineItem> due = c.getLineItems().stream()
-                .filter(l -> l.getSubscriptionPlan().recurring() && l.getDomain() != null && l.getRenewalDate() != null && l.getRenewalDealId() == null)
+                .filter(l -> l.getSubscriptionPlan().recurring() && l.getDomain() != null && l.getRenewalDate() != null && l.getRenewalDealId() == null
+                        && l.getDomain().getStatus() != CompanyDomain.Status.LOST)
                 .toList();
         if (due.isEmpty()) return Result.notApplicable();
 
@@ -160,37 +168,48 @@ public class ContractRenewalService {
             c.setSignatoryContact(contact);
         }
 
+        java.util.Map<java.time.LocalDate, List<ContractLineItem>> byDate = new java.util.TreeMap<>();
+        for (ContractLineItem l : due) byDate.computeIfAbsent(l.getRenewalDate(), d -> new ArrayList<>()).add(l);
         List<Deal> deals = new ArrayList<>();
-        for (ContractLineItem l : due) deals.add(renewalDeal(c, l, contact, owner, actor));
+        for (List<ContractLineItem> group : byDate.values()) deals.add(renewalDeal(c, group, contact, owner, actor));
         return new Result(deals, created, null);
     }
 
-    private Deal renewalDeal(Contract c, ContractLineItem l, Contact contact, User owner, User actor) {
-        String domain = l.getDomain().getDomain();
-        int year = l.getRenewalDate().getYear();
-        BigDecimal annual = LinePricing.acv(l.getSubscriptionPlan(), l.getLineTotal());
+    private static final java.time.format.DateTimeFormatter LONG_DATE = java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy", java.util.Locale.ENGLISH);
+
+    private Deal renewalDeal(Contract c, List<ContractLineItem> group, Contact contact, User owner, User actor) {
+        ContractLineItem first = group.get(0);
+        java.time.LocalDate due = first.getRenewalDate();
+        BigDecimal annual = group.stream().map(l -> LinePricing.acv(l.getSubscriptionPlan(), l.getLineTotal()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        String what = group.stream().map(l -> l.getProductName() + " (" + l.getDomain().getDomain() + ")").collect(java.util.stream.Collectors.joining(", "));
+        String name = group.size() == 1
+                ? c.getCustomerName() + " - " + first.getDomain().getDomain() + " - " + first.getProductName() + " renewal " + due.getYear()
+                : c.getCustomerName() + " - renewal " + due.format(LONG_DATE);
         Deal deal = Deal.builder()
-                .dealName(c.getCustomerName() + " - " + domain + " - " + l.getProductName() + " renewal " + year)
+                .dealName(name)
                 .company(c.getCompany())
                 .amount(annual)
+                .pipeline(PIPELINE)
                 .dealStage(FIRST_STAGE)
-                .closeDate(l.getRenewalDate())
+                .closeDate(due)
                 .dealOwner(owner)
                 .dealType(DEAL_TYPE)
                 .currency(c.getCurrency().name())
-                .description("Renewal of " + l.getProductName() + " for " + domain + " (" + c.getContractNumber() + "). Created automatically when the order was completed.")
+                .description("Renewal of " + what + " (" + c.getContractNumber() + "). Created automatically when the order was completed.")
                 .createdBy(actor)
                 .build();
         deal.getDealContacts().add(DealContact.builder().deal(deal).contact(contact)
                 .id(new DealContactId(deal.getId(), contact.getId())).build());
         Deal saved = dealRepository.save(deal);
         ownershipService.recordInitialOwnership("DEAL", saved.getId(), owner, actor);
-        l.setRenewalDealId(saved.getId());
+        for (ContractLineItem l : group) l.setRenewalDealId(saved.getId());
         if (c.getRenewalDealId() == null) c.setRenewalDealId(saved.getId());
 
         notifications.notify(owner, actor, NotificationService.Draft.of(NotificationType.NEW_DEAL, "DEAL",
                 "Renewal deal assigned to you",
-                "Renewal of " + l.getProductName() + " for " + c.getCustomerName() + " (" + domain + ") is due " + l.getRenewalDate().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                "Renewal of " + (group.size() == 1 ? first.getProductName() + " for " + c.getCustomerName() + " (" + first.getDomain().getDomain() + ")"
+                        : group.size() + " products for " + c.getCustomerName()) + " is due " + due.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
                         + ". It was created from " + c.getContractNumber() + ".",
                 saved.getId(), saved.getDealName(), NotificationService.linkFor("DEAL", saved.getId())));
         outbox.appendEvent(CrmEventType.DEAL_CREATED, "DEAL", saved.getId(), actor.getId(),

@@ -58,6 +58,7 @@ public class ContractService {
     private final CompanyDomainRepository domains;
     private final ContractRenewalService renewals;
     private final ContractDealSync dealSync;
+    private final OrderDealCreator orderDeals;
     private final ContractFxService fx;
     private final ContractDocumentService documentService;
     private final CompanyAccountProfileRepository profiles;
@@ -141,6 +142,10 @@ public class ContractService {
         Contract saved = contracts.save(c);
         event(saved, "CREATED", null, ContractStatus.DRAFT, actor, saved.getContractNumber() + " created");
         noteNewContact(saved, actor);
+        Deal dealMade = saved.getDeal() == null ? orderDeals.ensureDeal(saved, req.dealBusinessType(), actor) : orderDeals.ensureDeal(saved, null, actor);
+        if (dealMade != null && req.dealId() == null) {
+            event(saved, "DEAL_CREATED", saved.getStatus(), saved.getStatus(), actor, "Deal \"" + dealMade.getDealName() + "\" created for this order");
+        }
         dealSync.syncAmounts(saved, actor);
         audit.log(actor, "CONTRACT_CREATED", "CONTRACT", saved.getId(),
                 "Contract created: " + saved.getContractNumber() + " (" + saved.getTitle() + ")", null,
@@ -167,6 +172,7 @@ public class ContractService {
         Contract saved = contracts.save(c);
         event(saved, "CREATED", null, ContractStatus.DRAFT, actor, saved.getContractNumber() + " created automatically. " + detail);
         noteNewContact(saved, actor);
+        orderDeals.ensureDeal(saved, null, actor);
         dealSync.syncAmounts(saved, actor);
         audit.log(actor, "CONTRACT_CREATED", "CONTRACT", saved.getId(),
                 "Contract created automatically: " + saved.getContractNumber() + " (" + saved.getTitle() + ")", null,
@@ -194,6 +200,11 @@ public class ContractService {
         Contract saved = contracts.save(c);
         event(saved, "UPDATED", saved.getStatus(), saved.getStatus(), actor, "Details updated");
         noteNewContact(saved, actor);
+        boolean hadDeal = saved.getDeal() != null;
+        Deal dealMade = orderDeals.ensureDeal(saved, req.dealBusinessType(), actor);
+        if (dealMade != null && !hadDeal) {
+            event(saved, "DEAL_CREATED", saved.getStatus(), saved.getStatus(), actor, "Deal \"" + dealMade.getDealName() + "\" created for this order");
+        }
         dealSync.syncAmounts(saved, actor);
         audit.log(actor, "CONTRACT_UPDATED", "CONTRACT", saved.getId(),
                 "Contract updated: " + saved.getContractNumber(), null, null, null);
@@ -399,6 +410,30 @@ public class ContractService {
         return c.getContractNumber();
     }
 
+    /** What happened to the unfinished order of a deal when one of its domains was marked lost. */
+    public record DomainDrop(String contractNumber, boolean removed, boolean locked) {}
+
+    /**
+     * A domain was marked lost: its products leave the unfinished order of the deal (system action, no permission checks).
+     * Only a draft or rejected order can be changed; one further along is left as it is and reported as locked, so the owner
+     * can pull it back. Returns null when the deal has no order or the order has nothing of that domain.
+     */
+    @Transactional
+    public DomainDrop dropDomainFromOrderOfDeal(UUID dealId, UUID domainId, User actor, String reason) {
+        Contract c = contracts.findLiveOrderOfDeal(dealId).orElse(null);
+        if (c == null || c.getStatus() == ContractStatus.COMPLETED) return null;
+        boolean has = c.getLineItems().stream().anyMatch(l -> l.getDomain() != null && l.getDomain().getId().equals(domainId));
+        if (!has) return null;
+        if (!c.getStatus().isEditable()) return new DomainDrop(c.getContractNumber(), false, true);
+        c.getLineItems().removeIf(l -> l.getDomain() != null && l.getDomain().getId().equals(domainId));
+        recalculate(c);
+        event(c, "UPDATED", c.getStatus(), c.getStatus(), actor, "Products of a lost domain removed: " + reason);
+        Contract saved = contracts.save(c);
+        dealSync.syncAmounts(saved, actor);
+        notifyOwner(saved, actor, "Products removed from the contract", saved.getContractNumber() + ": " + reason);
+        return new DomainDrop(saved.getContractNumber(), true, false);
+    }
+
     // ─── Access ────────────────────────────────────────────────────────────────
 
     boolean canApprove(User actor) {
@@ -549,8 +584,10 @@ public class ContractService {
 
         // Deal link (orders only, optional): the deal must belong to the same company and be visible to the user, and a
         // deal has one order at a time (its stage and amounts follow that order). NDAs are not connected to deals.
-        if (req.dealId() == null || req.kind() == ContractKind.NDA) {
+        if (req.kind() == ContractKind.NDA) {
             c.setDeal(null);
+        } else if (req.dealId() == null) {
+            // an order keeps its deal; one without any gets one made when it is saved (OrderDealCreator)
         } else {
             Deal deal = dealRepository.findById(req.dealId())
                     .orElseThrow(() -> ResourceNotFoundException.of("Deal", "id", req.dealId()));

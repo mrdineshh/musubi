@@ -689,7 +689,9 @@ export class ContractDetailPageComponent implements OnInit {
 
   async remove(c: Contract): Promise<void> {
     const ok = await this.confirm.confirm({
-      title: 'Delete this contract?', message: `${c.summary.contractNumber} and its timeline will be deleted for good.`,
+      title: 'Delete this contract?',
+      message: `${c.summary.contractNumber} and its timeline will be deleted for good.`
+        + (c.dealName ? ` Its deal "${c.dealName}" stays in the pipeline; delete or change it on the deal page if you do not need it.` : ''),
       confirmText: 'Delete', confirmTheme: 'danger'
     });
     if (!ok) return;

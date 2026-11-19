@@ -142,12 +142,31 @@ public class DealService {
         return response;
     }
 
+    /** A deal list says which deals already have an order (the contract form marks them), in one query for the page. */
+    private Page<DealResponse> withOrders(Page<DealResponse> page) {
+        if (page.isEmpty()) return page;
+        Map<UUID, Contract> byDeal = new HashMap<>();
+        for (Contract c : contractRepository.findLiveOrdersOfDeals(page.getContent().stream().map(DealResponse::getId).toList())) {
+            byDeal.merge(c.getDeal().getId(), c, (a, b) -> a.getStatus() == ContractStatus.COMPLETED ? a : b);
+        }
+        page.getContent().forEach(r -> {
+            Contract o = byDeal.get(r.getId());
+            if (o != null) r.setLinkedOrder(toLinked(o));
+        });
+        return page;
+    }
+
+    private static DealResponse.LinkedOrder toLinked(Contract o) {
+        return new DealResponse.LinkedOrder(o.getId(), o.getContractNumber(), o.getStatus().name(), o.getStatus().label(),
+                o.getTotalValue(), o.getCurrency().name(),
+                !o.getLineItems().isEmpty() && o.getTotalValue() != null && o.getTotalValue().signum() > 0);
+    }
+
     /** The order the deal follows, for the deal page (its card, and which fields are locked). */
     private DealResponse.LinkedOrder linkedOrder(UUID dealId) {
-        return contractRepository.findLiveOrderOfDeal(dealId).map(o -> new DealResponse.LinkedOrder(o.getId(), o.getContractNumber(),
-                o.getStatus().name(), o.getStatus().label(), o.getTotalValue(), o.getCurrency().name(),
-                !o.getLineItems().isEmpty() && o.getTotalValue() != null && o.getTotalValue().signum() > 0)).orElse(null);
+        return contractRepository.findLiveOrderOfDeal(dealId).map(DealService::toLinked).orElse(null);
     }
+
 
     @Transactional(readOnly = true)
     public Page<DealResponse> getAll(String search, UUID companyId, UUID contactId,
@@ -171,14 +190,14 @@ public class DealService {
         }
 
         if (viewId == null) {
-            return dealRepository.findAllVisibilityScoped(
+            return withOrders(dealRepository.findAllVisibilityScoped(
                     actor.getId(),
                     canSeeAll, canSeeOwned, canSeeCreated, canSeeShared, canSeeTeam,
                     blankToNull(search), companyId, contactId, blankToNull(pipeline),
                     blankToNull(dealStage), blankToNull(dealType), ownerId,
                     teamUuid, filterUnassignedTeam,
                     pageable
-            ).map(d -> DealResponse.from(d, actor, recordAccessService, rbacService));
+            ).map(d -> DealResponse.from(d, actor, recordAccessService, rbacService)));
         }
 
         SavedView view = savedViewService.findOrThrow(viewId);
@@ -236,8 +255,8 @@ public class DealService {
                 : cb.and(preds.toArray(new jakarta.persistence.criteria.Predicate[0]));
         };
 
-        return dealRepository.findAll(visibilitySpec.and(viewSpec).and(urlSpec), pageable)
-            .map(d -> DealResponse.from(d, actor, recordAccessService, rbacService));
+        return withOrders(dealRepository.findAll(visibilitySpec.and(viewSpec).and(urlSpec), pageable)
+            .map(d -> DealResponse.from(d, actor, recordAccessService, rbacService)));
     }
 
     @Transactional(readOnly = true)

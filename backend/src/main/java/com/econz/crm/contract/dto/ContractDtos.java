@@ -75,7 +75,25 @@ public final class ContractDtos {
             @Size(max = 1000) String ccEmails,
             @Valid List<LineItemRequest> lineItems,
             /** The named agreement template to use; empty for the default of the kind. */
-            UUID templateDocId) {}
+            UUID templateDocId,
+            /** An order made without choosing a deal gets a new one: New Business or Existing Business (a renewal is always existing). */
+            String dealBusinessType) {
+
+        /** Without a deal business type: the callers that never ask for one. */
+        public ContractRequest(ContractKind kind, String title, UUID companyId, UUID dealId, ContractRegion region, String dealType,
+                               ContractCurrency currency, LocalDate startDate, LocalDate endDate, Integer termMonths,
+                               String customerName, String customerIndustry, String customerAddress, String customerTaxId,
+                               BigDecimal vatPercent, UUID signatoryContactId, String signatoryName, String signatoryEmail,
+                               String signatoryPhone, String signatoryDesignation, String signatoryAddress, Boolean ndaMutual,
+                               Integer ndaConfidentialityYears, String ndaGoverningLaw, String ndaPurpose, String description,
+                               String customerShortName, String customerTaxType, BillTo billTo, String ccEmails,
+                               List<LineItemRequest> lineItems, UUID templateDocId) {
+            this(kind, title, companyId, dealId, region, dealType, currency, startDate, endDate, termMonths, customerName,
+                    customerIndustry, customerAddress, customerTaxId, vatPercent, signatoryContactId, signatoryName, signatoryEmail,
+                    signatoryPhone, signatoryDesignation, signatoryAddress, ndaMutual, ndaConfidentialityYears, ndaGoverningLaw,
+                    ndaPurpose, description, customerShortName, customerTaxType, billTo, ccEmails, lineItems, templateDocId, null);
+        }
+    }
 
     public record RejectRequest(@NotBlank @Size(max = 1000) String reason) {}
 

@@ -211,28 +211,70 @@ public class AccountProfileService {
     }
 
     /**
-     * A domain that will not renew leaves the forecast: the renewal Deals of its product lines are closed as lost, and a
-     * renewal order still in progress for such a deal is cancelled first, so the deal and its order never disagree.
+     * A domain that will not renew leaves the forecast. A renewal Deal can carry several products (the ones that renew on the
+     * same day), so:
+     * <ul>
+     *   <li>when every domain of the deal is lost, the deal is closed as lost, after cancelling its unfinished order;</li>
+     *   <li>otherwise the deal stays open without that domain: its products leave the unfinished order (or, when the order is
+     *       already with approvers or the customer, its owner is told to pull it back), and the deal's amount follows.</li>
+     * </ul>
      */
     private void closeRenewalDeals(CompanyDomain cd, User actor) {
-        for (ContractLineItem line : lines.findRenewalLinesOfDomain(cd.getId())) {
-            deals.findById(line.getRenewalDealId()).ifPresent(deal -> {
+        java.util.Set<UUID> dealIds = new java.util.LinkedHashSet<>();
+        for (ContractLineItem line : lines.findRenewalLinesOfDomain(cd.getId())) dealIds.add(line.getRenewalDealId());
+        String reason = cd.getDomain() + " was marked as lost";
+        for (UUID dealId : dealIds) {
+            deals.findById(dealId).ifPresent(deal -> {
                 String stage = deal.getDealStage();
                 if ("Closed Won".equalsIgnoreCase(stage) || "Closed Lost".equalsIgnoreCase(stage)) return;
-                String cancelled = contractService.cancelOrderOfDeal(deal.getId(), actor, cd.getDomain() + " was marked as lost");
-                deal.setDealStage("Closed Lost"); // after the cancel, which would otherwise put the deal back in Negotiation
-                deal.setUpdatedBy(actor);
-                deals.save(deal);
-                audit.log(actor, "DEAL_STAGE_CHANGED", "DEAL", deal.getId(),
-                        "Renewal deal closed as lost because " + cd.getDomain() + " was marked lost"
-                                + (cancelled != null ? "; its order " + cancelled + " was cancelled" : ""), null, null, null);
-                notifications.notify(deal.getDealOwner(), actor, com.econz.crm.notification.NotificationService.Draft.of(
-                        com.econz.crm.notification.NotificationType.DEAL_UPDATED, "DEAL", "Renewal deal closed as lost",
-                        cd.getDomain() + " was marked as lost, so its renewal deal was closed"
-                                + (cancelled != null ? " and the order " + cancelled + " was cancelled." : "."), deal.getId(), deal.getDealName(),
-                        com.econz.crm.notification.NotificationService.linkFor("DEAL", deal.getId())));
+                List<ContractLineItem> all = lines.findByRenewalDealId(dealId);
+                List<ContractLineItem> remaining = all.stream()
+                        .filter(l -> l.getDomain() != null && l.getDomain().getStatus() != CompanyDomain.Status.LOST).toList();
+                if (remaining.isEmpty()) {
+                    closeAsLost(deal, cd, reason, actor);
+                } else {
+                    keepWithoutDomain(deal, cd, remaining, reason, actor);
+                }
             });
         }
+    }
+
+    private void closeAsLost(com.econz.crm.deal.Deal deal, CompanyDomain cd, String reason, User actor) {
+        String cancelled = contractService.cancelOrderOfDeal(deal.getId(), actor, reason);
+        deal.setDealStage("Closed Lost"); // after the cancel, which would otherwise put the deal back in Negotiation
+        deal.setUpdatedBy(actor);
+        deals.save(deal);
+        audit.log(actor, "DEAL_STAGE_CHANGED", "DEAL", deal.getId(),
+                "Renewal deal closed as lost because " + cd.getDomain() + " was marked lost"
+                        + (cancelled != null ? "; its order " + cancelled + " was cancelled" : ""), null, null, null);
+        notifications.notify(deal.getDealOwner(), actor, com.econz.crm.notification.NotificationService.Draft.of(
+                com.econz.crm.notification.NotificationType.DEAL_UPDATED, "DEAL", "Renewal deal closed as lost",
+                cd.getDomain() + " was marked as lost, so its renewal deal was closed"
+                        + (cancelled != null ? " and the order " + cancelled + " was cancelled." : "."), deal.getId(), deal.getDealName(),
+                com.econz.crm.notification.NotificationService.linkFor("DEAL", deal.getId())));
+    }
+
+    private void keepWithoutDomain(com.econz.crm.deal.Deal deal, CompanyDomain cd, List<ContractLineItem> remaining, String reason, User actor) {
+        ContractService.DomainDrop drop = contractService.dropDomainFromOrderOfDeal(deal.getId(), cd.getId(), actor, reason);
+        String what;
+        if (drop == null) {
+            // no order yet: the deal's amount is the yearly value of what is left to renew
+            java.math.BigDecimal annual = remaining.stream().map(l -> LinePricing.acv(l.getSubscriptionPlan(), l.getLineTotal()))
+                    .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+            deal.setAmount(annual);
+            deal.setUpdatedBy(actor);
+            deals.save(deal);
+            what = "It stays open for the other products, now worth " + annual.toPlainString() + ".";
+        } else if (drop.removed()) {
+            what = "Its products were removed from the order " + drop.contractNumber() + ", and the deal's amount follows.";
+        } else {
+            what = "The order " + drop.contractNumber() + " is already with approvers or the customer: pull it back to draft and remove that domain's products.";
+        }
+        audit.log(actor, "DEAL_UPDATED", "DEAL", deal.getId(), "Renewal deal kept without " + cd.getDomain() + " (" + reason + "). " + what, null, null, null);
+        notifications.notify(deal.getDealOwner(), actor, com.econz.crm.notification.NotificationService.Draft.of(
+                com.econz.crm.notification.NotificationType.DEAL_UPDATED, "DEAL", "A domain of this renewal was lost",
+                cd.getDomain() + " was marked as lost. " + what, deal.getId(), deal.getDealName(),
+                com.econz.crm.notification.NotificationService.linkFor("DEAL", deal.getId())));
     }
 
     private CompanyDomain domainOf(UUID companyId, UUID domainId) {

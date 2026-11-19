@@ -197,4 +197,54 @@ class DealDraftCreatorTest {
         assertEquals(LocalDate.of(2027, 4, 1), r.lineItems().get(0).startDate(), "the renewal starts on the renewal date");
         assertEquals(0, new BigDecimal("900").compareTo(r.lineItems().get(0).unitSellPrice()));
     }
+
+    private ContractLineItem renewedLine(Contract previous, String product, String domainName, CompanyDomain.Status status, LocalDate renewal) {
+        CompanyDomain domain = new CompanyDomain();
+        domain.setId(UUID.randomUUID());
+        domain.setDomain(domainName);
+        domain.setStatus(status);
+        ContractLineItem line = new ContractLineItem();
+        line.setContract(previous);
+        line.setSkuId(UUID.randomUUID());
+        line.setProductName(product);
+        line.setQuantity(new BigDecimal("10"));
+        line.setSubscriptionPlan(SubscriptionPlan.M12);
+        line.setPaymentPlan(PaymentPlan.YEARLY);
+        line.setDomain(domain);
+        line.setRenewalDate(renewal);
+        line.setUnitSellPrice(new BigDecimal("500"));
+        ProductSku sku = mock(ProductSku.class);
+        when(sku.isActive()).thenReturn(true);
+        when(sku.priceFor(ContractCurrency.INR, SubscriptionPlan.M12)).thenReturn(new ProductSkuPrice());
+        when(skus.findById(line.getSkuId())).thenReturn(Optional.of(sku));
+        return line;
+    }
+
+    @Test
+    void theRenewalDraftCopiesEveryProductOfTheRenewalDealAndSkipsTheOnesWhoseDomainIsLost() {
+        Deal d = deal("Negotiation", seller);
+        Contract previous = new Contract();
+        previous.setContractNumber("ORD-IN-2025-0003");
+        previous.setCurrency(ContractCurrency.INR);
+        previous.setRegion(ContractRegion.IND);
+        LocalDate due = LocalDate.of(2027, 4, 1);
+        ContractLineItem workspace = renewedLine(previous, "Workspace Business", "acme.com", CompanyDomain.Status.ACTIVE, due);
+        ContractLineItem security = renewedLine(previous, "Security", "acme.io", CompanyDomain.Status.ACTIVE, due);
+        ContractLineItem gone = renewedLine(previous, "Vault", "acme.org", CompanyDomain.Status.LOST, due);
+        when(lines.findByRenewalDealId(d.getId())).thenReturn(List.of(workspace, security, gone));
+        ContractDealType renewal = new ContractDealType();
+        renewal.setCode("RENEWAL");
+        when(dealTypes.findById("RENEWAL")).thenReturn(Optional.of(renewal));
+
+        creator.create(d.getId(), seller.getId());
+
+        ArgumentCaptor<String> note = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<ContractRequest> req = ArgumentCaptor.forClass(ContractRequest.class);
+        verify(contractService).createDraftForDeal(req.capture(), eq(seller), any(), note.capture());
+        assertEquals(2, req.getValue().lineItems().size(), "both live products, not the lost domain's");
+        assertTrue(req.getValue().lineItems().stream().anyMatch(l -> l.skuId().equals(workspace.getSkuId())));
+        assertTrue(req.getValue().lineItems().stream().anyMatch(l -> l.skuId().equals(security.getSkuId())));
+        assertTrue(note.getValue().contains("acme.org") && note.getValue().contains("lost"), "the owner is told why a product is missing");
+        assertEquals(due, req.getValue().startDate());
+    }
 }

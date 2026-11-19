@@ -64,6 +64,10 @@ interface FormState {
   companyId: string;
   companyName: string;
   dealId: string;
+  /** A new deal is made with the order, or an existing one (with no contract yet) is used. */
+  dealMode: 'NEW' | 'EXISTING';
+  /** Type of business of the deal made with the order. */
+  dealBusiness: string;
   region: ContractRegion;
   dealType: string;
   currency: ContractCurrency;
@@ -233,12 +237,34 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
             <label class="fld"><span class="lbl">Title</span>
               <input class="cmp-input" name="title" [(ngModel)]="f.title" maxlength="255" [placeholder]="defaultTitle()" id="ctr-title" />
             </label>
-            <label class="fld" *ngIf="f.kind === 'ORDER'"><span class="lbl">Linked deal (optional)</span>
-              <select class="cmp-select" name="deal" [(ngModel)]="f.dealId" [disabled]="!f.companyId" title="The deal's stage and amounts follow this order">
-                <option value="">No deal</option>
-                <option *ngFor="let d of deals()" [value]="d.id">{{ d.dealName }}</option>
-              </select>
-            </label>
+            <div class="fld deal-fld" *ngIf="f.kind === 'ORDER'">
+              <span class="lbl">Deal</span>
+              <ng-container *ngIf="editingId && f.dealId; else dealChoice">
+                <a class="deal-link" [routerLink]="['/deals', f.dealId]" id="ctr-deal-link">{{ linkedDealName() || 'Open the deal' }}</a>
+                <span class="hint tight">Every order has a deal. Its stage and amounts follow this order.</span>
+              </ng-container>
+              <ng-template #dealChoice>
+                <div class="chips" role="radiogroup" aria-label="Deal">
+                  <button type="button" class="chip" [class.on]="f.dealMode === 'NEW'" (click)="setDealMode('NEW')" id="ctr-deal-new" role="radio" [attr.aria-checked]="f.dealMode === 'NEW'">Create a new deal</button>
+                  <button type="button" class="chip" [class.on]="f.dealMode === 'EXISTING'" (click)="setDealMode('EXISTING')" [disabled]="!f.companyId || !rbac.can('deal.view')" id="ctr-deal-existing" role="radio" [attr.aria-checked]="f.dealMode === 'EXISTING'">Use an existing deal</button>
+                </div>
+                <ng-container *ngIf="f.dealMode === 'NEW'">
+                  <div class="chips deal-type" role="radiogroup" aria-label="Type of business">
+                    <button type="button" class="chip" *ngFor="let t of businessTypes" [class.on]="effectiveBusinessType() === t.value"
+                            [disabled]="f.dealType === 'RENEWAL'" (click)="f.dealBusiness = t.value" [id]="'ctr-deal-biz-' + t.key" role="radio" [attr.aria-checked]="effectiveBusinessType() === t.value">{{ t.label }}</button>
+                  </div>
+                  <span class="hint tight">A deal is created with this order, at Negotiation, and its stage and amounts follow the order.{{ f.dealType === 'RENEWAL' ? ' A renewal is always existing business.' : '' }}</span>
+                </ng-container>
+                <ng-container *ngIf="f.dealMode === 'EXISTING'">
+                  <select class="cmp-select" name="deal" [ngModel]="f.dealId" (ngModelChange)="chooseDeal($event)" id="ctr-deal">
+                    <option value="">Select a deal…</option>
+                    <option *ngFor="let d of deals()" [value]="d.id">{{ d.dealName }}{{ d.linkedOrder ? ' — has contract ' + d.linkedOrder.contractNumber : '' }}</option>
+                  </select>
+                  <span class="hint tight">You can pick a deal that has no contract yet. A deal that already has one cannot be used.</span>
+                  <span class="deal-error" *ngIf="dealError()" role="alert" id="ctr-deal-error">{{ dealError() }}</span>
+                </ng-container>
+              </ng-template>
+            </div>
           </div>
         </section>
 
@@ -545,6 +571,12 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
     .sample-note { margin: 0 0 10px; padding: 6px 12px; border-radius: 9px; font-size: 12px; background: #fff7e6; border: 1px solid #f5d9a8; color: #92400e; }
     .note { margin: 10px 0 0; padding: 8px 12px; border-radius: 9px; background: var(--c-info-soft); color: #1e40af; font-size: 12.5px; }
     .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .deal-fld { display: flex; flex-direction: column; gap: 6px; }
+    .deal-fld .chips.deal-type { margin-top: 2px; }
+    .chip:disabled { opacity: .55; cursor: not-allowed; }
+    .deal-link { font-size: 13px; font-weight: 700; color: var(--c-brand-3); text-decoration: none; }
+    .deal-link:hover { text-decoration: underline; }
+    .deal-error { font-size: 12px; font-weight: 600; color: var(--danger, #b91c1c); }
     .chip { border: 1px solid var(--c-line); background: var(--c-surface); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--c-ink-2); cursor: pointer; transition: background .12s, border-color .12s; }
     .chip:hover { border-color: var(--c-brand-3); }
     .chip.on { background: var(--c-brand-soft); border-color: var(--c-brand-3); color: var(--c-brand); font-weight: 800; box-shadow: 0 0 0 2px var(--c-brand-ring); }
@@ -892,6 +924,7 @@ export class ContractFormPageComponent implements OnInit {
               next: r => {
                 this.pickCompany(r.data);
                 this.f.dealId = deal.id;
+                this.f.dealMode = 'EXISTING';
                 if (!this.f.title) this.f.title = deal.dealName;
                 this.cdr.markForCheck();
               },
@@ -936,7 +969,7 @@ export class ContractFormPageComponent implements OnInit {
 
   private emptyForm(kind: ContractKind): FormState {
     return {
-      kind, title: '', companyId: '', companyName: '', dealId: '', region: 'IND', dealType: '', currency: 'INR', billTo: 'DIRECT',
+      kind, title: '', companyId: '', companyName: '', dealId: '', dealMode: 'NEW', dealBusiness: 'New Business', region: 'IND', dealType: '', currency: 'INR', billTo: 'DIRECT',
       startDate: '', customerName: '', customerShortName: '', customerIndustry: '', customerAddress: '', customerTaxId: '', taxType: 'GST',
       vatPercent: null, signatoryContactId: '', signatoryName: '', signatoryEmail: '', phoneCode: '+91', phoneNumber: '',
       signatoryDesignation: '', ccEmails: '', templateDocId: '', ndaMutual: true, ndaConfidentialityYears: null, ndaGoverningLaw: '', ndaPurpose: '', description: ''
@@ -952,9 +985,10 @@ export class ContractFormPageComponent implements OnInit {
 
   private fillFrom(c: Contract): void {
     const s = c.summary;
+    this.linkedDealName.set(c.dealName ?? "");
     const phone = this.splitPhone(c.signatoryPhone ?? '', s.region);
     this.f = {
-      kind: s.kind, title: s.title, companyId: s.companyId, companyName: s.companyName, dealId: c.dealId ?? '',
+      kind: s.kind, title: s.title, companyId: s.companyId, companyName: s.companyName, dealId: c.dealId ?? '', dealMode: c.dealId ? 'EXISTING' : 'NEW', dealBusiness: 'New Business',
       region: s.region, dealType: s.dealType ?? '', currency: s.currency, billTo: c.billTo ?? 'DIRECT',
       startDate: s.startDate ?? '', customerName: s.customerName, customerShortName: c.customerShortName ?? '',
       customerIndustry: c.customerIndustry ?? '', customerAddress: c.customerAddress ?? '', customerTaxId: c.customerTaxId ?? '',
@@ -1252,7 +1286,40 @@ export class ContractFormPageComponent implements OnInit {
   // ─── Save ──────────────────────────────────────────────────────────────────
 
   canSave(): boolean {
+    // choosing "an existing deal" means choosing one
+    if (this.f.kind === 'ORDER' && !this.editingId && this.f.dealMode === 'EXISTING' && !this.f.dealId) return false;
     return !!this.f.companyId && !!this.f.currency;
+  }
+
+  readonly businessTypes = [
+    { key: 'new', value: 'New Business', label: 'New business' },
+    { key: 'existing', value: 'Existing Business', label: 'Existing business' }
+  ];
+  readonly dealError = signal('');
+  readonly linkedDealName = signal('');
+
+  /** A renewal is always existing business, whatever was clicked. */
+  effectiveBusinessType(): string {
+    return this.f.dealType === 'RENEWAL' ? 'Existing Business' : this.f.dealBusiness;
+  }
+
+  setDealMode(mode: 'NEW' | 'EXISTING'): void {
+    this.f.dealMode = mode;
+    if (mode === 'NEW') this.f.dealId = '';
+    this.dealError.set('');
+  }
+
+  /** A deal that already has a contract cannot be used: say so and clear the choice. */
+  chooseDeal(id: string): void {
+    const d = this.deals().find(x => x.id === id);
+    if (d?.linkedOrder) {
+      this.dealError.set(`A contract already exists for this deal (${d.linkedOrder.contractNumber}). Pick a deal without a contract, or create a new deal.`);
+      this.f.dealId = '';
+    } else {
+      this.dealError.set('');
+      this.f.dealId = id;
+    }
+    this.cdr.markForCheck();
   }
 
   private phone(): string | null {
@@ -1276,7 +1343,8 @@ export class ContractFormPageComponent implements OnInit {
       : [];
     const body: ContractRequest = {
       kind: f.kind, title: f.title.trim() || this.defaultTitle(), companyId: f.companyId,
-      dealId: nn(f.dealId),
+      dealId: isOrder ? nn(f.dealId) : null,
+      dealBusinessType: isOrder && !nn(f.dealId) ? this.effectiveBusinessType() : null,
       region: f.region, dealType: isOrder ? nn(f.dealType) : null, currency: f.currency,
       startDate: isOrder ? null : nn(f.startDate), endDate: null, termMonths: null,
       customerName: nn(f.customerName), customerIndustry: nn(f.customerIndustry), customerAddress: nn(f.customerAddress),

@@ -144,6 +144,37 @@ class ContractRenewalServiceTest {
     }
 
     @Test
+    void productsThatRenewOnTheSameDayShareOneRenewalDealForTheWholeContract() {
+        member(AccountTeamRole.ACCOUNT_MANAGER, accountMgr);
+        Contract c = order();
+        c.getLineItems().get(1).setRenewalDate(LocalDate.of(2027, 4, 1));
+
+        ContractRenewalService.Result r = service.createRenewals(c, actor);
+
+        assertEquals(1, r.deals().size(), "one deal for the whole contract");
+        Deal d = r.deals().get(0);
+        assertEquals("Acme Corp - renewal 01 Apr 2027", d.getDealName());
+        assertEquals(0, new BigDecimal("1500000.00").compareTo(d.getAmount()), "the yearly total of both products");
+        assertEquals("Renewals", d.getPipeline());
+        assertEquals(d.getId(), c.getLineItems().get(0).getRenewalDealId());
+        assertEquals(d.getId(), c.getLineItems().get(1).getRenewalDealId(), "both lines point at the same deal");
+        verify(notifications, times(1)).notify(eq(accountMgr), eq(actor), any());
+    }
+
+    @Test
+    void aProductWhoseDomainIsLostIsNotRenewed() {
+        member(AccountTeamRole.ACCOUNT_MANAGER, accountMgr);
+        Contract c = order();
+        c.getLineItems().get(1).getDomain().setStatus(CompanyDomain.Status.LOST);
+
+        ContractRenewalService.Result r = service.createRenewals(c, actor);
+
+        assertEquals(1, r.deals().size());
+        assertEquals("Acme Corp - acme.com - Workspace renewal 2027", r.deals().get(0).getDealName());
+        assertNull(c.getLineItems().get(1).getRenewalDealId());
+    }
+
+    @Test
     void aLongerPlanIsPricedPerYearSoTheRenewalDealCarriesTheLineTotal() {
         Contract c = order();
         ContractLineItem two = line("Workspace", SubscriptionPlan.M24, c.getLineItems().get(0).getDomain(), "2400000.00", LocalDate.of(2028, 4, 1));

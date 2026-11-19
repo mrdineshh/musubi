@@ -104,25 +104,36 @@ public class DealDraftCreator {
             region = profile != null && profile.getRegion() != null ? profile.getRegion() : regionFor(currency);
         }
 
-        // the product being renewed, when its price can still be worked out in this currency and plan
+        // The products being renewed: every line of the renewal deal, copied with the same plan and quantity. A line is left
+        // out (and the owner told) when its domain was marked lost since, or its product is no longer sold in this currency
+        // and plan, because then its price cannot be worked out.
         List<LineItemRequest> items = new ArrayList<>();
-        String productNote = "";
-        if (previousLine != null) {
-            ProductSku sku = skus.findById(previousLine.getSkuId()).orElse(null);
-            if (sku != null && sku.isActive() && sku.priceFor(currency, previousLine.getSubscriptionPlan()) != null) {
-                items.add(new LineItemRequest(previousLine.getSkuId(), previousLine.getQuantity(), previousLine.getSubscriptionPlan(),
-                        previousLine.getPaymentPlan(), previousLine.getCreditDays(),
-                        previousLine.getDomain() != null ? previousLine.getDomain().getId() : null,
-                        previousLine.getRenewalDate(), null, null, previousLine.getGoogleDiscountPercent(), previousLine.getUnitSellPrice()));
-                productNote = " " + previousLine.getProductName() + " was copied from " + previous.getContractNumber() + ".";
+        StringBuilder productNote = new StringBuilder();
+        List<String> copied = new ArrayList<>();
+        for (ContractLineItem line : renewed) {
+            String label = line.getProductName() + (line.getDomain() != null ? " (" + line.getDomain().getDomain() + ")" : "");
+            if (line.getDomain() != null && line.getDomain().getStatus() == CompanyDomain.Status.LOST) {
+                productNote.append(" ").append(label).append(" was left out: its domain is marked lost.");
+                continue;
+            }
+            ProductSku sku = skus.findById(line.getSkuId()).orElse(null);
+            if (sku != null && sku.isActive() && sku.priceFor(currency, line.getSubscriptionPlan()) != null) {
+                items.add(new LineItemRequest(line.getSkuId(), line.getQuantity(), line.getSubscriptionPlan(),
+                        line.getPaymentPlan(), line.getCreditDays(),
+                        line.getDomain() != null ? line.getDomain().getId() : null,
+                        line.getRenewalDate(), null, null, line.getGoogleDiscountPercent(), line.getUnitSellPrice()));
+                copied.add(label);
             } else {
-                productNote = " " + previousLine.getProductName() + " could not be copied (it is no longer sold in " + currency + "); add the product.";
+                productNote.append(" ").append(label).append(" could not be copied (no longer sold in ").append(currency)
+                        .append(" on that plan); add the product.");
             }
         }
+        if (!copied.isEmpty()) productNote.insert(0, " Copied from " + previous.getContractNumber() + ": " + String.join(", ", copied) + ".");
 
         String renewalType = previous != null && dealTypes.findById("RENEWAL").filter(ContractDealType::isActive).isPresent() ? "RENEWAL" : null;
         UUID signatory = previous != null && previous.getSignatoryContact() != null ? previous.getSignatoryContact().getId() : onlyContactOf(deal);
-        LocalDate start = previousLine != null && previousLine.getRenewalDate() != null ? previousLine.getRenewalDate() : deal.getCloseDate();
+        LocalDate start = renewed.stream().map(ContractLineItem::getRenewalDate).filter(java.util.Objects::nonNull)
+                .min(LocalDate::compareTo).orElse(deal.getCloseDate());
         String title = deal.getDealName().length() > 255 ? deal.getDealName().substring(0, 255) : deal.getDealName();
 
         ContractRequest req = new ContractRequest(
@@ -153,7 +164,7 @@ public class DealDraftCreator {
         deals.save(deal);
 
         String todo = previous != null
-                ? "Check the renewal" + (items.isEmpty() ? ", add the product" : " product and its price") + ", then submit it."
+                ? "Check the renewal" + (items.isEmpty() ? ", add the products" : (items.size() == 1 ? " product and its price" : " products and their prices")) + ", then submit it."
                 : "Choose the deal type (PSNB or BT), add the products, then submit it.";
         notifications.notify(owner, actor, NotificationService.Draft.of(NotificationType.CONTRACT_UPDATED, "CONTRACT",
                 "Draft order created for your deal",

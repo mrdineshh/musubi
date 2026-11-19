@@ -187,4 +187,65 @@ class AccountProfileServiceTest {
         assertDoesNotThrow(() -> service.saveTeam(company.getId(), req, admin));
         verify(team, times(1)).save(any(CompanyAccountTeamMember.class));
     }
+
+    /** A renewal deal with two products: acme.com (the domain that gets marked lost) and acme.io (stays active). */
+    private com.econz.crm.deal.Deal twoProductRenewalDeal() {
+        CompanyDomain lost = new CompanyDomain();
+        lost.setId(UUID.randomUUID());
+        lost.setCompanyId(company.getId());
+        lost.setDomain("acme.com");
+        CompanyDomain kept = new CompanyDomain();
+        kept.setId(UUID.randomUUID());
+        kept.setDomain("acme.io");
+        kept.setStatus(CompanyDomain.Status.ACTIVE);
+        when(domainRepo.findById(lost.getId())).thenReturn(Optional.of(lost));
+        com.econz.crm.deal.Deal deal = com.econz.crm.deal.Deal.builder().id(UUID.randomUUID()).dealName("Acme renewal")
+                .company(company).dealStage("Lead").dealOwner(manager).build();
+        ContractLineItem a = new ContractLineItem();
+        a.setDomain(lost);
+        a.setRenewalDealId(deal.getId());
+        a.setSubscriptionPlan(SubscriptionPlan.M12);
+        a.setLineTotal(new java.math.BigDecimal("1000.00"));
+        ContractLineItem b = new ContractLineItem();
+        b.setDomain(kept);
+        b.setRenewalDealId(deal.getId());
+        b.setSubscriptionPlan(SubscriptionPlan.M12);
+        b.setLineTotal(new java.math.BigDecimal("400.00"));
+        when(lineRepo.findRenewalLinesOfDomain(lost.getId())).thenReturn(List.of(a));
+        when(lineRepo.findByRenewalDealId(deal.getId())).thenReturn(List.of(a, b));
+        when(dealRepo.findById(deal.getId())).thenReturn(Optional.of(deal));
+        lostDomainId = lost.getId();
+        return deal;
+    }
+
+    @Test
+    void losingOneOfTwoDomainsKeepsTheRenewalDealOpenAndLowersItsAmountWhenThereIsNoOrderYet() {
+        com.econz.crm.deal.Deal deal = twoProductRenewalDeal();
+        when(contractService.dropDomainFromOrderOfDeal(any(), any(), any(), anyString())).thenReturn(null);
+        service.setDomainStatus(company.getId(), lostDomainId, CompanyDomain.Status.LOST, null, admin);
+        assertEquals("Lead", deal.getDealStage(), "the other product still renews");
+        assertEquals(0, new java.math.BigDecimal("400.00").compareTo(deal.getAmount()), "only what is left to renew");
+        verify(contractService, never()).cancelOrderOfDeal(any(), any(), anyString());
+    }
+
+    @Test
+    void losingOneOfTwoDomainsRemovesItsProductsFromTheUnfinishedRenewalOrder() {
+        com.econz.crm.deal.Deal deal = twoProductRenewalDeal();
+        when(contractService.dropDomainFromOrderOfDeal(eq(deal.getId()), eq(lostDomainId), any(), anyString()))
+                .thenReturn(new ContractService.DomainDrop("ORD-IN-2026-0050", true, false));
+        service.setDomainStatus(company.getId(), lostDomainId, CompanyDomain.Status.LOST, null, admin);
+        assertEquals("Lead", deal.getDealStage());
+        verify(contractService).dropDomainFromOrderOfDeal(eq(deal.getId()), eq(lostDomainId), eq(admin), contains("acme.com"));
+        verify(contractService, never()).cancelOrderOfDeal(any(), any(), anyString());
+    }
+
+    @Test
+    void anOrderAlreadyWithApproversIsReportedNotChanged() {
+        com.econz.crm.deal.Deal deal = twoProductRenewalDeal();
+        when(contractService.dropDomainFromOrderOfDeal(any(), any(), any(), anyString()))
+                .thenReturn(new ContractService.DomainDrop("ORD-IN-2026-0050", false, true));
+        service.setDomainStatus(company.getId(), lostDomainId, CompanyDomain.Status.LOST, null, admin);
+        assertEquals("Lead", deal.getDealStage());
+        verify(contractService, never()).cancelOrderOfDeal(any(), any(), anyString());
+    }
 }

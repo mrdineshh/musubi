@@ -129,8 +129,15 @@ class ContractServiceTest {
         when(access.canEditContract(any(), any())).thenAnswer(i -> i.getArgument(0) != viewer);
         when(access.canViewCompany(any(), any())).thenReturn(true);
 
+        when(dealRepo.save(any(com.econz.crm.deal.Deal.class))).thenAnswer(i -> {
+            com.econz.crm.deal.Deal d = i.getArgument(0);
+            if (d.getId() == null) d.setId(UUID.randomUUID());
+            return d;
+        });
         service = new ContractService(contracts, events, dealTypes, skus, domains, renewals,
                 new ContractDealSync(dealRepo, mock(AuditLogService.class), notifications),
+                new OrderDealCreator(dealRepo, mock(com.econz.crm.ownership.OwnershipService.class),
+                        mock(com.econz.crm.outbox.OutboxService.class), mock(AuditLogService.class)),
                 mock(ContractFxService.class), documentService, profiles, companies,
                 mock(ContactRepository.class), dealRepo, users, rbac, access,
                 mock(VisibilityScopeHelper.class), mock(com.econz.crm.contract.agreement.AgreementTemplateService.class), mock(AuditLogService.class), notifications, jdbc);
@@ -596,6 +603,94 @@ class ContractServiceTest {
         assertEquals("USD", d.getCurrency());
     }
 
+    private ContractRequest orderWithBusinessType(String dealType, String businessType, UUID dealId) {
+        return new ContractRequest(ContractKind.ORDER, "Annual licence", company.getId(), dealId, ContractRegion.IND,
+                dealType, ContractCurrency.INR, START, null, null,
+                null, null, "1 Main Road, Pune", "27ABCDE1234F1Z5", null, null, "Jane Doe", "jane@acme.com", "+91 9876543210", "CFO", null,
+                null, null, null, null, null, "ACME", null, null, null, twoLines(), null, businessType);
+    }
+
+    private com.econz.crm.deal.Deal dealMadeFor(Contract c) {
+        assertNotNull(c.getDeal(), "every order has a deal");
+        return c.getDeal();
+    }
+
+    @Test
+    void anOrderMadeWithoutADealGetsOneAtNegotiationOwnedByTheOrderOwner() {
+        service.create(orderWithBusinessType("PSNB", "Existing Business", null), owner);
+        Contract c = stored();
+        com.econz.crm.deal.Deal d = dealMadeFor(c);
+        assertEquals("Annual licence", d.getDealName(), "named like the order");
+        assertEquals("Negotiation", d.getDealStage());
+        assertEquals("Existing Business", d.getDealType(), "the business type the user chose");
+        assertEquals("Sales Pipeline", d.getPipeline());
+        assertEquals(owner, d.getDealOwner());
+        assertEquals(company, d.getCompany());
+        assertEquals(START, d.getCloseDate(), "the order's start date");
+        assertNotNull(d.getContractDraftCreatedAt(), "so that no second draft is made for it at Negotiation");
+        assertEquals(0, new BigDecimal("2300").compareTo(d.getAmount()), "its amount follows the priced order");
+    }
+
+    @Test
+    void theBusinessTypeDefaultsToNewAndARenewalIsAlwaysExisting() {
+        service.create(orderWithBusinessType("PSNB", null, null), owner);
+        assertEquals("New Business", stored().getDeal().getDealType());
+
+        ContractDealType renewal = new ContractDealType();
+        renewal.setCode("RENEWAL");
+        renewal.setLabel("Renewal");
+        renewal.setPartnerDiscount(new BigDecimal("10"));
+        when(dealTypes.findById("RENEWAL")).thenReturn(Optional.of(renewal));
+        service.create(orderWithBusinessType("RENEWAL", "New Business", null), owner);
+        com.econz.crm.deal.Deal d = stored().getDeal();
+        assertEquals("Existing Business", d.getDealType());
+        assertEquals("Renewals", d.getPipeline());
+    }
+
+    @Test
+    void anOrderThatIsSavedAgainWithoutADealKeepsItsDealAndDoesNotMakeAnother() {
+        service.create(orderWithBusinessType("PSNB", "New Business", null), owner);
+        Contract c = stored();
+        com.econz.crm.deal.Deal first = dealMadeFor(c);
+        service.update(c.getId(), orderWithBusinessType("PSNB", "Existing Business", null), owner);
+        assertSame(first, c.getDeal(), "an order does not lose its deal");
+        org.mockito.ArgumentCaptor<com.econz.crm.deal.Deal> saves = org.mockito.ArgumentCaptor.forClass(com.econz.crm.deal.Deal.class);
+        verify(dealRepo, atLeastOnce()).save(saves.capture());
+        assertEquals(1, new java.util.IdentityHashMap<>(saves.getAllValues().stream().collect(java.util.stream.Collectors.toMap(x -> x, x -> x, (x, y) -> x, java.util.IdentityHashMap::new))).size(),
+                "saving the order again made no second deal");
+    }
+
+    @Test
+    void anOrderLinkedToAnExistingDealDoesNotMakeANewOne() {
+        com.econz.crm.deal.Deal d = deal("Lead");
+        service.create(orderForDeal(d.getId(), ContractKind.ORDER, twoLines()), owner);
+        assertSame(d, stored().getDeal());
+        org.mockito.ArgumentCaptor<com.econz.crm.deal.Deal> saves = org.mockito.ArgumentCaptor.forClass(com.econz.crm.deal.Deal.class);
+        verify(dealRepo, atLeastOnce()).save(saves.capture());
+        assertTrue(saves.getAllValues().stream().allMatch(x -> x == d), "only the chosen deal was touched, no new one made");
+    }
+
+    @Test
+    void theSigningAuthorityBecomesAContactOfTheOrdersDeal() {
+        com.econz.crm.contact.Contact jane = com.econz.crm.contact.Contact.builder().id(UUID.randomUUID()).firstName("Jane").lastName("Doe").company(company).build();
+        ContactRepository contacts = mock(ContactRepository.class);
+        when(contacts.findById(jane.getId())).thenReturn(Optional.of(jane));
+        OrderDealCreator creator = new OrderDealCreator(dealRepo, mock(com.econz.crm.ownership.OwnershipService.class),
+                mock(com.econz.crm.outbox.OutboxService.class), mock(AuditLogService.class));
+        Contract c = new Contract();
+        c.setKind(ContractKind.ORDER);
+        c.setTitle("Annual licence");
+        c.setCompany(company);
+        c.setOwner(owner);
+        c.setCurrency(ContractCurrency.INR);
+        c.setSignatoryContact(jane);
+        com.econz.crm.deal.Deal d = creator.ensureDeal(c, "New Business", owner);
+        assertEquals(1, d.getDealContacts().size());
+        assertEquals(jane, d.getDealContacts().get(0).getContact());
+        creator.ensureDeal(c, "New Business", owner);
+        assertEquals(1, d.getDealContacts().size(), "never added twice");
+    }
+
     @Test
     void anNdaIsNeverLinkedToADeal() {
         com.econz.crm.deal.Deal d = deal("Negotiation");
@@ -650,6 +745,44 @@ class ContractServiceTest {
         service.changeStatus(c, ContractStatus.COMPLETED, null, "Customer", "signed");
         assertEquals("Closed Won", d.getDealStage());
         assertEquals(LocalDate.now(java.time.ZoneOffset.UTC), d.getCloseDate());
+    }
+
+    private Contract orderOnTwoDomains(CompanyDomain other) {
+        other.setId(UUID.randomUUID());
+        other.setCompanyId(company.getId());
+        other.setDomain("acme.io");
+        when(domains.findById(other.getId())).thenReturn(Optional.of(other));
+        service.create(order(List.of(line(workspace, "2", "1800"), plan(loss, "1", SubscriptionPlan.M12, "500", null, other.getId()))), owner);
+        Contract c = stored();
+        when(contracts.findLiveOrdersOfDeal(any())).thenReturn(List.of(c));
+        return c;
+    }
+
+    @Test
+    void aLostDomainsProductsLeaveTheUnfinishedOrderAndItsTotalsFollow() {
+        CompanyDomain other = new CompanyDomain();
+        Contract c = orderOnTwoDomains(other);
+        assertEquals(2, c.getLineItems().size());
+
+        ContractService.DomainDrop drop = service.dropDomainFromOrderOfDeal(UUID.randomUUID(), other.getId(), owner, "acme.io was marked as lost");
+
+        assertTrue(drop.removed());
+        assertEquals(1, c.getLineItems().size());
+        assertEquals("acme.com", c.getLineItems().get(0).getDomain().getDomain());
+        assertEquals(0, new BigDecimal("1800.00").compareTo(c.getTotalValue()), "the total no longer counts the lost domain");
+    }
+
+    @Test
+    void anOrderAlreadyWithApproversIsNotChangedWhenADomainIsLost() {
+        CompanyDomain other = new CompanyDomain();
+        Contract c = orderOnTwoDomains(other);
+        c.setStatus(ContractStatus.PENDING_APPROVAL);
+
+        ContractService.DomainDrop drop = service.dropDomainFromOrderOfDeal(UUID.randomUUID(), other.getId(), owner, "lost");
+
+        assertTrue(drop.locked());
+        assertFalse(drop.removed());
+        assertEquals(2, c.getLineItems().size());
     }
 
     private Contract stored() {

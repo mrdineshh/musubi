@@ -90,6 +90,11 @@ public interface ContractRepository extends JpaRepository<Contract, UUID> {
             + "ORDER BY CASE WHEN c.status = com.econz.crm.contract.ContractStatus.COMPLETED THEN 0 ELSE 1 END, c.updatedAt DESC")
     List<Contract> findLiveOrdersOfDeal(@Param("dealId") UUID dealId);
 
+    /** The live orders of many deals at once (a deal list marks the deals that already have one). */
+    @Query("SELECT c FROM Contract c WHERE c.deal.id IN :dealIds AND c.kind = com.econz.crm.contract.ContractKind.ORDER "
+            + "AND c.status <> com.econz.crm.contract.ContractStatus.CANCELLED")
+    List<Contract> findLiveOrdersOfDeals(@Param("dealIds") java.util.Collection<UUID> dealIds);
+
     default java.util.Optional<Contract> findLiveOrderOfDeal(UUID dealId) {
         return findLiveOrdersOfDeal(dealId).stream().findFirst();
     }
