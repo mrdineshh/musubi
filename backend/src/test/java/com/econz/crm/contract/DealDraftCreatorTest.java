@@ -59,7 +59,7 @@ class DealDraftCreatorTest {
         rbac = mock(RbacService.class);
         contractService = mock(ContractService.class);
         creator = new DealDraftCreator(deals, contracts, lines, dealTypes, skus, profiles, accountTeam, users, rbac,
-                contractService, mock(NotificationService.class), mock(PlatformTransactionManager.class));
+                contractService, mock(NotificationService.class), mock(PlatformTransactionManager.class), mock(com.econz.crm.access.RecordAccessService.class));
 
         when(contracts.findLiveOrderOfDeal(any())).thenReturn(Optional.empty());
         when(lines.findByRenewalDealId(any())).thenReturn(List.of());
@@ -101,7 +101,7 @@ class DealDraftCreatorTest {
         p.setDefaultCurrency(ContractCurrency.GBP);
         when(profiles.findById(company.getId())).thenReturn(Optional.of(p));
 
-        creator.create(d.getId(), seller.getId());
+        creator.create(d.getId(), seller.getId(), false);
 
         ContractRequest r = madeRequest(seller);
         assertEquals(ContractKind.ORDER, r.kind());
@@ -120,7 +120,7 @@ class DealDraftCreatorTest {
     void withoutAnAccountProfileTheDealCurrencyDecidesRegionAndCurrency() {
         Deal d = deal("Negotiation", seller);
         when(profiles.findById(any())).thenReturn(Optional.empty());
-        creator.create(d.getId(), seller.getId());
+        creator.create(d.getId(), seller.getId(), false);
         ContractRequest r = madeRequest(seller);
         assertEquals(ContractCurrency.USD, r.currency());
         assertEquals(ContractRegion.US, r.region());
@@ -135,25 +135,51 @@ class DealDraftCreatorTest {
         am.setRole(AccountTeamRole.ACCOUNT_MANAGER);
         am.setUser(manager);
         when(accountTeam.findByCompanyId(company.getId())).thenReturn(List.of(am));
-        creator.create(d.getId(), seller.getId());
+        creator.create(d.getId(), seller.getId(), false);
         madeRequest(manager);
     }
 
     @Test
-    void nothingIsMadeTwiceOrWhenTheDealAlreadyHasAnOrderOrIsNotInNegotiation() {
-        Deal again = deal("Negotiation", seller);
+    void nothingIsMadeTwiceOrWhenTheDealAlreadyHasAContract() {
+        Deal again = deal("Lead", seller);
         again.setContractDraftCreatedAt(java.time.LocalDateTime.now());
-        creator.create(again.getId(), seller.getId());
+        creator.create(again.getId(), seller.getId(), false);
 
-        Deal elsewhere = deal("Proposal", seller);
-        creator.create(elsewhere.getId(), seller.getId());
-
-        Deal withOrder = deal("Negotiation", seller);
+        Deal withOrder = deal("Lead", seller);
         when(contracts.findLiveOrderOfDeal(withOrder.getId())).thenReturn(Optional.of(new Contract()));
-        creator.create(withOrder.getId(), seller.getId());
-        assertNotNull(withOrder.getContractDraftCreatedAt(), "an order made by hand means no draft later either");
+        creator.create(withOrder.getId(), seller.getId(), false);
+        assertNotNull(withOrder.getContractDraftCreatedAt(), "a contract made some other way means no draft later either");
 
         verify(contractService, never()).createDraftForDeal(any(), any(), any(), anyString());
+    }
+
+    @Test
+    void aDealGetsItsDraftWhateverItsStage() {
+        for (String stage : new String[] {"Lead", "Qualified", "Proposal", "Closed Lost"}) {
+            Deal d = deal(stage, seller);
+            creator.create(d.getId(), seller.getId(), false);
+            assertNotNull(d.getContractDraftCreatedAt(), stage);
+        }
+        verify(contractService, times(4)).createDraftForDeal(any(), any(), any(), anyString());
+    }
+
+    @Test
+    void theButtonMakesAContractForADealThatHasNoneEvenThoughItWasMadeBefore() {
+        Deal d = deal("Negotiation", seller);
+        d.setContractDraftCreatedAt(java.time.LocalDateTime.now().minusDays(3)); // an earlier draft was cancelled
+        Contract made = creator.create(d.getId(), seller.getId(), true);
+        assertNotNull(made);
+        verify(contractService).createDraftForDeal(any(), any(), any(), anyString());
+    }
+
+    @Test
+    void theButtonRefusesWhenTheDealAlreadyHasALiveContract() {
+        Deal d = deal("Negotiation", seller);
+        Contract existing = new Contract();
+        existing.setContractNumber("ORD-IN-2026-0001");
+        when(contracts.findLiveOrderOfDeal(d.getId())).thenReturn(Optional.of(existing));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> creator.create(d.getId(), seller.getId(), true));
+        assertTrue(e.getMessage().contains("ORD-IN-2026-0001"));
     }
 
     @Test
@@ -186,7 +212,7 @@ class DealDraftCreatorTest {
         renewal.setCode("RENEWAL");
         when(dealTypes.findById("RENEWAL")).thenReturn(Optional.of(renewal));
 
-        creator.create(d.getId(), seller.getId());
+        creator.create(d.getId(), seller.getId(), false);
 
         ContractRequest r = madeRequest(seller);
         assertEquals("RENEWAL", r.dealType());
@@ -236,7 +262,7 @@ class DealDraftCreatorTest {
         renewal.setCode("RENEWAL");
         when(dealTypes.findById("RENEWAL")).thenReturn(Optional.of(renewal));
 
-        creator.create(d.getId(), seller.getId());
+        creator.create(d.getId(), seller.getId(), false);
 
         ArgumentCaptor<String> note = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<ContractRequest> req = ArgumentCaptor.forClass(ContractRequest.class);

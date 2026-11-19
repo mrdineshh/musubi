@@ -40,6 +40,7 @@ public class ContractController {
     private final ContractDocumentService documentService;
     private final ContractDashboardService dashboard;
     private final ContractFxService fx;
+    private final DealDraftCreator dealDrafts;
 
     @GetMapping
     public ResponseEntity<PagedApiResponse<ContractSummary>> list(
@@ -54,10 +55,11 @@ public class ContractController {
             @RequestParam(required = false) ContractRegion region,
             @RequestParam(required = false) UUID companyId,
             @RequestParam(required = false) UUID ownerId,
-            @RequestParam(defaultValue = "false") boolean open) {
+            @RequestParam(defaultValue = "false") boolean open,
+            @RequestParam(defaultValue = "false") boolean autoCreated) {
         Pageable pageable = PageableUtils.build(page, size, sort, direction);
         return ResponseEntity.ok(PagedApiResponse.of(
-                service.list(search, kind, status, region, companyId, ownerId, open, pageable, user)));
+                service.list(search, kind, status, region, companyId, ownerId, open, autoCreated, pageable, user)));
     }
 
     @GetMapping("/overview")
@@ -99,6 +101,13 @@ public class ContractController {
     @GetMapping("/by-deal/{dealId}")
     public ResponseEntity<ApiResponse<List<ContractSummary>>> byDeal(@PathVariable UUID dealId, @CurrentUser User user) {
         return ResponseEntity.ok(ApiResponse.of(service.forDeal(dealId, user)));
+    }
+
+    /** The "Create contract" button on a deal that has no contract: a draft made from the deal. */
+    @PostMapping("/from-deal/{dealId}")
+    public ResponseEntity<ApiResponse<ContractView>> fromDeal(@PathVariable UUID dealId, @CurrentUser User user) {
+        Contract draft = dealDrafts.createNow(dealId, user);
+        return ResponseEntity.status(201).body(ApiResponse.of(service.get(draft.getId(), user)));
     }
 
     @GetMapping("/awaiting-manager")

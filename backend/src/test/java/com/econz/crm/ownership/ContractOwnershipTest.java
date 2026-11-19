@@ -64,7 +64,7 @@ class ContractOwnershipTest {
         rbac = mock(RbacService.class);
         service = new OwnershipService(mock(CompanyRepository.class), mock(ContactRepository.class), mock(DealRepository.class),
                 mock(CampaignRepository.class), users, history, rbac, mock(AuditLogService.class), mock(NotificationService.class),
-                new ContractOwnership(contractRepository, events));
+                new ContractOwnership(contractRepository, events), mock(com.econz.crm.contract.ContractOwnerFollower.class));
 
         admin = user("Admin");
         leaver = user("Leaver");

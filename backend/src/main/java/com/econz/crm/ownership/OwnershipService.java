@@ -52,6 +52,7 @@ public class OwnershipService {
     private final AuditLogService auditLogService;
     private final com.econz.crm.notification.NotificationService notificationService;
     private final ContractOwnership contractOwnership;
+    private final com.econz.crm.contract.ContractOwnerFollower contractOwnerFollower;
 
     // ─── Assign / Reassign Owner ──────────────────────────────────────────────
 
@@ -109,6 +110,7 @@ public class OwnershipService {
                 d.setDealOwner(newOwner);
                 d.setUpdatedBy(actor);
                 dealRepository.save(d);
+                contractOwnerFollower.follow(d);
             }
             case "CAMPAIGN" -> {
                 Campaign cp = campaignRepository.findById(recordId)
@@ -163,6 +165,7 @@ public class OwnershipService {
         d.setDealOwner(newOwner);
         d.setUpdatedBy(actor);
         dealRepository.save(d);
+                contractOwnerFollower.follow(d);
         ownerHistoryRepository.save(RecordOwnerHistory.builder().objectType("DEAL").recordId(d.getId())
                 .previousOwner(previous).newOwner(newOwner).changedBy(actor).changeReason(reason).build());
         auditLogService.log(actor, "OWNERSHIP_CHANGED", "DEAL", d.getId(),
@@ -273,6 +276,7 @@ public class OwnershipService {
                         d.setDealOwner(newOwner);
                         d.setUpdatedBy(actor);
                         dealRepository.save(d);
+                contractOwnerFollower.follow(d);
 
                         ownerHistoryRepository.save(RecordOwnerHistory.builder()
                                 .objectType("DEAL")
@@ -448,6 +452,7 @@ public class OwnershipService {
             d.setDealOwner(recordsTarget);
             d.setUpdatedBy(actor);
             dealRepository.save(d);
+                contractOwnerFollower.follow(d);
             ownerHistoryRepository.save(RecordOwnerHistory.builder()
                     .objectType("DEAL")
                     .recordId(d.getId())

@@ -208,6 +208,10 @@ public class Contract {
     @jakarta.persistence.Transient
     private boolean signatoryContactCreated;
 
+    /** True for a draft the system made for a deal; false for a contract started by hand. */
+    @jakarta.persistence.Column(name = "auto_created", nullable = false)
+    private boolean autoCreated;
+
     /** The agreement template version the documents are drawn with, fixed when the first document is made. */
     @Column(name = "template_id")
     private UUID templateId;

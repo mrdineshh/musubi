@@ -61,7 +61,7 @@ class ContractRenewalServiceTest {
             return d;
         });
         service = new ContractRenewalService(team, contacts, deals, ownership, notifications,
-                mock(OutboxService.class), mock(AuditLogService.class));
+                mock(OutboxService.class), mock(AuditLogService.class), mock(org.springframework.context.ApplicationEventPublisher.class));
     }
 
     private void member(AccountTeamRole role, User user) {

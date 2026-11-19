@@ -51,18 +51,15 @@ export interface DealFormPayload extends DealCreateRequest {
             </select>
           </div>
 
-          <div class="form-group">
-            <label class="form-label" for="dealStage">Deal Stage <span class="required-star">*</span></label>
+          <!-- A new deal always starts at Lead, so the stage is only asked when editing -->
+          <div class="form-group" *ngIf="initialData">
+            <label class="form-label" for="dealStage">Deal Stage</label>
             <select id="dealStage" formControlName="dealStage" class="filter-select">
-              <option value="">Select stage...</option>
-              <option *ngFor="let st of dealStages" [value]="st" [disabled]="stageLocked(st)">{{ st }}{{ stageLocked(st) ? ' (set by the order)' : '' }}</option>
+              <option *ngFor="let st of dealStages" [value]="st" [disabled]="stageLocked(st)">{{ st }}{{ stageNote(st) }}</option>
             </select>
             <p class="rf-hint" *ngIf="linked as o">
-              Follows the order <strong>{{ o.contractNumber }}</strong> ({{ o.statusLabel }}): Contract Sent, Closed Won and Closed Lost are set by the order{{ o.status === 'COMPLETED' ? ', and a won deal keeps its stage' : '' }}.
+              Follows the contract <strong>{{ o.contractNumber }}</strong> ({{ o.statusLabel }}): Negotiation, Contract Sent, Closed Won and Closed Lost are set by the contract{{ o.status === 'COMPLETED' ? ', and a won deal keeps its stage' : '. Until it is sent to the customer you can still close the deal as lost, which cancels the draft' }}.
             </p>
-            <div *ngIf="form.get('dealStage')?.invalid && form.get('dealStage')?.touched" class="form-error">
-              Deal stage is required.
-            </div>
           </div>
 
           <div class="form-group">
@@ -83,21 +80,19 @@ export interface DealFormPayload extends DealCreateRequest {
           </div>
         </div>
       </section>
-      <section class="rf-section">
+      <!-- The value comes from the deal's contract: it is not asked for a new deal, nor for one that has a contract -->
+      <section class="rf-section" *ngIf="initialData && !linked">
         <header class="rf-section-head">
           <span class="rf-section-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
           <div class="rf-section-text">
             <h4 class="rf-section-title">Value</h4>
-            <p class="rf-section-sub">Amount, currency and margins</p>
+            <p class="rf-section-sub">This deal has no contract, so its value is entered here</p>
           </div>
         </header>
         <div class="form-grid">
           <div class="form-group">
-            <label class="form-label" for="amount">Amount <span class="required-star">*</span></label>
+            <label class="form-label" for="amount">Amount</label>
             <input id="amount" type="number" formControlName="amount" class="input" min="0" placeholder="e.g. 50000" />
-            <div *ngIf="form.get('amount')?.invalid && form.get('amount')?.touched" class="form-error">
-              Amount is required.
-            </div>
           </div>
 
           <div class="form-group">
@@ -121,9 +116,6 @@ export interface DealFormPayload extends DealCreateRequest {
             <label class="form-label" for="bottomLine">Bottom Line (Profit)</label>
             <input id="bottomLine" type="number" formControlName="bottomLine" class="input" min="0" placeholder="e.g. 200000" />
           </div>
-          <p class="rf-hint rf-hint--wide" *ngIf="linked?.priced">
-            Amount, top line, bottom line and currency come from the order <strong>{{ linked!.contractNumber }}</strong>. Change the products or prices on the order.
-          </p>
         </div>
       </section>
       <section class="rf-section">
@@ -293,16 +285,16 @@ export class DealFormComponent implements OnInit {
 
   form: FormGroup = this.fb.group({
     dealName: ['', Validators.required],
-    amount: [null, [Validators.required, Validators.min(0)]],
+    amount: [null, [Validators.min(0)]],
     pipeline: [''],
-    dealStage: ['', Validators.required],
+    dealStage: ['Lead'],
     closeDate: ['', Validators.required],
     dealOwnerId: [null],
     assignedTeamId: [null],
     dealType: [''],
     topLine: [null, [Validators.min(0)]],
     bottomLine: [null, [Validators.min(0)]],
-    currency: ['USD'],
+    currency: [''],
     description: [''],
     companyId: ['', Validators.required],
     contactIds: [[], Validators.required],
@@ -311,13 +303,27 @@ export class DealFormComponent implements OnInit {
   /** The order this deal follows, when editing a deal that has one. */
   linked: LinkedOrder | null = null;
 
-  /** Stages only the order sets (and every stage once the order completed). The current stage stays selectable. */
+  private readonly automaticStages = ['Negotiation', 'Contract Sent', 'Closed Won', 'Closed Lost'];
+
+  /**
+   * While the deal has a contract, the contract sets Negotiation, Contract Sent, Closed Won and Closed Lost. The one thing
+   * done by hand is closing the deal as lost, until the contract has gone to the customer. A deal that is itself in one of
+   * those stages cannot be moved by hand. The current stage always stays selectable.
+   */
   stageLocked(stage: string): boolean {
     const o = this.linked;
-    if (!o || stage === this.initialData?.dealStage) return false;
+    const current = this.initialData?.dealStage ?? '';
+    if (!o || stage === current) return false;
     if (o.status === 'COMPLETED') return true;
-    if (stage === 'Closed Won' || stage === 'Contract Sent') return true;
-    return stage === 'Closed Lost' && o.status !== 'REJECTED';
+    if (stage === 'Closed Lost') return ['SENT_FOR_SIGNATURE', 'CHANGES_REQUESTED', 'CUSTOMER_SIGNED'].includes(o.status);
+    if (this.automaticStages.includes(stage)) return true;
+    return this.automaticStages.includes(current);
+  }
+
+  /** Why a stage cannot be picked, next to its name. */
+  stageNote(stage: string): string {
+    if (!this.stageLocked(stage)) return '';
+    return this.automaticStages.includes(stage) ? ' (set by the contract)' : ' (follows the contract)';
   }
 
   ngOnInit(): void {
@@ -327,7 +333,8 @@ export class DealFormComponent implements OnInit {
       // the order decides these; disabled controls are not sent, so the deal keeps the order's values
       this.form.get('companyId')?.disable();
       if (this.linked.status === 'COMPLETED') this.form.get('dealStage')?.disable();
-      if (this.linked.priced) ['amount', 'currency', 'topLine', 'bottomLine'].forEach(k => this.form.get(k)?.disable());
+      // the contract decides these, so they are not asked (and not sent)
+      ['amount', 'currency', 'topLine', 'bottomLine'].forEach(k => this.form.get(k)?.disable());
     }
     if (this.initialData) {
       const companyId = this.initialData.company?.id || this.initialData.companyId || '';

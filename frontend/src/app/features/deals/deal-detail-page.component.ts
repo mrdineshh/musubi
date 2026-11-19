@@ -7,6 +7,7 @@ import { Company } from '../../core/services/api/company-api.service';
 import { Contact } from '../../core/services/api/contact-api.service';
 import { ToastService } from '../../core/services/toast.service';
 import { RbacService } from '../../core/auth/rbac.service';
+import { ContractApiService } from '../../core/services/api/contract-api.service';
 import { LiveUpdatesService, LiveBatch, onLiveChanges } from '../../core/services/live-updates.service';
 import { DealFormComponent } from './components/deal-form/deal-form.component';
 import { ConfirmationDialogComponent } from '../../shared/components/confirmation-dialog/confirmation-dialog.component';
@@ -214,19 +215,20 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
         <!-- Order: the deal's stage and amounts follow it -->
         <div class="info-card order-card">
           <div class="info-card-header">
-            <h3 class="info-card-title">Order</h3>
+            <h3 class="info-card-title">Contract</h3>
           </div>
           @if (deal()?.linkedOrder; as o) {
-            <a class="order-row" [routerLink]="['/contracts', o.id]" title="Open the order">
+            <a class="order-row" [routerLink]="['/contracts', o.id]" title="Open the contract">
               <span class="order-no">{{ o.contractNumber }}</span>
               <span class="status-badge" [ngClass]="orderBadge(o.status)">{{ o.statusLabel }}</span>
               <span class="order-value" *ngIf="o.priced">{{ o.totalValue | crmCurrency:o.currency }}</span>
             </a>
-            <p class="order-note">The stage and amounts of this deal follow this order.</p>
+            <p class="order-note">The stage and amounts of this deal follow this contract.</p>
           } @else {
-            <p class="order-note">No order yet. A draft order is created automatically when this deal moves to <strong>Negotiation</strong>.</p>
-            <a *ngIf="canCreateOrder()" class="btn btn-secondary btn-sm order-create" routerLink="/contracts/new"
-               [queryParams]="{ kind: 'ORDER', dealId: dealId }">Create order now</a>
+            <p class="order-note">No active contract. Every deal gets a draft contract when it is created; make a new one if the earlier one was cancelled or deleted.</p>
+            <button *ngIf="canCreateOrder()" type="button" class="btn btn-secondary btn-sm order-create" [disabled]="creatingContract()" (click)="createContract()" id="btn-create-contract">
+              {{ creatingContract() ? 'Creating…' : 'Create contract' }}
+            </button>
           }
         </div>
 
@@ -443,8 +445,25 @@ export class DealDetailPageComponent implements OnInit {
   private propApi = inject(CustomPropertyApiService);
   private toast = inject(ToastService);
   private rbac = inject(RbacService);
+  private contractApi = inject(ContractApiService);
 
   /** Anyone who may create contracts and edit this deal can start its order by hand. */
+  readonly creatingContract = signal(false);
+
+  /** Makes a draft contract for this deal and opens it. */
+  createContract(): void {
+    if (this.creatingContract()) return;
+    this.creatingContract.set(true);
+    this.contractApi.fromDeal(this.dealId).subscribe({
+      next: r => {
+        this.creatingContract.set(false);
+        this.toast.success('Draft contract created');
+        this.router.navigate(['/contracts', r.data.summary.id]);
+      },
+      error: err => { this.creatingContract.set(false); this.toast.error(err, 'Could not create the contract'); }
+    });
+  }
+
   canCreateOrder(): boolean {
     return this.rbac.can('contract.create') && this.deal()?.canEdit !== false;
   }

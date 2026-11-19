@@ -86,10 +86,17 @@ public class ContractService {
     @Transactional(readOnly = true)
     public Page<ContractSummary> list(String search, ContractKind kind, ContractStatus status, ContractRegion region,
                                       UUID companyId, UUID ownerId, boolean openOnly, Pageable pageable, User actor) {
+        return list(search, kind, status, region, companyId, ownerId, openOnly, false, pageable, actor);
+    }
+
+    /** autoOnly: only the drafts the system made for deals. */
+    @Transactional(readOnly = true)
+    public Page<ContractSummary> list(String search, ContractKind kind, ContractStatus status, ContractRegion region,
+                                      UUID companyId, UUID ownerId, boolean openOnly, boolean autoOnly, Pageable pageable, User actor) {
         String q = search == null || search.isBlank() ? null : search.trim();
         VisibilityScopeHelper.VisibilityFlags vf = visibilityScope.resolveFlags(actor);
         boolean all = vf.canSeeAll() || canApprove(actor);
-        return contracts.search(q, kind, status, region, companyId, ownerId, openOnly, all, vf.canSeeOwned(), vf.canSeeCreated(),
+        return contracts.search(q, kind, status, region, companyId, ownerId, openOnly, autoOnly, all, vf.canSeeOwned(), vf.canSeeCreated(),
                 vf.canSeeShared(), vf.canSeeTeam(), vf.actorId(), pageable).map(this::toSummary);
     }
 
@@ -205,6 +212,7 @@ public class ContractService {
     @Transactional
     public Contract createDraftForDeal(ContractRequest req, User owner, User actor, String detail) {
         Contract c = new Contract();
+        c.setAutoCreated(true);
         c.setKind(req.kind());
         c.setStatus(ContractStatus.DRAFT);
         c.setCreatedBy(actor != null ? actor : owner);
@@ -450,6 +458,21 @@ public class ContractService {
         notifyOwner(c, actor, "Contract cancelled", c.getContractNumber() + " was cancelled: " + reason);
         contracts.save(c);
         return c.getContractNumber();
+    }
+
+    /**
+     * Deletes a deal's contract when it is still an untouched draft (no products yet), for a system action: the deal is being
+     * deleted and takes its empty draft with it. Anything further along is left alone.
+     *
+     * @return true when the draft was deleted
+     */
+    @Transactional
+    public boolean deleteIfUntouchedDraft(Contract c, User actor) {
+        if (c == null || c.getStatus() != ContractStatus.DRAFT || !c.getLineItems().isEmpty()) return false;
+        String number = c.getContractNumber();
+        contracts.delete(c);
+        audit.log(actor, "CONTRACT_DELETED", "CONTRACT", c.getId(), "Draft contract deleted with its deal: " + number, null, null, null);
+        return true;
     }
 
     /** What happened to the unfinished order of a deal when one of its domains was marked lost. */
@@ -887,7 +910,7 @@ public class ContractService {
         return new ContractSummary(c.getId(), c.getContractNumber(), c.getKind(), c.getTitle(), c.getStatus(),
                 c.getStatus().label(), c.getCompany().getId(), c.getCompany().getCompanyName(), c.getCustomerName(),
                 c.getDomain() != null ? c.getDomain().getDomain() : null, c.getRegion(), c.getDealType(), c.getCurrency(), c.getTotalValue(), c.getStartDate(), c.getEndDate(),
-                person(c.getOwner()), c.getSignatoryName(), c.getCreatedAt(), c.getUpdatedAt(), lifecycle(c));
+                person(c.getOwner()), c.getSignatoryName(), c.getCreatedAt(), c.getUpdatedAt(), lifecycle(c), c.isAutoCreated());
     }
 
     /**

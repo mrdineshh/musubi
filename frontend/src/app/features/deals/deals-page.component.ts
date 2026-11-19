@@ -650,7 +650,7 @@ export class DealsPageComponent implements OnInit {
         if (customProperties && Object.keys(customProperties).length > 0) {
           this.propApi.setValues('DEAL', res.data.id, customProperties).subscribe({
             next: () => {
-              this.toast.success('Deal created successfully');
+              this.toast.success('Deal created. A draft contract is being made for it.');
               this.submitting.set(false);
               this.closeModals();
               this.loadData();

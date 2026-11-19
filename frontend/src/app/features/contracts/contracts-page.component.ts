@@ -94,10 +94,12 @@ type ViewMode = 'list' | 'board';
       </section>
 
       <div class="chips fade-up" style="--i: 7" role="group" aria-label="Filter by status" *ngIf="view() === 'list'">
-        <button type="button" class="fchip" [class.fchip--on]="!statusFilter" (click)="setStatus('')">All</button>
+        <button type="button" class="fchip" [class.fchip--on]="!statusFilter && !autoOnly" (click)="autoOnly = false; setStatus('')">All</button>
         <button type="button" *ngFor="let s of statuses" class="fchip" [class.fchip--on]="statusFilter === s" (click)="setStatus(s)">
           {{ statusLabels[s] }} <span class="fchip-n">{{ count(s) }}</span>
         </button>
+        <button *ngIf="kind() === 'ORDER'" type="button" class="fchip" [class.fchip--on]="autoOnly" (click)="toggleAuto()" id="filter-auto-created"
+                title="Drafts the system made for deals, not yet started by anyone">Auto-created</button>
       </div>
 
       <!-- List -->
@@ -116,6 +118,7 @@ type ViewMode = 'list' | 'board';
               <span class="r-number">{{ c.contractNumber }}</span>
               <span class="r-title">{{ c.title }}</span>
               <ctr-status-pill [status]="c.status" />
+              <span *ngIf="c.autoCreated" class="cmp-chip" title="Made by the system when its deal was created">Auto-created</span>
               <span *ngIf="c.lifecycle === 'EXPIRING_SOON'" class="cmp-chip cmp-chip--amber">Expiring soon</span>
               <span *ngIf="c.lifecycle === 'EXPIRED'" class="cmp-chip cmp-chip--red">Expired</span>
             </div>
@@ -305,7 +308,15 @@ export class ContractsPageComponent implements OnInit {
 
   trackById = (_: number, c: ContractSummary) => c.id;
 
-  hasFilters(): boolean { return !!(this.searchQuery || this.statusFilter || this.regionFilter || this.ownerFilter); }
+  /** Show only the drafts the system made for deals. */
+  autoOnly = false;
+
+  toggleAuto(): void {
+    this.autoOnly = !this.autoOnly;
+    this.applyFilters();
+  }
+
+  hasFilters(): boolean { return !!(this.searchQuery || this.statusFilter || this.regionFilter || this.ownerFilter || this.autoOnly); }
 
   setKind(k: ContractKind): void { this.go(k, this.view()); }
 
@@ -331,6 +342,7 @@ export class ContractsPageComponent implements OnInit {
     this.statusFilter = '';
     this.regionFilter = '';
     this.ownerFilter = '';
+    this.autoOnly = false;
     this.applyFilters();
   }
 
@@ -369,7 +381,8 @@ export class ContractsPageComponent implements OnInit {
       kind: this.kind(),
       search: this.searchQuery.trim() || undefined,
       region: this.regionFilter || undefined,
-      ownerId: this.ownerFilter || undefined
+      ownerId: this.ownerFilter || undefined,
+      autoCreated: this.autoOnly ? 'true' as const : undefined
     };
     if (this.view() === 'board') {
       const calls = this.boardStatuses.map(s => this.api.list({ ...base, status: s, page: 0, size: 25 }));

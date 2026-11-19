@@ -4,7 +4,7 @@ import com.econz.crm.contract.dto.ContractDtos.ContractRequest;
 import com.econz.crm.contract.dto.ContractDtos.LineItemRequest;
 import com.econz.crm.deal.Deal;
 import com.econz.crm.deal.DealContact;
-import com.econz.crm.deal.DealEnteredNegotiationEvent;
+import com.econz.crm.deal.DealCreatedEvent;
 import com.econz.crm.deal.DealRepository;
 import com.econz.crm.notification.NotificationService;
 import com.econz.crm.notification.NotificationType;
@@ -56,29 +56,49 @@ public class DealDraftCreator {
     private final ContractService contractService;
     private final NotificationService notifications;
     private final PlatformTransactionManager txManager;
+    private final com.econz.crm.access.RecordAccessService recordAccess;
 
+    /** A deal was just created: its draft contract is made right away, whatever its stage. */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-    public void onEnteredNegotiation(DealEnteredNegotiationEvent e) {
+    public void onDealCreated(DealCreatedEvent e) {
         TransactionTemplate tx = new TransactionTemplate(txManager);
         tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         try {
-            tx.executeWithoutResult(status -> create(e.dealId(), e.actorId()));
+            tx.executeWithoutResult(status -> create(e.dealId(), e.actorId(), false));
         } catch (RuntimeException ex) {
-            log.warn("[DealDraftCreator] No draft order was made for deal {}: {}", e.dealId(), ex.getMessage());
+            log.warn("[DealDraftCreator] No draft contract was made for deal {}: {}", e.dealId(), ex.getMessage());
         }
     }
 
-    void create(UUID dealId, UUID actorId) {
+    /**
+     * The "Create contract" button on a deal that has none (its contract was cancelled or deleted, or the deal is older than
+     * this rule): makes a draft now, with the same details as the automatic one.
+     */
+    @org.springframework.transaction.annotation.Transactional
+    public Contract createNow(UUID dealId, User actor) {
+        rbac.requirePermission(actor, "contract.create");
+        Deal deal = deals.findById(dealId).orElseThrow(() -> com.econz.crm.common.exception.ResourceNotFoundException.of("Deal", "id", dealId));
+        if (!rbac.isAdmin(actor) && !(rbac.hasPermission(actor, "deal.view") && recordAccess.canViewDeal(actor, deal))) {
+            throw new com.econz.crm.common.exception.ForbiddenException("You do not have access to this deal.");
+        }
+        Contract draft = create(dealId, actor.getId(), true);
+        if (draft == null) throw new IllegalArgumentException("A contract could not be made for this deal.");
+        return draft;
+    }
+
+    /** @param manual started by a person (the button): the "only once" marker does not apply, but a live contract still stops it */
+    Contract create(UUID dealId, UUID actorId, boolean manual) {
         Deal deal = deals.findById(dealId).orElse(null);
-        if (deal == null || deal.getCompany() == null) return;
-        if (!ContractDealSync.NEGOTIATION.equalsIgnoreCase(deal.getDealStage())) return;
-        if (deal.getContractDraftCreatedAt() != null) return;
+        if (deal == null || deal.getCompany() == null) return null;
+        if (!manual && deal.getContractDraftCreatedAt() != null) return null;
         LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
-        if (contracts.findLiveOrderOfDeal(dealId).isPresent()) {
-            // someone already made the order by hand: nothing to create, and never later either
+        var live = contracts.findLiveOrderOfDeal(dealId);
+        if (live.isPresent()) {
+            if (manual) throw new IllegalArgumentException("This deal already has the contract " + live.get().getContractNumber() + ".");
+            // the contract was made some other way: nothing to create
             deal.setContractDraftCreatedAt(now);
             deals.save(deal);
-            return;
+            return null;
         }
 
         User actor = actorId == null ? null : users.findById(actorId).orElse(null);
@@ -88,8 +108,9 @@ public class DealDraftCreator {
 
         User owner = ownerFor(deal, actor);
         if (owner == null) {
-            log.warn("[DealDraftCreator] Deal {} entered Negotiation but nobody who can own contracts was found; no draft made", dealId);
-            return;
+            log.warn("[DealDraftCreator] Deal {} was created but nobody who can own contracts was found; no draft made", dealId);
+            if (manual) throw new IllegalArgumentException("Nobody who can own contracts was found for this deal: set an account manager on the company first.");
+            return null;
         }
 
         UUID companyId = deal.getCompany().getId();
@@ -159,7 +180,7 @@ public class DealDraftCreator {
                 items, null);
 
         Contract draft = contractService.createDraftForDeal(req, owner, actor,
-                "From the deal \"" + deal.getDealName() + "\" when it moved to Negotiation." + productNote);
+                "From the deal \"" + deal.getDealName() + "\"." + productNote);
         deal.setContractDraftCreatedAt(now);
         deals.save(deal);
 
@@ -167,10 +188,11 @@ public class DealDraftCreator {
                 ? "Check the renewal" + (items.isEmpty() ? ", add the products" : (items.size() == 1 ? " product and its price" : " products and their prices")) + ", then submit it."
                 : "Choose the deal type (PSNB or BT), add the products, then submit it.";
         notifications.notify(owner, actor, NotificationService.Draft.of(NotificationType.CONTRACT_UPDATED, "CONTRACT",
-                "Draft order created for your deal",
-                draft.getContractNumber() + " was created from \"" + deal.getDealName() + "\" when it moved to Negotiation. " + todo,
+                "Draft contract created for your deal",
+                draft.getContractNumber() + " was created for \"" + deal.getDealName() + "\". " + todo,
                 draft.getId(), draft.getContractNumber(), NotificationService.linkFor("CONTRACT", draft.getId())));
         log.info("[DealDraftCreator] Draft {} created for deal {} (owner {})", draft.getContractNumber(), dealId, owner.getEmail());
+        return draft;
     }
 
     /** The deal owner, else the company's account manager, else whoever moved the deal. */

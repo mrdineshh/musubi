@@ -82,6 +82,11 @@ export class ContractApiService {
     return this.api.get<ApiResponse<ContractSummary[]>>(`${this.base}/by-company/${companyId}`);
   }
 
+  /** The "Create contract" button on a deal that has none: a draft made from the deal. */
+  fromDeal(dealId: string): Observable<ApiResponse<Contract>> {
+    return this.api.post<ApiResponse<Contract>>(`${this.base}/from-deal/${dealId}`, {});
+  }
+
   /** The contracts linked to one deal. */
   byDeal(dealId: string): Observable<ApiResponse<ContractSummary[]>> {
     return this.api.get<ApiResponse<ContractSummary[]>>(`${this.base}/by-deal/${dealId}`);

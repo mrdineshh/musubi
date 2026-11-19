@@ -131,7 +131,9 @@ public final class ContractDtos {
             LocalDate startDate, LocalDate endDate, PersonRef owner,
             String signatoryName, LocalDateTime createdAt, LocalDateTime updatedAt,
             /** Active, expiring soon or expired, from the dates; only for completed contracts. */
-            String lifecycle) {}
+            String lifecycle,
+            /** A draft the system made for a deal. */
+            boolean autoCreated) {}
 
     /**
      * totalCost, marginAmount, marginPercent and belowCost are filled only for people who may see costs: those who can

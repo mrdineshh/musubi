@@ -61,6 +61,7 @@ public class ContractRenewalService {
     private final NotificationService notifications;
     private final OutboxService outbox;
     private final AuditLogService audit;
+    private final org.springframework.context.ApplicationEventPublisher events;
 
     /** The person who looks after this contract: the company's account manager, otherwise the contract owner. */
     public User managerFor(Contract c) {
@@ -205,6 +206,8 @@ public class ContractRenewalService {
         ownershipService.recordInitialOwnership("DEAL", saved.getId(), owner, actor);
         for (ContractLineItem l : group) l.setRenewalDealId(saved.getId());
         if (c.getRenewalDealId() == null) c.setRenewalDealId(saved.getId());
+        // like every new deal, a renewal deal gets its draft contract (made after this transaction commits)
+        events.publishEvent(new com.econz.crm.deal.DealCreatedEvent(saved.getId(), actor != null ? actor.getId() : null));
 
         notifications.notify(owner, actor, NotificationService.Draft.of(NotificationType.NEW_DEAL, "DEAL",
                 "Renewal deal assigned to you",

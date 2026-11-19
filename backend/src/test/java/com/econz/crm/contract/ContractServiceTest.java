@@ -479,7 +479,9 @@ class ContractServiceTest {
         ContractView v = service.submit(c.getId(), owner);
         assertEquals(ContractStatus.PENDING_APPROVAL, v.summary().status());
         verify(notifications).notify(eq(head), eq(owner), any());
-        verify(notifications, never()).notify(eq(owner), any(), any());
+        // the owner is not told about the contract they just submitted (their deal moving to Negotiation is a different note)
+        verify(notifications, never()).notify(eq(owner), any(), org.mockito.ArgumentMatchers.argThat((NotificationService.Draft d) ->
+                d.type() == com.econz.crm.notification.NotificationType.CONTRACT_SUBMITTED));
     }
 
     @Test
@@ -641,12 +643,12 @@ class ContractServiceTest {
     }
 
     @Test
-    void anOrderMadeWithoutADealGetsOneAtNegotiationOwnedByTheOrderOwner() {
+    void anOrderMadeWithoutADealGetsOneAtLeadOwnedByTheOrderOwner() {
         service.create(orderWithBusinessType("PSNB", "Existing Business", null), owner);
         Contract c = stored();
         com.econz.crm.deal.Deal d = dealMadeFor(c);
         assertEquals("Annual licence", d.getDealName(), "named like the order");
-        assertEquals("Negotiation", d.getDealStage());
+        assertEquals("Lead", d.getDealStage(), "it moves to Negotiation when the contract is submitted");
         assertEquals("Existing Business", d.getDealType(), "the business type the user chose");
         assertEquals("Sales Pipeline", d.getPipeline());
         assertEquals(owner, d.getDealOwner());
@@ -808,6 +810,56 @@ class ContractServiceTest {
         assertTrue(drop.locked());
         assertFalse(drop.removed());
         assertEquals(2, c.getLineItems().size());
+    }
+
+    @Test
+    void submittingTheContractForApprovalMovesItsDealToNegotiationButNeverPullsAWonDealBack() {
+        com.econz.crm.deal.Deal d = deal("Qualified");
+        service.create(orderForDeal(d.getId(), ContractKind.ORDER, twoLines()), owner);
+        Contract c = stored();
+        c.setStatus(ContractStatus.DRAFT);
+        service.changeStatus(c, ContractStatus.PENDING_APPROVAL, owner, "submitted");
+        assertEquals("Negotiation", d.getDealStage());
+
+        com.econz.crm.deal.Deal won = deal("Closed Won");
+        Contract other = new Contract();
+        other.setId(UUID.randomUUID());
+        other.setKind(ContractKind.ORDER);
+        other.setContractNumber("ORD-IN-2026-0099");
+        other.setCompany(company);
+        other.setDeal(won);
+        other.setStatus(ContractStatus.DRAFT);
+        service.changeStatus(other, ContractStatus.PENDING_APPROVAL, owner, "submitted");
+        assertEquals("Closed Won", won.getDealStage());
+    }
+
+    @Test
+    void aDraftMadeByHandIsNotMarkedAutoCreatedAndOneMadeForADealIs() {
+        service.create(order(twoLines()), owner);
+        assertFalse(stored().isAutoCreated());
+
+        ContractRequest req = order(twoLines());
+        service.createDraftForDeal(req, owner, owner, "made for a deal");
+        assertTrue(stored().isAutoCreated());
+    }
+
+    @Test
+    void onlyAnUntouchedDraftIsDeletedWithItsDeal() {
+        Contract empty = new Contract();
+        empty.setId(UUID.randomUUID());
+        empty.setContractNumber("ORD-IN-2026-0001");
+        empty.setStatus(ContractStatus.DRAFT);
+        assertTrue(service.deleteIfUntouchedDraft(empty, owner));
+        verify(contracts).delete(empty);
+
+        Contract withProducts = new Contract();
+        withProducts.setStatus(ContractStatus.DRAFT);
+        withProducts.getLineItems().add(new ContractLineItem());
+        assertFalse(service.deleteIfUntouchedDraft(withProducts, owner));
+
+        Contract submitted = new Contract();
+        submitted.setStatus(ContractStatus.PENDING_APPROVAL);
+        assertFalse(service.deleteIfUntouchedDraft(submitted, owner));
     }
 
     private Contract stored() {

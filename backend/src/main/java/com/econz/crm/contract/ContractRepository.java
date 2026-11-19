@@ -46,6 +46,7 @@ public interface ContractRepository extends JpaRepository<Contract, UUID> {
             AND (:region IS NULL OR c.region = :region)
             AND (CAST(:companyId AS uuid) IS NULL OR c.company.id = :companyId)
             AND (CAST(:ownerId AS uuid) IS NULL OR c.owner.id = :ownerId)
+            AND (:autoOnly = false OR c.autoCreated = true)
             """;
 
     @EntityGraph(attributePaths = {"owner", "company"})
@@ -58,6 +59,7 @@ public interface ContractRepository extends JpaRepository<Contract, UUID> {
             @Param("companyId") UUID companyId,
             @Param("ownerId") UUID ownerId,
             @Param("openOnly") boolean openOnly,
+            @Param("autoOnly") boolean autoOnly,
             @Param("canAll") boolean canAll,
             @Param("canOwned") boolean canOwned,
             @Param("canCreated") boolean canCreated,

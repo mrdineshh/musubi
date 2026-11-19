@@ -82,7 +82,7 @@ class MarketingUserLifecycleTest {
     private OwnershipService ownership(RbacService rbac, CompanyRepository companies) {
         return new OwnershipService(companies, mock(ContactRepository.class), mock(DealRepository.class), campaigns, users,
                 mock(RecordOwnerHistoryRepository.class), rbac, mock(AuditLogService.class),
-                mock(com.econz.crm.notification.NotificationService.class), contracts);
+                mock(com.econz.crm.notification.NotificationService.class), contracts, mock(com.econz.crm.contract.ContractOwnerFollower.class));
     }
 
     @Test

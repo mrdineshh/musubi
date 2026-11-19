@@ -33,6 +33,7 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class ContractDealSync {
 
+    public static final String LEAD = "Lead";
     public static final String NEGOTIATION = "Negotiation";
     public static final String CONTRACT_SENT = "Contract Sent";
     public static final String CLOSED_WON = "Closed Won";
@@ -82,9 +83,13 @@ public class ContractDealSync {
             case REJECTED -> from == ContractStatus.SENT_FOR_SIGNATURE ? CLOSED_LOST : null;
             // a declined order reopened for changes is back in negotiation
             case DRAFT -> from == ContractStatus.REJECTED && CLOSED_LOST.equalsIgnoreCase(deal.getDealStage()) ? NEGOTIATION : null;
+            // the first time the contract goes for approval the deal is in negotiation
+            case PENDING_MANAGER_APPROVAL, PENDING_APPROVAL -> from == ContractStatus.DRAFT ? NEGOTIATION : null;
             default -> null;
         };
         if (target == null) return null;
+        // a won deal is never pulled back
+        if (NEGOTIATION.equals(target) && CLOSED_WON.equalsIgnoreCase(deal.getDealStage())) return null;
         // a cancelled order stops driving a deal that another order has already won
         if (to == ContractStatus.CANCELLED && CLOSED_WON.equalsIgnoreCase(deal.getDealStage())) return null;
         if (target.equalsIgnoreCase(deal.getDealStage())) return null;

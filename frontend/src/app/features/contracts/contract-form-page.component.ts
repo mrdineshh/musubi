@@ -252,7 +252,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
             <p class="hint tight">A deal is created with this order. You are its owner, and its stage and amounts follow the contract.</p>
             <div class="two">
               <label class="fld"><span class="lbl">Deal name</span>
-                <input class="cmp-input" name="dealName" [(ngModel)]="f.dealName" maxlength="255" [placeholder]="f.title.trim() || defaultTitle()" id="ctr-deal-name" />
+                <input class="cmp-input" name="dealName" [ngModel]="dealNameValue()" (ngModelChange)="setDealName($event)" maxlength="255" id="ctr-deal-name" />
                 <span class="hint tight">The same as the contract's name unless you change it. It can be renamed on the deal later.</span>
               </label>
               <label class="fld"><span class="lbl">Expected close date <b class="req">*</b></span>
@@ -265,12 +265,6 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
                         [disabled]="f.dealType === 'RENEWAL'" (click)="f.dealBusiness = t.value" [id]="'ctr-deal-biz-' + t.key" role="radio" [attr.aria-checked]="effectiveBusinessType() === t.value">{{ t.label }}</button>
               </div>
               <span class="hint tight" *ngIf="f.dealType === 'RENEWAL'">A renewal is always existing business.</span>
-            </div>
-            <div class="deal-preview" id="ctr-deal-preview" aria-label="How the deal will look until the contract has products">
-              <div><span>Stage</span><strong>Set by the contract</strong></div>
-              <div><span>Amount</span><strong>–</strong></div>
-              <div><span>Top line</span><strong>–</strong></div>
-              <div><span>Bottom line</span><strong>–</strong></div>
             </div>
           </ng-template>
         </section>
@@ -587,10 +581,6 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
     .miss, .show-errors .miss { border-color: var(--danger, #b91c1c) !important; box-shadow: 0 0 0 2px rgba(185, 28, 28, .16) !important; }
     .miss-box { outline: 2px solid rgba(185, 28, 28, .45); outline-offset: 3px; border-radius: 10px; }
     .banner--err { background: #fef2f2; border-color: #f3b5b5; color: #991b1b; font-weight: 600; margin: 4px 0 10px; }
-    .deal-preview { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 12px; padding: 10px 12px; border: 1px dashed var(--c-line); border-radius: 10px; background: var(--c-surface-2, transparent); }
-    .deal-preview div { display: flex; flex-direction: column; gap: 2px; }
-    .deal-preview span { font-size: 11px; color: var(--c-muted); font-weight: 600; }
-    .deal-preview strong { font-size: 13px; color: var(--c-ink-2); }
     .deal-link { font-size: 13px; font-weight: 700; color: var(--c-brand-3); text-decoration: none; }
     .deal-link:hover { text-decoration: underline; }
     .deal-error { font-size: 12px; font-weight: 600; color: var(--danger, #b91c1c); }
@@ -1428,6 +1418,18 @@ export class ContractFormPageComponent implements OnInit {
     { key: 'existing', value: 'Existing Business', label: 'Existing business' }
   ];
   readonly linkedDealName = signal('');
+  /** Once the user types a name of their own the deal stops following the contract's name. */
+  private dealNameTyped = false;
+
+  /** The deal's name: the contract's name until the user changes it. */
+  dealNameValue(): string {
+    return this.dealNameTyped ? this.f.dealName : (this.f.title.trim() || this.defaultTitle());
+  }
+
+  setDealName(v: string): void {
+    this.dealNameTyped = true;
+    this.f.dealName = v;
+  }
 
   /** A renewal is always existing business, whatever was clicked. */
   effectiveBusinessType(): string {
@@ -1465,7 +1467,7 @@ export class ContractFormPageComponent implements OnInit {
       kind: f.kind, title: f.title.trim() || this.defaultTitle(), companyId: f.companyId,
       dealId: isOrder ? nn(f.dealId) : null,
       dealBusinessType: isOrder && !nn(f.dealId) ? this.effectiveBusinessType() : null,
-      dealName: isOrder && !nn(f.dealId) ? nn(f.dealName) : null,
+      dealName: isOrder && !nn(f.dealId) ? nn(this.dealNameValue()) : null,
       dealCloseDate: isOrder && !nn(f.dealId) ? nn(f.dealCloseDate) : null,
       region: f.region, dealType: isOrder ? nn(f.dealType) : null, currency: f.currency,
       startDate: isOrder ? null : nn(f.startDate), endDate: null, termMonths: null,

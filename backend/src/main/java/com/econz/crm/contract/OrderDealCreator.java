@@ -20,7 +20,7 @@ import java.util.Map;
 /**
  * Every order has a deal, so the pipeline and the amounts always say what the order says. An order made on the Contracts page
  * without choosing a deal gets one here: named like the order, for the same company, owned by the order's owner, at
- * Negotiation (a contract already exists), with the signing authority as its contact. Its amount stays empty until the order
+ * Lead (it moves to Negotiation when the contract is submitted), with the signing authority as its contact. Its amount stays empty until the order
  * has products and then follows the order ({@link ContractDealSync}).
  *
  * <p>The deal is made by the system on the user's behalf, so it does not need the deal-create permission. It is marked so
@@ -71,7 +71,7 @@ public class OrderDealCreator {
                 .dealName(dealName != null && !dealName.isBlank() ? dealName.trim() : c.getTitle())
                 .company(c.getCompany())
                 .pipeline(renewal ? RENEWALS_PIPELINE : SALES_PIPELINE)
-                .dealStage(ContractDealSync.NEGOTIATION)
+                .dealStage(ContractDealSync.LEAD)
                 .closeDate(closeDate != null ? closeDate : c.getStartDate() != null ? c.getStartDate() : LocalDate.now(ZoneOffset.UTC))
                 .dealOwner(owner)
                 .dealType(type)

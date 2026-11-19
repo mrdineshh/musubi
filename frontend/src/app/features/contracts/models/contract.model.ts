@@ -126,6 +126,8 @@ export interface ContractSummary {
   createdAt: string;
   updatedAt: string;
   lifecycle: 'ACTIVE' | 'EXPIRING_SOON' | 'EXPIRED' | null;
+  /** A draft the system made for a deal. */
+  autoCreated: boolean;
 }
 
 /**
@@ -343,6 +345,8 @@ export interface ContractFilter {
   companyId?: string;
   /** Only contracts still in progress: not completed, rejected or cancelled. */
   open?: 'true';
+  /** Only the drafts the system made for deals. */
+  autoCreated?: 'true';
   [key: string]: string | number | undefined;
 }
 

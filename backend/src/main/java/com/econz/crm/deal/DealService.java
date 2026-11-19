@@ -11,7 +11,9 @@ import com.econz.crm.contact.Contact;
 import com.econz.crm.contact.ContactRepository;
 import com.econz.crm.contract.Contract;
 import com.econz.crm.contract.ContractDealSync;
+import com.econz.crm.contract.ContractOwnerFollower;
 import com.econz.crm.contract.ContractRepository;
+import com.econz.crm.contract.ContractService;
 import com.econz.crm.contract.ContractStatus;
 import com.econz.crm.deal.dto.DealCreateRequest;
 import com.econz.crm.deal.dto.DealResponse;
@@ -66,6 +68,8 @@ public class DealService {
     private final ViewFilterExecutor viewFilterExecutor;
     private final ContractRepository contractRepository;
     private final ApplicationEventPublisher events;
+    private final ContractService contractService;
+    private final ContractOwnerFollower contractOwnerFollower;
 
     // ─── Create ───────────────────────────────────────────────────────────────
 
@@ -78,19 +82,17 @@ public class DealService {
         // Validate all contactIds belong to company
         List<Contact> contacts = resolveAndValidateContacts(req.getContactIds(), company);
 
+        // A new deal always starts at Lead, and its amount, top line, bottom line and currency come from its contract
+        // (made for it as soon as it exists), so whatever a client sends for those is not used.
         Deal deal = Deal.builder()
                 .dealName(req.getDealName().trim())
                 .company(company)
-                .amount(req.getAmount())
                 .pipeline(req.getPipeline())
-                .dealStage(req.getDealStage())
+                .dealStage(ContractDealSync.LEAD)
                 .closeDate(req.getCloseDate())
                 .dealOwner(dealOwner)
                 .assignedTeam(assignedTeam)
                 .dealType(req.getDealType())
-                .topLine(req.getTopLine())
-                .bottomLine(req.getBottomLine())
-                .currency(req.getCurrency())
                 .description(req.getDescription())
                 .createdBy(actor)
                 .build();
@@ -106,9 +108,8 @@ public class DealService {
 
         Deal saved = dealRepository.save(deal); // cascade saves deal_contacts
         ownershipService.recordInitialOwnership("DEAL", saved.getId(), dealOwner, actor);
-        if (ContractDealSync.NEGOTIATION.equalsIgnoreCase(saved.getDealStage())) {
-            events.publishEvent(new DealEnteredNegotiationEvent(saved.getId(), actor.getId()));
-        }
+        // its draft contract is made right after this transaction commits
+        events.publishEvent(new DealCreatedEvent(saved.getId(), actor.getId()));
         notificationService.notify(dealOwner, actor, com.econz.crm.notification.NotificationService.Draft.of(
                 com.econz.crm.notification.NotificationType.NEW_DEAL, "DEAL", "New deal assigned to you",
                 actor.getDisplayName() + " created deal \"" + saved.getDealName() + "\" with you as the owner.",
@@ -297,8 +298,13 @@ public class DealService {
             throw new ForbiddenException("You do not have permission to edit this deal.");
         }
 
-        // First, before anything changes: it queries the order, and a query flushes whatever is half changed
-        guardOrderControlledFields(deal, req);
+        // First, before anything changes: it queries the contract, and a query flushes whatever is half changed
+        boolean cancelContract = guardContractControlledFields(deal, req);
+        if (cancelContract) {
+            // closing a deal as lost by hand, before its contract was sent, cancels the draft (which puts the deal back in
+            // Negotiation for a moment: the stage set below wins)
+            contractService.cancelOrderOfDeal(deal.getId(), actor, "The deal was closed as lost");
+        }
 
         if (req.getDealName() != null) {
             if (req.getDealName().isBlank()) throw new IllegalArgumentException("Deal name cannot be blank.");
@@ -376,10 +382,7 @@ public class DealService {
 
         Deal updatedDeal = dealRepository.save(deal);
         notifyDealChanges(updatedDeal, previousStage, previousOwner, actor);
-        if (ContractDealSync.NEGOTIATION.equalsIgnoreCase(updatedDeal.getDealStage())
-                && !ContractDealSync.NEGOTIATION.equalsIgnoreCase(previousStage)) {
-            events.publishEvent(new DealEnteredNegotiationEvent(updatedDeal.getId(), actor.getId()));
-        }
+        contractOwnerFollower.follow(updatedDeal); // an unfinished contract belongs to whoever owns its deal
         DealResponse response = DealResponse.from(updatedDeal);
         response.setLinkedOrder(linkedOrder(updatedDeal.getId()));
         outboxService.appendEvent(
@@ -397,9 +400,12 @@ public class DealService {
     @Transactional
     public void delete(UUID id, User actor) {
         Deal deal = findOrThrow(id);
+        // a draft with no products is just placeholder paperwork and goes with its deal; anything further along must be cancelled first
         contractRepository.findLiveOrderOfDeal(id).ifPresent(order -> {
-            throw new IllegalArgumentException("This deal has the order " + order.getContractNumber()
-                    + ". Cancel the order first, then delete the deal.");
+            if (!contractService.deleteIfUntouchedDraft(order, actor)) {
+                throw new IllegalArgumentException("This deal has the contract " + order.getContractNumber()
+                        + ". Cancel the contract first, then delete the deal.");
+            }
         });
         UUID deletedId = deal.getId();
         String dealName = deal.getDealName();
@@ -417,39 +423,62 @@ public class DealService {
     // ─── Helpers ──────────────────────────────────────────────────────────────
 
     /**
-     * A deal with an order follows it: Contract Sent and Closed Won are set only by the order, Closed Lost needs the order
-     * cancelled (or declined) first, a won deal's stage no longer changes, and once the order has products the amounts and
-     * currency come from it. The company cannot change under an order either.
+     * A deal follows its contract. While it has one:
+     * <ul>
+     *   <li>Negotiation, Contract Sent, Closed Won and Closed Lost are set by the contract, never by hand, with one exception:
+     *       a deal can be closed as lost by hand until its contract has been sent to the customer, which cancels the draft;</li>
+     *   <li>a deal sitting in one of those stages cannot be moved by hand either (cancel its contract, or close it as lost);</li>
+     *   <li>a won deal keeps its stage, and the company cannot change;</li>
+     *   <li>amount, top line, bottom line and currency come from the contract and cannot be edited.</li>
+     * </ul>
+     * A deal with no contract (it was cancelled or deleted, or the deal is older than this rule) is free to move.
+     *
+     * @return true when the deal is being closed as lost by hand and its unfinished contract must be cancelled first
      */
-    private void guardOrderControlledFields(Deal deal, DealUpdateRequest req) {
+    private boolean guardContractControlledFields(Deal deal, DealUpdateRequest req) {
         Contract order = contractRepository.findLiveOrderOfDeal(deal.getId()).orElse(null);
-        if (order == null) return;
+        if (order == null) return false;
         String no = order.getContractNumber();
-        String next = req.getDealStage();
-        if (next != null && !next.trim().equalsIgnoreCase(deal.getDealStage() == null ? "" : deal.getDealStage().trim())) {
+        boolean cancelOnLost = false;
+        String next = req.getDealStage() == null ? null : req.getDealStage().trim();
+        String current = deal.getDealStage() == null ? "" : deal.getDealStage().trim();
+        if (next != null && !next.equalsIgnoreCase(current)) {
             if (order.getStatus() == ContractStatus.COMPLETED) {
-                throw new IllegalArgumentException("This deal was won with " + no + ". Its stage follows the order and cannot be changed.");
+                throw new IllegalArgumentException("This deal was won with " + no + ". Its stage follows the contract and cannot be changed.");
             }
-            if (ContractDealSync.CLOSED_WON.equalsIgnoreCase(next.trim())) {
-                throw new IllegalArgumentException("Closed Won is set automatically when the customer signs " + no + ".");
-            }
-            if (ContractDealSync.CONTRACT_SENT.equalsIgnoreCase(next.trim())) {
-                throw new IllegalArgumentException("Contract Sent is set automatically when " + no + " is sent to the customer.");
-            }
-            if (ContractDealSync.CLOSED_LOST.equalsIgnoreCase(next.trim()) && order.getStatus() != ContractStatus.REJECTED) {
-                throw new IllegalArgumentException("This deal has the order " + no + " in progress. Cancel the order first, then mark the deal as lost.");
+            if (ContractDealSync.CLOSED_LOST.equalsIgnoreCase(next)) {
+                if (withCustomer(order.getStatus())) {
+                    throw new IllegalArgumentException("The contract " + no + " is with the customer. Cancel it first, then close the deal as lost.");
+                }
+                cancelOnLost = true;
+            } else if (isAutomaticStage(next)) {
+                throw new IllegalArgumentException(next + " is set automatically by the contract " + no + ".");
+            } else if (isAutomaticStage(current)) {
+                throw new IllegalArgumentException("This deal's stage follows its contract " + no
+                        + " and cannot be moved by hand. Close it as lost, or cancel the contract.");
             }
         }
         if (req.getCompanyId() != null && !req.getCompanyId().equals(deal.getCompany().getId())) {
-            throw new IllegalArgumentException("The company of this deal cannot change while it has the order " + no + ".");
+            throw new IllegalArgumentException("The company of this deal cannot change while it has the contract " + no + ".");
         }
-        boolean priced = !order.getLineItems().isEmpty() && order.getTotalValue() != null && order.getTotalValue().signum() > 0;
-        if (priced && (changed(req.getAmount(), deal.getAmount()) || changed(req.getTopLine(), deal.getTopLine())
+        if (changed(req.getAmount(), deal.getAmount()) || changed(req.getTopLine(), deal.getTopLine())
                 || changed(req.getBottomLine(), deal.getBottomLine())
-                || (req.getCurrency() != null && !req.getCurrency().equalsIgnoreCase(String.valueOf(deal.getCurrency()))))) {
-            throw new IllegalArgumentException("The amount, top line, bottom line and currency of this deal come from the order " + no
-                    + ". Change them on the order.");
+                || (req.getCurrency() != null && !req.getCurrency().equalsIgnoreCase(String.valueOf(deal.getCurrency())))) {
+            throw new IllegalArgumentException("The amount, top line, bottom line and currency of this deal come from its contract " + no
+                    + ". Change them on the contract.");
         }
+        return cancelOnLost;
+    }
+
+    /** The stages the contract sets. */
+    private static boolean isAutomaticStage(String stage) {
+        return ContractDealSync.NEGOTIATION.equalsIgnoreCase(stage) || ContractDealSync.CONTRACT_SENT.equalsIgnoreCase(stage)
+                || ContractDealSync.CLOSED_WON.equalsIgnoreCase(stage) || ContractDealSync.CLOSED_LOST.equalsIgnoreCase(stage);
+    }
+
+    /** The contract has gone to the customer (or is back with comments), so it can no longer simply be dropped. */
+    private static boolean withCustomer(ContractStatus s) {
+        return s == ContractStatus.SENT_FOR_SIGNATURE || s == ContractStatus.CHANGES_REQUESTED || s == ContractStatus.CUSTOMER_SIGNED;
     }
 
     /** A value sent in the request that differs from the stored one (null in the request means "not changing"). */
