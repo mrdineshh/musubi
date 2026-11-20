@@ -15,6 +15,13 @@ have; the admin controls the DNS). Instead: a global external Application Load B
 Google-managed certificate. The admin only adds one A record. Global static IP **`econz-crm-ip` = `34.110.191.42`** is
 reserved (not attached to anything yet).
 
+**Status 2026-11-20: hostname is `musubi.econz.ai`** (note: `econz.ai`, not `econz.cloud`). Load balancer BUILT (steps 2 below):
+NEG `econz-crm-frontend-neg` -> backend service `econz-crm-frontend-bes` -> URL map `econz-crm-urlmap` -> HTTPS proxy
+`econz-crm-https-proxy` (managed cert `econz-crm-cert` for musubi.econz.ai, PROVISIONING) -> forwarding rules
+`econz-crm-https-fr` (443) and `econz-crm-http-fr` (80, 301 redirect via `econz-crm-redirect-map`), all on `econz-crm-ip`.
+Port 80 redirect verified. WAITING: the A record `musubi.econz.ai -> 34.110.191.42` (not visible in DNS yet); the cert turns
+ACTIVE by itself 15-60 min after it appears. Then steps 3-6.
+
 Order:
 - [ ] **1. Admin picks the application name** and creates the DNS A record `<name>.econz.cloud -> 34.110.191.42`
       (DNS-only if the DNS host proxies; allow `pki.goog` if there are CAA records). Can be done before the load balancer exists.
