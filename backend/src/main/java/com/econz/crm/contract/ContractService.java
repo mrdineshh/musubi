@@ -59,6 +59,7 @@ public class ContractService {
     private final ContractRenewalService renewals;
     private final ContractDealSync dealSync;
     private final OrderDealCreator orderDeals;
+    private final ContractLineItemRepository lineRepo;
     private final ContractFxService fx;
     private final ContractDocumentService documentService;
     private final CompanyAccountProfileRepository profiles;
@@ -246,6 +247,7 @@ public class ContractService {
             throw new IllegalArgumentException("A contract can be changed only while it is a draft or rejected.");
         }
         if (req.kind() != c.getKind()) throw new IllegalArgumentException("The kind of a contract cannot be changed.");
+        if (renewalLocked(c)) requireRenewalEditsOnly(c, req);
         apply(c, req, actor, false);
         Contract saved = contracts.save(c);
         event(saved, "UPDATED", saved.getStatus(), saved.getStatus(), actor, "Details updated");
@@ -485,6 +487,70 @@ public class ContractService {
         contracts.delete(c);
         audit.log(actor, "CONTRACT_DELETED", "CONTRACT", c.getId(), "Draft contract deleted with its deal: " + number, null, null, null);
         return true;
+    }
+
+    /**
+     * A renewal contract (made from a renewal deal, so it has source products) keeps those products: their SKU, domain, plan and
+     * dates are fixed. The quantity, prices, discount, credit and payment plan can change, a product can be removed (not the
+     * last one), and whether it renews again is still the user's choice. New products belong in a new deal.
+     */
+    boolean renewalLocked(Contract c) {
+        return c.getKind() == ContractKind.ORDER && c.getStatus().isEditable() && c.getDeal() != null && c.getId() != null
+                && lineRepo.existsByRenewalDealId(c.getDeal().getId());
+    }
+
+    private void requireRenewalEditsOnly(Contract c, ContractRequest req) {
+        String rule = "On a renewal the products, domains, plans and dates are fixed. Change the quantity and prices, or remove a product.";
+        if (!"RENEWAL".equalsIgnoreCase(c.getDealType()) || !"RENEWAL".equalsIgnoreCase(req.dealType())) throw new IllegalArgumentException(rule);
+        List<LineItemRequest> items = req.lineItems() == null ? List.of() : req.lineItems();
+        if (items.isEmpty()) throw new IllegalArgumentException("A renewal needs at least one product. To drop the renewal, cancel the contract.");
+        List<ContractLineItem> pool = new ArrayList<>(c.getLineItems());
+        for (LineItemRequest r : items) {
+            ContractLineItem match = pool.stream().filter(l -> l.getSkuId().equals(r.skuId())
+                    && l.getSubscriptionPlan() == r.subscriptionPlan()
+                    && java.util.Objects.equals(l.getDomain() == null ? null : l.getDomain().getId(), r.domainId())
+                    && java.util.Objects.equals(l.getStartDate(), r.startDate())
+                    && (r.endDate() == null || java.util.Objects.equals(l.getEndDate(), r.endDate()))).findFirst().orElse(null);
+            if (match == null) throw new IllegalArgumentException(rule);
+            pool.remove(match);
+        }
+    }
+
+    /** Taking a product off renewal after the order is completed: the owner, the company's account manager, and those who manage contracts. */
+    boolean canStopRenewal(User actor, Contract c) {
+        if (c.getKind() != ContractKind.ORDER || c.getStatus() != ContractStatus.COMPLETED || actor == null) return false;
+        if (c.getLineItems().stream().noneMatch(l -> l.isRenewalEnabled() && l.getRenewalDealId() == null)) return false;
+        return rbac.hasPermission(actor, "contract.view") && (rbac.isAdmin(actor) || canApprove(actor) || rbac.hasPermission(actor, "contract.manage")
+                || renewals.isManager(c, actor) || (c.getOwner() != null && c.getOwner().getId().equals(actor.getId())));
+    }
+
+    /**
+     * The customer will not renew one product: its renewal is turned off, so no renewal deal is made for it. Only while its renewal
+     * deal does not exist yet; once it does, the renewal's own contract decides (cancel it, or close the deal as lost).
+     */
+    @Transactional
+    public ContractView stopRenewal(UUID contractId, UUID lineId, User actor) {
+        Contract c = requireView(contractId, actor);
+        if (!canStopRenewal(actor, c)) throw new ForbiddenException("You cannot take products off renewal on this contract.");
+        ContractLineItem line = c.getLineItems().stream().filter(l -> l.getId().equals(lineId)).findFirst()
+                .orElseThrow(() -> ResourceNotFoundException.of("Product", "id", lineId));
+        if (!line.isRenewalEnabled() || line.getRenewalDealId() != null) {
+            throw new IllegalArgumentException("This product is not waiting for a renewal deal, so there is nothing to stop.");
+        }
+        line.setRenewalEnabled(false);
+        line.setRenewalDate(null);
+        String where = line.getDomain() != null ? " (" + line.getDomain().getDomain() + ")" : "";
+        event(c, "RENEWAL_STOPPED", c.getStatus(), c.getStatus(), actor, "Renewal stopped for " + line.getProductName() + where + ": the customer will not renew it.");
+        audit.log(actor, "CONTRACT_RENEWAL_STOPPED", "CONTRACT", c.getId(),
+                c.getContractNumber() + ": renewal stopped for " + line.getProductName() + where, null, null, null);
+        return toView(contracts.save(c), actor);
+    }
+
+    /** True when the deal has a contract that is not finished and can still be dropped (used to tell what marking a domain lost will do). */
+    @Transactional(readOnly = true)
+    public boolean hasCancellableOrderOfDeal(UUID dealId) {
+        return contracts.findLiveOrderOfDeal(dealId)
+                .filter(c -> c.getStatus() != ContractStatus.COMPLETED && c.getStatus().allowedNext().contains(ContractStatus.CANCELLED)).isPresent();
     }
 
     /** What happened to the unfinished order of a deal when one of its domains was marked lost. */
@@ -983,7 +1049,8 @@ public class ContractService {
                 c.getSigningMethod() == SigningMethod.EXTERNAL && c.getStatus() == ContractStatus.SENT_FOR_SIGNATURE && canUseExternalSigning(actor, c),
                 c.getStatus().isEditable() ? renewals.missingManagerWarning(c) : null,
                 c.getStatus() == ContractStatus.PENDING_MANAGER_APPROVAL ? person(renewals.approvalManager(c)) : null,
-                c.getTemplateDocId(), agreementTemplates.describe(c));
+                c.getTemplateDocId(), agreementTemplates.describe(c),
+                canStopRenewal(actor, c), renewalLocked(c));
     }
 
     private LineItemView lineView(ContractLineItem l, BigDecimal total, boolean costs) {

@@ -296,6 +296,17 @@ export interface Contract {
   /** The named agreement template chosen (null: the default) and, for display, its name and version. */
   templateDocId: string | null;
   templateName: string | null;
+  /** A completed order whose products this person can still take off renewal. */
+  canStopRenewal: boolean;
+  /** A renewal contract being prepared: products, domains, plans and dates are fixed; quantities and prices can change. */
+  renewalLocked: boolean;
+}
+
+/** What marking a domain as lost would do, shown before the person confirms. */
+export interface LossImpact {
+  renewalDeals: number;
+  contractsToCancel: number;
+  productsWithoutDealYet: number;
 }
 
 export interface ContractRequest {

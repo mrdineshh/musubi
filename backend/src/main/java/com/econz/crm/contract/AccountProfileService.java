@@ -200,6 +200,26 @@ public class AccountProfileService {
         return view(company, actor);
     }
 
+    /**
+     * What marking a domain as lost would do, for the confirmation: the renewal deals that would be closed, the unfinished contracts
+     * cancelled with them, and the products that would never get a renewal deal.
+     */
+    @Transactional(readOnly = true)
+    public LossImpact lossImpact(UUID companyId, UUID domainId, User actor) {
+        requireEditable(companyId, actor);
+        CompanyDomain cd = domainOf(companyId, domainId);
+        java.util.Set<UUID> dealIds = new java.util.LinkedHashSet<>();
+        for (ContractLineItem line : lines.findRenewalLinesOfDomain(cd.getId())) dealIds.add(line.getRenewalDealId());
+        int openDeals = 0, cancellable = 0;
+        for (UUID dealId : dealIds) {
+            var deal = deals.findById(dealId).orElse(null);
+            if (deal == null || "Closed Won".equalsIgnoreCase(deal.getDealStage()) || "Closed Lost".equalsIgnoreCase(deal.getDealStage())) continue;
+            openDeals++;
+            if (contractService.hasCancellableOrderOfDeal(dealId)) cancellable++;
+        }
+        return new LossImpact(openDeals, cancellable, (int) lines.countPendingRenewalsOfDomain(cd.getId()));
+    }
+
     /** ACTIVE or LOST (churned, not renewed). */
     @Transactional
     public AccountProfileView setDomainStatus(UUID companyId, UUID domainId, CompanyDomain.Status status, String reason, User actor) {

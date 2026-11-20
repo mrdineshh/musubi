@@ -23,6 +23,14 @@ public interface ContractLineItemRepository extends JpaRepository<ContractLineIt
     @Query("SELECT l FROM ContractLineItem l JOIN FETCH l.contract WHERE l.renewalDealId = :dealId")
     List<ContractLineItem> findByRenewalDealId(@Param("dealId") UUID dealId);
 
+    /** True when the deal is the renewal deal of some earlier product line, i.e. its contract is a renewal. */
+    boolean existsByRenewalDealId(UUID renewalDealId);
+
+    /** Products of completed orders on this domain that are set to renew but have no renewal deal yet. */
+    @Query("SELECT COUNT(l) FROM ContractLineItem l WHERE l.domain.id = :domainId AND l.renewalEnabled = true AND l.renewalDealId IS NULL "
+            + "AND l.contract.status = com.econz.crm.contract.ContractStatus.COMPLETED")
+    long countPendingRenewalsOfDomain(@Param("domainId") UUID domainId);
+
     /** How many contracts use a domain. */
     @Query("SELECT COUNT(DISTINCT l.contract.id) FROM ContractLineItem l WHERE l.domain.id = :domainId")
     long countContractsOfDomain(@Param("domainId") UUID domainId);

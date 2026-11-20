@@ -169,7 +169,14 @@ public final class ContractDtos {
             boolean canSignInternal, boolean canSend, boolean canRemind,
             SigningMethod signingMethod, boolean canSwitchToOwnTool, boolean canUploadSignedCopy,
             String managerWarning, PersonRef approvalManager,
-            UUID templateDocId, String templateName) {}
+            UUID templateDocId, String templateName,
+            /** A completed order whose products can still be taken off renewal by this person. */
+            boolean canStopRenewal,
+            /** A renewal contract being prepared: its products, domains, plans and dates are fixed; quantities and prices can change. */
+            boolean renewalLocked) {}
+
+    /** What marking a domain as lost would do, shown before the person confirms. */
+    public record LossImpact(int renewalDeals, int contractsToCancel, int productsWithoutDealYet) {}
 
     // ─── Documents and signing ─────────────────────────────────────────────────
 

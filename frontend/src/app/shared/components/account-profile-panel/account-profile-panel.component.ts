@@ -12,6 +12,7 @@ import {
   AccountTeamRole,
   CompanyDomain,
   CURRENCIES,
+  LossImpact,
   ContractCurrency,
   ContractRegion,
   REGIONS
@@ -41,13 +42,24 @@ import { LiveUpdatesService, onLiveChanges } from '../../../core/services/live-u
           <div class="ap-empty" *ngIf="!p.domains.length">No domains yet.</div>
           <div class="ap-dom" *ngFor="let d of p.domains" [class.ap-dom--lost]="d.status === 'LOST'">
             <span class="ap-dom-name">{{ d.domain }}</span>
-            <span class="ap-pill" *ngIf="d.status === 'LOST'" [title]="d.lostReason || ''">Lost</span>
             <span class="ap-dom-n" *ngIf="d.contractCount">{{ d.contractCount }} contract{{ d.contractCount === 1 ? '' : 's' }}</span>
             <span class="ap-dom-act" *ngIf="p.canEdit">
-              <button type="button" class="ap-link" *ngIf="d.status === 'ACTIVE'" (click)="markLost(p, d)">Mark lost</button>
-              <button type="button" class="ap-link" *ngIf="d.status === 'LOST'" (click)="reactivate(p, d)">Reactivate</button>
+              <button type="button" class="ap-switch" role="switch" [class.on]="d.status === 'ACTIVE'" [attr.aria-checked]="d.status === 'ACTIVE'"
+                      [attr.aria-label]="d.domain + (d.status === 'ACTIVE' ? ' is active: switch off if the customer has left' : ' is lost: switch on to make it active again')"
+                      [title]="d.status === 'ACTIVE' ? 'Active. Switch off if the customer has left this domain' : (d.lostReason ? 'Lost: ' + d.lostReason : 'Lost. Switch on to make it active again')"
+                      (click)="toggleDomain(p, d)" [id]="'sw-domain-' + d.domain"><span class="ap-knob"></span></button>
+              <span class="ap-sw-label" [class.ap-sw-label--lost]="d.status === 'LOST'">{{ d.status === 'ACTIVE' ? 'Active' : 'Lost' }}</span>
               <button type="button" class="ap-link ap-link--bad" *ngIf="!d.contractCount" (click)="removeDomain(p, d)">Remove</button>
             </span>
+            <span class="ap-dom-act" *ngIf="!p.canEdit"><span class="ap-sw-label" [class.ap-sw-label--lost]="d.status === 'LOST'">{{ d.status === 'ACTIVE' ? 'Active' : 'Lost' }}</span></span>
+            <div class="ap-lose" *ngIf="losing()?.id === d.id">
+              <p class="ap-lose-text">Mark <strong>{{ d.domain }}</strong> as lost? {{ impactText() }}</p>
+              <textarea class="ap-in ap-lose-reason" rows="2" [(ngModel)]="lossReason" name="lossReason" maxlength="500" placeholder="Why? (optional)"></textarea>
+              <div class="ap-lose-actions">
+                <button type="button" class="ap-btn ap-btn--plain" (click)="cancelLoss()">Cancel</button>
+                <button type="button" class="ap-btn ap-btn--bad" (click)="confirmLoss(p, d)" [disabled]="!impact()" id="btn-confirm-domain-lost">Mark as lost</button>
+              </div>
+            </div>
           </div>
           <div class="ap-add" *ngIf="p.canEdit">
             <input class="ap-in" [(ngModel)]="newDomain" name="newDomain" placeholder="Add a domain, e.g. acme.com" (keydown.enter)="addDomain(p)" />
@@ -133,6 +145,23 @@ import { LiveUpdatesService, onLiveChanges } from '../../../core/services/live-u
     .ap-dom--lost .ap-dom-name { text-decoration: line-through; color: var(--text-muted); }
     .ap-dom-n { color: var(--text-muted); font-size: 9px; }
     .ap-dom-act { margin-left: auto; display: flex; gap: 8px; }
+    /* The domain switch: on = active, off = lost. */
+    .ap-switch { position: relative; width: 28px; height: 16px; flex-shrink: 0; padding: 0; border-radius: 999px; cursor: pointer;
+                 border: 1px solid var(--border-dark, #9ba6b3); background: var(--bg-surface-subtle, #d7dde4); transition: background .2s ease, border-color .2s ease; }
+    .ap-switch.on { background: var(--primary); border-color: var(--primary); }
+    .ap-switch:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .ap-knob { position: absolute; top: 1px; left: 1px; width: 12px; height: 12px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: transform .2s ease; }
+    .ap-switch.on .ap-knob { transform: translateX(12px); }
+    .ap-sw-label { font-size: 9px; font-weight: 700; color: var(--text-secondary); min-width: 28px; }
+    .ap-sw-label--lost { color: var(--danger); }
+    .ap-lose { flex-basis: 100%; display: flex; flex-direction: column; gap: 5px; margin: 3px 0 4px; padding: 7px 8px; border-radius: 6px;
+               background: color-mix(in srgb, var(--danger) 8%, var(--bg-surface)); border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent); }
+    .ap-lose-text { margin: 0; font-size: 9.5px; line-height: 1.4; color: var(--text-primary); }
+    .ap-lose-reason { width: 100%; box-sizing: border-box; resize: vertical; }
+    .ap-lose-actions { display: flex; justify-content: flex-end; gap: 6px; }
+    .ap-btn--plain { background: transparent; color: var(--text-secondary); border: 1px solid var(--border); }
+    .ap-btn--bad { background: var(--danger); border-color: var(--danger); color: #fff; }
+    .ap-btn--bad:disabled { opacity: .6; cursor: not-allowed; }
     .ap-pill { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); border-radius: 999px; padding: 0 6px; font-size: 9px; font-weight: 700; }
     .ap-add { display: flex; gap: 6px; margin-top: 2px; }
     .ap-f { display: flex; flex-direction: column; gap: 2px; font-size: 9px; color: var(--text-secondary); font-weight: 600; }
@@ -163,6 +192,10 @@ export class AccountProfilePanelComponent implements OnChanges {
   readonly profile = signal<AccountProfile | null>(null);
   readonly users = signal<UserDto[]>([]);
   readonly editing = signal(false);
+  /** The domain whose switch was just turned off, waiting for the person to confirm. */
+  readonly losing = signal<CompanyDomain | null>(null);
+  readonly impact = signal<LossImpact | null>(null);
+  lossReason = '';
   readonly saving = signal(false);
 
   newDomain = '';
@@ -196,14 +229,39 @@ export class AccountProfilePanelComponent implements OnChanges {
     this.apiCall(this.api.addDomain(p.companyId, text), 'Domain added', () => { this.newDomain = ''; });
   }
 
-  markLost(p: AccountProfile, d: CompanyDomain): void {
-    const reason = window.prompt(`Why is ${d.domain} lost? (optional)`, '');
-    if (reason === null) return;
-    this.apiCall(this.api.setDomainStatus(p.companyId, d.id, 'LOST', reason), `${d.domain} marked as lost`);
+  /** The switch: off asks first (with what will happen), on makes the domain active again at once. */
+  toggleDomain(p: AccountProfile, d: CompanyDomain): void {
+    if (d.status === 'LOST') {
+      this.apiCall(this.api.setDomainStatus(p.companyId, d.id, 'ACTIVE'), `${d.domain} is active again`);
+      return;
+    }
+    if (this.losing()?.id === d.id) { this.cancelLoss(); return; }
+    this.losing.set(d);
+    this.impact.set(null);
+    this.lossReason = '';
+    this.api.domainLossImpact(p.companyId, d.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: r => this.impact.set(r.data),
+      error: () => this.impact.set({ renewalDeals: 0, contractsToCancel: 0, productsWithoutDealYet: 0 })
+    });
   }
 
-  reactivate(p: AccountProfile, d: CompanyDomain): void {
-    this.apiCall(this.api.setDomainStatus(p.companyId, d.id, 'ACTIVE'), `${d.domain} is active again`);
+  cancelLoss(): void { this.losing.set(null); this.impact.set(null); this.lossReason = ''; }
+
+  confirmLoss(p: AccountProfile, d: CompanyDomain): void {
+    const reason = this.lossReason.trim();
+    this.cancelLoss();
+    this.apiCall(this.api.setDomainStatus(p.companyId, d.id, 'LOST', reason || undefined), `${d.domain} marked as lost`);
+  }
+
+  /** What marking the domain lost will do, in a sentence. */
+  impactText(): string {
+    const i = this.impact();
+    if (!i) return 'Checking what this affects…';
+    const parts: string[] = [];
+    if (i.renewalDeals) parts.push(`${i.renewalDeals} open renewal deal${i.renewalDeals === 1 ? '' : 's'} will be closed as lost`);
+    if (i.contractsToCancel) parts.push(`${i.contractsToCancel} unfinished renewal contract${i.contractsToCancel === 1 ? '' : 's'} will be cancelled`);
+    if (i.productsWithoutDealYet) parts.push(`${i.productsWithoutDealYet} product${i.productsWithoutDealYet === 1 ? '' : 's'} will never get a renewal deal`);
+    return parts.length ? parts.join('; ') + '.' : 'No renewals are affected.';
   }
 
   removeDomain(p: AccountProfile, d: CompanyDomain): void {

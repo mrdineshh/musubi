@@ -103,6 +103,12 @@ public class ContractController {
         return ResponseEntity.ok(ApiResponse.of(service.forDeal(dealId, user)));
     }
 
+    /** The customer will not renew one product of a completed order. */
+    @PostMapping("/{id}/lines/{lineId}/stop-renewal")
+    public ResponseEntity<ApiResponse<ContractView>> stopRenewal(@PathVariable UUID id, @PathVariable UUID lineId, @CurrentUser User user) {
+        return ResponseEntity.ok(ApiResponse.of(service.stopRenewal(id, lineId, user)));
+    }
+
     /** The "Create contract" button on a deal that has no contract: a draft made from the deal. */
     @PostMapping("/from-deal/{dealId}")
     public ResponseEntity<ApiResponse<ContractView>> fromDeal(@PathVariable UUID dealId, @CurrentUser User user) {

@@ -47,6 +47,7 @@ class ContractServiceTest {
     private JdbcTemplate jdbc;
     private ContractService service;
     private DealRepository dealRepo;
+    private ContractLineItemRepository lineRepo;
 
     private final User owner = User.builder().id(UUID.randomUUID()).name("Owner").email("o@econz.net").build();
     private final User head = User.builder().id(UUID.randomUUID()).name("Head").email("h@econz.net").build();
@@ -80,6 +81,7 @@ class ContractServiceTest {
         notifications = mock(NotificationService.class);
         jdbc = mock(JdbcTemplate.class);
         dealRepo = mock(DealRepository.class);
+        lineRepo = mock(ContractLineItemRepository.class);
         when(contracts.findLiveOrdersOfDeal(any())).thenReturn(List.of());
         when(contracts.findLiveOrderOfDeal(any())).thenCallRealMethod();
 
@@ -138,6 +140,7 @@ class ContractServiceTest {
                 new ContractDealSync(dealRepo, mock(AuditLogService.class), notifications),
                 new OrderDealCreator(dealRepo, mock(com.econz.crm.ownership.OwnershipService.class),
                         mock(com.econz.crm.outbox.OutboxService.class), mock(AuditLogService.class)),
+                lineRepo,
                 mock(ContractFxService.class), documentService, profiles, companies,
                 mock(ContactRepository.class), dealRepo, users, rbac, access,
                 mock(VisibilityScopeHelper.class), mock(com.econz.crm.contract.agreement.AgreementTemplateService.class), mock(AuditLogService.class), notifications, jdbc);
@@ -906,6 +909,7 @@ class ContractServiceTest {
                 new ContractDealSync(dealRepo, mock(AuditLogService.class), notifications),
                 new OrderDealCreator(dealRepo, mock(com.econz.crm.ownership.OwnershipService.class),
                         mock(com.econz.crm.outbox.OutboxService.class), mock(AuditLogService.class)),
+                lineRepo,
                 mock(ContractFxService.class), documentService, profiles, companies, contactsRepo, dealRepo, users, rbac, access,
                 mock(VisibilityScopeHelper.class), mock(com.econz.crm.contract.agreement.AgreementTemplateService.class), mock(AuditLogService.class), notifications, jdbc);
 
@@ -1009,5 +1013,93 @@ class ContractServiceTest {
         when(contracts.findByStatusOrderByUpdatedAtAsc(ContractStatus.PENDING_MANAGER_APPROVAL)).thenReturn(List.of(c));
         assertEquals(1, service.awaitingManager(acctMgr).size());
         assertTrue(service.awaitingManager(owner).isEmpty());
+    }
+
+    // ─── Stopping a product's renewal, and the lock on a renewal contract ───────
+
+    private Contract completedWithRenewal() {
+        service.create(order(List.of(line(workspace, "2", "1800"))), owner);
+        Contract c = stored();
+        c.setStatus(ContractStatus.COMPLETED);
+        c.getLineItems().forEach(l -> l.setId(UUID.randomUUID()));
+        return c;
+    }
+
+    @Test
+    void theCustomerNotRenewingAProductTurnsItsRenewalOffBeforeADealExists() {
+        Contract c = completedWithRenewal();
+        ContractLineItem l = c.getLineItems().get(0);
+        assertTrue(l.isRenewalEnabled());
+
+        service.stopRenewal(c.getId(), l.getId(), owner);
+
+        assertFalse(l.isRenewalEnabled());
+        assertNull(l.getRenewalDate());
+        verify(events, atLeastOnce()).save(org.mockito.ArgumentMatchers.argThat(e -> e.getEventType().equals("RENEWAL_STOPPED")));
+    }
+
+    @Test
+    void aProductWhoseRenewalDealExistsCannotBeStoppedThisWay() {
+        Contract c = completedWithRenewal();
+        ContractLineItem l = c.getLineItems().get(0);
+        l.setRenewalDealId(UUID.randomUUID());
+        assertThrows(ForbiddenException.class, () -> service.stopRenewal(c.getId(), l.getId(), owner),
+                "nothing is waiting for a renewal deal any more: the renewal's own contract decides");
+    }
+
+    @Test
+    void renewalsCanOnlyBeStoppedOnACompletedOrderByTheOwnerAManagerOrAnApprover() {
+        Contract c = completedWithRenewal();
+        assertTrue(service.canStopRenewal(owner, c));
+        assertTrue(service.canStopRenewal(head, c));
+        assertFalse(service.canStopRenewal(viewer, c));
+        c.setStatus(ContractStatus.DRAFT);
+        assertFalse(service.canStopRenewal(owner, c), "a draft is changed on its form");
+    }
+
+    private Contract renewalDraft() {
+        service.create(order(List.of(line(workspace, "2", "1800"), line(loss, "1", "500"))), owner);
+        Contract c = stored();
+        c.setDealType("RENEWAL");
+        com.econz.crm.deal.Deal d = deal("Lead");
+        c.setDeal(d);
+        when(lineRepo.existsByRenewalDealId(d.getId())).thenReturn(true);
+        return c;
+    }
+
+    private ContractRequest renewalEdit(List<LineItemRequest> lines) {
+        return new ContractRequest(ContractKind.ORDER, "Renewal", company.getId(), null, ContractRegion.IND, "RENEWAL", ContractCurrency.INR,
+                null, null, null, null, null, "1 Main Road, Pune", "27ABCDE1234F1Z5", null, null, "Jane Doe", "jane@acme.com", "+91 9876543210", "CFO", null,
+                null, null, null, null, null, "ACME", null, null, null, lines, null);
+    }
+
+    @Test
+    void aRenewalKeepsItsProductsButQuantityAndPriceCanChange() {
+        Contract c = renewalDraft();
+        ContractDealType renewal = new ContractDealType();
+        renewal.setCode("RENEWAL");
+        renewal.setLabel("Renewal");
+        renewal.setPartnerDiscount(new BigDecimal("5"));
+        when(dealTypes.findById("RENEWAL")).thenReturn(Optional.of(renewal));
+        assertTrue(service.renewalLocked(c));
+
+        // same products, new quantity and price: fine
+        assertDoesNotThrow(() -> service.update(c.getId(), renewalEdit(List.of(line(workspace, "5", "4000"), line(loss, "1", "500"))), owner));
+        // dropping one product: fine
+        assertDoesNotThrow(() -> service.update(c.getId(), renewalEdit(List.of(line(workspace, "5", "4000"))), owner));
+    }
+
+    @Test
+    void aRenewalRefusesAnotherProductADifferentPlanOrNoProductAtAll() {
+        Contract c = renewalDraft();
+        String rule = "fixed";
+        // a product that was not on the renewal
+        assertTrue(assertThrows(IllegalArgumentException.class,
+                () -> service.update(c.getId(), renewalEdit(List.of(line(workspace, "2", "1800"), line(monthly, "1", "100"))), owner)).getMessage().contains(rule));
+        // another plan for the same product
+        assertThrows(IllegalArgumentException.class,
+                () -> service.update(c.getId(), renewalEdit(List.of(plan(workspace, "2", SubscriptionPlan.M24, "1800", null, domain.getId()))), owner));
+        // everything removed: cancel the contract instead
+        assertThrows(IllegalArgumentException.class, () -> service.update(c.getId(), renewalEdit(List.of()), owner));
     }
 }

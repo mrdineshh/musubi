@@ -45,6 +45,12 @@ public class AccountProfileController {
         return ResponseEntity.ok(ApiResponse.of(service.setDomainStatus(companyId, domainId, req.status(), req.reason(), user)));
     }
 
+    /** What marking the domain as lost would do, so the person can confirm knowing it. */
+    @GetMapping("/domains/{domainId}/loss-impact")
+    public ResponseEntity<ApiResponse<LossImpact>> lossImpact(@PathVariable UUID companyId, @PathVariable UUID domainId, @CurrentUser User user) {
+        return ResponseEntity.ok(ApiResponse.of(service.lossImpact(companyId, domainId, user)));
+    }
+
     @DeleteMapping("/domains/{domainId}")
     public ResponseEntity<ApiResponse<AccountProfileView>> removeDomain(@PathVariable UUID companyId, @PathVariable UUID domainId,
                                                                         @CurrentUser User user) {

@@ -250,28 +250,23 @@ const FLOW: ContractStatus[] = [
             <p class="muted" *ngIf="!renewalLines(c).length">Nothing here renews: the products are one-time purchases.</p>
             <div class="rn" *ngFor="let l of renewalLines(c)">
               <div class="rn-main"><strong>{{ l.productName }}</strong><span class="muted"> · {{ l.domain || 'no domain' }}</span></div>
-              <div class="muted">Renews {{ l.renewalDate | crmDate }}.
-                <ng-container *ngIf="l.renewalDealId">
+              <div class="muted">
+                <ng-container *ngIf="l.renewalDealId">Renews {{ l.renewalDate | crmDate }}.
                   <a *ngIf="rbac.can('deal.view')" [routerLink]="['/deals', l.renewalDealId]" class="link-renewal-deal">Open the renewal deal</a>
                   <span *ngIf="!rbac.can('deal.view')">A renewal deal was created.</span>
                 </ng-container>
-                <span *ngIf="!l.renewalDealId">No renewal deal was created. The timeline says why.</span>
+                <ng-container *ngIf="!l.renewalDealId && l.renewalEnabled && l.domainStatus !== 'LOST'">Renews {{ l.renewalDate | crmDate }}.
+                  <span *ngIf="dealIsDue(l)">The renewal deal is being created.</span>
+                  <span *ngIf="!dealIsDue(l)">The renewal deal is created on {{ dealDueDate(l) | crmDate }}, 60 days before.</span>
+                </ng-container>
+                <ng-container *ngIf="!l.renewalDealId && !l.renewalEnabled">Not renewing.</ng-container>
               </div>
-              <p class="lost-note" *ngIf="l.domainStatus === 'LOST'">{{ l.domain }} is marked as lost: the customer will not renew.</p>
+              <p class="lost-note" *ngIf="l.domainStatus === 'LOST' && !l.renewalDealId">{{ l.domain }} is marked as lost: no renewal deal will be made.</p>
+              <div class="rn-actions" *ngIf="c.canStopRenewal && l.renewalEnabled && !l.renewalDealId && l.domainStatus !== 'LOST'">
+                <button class="cmp-btn cmp-btn--sm cmp-btn--danger" [disabled]="busy()" (click)="stopRenewal(c, l)" [id]="'btn-stop-renewal-' + l.id">Stop renewing this product</button>
+              </div>
             </div>
-            <ng-container *ngIf="rbac.can('company.edit') && activeDomains(c).length">
-              <div class="rn-actions" *ngIf="!losingDomain()">
-                <button *ngFor="let d of activeDomains(c)" class="cmp-btn cmp-btn--danger cmp-btn--sm" (click)="losingDomain.set(d)" [id]="'btn-mark-lost-' + d.name">Customer will not renew {{ d.name }}</button>
-              </div>
-              <div *ngIf="losingDomain() as d" class="lose">
-                <label class="lbl">Why won't {{ d.name }} renew? (optional)</label>
-                <textarea class="cmp-input area" rows="2" [(ngModel)]="lossReason" maxlength="500" id="loss-reason"></textarea>
-                <div class="reject-actions">
-                  <button class="cmp-btn cmp-btn--sm" (click)="losingDomain.set(null)">Back</button>
-                  <button class="cmp-btn cmp-btn--sm cmp-btn--danger" [disabled]="busy()" (click)="markLost(c)" id="btn-confirm-lost">Mark {{ d.name }} as lost</button>
-                </div>
-              </div>
-            </ng-container>
+            <p class="muted small" *ngIf="renewalLines(c).length">Customer leaving entirely? Mark the domain as lost on <a [routerLink]="['/companies', c.summary.companyId]">the company page</a>.</p>
           </section>
 
           <section class="cmp-card block">
@@ -441,14 +436,12 @@ export class ContractDetailPageComponent implements OnInit {
   /** The signer's designation from their profile; signing for Econz needs one, as it is printed under the signature. */
   readonly myDesignation = computed(() => this.rbac.profile()?.jobRole?.trim() || '');
   readonly signature = signal<SignatureValue | null>(null);
-  readonly losingDomain = signal<{ id: string; name: string } | null>(null);
   readonly ownToolOpen = signal(false);
   readonly declineOpen = signal(false);
   readonly signedCopy = signal<File | null>(null);
   emailOwnTool = true;
   declineReason = '';
   rejectReason = '';
-  lossReason = '';
 
   private live = inject(LiveUpdatesService);
 
@@ -637,34 +630,37 @@ export class ContractDetailPageComponent implements OnInit {
     });
   }
 
-  /** The customer will not renew a domain: it is marked lost, which also closes the renewal deals of its products. */
-  markLost(c: Contract): void {
-    const d = this.losingDomain();
-    if (!d) return;
-    this.busy.set(true);
-    this.api.setDomainStatus(c.summary.companyId, d.id, 'LOST', this.lossReason.trim() || undefined)
-      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: () => {
-          this.busy.set(false);
-          this.losingDomain.set(null);
-          this.lossReason = '';
-          this.toast.success(`${d.name} marked as lost. Its renewal deals were closed.`);
-          this.load(c.summary.id);
-        },
-        error: err => { this.busy.set(false); this.toast.error(err, 'Could not mark the domain as lost'); }
-      });
-  }
-
-  /** Recurring products: the ones that have a renewal. */
+  /** Recurring products: each shows its renewal state. */
   renewalLines(c: Contract): LineItem[] {
-    return c.lineItems.filter(l => l.subscriptionPlan !== 'ONE_TIME' && l.renewalDate);
+    return c.lineItems.filter(l => l.subscriptionPlan !== 'ONE_TIME');
   }
 
-  /** The domains of this order that are still active: each can be marked as not renewing. */
-  activeDomains(c: Contract): { id: string; name: string }[] {
-    const seen = new Map<string, string>();
-    for (const l of this.renewalLines(c)) if (l.domainId && l.domain && l.domainStatus !== 'LOST') seen.set(l.domainId, l.domain);
-    return [...seen.entries()].map(([id, name]) => ({ id, name }));
+  /** The day the renewal deal is made: 60 days before the renewal date. */
+  dealDueDate(l: LineItem): string {
+    const d = new Date((l.renewalDate ?? '') + 'T00:00:00');
+    d.setDate(d.getDate() - 60);
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${d.getFullYear()}-${m}-${day}`;
+  }
+
+  dealIsDue(l: LineItem): boolean {
+    return !l.renewalDate || new Date(this.dealDueDate(l) + 'T00:00:00').getTime() <= Date.now();
+  }
+
+  /** The customer will not renew one product: its renewal is turned off, so no renewal deal is made for it. */
+  async stopRenewal(c: Contract, l: LineItem): Promise<void> {
+    const ok = await this.confirm.confirm({
+      title: 'Stop renewing this product?',
+      message: `${l.productName}${l.domain ? ' (' + l.domain + ')' : ''} will not get a renewal deal. This cannot be undone from here.`,
+      confirmText: 'Stop renewing', confirmTheme: 'danger'
+    });
+    if (!ok) return;
+    this.busy.set(true);
+    this.api.stopRenewal(c.summary.id, l.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: r => { this.busy.set(false); this.contract.set(r.data); this.toast.success('Renewal stopped for ' + l.productName); },
+      error: err => { this.busy.set(false); this.toast.error(err, 'Could not stop the renewal'); }
+    });
   }
 
   showCosts(c: Contract): boolean { return c.lineItems.some(l => l.buyPrice !== null); }

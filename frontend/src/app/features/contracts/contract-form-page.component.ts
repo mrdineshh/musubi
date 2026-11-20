@@ -142,6 +142,10 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
         <button type="button" class="cmp-btn cmp-btn--sm" (click)="reloadFromServer()">Load the latest (discards your edits)</button>
       </div>
 
+      <div class="banner banner--info cmp-card" *ngIf="renewalLocked()" id="ctr-renewal-lock" role="status">
+        <strong>This is a renewal.</strong> Its products, domains, plans and dates are fixed. You can change the quantity and the prices, remove a product the customer is not renewing, or choose whether a product renews again. New products belong in a new deal.
+      </div>
+
       <div class="banner banner--warn cmp-card" *ngIf="managerWarning() as w" id="ctr-manager-warning"><strong>No manager to approve first.</strong> {{ w }}</div>
 
       <ol class="stepper" *ngIf="!loading()" aria-label="Steps">
@@ -222,7 +226,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
             </div>
             <div class="fld" *ngIf="f.kind === 'ORDER'"><span class="lbl">Deal type <b class="req">*</b></span>
               <div class="chips" role="radiogroup" aria-label="Deal type" [class.miss-box]="isMissing('Deal type')">
-                <button type="button" class="chip" *ngFor="let t of dealTypes()" [class.on]="f.dealType === t.code" (click)="f.dealType = t.code" [id]="'ctr-deal-type-' + t.code" role="radio" [attr.aria-checked]="f.dealType === t.code">{{ t.label }} ({{ t.partnerDiscount }}%)</button>
+                <button type="button" class="chip" *ngFor="let t of dealTypes()" [class.on]="f.dealType === t.code" [disabled]="renewalLocked()" (click)="f.dealType = t.code" [id]="'ctr-deal-type-' + t.code" role="radio" [attr.aria-checked]="f.dealType === t.code">{{ t.label }} ({{ t.partnerDiscount }}%)</button>
               </div>
             </div>
             <div class="fld" *ngIf="f.kind === 'ORDER'"><span class="lbl">Currency <b class="req">*</b></span>
@@ -346,12 +350,12 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
           <div class="cmp-card block product" *ngFor="let l of lines; let i = index" [attr.data-line]="i">
             <div class="product-head">
               <h3>Financial terms · Product {{ i + 1 }}</h3>
-              <button type="button" class="cmp-btn cmp-btn--ghost cmp-btn--icon cmp-btn--danger" (click)="removeLine(i)" aria-label="Remove product" [id]="'ctr-remove-line-' + i">✕</button>
+              <button type="button" class="cmp-btn cmp-btn--ghost cmp-btn--icon cmp-btn--danger" *ngIf="!renewalLocked() || lines.length > 1" (click)="removeLine(i)" aria-label="Remove product" [id]="'ctr-remove-line-' + i">✕</button>
             </div>
 
             <div class="three">
               <label class="fld"><span class="lbl">Subscription plan</span>
-                <select class="cmp-select" [name]="'plan' + i" [ngModel]="l.plan" (ngModelChange)="onPlan(l, $event)" [id]="'ctr-plan-' + i">
+                <select class="cmp-select" [name]="'plan' + i" [ngModel]="l.plan" (ngModelChange)="onPlan(l, $event)" [id]="'ctr-plan-' + i" [disabled]="renewalLocked()">
                   <option *ngFor="let p of plans" [value]="p.value">{{ p.label }}</option>
                 </select>
               </label>
@@ -372,14 +376,14 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
             <div class="sku-row">
               <div class="fld typeahead"><span class="lbl">Domain <b class="req">*</b></span>
                 <input class="cmp-input" [name]="'domain' + i" [ngModel]="l.domainText" (ngModelChange)="onDomainText(l, $event)" autocomplete="off"
-                       placeholder="Start typing…" (focus)="domainMenu.set(i)" (blur)="closeDomainMenu(i)" [id]="'ctr-domain-' + i" [class.miss]="lineBad(i, 'Domain')" [disabled]="!f.companyId" />
+                       placeholder="Start typing…" (focus)="domainMenu.set(i)" (blur)="closeDomainMenu(i)" [id]="'ctr-domain-' + i" [class.miss]="lineBad(i, 'Domain')" [disabled]="!f.companyId || renewalLocked()" />
                 <ul class="menu cmp-card" *ngIf="domainMenu() === i && (domainMatches(l).length || canAddDomain(l))">
                   <li *ngFor="let d of domainMatches(l)" (mousedown)="pickDomain(l, d)" [class.lost]="d.status === 'LOST'">{{ d.domain }}<small *ngIf="d.status === 'LOST'"> · lost</small></li>
                   <li class="menu-new" *ngIf="canAddDomain(l)" (mousedown)="addDomainFor(l)">+ Add "{{ l.domainText.trim() }}" as a new domain</li>
                 </ul>
               </div>
               <label class="fld"><span class="lbl">SKU <b class="req">*</b></span>
-                <select class="cmp-select" [name]="'sku' + i" [(ngModel)]="l.skuId" [id]="'ctr-sku-' + i" [class.miss]="lineBad(i, 'SKU')">
+                <select class="cmp-select" [name]="'sku' + i" [(ngModel)]="l.skuId" [id]="'ctr-sku-' + i" [class.miss]="lineBad(i, 'SKU')" [disabled]="renewalLocked()">
                   <option value="">Select a SKU…</option>
                   <ng-container *ngFor="let g of skuGroups()">
                     <optgroup [label]="g.label">
@@ -430,10 +434,10 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
 
             <div class="three dates">
               <label class="fld"><span class="lbl">Start date <b class="req">*</b></span>
-                <crm-date-input class="cmp-input" [name]="'start' + i" [ngModel]="l.startDate" (ngModelChange)="onStart(l, $event)" [inputId]="'ctr-start-' + i" [class.miss]="lineBad(i, 'Start date')"></crm-date-input>
+                <crm-date-input class="cmp-input" [name]="'start' + i" [ngModel]="l.startDate" (ngModelChange)="onStart(l, $event)" [inputId]="'ctr-start-' + i" [class.miss]="lineBad(i, 'Start date')" [readonly]="renewalLocked()"></crm-date-input>
               </label>
               <label class="fld" *ngIf="l.plan !== 'ONE_TIME'"><span class="lbl">End date<ng-container *ngIf="l.plan === 'FLEX'"> (optional)</ng-container><b class="req" *ngIf="l.plan !== 'FLEX'"> *</b></span>
-                <crm-date-input class="cmp-input" [name]="'end' + i" [ngModel]="l.endDate" (ngModelChange)="onEnd(l, $event)" [inputId]="'ctr-end-' + i" [class.miss]="lineBad(i, 'End date')"></crm-date-input>
+                <crm-date-input class="cmp-input" [name]="'end' + i" [ngModel]="l.endDate" (ngModelChange)="onEnd(l, $event)" [inputId]="'ctr-end-' + i" [class.miss]="lineBad(i, 'End date')" [readonly]="renewalLocked()"></crm-date-input>
               </label>
               <label class="fld" *ngIf="l.plan !== 'ONE_TIME' && l.renew"><span class="lbl">Renewal date <b class="req">*</b></span>
                 <crm-date-input class="cmp-input" [name]="'renew' + i" [ngModel]="l.renewalDate" (ngModelChange)="onRenewal(l, $event)" [inputId]="'ctr-renew-' + i" [class.miss]="lineBad(i, 'Renewal date')"></crm-date-input>
@@ -447,7 +451,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
             
           </div>
 
-          <button type="button" class="add-product" (click)="addLine()" id="ctr-add-line" *ngIf="skuCount()">⊕ Add another product</button>
+          <button type="button" class="add-product" (click)="addLine()" id="ctr-add-line" *ngIf="skuCount() && !renewalLocked()">⊕ Add another product</button>
 
           <div class="cmp-card block totals" *ngIf="skuCount()">
             <div><span>Contract value</span><strong>{{ money(totalValue()) }}</strong></div>
@@ -554,6 +558,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
     .page { padding: 4px 4px 28px; max-width: 980px; margin: 0 auto; zoom: 0.8; }
     .banner { padding: 10px 14px; margin-bottom: 12px; font-size: 13px; }
     .banner--warn { background: #fff7e6; border-color: #f5d9a8; color: #92400e; }
+    .banner--info { background: var(--c-info-soft, #eef6fb); border-color: #c4e0f1; color: #1e40af; }
     .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
     .back { font-size: 12px; color: var(--c-muted); text-decoration: none; }
     .title { margin: 4px 0 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
@@ -1119,6 +1124,7 @@ export class ContractFormPageComponent implements OnInit {
   private fillFrom(c: Contract): void {
     const s = c.summary;
     this.linkedDealName.set(c.dealName ?? "");
+    this.renewalLocked.set(!!c.renewalLocked);
     const phone = this.splitPhone(c.signatoryPhone ?? '', s.region);
     this.f = {
       kind: s.kind, title: s.title, companyId: s.companyId, companyName: s.companyName, dealId: c.dealId ?? '', dealBusiness: 'New Business', dealName: '', dealCloseDate: '',
@@ -1451,6 +1457,8 @@ export class ContractFormPageComponent implements OnInit {
     { key: 'existing', value: 'Existing Business', label: 'Existing business' }
   ];
   readonly linkedDealName = signal('');
+  /** A renewal contract being prepared: its products, domains, plans and dates cannot be changed. */
+  readonly renewalLocked = signal(false);
   /** Once the user types a name of their own the deal stops following the contract's name. */
   private dealNameTyped = false;
 

@@ -258,4 +258,27 @@ class AccountProfileServiceTest {
         assertTrue(e.getMessage().contains("must have an account manager"));
         verify(team, never()).deleteByCompanyIdAndRole(any(), any());
     }
+
+    @Test
+    void theLossImpactCountsTheOpenRenewalDealsTheContractsToCancelAndTheProductsStillWaiting() {
+        com.econz.crm.deal.Deal open = twoProductRenewalDeal();
+        when(contractService.hasCancellableOrderOfDeal(open.getId())).thenReturn(true);
+        when(lineRepo.countPendingRenewalsOfDomain(any())).thenReturn(2L);
+        when(rbac.isAdmin(admin)).thenReturn(true);
+
+        var impact = service.lossImpact(company.getId(), lostDomainId, admin);
+
+        assertEquals(1, impact.renewalDeals());
+        assertEquals(1, impact.contractsToCancel());
+        assertEquals(2, impact.productsWithoutDealYet());
+    }
+
+    @Test
+    void aDealThatIsAlreadyClosedIsNotCountedInTheLossImpact() {
+        com.econz.crm.deal.Deal closed = twoProductRenewalDeal();
+        closed.setDealStage("Closed Lost");
+        var impact = service.lossImpact(company.getId(), lostDomainId, admin);
+        assertEquals(0, impact.renewalDeals());
+        assertEquals(0, impact.contractsToCancel());
+    }
 }

@@ -26,6 +26,7 @@ import {
   Contract,
   ContractCatalog,
   ContractFilter,
+  LossImpact,
   ContractKind,
   ContractsDashboard,
   ContractCurrency,
@@ -324,6 +325,16 @@ export class ContractApiService {
 
   setDomainStatus(companyId: string, domainId: string, status: 'ACTIVE' | 'LOST', reason?: string): Observable<ApiResponse<AccountProfile>> {
     return this.api.put<ApiResponse<AccountProfile>>(`/companies/${companyId}/domains/${domainId}/status`, { status, reason: reason ?? null });
+  }
+
+  /** The customer will not renew one product of a completed order. */
+  stopRenewal(contractId: string, lineId: string): Observable<ApiResponse<Contract>> {
+    return this.api.post<ApiResponse<Contract>>(`${this.base}/${contractId}/lines/${lineId}/stop-renewal`, {});
+  }
+
+  /** What marking the domain as lost would do. */
+  domainLossImpact(companyId: string, domainId: string): Observable<ApiResponse<LossImpact>> {
+    return this.api.get<ApiResponse<LossImpact>>(`/companies/${companyId}/domains/${domainId}/loss-impact`);
   }
 
   removeDomain(companyId: string, domainId: string): Observable<ApiResponse<AccountProfile>> {
