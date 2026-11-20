@@ -46,10 +46,14 @@ public final class LinePricing {
         return Math.max(1, months);
     }
 
-    /** The day before the first anniversary of the start, as Orbit's renewal date: a yearly renewal for every recurring plan. */
+    /**
+     * The first anniversary of the start: a yearly renewal for every recurring plan. It is the day the next term begins (a
+     * 12-month term starting 20 Nov ends 19 Nov and renews 20 Nov), so a renewal made from it starts the day after the old term
+     * ended and the two never overlap.
+     */
     public static LocalDate renewalDate(SubscriptionPlan plan, LocalDate start) {
         if (!plan.recurring() || start == null) return null;
-        return start.plusYears(1).minusDays(1);
+        return start.plusYears(1);
     }
 
     public static Result compute(BigDecimal listPrice, SubscriptionPlan plan, BigDecimal quantity,

@@ -313,7 +313,7 @@ class ContractServiceTest {
         ContractView twoYears = draft(List.of(plan(workspace, "1", SubscriptionPlan.M24, "2300", null, domain.getId())));
         assertEquals(new BigDecimal("2300.00"), twoYears.summary().totalValue());
         assertEquals(new BigDecimal("2300.00"), twoYears.acv());
-        assertEquals(LocalDate.of(2027, 3, 31), twoYears.lineItems().get(0).renewalDate(), "renewal comes a year after the start");
+        assertEquals(LocalDate.of(2027, 4, 1), twoYears.lineItems().get(0).renewalDate(), "renewal comes a year after the start");
         assertEquals(24, twoYears.termMonths());
         assertEquals(LocalDate.of(2028, 3, 31), twoYears.summary().endDate());
 
@@ -333,7 +333,7 @@ class ContractServiceTest {
         ContractView v = draft(List.of(flex));
         LineItemView l = v.lineItems().get(0);
         assertNull(l.endDate(), "Flex runs month to month");
-        assertEquals(LocalDate.of(2027, 3, 31), l.renewalDate());
+        assertEquals(LocalDate.of(2027, 4, 1), l.renewalDate());
         assertEquals(new BigDecimal("4550.00"), l.sellingPrice(), "14 x 325");
         assertEquals(new BigDecimal("14000.00"), l.listTotal(), "the Flex list price as it is, 1,000 x 14");
         assertEquals(new BigDecimal("4550.00"), l.acv(), "a recurring line's sell");
@@ -880,7 +880,7 @@ class ContractServiceTest {
         service.create(order(List.of(renewalLine(true, null))), owner);
         ContractLineItem on = stored().getLineItems().get(0);
         assertTrue(on.isRenewalEnabled());
-        assertEquals(START.plusYears(1).minusDays(1), on.getRenewalDate(), "a year after it starts unless a date was given");
+        assertEquals(START.plusYears(1), on.getRenewalDate(), "a year after it starts unless a date was given");
 
         // a product built the old way (no choice given) still renews
         service.create(order(List.of(line(workspace, "2", "1800"))), owner);
@@ -1087,6 +1087,44 @@ class ContractServiceTest {
         assertDoesNotThrow(() -> service.update(c.getId(), renewalEdit(List.of(line(workspace, "5", "4000"), line(loss, "1", "500"))), owner));
         // dropping one product: fine
         assertDoesNotThrow(() -> service.update(c.getId(), renewalEdit(List.of(line(workspace, "5", "4000"))), owner));
+    }
+
+    @Test
+    void aProductTakenOffARenewalIsMarkedDroppedOnTheOrderItCameFrom() {
+        Contract renewal = renewalDraft();
+        ContractDealType type = new ContractDealType();
+        type.setCode("RENEWAL");
+        type.setLabel("Renewal");
+        type.setPartnerDiscount(new BigDecimal("5"));
+        when(dealTypes.findById("RENEWAL")).thenReturn(Optional.of(type));
+        Contract original = new Contract();
+        original.setId(UUID.randomUUID());
+        original.setContractNumber("ORD-IN-2026-0001");
+        original.setStatus(ContractStatus.COMPLETED);
+        ContractLineItem keptSource = sourceLine(original, workspace, START);
+        ContractLineItem goneSource = sourceLine(original, loss, START);
+        when(lineRepo.findByRenewalDealId(renewal.getDeal().getId())).thenReturn(List.of(keptSource, goneSource));
+
+        service.update(renewal.getId(), renewalEdit(List.of(line(workspace, "2", "1800"))), owner); // the loss leader is not renewed
+
+        assertTrue(keptSource.isRenewalEnabled(), "the product that stayed is still a renewal");
+        assertFalse(goneSource.isRenewalEnabled(), "the product that was dropped is marked as not renewed");
+        verify(events, atLeastOnce()).save(org.mockito.ArgumentMatchers.argThat(e -> e.getEventType().equals("RENEWAL_DROPPED")
+                && e.getDetail().contains("ORD-IN-2026")));
+    }
+
+    private ContractLineItem sourceLine(Contract original, ProductSku sku, LocalDate renewalDate) {
+        ContractLineItem l = new ContractLineItem();
+        l.setId(UUID.randomUUID());
+        l.setContract(original);
+        l.setSkuId(sku.getId());
+        l.setProductName(sku.getName());
+        l.setSubscriptionPlan(SubscriptionPlan.M12);
+        l.setDomain(domain);
+        l.setRenewalDate(renewalDate);
+        l.setRenewalEnabled(true);
+        l.setRenewalDealId(UUID.randomUUID());
+        return l;
     }
 
     @Test

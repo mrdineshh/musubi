@@ -84,8 +84,8 @@ export function termMonths(plan: SubscriptionPlan, fixedMonths: number | null, s
 
 /** The day before the first anniversary of the start: Orbit's renewal date for every recurring plan. */
 export function renewalOf(start: string): string | null {
-  const next = addMonths(start, 12);
-  return next ? addDays(next, -1) : null;
+  // the first anniversary: the day the next term begins (the day after a 12-month term ends)
+  return addMonths(start, 12);
 }
 
 export function afterDiscount(amount: number, percent: number | null | undefined): number {

@@ -251,9 +251,12 @@ const FLOW: ContractStatus[] = [
             <div class="rn" *ngFor="let l of renewalLines(c)">
               <div class="rn-main"><strong>{{ l.productName }}</strong><span class="muted"> · {{ l.domain || 'no domain' }}</span></div>
               <div class="muted">
-                <ng-container *ngIf="l.renewalDealId">Renews {{ l.renewalDate | crmDate }}.
+                <ng-container *ngIf="l.renewalDealId && l.renewalEnabled">Renews {{ l.renewalDate | crmDate }}.
                   <a *ngIf="rbac.can('deal.view')" [routerLink]="['/deals', l.renewalDealId]" class="link-renewal-deal">Open the renewal deal</a>
                   <span *ngIf="!rbac.can('deal.view')">A renewal deal was created.</span>
+                </ng-container>
+                <ng-container *ngIf="l.renewalDealId && !l.renewalEnabled">Dropped from the renewal: the customer did not renew this product.
+                  <a *ngIf="rbac.can('deal.view')" [routerLink]="['/deals', l.renewalDealId]" class="link-renewal-deal">Open the renewal deal</a>
                 </ng-container>
                 <ng-container *ngIf="!l.renewalDealId && l.renewalEnabled && l.domainStatus !== 'LOST'">Renews {{ l.renewalDate | crmDate }}.
                   <span *ngIf="dealIsDue(l)">The renewal deal is being created.</span>

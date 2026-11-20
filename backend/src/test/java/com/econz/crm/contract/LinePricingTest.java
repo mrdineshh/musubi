@@ -72,11 +72,11 @@ class LinePricingTest {
     }
 
     @Test
-    void everyRecurringLineRenewsTheDayBeforeItsFirstAnniversary() {
-        // Orbit: start 26-Sep-2025 -> R-date 25-Sep-2026, for 12 and 24 months and for Flex alike
-        assertEquals(LocalDate.of(2026, 9, 25), LinePricing.renewalDate(SubscriptionPlan.M24, LocalDate.of(2025, 9, 26)));
-        assertEquals(LocalDate.of(2026, 9, 30), LinePricing.renewalDate(SubscriptionPlan.FLEX, LocalDate.of(2025, 10, 1)));
-        assertEquals(LocalDate.of(2026, 10, 15), LinePricing.renewalDate(SubscriptionPlan.M12, LocalDate.of(2025, 10, 16)));
+    void everyRecurringLineRenewsOnItsFirstAnniversary() {
+        // the first anniversary of the start, the day the next term begins, for 12 and 24 months and for Flex alike
+        assertEquals(LocalDate.of(2026, 9, 26), LinePricing.renewalDate(SubscriptionPlan.M24, LocalDate.of(2025, 9, 26)));
+        assertEquals(LocalDate.of(2026, 10, 1), LinePricing.renewalDate(SubscriptionPlan.FLEX, LocalDate.of(2025, 10, 1)));
+        assertEquals(LocalDate.of(2026, 10, 16), LinePricing.renewalDate(SubscriptionPlan.M12, LocalDate.of(2025, 10, 16)));
         assertNull(LinePricing.renewalDate(SubscriptionPlan.ONE_TIME, LocalDate.of(2025, 10, 16)));
         assertNull(LinePricing.renewalDate(SubscriptionPlan.M12, null));
     }

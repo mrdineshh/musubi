@@ -247,11 +247,12 @@ public class ContractService {
             throw new IllegalArgumentException("A contract can be changed only while it is a draft or rejected.");
         }
         if (req.kind() != c.getKind()) throw new IllegalArgumentException("The kind of a contract cannot be changed.");
-        if (renewalLocked(c)) requireRenewalEditsOnly(c, req);
+        List<ContractLineItem> dropped = renewalLocked(c) ? requireRenewalEditsOnly(c, req) : List.of();
         apply(c, req, actor, false);
         Contract saved = contracts.save(c);
         event(saved, "UPDATED", saved.getStatus(), saved.getStatus(), actor, "Details updated");
         noteNewContact(saved, actor);
+        if (!dropped.isEmpty()) markDroppedFromRenewal(saved, dropped, actor);
         boolean hadDeal = saved.getDeal() != null;
         Deal dealMade = orderDeals.ensureDeal(saved, req.dealBusinessType(), req.dealName(), req.dealCloseDate(), actor);
         if (dealMade != null && !hadDeal) {
@@ -499,7 +500,8 @@ public class ContractService {
                 && lineRepo.existsByRenewalDealId(c.getDeal().getId());
     }
 
-    private void requireRenewalEditsOnly(Contract c, ContractRequest req) {
+    /** @return the products of the renewal that the request leaves out (the customer is not renewing them) */
+    private List<ContractLineItem> requireRenewalEditsOnly(Contract c, ContractRequest req) {
         String rule = "On a renewal the products, domains, plans and dates are fixed. Change the quantity and prices, or remove a product.";
         if (!"RENEWAL".equalsIgnoreCase(c.getDealType()) || !"RENEWAL".equalsIgnoreCase(req.dealType())) throw new IllegalArgumentException(rule);
         List<LineItemRequest> items = req.lineItems() == null ? List.of() : req.lineItems();
@@ -513,6 +515,32 @@ public class ContractService {
                     && (r.endDate() == null || java.util.Objects.equals(l.getEndDate(), r.endDate()))).findFirst().orElse(null);
             if (match == null) throw new IllegalArgumentException(rule);
             pool.remove(match);
+        }
+        return pool;
+    }
+
+    /**
+     * Products taken off a renewal contract were not renewed: the order they came from says so ("Dropped from the renewal"), so it
+     * does not look as if they had been.
+     */
+    private void markDroppedFromRenewal(Contract renewal, List<ContractLineItem> dropped, User actor) {
+        if (renewal.getDeal() == null) return;
+        List<ContractLineItem> sources = lineRepo.findByRenewalDealId(renewal.getDeal().getId());
+        for (ContractLineItem gone : dropped) {
+            UUID goneDomain = gone.getDomain() == null ? null : gone.getDomain().getId();
+            for (ContractLineItem src : sources) {
+                if (!src.isRenewalEnabled() || !java.util.Objects.equals(src.getSkuId(), gone.getSkuId())
+                        || src.getSubscriptionPlan() != gone.getSubscriptionPlan()
+                        || !java.util.Objects.equals(src.getDomain() == null ? null : src.getDomain().getId(), goneDomain)
+                        || !java.util.Objects.equals(src.getRenewalDate(), gone.getStartDate())) {
+                    continue;
+                }
+                src.setRenewalEnabled(false);
+                String where = gone.getDomain() != null ? " (" + gone.getDomain().getDomain() + ")" : "";
+                event(src.getContract(), "RENEWAL_DROPPED", src.getContract().getStatus(), src.getContract().getStatus(), actor,
+                        gone.getProductName() + where + " was dropped from the renewal " + renewal.getContractNumber() + ": the customer is not renewing it.");
+                break;
+            }
         }
     }
 
