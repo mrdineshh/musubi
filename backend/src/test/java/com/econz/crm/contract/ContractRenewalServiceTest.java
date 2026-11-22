@@ -62,7 +62,7 @@ class ContractRenewalServiceTest {
             return d;
         });
         contracts = mock(ContractRepository.class);
-        service = new ContractRenewalService(team, contacts, deals, ownership, notifications,
+        service = new ContractRenewalService(team, contacts, new com.econz.crm.contact.InternalContactPolicy("econz.net"), deals, ownership, notifications,
                 mock(OutboxService.class), mock(AuditLogService.class), mock(org.springframework.context.ApplicationEventPublisher.class), contracts);
     }
 
@@ -469,6 +469,19 @@ class ContractRenewalServiceTest {
         Contract noName = order();
         noName.setSignatoryName("");
         assertNull(service.ensureSignatoryContact(noName, actor));
+        verify(contacts, never()).save(any(Contact.class));
+    }
+
+    @Test
+    void groundRule_anEconzAddressCannotBecomeTheSigningAuthorityContact() {
+        for (String internal : new String[]{"jane@econz.net", "Jane@Demo.Econz.NET"}) {
+            Contract c = order();
+            c.setSignatoryEmail(internal);
+            com.econz.crm.contact.InternalContactNotAllowedException e = assertThrows(
+                    com.econz.crm.contact.InternalContactNotAllowedException.class, () -> service.ensureSignatoryContact(c, actor));
+            assertTrue(e.getMessage().contains("signing authority"));
+            assertNull(c.getSignatoryContact());
+        }
         verify(contacts, never()).save(any(Contact.class));
     }
 

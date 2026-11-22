@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, Output, ViewChild, computed, inject, signal
+  ChangeDetectionStrategy, Component, ElementRef, EventEmitter, HostListener, Input, Output, ViewChild, computed, inject, signal
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -19,6 +19,9 @@ interface ChatMessage {
   subject?: string;
   subjectUsed?: boolean;
 }
+
+/** Where the box has been dragged to, in screen pixels. */
+interface BoxPos { left: number; top: number; width: number; height: number; }
 
 const START_IDEAS: Record<DraftPurpose, string[]> = {
   CRM_EMAIL: ['Follow up after a meeting', 'Introduce our product to a new contact', 'Ask for a call next week'],
@@ -50,8 +53,13 @@ const FOLLOW_UPS: Record<DraftPurpose, string[]> = {
   imports: [CommonModule, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="bubble" *ngIf="open" role="dialog" [attr.aria-label]="title" (mousedown)="$event.stopPropagation()" (click)="$event.stopPropagation()">
-      <header class="head">
+    <section #bubbleEl class="bubble" *ngIf="open" role="dialog" [attr.aria-label]="title" (mousedown)="$event.stopPropagation()" (click)="$event.stopPropagation()"
+             [class.bubble--moved]="!!pos()" [class.bubble--dragging]="dragging()"
+             [style.position]="pos() ? 'fixed' : null" [style.left.px]="pos()?.left" [style.top.px]="pos()?.top"
+             [style.width.px]="pos()?.width" [style.height.px]="pos()?.height" [style.z-index]="pos() ? 1200 : null">
+      <header class="head" tabindex="0" title="Drag to move, double-click to put it back. With the keyboard, use the arrow keys."
+              (pointerdown)="startDrag($event)" (pointermove)="moveDrag($event)" (pointerup)="endDrag($event)" (pointercancel)="endDrag($event)"
+              (dblclick)="resetPos()" (keydown)="onHeadKey($event)">
         <span class="spark" [class.spark--busy]="loading()" aria-hidden="true">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c.4 4.9 2.6 7.6 8 8-5.4.4-7.6 3.1-8 8-.4-4.9-2.6-7.6-8-8 5.4-.4 7.6-3.1 8-8z"/><path d="M19 15c.2 2 1 3 3 3.2-2 .2-2.8 1.2-3 3.2-.2-2-1-3-3-3.2 2-.2 2.8-1.2 3-3.2z" opacity=".7"/></svg>
         </span>
@@ -116,7 +124,12 @@ const FOLLOW_UPS: Record<DraftPurpose, string[]> = {
       transform-origin: bottom left; animation: aiPop .28s cubic-bezier(.2, .9, .3, 1.2) both;
       font: 13px/1.45 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-align: left;
     }
-    .head { display: flex; align-items: center; gap: 10px; padding: 12px 12px 10px 14px; border-bottom: 1px solid #eef2f6; background: linear-gradient(180deg, #fbfdff, #f5f8fc); }
+    .head { display: flex; align-items: center; gap: 10px; padding: 12px 12px 10px 14px; border-bottom: 1px solid #eef2f6; background: linear-gradient(180deg, #fbfdff, #f5f8fc);
+            cursor: grab; touch-action: none; user-select: none; }
+    .head:focus-visible { outline: 2px solid #5b8def; outline-offset: -2px; }
+    .bubble--dragging { user-select: none; }
+    .bubble--dragging .head { cursor: grabbing; }
+    .bubble--moved { max-height: none; box-shadow: 0 28px 70px -14px rgba(15, 23, 42, .5), 0 6px 18px rgba(15, 23, 42, .14); }
     .spark { width: 30px; height: 30px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; color: #fff;
              background: linear-gradient(135deg, #2f6fed, #7c4dff 55%, #19b6a6); flex-shrink: 0; }
     .spark--busy svg { animation: aiTwinkle 1s ease-in-out infinite; }
@@ -158,6 +171,18 @@ const FOLLOW_UPS: Record<DraftPurpose, string[]> = {
     .send:hover:not(:disabled) { transform: translateY(-1px); }
     .send:disabled { opacity: .4; cursor: not-allowed; }
 
+    /* Dark theme. The automatic dark stylesheet turned this component's slate text into mint green; these are explicit
+       and win over it (!important), so replies, ideas and chips read as normal light text on the dark surface. */
+    :host-context([data-theme='dark']) .b { background: var(--bg-surface-subtle, #16294a) !important; color: var(--text-primary, #e8eef7) !important; }
+    :host-context([data-theme='dark']) .msg--user .b { background: linear-gradient(135deg, #2f6fed, #5b5cf0) !important; color: #ffffff !important; }
+    :host-context([data-theme='dark']) .idea { color: var(--text-primary, #e8eef7) !important; border-color: var(--border, #2a3f63) !important; }
+    :host-context([data-theme='dark']) .idea:hover { border-color: #6f93f5 !important; background: var(--bg-surface-subtle, #16294a) !important; }
+    :host-context([data-theme='dark']) .chip { color: var(--text-secondary, #b8c4d9) !important; }
+    :host-context([data-theme='dark']) .chip:hover { color: var(--text-primary, #e8eef7) !important; border-color: #6f93f5 !important; }
+    :host-context([data-theme='dark']) .act { color: #cfe0ff !important; }
+    :host-context([data-theme='dark']) .head-t b { color: var(--text-heading, #f2f6fc) !important; }
+    :host-context([data-theme='dark']) .bubble--moved { box-shadow: 0 28px 70px -14px rgba(0, 0, 0, .75), 0 6px 18px rgba(0, 0, 0, .35); }
+
     @keyframes aiPop { from { opacity: 0; transform: translateY(10px) scale(.94); } to { opacity: 1; transform: none; } }
     @keyframes aiFadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
     @keyframes aiDot { 0%, 80%, 100% { transform: translateY(0); opacity: .45; } 40% { transform: translateY(-4px); opacity: 1; } }
@@ -185,6 +210,97 @@ export class AiDraftChatComponent {
   @Output() close = new EventEmitter<void>();
 
   @ViewChild('scroll') scrollBox?: ElementRef<HTMLElement>;
+  @ViewChild('bubbleEl') bubbleEl?: ElementRef<HTMLElement>;
+
+  // ─── Moving the box ───────────────────────────────────────────────────────
+  // The box sits where its host puts it (inside the email window). Dragging its header takes it out to a fixed spot, so it
+  // can be moved anywhere on the screen to uncover the email or the page behind it. Double-click puts it back.
+
+  /** Where the box was dragged to (null = in its normal place). Remembered per kind of box while the page stays open. */
+  private static readonly remembered = new Map<string, BoxPos>();
+  pos = signal<BoxPos | null>(null);
+  dragging = signal(false);
+  private grab = { x: 0, y: 0 };
+
+  constructor() {
+    // Set after the inputs exist (purpose is required), so the remembered spot is looked up by kind.
+    queueMicrotask(() => {
+      const saved = AiDraftChatComponent.remembered.get(this.purpose);
+      if (saved) this.pos.set(this.clamp(saved));
+    });
+  }
+
+  @HostListener('window:resize')
+  onResize(): void {
+    const p = this.pos();
+    if (p) this.pos.set(this.clamp(p));
+  }
+
+  startDrag(e: PointerEvent): void {
+    if (e.button !== 0 || (e.target as HTMLElement).closest('button')) return;   // the header's own buttons still click
+    const el = this.bubbleEl?.nativeElement;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (!this.pos()) this.pos.set({ left: r.left, top: r.top, width: r.width, height: r.height });
+    this.grab = { x: e.clientX - r.left, y: e.clientY - r.top };
+    this.dragging.set(true);
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    // No preventDefault here: cancelling pointerdown also cancels the mouse events a double-click is built from. The header
+    // is user-select: none and touch-action: none, which is all the drag needs.
+  }
+
+  moveDrag(e: PointerEvent): void {
+    const p = this.pos();
+    if (!this.dragging() || !p) return;
+    this.pos.set(this.clamp({ ...p, left: e.clientX - this.grab.x, top: e.clientY - this.grab.y }));
+  }
+
+  endDrag(e: PointerEvent): void {
+    if (!this.dragging()) return;
+    this.dragging.set(false);
+    try { (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId); } catch { /* already released */ }
+    this.remember();
+  }
+
+  /** Arrow keys move the box when its header has focus (Shift = bigger steps). */
+  onHeadKey(e: KeyboardEvent): void {
+    const step = e.shiftKey ? 80 : 24;
+    const d: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+    const move = d[e.key];
+    if (!move) return;
+    e.preventDefault();
+    const el = this.bubbleEl?.nativeElement;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const p = this.pos() ?? { left: r.left, top: r.top, width: r.width, height: r.height };
+    this.pos.set(this.clamp({ ...p, left: p.left + move[0], top: p.top + move[1] }));
+    this.remember();
+  }
+
+  resetPos(): void {
+    this.pos.set(null);
+    AiDraftChatComponent.remembered.delete(this.purpose);
+  }
+
+  private remember(): void {
+    const p = this.pos();
+    if (p) AiDraftChatComponent.remembered.set(this.purpose, p);
+  }
+
+  /**
+   * Keeps the box on screen: fully inside the window sideways (so its header buttons are always reachable) and with its
+   * header always visible vertically (the lower part may go below the screen edge to uncover what is behind).
+   */
+  private clamp(p: BoxPos): BoxPos {
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const width = Math.min(p.width, vw - 16);
+    return {
+      ...p,
+      width,
+      left: Math.min(Math.max(p.left, 8), Math.max(8, vw - width - 8)),
+      top: Math.min(Math.max(p.top, 0), vh - 56)
+    };
+  }
 
   messages = signal<ChatMessage[]>([]);
   loading = signal(false);

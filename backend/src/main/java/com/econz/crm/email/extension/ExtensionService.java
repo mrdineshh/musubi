@@ -46,6 +46,7 @@ public class ExtensionService {
     private final EmailRoutingService emailRoutingService;
     private final EmailThreadService emailThreadService;
     private final ContactRepository contactRepository;
+    private final com.econz.crm.contact.InternalContactPolicy internalContacts;
     private final CompanyRepository companyRepository;
     private final RbacService rbacService;
     private final OutboxService outboxService;
@@ -677,6 +678,8 @@ public class ExtensionService {
     private record CreatedRecords(Contact contact, Company company) {}
 
     private CreatedRecords createContactRecords(ExtensionCreateContactRequest req, User actor) {
+        // Ground rule, checked first so nothing (not even a company) is created for an internal address.
+        internalContacts.requireExternal(req.getEmail());
         // 1. Resolve Company — priority: explicit companyId > domain match > companyName text > auto-generate
         String email = req.getEmail().trim().toLowerCase();
         String domain = email.contains("@") ? email.substring(email.indexOf("@") + 1) : null;

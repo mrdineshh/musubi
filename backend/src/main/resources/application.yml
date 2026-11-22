@@ -121,6 +121,10 @@ logging:
 
 # ── Phase 6: Pub/Sub Foundation ───────────────────────────────────────────────
 app:
+  contacts:
+    # Ground rule: addresses on these domains (and their sub-domains) can never become CRM contacts. Comma separated.
+    # The database trigger in V77 enforces the same rule underneath; change both together.
+    blocked-domains: ${CONTACTS_BLOCKED_DOMAINS:econz.net}
   # Per-user API request cap per instance (0 disables). Generous: the web app and extension stay far below it.
   rate-limit:
     requests-per-minute: ${API_RATE_LIMIT_PER_MINUTE:600}

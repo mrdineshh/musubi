@@ -56,6 +56,7 @@ public class ContractRenewalService {
 
     private final CompanyAccountTeamRepository accountTeam;
     private final ContactRepository contactRepository;
+    private final com.econz.crm.contact.InternalContactPolicy internalContacts;
     private final DealRepository dealRepository;
     private final OwnershipService ownershipService;
     private final NotificationService notifications;
@@ -120,6 +121,8 @@ public class ContractRenewalService {
         String email = c.getSignatoryEmail() == null ? "" : c.getSignatoryEmail().trim().toLowerCase();
         String name = c.getSignatoryName() == null ? "" : c.getSignatoryName().trim();
         if (email.isEmpty() || name.isEmpty() || !EMAIL.matcher(email).matches()) return null;
+        // Ground rule: the signing authority becomes a CRM contact, and an Econz team member can never be a contact.
+        internalContacts.requireExternalSignatory(email);
         Optional<Contact> existing = contactRepository.findByEmailIgnoreCase(email);
         Contact contact;
         if (existing.isPresent()) {

@@ -94,12 +94,14 @@ import { MusubiSymbolComponent, MusubiWordmarkComponent } from '../../shared/com
     </div>
   `,
   styles: [`
-    :host { display: block; }
+    /* The page is exactly the height of the window and never scrolls. Sizes follow the window's height (vh), and the
+       less important content (card descriptions, then the cards) drops out on short windows instead of overflowing. */
+    :host { display: block; height: 100vh; height: 100dvh; overflow: hidden; }
     .ml {
       --ml-bg: #F5F7FB; --ml-panel: #FFFFFF; --ml-line: #E2E7F1; --ml-ink: #0A0E23; --ml-muted: #4A5470; --ml-soft: #5F6985;
       --ml-eyebrow: #0B7A5A; --ml-card: #FFFFFF; --ml-card-line: #E2E7F1; --ml-icon: #2F6BFF; --ml-deco: 0.06;
       --ml-btn-bg: #FFFFFF; --ml-btn-line: #C9D1E0; --ml-btn-ink: #1F2433;
-      position: relative; overflow: hidden; min-height: 100vh; display: flex; flex-wrap: wrap;
+      position: relative; overflow: hidden; height: 100%; display: flex; flex-wrap: nowrap;
       background: var(--ml-bg); color: var(--ml-ink); font-family: 'Inter', system-ui, sans-serif;
     }
     .ml--dark {
@@ -107,28 +109,33 @@ import { MusubiSymbolComponent, MusubiWordmarkComponent } from '../../shared/com
       --ml-eyebrow: #3DDC84; --ml-card: rgba(255,255,255,0.04); --ml-card-line: rgba(255,255,255,0.09); --ml-icon: #6E9BFF; --ml-deco: 0.07;
       --ml-btn-bg: #FFFFFF; --ml-btn-line: #FFFFFF; --ml-btn-ink: #1F2433;
     }
-    .ml-deco { position: absolute; right: 34%; bottom: -220px; width: 720px; height: 720px; opacity: var(--ml-deco); pointer-events: none; }
+    .ml-deco { position: absolute; right: 34%; bottom: -30vh; width: 90vh; height: 90vh; opacity: var(--ml-deco); pointer-events: none; }
+    .ml-deco crm-musubi-symbol { display: block; width: 100%; height: 100%; }
+    .ml-deco ::ng-deep svg { width: 100%; height: 100%; }
 
-    .ml-story { position: relative; flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 48px clamp(24px, 5vw, 80px);
-                display: flex; flex-direction: column; justify-content: space-between; gap: 48px; color: var(--ml-ink); }
-    .ml-brand { display: flex; align-items: center; gap: 14px; color: var(--ml-ink); }
-    .ml-hero { display: flex; flex-direction: column; gap: 22px; max-width: 680px; }
-    .ml-eyebrow { font-size: 14px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ml-eyebrow); }
-    .ml-hero h1 { margin: 0; font-size: clamp(34px, 4vw, 52px); line-height: 1.08; font-weight: 700; letter-spacing: -0.02em; color: var(--ml-ink); }
-    .ml-hero p { margin: 0; font-size: 18px; line-height: 1.6; color: var(--ml-muted); max-width: 600px; }
-    .ml-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 10px; }
-    .ml-card { background: var(--ml-card); border: 1px solid var(--ml-card-line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
-    .ml-card svg { width: 20px; height: 20px; fill: none; stroke: var(--ml-icon); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-    .ml-card-t { font-size: 15px; font-weight: 600; color: var(--ml-ink); }
-    .ml-card-d { font-size: 13px; line-height: 1.45; color: var(--ml-muted); }
-    .ml-copy { font-size: 13px; color: var(--ml-soft); }
+    .ml-story { position: relative; flex: 1 1 auto; min-width: 0; min-height: 0; box-sizing: border-box; overflow: hidden;
+                padding: clamp(18px, 4.6vh, 48px) clamp(24px, 5vw, 80px);
+                display: flex; flex-direction: column; justify-content: space-between; gap: clamp(12px, 3vh, 40px); color: var(--ml-ink); }
+    .ml-brand { display: flex; align-items: center; gap: 14px; color: var(--ml-ink); flex: none; }
+    .ml-hero { display: flex; flex-direction: column; gap: clamp(10px, 2.4vh, 22px); max-width: 680px; min-height: 0; }
+    .ml-eyebrow { font-size: clamp(11px, 1.7vh, 14px); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ml-eyebrow); }
+    .ml-hero h1 { margin: 0; font-size: clamp(24px, min(5vh, 3.6vw), 52px); line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; color: var(--ml-ink); }
+    .ml-hero p { margin: 0; font-size: clamp(13px, min(2.2vh, 1.5vw), 18px); line-height: 1.55; color: var(--ml-muted); max-width: 600px; }
+    .ml-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 1.5vh, 12px); margin-top: clamp(0px, 0.8vh, 10px); }
+    .ml-card { background: var(--ml-card); border: 1px solid var(--ml-card-line); border-radius: 14px; padding: clamp(9px, 1.9vh, 16px);
+               display: flex; flex-direction: column; gap: clamp(4px, 0.9vh, 8px); min-width: 0; }
+    .ml-card svg { width: clamp(16px, 2.3vh, 20px); height: clamp(16px, 2.3vh, 20px); fill: none; stroke: var(--ml-icon); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .ml-card-t { font-size: clamp(13px, 1.8vh, 15px); font-weight: 600; color: var(--ml-ink); }
+    .ml-card-d { font-size: clamp(11px, 1.55vh, 13px); line-height: 1.4; color: var(--ml-muted); }
+    .ml-copy { font-size: clamp(11px, 1.5vh, 13px); color: var(--ml-soft); flex: none; }
 
-    .ml-panel { position: relative; flex: 1 1 420px; min-width: 0; box-sizing: border-box; background: var(--ml-panel); border-left: 1px solid var(--ml-line);
-                padding: 48px clamp(24px, 4vw, 64px); display: flex; flex-direction: column; justify-content: center; align-items: center; }
-    .ml-form { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 28px; }
+    .ml-panel { position: relative; flex: 0 0 clamp(340px, 34vw, 480px); min-width: 0; min-height: 0; box-sizing: border-box; background: var(--ml-panel);
+                border-left: 1px solid var(--ml-line); padding: clamp(20px, 4vh, 48px) clamp(24px, 3.4vw, 64px);
+                display: flex; flex-direction: column; justify-content: center; align-items: center; overflow-y: auto; }
+    .ml-form { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: clamp(16px, 3.2vh, 28px); }
     .ml-head { display: flex; flex-direction: column; gap: 10px; }
-    .ml-head h2 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -0.01em; color: var(--ml-ink); }
-    .ml-head p { margin: 0; font-size: 16px; line-height: 1.55; color: var(--ml-muted); }
+    .ml-head h2 { margin: 0; font-size: clamp(24px, 3.6vh, 30px); font-weight: 700; letter-spacing: -0.01em; color: var(--ml-ink); }
+    .ml-head p { margin: 0; font-size: clamp(14px, 2vh, 16px); line-height: 1.55; color: var(--ml-muted); }
     .ml-google { height: 52px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 12px; background: var(--ml-btn-bg); color: var(--ml-btn-ink);
                  border: 1px solid var(--ml-btn-line); border-radius: 12px; font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer;
                  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease; }
@@ -138,7 +145,7 @@ import { MusubiSymbolComponent, MusubiWordmarkComponent } from '../../shared/com
     .ml-busy { display: inline-flex; align-items: center; gap: 10px; }
     .ml-spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #C9D1E0; border-top-color: #2F6BFF; animation: ml-rot 0.8s linear infinite; }
     @keyframes ml-rot { to { transform: rotate(360deg); } }
-    .ml-note { margin: 0; font-size: 14px; line-height: 1.55; color: var(--ml-soft); }
+    .ml-note { margin: 0; font-size: clamp(12px, 1.7vh, 14px); line-height: 1.55; color: var(--ml-soft); }
 
     .ml-denied { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 10px; background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.28); }
     .ml-denied-ic { width: 24px; height: 24px; border-radius: 50%; background: rgba(239, 68, 68, 0.14); color: #ef4444; display: flex; align-items: center; justify-content: center; flex: none; }
@@ -146,10 +153,14 @@ import { MusubiSymbolComponent, MusubiWordmarkComponent } from '../../shared/com
     .ml--dark .ml-denied-t { color: #fca5a5; }
     .ml-denied-d { font-size: 13px; line-height: 1.45; color: var(--ml-muted); }
 
-    /* Narrow screens: only the sign-in panel. */
+    /* Short windows (a laptop at 125 to 150 percent zoom): the cards lose their descriptions, then go. */
+    @media (max-height: 760px) { .ml-card-d { display: none; } .ml-card { flex-direction: row; align-items: center; gap: 8px; } }
+    @media (max-height: 600px) { .ml-cards { display: none; } }
+    @media (max-height: 500px) { .ml-hero p { display: none; } }
+    /* Narrow windows and phones: only the sign-in panel. */
     @media (max-width: 860px) {
       .ml-story, .ml-deco { display: none; }
-      .ml-panel { flex-basis: 100%; min-height: 100vh; border-left: 0; }
+      .ml-panel { flex: 1 1 100%; border-left: 0; }
     }
     @media (prefers-reduced-motion: reduce) { .ml-google, .ml-spin { transition: none; animation: none; } }
   `],

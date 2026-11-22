@@ -63,11 +63,14 @@ public class ContactService {
     private final com.econz.crm.campaign.EmailSuppressionRepository suppressionRepository;
     private final com.econz.crm.campaign.CampaignContactRepository campaignMembers;
     private final com.econz.crm.contract.AccountManagerAssigner accountManagerAssigner;
+    private final InternalContactPolicy internalContacts;
 
     // ─── Create ──────────────────────────────────────────────────────────────
 
     @Transactional
     public ContactResponse create(ContactCreateRequest req, User actor) {
+        // Ground rule, checked first so nothing (not even a company) is created for an internal address.
+        internalContacts.requireExternal(req.getEmail());
         // Resolve owner: explicit selection > default to actor
         User owner = resolveOwner(req.getOwnerId(), actor);
         Team assignedTeam = resolveAssignedTeam(req.getAssignedTeamId(), actor);
@@ -391,6 +394,8 @@ public class ContactService {
             contact.setLastName(req.getLastName().trim());
         }
         if (req.getEmail() != null) {
+            // Ground rule: an address may not be changed TO an internal one (an unchanged legacy address is left alone).
+            if (!normalizeEmail(req.getEmail()).equalsIgnoreCase(contact.getEmail())) internalContacts.requireExternal(req.getEmail());
             checkEmailDuplicate(req.getEmail(), id);
             contact.setEmail(normalizeEmail(req.getEmail()));
         }

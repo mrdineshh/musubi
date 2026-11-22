@@ -110,6 +110,22 @@ Built and tested 2026-11-23, committed locally, not distributed:
 - [ ] Flyway OSS 10.22 only lists PostgreSQL up to 17 (Cloud SQL is 18): works with a warning; upgrade when a version supports 18.
 - Working rule: one live database, `econz-crm-prod`. For major changes clone it to a temporary instance, test there, deploy,
   delete the clone (see `deploy/README.md`). Never run a local backend against prod; no Google flows on a clone.
+- **GROUND RULE (2026-11-23): an Econz team address (name@econz.net, or any sub-domain such as @demo.econz.net) can never become a CRM
+  contact.** Enforced in three layers: `InternalContactPolicy` (backend, domains in `app.contacts.blocked-domains` /
+  `CONTACTS_BLOCKED_DOMAINS`, default `econz.net`) is called first in the contact form (create, and a change of email), the Gmail and
+  Calendar extension (create contact, and the "add attendee as contact" button, which goes through the same service) and the contract
+  form's signing authority; the API answers 400 `INTERNAL_CONTACT_NOT_ALLOWED` with a plain message the screens and the extension show;
+  and a database trigger (`V77`, `trg_contacts_block_internal_email`) refuses any insert, or change of email, to such an address as a
+  last safety net. An unchanged legacy address still saves (so old contacts stay editable). Any NEW place that creates contacts must
+  call the policy.
+- [ ] Existing contacts with an Econz address (made before the rule) were NOT touched. Count them in `contacts` and decide whether to
+      delete them: `SELECT id, email FROM contacts WHERE email ~* '@([a-z0-9-]+\.)*econz\.net$';`
+- [ ] Decision: campaign audiences are not CRM contacts, so an Econz address can still be imported into a campaign audience. Block that
+      too? (Not asked; left as is.)
+- [ ] Customer signing authority can no longer be an Econz address (it would become a contact). For signing tests use an outside
+      address (a personal Gmail), not @econz.net.
+- [ ] **Remove the Din-Ratti Private Limited test company and everything linked to it** (contacts, deals, contracts, activities).
+      Requested 2026-11-23; see the note under "Done recently" for the state of this.
 
 ## 5. Product: Contracts
 **Waiting on Pardhesh**
@@ -162,10 +178,13 @@ customer decline, phone numbers.
 - Alert emails for now (see section 3).
 
 ## 10. Done recently (2026-11-22 and 23)
+- 2026-11-23 round: login page now fits any window with no scrolling (checked at 18 sizes in both themes, including 1279x643 and
+  phones); the assistant is called "Musubi Assistant" everywhere; the Gemini writing box can be dragged anywhere on the screen
+  (double-click the header to put it back, arrow keys move it) and its dark-theme text is no longer green; the ground rule above.
 - Domain live: `https://musubi.econz.ai` (load balancer, managed certificate, Firebase and CORS updated), end-to-end sign-in tested.
 - Signing page: a reload after signing no longer shows "link not valid" (undeployed).
 - Musubi rebrand built: logo, login page (light and dark), sign-in animation, header, favicon, product name in the app, emails,
-  assistant ("Musubi Assist") and docs (undeployed).
+  assistant ("Musubi Assistant") and docs (undeployed).
 - Extension ready for testers (see the Extension tracker in section 1): renamed, logo-only launchers, new domain, zip builder,
   tested from an extracted zip.
 

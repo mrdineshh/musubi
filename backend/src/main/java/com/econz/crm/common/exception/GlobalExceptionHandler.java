@@ -80,6 +80,12 @@ public class GlobalExceptionHandler {
     }
 
     // ─── 400 Bad argument ─────────────────────────────────────────────────────
+    @ExceptionHandler(com.econz.crm.contact.InternalContactNotAllowedException.class)
+    public ResponseEntity<ErrorResponse> handleInternalContact(com.econz.crm.contact.InternalContactNotAllowedException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ErrorResponse.of("INTERNAL_CONTACT_NOT_ALLOWED", ex.getMessage()));
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ErrorResponse> handleIllegalArg(IllegalArgumentException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)

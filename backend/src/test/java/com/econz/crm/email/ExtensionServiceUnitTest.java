@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -54,6 +55,8 @@ class ExtensionServiceUnitTest {
     @Mock private EmailThreadAccess threadAccess;
     @Mock private TransactionTemplate tx;
     @Mock private com.econz.crm.audit.AuditLogService auditLogService;
+    // the real rule, not a mock: the ground rule is part of what is being tested
+    @Spy private com.econz.crm.contact.InternalContactPolicy internalContacts = new com.econz.crm.contact.InternalContactPolicy("econz.net");
 
     @InjectMocks private ExtensionService extensionService;
 
@@ -197,6 +200,17 @@ class ExtensionServiceUnitTest {
         assertEquals(crmThreadId, res.getCrmThreadId());
         assertEquals("new@person.com", res.getContactEmail());
         verify(contactRepository).save(any(Contact.class));
+    }
+
+    @Test
+    @DisplayName("ground rule: an Econz team address cannot be added as a contact from the extension, and nothing is created")
+    void createContactRefusesInternalAddress() {
+        com.econz.crm.contact.InternalContactNotAllowedException e = assertThrows(com.econz.crm.contact.InternalContactNotAllowedException.class,
+                () -> extensionService.createContact(ExtensionCreateContactRequest.builder()
+                        .email("colleague@econz.net").firstName("Col").lastName("League").companyName("Acme").build(), actor));
+        assertTrue(e.getMessage().contains("colleague@econz.net"));
+        verify(contactRepository, never()).save(any(Contact.class));
+        verify(companyRepository, never()).save(any(Company.class));   // not even the company is created
     }
 
     @Test
