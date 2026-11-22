@@ -1,6 +1,6 @@
 # Musubi - to do
 
-The single to-do list. Last updated 2026-11-18 (live: backend 00148-ct9 rel-20261118-3, frontend 00154-j5z rel-20261118-2). Tick an item off or delete it once it is done and checked.
+The single to-do list. Last updated 2026-11-23 (live: backend 00162-5mx, frontend 00167-vxp, both rel-20261123-1; schema V77; everything pushed). Tick an item off or delete it once it is done and checked.
 Decisions, how things work and deploy history live in the project memory notes, not here.
 
 Sections: 1 Go-live (do next) · 2 Security and access · 3 Operations · 4 Data and platform · 5 Product: Contracts ·
@@ -8,22 +8,16 @@ Sections: 1 Go-live (do next) · 2 Security and access · 3 Operations · 4 Data
 
 ---
 
-## 1. Go-live: domain and extension (do next)
-Domain is `econz.cloud`; the app will be `<name>.econz.cloud` (frontend only; the backend keeps its run.app URL).
-**Route (decided 2026-11-17):** Cloud Run domain mapping is out (needs Search Console ownership, which Pardhesh does not
-have; the admin controls the DNS). Instead: a global external Application Load Balancer in front of the frontend, with a
-Google-managed certificate. The admin only adds one A record. Global static IP **`econz-crm-ip` = `34.110.191.42`** is
-reserved (not attached to anything yet).
-
-**Status 2026-11-20: hostname is `musubi.econz.ai`** (note: `econz.ai`, not `econz.cloud`). Load balancer BUILT (steps 2 below):
-NEG `econz-crm-frontend-neg` -> backend service `econz-crm-frontend-bes` -> URL map `econz-crm-urlmap` -> HTTPS proxy
-`econz-crm-https-proxy` (managed cert `econz-crm-cert` for musubi.econz.ai, PROVISIONING) -> forwarding rules
-`econz-crm-https-fr` (443) and `econz-crm-http-fr` (80, 301 redirect via `econz-crm-redirect-map`), all on `econz-crm-ip`.
-**2026-11-22: DNS record in, cert ACTIVE, `https://musubi.econz.ai` serves the frontend (200, deep routes 200, http redirects).**
-Done the same day: browser key referrers + Firebase authorized domains (musubi.econz.ai added, `localhost` removed), backend
-rev 00160-4wf with `CORS_ALLOWED_ORIGINS` (musubi + the two old run.app origins) and `FRONTEND_URL=https://musubi.econz.ai`
-(rollback 00159-25q), us-central1 frontend deleted, tester guide URL updated. The OAuth client needed NO change (sign-in is
-a Firebase popup on testing-pardhesh.firebaseapp.com; Google connect is a server-side redirect via the backend).
+## 1. Go-live: domain and extension (DONE; only extension follow-ups remain)
+The app is live at **https://musubi.econz.ai** (frontend only; the backend keeps its run.app URL). Cloud Run domain mapping was not
+possible (it needs Search Console ownership, which Pardhesh does not have; the admin controls the DNS), so a global external
+Application Load Balancer sits in front of the frontend: NEG `econz-crm-frontend-neg` -> `econz-crm-frontend-bes` -> `econz-crm-urlmap`
+-> `econz-crm-https-proxy` (managed certificate `econz-crm-cert`, ACTIVE, valid to 2027-02-18, renews itself) -> forwarding rules
+`econz-crm-https-fr` (443) and `econz-crm-http-fr` (80, 301 to https), all on the global static IP `econz-crm-ip` = `34.110.191.42`
+(the admin's DNS A record points `musubi.econz.ai` there). Backend CORS and `FRONTEND_URL` use the new origin (the two old run.app
+frontend origins are still allowed); Firebase authorized domains and the browser-key referrers include it, and `localhost` was removed.
+The OAuth client needed no change (sign-in is a Firebase popup on testing-pardhesh.firebaseapp.com; Google connect is a
+server-side redirect through the backend). The old asia-south1 frontend stays for signing links already emailed to customers.
 
 Domain route status:
 - [x] 1. Admin picked `musubi.econz.ai` and added the A record (2026-11-20/22).
@@ -31,13 +25,13 @@ Domain route status:
 - [x] 3. Verified: HTTPS 200, deep routes 200, http redirects, valid Google-issued certificate (renews itself).
 - [x] 4. App pointed at the new origin (backend rev 00160-4wf, Firebase authorized domains, browser key referrers).
 - [x] 5. End-to-end sign-in test on the new address: passed (user, 2026-11-22; the only oddity was the signing page showing
-      "link not valid" after a reload, fixed in `e39cfe0`, undeployed).
+      "link not valid" after a reload, fixed in `e39cfe0`, deployed 2026-11-22).
 - [x] 6. Cleanup: us-central1 frontend deleted, tester guide URL updated. The old asia-south1 frontend stays (old signing links).
 - [ ] Later, optional: put the backend behind the same load balancer as `api.musubi.econz.ai` (same IP, one more DNS line and
       certificate name); Cloud Armor in front.
 
 ### Extension (Musubi) - tracking
-Built and tested 2026-11-23, committed locally, not distributed:
+Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package-extension.ps1`), not published anywhere:
 - [x] Renamed to Musubi; new icons (toolbar, store sizes); popup reads its version from the manifest (now 3.5.0).
 - [x] Logo only in Gmail and Calendar: the launcher tab on the right edge shows just the symbol (no name, no tooltip); clicking
       opens the panel, whose header is the symbol too. The name appears only in the popup and the sign-in wording.
@@ -49,8 +43,7 @@ Built and tested 2026-11-23, committed locally, not distributed:
 - [x] Tested in headless Edge from an extracted copy of the zip (16 checks): ID, config, backend reachable with CORS accepted from
       the extension origin, session handoff from the app page, launchers logo-only and opening, popup version. Gmail, Calendar and
       the app were stand-in pages under their real addresses.
-- [ ] **Real-account test (user, after deploy):** install from the zip on a second computer, sign in at musubi.econz.ai, connect
-      Google, open Gmail and Calendar, open an email from a contact, create a contact, log a meeting.
+- [x] **Real-account test done by the user (2026-11-23): passed, "good"** (install, sign in, Gmail and Calendar panels, contacts).
 - [ ] Known limit: the extension's sign-in lasts about an hour and is renewed only while a Musubi tab is open. If it lapses the
       panel asks to sign in (opens Musubi). Option for later: let the extension refresh quietly in a background tab, or hold a
       refresh token (a security trade-off; not done).
@@ -69,13 +62,18 @@ Built and tested 2026-11-23, committed locally, not distributed:
       server. Remove it once everyone has connected (check `user_oauth_tokens` for rows without a refresh token).
 - [ ] **Database user.** The backend connects as `postgres` (superuser). Create a dedicated user with only the rights the app
       needs (Flyway needs DDL rights, so either a separate migration user or a owner-level app user) and switch `DB_USERNAME`.
-- [ ] **Remove `localhost` from Firebase Authentication > Settings > Authorized domains** before production (it lets a sign-in
-      popup run from a local copy of the app). Found in the 2026-11-18 review.
+- [x] `localhost` removed from Firebase Authorized domains (2026-11-22). Re-add it only when you want local sign-in (see below).
 - [ ] Email/calendar hardening, smaller items from the 2026-11-17 review: make the OAuth `state` nonce single-use; stop hardcoding `pardhesh.m@econz.net` as bootstrap
       admin and fallback owner (`UserService.isBootstrapAdminEmail`, `AdminService.deleteUser`); unit tests for the new access
       checks on email send and meeting create.
-- [ ] Campaign sending is ON in production (`CAMPAIGN_SENDING_ENABLED=true`) while the Campaigns section still lists a postal
-      address in the footer and bounce detection as open: confirm that is intended before real sends.
+- [ ] **Campaign sending is ON in production** (`CAMPAIGN_SENDING_ENABLED=true`; Scheduler jobs `crm-campaign-send` and
+      `crm-campaign-journey-tick` run every minute and are ENABLED). What it means: the master switch that lets Campaigns actually email
+      people. With it off, campaigns can be built but not started and nothing is sent. With it on, a campaign owner who starts a campaign
+      (or approves a journey) makes the system send to the campaign's audience from THAT PERSON'S OWN Gmail (at most about 40 emails a
+      minute; Gmail's own cap and our 500 a day per sender apply), each email carrying an unsubscribe link that points at the backend
+      address (`CAMPAIGN_PUBLIC_BASE_URL`), with open/click tracking. Nothing goes out unless someone starts a campaign, so it is safe to
+      leave on while no one does. Decision pending: leave it on, or switch it off until real campaigns are planned (the footer's postal
+      address and bounce detection are still missing, see section 6).
 - [ ] **"API key 1"** (Vertex AI only, no app restriction): find what uses it, then delete or restrict it. Also the Gemini
       keys `connecter_project` and `synthetic_data_project` if they are not used.
 - [ ] Cloud Armor / edge rate limiting (optional now). Since 2026-11-18 the app itself limits per client address: 60/min for the
@@ -118,10 +116,8 @@ Built and tested 2026-11-23, committed locally, not distributed:
   and a database trigger (`V77`, `trg_contacts_block_internal_email`) refuses any insert, or change of email, to such an address as a
   last safety net. An unchanged legacy address still saves (so old contacts stay editable). Any NEW place that creates contacts must
   call the policy.
-- [ ] Existing contacts with an Econz address (made before the rule) were NOT touched. Count them in `contacts` and decide whether to
-      delete them: `SELECT id, email FROM contacts WHERE email ~* '@([a-z0-9-]+\.)*econz\.net$';`
-- [ ] Decision: campaign audiences are not CRM contacts, so an Econz address can still be imported into a campaign audience. Block that
-      too? (Not asked; left as is.)
+- [x] DECIDED 2026-11-23: contacts that already have an Econz address are **kept** (not deleted); the rule only stops new ones.
+- [x] DECIDED 2026-11-23: campaign audiences are **not** restricted; an Econz address can still be imported into an audience.
 - [ ] Customer signing authority can no longer be an Econz address (it would become a contact). For signing tests use an outside
       address (a personal Gmail), not @econz.net.
 - [x] **Din-Ratti Private Limited removed from production (2026-11-23)**: the company, its 6 contacts (one was
@@ -164,8 +160,8 @@ customer decline, phone numbers.
       `econz-crm-backend-00161-hj4`, image rel-20261122-1; includes the signing-page fix `e39cfe0`; pushed to origin/main at
       `848a6f9`). Rollback: frontend `00165-zqr`, backend `00160-4wf` (no database change, so rollback is safe).
       Checked after deploy: title and icons live, new login text in the live bundle, readiness UP, no errors, CORS accepts
-      musubi.econz.ai and the extension ID and refuses a stranger origin. **User is now testing.**
-- [ ] **User test pass in progress:** record findings here as they come in, one line each, then fix in a batch.
+      musubi.econz.ai and the extension ID and refuses a stranger origin. User tested it: good.
+- [x] User test pass of the rebrand, login, animation and extension: done 2026-11-23, results good. New findings go here, one line each.
 - [ ] Rebrand leftovers, all optional: customer emails use a text header (MUSUBI), no logo image (mail clients strip
       inline SVG; would need a hosted PNG); the old login styles (`.login-wrapper`, `.login-card`, orbs) are dead CSS in
       `styles.css`, `modern.css` and the generated dark file; the old Econz logo files in `frontend/public` and
@@ -189,9 +185,9 @@ customer decline, phone numbers.
   phones); the assistant is called "Musubi Assistant" everywhere; the Gemini writing box can be dragged anywhere on the screen
   (double-click the header to put it back, arrow keys move it) and its dark-theme text is no longer green; the ground rule above.
 - Domain live: `https://musubi.econz.ai` (load balancer, managed certificate, Firebase and CORS updated), end-to-end sign-in tested.
-- Signing page: a reload after signing no longer shows "link not valid" (undeployed).
+- Signing page: a reload after signing no longer shows "link not valid" (deployed 2026-11-22).
 - Musubi rebrand built: logo, login page (light and dark), sign-in animation, header, favicon, product name in the app, emails,
-  assistant ("Musubi Assistant") and docs (undeployed).
+  assistant ("Musubi Assistant") and docs (deployed 2026-11-22).
 - Extension ready for testers (see the Extension tracker in section 1): renamed, logo-only launchers, new domain, zip builder,
   tested from an extracted zip.
 
