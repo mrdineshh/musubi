@@ -124,8 +124,12 @@ Built and tested 2026-11-23, committed locally, not distributed:
       too? (Not asked; left as is.)
 - [ ] Customer signing authority can no longer be an Econz address (it would become a contact). For signing tests use an outside
       address (a personal Gmail), not @econz.net.
-- [ ] **Remove the Din-Ratti Private Limited test company and everything linked to it** (contacts, deals, contracts, activities).
-      Requested 2026-11-23; see the note under "Done recently" for the state of this.
+- [x] **Din-Ratti Private Limited removed from production (2026-11-23)**: the company, its 6 contacts (one was
+      pardhesh.m@econz.net), 3 deals, contract ORD-IN-2026-0009, 6 email activities, 5 email threads, and every audit, notification,
+      owner-history, share and pending-event row pointing at them. Nothing was shared with another company. Run as one transaction
+      after a dry run; totals afterwards: 106 companies, 151 contacts, 178 deals, 8 contracts, 107 activities, 7 users. No manual backup
+      was taken (the user said the data is fake); the 14 automatic backups and 7-day point-in-time logs still hold the old rows.
+      The contract numbering counter was not rewound, so the next order skips 0009's slot only if it was the latest.
 
 ## 5. Product: Contracts
 **Waiting on Pardhesh**
@@ -153,6 +157,9 @@ customer decline, phone numbers.
 
 ## 7. Product: everything else
 - [ ] Support / Tickets shows sample data (kept on purpose, to be built).
+- [x] **2026-11-23 round DEPLOYED**: frontend `econz-crm-frontend-00167-vxp`, backend `econz-crm-backend-00162-5mx` (both image
+      rel-20261123-1; V77 applied; trigger proven on the live database). Rollback: frontend `00166-9mf`, backend `00161-hj4`
+      (V77 only adds a trigger, so rolling back the code is safe; the trigger stays and is harmless).
 - [x] **Musubi rebrand DEPLOYED 2026-11-22** (frontend `econz-crm-frontend-00166-9mf`, image rel-20261122-1; backend
       `econz-crm-backend-00161-hj4`, image rel-20261122-1; includes the signing-page fix `e39cfe0`; pushed to origin/main at
       `848a6f9`). Rollback: frontend `00165-zqr`, backend `00160-4wf` (no database change, so rollback is safe).
