@@ -1,5 +1,5 @@
 /**
- * Centralized International Phone Number Formatting & Validation Utilities for Econz CRM
+ * Centralized International Phone Number Formatting & Validation Utilities for Musubi
  */
 
 export interface CountryCallingCode {

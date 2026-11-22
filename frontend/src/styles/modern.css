@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Econz CRM - Modern layer (motion, depth, polish)
+   Musubi - Modern layer (motion, depth, polish)
    Loaded AFTER styles.css. It never changes sizes/spacing; it only adds
    transitions, animation, shadows and gradients on top of the existing system,
    so pages keep their current proportions.
@@ -65,12 +65,6 @@
 }
 .header-brand-logo { transition: opacity var(--dur-fast), transform var(--dur-base) var(--ease-out); }
 .header-brand-logo:hover { transform: translateX(1px); }
-.header-brand-crm-text {
-  background: linear-gradient(90deg, #ffffff, #c4e0f2);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
 .header-action-icon-btn {
   transition: background var(--dur-fast), color var(--dur-fast), transform var(--dur-base) var(--ease-spring);
 }

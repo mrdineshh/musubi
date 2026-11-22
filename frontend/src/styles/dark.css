@@ -95,9 +95,8 @@ html.theme-fading * { transition: none !important; }
 
 :root[data-theme='dark'] ::selection { background: #1f7f69; }
 
-/* Header: darker band than the page. Wordmark gradient used a surface token, so set it explicitly. */
+/* Header: darker band than the page. */
 :root[data-theme='dark'] .crm-header { background: var(--gradient-brand); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45); }
-:root[data-theme='dark'] .header-brand-crm-text { background: linear-gradient(90deg, #ffffff, #7ee6c2); -webkit-background-clip: text; background-clip: text; }
 
 /* Sidebar (solid colours, mint accent) */
 :root[data-theme='dark'] .sidebar {

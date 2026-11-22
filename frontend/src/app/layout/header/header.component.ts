@@ -7,11 +7,13 @@ import { NotificationService } from '../../core/services/notification.service';
 import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
 import { NotificationCenterComponent } from './notification-center.component';
 import { ThemeService } from '../../core/services/theme.service';
+import { SignInTransitionService } from '../../core/services/signin-transition.service';
+import { MusubiSymbolComponent, MusubiWordmarkComponent } from '../../shared/components/musubi-logo/musubi-logo.component';
 
 @Component({
   selector: 'crm-header',
   standalone: true,
-  imports: [CommonModule, RouterModule, NotificationCenterComponent],
+  imports: [CommonModule, RouterModule, NotificationCenterComponent, MusubiSymbolComponent, MusubiWordmarkComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="crm-header" role="banner">
@@ -32,9 +34,9 @@ import { ThemeService } from '../../core/services/theme.service';
           </svg>
         </button>
 
-        <a routerLink="/dashboard" class="header-brand-logo" id="header-brand-logo" title="ECONZ CRM">
-          <span class="header-brand-econz">ECONZ</span>
-          <span class="header-brand-crm-text">CRM</span>
+        <a routerLink="/dashboard" class="header-brand-logo" id="header-brand-logo" title="Musubi" aria-label="Musubi, go to dashboard">
+          <crm-musubi-symbol id="header-brand-symbol" [size]="26" [decorative]="true" [style.visibility]="signInTransition.running() ? 'hidden' : 'visible'"></crm-musubi-symbol>
+          <crm-musubi-wordmark [height]="17" class="header-brand-word"></crm-musubi-wordmark>
         </a>
       </div>
 
@@ -191,6 +193,7 @@ export class HeaderComponent implements OnDestroy {
   rbac = inject(RbacService);
   notifService = inject(NotificationService);
   readonly theme = inject(ThemeService);
+  readonly signInTransition = inject(SignInTransitionService);
   private router = inject(Router);
   private elementRef = inject(ElementRef);
 

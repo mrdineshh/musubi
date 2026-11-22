@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Econz CRM Global Design System & Stylesheet
+   Musubi Global Design System & Stylesheet
    Source of Truth: Enterprise Green Monochromatic Design System
    Aesthetic: Clean, Modern, Spacious, Minimalist, Executive SaaS
    ========================================================================== */
@@ -951,7 +951,7 @@ input[type="search"]::-webkit-search-results-decoration {
 .header-brand-logo {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 9px;
   text-decoration: none;
   color: #ffffff;
   user-select: none;
@@ -960,22 +960,6 @@ input[type="search"]::-webkit-search-results-decoration {
 .header-brand-logo:hover {
   color: #ffffff;
   opacity: 0.96;
-}
-
-.header-brand-econz {
-  font-size: 12.5px;
-  font-weight: 750;
-  letter-spacing: 0.04em;
-  color: #ffffff;
-  text-transform: uppercase;
-}
-
-.header-brand-crm-text {
-  font-size: 12.5px;
-  font-weight: 750;
-  letter-spacing: 0.04em;
-  color: #ffffff;
-  text-transform: uppercase;
 }
 
 .header-actions {

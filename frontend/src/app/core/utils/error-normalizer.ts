@@ -59,7 +59,7 @@ export function normalizeApiError(error: unknown, fallbackMessage = 'An unexpect
     let extractedMessage = '';
     let extractedCode = '';
 
-    // Standard Econz CRM ErrorResponse format: { error: { code: '...', message: '...', details: [...] } }
+    // Standard Musubi ErrorResponse format: { error: { code: '...', message: '...', details: [...] } }
     if (errorBody && typeof errorBody === 'object') {
       const errObj = (errorBody as any).error ?? errorBody;
 

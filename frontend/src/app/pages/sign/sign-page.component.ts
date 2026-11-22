@@ -9,6 +9,7 @@ import { EditComment, NewComment, NewReply } from '../../shared/components/agree
 import { CustomerReview, PublicSigningApiService, PublicSigningInfo } from '../../features/contracts/public-signing-api.service';
 import { SignatureValue } from '../../features/contracts/models/contract.model';
 import { normalizeApiError } from '../../core/utils/error-normalizer';
+import { MusubiSymbolComponent, MusubiWordmarkComponent } from '../../shared/components/musubi-logo/musubi-logo.component';
 
 type Stage = 'loading' | 'invalid' | 'unavailable' | 'expired' | 'intro' | 'code' | 'sign' | 'done' | 'declined' | 'sentBack';
 type Panel = 'read' | 'sign' | 'send';
@@ -21,14 +22,14 @@ type Panel = 'read' | 'sign' | 'send';
 @Component({
   selector: 'crm-sign-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, SignaturePadComponent, AgreementReviewComponent],
+  imports: [CommonModule, FormsModule, SignaturePadComponent, AgreementReviewComponent, MusubiSymbolComponent, MusubiWordmarkComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap" [class.wrap--wide]="stage() === 'sign'">
       <header class="brand">
         <span class="brand-mark">
-          <img class="logo-img" src="login_page_logo.png" alt="" (error)="logoFailed = true" *ngIf="!logoFailed" />
-          <span class="logo">ECONZ</span>
+          <crm-musubi-symbol [size]="30" [decorative]="true"></crm-musubi-symbol>
+          <crm-musubi-wordmark [height]="20" class="logo"></crm-musubi-wordmark>
         </span>
         <span class="tag"><span class="lock" aria-hidden="true">&#128274;</span> Secure signing</span>
       </header>
@@ -210,8 +211,7 @@ type Panel = 'read' | 'sign' | 'send';
     .bar-info { margin-right: auto; color: #52627a; font-size: 13px; font-weight: 600; }
     .brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
     .brand-mark { display: inline-flex; align-items: center; gap: 10px; }
-    .logo-img { height: 32px; width: auto; display: block; }
-    .logo { font-weight: 800; letter-spacing: .14em; color: #0b3a6b; font-size: 18px; }
+    .logo { color: #0b3a6b; }
     .tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #0b3a6b; font-weight: 700; background: rgba(255,255,255,.75);
       border: 1px solid #d3e2ee; border-radius: 999px; padding: 6px 12px; }
     .lock { font-size: 12px; }
@@ -333,7 +333,6 @@ export class SignPageComponent implements OnInit, OnDestroy {
   readonly signature = signal<SignatureValue | null>(null);
   readonly declining = signal(false);
 
-  logoFailed = false;
   readonly stepNames = ['Confirm email', 'Review and sign', 'Done'];
   readonly review = signal<CustomerReview | null>(null);
   readonly panel = signal<Panel>('read');

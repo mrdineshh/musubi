@@ -1,5 +1,5 @@
 /**
- * Centralized Date Formatting Utilities for Econz CRM
+ * Centralized Date Formatting Utilities for Musubi
  * Global Standard: DD/MM/YYYY (and DD/MM/YYYY HH:mm for timestamps)
  */
 

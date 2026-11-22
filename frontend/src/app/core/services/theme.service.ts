@@ -6,8 +6,9 @@ const STORAGE_KEY = 'econz-theme';
 
 /**
  * Light / dark theme. Default is "system" (follows the OS and reacts live when the OS flips).
- * The theme is only applied while the signed-in shell is mounted (activate/deactivate), so the
- * login page always stays light. index.html applies the saved theme before first paint.
+ * The app-wide theme is only applied while the signed-in shell is mounted (activate/deactivate). The login page
+ * has its own light and dark design and reads {@link resolved} to pick one. index.html applies the saved theme
+ * before first paint.
  */
 @Injectable({ providedIn: 'root' })
 export class ThemeService {

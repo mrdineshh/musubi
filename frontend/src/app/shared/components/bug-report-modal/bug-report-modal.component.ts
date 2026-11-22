@@ -33,7 +33,7 @@ const MAX_CHARS = 4000;
           </span>
           <div>
             <h2 id="br-title" class="br-title">Report a bug</h2>
-            <p class="br-sub">Help us improve Econz CRM. Your current page is included automatically.</p>
+            <p class="br-sub">Help us improve Musubi. Your current page is included automatically.</p>
           </div>
         </div>
 

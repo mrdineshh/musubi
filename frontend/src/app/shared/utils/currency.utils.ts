@@ -1,5 +1,5 @@
 /**
- * Centralized Currency & Monetary Formatting Utilities for Econz CRM
+ * Centralized Currency & Monetary Formatting Utilities for Musubi
  * Standard: Indian numbering system for INR (e.g. ₹12,73,234), locale-aware for others.
  */
 

@@ -121,7 +121,7 @@ export class NotificationService {
         };
       }
       if (fresh.length > shown.length) {
-        new Notification('Econz CRM', { body: `${fresh.length - shown.length} more notifications`, tag: 'crm-more' });
+        new Notification('Musubi', { body: `${fresh.length - shown.length} more notifications`, tag: 'crm-more' });
       }
     } catch { /* the browser refused; the bell still has it */ }
   }

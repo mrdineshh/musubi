@@ -330,7 +330,7 @@ interface VisibilityDimension {
                 </div>
                 <h4>No Team Memberships</h4>
                 <p>
-                  You are not currently assigned to any team in Econz CRM. Team assignments allow you to view records assigned to your team and collaborate with team members. Please contact a CRM Administrator if you need team access.
+                  You are not currently assigned to any team in Musubi. Team assignments allow you to view records assigned to your team and collaborate with team members. Please contact a CRM Administrator if you need team access.
                 </p>
               </div>
             </ng-template>
