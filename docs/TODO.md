@@ -1,4 +1,4 @@
-# Econz CRM - to do
+# Musubi - to do
 
 The single to-do list. Last updated 2026-11-18 (live: backend 00148-ct9 rel-20261118-3, frontend 00154-j5z rel-20261118-2). Tick an item off or delete it once it is done and checked.
 Decisions, how things work and deploy history live in the project memory notes, not here.
@@ -45,7 +45,9 @@ Order:
       Cloud Run mapping route); update the tester guide URL.
 - [ ] Later, optional: put the backend behind the same load balancer as `api.<name>.econz.cloud` (same IP, one more DNS line
       and certificate name); Cloud Armor in front.
-- [ ] **Extension.** Put the new domain in `host_permissions` and the `crm-bridge.js` match in `extension/manifest.json`
+- [ ] **Extension: renamed to Musubi (2026-11-22, with new icons, popup, Gmail and Calendar launchers).** The hosts below are
+      STILL OLD: add `https://musubi.econz.ai/*` to `host_permissions` and the `crm-bridge.js` match, check `config.js`, and
+      drop the old run.app frontend hosts, before anyone installs it. Original item: put the new domain in `host_permissions` and the `crm-bridge.js` match in `extension/manifest.json`
       **before** distributing (adding hosts later forces users to re-approve), set it in `extension/config.js`, drop
       the old `xeuhfncoxa` / `asia-south1` frontend hosts. The ID is fixed by the manifest `key`
       (`pegacmfnmobhnobaambpmjfnlldamppp`) and is already pinned in `CORS_ALLOWED_EXTENSION_IDS`.
@@ -133,6 +135,19 @@ customer decline, phone numbers.
 
 ## 7. Product: everything else
 - [ ] Support / Tickets shows sample data (kept on purpose, to be built).
+- [ ] **Musubi rebrand: DEPLOY.** Built and committed locally 2026-11-22, NOT deployed (user: hold until more changes are made).
+      Together with it, the undeployed signing-page fix (`e39cfe0`: a reload after signing shows the result, not "link not
+      valid"). Both frontend and backend need a build and deploy (backend: the contract emails, assistant prompts and the
+      Google client name changed). After deploying, check: login in light and dark, the sign-in animation, the header, a
+      contract email to a customer (header strip now reads MUSUBI), Musubi Assist.
+- [ ] Rebrand leftovers, all optional: customer emails use a text header (MUSUBI), no logo image (mail clients strip
+      inline SVG; would need a hosted PNG); the old login styles (`.login-wrapper`, `.login-card`, orbs) are dead CSS in
+      `styles.css`, `modern.css` and the generated dark file; the old Econz logo files in `frontend/public` and
+      `frontend/src/assets` are unused but kept on purpose (campaign emails may embed them by URL); the in-app colours are
+      unchanged by decision (only logo, login, favicon, extension and the sign-in animation follow the new design).
+- [ ] The frontend bundle budget warning is back (initial 905 kB vs 700 kB budget; the Musubi logo components and the
+      sign-in animation overlay are in the initial bundle). It is a warning, not a failure.
+- [ ] No frontend unit-test runner is installed (`ng test` has nothing to run); only the backend (831 tests) is covered.
 
 ## 8. Documentation
 - [ ] Verify the tester guide's screen names against the real UI once more after the domain change.

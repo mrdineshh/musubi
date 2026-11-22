@@ -1,4 +1,4 @@
-# Econz CRM - Tester Guide
+# Musubi - Tester Guide
 
 Thank you for testing. This page tells you how to get started and how to report problems.
 
@@ -22,7 +22,7 @@ Thank you for testing. This page tells you how to get started and how to report 
 2. In Chrome open `chrome://extensions`, turn on **Developer mode** (top right).
 3. Click **Load unpacked** and choose the `extension` folder.
 4. Pin the extension, open **Gmail**, and sign in to the CRM once (open the CRM site in another tab while signed in).
-5. Open an email: the Econz sidebar shows whether the sender is already a contact. You can create a contact from an email, and the whole conversation is added to the CRM.
+5. Open an email: the Musubi sidebar shows whether the sender is already a contact. You can create a contact from an email, and the whole conversation is added to the CRM.
 
 If the sidebar says **Connect Google in CRM > Profile**, do step 2 above.
 
@@ -33,7 +33,7 @@ If the sidebar says **Connect Google in CRM > Profile**, do step 2 above.
 - Campaigns: build an audience and a campaign (sending only works once it is switched on).
 - Schedule a meeting and check it appears in Google Calendar (and the reverse).
 - Reports: build a report, save it, reopen it.
-- **Econz Assist** (the AI assistant): ask questions about your CRM data.
+- **Musubi Assist** (the AI assistant): ask questions about your CRM data.
 - Dashboard numbers match what you can see in the lists.
 
 ## 5. Things you may notice (these are expected)

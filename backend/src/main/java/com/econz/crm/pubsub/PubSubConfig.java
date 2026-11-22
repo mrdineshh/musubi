@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
- * Google Cloud Pub/Sub configuration for Econz CRM.
+ * Google Cloud Pub/Sub configuration for Musubi.
  *
  * Only activated when {@code app.pubsub.enabled=true}.
  * In local development (default: false) no Pub/Sub beans are created,

@@ -1,4 +1,4 @@
-# Econz CRM - Tester onboarding and support runbook (for admins)
+# Musubi - Tester onboarding and support runbook (for admins)
 
 ## Before inviting testers
 - [ ] Production-like database ready, or testers told that data may be reset (see below).

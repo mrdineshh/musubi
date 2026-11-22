@@ -92,7 +92,7 @@ public class GmailService {
     @Value("${app.gmail.watch.enabled:false}")
     private boolean watchEnabled;
 
-    private static final String APPLICATION_NAME = "Econz CRM";
+    private static final String APPLICATION_NAME = "Musubi";
 
     // ─────────────────────────────────────────────────────────────────────────
     // Outbound email (send + reply)

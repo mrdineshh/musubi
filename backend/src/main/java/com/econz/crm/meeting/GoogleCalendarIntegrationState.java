@@ -12,7 +12,7 @@ import java.util.UUID;
  * Tracks each CRM user's Google Calendar integration connection state.
  *
  * One row per CRM user; created when the user first connects their Google Calendar
- * account to Econz CRM. Mirrors the design of {@code GmailIntegrationState}.
+ * account to Musubi. Mirrors the design of {@code GmailIntegrationState}.
  *
  * This table tracks:
  *   - The connected Calendar ID and email.

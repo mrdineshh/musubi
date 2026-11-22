@@ -110,7 +110,7 @@ public class ContractMailer {
         String plain = "Hello " + manager.getDisplayName() + ",\n\n" + sender.getDisplayName() + " sent " + c.getTitle() + " (" + c.getContractNumber()
                 + ") to " + customer.getName() + " <" + customer.getEmail() + "> for signature.\n\nCustomer: " + c.getCustomerName()
                 + (domain.isEmpty() ? "" : "\nDomain: " + domain) + (value.isEmpty() ? "" : "\nValue: " + value)
-                + "\n\nOpen it in the CRM: " + contractLink(c) + "\n\nEconz CRM";
+                + "\n\nOpen it in the CRM: " + contractLink(c) + "\n\nMusubi";
         java.util.List<String[]> rows = new java.util.ArrayList<>();
         rows.add(new String[] {"Contract", c.getContractNumber() + " " + c.getTitle()});
         rows.add(new String[] {"Customer", c.getCustomerName()});
@@ -150,7 +150,7 @@ public class ContractMailer {
         String plain = "Hello " + to.getDisplayName() + ",\n\n" + customer.getName() + " (" + c.getCustomerName() + ") sent " + c.getTitle()
                 + " (" + c.getContractNumber() + ") back with " + summary + " instead of signing."
                 + (message == null || message.isBlank() ? "" : "\n\nTheir message: " + message)
-                + "\n\nRead and answer the comments: " + link + "\n\nEconz CRM";
+                + "\n\nRead and answer the comments: " + link + "\n\nMusubi";
         java.util.List<String[]> rows = new java.util.ArrayList<>();
         rows.add(new String[] {"Contract", c.getContractNumber() + " " + c.getTitle()});
         rows.add(new String[] {"Customer", c.getCustomerName()});
@@ -170,7 +170,7 @@ public class ContractMailer {
         String subject = "Declined by customer: " + c.getContractNumber() + " " + c.getCustomerName();
         String plain = "Hello " + to.getDisplayName() + ",\n\n" + customer.getName() + " (" + c.getCustomerName() + ") declined to sign "
                 + c.getTitle() + " (" + c.getContractNumber() + ").\n\nTheir reason: " + reason
-                + "\n\nThe contract is back with RevOps as Rejected: " + contractLink(c) + "\n\nEconz CRM";
+                + "\n\nThe contract is back with RevOps as Rejected: " + contractLink(c) + "\n\nMusubi";
         String body = para("Hello " + esc(to.getDisplayName()) + ",")
                 + para(esc(customer.getName()) + " declined to sign <strong>" + esc(c.getTitle()) + "</strong>.")
                 + facts(new String[][] {{"Contract", c.getContractNumber()}, {"Customer", c.getCustomerName()},
@@ -265,11 +265,11 @@ public class ContractMailer {
                 + "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#eef2f6;padding:24px 12px\"><tr><td align=\"center\">"
                 + "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:560px;font-family:'Segoe UI',Arial,sans-serif\">"
                 + "<tr><td style=\"background:#0b3a6b;background-image:linear-gradient(135deg,#061c36 0%,#0b3a6b 60%,#1b8fc4 100%);"
-                + "border-radius:14px 14px 0 0;padding:20px 28px\"><div style=\"font-size:13px;font-weight:800;letter-spacing:3px;color:#ffffff\">ECONZ</div>"
+                + "border-radius:14px 14px 0 0;padding:20px 28px\"><div style=\"font-size:13px;font-weight:800;letter-spacing:3px;color:#ffffff\">MUSUBI</div>"
                 + "<div style=\"margin-top:6px;font-size:20px;font-weight:700;color:#ffffff\">" + esc(heading) + "</div></td></tr>"
                 + "<tr><td style=\"background:#ffffff;border:1px solid #e4e7eb;border-top:0;border-radius:0 0 14px 14px;padding:26px 28px\">"
                 + bodyHtml + "</td></tr>"
-                + "<tr><td style=\"padding:14px 8px;text-align:center;font-size:11.5px;color:#94a3b8\">Sent through Econz CRM. Please do not forward this email: it may contain a personal signing link.</td></tr>"
+                + "<tr><td style=\"padding:14px 8px;text-align:center;font-size:11.5px;color:#94a3b8\">Sent through Musubi. Please do not forward this email: it may contain a personal signing link.</td></tr>"
                 + "</table></td></tr></table></body></html>";
     }
 

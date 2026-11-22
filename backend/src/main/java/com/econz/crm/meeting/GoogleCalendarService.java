@@ -36,7 +36,7 @@ import java.util.UUID;
 @Slf4j
 public class GoogleCalendarService {
 
-    private static final String APPLICATION_NAME = "Econz CRM";
+    private static final String APPLICATION_NAME = "Musubi";
     private static final GsonFactory JSON_FACTORY = GsonFactory.getDefaultInstance();
 
     @Value("${app.calendar.webhook.url:}")

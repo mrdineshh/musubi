@@ -1,4 +1,4 @@
-# Deploying Econz CRM
+# Deploying Musubi
 
 ## Pipeline (`cloudbuild.yaml`)
 unit tests + frontend build -> images tagged with the commit -> deploy both services straight to live ->

@@ -48,7 +48,7 @@ public class CalendarIntegrationController {
     // ─── Connect ──────────────────────────────────────────────────────────────
 
     /**
-     * Connect the current user's Google Calendar to Econz CRM using the server-side Google connection
+     * Connect the current user's Google Calendar to Musubi using the server-side Google connection
      * (see GoogleConnectionController). A browser token in the body is only a legacy fallback.
      */
     @PostMapping("/connect")

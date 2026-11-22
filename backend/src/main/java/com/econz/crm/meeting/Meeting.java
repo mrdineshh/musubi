@@ -20,7 +20,7 @@ import java.util.UUID;
  *
  * Source of truth:
  *   - Google Calendar owns: scheduling, invitations, RSVP, timing, Meet link, recurrence.
- *   - Econz CRM owns: activity record, associations, outcome, internal notes, authorization.
+ *   - Musubi owns: activity record, associations, outcome, internal notes, authorization.
  *
  * Idempotency:
  *   - A unique constraint on (google_calendar_id, google_event_id) prevents duplicate
@@ -122,7 +122,7 @@ public class Meeting {
     private MeetingStatus status = MeetingStatus.CONFIRMED;
 
     /**
-     * CRM business outcome (Econz CRM-owned, editable after the meeting).
+     * CRM business outcome (Musubi-owned, editable after the meeting).
      * SCHEDULED | COMPLETED | CANCELLED | NO_SHOW | RESCHEDULED
      */
     @Enumerated(EnumType.STRING)

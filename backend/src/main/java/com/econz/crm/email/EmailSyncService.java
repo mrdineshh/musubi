@@ -48,7 +48,7 @@ public class EmailSyncService {
     private final RbacService rbacService;
     private final org.springframework.beans.factory.ObjectProvider<com.econz.crm.communication.GmailService> gmailServiceProvider;
 
-    private static final String APPLICATION_NAME = "Econz CRM";
+    private static final String APPLICATION_NAME = "Musubi";
 
     // ─────────────────────────────────────────────────────────────────────────
     // Deletion Synchronization (Spec §13.2, §17.5)

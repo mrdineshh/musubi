@@ -1,4 +1,4 @@
-# Econz CRM
+# Musubi (Econz CRM)
 
 Web CRM for companies, contacts and deals, with Gmail and Google Calendar sync (Chrome extension + server-side
 Google connection), reports, and an AI assistant.

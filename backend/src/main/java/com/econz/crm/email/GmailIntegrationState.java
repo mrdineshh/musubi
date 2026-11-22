@@ -13,7 +13,7 @@ import java.util.UUID;
  *
  * V3 spec §6.4 — lightweight user-level integration table.
  * One row per CRM user; created when the user first connects their Gmail
- * account to Econz CRM V3.
+ * account to Musubi V3.
  *
  * This is distinct from {@link GmailWatchState} (which tracks Gmail push-
  * notification watches) and from {@link UserOAuthToken} (which holds the

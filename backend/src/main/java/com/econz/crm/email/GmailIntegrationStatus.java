@@ -1,7 +1,7 @@
 package com.econz.crm.email;
 
 /**
- * Lifecycle status of a user's Gmail integration with Econz CRM.
+ * Lifecycle status of a user's Gmail integration with Musubi.
  *
  * V3 spec §6.4 — gmail_integration_state table:
  * - CONNECTED         : active; valid OAuth scopes confirmed.
