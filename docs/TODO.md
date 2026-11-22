@@ -137,12 +137,12 @@ customer decline, phone numbers.
 
 ## 7. Product: everything else
 - [ ] Support / Tickets shows sample data (kept on purpose, to be built).
-- [ ] **NEXT: deploy the Musubi rebrand (frontend + backend), then the user tests.** Built and committed locally 2026-11-22/23,
-      NOT deployed or pushed. Includes the signing-page fix (`e39cfe0`: a reload after signing shows the result, not "link not
-      valid"). Backend changed too (contract emails, assistant prompts, Google client name). After deploying, check: login in
-      light and dark, the sign-in animation, the header, a contract email to a customer (header strip now reads MUSUBI), Musubi
-      Assist. The extension does not need the deploy to work (it uses the already-live app and backend), but its tester guide
-      text and the zip are part of the same push.
+- [x] **Musubi rebrand DEPLOYED 2026-11-22** (frontend `econz-crm-frontend-00166-9mf`, image rel-20261122-1; backend
+      `econz-crm-backend-00161-hj4`, image rel-20261122-1; includes the signing-page fix `e39cfe0`; pushed to origin/main at
+      `848a6f9`). Rollback: frontend `00165-zqr`, backend `00160-4wf` (no database change, so rollback is safe).
+      Checked after deploy: title and icons live, new login text in the live bundle, readiness UP, no errors, CORS accepts
+      musubi.econz.ai and the extension ID and refuses a stranger origin. **User is now testing.**
+- [ ] **User test pass in progress:** record findings here as they come in, one line each, then fix in a batch.
 - [ ] Rebrand leftovers, all optional: customer emails use a text header (MUSUBI), no logo image (mail clients strip
       inline SVG; would need a hosted PNG); the old login styles (`.login-wrapper`, `.login-card`, orbs) are dead CSS in
       `styles.css`, `modern.css` and the generated dark file; the old Econz logo files in `frontend/public` and
