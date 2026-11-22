@@ -1,7 +1,7 @@
 /**
- * Econz CRM - Web Application Session Bridge (Content Script)
+ * Musubi - Web Application Session Bridge (Content Script)
  *
- * Injected into the Econz CRM web application (Cloud Run domains).
+ * Injected into the Musubi web application (Cloud Run domains).
  * Listens for auth state changes from Angular AuthService and synchronizes
  * the Firebase ID token & user profile directly to the Chrome Extension.
  */
@@ -9,7 +9,7 @@
 (function () {
   'use strict';
 
-  console.log('[Econz CRM Bridge] Initialized on CRM web application.');
+  console.log('[Musubi Bridge] Initialized on CRM web application.');
 
   function isExtensionValid() {
     return typeof chrome !== 'undefined' && chrome.runtime && !!chrome.runtime.id;
@@ -37,7 +37,7 @@
               // Extension reloaded or disconnected
               return;
             }
-            console.log('[Econz CRM Bridge] Synchronized active session to Chrome Extension:', user?.email);
+            console.log('[Musubi Bridge] Synchronized active session to Chrome Extension:', user?.email);
           });
         } else {
           // User logged out
@@ -49,7 +49,7 @@
             }
           }, () => {
             if (typeof chrome === 'undefined' || !chrome.runtime || chrome.runtime.lastError) return;
-            console.log('[Econz CRM Bridge] Cleared session in Chrome Extension.');
+            console.log('[Musubi Bridge] Cleared session in Chrome Extension.');
           });
         }
       } catch (e) {

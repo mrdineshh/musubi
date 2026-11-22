@@ -1,5 +1,5 @@
 /**
- * Econz CRM extension - the ONE place that names the CRM servers.
+ * Musubi extension - the ONE place that names the CRM servers.
  * Loaded before the other scripts (manifest content_scripts / import in background.js / popup.html).
  * To point at a custom domain later: change these two values and the matching host_permissions in manifest.json.
  */

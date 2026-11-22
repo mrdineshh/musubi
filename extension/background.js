@@ -1,5 +1,5 @@
 /**
- * Econz CRM Chrome Extension - Background Service Worker (Manifest V3)
+ * Musubi Chrome Extension - Background Service Worker (Manifest V3)
  * Handles CRM API communications, auth token storage, and message routing.
  */
 
@@ -9,7 +9,7 @@ const { API_BASE, WEB_BASE } = self.ECONZ_CONFIG;
 
 // Initialize extension state
 chrome.runtime.onInstalled.addListener(() => {
-  console.log('[Econz CRM] Extension installed/updated.');
+  console.log('[Musubi] Extension installed/updated.');
   // Older versions let the user store a custom server address / manual token; the server is now fixed.
   chrome.storage.local.remove(['apiBaseUrl', 'backendUrl', 'customBackendUrl', 'jwtToken']);
 });
@@ -37,7 +37,7 @@ async function apiFetch(endpoint, method = 'GET', body = null) {
     return {
       success: false,
       status: 401,
-      error: 'Authentication Required: Please sign in to Econz CRM.'
+      error: 'Authentication Required: Please sign in to Musubi.'
     };
   }
 
@@ -84,7 +84,7 @@ async function apiFetch(endpoint, method = 'GET', body = null) {
 
     return { success: true, status: response.status, data: data ? (data.data || data) : null };
   } catch (err) {
-    console.error(`[Econz CRM] API request failed to ${url}:`, err);
+    console.error(`[Musubi] API request failed to ${url}:`, err);
     return { success: false, status: 0, error: err.message || 'Network connection failed' };
   }
 }
@@ -369,7 +369,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           sendResponse({ success: false, error: `Unknown action type: ${type}` });
       }
     } catch (e) {
-      console.error('[Econz CRM] Background message error:', e);
+      console.error('[Musubi] Background message error:', e);
       sendResponse({ success: false, error: e.message });
     }
   })();

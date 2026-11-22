@@ -1,4 +1,4 @@
-// ── Econz CRM Google Calendar Content Script (MV3) ──
+// ── Musubi Google Calendar Content Script (MV3) ──
 // Automatically opens on event click/creation, detects context, categorizes attendees, and allows 1-click Contact creation.
 
 (function () {
@@ -64,9 +64,9 @@
         userHasInteracted = true;
         setTimeout(detectOpenedCalendarEvent, 600);
       }
-      console.log('[Econz CRM] Google Calendar Assistant script initialized.');
+      console.log('[Musubi] Google Calendar Assistant script initialized.');
     } catch (err) {
-      console.warn('[Econz CRM] Calendar extension init warning:', err);
+      console.warn('[Musubi] Calendar extension init warning:', err);
     }
   }
 
@@ -94,12 +94,10 @@
 
     const launcher = document.createElement('div');
     launcher.id = 'econz-cal-floating-launcher';
-    launcher.title = 'Open Econz CRM Sidebar';
+    launcher.title = 'Open Musubi Sidebar';
     launcher.innerHTML = `
-      <svg class="cal-crm-icon" viewBox="0 0 24 24">
-        <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
-      </svg>
-      <span>Econz CRM</span>
+      ${window.EconzUi ? window.EconzUi.symbol(20) : ''}
+      <span>Musubi</span>
     `;
 
     launcher.addEventListener('click', (e) => {
@@ -123,13 +121,8 @@
     sidebar.innerHTML = `
       <div class="econz-cal-header">
         <div class="econz-cal-header-title">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-            <line x1="16" y1="2" x2="16" y2="6"></line>
-            <line x1="8" y1="2" x2="8" y2="6"></line>
-            <line x1="3" y1="10" x2="21" y2="10"></line>
-          </svg>
-          Econz CRM
+          ${window.EconzUi ? window.EconzUi.symbol(20) : ''}
+          Musubi
         </div>
         <div class="econz-cal-header-actions">
           <button type="button" class="econz-cal-icon-btn" id="econz-cal-refresh-btn" title="Refresh CRM Context & Sync">
@@ -928,7 +921,7 @@
           You are not part of this event
         </p>
         <p style="font-size: 12px; line-height: 1.5; color: var(--crm-cal-text-muted); margin: 0 0 14px 0;">
-          You are not listed as an organizer or attendee. You are not allowed to access or log these contacts into Econz CRM.
+          You are not listed as an organizer or attendee. You are not allowed to access or log these contacts into Musubi.
         </p>
         <div style="font-size: 11.5px; line-height: 1.4; color: var(--crm-cal-text-muted); background: var(--crm-cal-card-bg, #f8fafc); padding: 10px 12px; border-radius: 6px; border: 1px dashed var(--crm-cal-border, #e2e8f0); text-align: left;">
           🔒 CRM meeting tracking, attendee associations, and contact creation are restricted to events where you are a participant.
@@ -989,12 +982,12 @@
       }, (res) => {
         // Guard: drop stale responses from previous requests
         if (thisRequestId !== currentContextRequestId) {
-          console.debug('[Econz CRM] Dropping stale calendar context response');
+          console.debug('[Musubi] Dropping stale calendar context response');
           return;
         }
 
         if (typeof chrome === 'undefined' || !chrome.runtime || chrome.runtime.lastError || !res || !res.success) {
-          console.warn('[Econz CRM] Context fetch error/fallback:', chrome.runtime?.lastError || res?.error);
+          console.warn('[Musubi] Context fetch error/fallback:', chrome.runtime?.lastError || res?.error);
           if (res && (res.status === 401 || (res.error && res.error.toLowerCase().includes('expired')))) {
             authWarningMsg = 'CRM session expired. Please refresh your CRM tab or sign in.';
           } else {
@@ -1019,7 +1012,7 @@
       });
     } catch (err) {
       if (thisRequestId !== currentContextRequestId) return;
-      console.warn('[Econz CRM] Context fetch error:', err);
+      console.warn('[Musubi] Context fetch error:', err);
       if (!isUserParticipantInEvent(eventContext)) {
         renderNonParticipantState(eventContext);
       } else {
@@ -1403,7 +1396,7 @@
         <div class="econz-modal-header">
           <div>
             <h4 style="margin:0; font-size:14.5px; font-weight:700; color:var(--crm-cal-text);">Add Attendee as CRM Contact</h4>
-            <p style="margin:2px 0 0 0; font-size:11.5px; color:var(--crm-cal-text-muted);">Create a new contact lead in Econz CRM</p>
+            <p style="margin:2px 0 0 0; font-size:11.5px; color:var(--crm-cal-text-muted);">Create a new contact lead in Musubi</p>
           </div>
           <button type="button" class="econz-cal-close-btn" style="background:none; color:var(--crm-cal-text-muted);" id="econz-modal-close-btn">×</button>
         </div>

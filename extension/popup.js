@@ -1,5 +1,5 @@
 /**
- * Econz CRM Extension Popup Script (v3.1)
+ * Musubi Extension Popup Script (v3.1)
  */
 
 document.addEventListener('DOMContentLoaded', () => {

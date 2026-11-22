@@ -1,5 +1,5 @@
 /**
- * Econz CRM - Event shield (runs at document_start on Gmail and Google Calendar).
+ * Musubi - Event shield (runs at document_start on Gmail and Google Calendar).
  *
  * Google Calendar / Gmail register window/document capture listeners (wheel, mousedown, pointerdown ...) to close
  * popups on "outside" clicks and to redirect scrolling to the open event card. Listeners on the same node run in

@@ -1,5 +1,5 @@
 /**
- * Econz CRM - shared UI behaviour for the Gmail and Calendar sidebars.
+ * Musubi - shared UI behaviour for the Gmail and Calendar sidebars.
  *  - draggable launcher tab (vertical, remembered per site)
  *  - resizable panel (drag the left edge, remembered per site)
  *  - small helpers (refresh feedback, skeleton loader)
@@ -175,5 +175,38 @@
       </div>`;
   }
 
-  window.EconzUi = { initLauncher, initPanel, flashDone, skeleton };
+  let symbolSeq = 0;
+  /**
+   * The Musubi symbol (two ribbons woven into one knot) as inline SVG: full colour on a transparent background.
+   * Gradient, clip and mask ids are unique per call so several symbols can live on the same page.
+   */
+  function symbol(size) {
+    const u = 'musubi-sym-' + (symbolSeq++) + '-';
+    return `<svg width="${size}" height="${size}" viewBox="0 0 120 120" aria-hidden="true" focusable="false" style="display:block;flex:none">
+      <defs>
+        <linearGradient id="${u}a" gradientUnits="userSpaceOnUse" x1="14" y1="60" x2="106" y2="60"><stop offset="0" stop-color="#2F6BFF"/><stop offset="1" stop-color="#1A9BE0"/></linearGradient>
+        <linearGradient id="${u}b" gradientUnits="userSpaceOnUse" x1="60" y1="14" x2="60" y2="106"><stop offset="0" stop-color="#12B5C9"/><stop offset="1" stop-color="#3DDC84"/></linearGradient>
+        <clipPath id="${u}c0"><circle cx="40" cy="40" r="14"/></clipPath>
+        <clipPath id="${u}c1"><circle cx="80" cy="40" r="14"/></clipPath>
+        <clipPath id="${u}c2"><circle cx="80" cy="80" r="14"/></clipPath>
+        <clipPath id="${u}c3"><circle cx="40" cy="80" r="14"/></clipPath>
+        <mask id="${u}ma" maskUnits="userSpaceOnUse" x="-20" y="-20" width="160" height="160">
+          <rect x="-20" y="-20" width="160" height="160" fill="#fff"/>
+          <g clip-path="url(#${u}c1)"><rect x="40" y="14" width="40" height="92" rx="20" fill="none" stroke="#000" stroke-width="22"/></g>
+          <g clip-path="url(#${u}c3)"><rect x="40" y="14" width="40" height="92" rx="20" fill="none" stroke="#000" stroke-width="22"/></g>
+        </mask>
+        <mask id="${u}mb" maskUnits="userSpaceOnUse" x="-20" y="-20" width="160" height="160">
+          <rect x="-20" y="-20" width="160" height="160" fill="#fff"/>
+          <g clip-path="url(#${u}c0)"><rect x="14" y="40" width="92" height="40" rx="20" fill="none" stroke="#000" stroke-width="22"/></g>
+          <g clip-path="url(#${u}c2)"><rect x="14" y="40" width="92" height="40" rx="20" fill="none" stroke="#000" stroke-width="22"/></g>
+        </mask>
+      </defs>
+      <g transform="rotate(45 60 60)">
+        <rect x="14" y="40" width="92" height="40" rx="20" fill="none" stroke="url(#${u}a)" stroke-width="14" mask="url(#${u}ma)"/>
+        <rect x="40" y="14" width="40" height="92" rx="20" fill="none" stroke="url(#${u}b)" stroke-width="14" mask="url(#${u}mb)"/>
+      </g>
+    </svg>`;
+  }
+
+  window.EconzUi = { initLauncher, initPanel, flashDone, skeleton, symbol };
 })();

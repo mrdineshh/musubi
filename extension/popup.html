@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Econz CRM</title>
+  <title>Musubi</title>
   <link rel="stylesheet" href="popup.css">
 </head>
 
@@ -12,11 +12,31 @@
   <div class="popup-container">
     <header class="popup-header">
       <div class="logo-row">
-        <svg class="logo-icon" viewBox="0 0 24 24" fill="white">
-          <path
-            d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z" />
+        <svg class="logo-icon" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="pa" gradientUnits="userSpaceOnUse" x1="14" y1="60" x2="106" y2="60"><stop offset="0" stop-color="#2F6BFF" /><stop offset="1" stop-color="#1A9BE0" /></linearGradient>
+            <linearGradient id="pb" gradientUnits="userSpaceOnUse" x1="60" y1="14" x2="60" y2="106"><stop offset="0" stop-color="#12B5C9" /><stop offset="1" stop-color="#3DDC84" /></linearGradient>
+            <clipPath id="pc0"><circle cx="40" cy="40" r="14" /></clipPath>
+            <clipPath id="pc1"><circle cx="80" cy="40" r="14" /></clipPath>
+            <clipPath id="pc2"><circle cx="80" cy="80" r="14" /></clipPath>
+            <clipPath id="pc3"><circle cx="40" cy="80" r="14" /></clipPath>
+            <mask id="pma" maskUnits="userSpaceOnUse" x="-20" y="-20" width="160" height="160">
+              <rect x="-20" y="-20" width="160" height="160" fill="#fff" />
+              <g clip-path="url(#pc1)"><rect x="40" y="14" width="40" height="92" rx="20" fill="none" stroke="#000" stroke-width="22" /></g>
+              <g clip-path="url(#pc3)"><rect x="40" y="14" width="40" height="92" rx="20" fill="none" stroke="#000" stroke-width="22" /></g>
+            </mask>
+            <mask id="pmb" maskUnits="userSpaceOnUse" x="-20" y="-20" width="160" height="160">
+              <rect x="-20" y="-20" width="160" height="160" fill="#fff" />
+              <g clip-path="url(#pc0)"><rect x="14" y="40" width="92" height="40" rx="20" fill="none" stroke="#000" stroke-width="22" /></g>
+              <g clip-path="url(#pc2)"><rect x="14" y="40" width="92" height="40" rx="20" fill="none" stroke="#000" stroke-width="22" /></g>
+            </mask>
+          </defs>
+          <g transform="rotate(45 60 60)">
+            <rect x="14" y="40" width="92" height="40" rx="20" fill="none" stroke="url(#pa)" stroke-width="14" mask="url(#pma)" />
+            <rect x="40" y="14" width="40" height="92" rx="20" fill="none" stroke="url(#pb)" stroke-width="14" mask="url(#pmb)" />
+          </g>
         </svg>
-        <h1>Econz CRM</h1>
+        <h1>Musubi</h1>
       </div>
       <span class="version-badge">v3.1</span>
     </header>
@@ -58,7 +78,7 @@
       <!-- Sign-In Prompt Card (Visible when NOT signed in) -->
       <section class="card signin-card" id="signin-card">
         <h2 class="card-title">Connect Your Account</h2>
-        <p class="signin-subtext">Sign in to your Econz CRM account to auto-sync emails and manage contacts from Gmail.
+        <p class="signin-subtext">Sign in to your Musubi account to auto-sync emails and manage contacts from Gmail.
         </p>
 
         <button class="btn btn-google btn-full" id="btn-login-crm">
@@ -72,7 +92,7 @@
             <path fill="#EA4335"
               d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
           </svg>
-          Sign In with Econz CRM
+          Sign In with Musubi
         </button>
         <span class="auto-sync-tip">⚡ Automatically syncs when logged in on the CRM web app.</span>
       </section>
@@ -80,7 +100,7 @@
     </main>
 
     <footer class="popup-footer">
-      <span>Econz CRM Integration v3.1</span>
+      <span>Musubi Integration v3.1</span>
     </footer>
   </div>
 

@@ -1,5 +1,5 @@
 /**
- * Econz CRM Gmail Integration Content Script (Manifest V3)
+ * Musubi Gmail Integration Content Script (Manifest V3)
  * Observes Gmail thread views, extracts context, categorizes participants into
  * External (Not in CRM), CRM Contacts, and CRM Team Members, and enables 1-click Contact creation.
  */
@@ -106,7 +106,7 @@
     }
 
     // Auto-enable Gmail Watch push notifications (for background email tracking)
-    console.log('[Econz CRM] Gmail extension content script initialized.');
+    console.log('[Musubi] Gmail extension content script initialized.');
   }
 
   // Floating Button on the right edge
@@ -114,12 +114,10 @@
     const btn = document.createElement('div');
     btn.id = 'econz-crm-floating-btn';
     btn.innerHTML = `
-      <svg class="crm-logo-icon" viewBox="0 0 24 24">
-        <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
-      </svg>
-      <span>Econz CRM</span>
+      ${window.EconzUi ? window.EconzUi.symbol(20) : ''}
+      <span>Musubi</span>
     `;
-    btn.title = 'Open Econz CRM Sidebar';
+    btn.title = 'Open Musubi Sidebar';
     btn.addEventListener('click', toggleSidebar);
     document.body.appendChild(btn);
     if (window.EconzUi) window.EconzUi.initLauncher(btn, 'mail');
@@ -133,13 +131,8 @@
     sidebar.innerHTML = `
       <div class="crm-header">
         <div class="crm-header-title">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-            <line x1="16" y1="2" x2="16" y2="6"></line>
-            <line x1="8" y1="2" x2="8" y2="6"></line>
-            <line x1="3" y1="10" x2="21" y2="10"></line>
-          </svg>
-          <span>Econz CRM</span>
+          ${window.EconzUi ? window.EconzUi.symbol(20) : ''}
+          <span>Musubi</span>
         </div>
         <div class="crm-header-actions">
           <button type="button" class="crm-header-btn" id="crm-refresh-btn" title="Refresh CRM Context & Sync">
@@ -353,7 +346,7 @@
             }
           }
         } catch (fetchErr) {
-          console.debug('[Econz CRM] Failed to fetch inline image blob:', fetchErr);
+          console.debug('[Musubi] Failed to fetch inline image blob:', fetchErr);
         }
       }
 
@@ -843,12 +836,12 @@
           ${isAuthErr ? 'Authentication Required' : 'Connection Notice'}
         </div>
         <p style="font-size: 13px; color: var(--crm-text-muted); margin: 0 0 14px; line-height: 1.4;">
-          ${isAuthErr ? 'Please sign in to Econz CRM to view Contact details, internal members, and sync emails.' : escapeHtml(err)}
+          ${isAuthErr ? 'Please sign in to Musubi to view Contact details, internal members, and sync emails.' : escapeHtml(err)}
         </p>
 
         ${isAuthErr ? `
           <button class="crm-btn crm-btn-primary crm-btn-full" id="crm-login-open-btn" style="padding: 10px 14px; font-weight: 700; margin-bottom: 8px;">
-            🔑 Sign In with Econz CRM
+            🔑 Sign In with Musubi
           </button>
           <p style="font-size: 11.5px; color: var(--crm-text-muted); margin: 0 0 10px; line-height: 1.4;">
             Opens CRM in a new tab. When you log in, this extension connects automatically.
@@ -1078,7 +1071,7 @@
         <div class="econz-modal-header">
           <div>
             <h4 style="margin:0; font-size:14.5px; font-weight:700; color:var(--crm-text);">Add Participant as CRM Contact</h4>
-            <p style="margin:2px 0 0 0; font-size:11.5px; color:var(--crm-text-muted);">Create a new contact lead in Econz CRM</p>
+            <p style="margin:2px 0 0 0; font-size:11.5px; color:var(--crm-text-muted);">Create a new contact lead in Musubi</p>
           </div>
           <button type="button" class="crm-header-btn" style="background:none; color:var(--crm-text-muted);" id="econz-modal-close-btn">×</button>
         </div>

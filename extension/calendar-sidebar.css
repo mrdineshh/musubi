@@ -1,5 +1,5 @@
-/* ── Econz CRM Google Calendar Overlay & Sidebar Styles ── */
-/* Design Language: Econz CRM Enterprise Navy & Blue Palette */
+/* ── Musubi Google Calendar Overlay & Sidebar Styles ── */
+/* Design Language: Musubi Enterprise Navy & Blue Palette */
 
 :root {
   --crm-cal-primary: #0b3a6b;
@@ -50,12 +50,6 @@
   background: linear-gradient(135deg, #001f3e 0%, #0b3a6b 100%);
 }
 
-#econz-cal-floating-launcher .cal-crm-icon {
-  width: 18px;
-  height: 18px;
-  fill: currentColor;
-  flex-shrink: 0;
-}
 
 
 /* Sidebar Drawer Container */
