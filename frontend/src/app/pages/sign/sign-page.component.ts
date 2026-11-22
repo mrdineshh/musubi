@@ -48,7 +48,7 @@ type Panel = 'read' | 'sign' | 'send';
             <div *ngSwitchCase="'invalid'" class="msg">
               <div class="badge bad" aria-hidden="true">!</div>
               <h1>This link is not valid</h1>
-              <p>It may have been mistyped, or replaced by a newer one. Please use the most recent email you received, or ask the sender for a new link.</p>
+              <p>It may have been mistyped, replaced by a newer one, or already used. If you have just signed, there is nothing more to do: a signed copy is emailed to you. Otherwise please use the most recent email you received, or ask the sender for a new link.</p>
             </div>
 
             <div *ngSwitchCase="'expired'" class="msg">
@@ -375,8 +375,24 @@ export class SignPageComponent implements OnInit, OnDestroy {
         this.info.set(i);
         this.stage.set(i.state === 'READY' ? 'intro' : i.state === 'EXPIRED' ? 'expired' : 'unavailable');
       },
-      error: () => this.stage.set('invalid')
+      // The link stops working the moment the signature is saved, so a reload (or the back button) afterwards gets a 404.
+      // If this browser just finished with this link, show that result again instead of "not valid".
+      error: () => this.stage.set(this.finishedHere() ?? 'invalid')
     });
+  }
+
+  private finishKey(): string { return 'econz-sign-finished:' + this.token.slice(0, 24); }
+
+  /** Remembers, in this browser only, how the person finished with this link (the link itself is dead afterwards). */
+  private rememberFinished(stage: 'done' | 'declined' | 'sentBack'): void {
+    try { localStorage.setItem(this.finishKey(), stage); } catch { /* storage blocked: the page still works */ }
+  }
+
+  private finishedHere(): 'done' | 'declined' | 'sentBack' | null {
+    try {
+      const v = localStorage.getItem(this.finishKey());
+      return v === 'done' || v === 'declined' || v === 'sentBack' ? v : null;
+    } catch { return null; }
   }
 
   ngOnDestroy(): void {
@@ -463,7 +479,7 @@ export class SignPageComponent implements OnInit, OnDestroy {
     this.busy.set(true);
     this.error.set('');
     this.api.requestChanges(this.token, this.session, this.sendMessage.trim() || null).subscribe({
-      next: () => { this.busy.set(false); this.stage.set('sentBack'); this.cdr.markForCheck(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
+      next: () => { this.busy.set(false); this.rememberFinished('sentBack'); this.stage.set('sentBack'); this.cdr.markForCheck(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
       error: err => this.fail(err)
     });
   }
@@ -474,7 +490,7 @@ export class SignPageComponent implements OnInit, OnDestroy {
     this.busy.set(true);
     this.error.set('');
     this.api.decline(this.token, this.session, reason).subscribe({
-      next: () => { this.busy.set(false); this.stage.set('declined'); this.cdr.markForCheck(); },
+      next: () => { this.busy.set(false); this.rememberFinished('declined'); this.stage.set('declined'); this.cdr.markForCheck(); },
       error: err => this.fail(err)
     });
   }
@@ -485,7 +501,7 @@ export class SignPageComponent implements OnInit, OnDestroy {
     this.busy.set(true);
     this.error.set('');
     this.api.sign(this.token, this.session, sig, this.consent).subscribe({
-      next: () => { this.busy.set(false); this.stage.set('done'); },
+      next: () => { this.busy.set(false); this.rememberFinished('done'); this.stage.set('done'); },
       error: err => this.fail(err)
     });
   }
