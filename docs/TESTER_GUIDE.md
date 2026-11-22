@@ -3,7 +3,7 @@
 Thank you for testing. This page tells you how to get started and how to report problems.
 
 ## 1. Sign in
-1. Open the CRM: **https://econz-crm-frontend-399149856825.asia-south1.run.app**
+1. Open the CRM: **https://musubi.econz.ai**
 2. Click **Sign in with Google** and use your **@econz.net** account.
 3. If you see "Your email address is not registered", ask the person who invited you to add your account - access is by invitation only.
 

@@ -19,8 +19,12 @@ reserved (not attached to anything yet).
 NEG `econz-crm-frontend-neg` -> backend service `econz-crm-frontend-bes` -> URL map `econz-crm-urlmap` -> HTTPS proxy
 `econz-crm-https-proxy` (managed cert `econz-crm-cert` for musubi.econz.ai, PROVISIONING) -> forwarding rules
 `econz-crm-https-fr` (443) and `econz-crm-http-fr` (80, 301 redirect via `econz-crm-redirect-map`), all on `econz-crm-ip`.
-Port 80 redirect verified. WAITING: the A record `musubi.econz.ai -> 34.110.191.42` (not visible in DNS yet); the cert turns
-ACTIVE by itself 15-60 min after it appears. Then steps 3-6.
+**2026-11-22: DNS record in, cert ACTIVE, `https://musubi.econz.ai` serves the frontend (200, deep routes 200, http redirects).**
+Done the same day: browser key referrers + Firebase authorized domains (musubi.econz.ai added, `localhost` removed), backend
+rev 00160-4wf with `CORS_ALLOWED_ORIGINS` (musubi + the two old run.app origins) and `FRONTEND_URL=https://musubi.econz.ai`
+(rollback 00159-25q), us-central1 frontend deleted, tester guide URL updated. The OAuth client needed NO change (sign-in is
+a Firebase popup on testing-pardhesh.firebaseapp.com; Google connect is a server-side redirect via the backend).
+STILL TO DO: step 5 (end-to-end sign-in test on the new address), then the extension.
 
 Order:
 - [ ] **1. Admin picks the application name** and creates the DNS A record `<name>.econz.cloud -> 34.110.191.42`
