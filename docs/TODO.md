@@ -24,39 +24,41 @@ Done the same day: browser key referrers + Firebase authorized domains (musubi.e
 rev 00160-4wf with `CORS_ALLOWED_ORIGINS` (musubi + the two old run.app origins) and `FRONTEND_URL=https://musubi.econz.ai`
 (rollback 00159-25q), us-central1 frontend deleted, tester guide URL updated. The OAuth client needed NO change (sign-in is
 a Firebase popup on testing-pardhesh.firebaseapp.com; Google connect is a server-side redirect via the backend).
-STILL TO DO: step 5 (end-to-end sign-in test on the new address), then the extension.
 
-Order:
-- [ ] **1. Admin picks the application name** and creates the DNS A record `<name>.econz.cloud -> 34.110.191.42`
-      (DNS-only if the DNS host proxies; allow `pki.goog` if there are CAA records). Can be done before the load balancer exists.
-- [ ] **2. Build the load balancer** (needs the name): serverless NEG -> `econz-crm-frontend` (asia-south1), global backend
-      service, URL map, managed certificate for `<name>.econz.cloud`, target HTTPS proxy, forwarding rule on 443 bound to
-      `econz-crm-ip`, plus an HTTP->HTTPS redirect on 80. The certificate stays PROVISIONING until the A record is visible
-      (usually 15-60 min). About 18 USD a month. Additive: the run.app URLs keep working throughout.
-- [ ] **3. Verify:** `https://<name>.econz.cloud` serves the frontend, valid certificate, deep routes return 200, HTTP redirects.
-- [ ] **4. Point the app at the new origin:** backend `CORS_ALLOWED_ORIGINS` and `FRONTEND_URL` (also the signing-link base;
-      redeploy the backend, ideally with the next release), Firebase authorized domains (add the new one and remove
-      `localhost`), and two console-only edits: the OAuth client's authorized JavaScript origins and the Firebase browser key's
-      website restrictions (`https://<name>.econz.cloud/*`). `apiBaseUrl` stays on the backend run.app URL, so no frontend
-      rebuild. Users sign in again after the cutover. **Keep the old asia-south1 frontend** (its address is in signing links
-      already emailed to customers).
-- [ ] **5. End-to-end test** on the new address: sign in, connect Google, data loads, email/calendar sync, signing link, sign out.
-- [ ] **6. Cleanup:** delete the unused `us-central1` frontend (`econz-crm-frontend`, created 2026-11-16 for the abandoned
-      Cloud Run mapping route); update the tester guide URL.
-- [ ] Later, optional: put the backend behind the same load balancer as `api.<name>.econz.cloud` (same IP, one more DNS line
-      and certificate name); Cloud Armor in front.
-- [ ] **Extension: renamed to Musubi (2026-11-22, with new icons, popup, Gmail and Calendar launchers).** The hosts below are
-      STILL OLD: add `https://musubi.econz.ai/*` to `host_permissions` and the `crm-bridge.js` match, check `config.js`, and
-      drop the old run.app frontend hosts, before anyone installs it. Original item: put the new domain in `host_permissions` and the `crm-bridge.js` match in `extension/manifest.json`
-      **before** distributing (adding hosts later forces users to re-approve), set it in `extension/config.js`, drop
-      the old `xeuhfncoxa` / `asia-south1` frontend hosts. The ID is fixed by the manifest `key`
-      (`pegacmfnmobhnobaambpmjfnlldamppp`) and is already pinned in `CORS_ALLOWED_EXTENSION_IDS`.
-- [ ] **Decide how testers get the extension:** zipped folder + "Load unpacked" (fixed ID, works now), or Chrome Web Store
-      as Private (needs privacy policy, permission justifications, screenshots; the Store assigns its own key, so copy it
-      into the manifest and update `CORS_ALLOWED_EXTENSION_IDS`), later "private to domain" or Workspace force-install.
-      Optional: a server-side switch so only approved users see the sidebar.
-- [ ] **Package the `extension/` folder** for testers once the domain is in it.
-- [ ] Update the sign-in URL in `docs/TESTER_GUIDE.md` to the new domain.
+Domain route status:
+- [x] 1. Admin picked `musubi.econz.ai` and added the A record (2026-11-20/22).
+- [x] 2. Load balancer built (NEG, backend service, URL map, managed cert, HTTPS 443 + HTTP 80 redirect).
+- [x] 3. Verified: HTTPS 200, deep routes 200, http redirects, valid Google-issued certificate (renews itself).
+- [x] 4. App pointed at the new origin (backend rev 00160-4wf, Firebase authorized domains, browser key referrers).
+- [x] 5. End-to-end sign-in test on the new address: passed (user, 2026-11-22; the only oddity was the signing page showing
+      "link not valid" after a reload, fixed in `e39cfe0`, undeployed).
+- [x] 6. Cleanup: us-central1 frontend deleted, tester guide URL updated. The old asia-south1 frontend stays (old signing links).
+- [ ] Later, optional: put the backend behind the same load balancer as `api.musubi.econz.ai` (same IP, one more DNS line and
+      certificate name); Cloud Armor in front.
+
+### Extension (Musubi) - tracking
+Built and tested 2026-11-23, committed locally, not distributed:
+- [x] Renamed to Musubi; new icons (toolbar, store sizes); popup reads its version from the manifest (now 3.5.0).
+- [x] Logo only in Gmail and Calendar: the launcher tab on the right edge shows just the symbol (no name, no tooltip); clicking
+      opens the panel, whose header is the symbol too. The name appears only in the popup and the sign-in wording.
+- [x] Pointed at the new domain: `config.js` `WEB_BASE=https://musubi.econz.ai`; manifest hosts and the bridge match are
+      musubi.econz.ai + the backend; the old run.app frontend hosts are removed. `API_BASE` stays the backend run.app address.
+- [x] Works on any computer: ID fixed by the manifest `key` (`pegacmfnmobhnobaambpmjfnlldamppp`, pinned in the backend's
+      `CORS_ALLOWED_EXTENSION_IDS`); the background finds the app tab by exact address; installing connects an already-open
+      Musubi tab without a reload; `deploy/package-extension.ps1` builds `extension-dist/musubi-extension-<version>.zip`.
+- [x] Tested in headless Edge from an extracted copy of the zip (16 checks): ID, config, backend reachable with CORS accepted from
+      the extension origin, session handoff from the app page, launchers logo-only and opening, popup version. Gmail, Calendar and
+      the app were stand-in pages under their real addresses.
+- [ ] **Real-account test (user, after deploy):** install from the zip on a second computer, sign in at musubi.econz.ai, connect
+      Google, open Gmail and Calendar, open an email from a contact, create a contact, log a meeting.
+- [ ] Known limit: the extension's sign-in lasts about an hour and is renewed only while a Musubi tab is open. If it lapses the
+      panel asks to sign in (opens Musubi). Option for later: let the extension refresh quietly in a background tab, or hold a
+      refresh token (a security trade-off; not done).
+- [ ] Open mail/calendar tabs need one reload after installing (Chrome does not inject into already-open Google pages).
+- [ ] Chrome Web Store: publish as Private (needs a privacy policy, permission justifications, screenshots). The Store assigns its own
+      key and ID, so then copy the key into the manifest and update `CORS_ALLOWED_EXTENSION_IDS`. Later: private to the domain or
+      Workspace force-install by group. Until then testers use Load unpacked with the zip.
+- [ ] Optional: a server-side switch so only approved users see the sidebar.
 
 ## 2. Security and access
 - [ ] **Second project owner.** Only `pardhesh.m@econz.net` is owner, so the secrets cannot be recovered if that account is lost.
@@ -135,11 +137,12 @@ customer decline, phone numbers.
 
 ## 7. Product: everything else
 - [ ] Support / Tickets shows sample data (kept on purpose, to be built).
-- [ ] **Musubi rebrand: DEPLOY.** Built and committed locally 2026-11-22, NOT deployed (user: hold until more changes are made).
-      Together with it, the undeployed signing-page fix (`e39cfe0`: a reload after signing shows the result, not "link not
-      valid"). Both frontend and backend need a build and deploy (backend: the contract emails, assistant prompts and the
-      Google client name changed). After deploying, check: login in light and dark, the sign-in animation, the header, a
-      contract email to a customer (header strip now reads MUSUBI), Musubi Assist.
+- [ ] **NEXT: deploy the Musubi rebrand (frontend + backend), then the user tests.** Built and committed locally 2026-11-22/23,
+      NOT deployed or pushed. Includes the signing-page fix (`e39cfe0`: a reload after signing shows the result, not "link not
+      valid"). Backend changed too (contract emails, assistant prompts, Google client name). After deploying, check: login in
+      light and dark, the sign-in animation, the header, a contract email to a customer (header strip now reads MUSUBI), Musubi
+      Assist. The extension does not need the deploy to work (it uses the already-live app and backend), but its tester guide
+      text and the zip are part of the same push.
 - [ ] Rebrand leftovers, all optional: customer emails use a text header (MUSUBI), no logo image (mail clients strip
       inline SVG; would need a hosted PNG); the old login styles (`.login-wrapper`, `.login-card`, orbs) are dead CSS in
       `styles.css`, `modern.css` and the generated dark file; the old Econz logo files in `frontend/public` and
@@ -158,7 +161,15 @@ customer decline, phone numbers.
 - Tester-feedback destination in the tester guide (not needed).
 - Alert emails for now (see section 3).
 
-## 10. Done recently (2026-11-17)
+## 10. Done recently (2026-11-22 and 23)
+- Domain live: `https://musubi.econz.ai` (load balancer, managed certificate, Firebase and CORS updated), end-to-end sign-in tested.
+- Signing page: a reload after signing no longer shows "link not valid" (undeployed).
+- Musubi rebrand built: logo, login page (light and dark), sign-in animation, header, favicon, product name in the app, emails,
+  assistant ("Musubi Assist") and docs (undeployed).
+- Extension ready for testers (see the Extension tracker in section 1): renamed, logo-only launchers, new domain, zip builder,
+  tested from an extracted zip.
+
+## 10b. Done earlier (2026-11-17)
 - Dashboard redesign (theme-aware palette, chart widgets, compact sizing, four tiles per row); smooth theme switch; dialog and dropdown fixes.
 - Permissions audit: 17 unused permissions removed (V69), create buttons and routes follow the permission rules, admin pages open for permission holders, revoked access redirects to the dashboard.
 - Profile pictures in Contracts and Campaigns; assistant guide and navigation updated.

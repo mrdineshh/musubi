@@ -1,8 +1,12 @@
 /**
- * Musubi Extension Popup Script (v3.1)
+ * Musubi Extension Popup Script
  */
 
 document.addEventListener('DOMContentLoaded', () => {
+  // The version always comes from the manifest, so it can never be out of date.
+  const version = 'v' + chrome.runtime.getManifest().version;
+  document.querySelectorAll('[data-version]').forEach((el) => { el.textContent = version; });
+
   const btnTest = document.getElementById('btn-test-conn');
   const btnLoginCrm = document.getElementById('btn-login-crm');
   const btnOpenDashboard = document.getElementById('btn-open-dashboard');

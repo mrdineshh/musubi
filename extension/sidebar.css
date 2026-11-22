@@ -33,7 +33,7 @@
   transform: translateY(-50%);
   background: linear-gradient(135deg, #0b3a6b 0%, #0b3a6b 100%);
   color: #ffffff;
-  padding: 10px 14px;
+  padding: 10px 12px 10px 14px;
   border-radius: 24px 0 0 24px;
   box-shadow: -3px 4px 16px rgba(9, 53, 99, 0.35);
   cursor: pointer;

@@ -94,10 +94,11 @@
 
     const launcher = document.createElement('div');
     launcher.id = 'econz-cal-floating-launcher';
-    launcher.title = 'Open Musubi Sidebar';
+    // Logo only: no visible name. The label is for screen readers.
+    launcher.setAttribute('role', 'button');
+    launcher.setAttribute('aria-label', 'Open sidebar');
     launcher.innerHTML = `
-      ${window.EconzUi ? window.EconzUi.symbol(20) : ''}
-      <span>Musubi</span>
+      ${window.EconzUi ? window.EconzUi.symbol(22) : ''}
     `;
 
     launcher.addEventListener('click', (e) => {
@@ -120,9 +121,8 @@
     sidebar.id = 'econz-calendar-sidebar';
     sidebar.innerHTML = `
       <div class="econz-cal-header">
-        <div class="econz-cal-header-title">
-          ${window.EconzUi ? window.EconzUi.symbol(20) : ''}
-          Musubi
+        <div class="econz-cal-header-title" role="img" aria-label="Musubi">
+          ${window.EconzUi ? window.EconzUi.symbol(24) : ''}
         </div>
         <div class="econz-cal-header-actions">
           <button type="button" class="econz-cal-icon-btn" id="econz-cal-refresh-btn" title="Refresh CRM Context & Sync">

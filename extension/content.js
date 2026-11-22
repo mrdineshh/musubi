@@ -114,10 +114,11 @@
     const btn = document.createElement('div');
     btn.id = 'econz-crm-floating-btn';
     btn.innerHTML = `
-      ${window.EconzUi ? window.EconzUi.symbol(20) : ''}
-      <span>Musubi</span>
+      ${window.EconzUi ? window.EconzUi.symbol(22) : ''}
     `;
-    btn.title = 'Open Musubi Sidebar';
+    // Logo only: no visible name. The label is for screen readers.
+    btn.setAttribute('role', 'button');
+    btn.setAttribute('aria-label', 'Open sidebar');
     btn.addEventListener('click', toggleSidebar);
     document.body.appendChild(btn);
     if (window.EconzUi) window.EconzUi.initLauncher(btn, 'mail');
@@ -130,9 +131,8 @@
     sidebar.id = 'econz-crm-sidebar-container';
     sidebar.innerHTML = `
       <div class="crm-header">
-        <div class="crm-header-title">
-          ${window.EconzUi ? window.EconzUi.symbol(20) : ''}
-          <span>Musubi</span>
+        <div class="crm-header-title" role="img" aria-label="Musubi">
+          ${window.EconzUi ? window.EconzUi.symbol(24) : ''}
         </div>
         <div class="crm-header-actions">
           <button type="button" class="crm-header-btn" id="crm-refresh-btn" title="Refresh CRM Context & Sync">

@@ -7,11 +7,37 @@ import './config.js';
 
 const { API_BASE, WEB_BASE } = self.ECONZ_CONFIG;
 
+/** Every open tab of the Musubi web app (matched by exact address, never by guessing from the URL text). */
+async function appTabs() {
+  try {
+    return await chrome.tabs.query({ url: `${WEB_BASE}/*` });
+  } catch (e) {
+    return [];
+  }
+}
+
+/** Asks the open Musubi tab(s) to send the current sign-in to the extension (the page holds the live Firebase session). */
+async function requestAuthSync() {
+  for (const tab of await appTabs()) {
+    chrome.tabs.sendMessage(tab.id, { type: 'ECONZ_CRM_REQUEST_AUTH_SYNC' }).catch(() => {});
+  }
+}
+
 // Initialize extension state
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener(async (details) => {
   console.log('[Musubi] Extension installed/updated.');
   // Older versions let the user store a custom server address / manual token; the server is now fixed.
   chrome.storage.local.remove(['apiBaseUrl', 'backendUrl', 'customBackendUrl', 'jwtToken']);
+
+  // Chrome only injects content scripts into pages opened AFTER the install. If Musubi is already open in a tab,
+  // connect it now so the sign-in reaches the extension without anyone having to reload the tab.
+  if (details.reason === 'install' || details.reason === 'update') {
+    for (const tab of await appTabs()) {
+      try {
+        await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['config.js', 'crm-bridge.js'] });
+      } catch (e) { /* tab not scriptable (discarded, loading): it connects on its next load */ }
+    }
+  }
 });
 
 // Helper to get stored auth token and API URL
@@ -63,17 +89,8 @@ async function apiFetch(endpoint, method = 'GET', body = null) {
 
     if (!response.ok) {
       if (response.status === 401) {
-        try {
-          chrome.tabs.query({}, (tabs) => {
-            if (tabs) {
-              tabs.forEach(tab => {
-                if (tab.url && (tab.url.includes('run.app') || tab.url.includes('econz'))) {
-                  chrome.tabs.sendMessage(tab.id, { type: 'ECONZ_CRM_REQUEST_AUTH_SYNC' }).catch(() => {});
-                }
-              });
-            }
-          });
-        } catch (e) {}
+        // The sign-in token lasts about an hour; an open Musubi tab holds the live session and can renew it.
+        requestAuthSync();
       }
       const errMsg = (data && data.error && typeof data.error === 'object' ? data.error.message : null)
                   || (data && data.message)
@@ -114,20 +131,8 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         }
 
         case 'REQUEST_AUTH_SYNC': {
-          try {
-            chrome.tabs.query({}, (tabs) => {
-              if (tabs) {
-                tabs.forEach(tab => {
-                  if (tab.url && (tab.url.includes('run.app') || tab.url.includes('econz'))) {
-                    chrome.tabs.sendMessage(tab.id, { type: 'ECONZ_CRM_REQUEST_AUTH_SYNC' }).catch(() => {});
-                  }
-                });
-              }
-            });
-            sendResponse({ success: true });
-          } catch (e) {
-            sendResponse({ success: false, error: e.message });
-          }
+          await requestAuthSync();
+          sendResponse({ success: true });
           break;
         }
 

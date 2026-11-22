@@ -35,3 +35,6 @@ Thumbs.db
 logs/
 
 backend/last_exception.txt
+
+# Built extension zips (deploy/package-extension.ps1)
+extension-dist/
