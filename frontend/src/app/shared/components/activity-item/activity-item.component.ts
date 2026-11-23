@@ -134,10 +134,20 @@ import { ReplyContext } from '../email-thread/email-thread.component';
 
 
 
-            <span class="activity-timestamp">
+            <span class="activity-timestamp" *ngIf="activity.activityType !== 'MEETING'">
               {{ formatActivityDate(activity.activityDate || activity.createdAt) }}
               <span *ngIf="activity.createdByName && activity.activityType !== 'EMAIL'" class="activity-author-by">by {{ activity.createdByName }}</span>
             </span>
+
+            <button
+              *ngIf="activity.activityType === 'MEETING' && activity.meeting?.googleEventId"
+              type="button"
+              class="btn-meeting-sync"
+              title="Pull latest changes from Google Calendar"
+              [disabled]="meetingBusy()"
+              (click)="onSyncMeeting(activity.meeting!.id); $event.stopPropagation()">
+              {{ meetingBusy() ? 'Working…' : '↻ Sync' }}
+            </button>
 
             <div class="activity-menu-wrapper" *ngIf="(canEdit || canDelete) && (!isMeeting() || isMeetingHost())">
               <button type="button" class="btn-menu-trigger" (click)="toggleMenu($event)" title="Options">•••</button>
@@ -207,30 +217,12 @@ import { ReplyContext } from '../email-thread/email-thread.component';
 
         <!-- MEETING DETAILS & JOIN MEET ROW -->
         <div *ngIf="activity.activityType === 'MEETING' && activity.meeting as m" class="meeting-card-details">
+          <p class="meeting-description" *ngIf="meetingDescription(m) as d">{{ d }}</p>
           <div class="meeting-actions-row">
-            <a
-              *ngIf="m.googleMeetUrl"
-              [href]="m.googleMeetUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="btn-join-meet"
-              (click)="$event.stopPropagation()">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
-              Join Google Meet
-            </a>
             <span *ngIf="!m.googleMeetUrl && m.location" class="meeting-location-text">
               📍 {{ m.location }}
             </span>
 
-            <button
-              *ngIf="m.googleEventId"
-              type="button"
-              class="btn-meeting-sync"
-              title="Pull latest changes from Google Calendar"
-              [disabled]="meetingBusy()"
-              (click)="onSyncMeeting(m.id); $event.stopPropagation()">
-              {{ meetingBusy() ? 'Working…' : '↻ Sync' }}
-            </button>
             <button
               *ngIf="m.status !== 'CANCELLED' && isMeetingHost()"
               type="button"
@@ -256,6 +248,16 @@ import { ReplyContext } from '../email-thread/email-thread.component';
                 <option value="RESCHEDULED">Rescheduled</option>
               </select>
             </div>
+            <a
+              *ngIf="m.googleMeetUrl"
+              [href]="m.googleMeetUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-join-meet btn-join-right"
+              (click)="$event.stopPropagation()">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
+              Join Google Meet
+            </a>
           </div>
         </div>
 
@@ -746,6 +748,8 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       border: 1px solid var(--border-light);
       border-radius: var(--radius-sm, 4px);
     }
+    .meeting-description { margin: 2px 0 6px; font-size: 10.5px; line-height: 1.45; color: var(--text-secondary); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; }
+    .btn-join-right { margin-left: auto; }
     .meeting-actions-row {
       display: flex;
       align-items: center;
@@ -929,6 +933,16 @@ import { ReplyContext } from '../email-thread/email-thread.component';
   `]
 })
 export class ActivityItemComponent implements OnInit {
+  /** The meeting's description as plain text (Google Calendar sends HTML), or nothing. */
+  meetingDescription(m: { description?: string } | undefined): string {
+    const raw = m?.description || '';
+    if (!raw) return '';
+    const text = raw.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li)>/gi, '\n').replace(/<[^>]+>/g, '')
+      .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+      .replace(/\n{3,}/g, '\n\n').trim();
+    return text;
+  }
+
   attendeesOpen = signal(false);
   assocOpen = signal(false);
   attendeeCount(): number {
