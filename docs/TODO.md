@@ -154,7 +154,7 @@ customer decline, phone numbers.
 ## 7. Product: everything else
 - [ ] Support / Tickets shows sample data (kept on purpose, to be built).
 - [x] **Musubi theme redesign 2026-11-23** (in-app colours now follow the logo and login page, Light and Dark; one token file `frontend/src/styles/tokens.css`, dark override files deleted; 0 low-contrast text of 7,138 checked). Rules and rollback: `docs/DESIGN_SYSTEM.md`. Rollback tag `pre-musubi-theme`, frontend revision `00167-vxp`. Lint: `node frontend/scripts/check-colors.js`.
-      Awaiting user review; if disliked, roll back. Campaign sending stays ON (decided).
+      **DEPLOYED**: frontend `econz-crm-frontend-00168-96j` (image rel-20261123-2; live bundle checked). Awaiting user review; if disliked, roll back. Campaign sending stays ON (decided).
 - [x] **2026-11-23 round DEPLOYED**: frontend `econz-crm-frontend-00167-vxp`, backend `econz-crm-backend-00162-5mx` (both image
       rel-20261123-1; V77 applied; trigger proven on the live database). Rollback: frontend `00166-9mf`, backend `00161-hj4`
       (V77 only adds a trigger, so rolling back the code is safe; the trigger stays and is harmless).
