@@ -3,8 +3,8 @@
 The single to-do list. Last updated 2026-11-23, evening. **Live: backend 00164-n9r (rel-20261123-4), frontend 00172-4mw (rel-20261123-6), schema V78; committed and pushed.**
 Rollback targets: backend 00163-4rt, frontend 00171-hz4 (V78 only adds a permission, so rolling the code back is safe).
 Shipped in that deploy: the extension access switch (Admin > Extension access), the hard-coded super admin address removed, dead login CSS removed,
-compiler warnings fixed. Also live in Google Cloud: monitoring and alerts; the three unused API keys deleted. Still to hand out: extension 3.7.0
-(`extension-dist/musubi-extension-3.7.0.zip`), and to switch on the people who should see it. Tick an item off or delete it once it is done and checked.
+compiler warnings fixed. Also live in Google Cloud: monitoring and alerts; the three unused API keys deleted. Still to hand out: extension 3.7.1
+(`extension-dist/musubi-extension-3.7.1.zip`), and to switch on the people who should see it. Tick an item off or delete it once it is done and checked.
 Decisions, how things work and deploy history live in the project memory notes, not here.
 
 Sections: 1 Go-live (do next) · 2 Security and access · 3 Operations · 4 Data and platform · 5 Product: Contracts ·
@@ -61,6 +61,15 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       Gmail and Calendar within minutes, with nothing to update or reinstall. The popup says "not switched on" when that is the case.
       A new person: install, open Musubi once and sign in, then the logo tab appears (the extension must know who they are first).
       NOTE: testers who have an older version (3.5/3.6) will get errors once V78 is live until they are switched on and updated.
+- [x] **Store paperwork drafted 2026-11-23:** `docs/chrome-web-store/PRIVACY_POLICY.md` (fill in the legal entity name, postal address and
+      privacy email, then publish at https://musubi.econz.ai/privacy: a public page still has to be added to the app, ask when you want it) and
+      `docs/chrome-web-store/STORE_LISTING.md` (name, summary, description, single purpose, a justification for every permission, the data-usage
+      answers, visibility, reviewer notes, and the steps after approval). Removed the unused `activeTab` permission from the manifest so the
+      review has less to question. Launcher tab (Gmail and Calendar) is now dark navy instead of blue so the logo no longer melts into it
+      (extension 3.7.1; the zip is rebuilt).
+- [ ] **For the Store review you need:** a dedicated test account in the Econz Workspace, switched on under Extension access, with fake contacts
+      (reviewers cannot sign in with their own accounts because Musubi is Workspace-only), a 2-minute screen recording, 1 to 5 screenshots,
+      a support email, and the privacy page live.
 - [ ] **Distribution plan (decide and do):** Chrome Web Store, visibility **Private**/domain-only, plus the Workspace admin **force-installing**
       it for the whole organisation in the Admin console (Devices > Chrome > Apps & extensions > Users & browsers > add by extension ID).
       Result: nobody installs anything by hand, updates reach everyone automatically (publish a new version; Chrome updates within hours),

@@ -24,7 +24,7 @@
   right: 0;
   top: 50%;
   transform: translateY(-50%);
-  background: linear-gradient(135deg, #1F56E8 0%, #1F56E8 100%);
+  background: linear-gradient(135deg, #0A0E23 0%, #18214A 100%);
   color: #ffffff;
   padding: 10px 12px 10px 14px;
   border-radius: 24px 0 0 24px;
@@ -47,7 +47,7 @@
 #econz-cal-floating-launcher:hover {
   padding-left: 18px;
   box-shadow: -4px 6px 20px rgba(10, 14, 35, 0.45);
-  background: linear-gradient(135deg, #0A0E23 0%, #1F56E8 100%);
+  background: linear-gradient(135deg, #131B3F 0%, #22306B 100%);
 }
 
 
