@@ -1,7 +1,8 @@
 # Musubi browser extension: Privacy Policy
 
-> DRAFT for review by Econz (legal / the company owner). Fill in the three `[bracketed]` items, then publish this text on a public page
-> (planned address: https://musubi.econz.ai/privacy) and give that address to the Chrome Web Store. Delete this note before publishing.
+> This text is LIVE at https://musubi.econz.ai/privacy (page: `frontend/src/app/pages/privacy/privacy-page.component.ts`; keep the two in step).
+> The live page names Econz IT Services Private Limited and says to contact the Musubi administrators; it has no postal address or
+> privacy email yet. Add them there (and below) if legal wants them. Delete this note if you republish this file elsewhere.
 
 **Last updated:** [date of publication]
 

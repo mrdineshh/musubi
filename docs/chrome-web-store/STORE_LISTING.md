@@ -44,7 +44,7 @@ You need a Musubi account (https://musubi.econz.ai) and must be signed in to it 
 **Small promo tile (440x280):** optional; Musubi logo on the brand background.
 
 **Official URL / homepage:** https://musubi.econz.ai
-**Privacy policy URL:** [https://musubi.econz.ai/privacy, once the page is live; text in PRIVACY_POLICY.md]
+**Privacy policy URL:** https://musubi.econz.ai/privacy (live; the page is `frontend/src/app/pages/privacy/privacy-page.component.ts`, keep it in step with PRIVACY_POLICY.md)
 **Support URL / email:** [support email address]
 
 ## Privacy practices tab

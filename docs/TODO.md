@@ -1,7 +1,7 @@
 # Musubi - to do
 
-The single to-do list. Last updated 2026-11-23, evening. **Live: backend 00164-n9r (rel-20261123-4), frontend 00172-4mw (rel-20261123-6), schema V78; committed and pushed.**
-Rollback targets: backend 00163-4rt, frontend 00171-hz4 (V78 only adds a permission, so rolling the code back is safe).
+The single to-do list. Last updated 2026-11-23, evening. **Live: backend 00164-n9r (rel-20261123-4), frontend 00173-rch (rel-20261123-7, adds the public /privacy page), schema V78; committed and pushed.**
+Rollback targets: backend 00163-4rt, frontend 00172-4mw (V78 only adds a permission, so rolling the code back is safe).
 Shipped in that deploy: the extension access switch (Admin > Extension access), the hard-coded super admin address removed, dead login CSS removed,
 compiler warnings fixed. Also live in Google Cloud: monitoring and alerts; the three unused API keys deleted. Still to hand out: extension 3.7.1
 (`extension-dist/musubi-extension-3.7.1.zip`), and to switch on the people who should see it. Tick an item off or delete it once it is done and checked.
@@ -62,7 +62,7 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       A new person: install, open Musubi once and sign in, then the logo tab appears (the extension must know who they are first).
       NOTE: testers who have an older version (3.5/3.6) will get errors once V78 is live until they are switched on and updated.
 - [x] **Store paperwork drafted 2026-11-23:** `docs/chrome-web-store/PRIVACY_POLICY.md` (fill in the legal entity name, postal address and
-      privacy email, then publish at https://musubi.econz.ai/privacy: a public page still has to be added to the app, ask when you want it) and
+      privacy email, then publish at https://musubi.econz.ai/privacy: the page is built and live at https://musubi.econz.ai/privacy, deployed 2026-11-23; it names Econz IT Services Private Limited and points to the Musubi administrators, with no postal address or privacy email yet: add them if legal wants them) and
       `docs/chrome-web-store/STORE_LISTING.md` (name, summary, description, single purpose, a justification for every permission, the data-usage
       answers, visibility, reviewer notes, and the steps after approval). Removed the unused `activeTab` permission from the manifest so the
       review has less to question. Launcher tab (Gmail and Calendar) is now dark navy instead of blue so the logo no longer melts into it

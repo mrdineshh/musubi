@@ -8,6 +8,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/login/login-page.component').then(m => m.LoginPageComponent)
   },
   {
+    // Public privacy policy of the browser extension (linked from the Chrome Web Store): no sign-in
+    path: 'privacy',
+    loadComponent: () => import('./pages/privacy/privacy-page.component').then(m => m.PrivacyPageComponent)
+  },
+  {
     // The customer's signing page, opened from an emailed link: no CRM sign-in
     path: 'sign/:token',
     loadComponent: () => import('./pages/sign/sign-page.component').then(m => m.SignPageComponent)
