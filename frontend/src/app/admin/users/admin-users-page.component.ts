@@ -365,9 +365,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
   `,
   styles: [`
     .users-page-container {
-      max-width: 1100px;
-      margin: 0 auto;
-      padding: 12px 14px 24px;
+      padding: 0 0 24px;
     }
 
     /* ── Top Header Bar ─────────────────────────────────────────────────── */

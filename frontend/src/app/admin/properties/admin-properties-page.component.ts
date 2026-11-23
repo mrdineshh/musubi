@@ -253,7 +253,7 @@ export interface OptionItem {
 
     <style>
       /* ── Layout ── */
-      .page-container { padding: 0; max-width: 1200px; margin: 0 auto; }
+      .page-container { padding: 0; }
 
       /* ── New Property button ── */
       .btn-new {

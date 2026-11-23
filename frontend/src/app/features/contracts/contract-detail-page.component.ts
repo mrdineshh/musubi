@@ -356,7 +356,7 @@ const FLOW: ContractStatus[] = [
   `,
   styles: [`
     .who { display: inline-flex; align-items: center; gap: 7px; }
-    .page { padding: 4px 4px 28px; max-width: 1200px; margin: 0 auto; zoom: 0.8; }
+    .page { padding: 0 0 28px; zoom: 0.8; }
     .back { font-size: 12px; color: var(--c-muted); text-decoration: none; }
     .head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; flex-wrap: wrap; margin: 6px 0 14px; }
     .num { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; color: var(--c-muted); }

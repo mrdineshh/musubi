@@ -555,7 +555,7 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
     </div>
   `,
   styles: [`
-    .page { padding: 4px 4px 28px; max-width: 980px; margin: 0 auto; zoom: 0.8; }
+    .page { padding: 0 0 28px; zoom: 0.8; }
     .banner { padding: 10px 14px; margin-bottom: 12px; font-size: 13px; }
     .banner--warn { background: var(--warning-bg); border-color: var(--warning-border); color: var(--warning); }
     .banner--info { background: var(--c-info-soft, var(--primary-50)); border-color: var(--primary-200); color: var(--brand-text); }

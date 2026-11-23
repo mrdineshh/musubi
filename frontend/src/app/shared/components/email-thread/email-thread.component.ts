@@ -76,19 +76,6 @@ export interface ReplyContext {
             <span *ngIf="campaignMsg() as cm" class="campaign-badge" [title]="'Sent by the campaign ' + (cm.campaignName || '')"><svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>Campaign</span>
             <span *ngIf="latestMsg()?.deletedInGmail" class="deleted-badge" title="The mailbox owner deleted this email in Gmail. The CRM keeps its copy.">Deleted in Gmail</span>
 
-            <!-- Gmail Pill -->
-            <button
-              *ngIf="gmailThreadId()"
-              type="button"
-              class="gmail-badge"
-              (click)="openInGmail($event)"
-              title="Open thread in Gmail">
-              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-                <polyline points="22,6 12,13 2,6"></polyline>
-              </svg>
-              Gmail
-            </button>
 
             <!-- Timestamp -->
             <span class="email-time-text">{{ formatDate(latestMsg()?.activityDate || latestMsg()?.createdAt) }}</span>
@@ -163,11 +150,7 @@ export interface ReplyContext {
       <div class="thread-message-card" [class.in-modal]="modal">
         <div class="message-item-header" *ngIf="modal">
           <div class="msg-header-sender">
-            <span class="earlier-sender-avatar">{{ getInitials(getSenderDisplay(msg)) }}</span>
-            <div class="sender-info-text">
-              <span class="sender-name-bold">{{ getSenderDisplay(msg) }}</span>
-              <span class="message-date-sub">{{ formatDate(msg.activityDate || msg.createdAt) }}</span>
-            </div>
+            <span class="message-date-sub">{{ formatDate(msg.activityDate || msg.createdAt) }}</span>
             <span class="direction-badge" [class.direction-sent]="msg.emailDirection === 'SENT'" [class.direction-received]="msg.emailDirection === 'RECEIVED'">
               {{ msg.emailDirection === 'SENT' ? 'Sent' : 'Received' }}
             </span>
@@ -325,22 +308,22 @@ export interface ReplyContext {
       text-overflow: ellipsis;
     }
     .thread-count-pill {
-      font-size: 8.5px;
-      font-weight: 600;
-      background: var(--primary-50);
-      color: var(--brand-text);
-      border: 1px solid var(--primary-200);
-      padding: 0.5px 5px;
-      border-radius: 10px;
+      font-size: 10px;
+      font-weight: 700;
+      background: var(--primary);
+      color: var(--text-on-primary);
+      border: 1px solid var(--primary);
+      padding: 3px 10px;
+      border-radius: 6px;
       cursor: pointer;
       user-select: none;
       white-space: nowrap;
-      transition: all 0.15s ease;
+      box-shadow: var(--shadow-xs);
+      transition: background 0.15s ease, box-shadow 0.15s ease;
     }
     .thread-count-pill:hover {
-      background: var(--bg-surface-hover);
-      color: var(--text-heading);
-      border-color: var(--border-dark);
+      background: var(--primary-hover);
+      box-shadow: var(--shadow-sm);
     }
 
     .email-header-right {

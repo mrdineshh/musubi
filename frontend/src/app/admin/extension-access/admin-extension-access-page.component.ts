@@ -130,7 +130,7 @@ type Filter = 'all' | 'on' | 'off';
     :host { display: flex; flex-direction: column; flex: 1; min-height: 0; }
     .ea {
       display: flex; flex-direction: column; flex: 1; min-height: 0;
-      width: 100%; max-width: 1100px; margin: 0 auto; padding: 4px 2px 0;
+      width: 100%; padding: 0;
     }
 
     .page-header-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex: none; }

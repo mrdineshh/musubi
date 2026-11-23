@@ -494,7 +494,7 @@ interface Kpi { key: string; label: string; value: string; sub: string; icon: st
       --dx-st-4: var(--viz-ramp-4); --dx-st-5: var(--viz-ramp-5); --dx-st-6: var(--viz-ramp-6);
     }
 
-    .dx { max-width: 1024px; margin: 0 auto; display: flex; flex-direction: column; gap: 9px; }
+    .dx { display: flex; flex-direction: column; gap: 9px; }
     .dx > *, .block > * { min-width: 0; }
 
     /* ─── Header ───────────────────────────────────────────────── */

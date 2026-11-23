@@ -224,8 +224,7 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
   styles: [`
     .page-container {
       padding: 0;
-      max-width: 1400px;
-      margin: 0 auto;
+      
     }
 
     .page-header {

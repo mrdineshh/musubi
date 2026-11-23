@@ -182,6 +182,17 @@ export class ShellComponent implements OnInit, OnDestroy {
     this.google.stopWatching();
   }
 
+  /** Record pages: a click on the heading of a card in the left or right column folds it up or opens it again. */
+  @HostListener('click', ['$event'])
+  onCardHeadingClick(event: MouseEvent) {
+    const t = event.target as HTMLElement | null;
+    if (!t || t.closest('button, a, input, select, textarea, label')) return;
+    const head = t.closest('.workspace-col--left .related-card-header, .workspace-col--left .info-card-header, .workspace-col--left .section-header, .workspace-col--left .custom-props-header, .workspace-col--left .ap-head, .workspace-col--right .related-card-header, .workspace-col--right .info-card-header, .workspace-col--right .section-header') as HTMLElement | null;
+    const card = head?.parentElement;
+    if (!head || !card) return;
+    card.classList.toggle('is-collapsed');
+  }
+
   @HostListener('window:resize')
   onResize() {
     const mobile = window.innerWidth < 992;

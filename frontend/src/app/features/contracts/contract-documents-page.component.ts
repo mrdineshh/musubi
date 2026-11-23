@@ -61,7 +61,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
     </div>
   `,
   styles: [`
-    .page { padding: 4px 4px 28px; max-width: 1200px; margin: 0 auto; zoom: 0.8; }
+    .page { padding: 0 0 28px; zoom: 0.8; }
     .title { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
     .subtitle { margin: 3px 0 12px; color: var(--c-muted); }
     .toolbar { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }

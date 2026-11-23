@@ -100,7 +100,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
     </div>
   `,
   styles: [`
-    .page { padding: 4px 4px 28px; max-width: 1200px; margin: 0 auto; zoom: 0.8; }
+    .page { padding: 0 0 28px; zoom: 0.8; }
     .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 12px; flex-wrap: wrap; }
     .head-actions { display: flex; gap: 8px; }
     .title { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }

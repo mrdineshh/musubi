@@ -298,7 +298,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
   styles: [`
     /* The page fills the content area; the lists and the permission area scroll on their own, never the whole page. */
     :host { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-    .pm-page { width: 100%; max-width: 1480px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; }
+    .pm-page { width: 100%; display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; }
     .pm-header { flex-shrink: 0; }
 
     /* Header */

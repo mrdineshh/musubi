@@ -303,8 +303,7 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
   styles: [`
     .page-container {
       padding: 0;
-      max-width: 1400px;
-      margin: 0 auto;
+      
     }
 
     .page-header {

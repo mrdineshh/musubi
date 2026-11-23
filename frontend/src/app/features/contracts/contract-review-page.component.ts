@@ -142,7 +142,7 @@ type Tab = 'comments' | 'wording';
     <ng-template #loadingTpl><div class="page"><ctr-subnav /><p class="muted pad">{{ failed() ? 'This contract could not be loaded.' : 'Loading…' }}</p></div></ng-template>
   `,
   styles: [`
-    .page { padding: 4px 4px 28px; max-width: 1400px; margin: 0 auto; zoom: 0.8; }
+    .page { padding: 0 0 28px; zoom: 0.8; }
     .back { display: inline-block; margin: 6px 0 4px; color: var(--c-brand-3); font-weight: 600; text-decoration: none; }
     .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin: 4px 0 12px; flex-wrap: wrap; }
     .num { font-size: 12.5px; font-weight: 700; color: var(--c-muted); letter-spacing: .02em; }

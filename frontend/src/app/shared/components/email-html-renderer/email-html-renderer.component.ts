@@ -119,10 +119,12 @@ export interface EmailAttachmentItem {
       margin: 4px 0;
     }
 
-    /* Signatures: shrink to match the body text instead of towering over it (logo and contact table scale together). */
+    /* Signatures: a signature is a block with the logo and the contact table. It is scaled down to match the body text
+       instead of towering over it: Gmail's own signature block, and any outermost table that carries an image. */
     .email-html-body ::ng-deep .gmail_signature,
-    .email-html-body ::ng-deep [data-smartmail='gmail_signature'] { zoom: 0.78; }
-    .email-html-body ::ng-deep table img { max-width: 130px; height: auto; }
+    .email-html-body ::ng-deep [data-smartmail='gmail_signature'],
+    .email-html-body ::ng-deep table:has(img):not(table table) { zoom: 0.68; }
+    .email-html-body ::ng-deep table img { max-width: 120px; height: auto; }
 
     .email-html-body ::ng-deep a {
       color: var(--color-brand-primary, #104b7f);

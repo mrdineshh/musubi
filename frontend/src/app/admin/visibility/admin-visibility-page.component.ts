@@ -283,8 +283,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
     .visibility-page-container {
       padding: 0;
       width: 100%;
-      max-width: 1300px;
-      margin: 0 auto;
+      
       font-family: inherit;
       display: flex;
       flex-direction: column;

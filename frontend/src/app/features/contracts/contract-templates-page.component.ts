@@ -291,7 +291,7 @@ interface NewTemplate { kind: ContractKind; name: string; description: string; c
     </div>
   `,
   styles: [`
-    .page { padding: 4px 4px 28px; max-width: 1360px; margin: 0 auto; zoom: 0.8; }
+    .page { padding: 0 0 28px; zoom: 0.8; }
     .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin: 4px 0 14px; }
     .title { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; color: var(--c-ink); }
     .subtitle { margin: 3px 0 0; color: var(--c-muted); max-width: 820px; }
