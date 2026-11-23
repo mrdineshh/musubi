@@ -1,9 +1,10 @@
 # Musubi - to do
 
-The single to-do list. Last updated 2026-11-23, evening. Live: backend 00162-5mx, frontend 00169-hrp (schema V77).
-**Built and tested but NOT yet deployed or committed (2026-11-23 evening): the extension access switch (V78, Admin > Extension access, extension 3.7.0),
-the hard-coded super admin address removed, dead login CSS removed, compiler warnings fixed.** Deploy order: backend (runs V78), then frontend,
-then give testers extension 3.7.0. Already live in Google Cloud: monitoring and alerts, and "API key 1" deleted. Tick an item off or delete it once it is done and checked.
+The single to-do list. Last updated 2026-11-23, evening. **Live: backend 00164-n9r (rel-20261123-4), frontend 00172-4mw (rel-20261123-6), schema V78; committed and pushed.**
+Rollback targets: backend 00163-4rt, frontend 00171-hz4 (V78 only adds a permission, so rolling the code back is safe).
+Shipped in that deploy: the extension access switch (Admin > Extension access), the hard-coded super admin address removed, dead login CSS removed,
+compiler warnings fixed. Also live in Google Cloud: monitoring and alerts; the three unused API keys deleted. Still to hand out: extension 3.7.0
+(`extension-dist/musubi-extension-3.7.0.zip`), and to switch on the people who should see it. Tick an item off or delete it once it is done and checked.
 Decisions, how things work and deploy history live in the project memory notes, not here.
 
 Sections: 1 Go-live (do next) · 2 Security and access · 3 Operations · 4 Data and platform · 5 Product: Contracts ·
@@ -51,7 +52,7 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       panel asks to sign in (opens Musubi). Option for later: let the extension refresh quietly in a background tab, or hold a
       refresh token (a security trade-off; not done).
 - [ ] Open mail/calendar tabs need one reload after installing (Chrome does not inject into already-open Google pages).
-- [x] **Who sees the extension is now chosen in Musubi (built 2026-11-23, not deployed).** Admin > **Extension access**: one switch per person,
+- [x] **Who sees the extension is now chosen in Musubi (deployed 2026-11-23).** Admin > **Extension access**: one switch per person,
       search, "has it / does not" filter, bulk on/off for the people shown. Behind it is the permission `extension.use` (V78; only Super
       Admins have it by default, and always; a role can be given it too under Permissions). The server enforces it: every endpoint that
       exists only for the extension (`/api/v1/email/extension/**`, calendar `context` and `sync-event`) answers 403 `EXTENSION_NOT_ENABLED`
@@ -85,7 +86,7 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       needs (Flyway needs DDL rights, so either a separate migration user or a owner-level app user) and switch `DB_USERNAME`.
       DECIDED 2026-11-23: kept as is for the test users; change before real production use.
 - [x] `localhost` removed from Firebase Authorized domains (2026-11-22). Re-add it only when you want local sign-in (see below).
-- [x] The hard-coded super admin address is gone (2026-11-23, not deployed yet): the super admin is whoever holds the SUPER_ADMIN role
+- [x] The hard-coded super admin address is gone (deployed 2026-11-23): the super admin is whoever holds the SUPER_ADMIN role
       (`UserService`/`RbacService` no longer special-case an email; the "fallback owner" of auto-created companies is the oldest
       Super Admin). Replaced the old protections with one rule: the last Super Admin cannot be deleted, demoted or have the role
       removed (`AdminService.requireAnotherSuperAdmin`). V78 gives the role back to the original owner only if nobody holds it, so no
@@ -100,8 +101,9 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       only. Nothing used it: the backend reaches Vertex with its own service account (Application Default Credentials, `GeminiClient`),
       no key exists in the repo, the extension or the Cloud Run settings, and the web app uses a different key (the Firebase browser key).
       A deleted key can be brought back for 30 days: `gcloud services api-keys undelete 3fe426fb-539e-48ba-937b-b0eeb93e5a5d`.
-- [ ] The two Gemini keys `connecter_project` and `synthetic_data_project` (Generative Language API, created in March, no app restriction)
-      are also not used by this app; delete them if nothing else of yours uses them.
+- [x] The two Gemini keys `connecter_project` and `synthetic_data_project` were deleted too (2026-11-23, at Pardhesh's request). Only the Firebase
+      browser key is left. Restorable for 30 days: `gcloud services api-keys undelete 8bb3402a-98e3-48fd-87d4-7165428468ea` (connecter_project) /
+      `91076be4-2de5-432a-8508-65a16aa7ba00` (synthetic_data_project).
 - [ ] Cloud Armor / edge rate limiting (optional now). Since 2026-11-18 the app itself limits per client address: 60/min for the
       signing page, unsubscribe and the OAuth callback, 1200/min for campaign open/click links (`PublicRateLimiter`,
       `API_RATE_LIMIT_*` settings), on top of the 600/min per signed-in user. Google's pushes are verified by token instead.
