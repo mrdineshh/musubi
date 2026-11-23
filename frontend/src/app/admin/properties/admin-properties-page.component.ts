@@ -373,7 +373,7 @@ export interface OptionItem {
 
       /* ── Overlay ── */
       .panel-overlay {
-        position: fixed; inset: 0; background: color-mix(in srgb, var(--primary) 45%, transparent);
+        position: fixed; inset: 0; background: var(--bg-overlay);
         backdrop-filter: blur(2px); z-index: 998;
         animation: fadeIn 0.2s ease;
       }

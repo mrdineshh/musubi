@@ -44,6 +44,8 @@
   --bg-surface-hover: #EBF1FF;   /* row and item hover */
   --bg-selected: #E4ECFE;        /* selected item, active nav, current tab */
   --bg-overlay: rgba(10, 14, 35, 0.50);
+  --email-paper: #FFFFFF;        /* a received/sent email is always shown on white, in both themes */
+  --email-ink: #1F2937;
 
   /* 3 ─ Text ────────────────────────────────────────────────────────────── */
   --text-primary: #0A0E23;

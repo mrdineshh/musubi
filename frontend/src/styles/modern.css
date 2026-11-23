@@ -992,3 +992,6 @@ html.theme-fading * { transition: none !important; }
 .btn-warning { background: var(--warning); border-color: var(--warning); color: var(--bg-surface); }
 .btn-warning:hover { filter: brightness(0.92); }
 
+/* Emails and the message editor are always white paper with dark text, in light and dark (readability of the sender's HTML). */
+.email-html-body, .rich-editor-content { background: var(--email-paper); color: var(--email-ink); border-radius: 6px; }
+.email-html-body { padding: 8px 10px; }

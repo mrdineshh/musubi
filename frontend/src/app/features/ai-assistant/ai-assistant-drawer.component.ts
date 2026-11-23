@@ -390,7 +390,7 @@ function escapeForHtml(s: string): string {
       left: 0;
       width: 100vw;
       height: 100vh;
-      background: color-mix(in srgb, var(--primary) 15%, transparent);
+      background: var(--bg-overlay);
       backdrop-filter: blur(1px);
       z-index: 1050;
     }

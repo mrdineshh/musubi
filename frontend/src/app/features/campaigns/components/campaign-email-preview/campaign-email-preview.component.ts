@@ -56,7 +56,7 @@ import { buildPreviewDoc, fillMergeFields } from '../../ui/email-preview';
   `,
   styles: [`
     :host { display: contents; }
-    .overlay { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0, 23, 47, 0.5); backdrop-filter: blur(5px); animation: cmpFade 0.25s both; }
+    .overlay { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center; padding: 20px; background: var(--bg-overlay); backdrop-filter: blur(5px); animation: cmpFade 0.25s both; }
     .panel { width: min(980px, 100%); height: min(860px, 100%); background: #fff; border-radius: 20px; box-shadow: 0 30px 80px -20px rgba(0, 23, 47, 0.6); display: flex; flex-direction: column; overflow: hidden; animation: cmpPop 0.4s var(--c-ease) both; }
     .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--c-line-2); flex-wrap: wrap; }
     .who { display: flex; align-items: center; gap: 12px; min-width: 0; }

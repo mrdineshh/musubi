@@ -1156,7 +1156,7 @@ export const REPORT_CATALOG: ReportDefinition[] = [
       left: 0;
       right: 0;
       bottom: 0;
-      background: color-mix(in srgb, var(--primary) 45%, transparent);
+      background: var(--bg-overlay);
       backdrop-filter: blur(2px);
       display: flex;
       align-items: center;
