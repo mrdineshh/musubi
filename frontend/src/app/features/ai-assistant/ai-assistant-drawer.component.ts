@@ -29,15 +29,15 @@ function escapeForHtml(s: string): string {
       (pointerup)="onPointerUp($event)"
       (pointercancel)="onPointerUp($event)"
       (click)="onTriggerClick()"
-      title="Open Musubi Assistant · Drag up/down to reposition"
-      aria-label="Open Musubi Assistant"
+      title="Open Musubi Assist · Drag up/down to reposition"
+      aria-label="Open Musubi Assist"
       id="ai-assistant-global-trigger-btn">
       <div class="ai-trigger-icon-wrap">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
         </svg>
       </div>
-      <span class="ai-trigger-text">Musubi Assistant</span>
+      <span class="ai-trigger-text">Musubi Assist</span>
     </button>
 
     <!-- ─── BACKDROP (Mobile / Tablet) ────────────────────────────────────── -->
@@ -52,7 +52,7 @@ function escapeForHtml(s: string): string {
       class="ai-drawer-panel"
       [class.open]="aiService.isOpen()"
       role="dialog"
-      aria-label="Musubi Assistant"
+      aria-label="Musubi Assist"
       id="ai-assistant-sliding-panel">
       
       <!-- Panel Header -->
@@ -65,7 +65,7 @@ function escapeForHtml(s: string): string {
           </div>
           <div class="ai-header-titles">
             <div class="ai-title-row">
-              <h3 class="ai-main-title">Musubi Assistant</h3>
+              <h3 class="ai-main-title">Musubi Assist</h3>
               <span class="ai-beta-pill">AI</span>
             </div>
             <p class="ai-subtitle">
@@ -100,7 +100,7 @@ function escapeForHtml(s: string): string {
             class="ai-header-btn btn-close"
             (click)="aiService.closePanel()"
             title="Close (Esc)"
-            aria-label="Close Musubi Assistant">
+            aria-label="Close Musubi Assist">
             ✕
           </button>
         </div>
@@ -290,7 +290,7 @@ function escapeForHtml(s: string): string {
           <textarea
             [(ngModel)]="userInput"
             (keydown)="handleKeyDown($event)"
-            placeholder="Ask the Musubi Assistant..."
+            placeholder="Ask Musubi Assist..."
             rows="1"
             class="ai-composer-input"
             id="ai-assistant-composer-textarea"

@@ -46,7 +46,7 @@ If the panel says **Connect Google in CRM > Profile**, follow section 2 above.
 - Campaigns: build an audience and a campaign (sending only works once it is switched on).
 - Schedule a meeting and check it appears in Google Calendar (and the reverse).
 - Reports: build a report, save it, reopen it.
-- **Musubi Assistant** (the AI assistant): ask questions about your CRM data.
+- **Musubi Assist** (the AI assistant): ask questions about your CRM data.
 - Dashboard numbers match what you can see in the lists.
 
 ## 5. Things you may notice (these are expected)
