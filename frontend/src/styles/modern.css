@@ -853,15 +853,14 @@ select option:checked { background-color: var(--primary-100); }
   background-color: var(--bg-base);
   /* a faint wash of the logo green and cyan in the far corner, fixed to the window so it does not scroll */
   background-image:
-    radial-gradient(48% 42% at 100% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 72%),
-    radial-gradient(44% 40% at 0% 100%, color-mix(in srgb, var(--musubi-cyan) 10%, transparent), transparent 72%),
-    radial-gradient(40% 36% at 50% 0%, color-mix(in srgb, var(--musubi-blue) 6%, transparent), transparent 75%);
+    radial-gradient(42% 38% at 100% 0%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 70%),
+    radial-gradient(38% 34% at 0% 100%, color-mix(in srgb, var(--musubi-cyan) 5%, transparent), transparent 70%);
   background-attachment: fixed;
 }
 
 /* Brand ribbon: the logo's blue to cyan to green, as a hairline under the header */
 .crm-header::after {
-  content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; pointer-events: none;
+  content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; pointer-events: none;
   background: var(--gradient-brand); opacity: 0.85;
 }
 
