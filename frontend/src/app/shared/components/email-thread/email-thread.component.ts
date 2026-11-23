@@ -106,7 +106,7 @@ export interface ReplyContext {
         <div class="associated-chips-footer"
              *ngIf="canReply || (latestMsg()?.associations && (latestMsg()?.associations)!.length > 0)">
           <button type="button" class="assoc-toggle" (click)="assocOpen.set(!assocOpen()); $event.stopPropagation()">
-            Associated records ({{ latestMsg()?.associations?.length || 0 }}) <span class="assoc-caret">{{ assocOpen() ? '▲' : '▼' }}</span>
+            Associated <span class="assoc-caret">{{ assocOpen() ? '▲' : '▼' }}</span>
           </button>
           <div class="assoc-badges-wrap" *ngIf="assocOpen()">
             <span *ngFor="let assoc of latestMsg()?.associations" class="assoc-chip-wrap">
@@ -187,8 +187,8 @@ export interface ReplyContext {
     </div>
   `,
   styles: [`
-    .assoc-toggle { background: none; border: 0; padding: 2px 0; font-size: 10px; font-weight: 600; color: var(--text-secondary); cursor: pointer; }
-    .assoc-toggle:hover { color: var(--brand-text); }
+    .assoc-toggle { background: var(--bg-surface-subtle); border: 1px solid var(--border); border-radius: 6px; padding: 2px 8px; font-size: 10px; font-weight: 600; color: var(--text-secondary); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; line-height: 1.5; }
+    .assoc-toggle:hover { color: var(--brand-text); border-color: var(--border-dark); }
     .assoc-caret { font-size: 8px; margin-left: 2px; }
     .thread-message-card.in-modal { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; background: var(--bg-surface); }
     .body-scroll { max-height: 260px; overflow: auto; border-top: 1px solid var(--border-light); margin-top: 4px; }

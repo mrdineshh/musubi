@@ -295,10 +295,10 @@ import { ReplyContext } from '../email-thread/email-thread.component';
         <!-- Attendees and associated records: two separate dropdowns, both closed by default -->
         <div class="details-toggle-row" *ngIf="attendeeCount() > 0 || (activity.associations?.length || 0) > 0">
           <button *ngIf="attendeeCount() > 0" type="button" class="details-toggle" (click)="attendeesOpen.set(!attendeesOpen()); $event.stopPropagation()">
-            Attendees ({{ attendeeCount() }}) <span class="details-caret">{{ attendeesOpen() ? '▲' : '▼' }}</span>
+            Attendees <span class="details-caret">{{ attendeesOpen() ? '▲' : '▼' }}</span>
           </button>
           <button *ngIf="(activity.associations?.length || 0) > 0" type="button" class="details-toggle" (click)="assocOpen.set(!assocOpen()); $event.stopPropagation()">
-            Associated ({{ activity.associations?.length }}) <span class="details-caret">{{ assocOpen() ? '▲' : '▼' }}</span>
+            Associated <span class="details-caret">{{ assocOpen() ? '▲' : '▼' }}</span>
           </button>
         </div>
 
@@ -348,8 +348,8 @@ import { ReplyContext } from '../email-thread/email-thread.component';
   `,
   styles: [`
     .details-toggle-row { margin-top: 4px; display: flex; gap: 14px; flex-wrap: wrap; }
-    .details-toggle { background: none; border: 0; padding: 2px 0; font-size: 10px; font-weight: 600; color: var(--text-secondary); cursor: pointer; }
-    .details-toggle:hover { color: var(--brand-text); }
+    .details-toggle { background: var(--bg-surface-subtle); border: 1px solid var(--border); border-radius: 6px; padding: 2px 8px; font-size: 10px; font-weight: 600; color: var(--text-secondary); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; line-height: 1.5; }
+    .details-toggle:hover { color: var(--brand-text); border-color: var(--border-dark); }
     .details-caret { font-size: 8px; margin-left: 2px; }
     .timeline-entry {
       display: flex;
