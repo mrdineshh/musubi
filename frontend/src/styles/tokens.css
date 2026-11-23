@@ -46,6 +46,8 @@
   --bg-overlay: rgba(10, 14, 35, 0.50);
   --email-paper: #FFFFFF;        /* a received/sent email is always shown on white, in both themes */
   --email-ink: #1F2937;
+  --email-muted: #6B7280;
+  --email-link: #1F56E8;
 
   /* 3 ─ Text ────────────────────────────────────────────────────────────── */
   --text-primary: #0A0E23;

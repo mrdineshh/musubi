@@ -410,7 +410,8 @@ import { DomSanitizer } from '@angular/platform-browser';
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       font-size: 10.5px;
       line-height: 1.45;
-      color: var(--text-label);
+      color: var(--email-ink);
+      background: var(--email-paper);
       outline: none;
       word-break: break-word;
       overflow-y: auto;
@@ -419,7 +420,7 @@ import { DomSanitizer } from '@angular/platform-browser';
 
     .rich-editor-content[placeholder]:empty:before {
       content: attr(placeholder);
-      color: var(--text-disabled);
+      color: var(--email-muted);
       pointer-events: none;
       display: block;
     }
@@ -431,7 +432,7 @@ import { DomSanitizer } from '@angular/platform-browser';
     }
 
     .rich-editor-content a {
-      color: var(--brand-text);
+      color: var(--email-link);
       text-decoration: underline;
     }
 
