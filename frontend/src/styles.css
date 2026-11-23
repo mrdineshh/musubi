@@ -504,8 +504,8 @@ input[type="radio"]:disabled {
 
 .toggle-switch input:checked + .toggle-slider,
 .crm-switch input:checked + .crm-slider {
-  background-color: var(--primary);
-  border-color: var(--primary-800);
+  background-color: var(--success);
+  border-color: var(--success);
 }
 
 .toggle-switch input:checked + .toggle-slider::before,

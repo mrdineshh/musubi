@@ -150,7 +150,7 @@ const ZOOMS = [0.6, 0.75, 0.9, 1, 1.15, 1.3];
     .switch--off { cursor: default; opacity: 0.8; }
     .track { width: 32px; height: 18px; border-radius: 999px; background: var(--bg-surface-subtle); position: relative; transition: background 0.2s; flex-shrink: 0; }
     .thumb { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--bg-surface); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); transition: transform 0.22s var(--c-spring); }
-    .switch input:checked + .track { background: var(--c-brand-3); }
+    .switch input:checked + .track { background: var(--success); }
     .switch input:checked + .track .thumb { transform: translateX(14px); }
     .switch input:focus-visible + .track { box-shadow: 0 0 0 3px var(--c-brand-ring); }
     .spin { animation: cmpSpin 0.8s linear infinite; }

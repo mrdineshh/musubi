@@ -923,7 +923,7 @@
         <p style="font-size: 12px; line-height: 1.5; color: var(--crm-cal-text-muted); margin: 0 0 14px 0;">
           You are not listed as an organizer or attendee. You are not allowed to access or log these contacts into Musubi.
         </p>
-        <div style="font-size: 11.5px; line-height: 1.4; color: var(--crm-cal-text-muted); background: var(--crm-cal-card-bg, #f8fafc); padding: 10px 12px; border-radius: 6px; border: 1px dashed var(--crm-cal-border, #e2e8f0); text-align: left;">
+        <div style="font-size: 11.5px; line-height: 1.4; color: var(--crm-cal-text-muted); background: var(--crm-cal-card-bg, #F5F7FB); padding: 10px 12px; border-radius: 6px; border: 1px dashed var(--crm-cal-border, #E2E7F1); text-align: left;">
           🔒 CRM meeting tracking, attendee associations, and contact creation are restricted to events where you are a participant.
         </div>
       </div>
@@ -1282,10 +1282,10 @@
               <div class="econz-attendee-name">
                 ${cId ? `
                   <a href="${escapeHtml(getCrmWebUrl('/contacts/' + cId))}" target="_blank" style="color:inherit;text-decoration:none;font-weight:600;" title="View contact in CRM">
-                    ${escapeHtml(c.displayName || c.email)} <span style="font-size:11px;color:#0b3a6b;">↗</span>
+                    ${escapeHtml(c.displayName || c.email)} <span style="font-size:11px;color:#1F56E8;">↗</span>
                   </a>` : `<span>${escapeHtml(c.displayName || c.email)}</span>`}
               </div>
-              <div class="econz-attendee-email">${escapeHtml(c.email)}${subInfo ? ` · <span style="color:#0284c7;">${escapeHtml(subInfo)}</span>` : ''}</div>
+              <div class="econz-attendee-email">${escapeHtml(c.email)}${subInfo ? ` · <span style="color:#1F56E8;">${escapeHtml(subInfo)}</span>` : ''}</div>
             </div>
             <span class="econz-attendee-tag econz-badge-contact">✓ In CRM</span>
           </div>
@@ -1414,13 +1414,13 @@
           </div>
           <div class="econz-form-group">
             <label class="econz-form-label">Email Address <span style="color:#ef4444;">*</span></label>
-            <input type="email" class="econz-form-input" id="econz-add-email" value="${escapeHtml(email)}" ${email ? 'readonly style="background:#f8fafc;"' : ''} required />
+            <input type="email" class="econz-form-input" id="econz-add-email" value="${escapeHtml(email)}" ${email ? 'readonly style="background:#F5F7FB;"' : ''} required />
           </div>
           <div class="econz-form-group" style="position:relative;">
             <label class="econz-form-label">Company <span style="color:#ef4444;">*</span></label>
             <input type="text" class="econz-form-input" id="econz-add-company" placeholder="Search or type a company name" autocomplete="off" required />
             <div id="econz-company-hint" style="font-size:11px;color:var(--crm-cal-text-muted);margin-top:4px;"></div>
-            <div id="econz-company-results" style="display:none;position:absolute;left:0;right:0;top:100%;z-index:10;background:#fff;border:1px solid #e5e7eb;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:180px;overflow-y:auto;"></div>
+            <div id="econz-company-results" style="display:none;position:absolute;left:0;right:0;top:100%;z-index:10;background:#fff;border:1px solid #E2E7F1;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:180px;overflow-y:auto;"></div>
           </div>
           <div class="econz-form-group" id="econz-domain-group" style="display:none;">
             <label class="econz-form-label">Company Domain <span style="color:#ef4444;">*</span></label>
@@ -1477,7 +1477,7 @@
       compInput.value = c.companyName;
       hideDomainField();
       compResults.style.display = 'none';
-      compHint.innerHTML = `<span style="color:#1d76af;font-weight:600;">✓ Linked to CRM company: ${escapeHtml(c.companyName)}</span>`;
+      compHint.innerHTML = `<span style="color:#1F56E8;font-weight:600;">✓ Linked to CRM company: ${escapeHtml(c.companyName)}</span>`;
     }
 
     compInput?.addEventListener('input', () => {
@@ -1501,14 +1501,14 @@
 
         let resultsHtml = list.map(c => `
           <div class="econz-company-opt" data-id="${escapeHtml(c.id)}" data-name="${escapeHtml(c.companyName)}" data-domain="${escapeHtml(c.domain || '')}"
-               style="padding:8px 10px;font-size:12.5px;cursor:pointer;border-bottom:1px solid #f1f5f9;">
-            <strong>${escapeHtml(c.companyName)}</strong>${c.domain ? ` <span style="color:#64748b;">· ${escapeHtml(c.domain)}</span>` : ''}
+               style="padding:8px 10px;font-size:12.5px;cursor:pointer;border-bottom:1px solid #EEF2F9;">
+            <strong>${escapeHtml(c.companyName)}</strong>${c.domain ? ` <span style="color:#5F6985;">· ${escapeHtml(c.domain)}</span>` : ''}
           </div>`).join('');
 
         // "+ Create '<q>' as new Company" option
         resultsHtml += `
           <div class="econz-company-opt econz-company-create-opt" data-create-name="${escapeHtml(q)}"
-               style="padding:8px 10px;font-size:12.5px;cursor:pointer;background:#edf6fb;color:var(--crm-cal-primary,#0b3a6b);font-weight:600;">
+               style="padding:8px 10px;font-size:12.5px;cursor:pointer;background:#E4ECFE;color:var(--crm-cal-primary,#1F56E8);font-weight:600;">
             <span>+ Create "<strong>${escapeHtml(q)}</strong>" as new Company</span>
           </div>`;
 
@@ -1534,7 +1534,7 @@
           isCreatingNewCompany = true;
           showDomainField();
           compResults.style.display = 'none';
-          compHint.innerHTML = `<span style="color:#0b3a6b;font-weight:600;">+ Creating new company: <strong>${escapeHtml(createName)}</strong></span>`;
+          compHint.innerHTML = `<span style="color:#1F56E8;font-weight:600;">+ Creating new company: <strong>${escapeHtml(createName)}</strong></span>`;
         });
       }, 250);
     });
@@ -1699,7 +1699,7 @@
       const el = document.createElement('div');
       el.textContent = message;
       el.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:420px;z-index:2147483647;' +
-        'background:#0b3a6b;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.25);';
+        'background:#1F56E8;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.25);';
       document.body.appendChild(el);
       setTimeout(() => el.remove(), 6000);
     } catch (e) { /* cosmetic only */ }

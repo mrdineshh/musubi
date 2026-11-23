@@ -773,7 +773,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
     }
 
     .toggle-switch input:checked + .toggle-slider {
-      background-color: var(--primary);
+      background-color: var(--success);
     }
 
     .toggle-switch input:focus + .toggle-slider {

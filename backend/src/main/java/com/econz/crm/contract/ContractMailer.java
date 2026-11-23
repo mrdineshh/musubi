@@ -94,8 +94,8 @@ public class ContractMailer {
                 + ". It works for 10 minutes. Do not share it with anyone.\n\nEconz";
         String body = para("Hello " + esc(signer.getName()) + ",")
                 + para("Use this code to continue signing <strong>" + esc(c.getTitle()) + "</strong> (" + esc(c.getContractNumber()) + "):")
-                + "<table role=\"presentation\" align=\"center\" style=\"margin:18px auto\"><tr><td style=\"background:#eef6fb;border:1px solid #c9dff0;"
-                + "border-radius:12px;padding:14px 28px;font-size:32px;letter-spacing:10px;font-weight:700;color:#0b3a6b;font-family:Consolas,Menlo,monospace\">"
+                + "<table role=\"presentation\" align=\"center\" style=\"margin:18px auto\"><tr><td style=\"background:#E4ECFE;border:1px solid #C9D8FD;"
+                + "border-radius:12px;padding:14px 28px;font-size:32px;letter-spacing:10px;font-weight:700;color:#1A44B8;font-family:Consolas,Menlo,monospace\">"
                 + esc(code) + "</td></tr></table>"
                 + note("The code works for 10 minutes. Do not share it with anyone. Econz will never ask you for it.")
                 + note("If you did not try to sign a contract, you can ignore this email.");
@@ -234,42 +234,42 @@ public class ContractMailer {
     }
 
     private static String para(String html) {
-        return "<p style=\"margin:0 0 14px;font-size:15px;line-height:1.55;color:#1e293b\">" + html + "</p>";
+        return "<p style=\"margin:0 0 14px;font-size:15px;line-height:1.55;color:#0A0E23\">" + html + "</p>";
     }
 
     private static String note(String html) {
-        return "<p style=\"margin:0 0 12px;font-size:12.5px;line-height:1.5;color:#64748b\">" + html + "</p>";
+        return "<p style=\"margin:0 0 12px;font-size:12.5px;line-height:1.5;color:#5F6985\">" + html + "</p>";
     }
 
     /** A small two-column table of label and value. Values are escaped here. */
     private static String facts(String[][] rows) {
         StringBuilder sb = new StringBuilder("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" "
-                + "style=\"margin:6px 0 18px;border:1px solid #e4e7eb;border-radius:10px;border-collapse:separate;background:#f8fafc\">");
+                + "style=\"margin:6px 0 18px;border:1px solid #E2E7F1;border-radius:10px;border-collapse:separate;background:#F5F7FB\">");
         for (String[] r : rows) {
-            sb.append("<tr><td style=\"padding:9px 14px;font-size:12.5px;color:#64748b;width:38%;border-bottom:1px solid #edf0f3\">").append(esc(r[0]))
-                    .append("</td><td style=\"padding:9px 14px;font-size:13.5px;font-weight:600;color:#0a2342;border-bottom:1px solid #edf0f3\">")
+            sb.append("<tr><td style=\"padding:9px 14px;font-size:12.5px;color:#5F6985;width:38%;border-bottom:1px solid #E2E7F1\">").append(esc(r[0]))
+                    .append("</td><td style=\"padding:9px 14px;font-size:13.5px;font-weight:600;color:#0A0E23;border-bottom:1px solid #E2E7F1\">")
                     .append(esc(r[1])).append("</td></tr>");
         }
         return sb.append("</table>").toString();
     }
 
     private static String button(String url, String label) {
-        return "<table role=\"presentation\" style=\"margin:6px 0 18px\"><tr><td style=\"border-radius:10px;background:#0b3a6b\">"
+        return "<table role=\"presentation\" style=\"margin:6px 0 18px\"><tr><td style=\"border-radius:10px;background:#2A63F2\">"
                 + "<a href=\"" + esc(url) + "\" style=\"display:inline-block;padding:12px 26px;color:#ffffff;text-decoration:none;font-weight:700;"
-                + "font-size:15px;border-radius:10px;background:linear-gradient(135deg,#0b3a6b 0%,#1b8fc4 100%)\">" + esc(label) + "</a></td></tr></table>";
+                + "font-size:15px;border-radius:10px;background:linear-gradient(135deg,#2F6BFF 0%,#1A9BE0 100%)\">" + esc(label) + "</a></td></tr></table>";
     }
 
     /** The frame every email shares: a branded header, a white card, a quiet footer. */
     private static String layout(String heading, String bodyHtml) {
-        return "<!DOCTYPE html><html><body style=\"margin:0;padding:0;background:#eef2f6\">"
-                + "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#eef2f6;padding:24px 12px\"><tr><td align=\"center\">"
+        return "<!DOCTYPE html><html><body style=\"margin:0;padding:0;background:#F5F7FB\">"
+                + "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#F5F7FB;padding:24px 12px\"><tr><td align=\"center\">"
                 + "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:560px;font-family:'Segoe UI',Arial,sans-serif\">"
-                + "<tr><td style=\"background:#0b3a6b;background-image:linear-gradient(135deg,#061c36 0%,#0b3a6b 60%,#1b8fc4 100%);"
+                + "<tr><td style=\"background:#0A0E23;background-image:linear-gradient(135deg,#0A0E23 0%,#0F1531 100%);border-bottom:3px solid #3DDC84;"
                 + "border-radius:14px 14px 0 0;padding:20px 28px\"><div style=\"font-size:13px;font-weight:800;letter-spacing:3px;color:#ffffff\">MUSUBI</div>"
                 + "<div style=\"margin-top:6px;font-size:20px;font-weight:700;color:#ffffff\">" + esc(heading) + "</div></td></tr>"
-                + "<tr><td style=\"background:#ffffff;border:1px solid #e4e7eb;border-top:0;border-radius:0 0 14px 14px;padding:26px 28px\">"
+                + "<tr><td style=\"background:#ffffff;border:1px solid #E2E7F1;border-top:0;border-radius:0 0 14px 14px;padding:26px 28px\">"
                 + bodyHtml + "</td></tr>"
-                + "<tr><td style=\"padding:14px 8px;text-align:center;font-size:11.5px;color:#94a3b8\">Sent through Musubi. Please do not forward this email: it may contain a personal signing link.</td></tr>"
+                + "<tr><td style=\"padding:14px 8px;text-align:center;font-size:11.5px;color:#8E98B8\">Sent through Musubi. Please do not forward this email: it may contain a personal signing link.</td></tr>"
                 + "</table></td></tr></table></body></html>";
     }
 

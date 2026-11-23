@@ -55,6 +55,12 @@
   --text-muted: #5F6985;
   --text-disabled: #838CA5;
   --text-on-primary: #FFFFFF;    /* text on solid brand, status and avatar fills */
+  /* Brand green (from the logo): the secondary accent. Used for the active-state, progress and highlight touches; the action
+     buttons stay blue and confirm/delete/status keep their own colours. */
+  --accent: #3DDC84;             /* fills: bars, dots, indicator */
+  --accent-text: #0B7A5A;        /* green used as text/icon on a light surface */
+  --accent-soft: #E3F8EC;        /* tinted background */
+  --accent-line: #A9E9C7;
 
   /* 4 ─ Borders and focus ───────────────────────────────────────────────── */
   --border: #E2E7F1;
@@ -217,6 +223,10 @@
   --text-muted: #8E98B8;
   --text-disabled: #6A7396;
   --text-on-primary: #FFFFFF;
+  --accent: #3DDC84;
+  --accent-text: #52E39A;
+  --accent-soft: #10302B;
+  --accent-line: #1F5A47;
 
   /* 4 ─ Borders and focus */
   --border: #222840;

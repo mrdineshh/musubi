@@ -24,7 +24,6 @@
   --transition: 0.18s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-::selection { background: color-mix(in srgb, var(--primary) 28%, transparent); color: inherit; }
 
 /* ── Keyframes (one shared set, instead of one copy per component) ───────── */
 @keyframes econz-page-in {
@@ -85,7 +84,7 @@
   width: 3px;
   height: 0;
   border-radius: 0 3px 3px 0;
-  background: var(--nav-accent);
+  background: linear-gradient(180deg, var(--musubi-sky), var(--accent));
   transform: translateY(-50%);
   transition: height var(--dur-base) var(--ease-spring);
 }
@@ -96,7 +95,7 @@
 .sidebar.collapsed .nav-item:hover { transform: none; }
 .nav-icon { transition: transform var(--dur-base) var(--ease-spring), color var(--dur-fast); }
 .nav-item:hover .nav-icon { transform: scale(1.15); }
-.nav-item.active .nav-icon { color: var(--nav-accent); }
+.nav-item.active .nav-icon { color: var(--accent-text); }
 .nav-section-title { color: var(--nav-muted); transition: opacity var(--dur-base); animation: econz-fade-in var(--dur-slow) var(--ease-out) backwards; }
 .sidebar.collapsed .nav-section-title { background: var(--shell-line); }
 .sidebar-footer { border-top-color: var(--shell-line); }
@@ -201,7 +200,7 @@ tr:hover > td .status-badge, .card:hover .status-badge { transform: scale(1.04);
 }
 .route-progress::after {
   content: ''; display: block; width: 30%; height: 100%;
-  background: linear-gradient(90deg, transparent, var(--viz-blue), var(--primary-200));
+  background: linear-gradient(90deg, transparent, var(--musubi-blue), var(--musubi-cyan), var(--accent));
   animation: econz-progress 1s ease-in-out infinite;
 }
 
@@ -909,7 +908,22 @@ select option:checked { background-color: var(--primary-100); }
 /* ── Page canvas: flat, like the Musubi sign-in page. (The teal wave that used to sweep the corner is gone.) ── */
 .app-content {
   background-color: var(--bg-base);
+  /* a faint wash of the logo green and cyan in the far corner, fixed to the window so it does not scroll */
+  background-image:
+    radial-gradient(42% 38% at 100% 0%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 70%),
+    radial-gradient(38% 34% at 0% 100%, color-mix(in srgb, var(--musubi-cyan) 5%, transparent), transparent 70%);
+  background-attachment: fixed;
 }
+
+/* Brand ribbon: the logo's blue to cyan to green, as a hairline under the header */
+.crm-header::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; pointer-events: none;
+  background: var(--gradient-brand); opacity: 0.85;
+}
+
+/* Native checkboxes, radios, ranges and progress bars take the logo green */
+input[type='checkbox'], input[type='radio'], input[type='range'], progress { accent-color: var(--accent-text); }
+::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
 
 /* ── Dropdown lists: themed instead of the browser's default blue ─────────────
    `appearance: base-select` (Chrome/Edge 135+) lets the open list be styled; other browsers keep the native list. The
