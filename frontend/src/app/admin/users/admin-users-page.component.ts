@@ -330,7 +330,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
         <div class="crm-modal-container crm-modal-container--sm" (click)="$event.stopPropagation()">
           <div class="crm-modal-header">
             <div class="crm-modal-header-left">
-              <div class="crm-modal-header-icon" style="background: #fef2f2; color: #ef4444; border-color: #fee2e2;">
+              <div class="crm-modal-header-icon" style="background: var(--danger-light); color: var(--danger); border-color: var(--danger-border);">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <polyline points="3 6 5 6 21 6"></polyline>
                   <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
@@ -384,28 +384,28 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
       align-items: center;
       gap: 5px;
       font-size: 10px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       margin-bottom: 3px;
     }
 
     .breadcrumb-root {
-      color: var(--text-secondary, #475569);
+      color: var(--text-secondary);
       font-weight: 500;
     }
 
     .breadcrumb-sep {
-      color: var(--text-muted, #94a3b8);
+      color: var(--text-muted);
     }
 
     .breadcrumb-current {
       font-weight: 600;
-      color: var(--primary, #104b7f);
+      color: var(--brand-text);
     }
 
     .page-title {
       font-size: 21px;
       font-weight: 800;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       margin: 0 0 2px;
       letter-spacing: -0.025em;
       line-height: 1.15;
@@ -413,7 +413,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
 
     .page-subtitle {
       font-size: 10.5px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       margin: 0;
       line-height: 1.4;
     }
@@ -429,8 +429,8 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
     }
 
     .stat-pill-card {
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e5e8);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-lg, 11px);
       padding: 9px 14px;
       display: flex;
@@ -442,25 +442,25 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
     }
 
     .stat-pill-card:hover {
-      border-color: #cbd5e1;
+      border-color: var(--border-dark);
     }
 
     .stat-pill-value {
       font-size: 19px;
       font-weight: 800;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       line-height: 1.2;
       letter-spacing: -0.02em;
     }
 
     .stat-pill-value--active {
-      color: var(--success, #114f83);
+      color: var(--success);
     }
 
     .stat-pill-label {
       font-size: 9px;
       font-weight: 600;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       text-transform: none;
       letter-spacing: 0;
       margin-top: 2px;
@@ -468,8 +468,8 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
 
     /* ── Toolbar Card ───────────────────────────────────────────────────── */
     .toolbar-card {
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e5e8);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-lg, 11px);
       padding: 8px 12px;
       margin-bottom: 12px;
@@ -494,7 +494,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
       left: 9px;
       top: 50%;
       transform: translateY(-50%);
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       pointer-events: none;
     }
 
@@ -512,7 +512,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
       transform: translateY(-50%);
       background: transparent;
       border: none;
-      color: var(--text-muted, #94a3b8);
+      color: var(--text-muted);
       font-size: 11px;
       cursor: pointer;
       display: flex;
@@ -522,7 +522,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
     }
 
     .search-clear-btn:hover {
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
     }
 
     .filter-dropdown-wrap {
@@ -537,13 +537,13 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
 
     .reset-filter-btn {
       font-size: 9.5px;
-      color: var(--text-secondary, #475569);
+      color: var(--text-secondary);
     }
 
     /* ── Table & List ───────────────────────────────────────────────────── */
     .table-card {
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e5e8);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-lg, 11px);
       box-shadow: var(--shadow-sm);
       overflow: hidden;
@@ -562,22 +562,22 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
     }
 
     .crm-users-table th {
-      background-color: var(--bg-surface-subtle, #f8fafc);
+      background-color: var(--bg-surface-subtle);
       padding: 6px 10px;
       font-size: 8.5px;
       font-weight: 700;
-      color: var(--text-secondary, #475569);
+      color: var(--text-secondary);
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      border-bottom: 1px solid var(--border, #e2e5e8);
+      border-bottom: 1px solid var(--border);
       user-select: none;
     }
 
     .crm-users-table td {
       padding: 6px 10px;
-      border-bottom: 1px solid var(--border-light, #edeff2);
+      border-bottom: 1px solid var(--border-light);
       font-size: 10px;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       vertical-align: middle;
     }
 
@@ -586,7 +586,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
     }
 
     .crm-users-table tbody tr.user-row:hover {
-      background-color: var(--bg-surface-hover, #f2f4f6);
+      background-color: var(--bg-surface-hover);
     }
 
     .crm-users-table tbody tr:last-child td {
@@ -603,9 +603,9 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
       width: 26px;
       height: 26px;
       border-radius: 50%;
-      background-color: var(--green-100, #e4f1f9);
-      color: var(--green-950, #001f3e);
-      border: 1px solid #c7d2de;
+      background-color: var(--primary-100);
+      color: var(--primary-950);
+      border: 1px solid var(--border-dark);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -637,14 +637,14 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
     .user-name {
       font-weight: 600;
       font-size: 10.5px;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
     }
 
     .super-admin-pill {
       font-size: 8px;
-      background: var(--green-100, #e4f1f9);
-      color: var(--primary, #104b7f);
-      border: 1px solid #c7d2de;
+      background: var(--primary-100);
+      color: var(--brand-text);
+      border: 1px solid var(--border-dark);
       padding: 0.5px 4px;
       border-radius: 5px;
       font-weight: 700;
@@ -654,7 +654,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
 
     .user-email {
       font-size: 9.5px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
     }
 
     .table-role-select {
@@ -670,14 +670,14 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
       padding: 2px 7px;
       border-radius: 9999px;
       font-weight: 550;
-      background: var(--green-50, #eef6fb);
-      color: var(--green-850, #0b3a6b);
-      border: 1px solid #c7d2de;
+      background: var(--primary-50);
+      color: var(--primary-800);
+      border: 1px solid var(--border-dark);
       display: inline-block;
     }
 
     .empty-dash {
-      color: var(--text-muted, #94a3b8);
+      color: var(--text-muted);
       font-size: 10px;
     }
 
@@ -689,7 +689,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
 
     .joined-cell {
       font-size: 9.5px;
-      color: var(--text-secondary, #64748b);
+      color: var(--text-secondary);
     }
 
     .actions-cell {
@@ -704,14 +704,14 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
     }
 
     .delete-btn {
-      color: var(--danger, #b91c1c);
-      border-color: var(--danger-border, #f6caca);
+      color: var(--danger);
+      border-color: var(--danger-border);
     }
 
     .delete-btn:hover:not(:disabled) {
-      background-color: var(--danger-light, #fbeeed);
-      border-color: var(--danger, #b91c1c);
-      color: var(--danger, #b91c1c);
+      background-color: var(--danger-light);
+      border-color: var(--danger);
+      color: var(--danger);
     }
 
     .status-indicator-text {
@@ -720,30 +720,30 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
     }
 
     .status-indicator-text.saving {
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
     }
 
     .status-indicator-text.saved {
-      color: #1a6ca4;
+      color: var(--brand-text);
     }
 
     .status-indicator-text.deleting {
-      color: var(--danger, #b91c1c);
+      color: var(--danger);
     }
 
     /* ── Empty & Loading States ─────────────────────────────────────────── */
     .empty-table-state {
       padding: 32px 16px;
       text-align: center;
-      color: var(--text-secondary, #64748b);
+      color: var(--text-secondary);
     }
 
     .empty-icon-circle {
       width: 36px;
       height: 36px;
       border-radius: 50%;
-      background: var(--bg-surface-subtle, #f8fafc);
-      color: var(--text-muted, #94a3b8);
+      background: var(--bg-surface-subtle);
+      color: var(--text-muted);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -753,7 +753,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
     .empty-table-state h4 {
       font-size: 11.5px;
       font-weight: 700;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       margin: 0 0 3px;
     }
 
@@ -763,8 +763,8 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
     }
 
     .loading-state-card, .error-state-card {
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e5e8);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-lg, 11px);
       padding: 32px 16px;
       text-align: center;
@@ -774,8 +774,8 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
     .spinner {
       width: 18px;
       height: 18px;
-      border: 2px solid #e1e7ee;
-      border-top-color: var(--primary, #104b7f);
+      border: 2px solid var(--border);
+      border-top-color: var(--primary);
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
       margin: 0 auto 8px;
@@ -789,8 +789,8 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
       width: 24px;
       height: 24px;
       border-radius: 50%;
-      background: #fef2f2;
-      color: #ef4444;
+      background: var(--danger-light);
+      color: var(--danger);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -801,21 +801,21 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
 
     .error-message {
       font-size: 10.5px;
-      color: var(--danger, #b91c1c);
+      color: var(--danger);
       margin-bottom: 8px;
     }
 
     /* ── Form Modal Field Hints ─────────────────────────────────────────── */
     .field-hint {
       font-size: 9px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       margin-top: 2px;
       line-height: 1.35;
     }
 
     .delete-confirm-text {
       font-size: 11px;
-      color: var(--text-secondary, #334155);
+      color: var(--text-secondary);
       line-height: 1.5;
       margin: 0;
     }

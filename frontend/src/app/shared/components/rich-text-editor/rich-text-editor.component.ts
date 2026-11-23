@@ -182,16 +182,16 @@ import { DomSanitizer } from '@angular/platform-browser';
     .rich-editor-wrapper {
       display: flex;
       flex-direction: column;
-      background: #ffffff;
-      border: 1px solid var(--border-dark, #d4d8dc);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-dark);
       border-radius: var(--radius-lg, 11px);
       overflow: hidden;
       transition: border-color var(--transition, 0.15s ease), box-shadow var(--transition, 0.15s ease);
       height: 100%;
     }
     .rich-editor-wrapper.focused {
-      border-color: var(--primary, #104b7f);
-      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.14);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(10, 14, 35, 0.14);
     }
     .rich-editor-wrapper.toolbar-bottom {
       border: none;
@@ -204,14 +204,14 @@ import { DomSanitizer } from '@angular/platform-browser';
       flex-wrap: wrap;
       gap: 2px;
       padding: 3px 6px;
-      background: var(--bg-surface-subtle, #f8fafc);
-      border-bottom: 1px solid var(--border, #e2e5e8);
+      background: var(--bg-surface-subtle);
+      border-bottom: 1px solid var(--border);
       user-select: none;
       flex-shrink: 0;
     }
     .toolbar-bottom .rich-editor-toolbar {
       border-bottom: none;
-      border-top: 1px solid #e2e8f0;
+      border-top: 1px solid var(--border);
     }
 
     .tool-group {
@@ -223,7 +223,7 @@ import { DomSanitizer } from '@angular/platform-browser';
     .t-divider {
       width: 1px;
       height: 14px;
-      background: #e2e8f0;
+      background: var(--border);
       margin: 0 3px;
     }
 
@@ -237,24 +237,24 @@ import { DomSanitizer } from '@angular/platform-browser';
       background: transparent;
       border: 1px solid transparent;
       border-radius: 6px;
-      color: var(--text-secondary, #475569);
+      color: var(--text-secondary);
       cursor: pointer;
       font-size: 10px;
       transition: all var(--transition, 0.12s ease);
     }
     .t-btn:hover {
-      background: #ffffff;
-      border-color: #9ba6b3;
-      color: var(--text-primary, #0a2342);
+      background: var(--bg-surface);
+      border-color: var(--border-dark);
+      color: var(--text-primary);
       box-shadow: 0 1px 2px rgba(0,0,0,0.04);
     }
     .t-btn:active {
-      background: var(--green-50, #eef6fb);
+      background: var(--primary-50);
     }
     .t-btn.active {
-      background: var(--green-100, #e4f1f9);
-      color: var(--primary, #104b7f);
-      border-color: var(--green-300, #8ac2e4);
+      background: var(--primary-100);
+      color: var(--brand-text);
+      border-color: var(--primary-300);
       font-weight: 600;
     }
 
@@ -272,8 +272,8 @@ import { DomSanitizer } from '@angular/platform-browser';
       transition: all 0.12s ease;
     }
     .color-picker-wrap:hover {
-      background: #ffffff;
-      border-color: #cbd5e1;
+      background: var(--bg-surface);
+      border-color: var(--border-dark);
     }
     .color-indicator-text {
       font-weight: 700;
@@ -305,8 +305,8 @@ import { DomSanitizer } from '@angular/platform-browser';
       bottom: 100%;
       left: 0;
       margin-bottom: 3px;
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-dark);
       border-radius: 8px;
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
       padding: 4px;
@@ -329,7 +329,7 @@ import { DomSanitizer } from '@angular/platform-browser';
       transition: background 0.1s ease;
     }
     .emoji-btn:hover {
-      background: #eff6ff;
+      background: var(--info-bg);
     }
 
     /* URL Popover */
@@ -338,10 +338,10 @@ import { DomSanitizer } from '@angular/platform-browser';
       bottom: 100%;
       left: 0;
       margin-bottom: 4px;
-      background: #ffffff;
-      border: 1px solid var(--border-dark, #c9cfd6);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-dark);
       border-radius: 8px;
-      box-shadow: 0 10px 25px -4px rgba(0, 31, 62, 0.14), 0 4px 10px -2px rgba(0, 31, 62, 0.06);
+      box-shadow: 0 10px 25px -4px rgba(10, 14, 35, 0.14), 0 4px 10px -2px rgba(10, 14, 35, 0.06);
       padding: 8px 10px;
       z-index: 100;
       width: 260px;
@@ -352,7 +352,7 @@ import { DomSanitizer } from '@angular/platform-browser';
     .url-dropdown-label {
       font-size: 10px;
       font-weight: 700;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
     }
     .url-dropdown-row {
       display: flex;
@@ -364,21 +364,21 @@ import { DomSanitizer } from '@angular/platform-browser';
       height: 26px;
       padding: 0 8px;
       font-size: 10.5px;
-      border: 1px solid #d4d8dc;
+      border: 1px solid var(--border-dark);
       border-radius: 6px;
       outline: none;
       transition: border-color var(--transition, 0.15s ease), box-shadow var(--transition, 0.15s ease);
       box-sizing: border-box;
     }
     .url-dropdown-input:focus {
-      border-color: var(--primary, #104b7f);
-      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.14);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(10, 14, 35, 0.14);
     }
     .url-apply-btn {
       height: 26px;
       padding: 0 10px;
-      background: var(--primary, #104b7f);
-      color: #ffffff;
+      background: var(--primary);
+      color: var(--text-on-primary);
       border: none;
       border-radius: 6px;
       font-size: 10px;
@@ -387,21 +387,21 @@ import { DomSanitizer } from '@angular/platform-browser';
       transition: background-color var(--transition, 0.15s ease);
     }
     .url-apply-btn:hover {
-      background: var(--primary-hover, #0b3a6b);
+      background: var(--primary-hover);
     }
     .url-cancel-btn {
       height: 26px;
       padding: 0 7px;
       background: transparent;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       border: none;
       border-radius: 6px;
       font-size: 11px;
       cursor: pointer;
     }
     .url-cancel-btn:hover {
-      background: #f1f5f9;
-      color: var(--text-primary, #0a2342);
+      background: var(--bg-surface-subtle);
+      color: var(--text-primary);
     }
 
     /* Content Area */
@@ -410,7 +410,7 @@ import { DomSanitizer } from '@angular/platform-browser';
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       font-size: 10.5px;
       line-height: 1.45;
-      color: #14304f;
+      color: var(--text-label);
       outline: none;
       word-break: break-word;
       overflow-y: auto;
@@ -419,7 +419,7 @@ import { DomSanitizer } from '@angular/platform-browser';
 
     .rich-editor-content[placeholder]:empty:before {
       content: attr(placeholder);
-      color: #94a3b8;
+      color: var(--text-disabled);
       pointer-events: none;
       display: block;
     }
@@ -431,7 +431,7 @@ import { DomSanitizer } from '@angular/platform-browser';
     }
 
     .rich-editor-content a {
-      color: var(--color-brand-primary, #104b7f);
+      color: var(--brand-text);
       text-decoration: underline;
     }
 
@@ -449,8 +449,8 @@ import { DomSanitizer } from '@angular/platform-browser';
     .rich-editor-content blockquote {
       margin: 6px 0;
       padding-left: 8px;
-      border-left: 2px solid #cbd5e1;
-      color: #64748b;
+      border-left: 2px solid var(--border-dark);
+      color: var(--text-muted);
     }
   `]
 })

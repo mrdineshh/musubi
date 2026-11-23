@@ -126,14 +126,14 @@ const GOAL_IDEAS = ['Book product demos', 'Grow webinar sign-ups', 'Re-engage co
     .cf-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
     .cf-chip { border: 1px dashed var(--border-dark); background: var(--bg-surface); color: var(--text-secondary); font-size: 9.5px; font-weight: 600;
       padding: 2px 9px; border-radius: var(--radius-pill); cursor: pointer; transition: background var(--transition), color var(--transition), border-color var(--transition); }
-    .cf-chip:hover { background: var(--green-50); color: var(--primary); border-color: var(--green-300); border-style: solid; }
+    .cf-chip:hover { background: var(--primary-50); color: var(--brand-text); border-color: var(--primary-300); border-style: solid; }
 
-    .cf-badge { margin-left: auto; font-size: 9.5px; font-weight: 700; color: var(--primary); background: var(--green-50);
-      border: 1px solid var(--green-100); border-radius: var(--radius-pill); padding: 2px 9px; white-space: nowrap; }
+    .cf-badge { margin-left: auto; font-size: 9.5px; font-weight: 700; color: var(--brand-text); background: var(--primary-50);
+      border: 1px solid var(--primary-100); border-radius: var(--radius-pill); padding: 2px 9px; white-space: nowrap; }
 
     .cf-owner { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--border-light); border-radius: var(--radius-md); background: var(--bg-surface-subtle); }
     .cf-owner-avatar { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-      background: var(--green-50); color: var(--green-800); border: 1px solid var(--green-100); font-size: 10px; font-weight: 700; }
+      background: var(--primary-50); color: var(--primary-800); border: 1px solid var(--primary-100); font-size: 10px; font-weight: 700; }
     .cf-owner strong { display: block; font-size: 11px; color: var(--text-primary); }
     .cf-owner small { display: block; font-size: 9.5px; color: var(--text-muted); }
 

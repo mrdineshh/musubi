@@ -23,11 +23,11 @@ import { CONTRACT_NAV, ContractNavItem } from '../contracts-nav';
   `,
   styles: [`
     :host { display: block; }
-    .subnav { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid #e4e7eb; }
-    .sn { padding: 6px 12px; border-radius: 9px; font-size: 12.5px; font-weight: 700; color: #475569; text-decoration: none; transition: background .15s, color .15s; }
-    .sn:hover { background: #eef6fb; color: #104b7f; }
-    .sn--on { background: #eef6fb; color: #104b7f; box-shadow: inset 0 -2px 0 #1a6fa7; }
-    .sep { width: 1px; height: 18px; background: #e4e7eb; margin: 0 6px; }
+    .subnav { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .sn { padding: 6px 12px; border-radius: 9px; font-size: 12.5px; font-weight: 700; color: var(--text-secondary); text-decoration: none; transition: background .15s, color .15s; }
+    .sn:hover { background: var(--primary-50); color: var(--brand-text); }
+    .sn--on { background: var(--primary-50); color: var(--brand-text); box-shadow: inset 0 -2px 0 var(--primary); }
+    .sep { width: 1px; height: 18px; background: var(--border); margin: 0 6px; }
   `]
 })
 export class ContractsSubnavComponent {

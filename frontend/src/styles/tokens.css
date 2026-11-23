@@ -1,0 +1,315 @@
+/* ==========================================================================
+   Musubi design tokens
+   --------------------------------------------------------------------------
+   The ONLY place colour values are defined. Components and global styles use
+   these names (var(--...)); they never write a hex colour of their own, so a
+   theme is nothing but a set of values for the names below.
+
+   Source of the palette: the Musubi logo and the login page.
+     logo ribbons      #2F6BFF -> #1A9BE0 (blue)   #12B5C9 -> #3DDC84 (cyan to green)
+     light             canvas #F5F7FB  panel #FFFFFF  line #E2E7F1  ink #0A0E23
+     dark              canvas #0A0E23  panel #0F1531  line 8% white  ink #F2F5FC
+
+   Two themes: light (:root) and dark (:root[data-theme='dark']). Everything
+   below is defined for both. See docs/DESIGN_SYSTEM.md for the rules.
+
+   Layers, in the order they are declared
+     1  Brand primitives      the logo colours, the same in both themes
+     2  Surfaces              canvas, panel, inset, hover, selected
+     3  Text                  ink, secondary, muted, disabled, on-primary
+     4  Borders and focus
+     5  Brand / primary       the action colour and its tints
+     6  Status                success, warning, danger, info
+     7  Shadows and overlays
+     8  Gradients
+     9  Data colours          charts, categorical tones, avatars
+    10  Shell                 header and sidebar
+    11  Family aliases        Campaigns, Contracts, agreement review, dashboard
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* 1 ─ Brand primitives (the logo; identical in both themes) ───────────── */
+  --musubi-blue: #2F6BFF;
+  --musubi-sky: #1A9BE0;
+  --musubi-cyan: #12B5C9;
+  --musubi-green: #3DDC84;
+
+  /* 2 ─ Surfaces ────────────────────────────────────────────────────────── */
+  --bg-base: #F5F7FB;            /* page canvas */
+  --bg-canvas: var(--bg-base);
+  --bg-surface: #FFFFFF;         /* cards, panels, dialogs, inputs */
+  --bg-surface-subtle: #EEF2F9;  /* inset areas, table headers, zebra */
+  --bg-surface-hover: #EBF1FF;   /* row and item hover */
+  --bg-selected: #E4ECFE;        /* selected item, active nav, current tab */
+  --bg-overlay: rgba(10, 14, 35, 0.50);
+
+  /* 3 ─ Text ────────────────────────────────────────────────────────────── */
+  --text-primary: #0A0E23;
+  --text-heading: #0A0E23;
+  --text-label: #2A3350;
+  --text-secondary: #4A5470;
+  --text-muted: #5F6985;
+  --text-disabled: #838CA5;
+  --text-on-primary: #FFFFFF;    /* text on solid brand, status and avatar fills */
+
+  /* 4 ─ Borders and focus ───────────────────────────────────────────────── */
+  --border: #E2E7F1;
+  --border-light: #EDF0F7;
+  --border-dark: #BAC3D8;        /* inputs and anything that must read as an edge */
+  --ring-focus: 0 0 0 3px rgba(42, 99, 242, 0.28);
+  --shadow-glow: 0 0 0 2px rgba(42, 99, 242, 0.20);
+
+  /* 5 ─ Brand / primary ─────────────────────────────────────────────────────
+     --primary is the solid action colour (buttons, active controls). --brand-text is the same hue tuned
+     for TEXT and icons on a surface. The numbered scale is by ROLE and keeps its meaning in both themes:
+       50-200   tints: backgrounds and borders        300-400  mid tones: icons, rings
+       500-600  the action colour and its hover       700-950  brand ink: text on a tint, deep accents */
+  --primary: #2A63F2;
+  --primary-hover: #1F55E6;
+  --primary-light: #E4ECFE;
+  --primary-subtle: #F0F4FF;
+  --brand-text: #1F56E8;
+  --brand-deep: #0F2566;
+
+  --primary-50: #F0F4FF;
+  --primary-100: #E4ECFE;
+  --primary-200: #C9D8FD;
+  --primary-300: #9DB8FB;
+  --primary-400: #6F96F9;
+  --primary-500: #2A63F2;
+  --primary-600: #1F55E6;
+  --primary-700: #1A44B8;
+  --primary-800: #16378F;
+  --primary-900: #0F2566;
+  --primary-950: #0A0E23;
+
+  /* 6 ─ Status (each has text, background and border) ───────────────────── */
+  --success: #0B7A5A;
+  --success-bg: #E3F6EE;
+  --success-border: #B3E2CF;
+  --warning: #8A5A00;
+  --warning-bg: #FFF4D6;
+  --warning-border: #F0D78A;
+  --danger: #C62828;
+  --danger-hover: #A81F1F;
+  --danger-light: #FDEBEB;
+  --danger-border: #F3BEBE;
+  --info: #0B6FA0;
+  --info-bg: #E2F3FA;
+  --info-border: #B5DDF0;
+
+  /* 7 ─ Shadows (ink-tinted, never pure black) ──────────────────────────── */
+  --shadow-xs: 0 1px 2px rgba(10, 14, 35, 0.05);
+  --shadow-sm: 0 1px 2px rgba(10, 14, 35, 0.05), 0 6px 18px -10px rgba(10, 14, 35, 0.18);
+  --shadow-md: 0 4px 10px -2px rgba(10, 14, 35, 0.07), 0 2px 4px -2px rgba(10, 14, 35, 0.04);
+  --shadow-lg: 0 14px 28px -6px rgba(10, 14, 35, 0.12), 0 6px 12px -3px rgba(10, 14, 35, 0.06);
+  --shadow-card: 0 1px 2px rgba(10, 14, 35, 0.05), 0 6px 18px -10px rgba(10, 14, 35, 0.16);
+  --shadow-card-hover: 0 2px 4px rgba(10, 14, 35, 0.06), 0 16px 32px -14px rgba(10, 14, 35, 0.28);
+  --shadow-pop: 0 18px 40px -12px rgba(10, 14, 35, 0.32), 0 6px 14px -6px rgba(10, 14, 35, 0.16);
+
+  /* 8 ─ Gradients (used sparingly: the logo's own colours) ──────────────── */
+  --gradient-primary: linear-gradient(135deg, #2A63F2 0%, #1F55E6 100%);
+  --gradient-primary-hover: linear-gradient(135deg, #1F55E6 0%, #1A44B8 100%);
+  --gradient-brand: linear-gradient(135deg, #2F6BFF 0%, #12B5C9 60%, #3DDC84 100%);
+  --gradient-surface: linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 100%);   /* flat: cards are plain panels */
+
+  /* 9 ─ Data colours (charts, categorical tones, journey steps) ─────────── */
+  --viz-blue: #2F6BFF;
+  --viz-sky: #1A9BE0;
+  --viz-cyan: #0FA5B8;
+  --viz-green: #1FA866;
+  --viz-amber: #D98A06;
+  --viz-violet: #6444E0;
+  --viz-rose: #E0457A;
+  --viz-slate: #64708C;
+  --viz-grid: #E2E7F1;
+  --viz-ink: #0A0E23;
+  --viz-muted: #5F6985;
+  --viz-tooltip-bg: #0A0E23;
+  /* an ordered blue ramp (pipeline stages: early to late) */
+  --viz-ramp-1: #A9C2FF;
+  --viz-ramp-2: #7FA3FF;
+  --viz-ramp-3: #5683FF;
+  --viz-ramp-4: #2F6BFF;
+  --viz-ramp-5: #1F55E6;
+  --viz-ramp-6: #1A44B8;
+
+  /* Avatars: a person's colour, picked from their name. Tint pairs (background + text) and solid fills (white initials). */
+  --avatar-1-bg: #E4ECFE; --avatar-1-fg: #1A44B8;
+  --avatar-2-bg: #ECEBFF; --avatar-2-fg: #4338CA;
+  --avatar-3-bg: #FFF1D6; --avatar-3-fg: #8A4B06;
+  --avatar-4-bg: #DDF4F1; --avatar-4-fg: #0B6B63;
+  --avatar-5-bg: #FDE8F0; --avatar-5-fg: #A3154F;
+  --avatar-6-bg: #F1EBFF; --avatar-6-fg: #6D28D9;
+  --avatar-7-bg: #FDEBEB; --avatar-7-fg: #A61B1B;
+  --avatar-8-bg: #E3F6EE; --avatar-8-fg: #166B3F;
+  --avatar-solid-1: #2A63F2; --avatar-solid-2: #6D4AE0; --avatar-solid-3: #B45F06; --avatar-solid-4: #0B7F8F;
+  --avatar-solid-5: #C73E6C; --avatar-solid-6: #7A3FE0; --avatar-solid-7: #C62828; --avatar-solid-8: #14804A;
+
+  /* 10 ─ Shell: header and sidebar are plain panels with a hairline edge ── */
+  --shell-bg: #FFFFFF;
+  --shell-line: #E2E7F1;
+  --nav-ink: #4A5470;
+  --nav-ink-strong: #0A0E23;
+  --nav-muted: #5F6985;
+  --nav-hover: #EEF2F9;
+  --nav-active: #E4ECFE;
+  --nav-active-ink: #1F56E8;
+  --nav-accent: #2A63F2;
+
+  /* 11 ─ Family aliases: the shared vocabulary of Campaigns and Contracts, the
+          agreement review and the dashboard. They hold NO colour of their own: they
+          point at the tokens above, so these pages follow the theme automatically. */
+  --c-ink: var(--text-primary);
+  --c-ink-2: var(--text-secondary);
+  --c-muted: var(--text-muted);
+  --c-faint: var(--text-muted);
+  --c-line: var(--border);
+  --c-line-2: var(--border-light);
+  --c-surface: var(--bg-surface);
+  --c-surface-2: var(--bg-surface-subtle);
+  --c-brand: var(--brand-text);
+  --c-brand-2: var(--brand-text);
+  --c-brand-3: var(--brand-text);
+  --c-brand-soft: var(--primary-100);
+  --c-brand-ring: var(--primary-300);
+  --c-send: var(--brand-text);
+  --c-send-soft: var(--primary-100);
+  --c-wait: var(--warning);
+  --c-wait-soft: var(--warning-bg);
+  --c-cond: var(--viz-violet);
+  --c-cond-soft: var(--bg-surface-subtle);
+  --c-end: var(--text-muted);
+  --c-end-soft: var(--bg-surface-subtle);
+  --c-danger: var(--danger);
+  --c-danger-soft: var(--danger-light);
+  --c-warn: var(--warning);
+  --c-warn-soft: var(--warning-bg);
+  --c-info: var(--info);
+  --c-info-soft: var(--info-bg);
+  --c-shadow: var(--shadow-card);
+  --c-shadow-hover: var(--shadow-card-hover);
+}
+
+/* ============================================================================
+   Dark theme
+   ============================================================================ */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* 2 ─ Surfaces */
+  --bg-base: #0A0E23;
+  --bg-surface: #0F1531;
+  --bg-surface-subtle: #141B3D;
+  --bg-surface-hover: #192250;
+  --bg-selected: #1B2750;
+  --bg-overlay: rgba(2, 4, 14, 0.68);
+
+  /* 3 ─ Text */
+  --text-primary: #F2F5FC;
+  --text-heading: #FFFFFF;
+  --text-label: #CBD3EA;
+  --text-secondary: #A6AFCB;
+  --text-muted: #8E98B8;
+  --text-disabled: #6A7396;
+  --text-on-primary: #FFFFFF;
+
+  /* 4 ─ Borders and focus */
+  --border: #222840;
+  --border-light: #1A2039;
+  --border-dark: #3A4468;
+  --ring-focus: 0 0 0 3px rgba(110, 155, 255, 0.38);
+  --shadow-glow: 0 0 0 2px rgba(110, 155, 255, 0.28);
+
+  /* 5 ─ Brand / primary: the action colour stays the same blue; text and tints flip */
+  --primary: #2A63F2;
+  --primary-hover: #1F55E6;
+  --primary-light: #1B2750;
+  --primary-subtle: #141B3D;
+  --brand-text: #7BA3FF;
+  --brand-deep: #0A0E23;
+
+  --primary-50: #121A3B;
+  --primary-100: #1B2750;
+  --primary-200: #28376F;
+  --primary-300: #3D5299;
+  --primary-400: #5E7FD9;
+  --primary-500: #2A63F2;
+  --primary-600: #1F55E6;
+  --primary-700: #7BA3FF;
+  --primary-800: #A9C2FF;
+  --primary-900: #D3E0FF;
+  --primary-950: #F2F5FC;
+
+  /* 6 ─ Status */
+  --success: #3DDC84;
+  --success-bg: #10301F;
+  --success-border: #1E5A3A;
+  --warning: #FBBF24;
+  --warning-bg: #33290B;
+  --warning-border: #5E4A12;
+  --danger: #F87171;
+  --danger-hover: #FCA5A5;
+  --danger-light: #3A1620;
+  --danger-border: #6A2A36;
+  --info: #5CC8F0;
+  --info-bg: #0F2A3A;
+  --info-border: #1D4C66;
+
+  /* 7 ─ Shadows */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.30);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.34), 0 1px 2px rgba(0, 0, 0, 0.22);
+  --shadow-md: 0 4px 10px -2px rgba(0, 0, 0, 0.38), 0 2px 4px -2px rgba(0, 0, 0, 0.26);
+  --shadow-lg: 0 14px 28px -6px rgba(0, 0, 0, 0.50), 0 6px 12px -3px rgba(0, 0, 0, 0.32);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.30), 0 4px 12px -6px rgba(0, 0, 0, 0.45);
+  --shadow-card-hover: 0 2px 4px rgba(0, 0, 0, 0.34), 0 10px 22px -10px rgba(0, 0, 0, 0.60);
+  --shadow-pop: 0 18px 40px -12px rgba(0, 0, 0, 0.65), 0 6px 14px -6px rgba(0, 0, 0, 0.40);
+
+  /* 8 ─ Gradients */
+  --gradient-primary: linear-gradient(135deg, #2A63F2 0%, #1F55E6 100%);
+  --gradient-primary-hover: linear-gradient(135deg, #1F55E6 0%, #1A44B8 100%);
+  --gradient-brand: linear-gradient(135deg, #2F6BFF 0%, #12B5C9 60%, #3DDC84 100%);
+  --gradient-surface: linear-gradient(180deg, #0F1531 0%, #0F1531 100%);
+
+  /* 9 ─ Data colours: lighter, so they read on a dark panel */
+  --viz-blue: #6E9BFF;
+  --viz-sky: #4CC3F5;
+  --viz-cyan: #3FD0E3;
+  --viz-green: #3DDC84;
+  --viz-amber: #FBBF24;
+  --viz-violet: #A58BFF;
+  --viz-rose: #FF7AA5;
+  --viz-slate: #9AA6C4;
+  --viz-grid: #222840;
+  --viz-ink: #F2F5FC;
+  --viz-muted: #8E98B8;
+  --viz-tooltip-bg: #1B2750;
+  --viz-ramp-1: #3F59B8;
+  --viz-ramp-2: #5575D6;
+  --viz-ramp-3: #6E8EEF;
+  --viz-ramp-4: #7BA3FF;
+  --viz-ramp-5: #95B6FF;
+  --viz-ramp-6: #B4CBFF;
+
+  --avatar-1-bg: #1B2750; --avatar-1-fg: #9DB8FF;
+  --avatar-2-bg: #26214F; --avatar-2-fg: #B7B0FF;
+  --avatar-3-bg: #3A2E0F; --avatar-3-fg: #F6C04C;
+  --avatar-4-bg: #0F3A3A; --avatar-4-fg: #5FD9CC;
+  --avatar-5-bg: #43182E; --avatar-5-fg: #FF9DBF;
+  --avatar-6-bg: #2D2150; --avatar-6-fg: #C4A8FF;
+  --avatar-7-bg: #3A1620; --avatar-7-fg: #FF9C9C;
+  --avatar-8-bg: #10301F; --avatar-8-fg: #6FE0A0;
+
+  /* 10 ─ Shell */
+  --shell-bg: #0F1531;
+  --shell-line: #222840;
+  --nav-ink: #A6AFCB;
+  --nav-ink-strong: #F2F5FC;
+  --nav-muted: #8E98B8;
+  --nav-hover: #141B3D;
+  --nav-active: #1C284E;
+  --nav-active-ink: #7BA3FF;
+  --nav-accent: #6E9BFF;
+}

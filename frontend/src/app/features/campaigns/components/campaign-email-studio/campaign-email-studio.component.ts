@@ -169,7 +169,7 @@ interface AttachedRow {
             <div class="pv-body">
               <cmp-email-frame [doc]="previewDoc()" [device]="device()"></cmp-email-frame>
               <div class="pv-empty" *ngIf="!hasContent()">
-                <svg width="56" height="56" viewBox="0 0 84 84" fill="none" aria-hidden="true"><circle cx="42" cy="42" r="40" fill="#eef6fb"/><rect x="20" y="27" width="44" height="30" rx="6" fill="#fff" stroke="#b3d7ee" stroke-width="2"/><path d="m22 31 20 14 20-14" stroke="#1a6da5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg width="56" height="56" viewBox="0 0 84 84" fill="none" aria-hidden="true"><circle cx="42" cy="42" r="40" fill="var(--primary-50)"/><rect x="20" y="27" width="44" height="30" rx="6" fill="var(--bg-surface)" stroke="var(--primary-200)" stroke-width="2"/><path d="m22 31 20 14 20-14" stroke="var(--brand-text)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 <b>Your email appears here</b>
                 <span>{{ mode() === 'HTML' ? 'Paste or upload the HTML to see it.' : 'Start writing to see it.' }}</span>
               </div>
@@ -236,11 +236,11 @@ interface AttachedRow {
   `,
   styles: [`
     :host { display: contents; }
-    .overlay { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0, 23, 47, 0.5); backdrop-filter: blur(5px); animation: cmpFade 0.25s both; }
+    .overlay { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center; padding: 20px; background: var(--bg-overlay); backdrop-filter: blur(5px); animation: cmpFade 0.25s both; }
     /* 20% smaller than before: zoom shrinks the text and spacing too. Percentages are measured in the zoomed element's
        own units, so 100% still means "the whole window": the editor is at most 1056 x 720 on screen and never taller
        or wider than the window. */
-    .panel { zoom: 0.8; width: min(1320px, 100%); height: min(900px, 100%); background: #fff; border-radius: 20px; box-shadow: 0 30px 80px -20px rgba(0, 23, 47, 0.6); display: flex; flex-direction: column; overflow: hidden; animation: cmpPop 0.4s var(--c-ease) both; }
+    .panel { zoom: 0.8; width: min(1320px, 100%); height: min(900px, 100%); background: var(--bg-surface); border-radius: 20px; box-shadow: 0 30px 80px -20px rgba(10, 14, 35, 0.6); display: flex; flex-direction: column; overflow: hidden; animation: cmpPop 0.4s var(--c-ease) both; }
 
     .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 24px 10px; }
     .title { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
@@ -255,8 +255,8 @@ interface AttachedRow {
     .f .cmp-input, .f .cmp-select { width: 100%; height: 38px; }
 
     .modes { display: flex; align-items: center; gap: 16px; padding: 0 24px 12px; flex-wrap: wrap; }
-    .seg { position: relative; display: inline-flex; padding: 4px; border-radius: 12px; background: #eef0f3; }
-    .seg-ink { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 9px; background: #fff; box-shadow: 0 2px 8px -2px rgba(0, 32, 63, 0.2); transition: transform 0.3s var(--c-ease); }
+    .seg { position: relative; display: inline-flex; padding: 4px; border-radius: 12px; background: var(--bg-surface-subtle); }
+    .seg-ink { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 9px; background: var(--bg-surface); box-shadow: 0 2px 8px -2px rgba(10, 14, 35, 0.2); transition: transform 0.3s var(--c-ease); }
     .seg-btn { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 112px; height: 34px; padding: 0 14px; border: 0; border-radius: 9px; background: transparent; color: var(--c-muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: color 0.2s; }
     .seg-btn.on { color: var(--c-brand); }
     .seg--sm .seg-btn { min-width: 92px; height: 28px; font-size: 12px; padding: 0 10px; }
@@ -265,7 +265,7 @@ interface AttachedRow {
     .work { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; border-top: 1px solid var(--c-line-2); }
     .pane { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
     .pane--edit { padding: 14px 16px 14px 24px; gap: 10px; overflow: auto; border-right: 1px solid var(--c-line-2); }
-    .pane--preview { background: #f4f5f7; }
+    .pane--preview { background: var(--bg-surface-subtle); }
 
     /* The bubble takes the room there is: at most 500px, and never taller than the editing area, so a short window
        does not cut its top off. */
@@ -273,8 +273,8 @@ interface AttachedRow {
     .ai-dock > * { pointer-events: auto; }
     .ai-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .ai-hint { font-size: 12px; color: var(--c-muted); }
-    .ai-btn { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 14px; border: 0; border-radius: 999px; color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
-              background: linear-gradient(135deg, #2f6fed, #7c4dff 60%, #19b6a6); box-shadow: 0 6px 16px -8px rgba(76, 90, 240, .8); transition: transform .15s, box-shadow .15s, filter .15s; }
+    .ai-btn { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 14px; border: 0; border-radius: 999px; color: var(--text-on-primary); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+              background: linear-gradient(135deg, var(--viz-blue), var(--viz-violet) 60%, var(--viz-blue)); box-shadow: 0 6px 16px -8px rgba(76, 90, 240, .8); transition: transform .15s, box-shadow .15s, filter .15s; }
     .ai-btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
     .ai-btn--on { box-shadow: 0 0 0 3px rgba(124, 77, 255, .28); }
     .ai-btn--sm { height: 28px; padding: 0 12px; font-size: 12px; }
@@ -284,38 +284,38 @@ interface AttachedRow {
     .size--warn { color: var(--c-warn); }
     .fields { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .fields-l { font-size: 12px; color: var(--c-muted); font-weight: 600; margin-right: 2px; }
-    .field { height: 24px; padding: 0 10px; border-radius: 999px; border: 1px dashed #b8c5d3; background: #f0f7fc; color: var(--c-brand-2); font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; transition: all 0.15s; }
+    .field { height: 24px; padding: 0 10px; border-radius: 999px; border: 1px dashed var(--border-dark); background: var(--bg-surface-subtle); color: var(--c-brand-2); font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; transition: all 0.15s; }
     .field:hover { background: var(--c-brand-soft); border-style: solid; transform: translateY(-1px); }
     .code-wrap { position: relative; flex: 1; min-height: 260px; display: flex; }
-    .code { flex: 1; width: 100%; resize: none; border: 1px solid var(--c-line); border-radius: 12px; padding: 12px 14px; font: 12.5px/1.55 ui-monospace, 'Cascadia Code', Consolas, Menlo, monospace; color: #1f2937; background: #fbfbfc; white-space: pre; overflow: auto; tab-size: 2; transition: border-color 0.18s, box-shadow 0.18s, background 0.18s; }
-    .code:focus { outline: none; border-color: var(--c-brand-3); box-shadow: 0 0 0 3px var(--c-brand-ring); background: #fff; }
+    .code { flex: 1; width: 100%; resize: none; border: 1px solid var(--c-line); border-radius: 12px; padding: 12px 14px; font: 12.5px/1.55 ui-monospace, 'Cascadia Code', Consolas, Menlo, monospace; color: var(--text-primary); background: var(--bg-surface); white-space: pre; overflow: auto; tab-size: 2; transition: border-color 0.18s, box-shadow 0.18s, background 0.18s; }
+    .code:focus { outline: none; border-color: var(--c-brand-3); box-shadow: 0 0 0 3px var(--c-brand-ring); background: var(--bg-surface); }
     .code::placeholder { color: var(--c-faint); font-family: Inter, system-ui, sans-serif; line-height: 1.6; }
-    .code-wrap--hot .code { border-color: var(--c-brand-3); background: #eff7fb; border-style: dashed; }
+    .code-wrap--hot .code { border-color: var(--c-brand-3); background: var(--primary-50); border-style: dashed; }
     .drop-note { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--c-brand-2); pointer-events: none; font-size: 15px; }
 
-    .pv-bar { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--c-line-2); background: #fff; }
+    .pv-bar { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--c-line-2); background: var(--bg-surface); }
     .pv-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.07em; color: var(--c-muted); }
     .pv-as { font-size: 12px; color: var(--c-faint); }
     .pv-as b { color: var(--c-ink-2); }
     .pv-body { position: relative; flex: 1; min-height: 0; }
-    .pv-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: #f4f5f7; text-align: center; font-size: 12.5px; color: var(--c-muted); animation: cmpFade 0.3s both; }
+    .pv-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: var(--bg-surface-subtle); text-align: center; font-size: 12.5px; color: var(--c-muted); animation: cmpFade 0.3s both; }
     .pv-empty b { color: var(--c-ink); font-size: 14px; margin-top: 6px; }
 
-    .attach { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 24px; border-top: 1px solid var(--c-line-2); background: #fff; }
+    .attach { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 24px; border-top: 1px solid var(--c-line-2); background: var(--bg-surface); }
     .attach-note { font-size: 12px; color: var(--c-muted); }
-    .achip { display: inline-flex; align-items: center; gap: 8px; max-width: 320px; height: 30px; padding: 0 6px 0 12px; border-radius: 999px; background: #f1f5f9; border: 1px solid #e2e8f0; font-size: 12.5px; animation: cmpFade 0.25s both; }
-    .achip--new { background: #eef6ff; border-color: #cfe1fb; }
+    .achip { display: inline-flex; align-items: center; gap: 8px; max-width: 320px; height: 30px; padding: 0 6px 0 12px; border-radius: 999px; background: var(--bg-surface-subtle); border: 1px solid var(--border); font-size: 12.5px; animation: cmpFade 0.25s both; }
+    .achip--new { background: var(--primary-50); border-color: var(--primary-200); }
     .achip-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--c-ink-2); }
     .achip small { color: var(--c-muted); white-space: nowrap; font-size: 11.5px; }
     .achip button { width: 20px; height: 20px; border: 0; border-radius: 50%; background: transparent; color: var(--c-muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .achip button:hover { background: var(--c-danger-soft); color: var(--c-danger); }
-    .checks { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 24px; border-top: 1px solid var(--c-line-2); background: #fbfbfc; max-height: 96px; overflow: auto; }
-    .chk { font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #eef0f2; color: var(--c-ink-2); animation: cmpFade 0.3s both; }
+    .checks { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 24px; border-top: 1px solid var(--c-line-2); background: var(--bg-surface); max-height: 96px; overflow: auto; }
+    .chk { font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--bg-surface-subtle); color: var(--c-ink-2); animation: cmpFade 0.3s both; }
     .chk--ok { background: var(--c-send-soft); color: var(--c-send); }
     .chk--warn { background: var(--c-warn-soft); color: var(--c-warn); }
     .chk--bad { background: var(--c-danger-soft); color: var(--c-danger); }
 
-    .foot { display: flex; align-items: center; gap: 10px; padding: 12px 24px; border-top: 1px solid var(--c-line-2); background: #fff; flex-wrap: wrap; }
+    .foot { display: flex; align-items: center; gap: 10px; padding: 12px 24px; border-top: 1px solid var(--c-line-2); background: var(--bg-surface); flex-wrap: wrap; }
     .test { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .test-note { font-size: 12px; color: var(--c-muted); }
     .test-note--ok { display: inline-flex; align-items: center; gap: 5px; color: var(--c-send); font-weight: 600; animation: cmpFadeUp 0.3s both; }

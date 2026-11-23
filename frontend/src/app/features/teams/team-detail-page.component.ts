@@ -425,7 +425,7 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      color: var(--text-secondary, #334155);
+      color: var(--text-secondary);
       text-decoration: none;
       font-size: 10.5px;
       font-weight: 550;
@@ -435,13 +435,13 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
     }
 
     .back-link:hover {
-      color: var(--primary, #104b7f);
-      background: var(--green-50, #eef6fb);
+      color: var(--brand-text);
+      background: var(--primary-50);
     }
 
     .card {
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e5e8);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-lg, 11px);
       box-shadow: var(--shadow-sm);
       margin-bottom: 10px;
@@ -472,9 +472,9 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
       width: 34px;
       height: 34px;
       border-radius: var(--radius-sm, 4px);
-      background: #e1e7ee;
-      color: #062e57;
-      border: 1px solid #c6d1dd;
+      background: var(--border);
+      color: var(--text-heading);
+      border: 1px solid var(--border-dark);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -498,14 +498,14 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
     .team-title {
       font-size: 14px;
       font-weight: 700;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       margin: 0;
       letter-spacing: -0.015em;
     }
 
     .team-description {
       font-size: 10px;
-      color: var(--text-secondary, #334155);
+      color: var(--text-secondary);
       margin: 0;
       max-width: 650px;
       line-height: 1.4;
@@ -524,7 +524,7 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
       gap: 12px;
       padding-top: 10px;
-      border-top: 1px solid var(--border-light, #edeff2);
+      border-top: 1px solid var(--border-light);
     }
 
     .info-box {
@@ -538,13 +538,13 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
       font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
     }
 
     .info-value {
       font-size: 11px;
       font-weight: 600;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
     }
 
     .manager-display {
@@ -560,9 +560,9 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #062e57;
-      background: #e1e7ee !important;
-      border: 1px solid #c6d1dd;
+      color: var(--text-heading);
+      background: var(--border) !important;
+      border: 1px solid var(--border-dark);
       font-size: 9px;
       font-weight: 700;
       flex-shrink: 0;
@@ -577,7 +577,7 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
     .manager-name {
       font-size: 10.5px;
       font-weight: 600;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -585,7 +585,7 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
 
     .manager-email {
       font-size: 9px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -594,7 +594,7 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
     .tabs-nav {
       display: flex;
       gap: 8px;
-      border-bottom: 2px solid var(--border-light, #edeff2);
+      border-bottom: 2px solid var(--border-light);
       margin-bottom: 10px;
     }
 
@@ -604,7 +604,7 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
       background: transparent;
       font-size: 10.5px;
       font-weight: 600;
-      color: var(--text-secondary, #334155);
+      color: var(--text-secondary);
       cursor: pointer;
       position: relative;
       margin-bottom: -2px;
@@ -614,61 +614,61 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
     }
 
     .tab-btn:hover {
-      color: var(--primary, #104b7f);
+      color: var(--brand-text);
     }
 
     .tab-btn.active {
-      color: var(--green-900, #001f3e);
-      border-bottom-color: var(--primary, #104b7f);
+      color: var(--primary-900);
+      border-bottom-color: var(--primary);
     }
 
     .card-header {
       padding: 8px 12px;
-      border-bottom: 1px solid var(--border-light, #edeff2);
+      border-bottom: 1px solid var(--border-light);
       display: flex;
       justify-content: space-between;
       align-items: center;
-      background: #f8fafc;
+      background: var(--bg-surface-subtle);
     }
 
     .card-title {
       font-size: 12px;
       font-weight: 700;
       margin: 0;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
     }
 
     .record-subtabs {
       display: flex;
       gap: 5px;
       padding: 6px 10px;
-      border-bottom: 1px solid var(--border-light, #edeff2);
-      background: #fafaf7;
+      border-bottom: 1px solid var(--border-light);
+      background: var(--bg-surface);
     }
 
     .subtab-btn {
       padding: 3px 10px;
       border-radius: var(--radius-sm, 4px);
-      border: 1px solid var(--border, #e2e5e8);
-      background: #ffffff;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
       font-size: 10px;
       font-weight: 550;
-      color: var(--text-secondary, #334155);
+      color: var(--text-secondary);
       cursor: pointer;
       transition: all 0.15s ease;
       font-family: inherit;
     }
 
     .subtab-btn:hover {
-      background: var(--green-50, #eef6fb);
-      color: var(--primary, #104b7f);
-      border-color: #c9cfd6;
+      background: var(--primary-50);
+      color: var(--brand-text);
+      border-color: var(--border-dark);
     }
 
     .subtab-btn.active {
-      background: #e4f1f9;
-      color: #001f3e;
-      border-color: #bfddf0;
+      background: var(--primary-100);
+      color: var(--text-heading);
+      border-color: var(--primary-200);
       font-weight: 650;
     }
 
@@ -685,13 +685,13 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
 
     .member-name {
       font-weight: 600;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       font-size: 10.5px;
     }
 
     .member-email {
       font-size: 9px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
     }
 
     .role-cell {
@@ -709,27 +709,27 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
     }
 
     .badge-role {
-      background: #f2f3f5;
-      color: #2d3845;
-      border: 1px solid #dce0e4;
+      background: var(--bg-surface-subtle);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-dark);
     }
 
     .badge-manager {
-      background: #fef3c7;
-      color: #92400e;
-      border: 1px solid #fde68a;
+      background: var(--warning-bg);
+      color: var(--warning);
+      border: 1px solid var(--warning-border);
     }
 
     .badge-primary-team {
-      background: #e4f1f9;
-      color: #001f3e;
-      border: 1px solid #bfddf0;
+      background: var(--primary-100);
+      color: var(--text-heading);
+      border: 1px solid var(--primary-200);
     }
 
     .badge-subtle {
-      background: #f4f5f6;
-      color: #4a535e;
-      border: 1px solid #dbdfe3;
+      background: var(--bg-surface-subtle);
+      color: var(--text-muted);
+      border: 1px solid var(--border-dark);
     }
 
     .action-buttons {
@@ -746,23 +746,23 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
       width: 24px;
       height: 24px;
       border-radius: var(--radius-sm, 4px);
-      border: 1px solid var(--border, #c9cfd6);
-      background: #ffffff;
-      color: var(--text-secondary, #334155);
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
       cursor: pointer;
       transition: all 0.15s ease;
       padding: 0;
     }
 
     .manager-lock {
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       display: inline-flex;
       align-items: center;
       padding: 3px;
     }
 
     .record-link {
-      color: var(--primary, #104b7f);
+      color: var(--brand-text);
       font-weight: 600;
       text-decoration: none;
     }
@@ -774,7 +774,7 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
     .empty-records {
       text-align: center;
       padding: 28px 16px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       font-size: 11px;
     }
 
@@ -786,8 +786,8 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
     .spinner {
       width: 20px;
       height: 20px;
-      border: 2px solid rgba(16, 75, 127, 0.15);
-      border-top-color: var(--primary, #104b7f);
+      border: 2px solid color-mix(in srgb, var(--primary) 15%, transparent);
+      border-top-color: var(--primary);
       border-radius: 50%;
       animation: spin 0.7s linear infinite;
       margin: 0 auto;
@@ -804,7 +804,7 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
       left: 0;
       width: 100vw;
       height: 100vh;
-      background: rgba(0, 24, 48, 0.45);
+      background: var(--bg-overlay);
       backdrop-filter: blur(4px);
       display: flex;
       align-items: center;
@@ -813,29 +813,29 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
     }
 
     .modal-dialog {
-      background: #ffffff;
+      background: var(--bg-surface);
       border-radius: var(--radius-md, 6px);
-      box-shadow: 0 16px 32px -4px rgba(0, 31, 62, 0.18);
+      box-shadow: 0 16px 32px -4px rgba(10, 14, 35, 0.18);
       width: 100%;
       max-width: 440px;
       overflow: hidden;
-      border: 1px solid var(--border, #e2e5e8);
+      border: 1px solid var(--border);
     }
 
     .modal-header {
       padding: 10px 14px;
-      border-bottom: 1px solid var(--border-light, #edeff2);
+      border-bottom: 1px solid var(--border-light);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: #f8fafc;
+      background: var(--bg-surface-subtle);
     }
 
     .modal-title {
       font-size: 12.5px;
       font-weight: 700;
       margin: 0;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
     }
 
     .btn-close {
@@ -843,15 +843,15 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
       background: transparent;
       font-size: 14px;
       cursor: pointer;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       border-radius: var(--radius-sm, 4px);
       padding: 2px 6px;
       line-height: 1;
     }
 
     .btn-close:hover {
-      background: var(--green-50, #eef6fb);
-      color: var(--text-primary, #0a2342);
+      background: var(--primary-50);
+      color: var(--text-primary);
     }
 
     .modal-body {
@@ -867,37 +867,37 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
     .form-label {
       font-size: 10.5px;
       font-weight: 600;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
     }
 
     .form-control {
       width: 100%;
       height: 28px;
       padding: 4px 8px;
-      border: 1px solid var(--border-dark, #c9cfd6);
+      border: 1px solid var(--border-dark);
       border-radius: var(--radius-sm, 4px);
       font-size: 11px;
       outline: none;
       transition: border-color 0.15s;
-      background: #ffffff;
-      color: var(--text-primary, #0a2342);
+      background: var(--bg-surface);
+      color: var(--text-primary);
     }
 
     .form-control:focus {
-      border-color: var(--primary, #104b7f);
-      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.15);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(10, 14, 35, 0.15);
     }
 
     .field-error {
       font-size: 10px;
-      color: #ef4444;
+      color: var(--danger);
       margin-top: 4px;
     }
 
     .modal-footer {
       padding: 10px 14px;
-      border-top: 1px solid var(--border-light, #edeff2);
-      background: #fafaf8;
+      border-top: 1px solid var(--border-light);
+      background: var(--bg-surface-subtle);
       display: flex;
       justify-content: flex-end;
       gap: 8px;

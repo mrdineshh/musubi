@@ -240,7 +240,7 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
     .page-title {
       font-size: 21px;
       font-weight: 800;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       margin: 0 0 2px;
       letter-spacing: -0.025em;
       line-height: 1.15;
@@ -248,13 +248,13 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
 
     .page-subtitle {
       font-size: 10.5px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       margin: 0;
     }
 
     .card {
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e5e8);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-lg, 11px);
       box-shadow: var(--shadow-sm);
     }
@@ -282,7 +282,7 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
     .search-box svg {
       position: absolute;
       left: 8px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       pointer-events: none;
     }
 
@@ -290,18 +290,18 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
       width: 100%;
       height: 28px;
       padding: 2px 24px 2px 28px;
-      border: 1px solid var(--border-dark, #c9cfd6);
+      border: 1px solid var(--border-dark);
       border-radius: var(--radius-sm, 4px);
       font-size: 10.5px;
-      background: var(--bg-surface, #ffffff);
-      color: var(--text-primary, #0a2342);
+      background: var(--bg-surface);
+      color: var(--text-primary);
       outline: none;
       transition: border-color var(--transition);
     }
 
     .search-input:focus {
-      border-color: var(--primary, #104b7f);
-      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.15);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(10, 14, 35, 0.15);
     }
 
     .clear-btn {
@@ -309,7 +309,7 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
       right: 6px;
       border: none;
       background: transparent;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       cursor: pointer;
       font-size: 11px;
       padding: 2px 4px;
@@ -317,8 +317,8 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
     }
 
     .clear-btn:hover {
-      color: var(--text-primary, #0a2342);
-      background: #f1f5f9;
+      color: var(--text-primary);
+      background: var(--bg-surface-subtle);
     }
 
     .status-filter {
@@ -329,18 +329,18 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
       width: 100%;
       height: 28px;
       padding: 2px 24px 2px 8px;
-      border: 1px solid var(--border-dark, #c9cfd6);
+      border: 1px solid var(--border-dark);
       border-radius: var(--radius-sm, 4px);
       font-size: 10.5px;
-      background: var(--bg-surface, #ffffff);
-      color: var(--text-primary, #0a2342);
+      background: var(--bg-surface);
+      color: var(--text-primary);
       cursor: pointer;
       outline: none;
     }
 
     .filter-select:focus {
-      border-color: var(--primary, #104b7f);
-      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.15);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(10, 14, 35, 0.15);
     }
 
     .state-container {
@@ -351,8 +351,8 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
     .spinner {
       width: 20px;
       height: 20px;
-      border: 2px solid rgba(16, 75, 127, 0.2);
-      border-top-color: var(--primary, #104b7f);
+      border: 2px solid color-mix(in srgb, var(--primary) 20%, transparent);
+      border-top-color: var(--primary);
       border-radius: 50%;
       animation: spin 0.7s linear infinite;
       margin: 0 auto;
@@ -364,12 +364,12 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
 
     .state-text {
       margin-top: 6px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       font-size: 10.5px;
     }
 
     .error-msg {
-      color: #ef4444;
+      color: var(--danger);
       font-size: 10.5px;
       margin-bottom: 8px;
     }
@@ -383,9 +383,9 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
       width: 34px;
       height: 34px;
       border-radius: 50%;
-      background: #e1e7ee;
-      color: #062e57;
-      border: 1px solid #c6d1dd;
+      background: var(--border);
+      color: var(--text-heading);
+      border: 1px solid var(--border-dark);
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -395,13 +395,13 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
     .empty-title {
       font-size: 12.5px;
       font-weight: 700;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       margin: 0 0 3px;
     }
 
     .empty-subtitle {
       font-size: 10px;
-      color: var(--text-secondary, #334155);
+      color: var(--text-secondary);
       margin: 0 0 10px;
     }
 
@@ -417,7 +417,7 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
 
     .team-name-link {
       font-weight: 600;
-      color: var(--primary, #104b7f);
+      color: var(--brand-text);
       text-decoration: none;
       font-size: 10.5px;
     }
@@ -428,7 +428,7 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
 
     .team-desc {
       font-size: 9.5px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       max-width: 340px;
       white-space: nowrap;
       overflow: hidden;
@@ -448,22 +448,22 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
 
     .manager-name {
       font-weight: 600;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       font-size: 10.5px;
     }
 
     .manager-email {
       font-size: 9px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
     }
 
     .badge-subtle {
       display: inline-flex;
       padding: 1.5px 6px;
       border-radius: var(--radius-sm, 4px);
-      background: #f0f2f4;
-      color: #2b3745;
-      border: 1px solid #d1d8df;
+      background: var(--bg-surface-subtle);
+      color: var(--text-secondary);
+      border: 1px solid var(--primary-200);
       font-size: 9px;
       font-weight: 600;
     }
@@ -482,9 +482,9 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
       width: 24px;
       height: 24px;
       border-radius: var(--radius-sm, 4px);
-      border: 1px solid var(--border, #c9cfd6);
-      background: #ffffff;
-      color: var(--text-secondary, #334155);
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
       cursor: pointer;
       text-decoration: none;
       transition: all 0.15s ease;
@@ -492,9 +492,9 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
     }
 
     .btn-edit:hover {
-      background: #e4f0fa;
-      color: #104b7f;
-      border-color: #bfddf0;
+      background: var(--bg-surface-hover);
+      color: var(--brand-text);
+      border-color: var(--primary-200);
     }
   `],
   styleUrls: ['../../shared/styles/teams-shared.css']

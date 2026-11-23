@@ -50,8 +50,8 @@ import { CommonModule } from '@angular/common';
     .pagination-page {
       padding: 1px 7px;
       border-radius: 999px;
-      background: var(--green-50);
-      color: var(--green-700);
+      background: var(--primary-50);
+      color: var(--primary-700);
       font-weight: 600;
     }
     .pagination-controls {

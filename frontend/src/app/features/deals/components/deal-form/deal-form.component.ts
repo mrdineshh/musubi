@@ -254,7 +254,7 @@ export interface DealFormPayload extends DealCreateRequest {
     .rf-hint { font-size: 10px; line-height: 1.4; color: var(--text-secondary); margin: 4px 0 0; }
     .rf-hint strong { color: var(--text-primary); font-weight: 650; }
     .rf-hint--wide { grid-column: 1 / -1; margin-top: -2px; padding: 6px 8px; border-radius: 6px;
-                     background: var(--info-bg, #eef6fb); border: 1px solid var(--info-border, #c4e0f1); }
+                     background: var(--info-bg); border: 1px solid var(--info-border); }
   `]
 })
 export class DealFormComponent implements OnInit {

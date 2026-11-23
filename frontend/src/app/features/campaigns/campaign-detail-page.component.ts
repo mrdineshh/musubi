@@ -236,11 +236,11 @@ interface FunnelRow {
               <ng-container *ngIf="c.openRate !== null; else notSent">
                 <div class="gauges">
                   <div class="gauge">
-                    <span class="gauge-ring" [style.--p]="c.openRate! * 100" style="--tone: #104d80"><b><span [cmpCountUp]="c.openRate" cmpFormat="percent"></span></b></span>
+                    <span class="gauge-ring" [style.--p]="c.openRate! * 100" style="--tone: var(--brand-text)"><b><span [cmpCountUp]="c.openRate" cmpFormat="percent"></span></b></span>
                     <span class="gauge-l">Open rate</span>
                   </div>
                   <div class="gauge">
-                    <span class="gauge-ring" [style.--p]="(c.clickRate ?? 0) * 100" style="--tone: #2563eb"><b><span [cmpCountUp]="c.clickRate" cmpFormat="percent"></span></b></span>
+                    <span class="gauge-ring" [style.--p]="(c.clickRate ?? 0) * 100" style="--tone: var(--brand-text)"><b><span [cmpCountUp]="c.clickRate" cmpFormat="percent"></span></b></span>
                     <span class="gauge-l">Click rate</span>
                   </div>
                   <div class="gauge">
@@ -347,7 +347,7 @@ interface FunnelRow {
             </div>
 
             <div class="cmp-empty" *ngIf="!audienceLoading() && audience().length === 0">
-              <svg width="72" height="72" viewBox="0 0 84 84" fill="none" aria-hidden="true"><circle cx="42" cy="42" r="40" fill="#eef6fb"/><circle cx="34" cy="34" r="8" fill="#fff" stroke="#b3d7ee" stroke-width="2"/><path d="M20 62c0-8 6-14 14-14s14 6 14 14" stroke="#1a6da5" stroke-width="2.4" stroke-linecap="round"/><circle cx="54" cy="36" r="6" fill="#fff" stroke="#b3d7ee" stroke-width="2"/><path d="M50 50c8-1 14 4 14 12" stroke="#1a6da5" stroke-width="2.4" stroke-linecap="round"/></svg>
+              <svg width="72" height="72" viewBox="0 0 84 84" fill="none" aria-hidden="true"><circle cx="42" cy="42" r="40" fill="var(--primary-50)"/><circle cx="34" cy="34" r="8" fill="var(--bg-surface)" stroke="var(--primary-200)" stroke-width="2"/><path d="M20 62c0-8 6-14 14-14s14 6 14 14" stroke="var(--brand-text)" stroke-width="2.4" stroke-linecap="round"/><circle cx="54" cy="36" r="6" fill="var(--bg-surface)" stroke="var(--primary-200)" stroke-width="2"/><path d="M50 50c8-1 14 4 14 12" stroke="var(--brand-text)" stroke-width="2.4" stroke-linecap="round"/></svg>
               <h3 class="cmp-empty-title">No one in this campaign yet</h3>
               <p class="cmp-empty-text">Add CRM contacts, or upload a CSV of the people who should receive these emails.</p>
               <button class="cmp-btn cmp-btn--primary" *ngIf="c.canEdit && editable(c)" (click)="showPicker.set(true)">Add people</button>
@@ -415,7 +415,7 @@ interface FunnelRow {
 
           <div class="cmp-card" *ngIf="!emailsLoading() && emails().length === 0">
             <div class="cmp-empty">
-              <svg width="72" height="72" viewBox="0 0 84 84" fill="none" aria-hidden="true"><circle cx="42" cy="42" r="40" fill="#eef6fb"/><rect x="20" y="27" width="44" height="30" rx="6" fill="#fff" stroke="#b3d7ee" stroke-width="2"/><path d="m22 31 20 14 20-14" stroke="#1a6da5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <svg width="72" height="72" viewBox="0 0 84 84" fill="none" aria-hidden="true"><circle cx="42" cy="42" r="40" fill="var(--primary-50)"/><rect x="20" y="27" width="44" height="30" rx="6" fill="var(--bg-surface)" stroke="var(--primary-200)" stroke-width="2"/><path d="m22 31 20 14 20-14" stroke="var(--brand-text)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
               <h3 class="cmp-empty-title">No emails yet</h3>
               <p class="cmp-empty-text">Paste a finished HTML design from your design tool, or write a simple message. You can arrange the emails in a journey afterwards.</p>
               <div class="empty-actions" *ngIf="c.canEdit && editable(c)">
@@ -475,12 +475,12 @@ interface FunnelRow {
 
           <ng-container *ngIf="analytics() as a">
             <div class="tiles">
-              <article class="tile cmp-card cmp-card--hover fade-up" style="--i: 0; --tone: #64748b"><span class="t-l">Audience</span><span class="t-n" [cmpCountUp]="a.audience"></span><span class="t-s">contacts</span></article>
-              <article class="tile cmp-card cmp-card--hover fade-up" style="--i: 1; --tone: #104d80"><span class="t-l">Emails sent</span><span class="t-n" [cmpCountUp]="a.sent"></span><span class="t-s" *ngIf="a.queued">{{ a.queued | number }} waiting</span><span class="t-s" *ngIf="!a.queued">delivered to Gmail</span></article>
-              <article class="tile cmp-card cmp-card--hover fade-up" style="--i: 2; --tone: #2563eb"><span class="t-l">Opened</span><span class="t-n" [cmpCountUp]="a.opened"></span><span class="t-s">{{ a.openRate === null ? '—' : (a.openRate * 100 | number: '1.0-1') + '% of sent' }}</span></article>
-              <article class="tile cmp-card cmp-card--hover fade-up" style="--i: 3; --tone: #4f46e5"><span class="t-l">Clicked</span><span class="t-n" [cmpCountUp]="a.clicked"></span><span class="t-s">{{ a.clickRate === null ? '—' : (a.clickRate * 100 | number: '1.0-1') + '% of sent' }}</span></article>
-              <article class="tile cmp-card cmp-card--hover fade-up" style="--i: 4; --tone: #b45309"><span class="t-l">Replied</span><span class="t-n" [cmpCountUp]="a.replied"></span><span class="t-s">{{ a.replyRate === null ? '—' : (a.replyRate * 100 | number: '1.0-1') + '% of sent' }}</span></article>
-              <article class="tile cmp-card cmp-card--hover fade-up" style="--i: 5; --tone: #dc2626"><span class="t-l">Unsubscribed</span><span class="t-n" [cmpCountUp]="a.unsubscribed"></span><span class="t-s" *ngIf="a.failed || a.skipped">{{ a.failed }} failed · {{ a.skipped }} skipped</span><span class="t-s" *ngIf="!a.failed && !a.skipped">opted out</span></article>
+              <article class="tile cmp-card cmp-card--hover fade-up" style="--i: 0; --tone: var(--text-muted)"><span class="t-l">Audience</span><span class="t-n" [cmpCountUp]="a.audience"></span><span class="t-s">contacts</span></article>
+              <article class="tile cmp-card cmp-card--hover fade-up" style="--i: 1; --tone: var(--brand-text)"><span class="t-l">Emails sent</span><span class="t-n" [cmpCountUp]="a.sent"></span><span class="t-s" *ngIf="a.queued">{{ a.queued | number }} waiting</span><span class="t-s" *ngIf="!a.queued">delivered to Gmail</span></article>
+              <article class="tile cmp-card cmp-card--hover fade-up" style="--i: 2; --tone: var(--brand-text)"><span class="t-l">Opened</span><span class="t-n" [cmpCountUp]="a.opened"></span><span class="t-s">{{ a.openRate === null ? '—' : (a.openRate * 100 | number: '1.0-1') + '% of sent' }}</span></article>
+              <article class="tile cmp-card cmp-card--hover fade-up" style="--i: 3; --tone: var(--viz-violet)"><span class="t-l">Clicked</span><span class="t-n" [cmpCountUp]="a.clicked"></span><span class="t-s">{{ a.clickRate === null ? '—' : (a.clickRate * 100 | number: '1.0-1') + '% of sent' }}</span></article>
+              <article class="tile cmp-card cmp-card--hover fade-up" style="--i: 4; --tone: var(--warning)"><span class="t-l">Replied</span><span class="t-n" [cmpCountUp]="a.replied"></span><span class="t-s">{{ a.replyRate === null ? '—' : (a.replyRate * 100 | number: '1.0-1') + '% of sent' }}</span></article>
+              <article class="tile cmp-card cmp-card--hover fade-up" style="--i: 5; --tone: var(--danger)"><span class="t-l">Unsubscribed</span><span class="t-n" [cmpCountUp]="a.unsubscribed"></span><span class="t-s" *ngIf="a.failed || a.skipped">{{ a.failed }} failed · {{ a.skipped }} skipped</span><span class="t-s" *ngIf="!a.failed && !a.skipped">opted out</span></article>
             </div>
 
             <div class="agrid">
@@ -501,9 +501,9 @@ interface FunnelRow {
                 <div class="donut-wrap">
                   <span class="donut" [style.background]="donutStyle(j)"><b>{{ j.active + j.pending + j.completed + j.exited | number }}</b><small>contacts</small></span>
                   <ul class="legend">
-                    <li><i style="background: #1a6da5"></i>In progress <b>{{ j.active + j.pending | number }}</b></li>
-                    <li><i style="background: #6366f1"></i>Finished <b>{{ j.completed | number }}</b></li>
-                    <li><i style="background: #f59e0b"></i>Left early <b>{{ j.exited | number }}</b></li>
+                    <li><i style="background: var(--primary)"></i>In progress <b>{{ j.active + j.pending | number }}</b></li>
+                    <li><i style="background: var(--viz-violet)"></i>Finished <b>{{ j.completed | number }}</b></li>
+                    <li><i style="background: var(--viz-amber)"></i>Left early <b>{{ j.exited | number }}</b></li>
                   </ul>
                 </div>
                 <div class="reasons" *ngIf="exitReasonList(j.exitReasons).length">
@@ -520,8 +520,8 @@ interface FunnelRow {
                      tabindex="0" role="button" (click)="selectEmail(e.emailId, true)" (keydown.enter)="selectEmail(e.emailId, true)">
                   <span class="en"><b>{{ e.name }}</b></span>
                   <span>{{ e.sent | number }}</span>
-                  <span><span class="mbar"><i [style.width.%]="(e.openRate ?? 0) * 100" style="--tone: #2563eb"></i></span>{{ e.opened | number }}<small *ngIf="e.openRate !== null"> {{ e.openRate * 100 | number: '1.0-0' }}%</small></span>
-                  <span><span class="mbar"><i [style.width.%]="(e.clickRate ?? 0) * 100" style="--tone: #4f46e5"></i></span>{{ e.clicked | number }}<small *ngIf="e.clickRate !== null"> {{ e.clickRate * 100 | number: '1.0-0' }}%</small></span>
+                  <span><span class="mbar"><i [style.width.%]="(e.openRate ?? 0) * 100" style="--tone: var(--brand-text)"></i></span>{{ e.opened | number }}<small *ngIf="e.openRate !== null"> {{ e.openRate * 100 | number: '1.0-0' }}%</small></span>
+                  <span><span class="mbar"><i [style.width.%]="(e.clickRate ?? 0) * 100" style="--tone: var(--viz-violet)"></i></span>{{ e.clicked | number }}<small *ngIf="e.clickRate !== null"> {{ e.clickRate * 100 | number: '1.0-0' }}%</small></span>
                   <span>{{ e.replied | number }}</span>
                   <span [class.bad]="e.failed > 0">{{ e.failed | number }}</span>
                 </div>
@@ -561,12 +561,12 @@ interface FunnelRow {
                   </button>
                 </div>
                 <div class="mtiles">
-                  <div class="mtile" style="--tone: #104d80"><span class="t-l">Sent</span><b>{{ m.sent | number }}</b><small *ngIf="m.queued">{{ m.queued | number }} waiting</small></div>
-                  <div class="mtile" style="--tone: #2563eb"><span class="t-l">Opened</span><b>{{ m.opened | number }}</b><small>{{ m.openRate === null ? '—' : (m.openRate * 100 | number: '1.0-0') + '%' }}</small></div>
-                  <div class="mtile" style="--tone: #4f46e5"><span class="t-l">Clicked</span><b>{{ m.clicked | number }}</b><small>{{ m.clickRate === null ? '—' : (m.clickRate * 100 | number: '1.0-0') + '%' }}</small></div>
-                  <div class="mtile" style="--tone: #b45309"><span class="t-l">Replied</span><b>{{ m.replied | number }}</b><small>{{ m.replyRate === null ? '—' : (m.replyRate * 100 | number: '1.0-0') + '%' }}</small></div>
-                  <div class="mtile" style="--tone: #dc2626"><span class="t-l">Unsubscribed</span><b>{{ m.unsubscribed | number }}</b><small>opted out</small></div>
-                  <div class="mtile" style="--tone: #64748b"><span class="t-l">Not sent</span><b>{{ m.failed + m.skipped | number }}</b><small>{{ m.failed }} failed · {{ m.skipped }} skipped</small></div>
+                  <div class="mtile" style="--tone: var(--brand-text)"><span class="t-l">Sent</span><b>{{ m.sent | number }}</b><small *ngIf="m.queued">{{ m.queued | number }} waiting</small></div>
+                  <div class="mtile" style="--tone: var(--brand-text)"><span class="t-l">Opened</span><b>{{ m.opened | number }}</b><small>{{ m.openRate === null ? '—' : (m.openRate * 100 | number: '1.0-0') + '%' }}</small></div>
+                  <div class="mtile" style="--tone: var(--viz-violet)"><span class="t-l">Clicked</span><b>{{ m.clicked | number }}</b><small>{{ m.clickRate === null ? '—' : (m.clickRate * 100 | number: '1.0-0') + '%' }}</small></div>
+                  <div class="mtile" style="--tone: var(--warning)"><span class="t-l">Replied</span><b>{{ m.replied | number }}</b><small>{{ m.replyRate === null ? '—' : (m.replyRate * 100 | number: '1.0-0') + '%' }}</small></div>
+                  <div class="mtile" style="--tone: var(--danger)"><span class="t-l">Unsubscribed</span><b>{{ m.unsubscribed | number }}</b><small>opted out</small></div>
+                  <div class="mtile" style="--tone: var(--text-muted)"><span class="t-l">Not sent</span><b>{{ m.failed + m.skipped | number }}</b><small>{{ m.failed }} failed · {{ m.skipped }} skipped</small></div>
                 </div>
 
                 <div class="elinks" *ngIf="m.links.length">
@@ -700,21 +700,21 @@ interface FunnelRow {
     .back:hover { background: var(--c-brand-soft); transform: translateX(-2px); }
     .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
-    .google-warning { display: flex; align-items: center; gap: 12px; padding: 11px 14px; margin-bottom: 14px; border-radius: 12px; background: var(--c-warn-soft); border: 1px solid #fde68a; color: #92400e; animation: cmpFadeUp 0.4s var(--c-ease) both; }
+    .google-warning { display: flex; align-items: center; gap: 12px; padding: 11px 14px; margin-bottom: 14px; border-radius: 12px; background: var(--c-warn-soft); border: 1px solid var(--warning-border); color: var(--warning); animation: cmpFadeUp 0.4s var(--c-ease) both; }
     .gw-text { flex: 1; font-size: 13px; }
-    .gw-btn { background: #92400e; color: #fff; border-color: transparent; }
-    .gw-btn:hover:not(:disabled) { background: #7a3508; color: #fff; }
+    .gw-btn { background: var(--viz-amber); color: var(--text-on-primary); border-color: transparent; }
+    .gw-btn:hover:not(:disabled) { background: var(--viz-amber); color: var(--text-on-primary); }
 
     /* Hero */
     .hero { padding: 22px 24px 18px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 20px; overflow: hidden; position: relative; }
     .hero::before { content: ''; position: absolute; right: -70px; top: -90px; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(circle, var(--c-brand-soft), transparent 70%); pointer-events: none; }
     .hero-top { display: flex; align-items: center; gap: 18px; position: relative; }
-    .hero-icon { width: 58px; height: 58px; border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; color: #fff; flex-shrink: 0; background: linear-gradient(135deg, var(--c-brand) 0%, var(--c-brand-3) 100%); box-shadow: 0 12px 24px -12px rgba(16, 75, 127, 0.85); transition: transform 0.4s var(--c-spring); }
+    .hero-icon { width: 58px; height: 58px; border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; color: var(--text-on-primary); flex-shrink: 0; background: linear-gradient(135deg, var(--c-brand) 0%, var(--c-brand-3) 100%); box-shadow: 0 12px 24px -12px rgba(10, 14, 35, 0.85); transition: transform 0.4s var(--c-spring); }
     .hero:hover .hero-icon { transform: rotate(-6deg) scale(1.05); }
-    .hero-icon[data-status='PAUSED'] { background: linear-gradient(135deg, #d97706, #fbbf24); box-shadow: 0 12px 24px -12px rgba(217, 119, 6, 0.8); }
-    .hero-icon[data-status='COMPLETED'] { background: linear-gradient(135deg, #4f46e5, #818cf8); box-shadow: 0 12px 24px -12px rgba(79, 70, 229, 0.8); }
-    .hero-icon[data-status='ARCHIVED'], .hero-icon[data-status='DRAFT'] { background: linear-gradient(135deg, #64748b, #94a3b8); box-shadow: 0 12px 24px -12px rgba(100, 116, 139, 0.7); }
-    .hero-icon[data-status='SCHEDULED'] { background: linear-gradient(135deg, #2563eb, #60a5fa); box-shadow: 0 12px 24px -12px rgba(37, 99, 235, 0.8); }
+    .hero-icon[data-status='PAUSED'] { background: linear-gradient(135deg, var(--warning), var(--viz-amber)); box-shadow: 0 12px 24px -12px rgba(217, 119, 6, 0.8); }
+    .hero-icon[data-status='COMPLETED'] { background: linear-gradient(135deg, var(--viz-violet), var(--viz-blue)); box-shadow: 0 12px 24px -12px rgba(79, 70, 229, 0.8); }
+    .hero-icon[data-status='ARCHIVED'], .hero-icon[data-status='DRAFT'] { background: linear-gradient(135deg, var(--text-muted), var(--viz-slate)); box-shadow: 0 12px 24px -12px rgba(100, 116, 139, 0.7); }
+    .hero-icon[data-status='SCHEDULED'] { background: linear-gradient(135deg, var(--primary), var(--viz-blue)); box-shadow: 0 12px 24px -12px rgba(37, 99, 235, 0.8); }
     .hero-text { min-width: 0; }
     .hero-title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .hero-title { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.2; }
@@ -727,24 +727,24 @@ interface FunnelRow {
     .life-step { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; color: var(--c-faint); letter-spacing: 0.02em; }
     .life-step:first-child { align-items: flex-start; }
     .life-step:nth-child(3) { align-items: flex-end; }
-    .life-dot { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 3px solid #d7dbe0; transition: all 0.4s var(--c-ease); }
+    .life-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--bg-surface); border: 3px solid var(--border-dark); transition: all 0.4s var(--c-ease); }
     .life-step--done { color: var(--c-brand-2); }
     .life-step--done .life-dot { background: var(--c-brand-3); border-color: var(--c-brand-3); }
     .life-step--now { color: var(--c-ink); }
-    .life-step--now .life-dot { border-color: var(--c-brand-3); background: #fff; box-shadow: 0 0 0 5px rgba(26, 109, 165, 0.18); }
+    .life-step--now .life-dot { border-color: var(--c-brand-3); background: var(--bg-surface); box-shadow: 0 0 0 5px rgba(10, 14, 35, 0.18); }
     .life-step--paused { color: var(--c-wait); }
-    .life-step--paused .life-dot { border-color: #f59e0b; box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.2); }
-    .life-line { position: absolute; left: 7px; right: 7px; top: 6px; height: 3px; border-radius: 3px; background: #e4e7eb; z-index: 0; }
-    .life-line i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--c-brand-3), #3f9bd0); transition: width 0.8s var(--c-ease); }
+    .life-step--paused .life-dot { border-color: var(--warning); box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.2); }
+    .life-line { position: absolute; left: 7px; right: 7px; top: 6px; height: 3px; border-radius: 3px; background: var(--border); z-index: 0; }
+    .life-line i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--c-brand-3), var(--viz-blue)); transition: width 0.8s var(--c-ease); }
     .life-step--done .life-dot, .life-step--now .life-dot { position: relative; z-index: 2; }
 
     /* Tabs */
-    .tabs { position: relative; display: flex; gap: 4px; margin: 0 0 16px; padding: 4px; border-radius: 14px; background: #eef0f3; width: max-content; max-width: 100%; overflow-x: auto; }
+    .tabs { position: relative; display: flex; gap: 4px; margin: 0 0 16px; padding: 4px; border-radius: 14px; background: var(--bg-surface-subtle); width: max-content; max-width: 100%; overflow-x: auto; }
     .tab { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 16px; border: 0; border-radius: 10px; background: transparent; color: var(--c-muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: color 0.2s; white-space: nowrap; }
     .tab:hover { color: var(--c-ink); }
     .tab.on { color: var(--c-brand); }
-    .ink { position: absolute; z-index: 0; left: 0; top: 4px; bottom: 4px; border-radius: 10px; background: #fff; box-shadow: 0 2px 8px -2px rgba(0, 32, 63, 0.18); transition: transform 0.35s var(--c-ease), width 0.35s var(--c-ease); }
-    .tab-count { min-width: 20px; height: 20px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: rgba(0, 32, 63, 0.07); color: var(--c-ink-2); font-size: 11px; font-weight: 800; }
+    .ink { position: absolute; z-index: 0; left: 0; top: 4px; bottom: 4px; border-radius: 10px; background: var(--bg-surface); box-shadow: 0 2px 8px -2px rgba(10, 14, 35, 0.18); transition: transform 0.35s var(--c-ease), width 0.35s var(--c-ease); }
+    .tab-count { min-width: 20px; height: 20px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: color-mix(in srgb, var(--primary) 7%, transparent); color: var(--c-ink-2); font-size: 11px; font-weight: 800; }
     .tab.on .tab-count { background: var(--c-brand-soft); color: var(--c-brand); }
     .tab-count--dot { min-width: 8px; width: 8px; height: 8px; padding: 0; background: var(--c-cond); }
 
@@ -762,13 +762,13 @@ interface FunnelRow {
 
     .gauges { display: flex; gap: 22px; margin-top: 16px; flex-wrap: wrap; }
     .gauge { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-    .gauge-ring, .ring { --p: 0; width: 84px; height: 84px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: conic-gradient(var(--tone, var(--c-brand-3)) calc(var(--p) * 1%), #e8ebef 0); position: relative; }
-    .gauge-ring::before, .ring::before { content: ''; position: absolute; inset: 8px; border-radius: 50%; background: #fff; }
+    .gauge-ring, .ring { --p: 0; width: 84px; height: 84px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: conic-gradient(var(--tone, var(--c-brand-3)) calc(var(--p) * 1%), var(--bg-surface-subtle) 0); position: relative; }
+    .gauge-ring::before, .ring::before { content: ''; position: absolute; inset: 8px; border-radius: 50%; background: var(--bg-surface); }
     .gauge-ring b, .ring b { position: relative; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
     .gauge-num { width: 84px; height: 84px; display: inline-flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 800; letter-spacing: -0.03em; }
     .gauge-l { font-size: 12px; font-weight: 600; color: var(--c-muted); }
     .soft-empty { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 16px; border-radius: 12px; background: var(--c-surface-2); color: var(--c-muted); font-size: 13px; border: 1px dashed var(--c-line); }
-    .soft-empty svg { color: #b3d7ee; flex-shrink: 0; }
+    .soft-empty svg { color: var(--brand-text); flex-shrink: 0; }
     .soft-empty--row { margin: 12px 16px; }
 
     .setup-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -778,8 +778,8 @@ interface FunnelRow {
     .steps { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
     .step { display: flex; align-items: center; gap: 12px; padding: 10px 8px; border-radius: 12px; transition: background 0.2s; }
     .step:hover { background: var(--c-surface-2); }
-    .tick { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #d3d8de; color: transparent; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.35s var(--c-spring); }
-    .step--done .tick { background: var(--c-brand-3); border-color: var(--c-brand-3); color: #fff; animation: cmpPop 0.4s var(--c-spring) both; }
+    .tick { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--border-dark); color: transparent; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.35s var(--c-spring); }
+    .step--done .tick { background: var(--c-brand-3); border-color: var(--c-brand-3); color: var(--text-on-primary); animation: cmpPop 0.4s var(--c-spring) both; }
     .step-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
     .step-text b { font-size: 13.5px; }
     .step-text small { font-size: 12px; color: var(--c-muted); }
@@ -792,7 +792,7 @@ interface FunnelRow {
     .p-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .mini-search { position: relative; display: flex; align-items: center; color: var(--c-faint); }
     .mini-search svg { position: absolute; left: 10px; pointer-events: none; }
-    .mini-search input { height: 32px; width: 210px; padding: 0 10px 0 30px; border: 1px solid var(--c-line); border-radius: 10px; font: inherit; font-size: 12.5px; background: #fff; transition: border-color 0.18s, box-shadow 0.18s, width 0.25s var(--c-ease); }
+    .mini-search input { height: 32px; width: 210px; padding: 0 10px 0 30px; border: 1px solid var(--c-line); border-radius: 10px; font: inherit; font-size: 12.5px; background: var(--bg-surface); transition: border-color 0.18s, box-shadow 0.18s, width 0.25s var(--c-ease); }
     .mini-search input:focus { outline: none; width: 250px; border-color: var(--c-brand-3); box-shadow: 0 0 0 3px var(--c-brand-ring); }
     .rows { border-top: 1px solid var(--c-line-2); }
     .arow { display: grid; grid-template-columns: minmax(220px, 2fr) 1.1fr 1fr 0.9fr minmax(110px, auto); align-items: center; gap: 14px; padding: 11px 18px; border-bottom: 1px solid var(--c-line-2); font-size: 13px; transition: background 0.18s; }
@@ -826,16 +826,16 @@ interface FunnelRow {
     .estat--red { background: var(--c-danger-soft); color: var(--c-danger); }
     .eactions { display: flex; align-items: center; gap: 2px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--c-line-2); }
     .spacer { flex: 1; }
-    .ecard--new { border: 2px dashed #ced7e1; border-radius: var(--c-radius); background: transparent; box-shadow: none; align-items: center; justify-content: center; text-align: center; cursor: pointer; min-height: 170px; font: inherit; color: var(--c-muted); transition: all 0.25s var(--c-ease); }
+    .ecard--new { border: 2px dashed var(--primary-200); border-radius: var(--c-radius); background: transparent; box-shadow: none; align-items: center; justify-content: center; text-align: center; cursor: pointer; min-height: 170px; font: inherit; color: var(--c-muted); transition: all 0.25s var(--c-ease); }
     .ecard--new:hover { border-color: var(--c-brand-3); background: var(--c-brand-soft); color: var(--c-brand-2); transform: translateY(-2px); }
     .ecard--new b { font-size: 14px; color: var(--c-ink); }
     .ecard--new small { font-size: 12px; }
     .plus { width: 44px; height: 44px; border-radius: 50%; background: var(--c-brand-soft); color: var(--c-brand-2); display: inline-flex; align-items: center; justify-content: center; transition: transform 0.3s var(--c-spring); }
-    .ecard--new:hover .plus { transform: rotate(90deg) scale(1.1); background: #fff; }
-    .ethumb { position: relative; display: block; width: 100%; height: 190px; padding: 0; border: 1px solid var(--c-line); border-radius: 12px; overflow: hidden; cursor: pointer; background: #f4f5f6; transition: border-color 0.2s, box-shadow 0.25s var(--c-ease); }
-    .ethumb:hover { border-color: var(--c-brand-3); box-shadow: 0 8px 22px -12px rgba(0, 32, 63, 0.45); }
+    .ecard--new:hover .plus { transform: rotate(90deg) scale(1.1); background: var(--bg-surface); }
+    .ethumb { position: relative; display: block; width: 100%; height: 190px; padding: 0; border: 1px solid var(--c-line); border-radius: 12px; overflow: hidden; cursor: pointer; background: var(--bg-surface-subtle); transition: border-color 0.2s, box-shadow 0.25s var(--c-ease); }
+    .ethumb:hover { border-color: var(--c-brand-3); box-shadow: 0 8px 22px -12px rgba(10, 14, 35, 0.45); }
     .ethumb:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--c-brand-ring); }
-    .ethumb-hint { position: absolute; right: 10px; bottom: 10px; padding: 4px 12px; border-radius: 999px; background: rgba(0, 32, 63, 0.78); color: #fff; font-size: 11.5px; font-weight: 700; opacity: 0; transform: translateY(4px); transition: opacity 0.2s, transform 0.25s var(--c-ease); }
+    .ethumb-hint { position: absolute; right: 10px; bottom: 10px; padding: 4px 12px; border-radius: 999px; background: color-mix(in srgb, var(--primary) 78%, transparent); color: var(--text-on-primary); font-size: 11.5px; font-weight: 700; opacity: 0; transform: translateY(4px); transition: opacity 0.2s, transform 0.25s var(--c-ease); }
     .ethumb:hover .ethumb-hint { opacity: 1; transform: none; }
     .empty-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
     .preview-body { font-size: 13px; overflow-wrap: anywhere; }
@@ -862,16 +862,16 @@ interface FunnelRow {
     .frow-top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; font-weight: 600; }
     .frow-top b { font-weight: 800; }
     .frow-top small { font-weight: 600; color: var(--c-muted); }
-    .fbar { height: 12px; border-radius: 99px; background: #edeff1; overflow: hidden; }
-    .fbar i { display: block; height: 100%; border-radius: 99px; transform-origin: left; animation: grow 1s var(--c-ease) both; background: linear-gradient(90deg, #3f9bd0, #104d80); }
-    .fbar i[data-tone='blue'] { background: linear-gradient(90deg, #60a5fa, #2563eb); }
-    .fbar i[data-tone='indigo'] { background: linear-gradient(90deg, #818cf8, #4f46e5); }
-    .fbar i[data-tone='amber'] { background: linear-gradient(90deg, #fbbf24, #d97706); }
+    .fbar { height: 12px; border-radius: 99px; background: var(--bg-surface-subtle); overflow: hidden; }
+    .fbar i { display: block; height: 100%; border-radius: 99px; transform-origin: left; animation: grow 1s var(--c-ease) both; background: linear-gradient(90deg, var(--viz-blue), var(--primary)); }
+    .fbar i[data-tone='blue'] { background: linear-gradient(90deg, var(--viz-blue), var(--primary)); }
+    .fbar i[data-tone='indigo'] { background: linear-gradient(90deg, var(--viz-blue), var(--viz-violet)); }
+    .fbar i[data-tone='amber'] { background: linear-gradient(90deg, var(--viz-amber), var(--warning)); }
     @keyframes grow { from { transform: scaleX(0); } }
 
     .donut-wrap { display: flex; align-items: center; gap: 26px; margin-top: 16px; flex-wrap: wrap; }
     .donut { width: 128px; height: 128px; border-radius: 50%; position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; animation: cmpPop 0.6s var(--c-ease) both; }
-    .donut::before { content: ''; position: absolute; inset: 15px; border-radius: 50%; background: #fff; }
+    .donut::before { content: ''; position: absolute; inset: 15px; border-radius: 50%; background: var(--bg-surface); }
     .donut b { position: relative; font-size: 24px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
     .donut small { position: relative; font-size: 11px; color: var(--c-muted); font-weight: 600; margin-top: 2px; }
     .legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; font-size: 13px; }
@@ -886,31 +886,31 @@ interface FunnelRow {
     .erow--head { font-size: 11px; font-weight: 800; color: var(--c-faint); text-transform: uppercase; letter-spacing: 0.06em; padding-top: 4px; }
     .erow small { color: var(--c-muted); }
     .erow .bad { color: var(--c-danger); font-weight: 800; }
-    .mbar { display: block; height: 5px; border-radius: 99px; background: #edeff1; overflow: hidden; margin-bottom: 4px; max-width: 120px; }
+    .mbar { display: block; height: 5px; border-radius: 99px; background: var(--bg-surface-subtle); overflow: hidden; margin-bottom: 4px; max-width: 120px; }
     .mbar i { display: block; height: 100%; border-radius: 99px; background: var(--tone); transform-origin: left; animation: grow 0.9s var(--c-ease) both; }
 
     .links { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
     .lrow { display: grid; grid-template-columns: minmax(160px, 1.4fr) 1fr auto; gap: 14px; align-items: center; font-size: 13px; }
     .lurl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--c-info); }
-    .lbar { height: 8px; border-radius: 99px; background: #edeff1; overflow: hidden; }
-    .lbar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #818cf8, #4f46e5); transform-origin: left; animation: grow 0.9s var(--c-ease) both; }
+    .lbar { height: 8px; border-radius: 99px; background: var(--bg-surface-subtle); overflow: hidden; }
+    .lbar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--viz-blue), var(--viz-violet)); transform-origin: left; animation: grow 0.9s var(--c-ease) both; }
     .ln { color: var(--c-muted); font-size: 12.5px; white-space: nowrap; }
     .ln b { color: var(--c-ink); }
     .erow--click { cursor: pointer; border-radius: 8px; transition: background 0.15s; }
     .erow--click:hover { background: var(--c-surface-2); }
     .erow--on { background: var(--c-brand-soft); }
     .echips { display: flex; gap: 6px; flex-wrap: wrap; margin: 14px 0 4px; }
-    .echip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 99px; border: 1px solid var(--c-line); background: #fff; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--c-ink-2); cursor: pointer; transition: all 0.18s var(--c-ease); }
+    .echip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 99px; border: 1px solid var(--c-line); background: var(--bg-surface); font: inherit; font-size: 12.5px; font-weight: 600; color: var(--c-ink-2); cursor: pointer; transition: all 0.18s var(--c-ease); }
     .echip:hover { border-color: var(--c-brand-3); transform: translateY(-1px); }
     .echip-n { width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--c-surface-2); font-size: 11px; font-weight: 800; }
-    .echip.on { background: var(--c-brand); color: #fff; border-color: var(--c-brand); }
-    .echip.on .echip-n { background: rgba(255, 255, 255, 0.22); }
+    .echip.on { background: var(--c-brand); color: var(--text-on-primary); border-color: var(--c-brand); }
+    .echip.on .echip-n { background: color-mix(in srgb, var(--bg-surface) 22%, transparent); }
     .eattach { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--c-muted); }
     .esub-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     .esub { margin: 12px 2px 0; font-size: 13px; color: var(--c-muted); }
     .esub b { color: var(--c-ink); }
     .mtiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-top: 12px; }
-    .mtile { border: 1px solid var(--c-line-2); border-left: 3px solid var(--tone); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 1px; background: #fff; }
+    .mtile { border: 1px solid var(--c-line-2); border-left: 3px solid var(--tone); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 1px; background: var(--bg-surface); }
     .mtile b { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; color: var(--tone); font-variant-numeric: tabular-nums; }
     .mtile small { font-size: 11.5px; color: var(--c-faint); }
     .elinks { margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
@@ -922,18 +922,18 @@ interface FunnelRow {
     .jp-nums { color: var(--c-ink-2); }
     .jp-nums b { color: var(--c-ink); font-weight: 800; font-variant-numeric: tabular-nums; }
     .jp-nums em { font-style: normal; font-weight: 800; color: var(--c-brand-2); margin-left: 10px; }
-    .jp-bar { height: 10px; border-radius: 99px; background: #e8ebef; overflow: hidden; }
-    .jp-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #3f9bd0, #104d80); transition: width 0.9s var(--c-ease); position: relative; overflow: hidden; }
-    .jp[data-live='true'] .jp-bar i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.55) 50%, transparent 80%); transform: translateX(-100%); animation: jpShine 2.2s ease-in-out infinite; }
+    .jp-bar { height: 10px; border-radius: 99px; background: var(--bg-surface-subtle); overflow: hidden; }
+    .jp-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--viz-blue), var(--primary)); transition: width 0.9s var(--c-ease); position: relative; overflow: hidden; }
+    .jp[data-live='true'] .jp-bar i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--bg-surface) 55%, transparent) 50%, transparent 80%); transform: translateX(-100%); animation: jpShine 2.2s ease-in-out infinite; }
     @keyframes jpShine { to { transform: translateX(100%); } }
     @media (prefers-reduced-motion: reduce) { .jp[data-live='true'] .jp-bar i::after { animation: none; } }
 
     .seg-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 14px; }
-    .seg { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--c-line); background: #fff; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--c-ink-2); cursor: pointer; transition: all 0.18s var(--c-ease); }
+    .seg { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--c-line); background: var(--bg-surface); font: inherit; font-size: 12.5px; font-weight: 600; color: var(--c-ink-2); cursor: pointer; transition: all 0.18s var(--c-ease); }
     .seg b { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--c-muted); }
     .seg:hover { border-color: var(--c-brand-3); transform: translateY(-1px); }
-    .seg.on { background: var(--c-brand); color: #fff; border-color: var(--c-brand); }
-    .seg.on b { color: #fff; }
+    .seg.on { background: var(--c-brand); color: var(--text-on-primary); border-color: var(--c-brand); }
+    .seg.on b { color: var(--text-on-primary); }
     .seg-hint { margin: 10px 2px 0; font-size: 12.5px; color: var(--c-muted); min-height: 18px; }
     .ptable { margin-top: 8px; }
     .prow { display: grid; grid-template-columns: minmax(200px, 1.5fr) minmax(100px, 1fr) minmax(180px, 1.6fr) 0.5fr minmax(110px, 0.9fr); gap: 14px; align-items: center; padding: 10px 6px; border-bottom: 1px solid var(--c-line-2); font-size: 13px; }
@@ -1366,12 +1366,12 @@ export class CampaignDetailPageComponent implements OnInit {
 
   donutStyle(j: JourneyProgress): string {
     const parts = [
-      { n: j.active + j.pending, c: '#1a6da5' },
-      { n: j.completed, c: '#6366f1' },
-      { n: j.exited, c: '#f59e0b' }
+      { n: j.active + j.pending, c: 'var(--viz-blue)' },
+      { n: j.completed, c: 'var(--viz-violet)' },
+      { n: j.exited, c: 'var(--viz-amber)' }
     ];
     const total = parts.reduce((s, p) => s + p.n, 0);
-    if (total === 0) return '#e8ebef';
+    if (total === 0) return 'var(--bg-surface-subtle)';
     let at = 0;
     const stops = parts.filter(p => p.n > 0).map(p => {
       const from = at;

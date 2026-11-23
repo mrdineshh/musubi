@@ -557,8 +557,8 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
   styles: [`
     .page { padding: 4px 4px 28px; max-width: 980px; margin: 0 auto; zoom: 0.8; }
     .banner { padding: 10px 14px; margin-bottom: 12px; font-size: 13px; }
-    .banner--warn { background: #fff7e6; border-color: #f5d9a8; color: #92400e; }
-    .banner--info { background: var(--c-info-soft, #eef6fb); border-color: #c4e0f1; color: #1e40af; }
+    .banner--warn { background: var(--warning-bg); border-color: var(--warning-border); color: var(--warning); }
+    .banner--info { background: var(--c-info-soft, var(--primary-50)); border-color: var(--primary-200); color: var(--brand-text); }
     .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
     .back { font-size: 12px; color: var(--c-muted); text-decoration: none; }
     .title { margin: 4px 0 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
@@ -578,27 +578,27 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
     .span2 { grid-column: span 2; }
     .fld { display: flex; flex-direction: column; gap: 5px; position: relative; min-width: 0; }
     .lbl { font-size: 11.5px; font-weight: 700; color: var(--c-ink-2); text-transform: uppercase; letter-spacing: .02em; }
-    .lbl--sell { color: var(--c-brand-3); } .lbl--profit { color: #b45309; }
+    .lbl--sell { color: var(--c-brand-3); } .lbl--profit { color: var(--warning); }
     .cmp-input, .cmp-select { width: 100%; box-sizing: border-box; }
     .area { height: auto; padding: 8px 12px; resize: vertical; }
     .hint { margin: 8px 0 0; font-size: 12px; color: var(--c-muted); } .hint.tight { margin: 2px 0 0; font-size: 11.5px; }
     .warn { margin: 4px 0 0; font-size: 12px; color: var(--c-danger); font-weight: 600; }
-    .sample-note { margin: 0 0 10px; padding: 6px 12px; border-radius: 9px; font-size: 12px; background: #fff7e6; border: 1px solid #f5d9a8; color: #92400e; }
-    .note { margin: 10px 0 0; padding: 8px 12px; border-radius: 9px; background: var(--c-info-soft); color: #1e40af; font-size: 12.5px; }
+    .sample-note { margin: 0 0 10px; padding: 6px 12px; border-radius: 9px; font-size: 12px; background: var(--warning-bg); border: 1px solid var(--warning-border); color: var(--warning); }
+    .note { margin: 10px 0 0; padding: 8px 12px; border-radius: 9px; background: var(--c-info-soft); color: var(--brand-text); font-size: 12.5px; }
     .chips { display: flex; flex-wrap: wrap; gap: 8px; }
     .deal-fld { display: flex; flex-direction: column; gap: 6px; }
     .deal-fld .chips.deal-type { margin-top: 2px; }
     .chip:disabled { opacity: .55; cursor: not-allowed; }
     .renew-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
     .renew-chk { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; color: var(--c-ink-2); cursor: pointer; }
-    .renew-chk input { width: 16px; height: 16px; accent-color: var(--c-brand-3, #1a6fa7); }
+    .renew-chk input { width: 16px; height: 16px; accent-color: var(--c-brand-3, var(--brand-text)); }
     /* A required field that is still empty after a failed Next or Save. */
-    .miss, .show-errors .miss { border-color: var(--danger, #b91c1c) !important; box-shadow: 0 0 0 2px rgba(185, 28, 28, .16) !important; }
-    .miss-box { outline: 2px solid rgba(185, 28, 28, .45); outline-offset: 3px; border-radius: 10px; }
-    .banner--err { background: #fef2f2; border-color: #f3b5b5; color: #991b1b; font-weight: 600; margin: 4px 0 10px; }
+    .miss, .show-errors .miss { border-color: var(--danger) !important; box-shadow: 0 0 0 2px rgba(185, 28, 28, .16) !important; }
+    .miss-box { outline: 2px solid color-mix(in srgb, var(--danger) 45%, transparent); outline-offset: 3px; border-radius: 10px; }
+    .banner--err { background: var(--danger-light); border-color: var(--danger); color: var(--danger-hover); font-weight: 600; margin: 4px 0 10px; }
     .deal-link { font-size: 13px; font-weight: 700; color: var(--c-brand-3); text-decoration: none; }
     .deal-link:hover { text-decoration: underline; }
-    .deal-error { font-size: 12px; font-weight: 600; color: var(--danger, #b91c1c); }
+    .deal-error { font-size: 12px; font-weight: 600; color: var(--danger); }
     .chip { border: 1px solid var(--c-line); background: var(--c-surface); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--c-ink-2); cursor: pointer; transition: background .12s, border-color .12s; }
     .chip:hover { border-color: var(--c-brand-3); }
     .chip.on { background: var(--c-brand-soft); border-color: var(--c-brand-3); color: var(--c-brand); font-weight: 800; box-shadow: 0 0 0 2px var(--c-brand-ring); }
@@ -626,12 +626,12 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
     .ro { min-height: 38px; box-sizing: border-box; display: flex; align-items: center; padding: 0 12px; border-radius: 10px; background: var(--c-brand-soft); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--c-ink); }
     .ro--split { justify-content: space-between; } .ro--split em { font-style: normal; font-size: 12px; color: var(--c-muted); font-weight: 600; }
     .ro--plain { background: transparent; padding-left: 0; }
-    .ro--profit { background: #e7f6ec; color: #166534; } .ro--profit.loss { background: var(--c-danger-soft); color: #991b1b; }
+    .ro--profit { background: var(--success-bg); color: var(--success); } .ro--profit.loss { background: var(--c-danger-soft); color: var(--danger-hover); }
     .narrow { max-width: 320px; margin-top: 14px; }
     .calc { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: var(--c-brand-soft); display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 18px; }
     .calc-foot { margin-top: 12px; } .calc-foot strong { font-size: 15px; }
     .dates { border-top: 1px solid var(--c-line-2); margin-top: 16px; padding-top: 14px; }
-    .loss { color: #b91c1c; }
+    .loss { color: var(--danger); }
     .years-other { width: 100px; border-radius: 999px; text-align: center; }
     .add-product { width: 100%; padding: 12px; border: 1.5px dashed var(--c-line); border-radius: 14px; background: transparent; font: inherit; font-weight: 700; color: var(--c-muted); cursor: pointer; margin-bottom: 14px; }
     .add-product:hover { border-color: var(--c-brand-3); color: var(--c-brand); }
@@ -645,14 +645,14 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
     .st-btn:disabled { opacity: .55; cursor: not-allowed; }
     .st-dot { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--c-line-2); font-size: 12px; flex: none; }
     .stepper .on .st-btn { border-color: var(--c-brand-3); color: var(--c-brand); box-shadow: 0 0 0 3px var(--c-brand-ring); }
-    .stepper .on .st-dot { background: var(--c-brand-3); color: #fff; }
-    .stepper .done .st-dot { background: #e7f6ec; color: #15803d; }
+    .stepper .on .st-dot { background: var(--c-brand-3); color: var(--text-on-primary); }
+    .stepper .done .st-dot { background: var(--success-bg); color: var(--success); }
     .rv { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 18px; margin: 0; }
     .rv dt { font-size: 11.5px; color: var(--c-muted); font-weight: 600; } .rv dd { margin: 0; font-size: 13.5px; }
     .rv-lines { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 12.5px; }
     .rv-lines th { text-align: left; font-size: 11px; color: var(--c-muted); padding: 6px 8px; border-bottom: 1px solid var(--c-line); } .rv-lines td { padding: 7px 8px; border-bottom: 1px solid var(--c-line-2); }
     .rv-lines .r { text-align: right; }
-    .req { color: #b91c1c; font-weight: 800; }
+    .req { color: var(--danger); font-weight: 800; }
     @media (max-width: 760px) {
       .stepper { flex-direction: column; } .newcust-row, .two, .three, .more, .sku-row, .calc, .totals { grid-template-columns: 1fr; } .span2 { grid-column: auto; }
       .search { width: 100%; } .taxrow { flex-direction: column; align-items: stretch; }

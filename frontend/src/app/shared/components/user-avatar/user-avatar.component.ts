@@ -3,8 +3,14 @@ import { UserDirectoryService } from '../../../core/services/user-directory.serv
 
 /** Soft background + strong text pairs; picked from the name so a person always gets the same colour. */
 const PALETTE: [string, string][] = [
-  ['#e4f1f9', '#0b3a6b'], ['#eceeff', '#4338ca'], ['#fff1dc', '#9a4b06'], ['#e3f6f3', '#0f6f65'],
-  ['#fdecf3', '#a3154f'], ['#f1ecff', '#6d28d9'], ['#fdeceb', '#a61b1b'], ['#e8f3e6', '#2f6b1f']
+  ['var(--avatar-1-bg)', 'var(--avatar-1-fg)'],
+  ['var(--avatar-2-bg)', 'var(--avatar-2-fg)'],
+  ['var(--avatar-3-bg)', 'var(--avatar-3-fg)'],
+  ['var(--avatar-4-bg)', 'var(--avatar-4-fg)'],
+  ['var(--avatar-5-bg)', 'var(--avatar-5-fg)'],
+  ['var(--avatar-6-bg)', 'var(--avatar-6-fg)'],
+  ['var(--avatar-7-bg)', 'var(--avatar-7-fg)'],
+  ['var(--avatar-8-bg)', 'var(--avatar-8-fg)']
 ];
 
 /**
@@ -30,7 +36,7 @@ const PALETTE: [string, string][] = [
   styles: [`
     :host { display: inline-flex; flex-shrink: 0; }
     .ua { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; overflow: hidden;
-          font-weight: 700; letter-spacing: 0.02em; flex-shrink: 0; box-shadow: 0 0 0 1px rgba(0, 31, 62, 0.08); user-select: none; }
+          font-weight: 700; letter-spacing: 0.02em; flex-shrink: 0; box-shadow: 0 0 0 1px rgba(10, 14, 35, 0.08); user-select: none; }
     img { width: 100%; height: 100%; object-fit: cover; display: block; }
   `]
 })

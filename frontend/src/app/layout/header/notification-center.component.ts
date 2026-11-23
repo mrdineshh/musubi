@@ -224,10 +224,10 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
       right: -80px;
       width: 380px;
       max-width: 94vw;
-      background: #ffffff;
-      border: 1px solid var(--border, #e2e5e8);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-md, 6px);
-      box-shadow: 0 10px 28px -4px rgba(0, 31, 62, 0.16), 0 2px 6px -1px rgba(0, 31, 62, 0.08);
+      box-shadow: 0 10px 28px -4px rgba(10, 14, 35, 0.16), 0 2px 6px -1px rgba(10, 14, 35, 0.08);
       z-index: 1000;
       display: flex;
       flex-direction: column;
@@ -246,8 +246,8 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
     /* ─── Header ─────────────────────────────────────────────────────────── */
     .notif-header {
       padding: 9px 12px;
-      border-bottom: 1px solid var(--border-light, #edeff2);
-      background: #f1f8fc;
+      border-bottom: 1px solid var(--border-light);
+      background: var(--bg-surface-subtle);
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -263,7 +263,7 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
       margin: 0;
       font-size: 11.5px;
       font-weight: 700;
-      color: var(--text-primary, #001f3e);
+      color: var(--text-primary);
       letter-spacing: -0.01em;
     }
 
@@ -272,9 +272,9 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
       font-weight: 700;
       padding: 1px 5.5px;
       border-radius: 9999px;
-      background: #edf5fb;
-      color: #0f4679;
-      border: 1px solid #ddecf7;
+      background: var(--primary-50);
+      color: var(--brand-text);
+      border: 1px solid var(--primary-200);
     }
 
     .notif-header-actions {
@@ -286,7 +286,7 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
 
     .notif-filter-pills {
       display: inline-flex;
-      background: #edeff2;
+      background: var(--border);
       border-radius: 6px;
       padding: 1.5px;
       gap: 2px;
@@ -299,14 +299,14 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
       font-weight: 600;
       padding: 1.5px 6px;
       border-radius: 5px;
-      color: var(--text-secondary, #47515d);
+      color: var(--text-secondary);
       cursor: pointer;
       transition: all 0.14s ease;
     }
 
     .filter-pill-btn.active {
-      background: #ffffff;
-      color: #0f4679;
+      background: var(--bg-surface);
+      color: var(--brand-text);
       box-shadow: 0 1px 2px rgba(0,0,0,0.06);
     }
 
@@ -318,7 +318,7 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
       border: none;
       font-size: 9px;
       font-weight: 600;
-      color: var(--primary, #104b7f);
+      color: var(--brand-text);
       cursor: pointer;
       padding: 2px 4px;
       border-radius: 5px;
@@ -326,8 +326,8 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
     }
 
     .btn-mark-all:hover {
-      background: #eef6fb;
-      color: #001f3e;
+      background: var(--primary-50);
+      color: var(--text-heading);
     }
 
     /* ─── Body & Scrolling ───────────────────────────────────────────────── */
@@ -335,14 +335,14 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
       max-height: 420px;
       overflow-y: auto;
       padding: 0;
-      background: #ffffff;
+      background: var(--bg-surface);
     }
 
     .notif-section-header {
       padding: 4px 12px;
-      background: #f4f6f8;
-      border-bottom: 1px solid #edeff2;
-      border-top: 1px solid #edeff2;
+      background: var(--bg-surface-subtle);
+      border-bottom: 1px solid var(--border-light);
+      border-top: 1px solid var(--border-light);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -355,13 +355,13 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
       font-size: 8.5px;
       font-weight: 700;
       letter-spacing: 0.04em;
-      color: var(--text-muted, #77828e);
+      color: var(--text-muted);
     }
 
     .section-count-tag {
       font-size: 8px;
       font-weight: 600;
-      color: #77828e;
+      color: var(--text-muted);
     }
 
     /* ─── Notification Item Row ──────────────────────────────────────────── */
@@ -375,7 +375,7 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
       align-items: flex-start;
       gap: 7px;
       padding: 7px 10px;
-      border-bottom: 1px solid #f2f4f6;
+      border-bottom: 1px solid var(--border-light);
       transition: background 0.14s ease;
       cursor: default;
       position: relative;
@@ -384,13 +384,13 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
       cursor: pointer;
     }
     .notif-item-row:hover {
-      background: #e4f0fa;
+      background: var(--bg-surface-hover);
     }
     .notif-item-row.is-unread {
-      background: #f0f7fc;
+      background: var(--bg-surface-subtle);
     }
     .notif-item-row.is-unread:hover {
-      background: #eff6fb;
+      background: var(--bg-surface-subtle);
     }
 
     .notif-indicator-cell {
@@ -406,8 +406,8 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
       width: 5.5px;
       height: 5.5px;
       border-radius: 50%;
-      background: #0f4679;
-      box-shadow: 0 0 0 1.5px #e3f0f9;
+      background: var(--primary);
+      box-shadow: 0 0 0 1.5px var(--primary-100);
     }
 
     /* Module Icon Boxes */
@@ -421,17 +421,17 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
       flex-shrink: 0;
       margin-top: 1px;
     }
-    .icon-box--task { background: #ecf5fa; color: #104d80; border: 1px solid #ddecf7; }
-    .icon-box--meeting { background: #eef6fb; color: #0f4679; border: 1px solid #ddecf7; }
-    .icon-box--email { background: #edf6fb; color: #0f477a; border: 1px solid #d4e8f5; }
-    .icon-box--call { background: #ecf5fb; color: #0b3a6c; border: 1px solid #d4e8f5; }
-    .icon-box--contract { background: #eff6fb; color: #104c7f; border: 1px solid #ddecf7; }
-    .icon-box--campaign { background: #fdf6ec; color: #8e5509; border: 1px solid #f6e0b8; }
-    .icon-box--support { background: #edf5fa; color: #1d658f; border: 1px solid #c8e1f0; }
-    .icon-box--deal { background: #eef6fb; color: #104b7f; border: 1px solid #e1eff8; }
-    .icon-box--contact { background: #eef6fb; color: #104b7f; border: 1px solid #e1eff8; }
-    .icon-box--company { background: #f0f2f4; color: #424d59; border: 1px solid #d2d9e0; }
-    .icon-box--general { background: #f0f2f4; color: #424d59; border: 1px solid #d2d9e0; }
+    .icon-box--task { background: var(--primary-50); color: var(--brand-text); border: 1px solid var(--primary-200); }
+    .icon-box--meeting { background: var(--primary-50); color: var(--brand-text); border: 1px solid var(--primary-200); }
+    .icon-box--email { background: var(--primary-50); color: var(--brand-text); border: 1px solid var(--primary-200); }
+    .icon-box--call { background: var(--primary-50); color: var(--brand-text); border: 1px solid var(--primary-200); }
+    .icon-box--contract { background: var(--bg-surface-subtle); color: var(--brand-text); border: 1px solid var(--primary-200); }
+    .icon-box--campaign { background: var(--warning-bg); color: var(--warning); border: 1px solid var(--warning-border); }
+    .icon-box--support { background: var(--primary-50); color: var(--brand-text); border: 1px solid var(--primary-200); }
+    .icon-box--deal { background: var(--primary-50); color: var(--brand-text); border: 1px solid var(--primary-200); }
+    .icon-box--contact { background: var(--primary-50); color: var(--brand-text); border: 1px solid var(--primary-200); }
+    .icon-box--company { background: var(--bg-surface-subtle); color: var(--text-secondary); border: 1px solid var(--primary-200); }
+    .icon-box--general { background: var(--bg-surface-subtle); color: var(--text-secondary); border: 1px solid var(--primary-200); }
 
     /* Content Cell */
     .notif-content-cell {
@@ -453,17 +453,17 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
       margin: 0;
       font-size: 10px;
       font-weight: 650;
-      color: var(--text-primary, #001f3e);
+      color: var(--text-primary);
       line-height: 1.3;
     }
     .is-unread .notif-title-text {
       font-weight: 700;
-      color: #001f3e;
+      color: var(--text-heading);
     }
 
     .notif-time-ago {
       font-size: 8px;
-      color: var(--text-muted, #77828e);
+      color: var(--text-muted);
       white-space: nowrap;
       flex-shrink: 0;
     }
@@ -471,7 +471,7 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
     .notif-message-text {
       margin: 0;
       font-size: 9px;
-      color: var(--text-secondary, #47515d);
+      color: var(--text-secondary);
       line-height: 1.35;
       display: -webkit-box;
       -webkit-line-clamp: 2;
@@ -494,16 +494,16 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
       letter-spacing: 0.03em;
       padding: 0.5px 4px;
       border-radius: 5px;
-      background: #edeff2;
-      color: #47515d;
+      background: var(--border);
+      color: var(--text-secondary);
     }
-    .badge--contract { background: #eef6fb; color: #0d4173; }
-    .badge--support { background: #edf5fa; color: #1d658f; }
-    .badge--campaign { background: #fdf7eb; color: #925d07; }
-    .badge--meeting { background: #eef6fb; color: #0f4679; }
-    .badge--task { background: #ecf5fa; color: #104d80; }
-    .badge--email { background: #edf6fb; color: #0f477a; }
-    .badge--deal { background: #eef6fb; color: #104b7f; }
+    .badge--contract { background: var(--primary-50); color: var(--brand-text); }
+    .badge--support { background: var(--primary-50); color: var(--brand-text); }
+    .badge--campaign { background: var(--warning-bg); color: var(--warning); }
+    .badge--meeting { background: var(--primary-50); color: var(--brand-text); }
+    .badge--task { background: var(--primary-50); color: var(--brand-text); }
+    .badge--email { background: var(--primary-50); color: var(--brand-text); }
+    .badge--deal { background: var(--primary-50); color: var(--brand-text); }
 
     .notif-record-badge {
       font-size: 8px;
@@ -511,9 +511,9 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
       font-family: monospace;
       padding: 0.5px 3.5px;
       border-radius: 5px;
-      background: #f0f2f4;
-      color: #263341;
-      border: 1px solid #dae0e7;
+      background: var(--bg-surface-subtle);
+      color: var(--text-secondary);
+      border: 1px solid var(--primary-200);
     }
 
     .notif-priority-badge {
@@ -521,12 +521,12 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
       font-weight: 700;
       padding: 0.5px 3.5px;
       border-radius: 5px;
-      background: #fdf7eb;
-      color: #925d07;
+      background: var(--warning-bg);
+      color: var(--warning);
     }
     .notif-priority-badge.urgent {
-      background: #fdf2f2;
-      color: #9c2727;
+      background: var(--danger-light);
+      color: var(--danger);
     }
 
     .notif-row-actions {
@@ -542,9 +542,9 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
     }
 
     .btn-action-icon {
-      background: #ffffff;
-      border: 1px solid var(--border, #e2e5e8);
-      color: var(--text-muted, #77828e);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
       border-radius: 5px;
       width: 15px;
       height: 15px;
@@ -555,14 +555,14 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
       transition: all 0.12s ease;
     }
     .btn-action-icon:hover {
-      background: #eef6fb;
-      color: #0f4679;
-      border-color: #ddecf7;
+      background: var(--primary-50);
+      color: var(--brand-text);
+      border-color: var(--primary-200);
     }
     .btn-dismiss:hover {
-      background: #fdf2f2;
-      color: #9c2727;
-      border-color: #f8d7d7;
+      background: var(--danger-light);
+      color: var(--danger);
+      border-color: var(--danger-border);
     }
 
     /* Empty state */
@@ -577,8 +577,8 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
       width: 36px;
       height: 36px;
       border-radius: 50%;
-      background: #eef6fb;
-      color: #104b7f;
+      background: var(--primary-50);
+      color: var(--brand-text);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -588,20 +588,20 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
       margin: 0;
       font-size: 10.5px;
       font-weight: 700;
-      color: var(--text-primary, #001f3e);
+      color: var(--text-primary);
     }
     .empty-text-subtitle {
       margin: 3px 0 0 0;
       font-size: 9px;
-      color: var(--text-muted, #77828e);
+      color: var(--text-muted);
       max-width: 240px;
     }
 
     /* ─── Footer ─────────────────────────────────────────────────────────── */
     .notif-footer {
       padding: 6px 12px;
-      border-top: 1px solid var(--border-light, #edeff2);
-      background: #f1f8fc;
+      border-top: 1px solid var(--border-light);
+      background: var(--bg-surface-subtle);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -612,18 +612,18 @@ import { CrmNotification, NotificationModule, NotificationType } from '../../cor
       border: none;
       font-size: 8.5px;
       font-weight: 600;
-      color: var(--text-muted, #77828e);
+      color: var(--text-muted);
       cursor: pointer;
       padding: 0;
       transition: color 0.14s ease;
     }
     .btn-footer-link:hover {
-      color: #0f4679;
+      color: var(--brand-text);
     }
 
     .footer-total-text {
       font-size: 8.5px;
-      color: var(--text-muted, #77828e);
+      color: var(--text-muted);
     }
 
     @keyframes popoverFadeIn {

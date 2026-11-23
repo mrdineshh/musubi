@@ -741,8 +741,8 @@ interface VisibilityDimension {
                       </span>
                     </div>
                     <div class="sync-stat-item">
-                      <span class="sync-stat-label" [style.color]="calendarStatus()?.lastSyncErrorAt ? 'var(--danger,#b91c1c)' : 'inherit'">Last error</span>
-                      <span class="sync-stat-value" [style.color]="calendarStatus()?.lastSyncErrorAt ? 'var(--danger,#b91c1c)' : 'inherit'">
+                      <span class="sync-stat-label" [style.color]="calendarStatus()?.lastSyncErrorAt ? 'var(--danger)' : 'inherit'">Last error</span>
+                      <span class="sync-stat-value" [style.color]="calendarStatus()?.lastSyncErrorAt ? 'var(--danger)' : 'inherit'">
                         {{ calendarStatus()?.lastSyncErrorAt ? (calendarStatus()?.lastSyncErrorAt | crmDate:'datetime') : 'None' }}
                       </span>
                     </div>
@@ -852,7 +852,7 @@ interface VisibilityDimension {
 
             <ng-template #noSignaturesTpl>
               <div class="empty-state-box">
-                <div class="empty-icon-wrap" style="background: var(--green-50,#eef6fb); color: var(--primary,#104b7f);">
+                <div class="empty-icon-wrap" style="background: var(--primary-50); color: var(--brand-text);">
                   <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                     <path d="M12 19l7-7 3 3-7 7-3-3z"></path>
                     <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path>
@@ -1100,11 +1100,11 @@ interface VisibilityDimension {
       align-items: center;
       gap: 5px;
       font-size: 10px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
     }
 
     .breadcrumb-link {
-      color: var(--primary, #104b7f);
+      color: var(--brand-text);
       text-decoration: none;
       font-weight: 500;
     }
@@ -1114,12 +1114,12 @@ interface VisibilityDimension {
     }
 
     .breadcrumb-sep {
-      color: var(--text-muted, #94a3b8);
+      color: var(--text-muted);
     }
 
     .breadcrumb-current {
       font-weight: 600;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
     }
 
     .header-actions {
@@ -1134,19 +1134,19 @@ interface VisibilityDimension {
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e5e8);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-lg, 11px);
       padding: 32px 16px;
       gap: 10px;
-      color: var(--text-secondary, #64748b);
+      color: var(--text-secondary);
     }
 
     .spinner {
       width: 18px;
       height: 18px;
-      border: 2px solid #e1e7ee;
-      border-top-color: var(--primary, #104b7f);
+      border: 2px solid var(--border);
+      border-top-color: var(--primary);
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
     }
@@ -1161,8 +1161,8 @@ interface VisibilityDimension {
 
     /* ── Hero Identity Card ─────────────────────────────────────────────── */
     .hero-card {
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e5e8);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-lg, 11px);
       box-shadow: var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.04));
       overflow: hidden;
@@ -1194,9 +1194,9 @@ interface VisibilityDimension {
       width: 44px;
       height: 44px;
       border-radius: 50%;
-      background-color: var(--green-100, #e4f1f9);
-      color: var(--green-950, #001f3e);
-      border: 1.5px solid #c7d2de;
+      background-color: var(--primary-100);
+      color: var(--primary-950);
+      border: 1.5px solid var(--border-dark);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1228,7 +1228,7 @@ interface VisibilityDimension {
     .user-display-name {
       font-size: 15px;
       font-weight: 700;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       margin: 0;
       letter-spacing: -0.02em;
     }
@@ -1244,15 +1244,15 @@ interface VisibilityDimension {
     }
 
     .status-pill.status-active {
-      background: var(--success-bg, #edf5fb);
-      color: var(--success, #114f83);
-      border: 1px solid var(--success-border, #d7e9f6);
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid var(--success-border);
     }
 
     .status-pill.status-inactive {
-      background: var(--danger-light, #fbeeed);
-      color: var(--danger, #b91c1c);
-      border: 1px solid var(--danger-border, #f6caca);
+      background: var(--danger-light);
+      color: var(--danger);
+      border: 1px solid var(--danger-border);
     }
 
     .status-dot {
@@ -1267,9 +1267,9 @@ interface VisibilityDimension {
       font-weight: 600;
       padding: 1.5px 6px;
       border-radius: 6px;
-      background: var(--green-50, #eef6fb);
-      color: var(--green-850, #0b3a6b);
-      border: 1px solid #c7d2de;
+      background: var(--primary-50);
+      color: var(--primary-800);
+      border: 1px solid var(--border-dark);
       text-transform: uppercase;
       letter-spacing: 0.03em;
     }
@@ -1279,7 +1279,7 @@ interface VisibilityDimension {
       align-items: center;
       gap: 12px;
       flex-wrap: wrap;
-      color: var(--text-secondary, #475569);
+      color: var(--text-secondary);
       font-size: 10px;
     }
 
@@ -1290,7 +1290,7 @@ interface VisibilityDimension {
     }
 
     .meta-item svg {
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       flex-shrink: 0;
     }
 
@@ -1301,8 +1301,8 @@ interface VisibilityDimension {
     }
 
     .stat-box {
-      background: var(--bg-surface-subtle, #f8fafc);
-      border: 1px solid var(--border, #e2e5e8);
+      background: var(--bg-surface-subtle);
+      border: 1px solid var(--border);
       border-radius: var(--radius-lg, 11px);
       padding: 6px 12px;
       text-align: center;
@@ -1314,14 +1314,14 @@ interface VisibilityDimension {
       display: block;
       font-size: 13.5px;
       font-weight: 700;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       line-height: 1.2;
     }
 
     .stat-label {
       font-size: 8.5px;
       font-weight: 600;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
@@ -1329,8 +1329,8 @@ interface VisibilityDimension {
     /* ── Tab Navigation Strip ───────────────────────────────────────────── */
     .profile-tabs {
       display: flex;
-      border-top: 1px solid var(--border, #e2e5e8);
-      background: var(--bg-surface, #ffffff);
+      border-top: 1px solid var(--border);
+      background: var(--bg-surface);
       padding: 0 10px;
       gap: 2px;
       overflow-x: auto;
@@ -1343,7 +1343,7 @@ interface VisibilityDimension {
       padding: 8px 12px;
       font-size: 10.5px;
       font-weight: 600;
-      color: var(--text-secondary, #475569);
+      color: var(--text-secondary);
       background: transparent;
       border: none;
       border-bottom: 2.5px solid transparent;
@@ -1354,13 +1354,13 @@ interface VisibilityDimension {
     }
 
     .tab-btn:hover {
-      color: var(--primary, #104b7f);
-      background-color: var(--green-50, #eef6fb);
+      color: var(--brand-text);
+      background-color: var(--primary-50);
     }
 
     .tab-btn.active {
-      color: var(--primary, #104b7f);
-      border-bottom-color: var(--primary, #104b7f);
+      color: var(--brand-text);
+      border-bottom-color: var(--primary);
       background-color: transparent;
       font-weight: 650;
     }
@@ -1370,25 +1370,25 @@ interface VisibilityDimension {
       font-weight: 600;
       padding: 1px 5px;
       border-radius: 9999px;
-      background: var(--green-100, #e4f1f9);
-      color: var(--primary, #104b7f);
+      background: var(--primary-100);
+      color: var(--brand-text);
     }
 
     .tab-badge--success {
-      background: #ebf4fa;
-      color: #114f83;
+      background: var(--primary-50);
+      color: var(--brand-text);
     }
 
     /* ── Section Cards ──────────────────────────────────────────────────── */
     .notif-pref-group { margin-top: 14px; }
-    .notif-pref-heading { margin: 0 0 4px; font-size: 11px; font-weight: 700; color: var(--text-primary, #0a2342); }
-    .notif-pref-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 2px; font-size: 12px; border-bottom: 1px solid var(--border-light, #edeff2); cursor: pointer; }
-    .notif-pref-hint { display: block; font-size: 10px; color: var(--text-muted, #77828e); margin-top: 2px; }
-    .notif-pref-warn { color: #9c2727; }
+    .notif-pref-heading { margin: 0 0 4px; font-size: 11px; font-weight: 700; color: var(--text-primary); }
+    .notif-pref-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 2px; font-size: 12px; border-bottom: 1px solid var(--border-light); cursor: pointer; }
+    .notif-pref-hint { display: block; font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+    .notif-pref-warn { color: var(--danger); }
 
     .section-card {
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e5e8);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-lg, 11px);
       box-shadow: var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.04));
       padding: 14px 18px;
@@ -1402,20 +1402,20 @@ interface VisibilityDimension {
       gap: 12px;
       margin-bottom: 12px;
       padding-bottom: 8px;
-      border-bottom: 1px solid var(--border-light, #edeff2);
+      border-bottom: 1px solid var(--border-light);
     }
 
     .section-title {
       font-size: 12.5px;
       font-weight: 700;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       margin: 0 0 2px;
       letter-spacing: -0.01em;
     }
 
     .section-subtitle {
       font-size: 10px;
-      color: var(--text-secondary, #475569);
+      color: var(--text-secondary);
       margin: 0;
       line-height: 1.4;
     }
@@ -1425,9 +1425,9 @@ interface VisibilityDimension {
       font-weight: 600;
       padding: 2px 7px;
       border-radius: 9999px;
-      background: var(--bg-surface-subtle, #f8fafc);
-      border: 1px solid var(--border, #e2e5e8);
-      color: var(--text-secondary, #475569);
+      background: var(--bg-surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
       white-space: nowrap;
     }
 
@@ -1442,7 +1442,7 @@ interface VisibilityDimension {
       font-weight: 750;
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
     }
 
     /* ── Teams Grid ─────────────────────────────────────────────────────── */
@@ -1453,8 +1453,8 @@ interface VisibilityDimension {
     }
 
     .team-card {
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e5e8);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-lg, 11px);
       padding: 10px 12px;
       display: flex;
@@ -1465,12 +1465,12 @@ interface VisibilityDimension {
 
     .team-card:hover {
       box-shadow: 0 3px 8px rgba(0,0,0,0.06);
-      border-color: #cbd5e1;
+      border-color: var(--border-dark);
     }
 
     .team-card.is-primary-team {
-      border-color: #1e7cb5;
-      background: linear-gradient(180deg, rgba(30, 124, 181, 0.02) 0%, #ffffff 100%);
+      border-color: var(--primary);
+      background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 2%, transparent) 0%, var(--bg-surface) 100%);
       box-shadow: 0 0 0 1px rgba(30, 124, 181, 0.2);
     }
 
@@ -1484,9 +1484,9 @@ interface VisibilityDimension {
       width: 28px;
       height: 28px;
       border-radius: 8px;
-      background: var(--green-50, #eef6fb);
-      color: var(--primary, #104b7f);
-      border: 1px solid #c7d2de;
+      background: var(--primary-50);
+      color: var(--brand-text);
+      border: 1px solid var(--border-dark);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1494,9 +1494,9 @@ interface VisibilityDimension {
     }
 
     .team-card.is-primary-team .team-avatar-box {
-      background: #eef6fb;
-      color: var(--green-900, #001f3e);
-      border-color: #cfe6f4;
+      background: var(--primary-50);
+      color: var(--primary-900);
+      border-color: var(--primary-200);
     }
 
     .team-title-wrap {
@@ -1515,7 +1515,7 @@ interface VisibilityDimension {
     .team-name {
       font-size: 11.5px;
       font-weight: 700;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       margin: 0;
       white-space: nowrap;
       overflow: hidden;
@@ -1525,8 +1525,8 @@ interface VisibilityDimension {
     .badge-primary-star {
       font-size: 8.5px;
       font-weight: 700;
-      color: #0d4173;
-      background: rgba(30, 124, 181, 0.12);
+      color: var(--brand-text);
+      background: color-mix(in srgb, var(--primary) 12%, transparent);
       padding: 1px 5px;
       border-radius: 6px;
       white-space: nowrap;
@@ -1534,14 +1534,14 @@ interface VisibilityDimension {
 
     .team-desc {
       font-size: 9.5px;
-      color: var(--text-secondary, #64748b);
+      color: var(--text-secondary);
       margin: 0;
       line-height: 1.35;
     }
 
     .team-desc.empty {
       font-style: italic;
-      color: var(--text-muted, #94a3b8);
+      color: var(--text-muted);
     }
 
     .team-meta-list {
@@ -1549,8 +1549,8 @@ interface VisibilityDimension {
       flex-direction: column;
       gap: 5px;
       padding: 6px 0;
-      border-top: 1px solid var(--border-light, #edeff2);
-      border-bottom: 1px solid var(--border-light, #edeff2);
+      border-top: 1px solid var(--border-light);
+      border-bottom: 1px solid var(--border-light);
       margin-bottom: 10px;
       font-size: 9.5px;
     }
@@ -1563,11 +1563,11 @@ interface VisibilityDimension {
     }
 
     .meta-label {
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
     }
 
     .meta-val {
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
     }
 
     .font-medium {
@@ -1585,25 +1585,25 @@ interface VisibilityDimension {
     }
 
     .badge-manager {
-      background: rgba(147, 51, 234, 0.1);
-      color: #7e22ce;
+      background: color-mix(in srgb, var(--viz-violet) 10%, transparent);
+      color: var(--viz-violet);
     }
 
     .badge-member {
-      background: var(--bg-surface-subtle, #f1f5f9);
-      color: var(--text-secondary, #475569);
+      background: var(--bg-surface-subtle);
+      color: var(--text-secondary);
     }
 
     .team-status-dot {
       width: 5px;
       height: 5px;
       border-radius: 50%;
-      background: #94a3b8;
+      background: var(--viz-slate);
       display: inline-block;
     }
 
     .team-status-dot.active {
-      background: #1e7cb5;
+      background: var(--viz-blue);
     }
 
     .team-card-actions {
@@ -1616,9 +1616,9 @@ interface VisibilityDimension {
       justify-content: center;
       gap: 4px;
       padding: 4px 8px;
-      background: rgba(30, 124, 181, 0.08);
-      color: #0d4173;
-      border: 1px solid rgba(30, 124, 181, 0.2);
+      background: color-mix(in srgb, var(--primary) 8%, transparent);
+      color: var(--brand-text);
+      border: 1px solid color-mix(in srgb, var(--primary) 20%, transparent);
       border-radius: var(--radius-lg, 11px);
       font-size: 9.5px;
       font-weight: 600;
@@ -1631,7 +1631,7 @@ interface VisibilityDimension {
     .empty-state-box {
       text-align: center;
       padding: 24px 16px;
-      color: var(--text-secondary, #64748b);
+      color: var(--text-secondary);
       max-width: 360px;
       margin: 0 auto;
     }
@@ -1640,8 +1640,8 @@ interface VisibilityDimension {
       width: 40px;
       height: 40px;
       border-radius: 50%;
-      background: var(--bg-surface-subtle, #f1f5f9);
-      color: var(--text-muted, #94a3b8);
+      background: var(--bg-surface-subtle);
+      color: var(--text-muted);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1651,7 +1651,7 @@ interface VisibilityDimension {
     .empty-state-box h4 {
       font-size: 12px;
       font-weight: 700;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       margin: 0 0 4px;
     }
 
@@ -1668,9 +1668,9 @@ interface VisibilityDimension {
       gap: 4px;
       font-size: 9.5px;
       font-weight: 600;
-      color: #7e22ce;
-      background: rgba(147, 51, 234, 0.08);
-      border: 1px solid rgba(147, 51, 234, 0.2);
+      color: var(--viz-violet);
+      background: color-mix(in srgb, var(--viz-violet) 8%, transparent);
+      border: 1px solid color-mix(in srgb, var(--viz-violet) 20%, transparent);
       padding: 2px 7px;
       border-radius: 9999px;
     }
@@ -1681,13 +1681,13 @@ interface VisibilityDimension {
       gap: 10px;
       padding: 10px 14px;
       border-radius: 8px;
-      background: var(--green-50, #eef6fb);
-      border: 1px solid #c7d2de;
+      background: var(--primary-50);
+      border: 1px solid var(--border-dark);
       margin-bottom: 12px;
     }
 
     .admin-notice-icon {
-      color: var(--primary, #104b7f);
+      color: var(--brand-text);
       flex-shrink: 0;
       margin-top: 2px;
     }
@@ -1699,14 +1699,14 @@ interface VisibilityDimension {
     .admin-notice-title {
       font-size: 11.5px;
       font-weight: 700;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       margin-bottom: 2px;
     }
 
     .admin-notice-text p {
       margin: 0;
       font-size: 10px;
-      color: var(--text-secondary, #334155);
+      color: var(--text-secondary);
       line-height: 1.4;
     }
 
@@ -1718,26 +1718,26 @@ interface VisibilityDimension {
     }
 
     .scope-card {
-      border: 1px solid var(--border, #e2e5e8);
+      border: 1px solid var(--border);
       border-radius: var(--radius-lg, 11px);
       padding: 10px 12px;
-      background: var(--bg-surface, #ffffff);
+      background: var(--bg-surface);
       transition: all 0.18s ease;
     }
 
     .scope-card:hover {
       box-shadow: 0 3px 8px rgba(0,0,0,0.05);
-      border-color: #c9cfd6;
+      border-color: var(--border-dark);
     }
 
     .scope-card.scope-granted {
-      border-color: #c7d2de;
-      background: #f1f8fc;
+      border-color: var(--border-dark);
+      background: var(--bg-surface-subtle);
     }
 
     .scope-card.scope-restricted {
-      border-color: var(--border, #e2e5e8);
-      background: var(--bg-surface-subtle, #f8fafc);
+      border-color: var(--border);
+      background: var(--bg-surface-subtle);
       opacity: 0.85;
     }
 
@@ -1755,15 +1755,15 @@ interface VisibilityDimension {
       display: flex;
       align-items: center;
       justify-content: center;
-      background: var(--green-50, #eef6fb);
-      color: var(--primary, #104b7f);
-      border: 1px solid #c7d2de;
+      background: var(--primary-50);
+      color: var(--brand-text);
+      border: 1px solid var(--border-dark);
     }
 
     .scope-card.scope-restricted .scope-icon-box {
-      background: rgba(148, 163, 184, 0.15);
-      color: #64748b;
-      border-color: #e2e8f0;
+      background: color-mix(in srgb, var(--text-muted) 15%, transparent);
+      color: var(--text-muted);
+      border-color: var(--border);
     }
 
     .scope-status-pill {
@@ -1777,27 +1777,27 @@ interface VisibilityDimension {
     }
 
     .scope-status-pill.status-granted {
-      background: var(--success-bg, #edf5fb);
-      color: var(--success, #114f83);
-      border: 1px solid var(--success-border, #d7e9f6);
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid var(--success-border);
     }
 
     .scope-status-pill.status-restricted {
-      background: rgba(148, 163, 184, 0.15);
-      color: #64748b;
-      border: 1px solid #cbd5e1;
+      background: color-mix(in srgb, var(--text-muted) 15%, transparent);
+      color: var(--text-muted);
+      border: 1px solid var(--border-dark);
     }
 
     .scope-name {
       font-size: 11px;
       font-weight: 700;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       margin: 0 0 3px;
     }
 
     .scope-desc {
       font-size: 10px;
-      color: var(--text-secondary, #475569);
+      color: var(--text-secondary);
       margin: 0;
       line-height: 1.4;
     }
@@ -1807,9 +1807,9 @@ interface VisibilityDimension {
       align-items: center;
       gap: 6px;
       font-size: 10px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       padding-top: 10px;
-      border-top: 1px solid var(--border-light, #edeff2);
+      border-top: 1px solid var(--border-light);
     }
 
     /* ── Details Grid ────────────────────────────────────────────────────── */
@@ -1821,8 +1821,8 @@ interface VisibilityDimension {
 
     .detail-item {
       padding: 8px 10px;
-      background: var(--bg-surface-subtle, #f8fafc);
-      border: 1px solid var(--border, #e2e5e8);
+      background: var(--bg-surface-subtle);
+      border: 1px solid var(--border);
       border-radius: 7px;
     }
 
@@ -1830,7 +1830,7 @@ interface VisibilityDimension {
       display: block;
       font-size: 9px;
       font-weight: 600;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       text-transform: uppercase;
       letter-spacing: 0.04em;
       margin-bottom: 2px;
@@ -1838,7 +1838,7 @@ interface VisibilityDimension {
 
     .detail-value {
       font-size: 10.5px;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       word-break: break-all;
     }
 
@@ -1863,20 +1863,20 @@ interface VisibilityDimension {
     }
 
     .int-card {
-      border: 1px solid var(--border, #e2e5e8);
+      border: 1px solid var(--border);
       border-radius: var(--radius-lg, 11px);
-      background: var(--bg-surface, #ffffff);
+      background: var(--bg-surface);
       overflow: hidden;
       transition: all 0.18s ease;
     }
 
     .int-card--connected {
-      border-color: #c7d2de;
+      border-color: var(--border-dark);
     }
 
     .int-card--warning {
-      border-color: rgba(245, 158, 11, 0.4);
-      background: linear-gradient(180deg, rgba(245, 158, 11, 0.02) 0%, #fff 100%);
+      border-color: color-mix(in srgb, var(--warning) 40%, transparent);
+      background: linear-gradient(180deg, color-mix(in srgb, var(--warning) 2%, transparent) 0%, var(--bg-surface) 100%);
     }
 
     .int-card-header {
@@ -1907,13 +1907,13 @@ interface VisibilityDimension {
     }
 
     .int-icon-box--calendar {
-      background: #eef2ff;
-      color: #4f46e5;
+      background: var(--primary-50);
+      color: var(--viz-violet);
     }
 
     .int-icon-box--gmail {
-      background: #fdf2f8;
-      color: #db2777;
+      background: var(--bg-surface-subtle);
+      color: var(--viz-violet);
     }
 
     .int-info-block {
@@ -1932,13 +1932,13 @@ interface VisibilityDimension {
       margin: 0;
       font-size: 12px;
       font-weight: 700;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
     }
 
     .int-desc {
       margin: 3px 0 0;
       font-size: 10px;
-      color: var(--text-secondary, #475569);
+      color: var(--text-secondary);
       line-height: 1.4;
     }
 
@@ -1948,7 +1948,7 @@ interface VisibilityDimension {
       gap: 4px;
       margin-top: 4px;
       font-size: 9.5px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
     }
 
     .int-actions {
@@ -1970,21 +1970,21 @@ interface VisibilityDimension {
     }
 
     .watch-pill.watch-active {
-      background: var(--success-bg, #edf5fb);
-      color: var(--success, #114f83);
-      border: 1px solid var(--success-border, #d7e9f6);
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid var(--success-border);
     }
 
     .watch-pill.watch-warn {
-      background: rgba(245, 158, 11, 0.1);
-      color: #b45309;
-      border: 1px solid rgba(245, 158, 11, 0.25);
+      background: color-mix(in srgb, var(--warning) 10%, transparent);
+      color: var(--warning);
+      border: 1px solid color-mix(in srgb, var(--warning) 25%, transparent);
     }
 
     .watch-pill.watch-error {
-      background: rgba(239, 68, 68, 0.08);
-      color: #dc2626;
-      border: 1px solid rgba(239, 68, 68, 0.2);
+      background: color-mix(in srgb, var(--danger) 8%, transparent);
+      color: var(--danger);
+      border: 1px solid color-mix(in srgb, var(--danger) 20%, transparent);
     }
 
     .reauth-banner {
@@ -1994,10 +1994,10 @@ interface VisibilityDimension {
       margin-top: 8px;
       padding: 6px 10px;
       border-radius: 7px;
-      background: rgba(245, 158, 11, 0.08);
-      border: 1px solid rgba(245, 158, 11, 0.3);
+      background: color-mix(in srgb, var(--warning) 8%, transparent);
+      border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent);
       font-size: 10px;
-      color: #92400e;
+      color: var(--warning);
     }
 
     .sync-status-grid {
@@ -2006,9 +2006,9 @@ interface VisibilityDimension {
       gap: 8px 12px;
       margin-top: 10px;
       padding: 8px 12px;
-      background: var(--bg-surface-subtle, #f8fafc);
+      background: var(--bg-surface-subtle);
       border-radius: 7px;
-      border: 1px solid var(--border, #e2e5e8);
+      border: 1px solid var(--border);
     }
 
     .sync-stat-item {
@@ -2022,23 +2022,23 @@ interface VisibilityDimension {
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
     }
 
     .sync-stat-value {
       font-size: 10px;
       font-weight: 550;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
     }
 
     .error-detail-banner {
       margin-top: 6px;
       padding: 4px 8px;
-      background: #fef2f2;
-      border: 1px solid #fecaca;
+      background: var(--danger-light);
+      border: 1px solid var(--danger-border);
       border-radius: 6px;
       font-size: 9.5px;
-      color: var(--danger, #b91c1c);
+      color: var(--danger);
     }
 
     .error-detail-label {
@@ -2053,10 +2053,10 @@ interface VisibilityDimension {
       margin-top: 8px;
       padding: 6px 10px;
       border-radius: 7px;
-      background: rgba(16, 75, 127, 0.06);
-      border: 1px solid rgba(16, 75, 127, 0.2);
+      background: color-mix(in srgb, var(--primary) 6%, transparent);
+      border: 1px solid color-mix(in srgb, var(--primary) 20%, transparent);
       font-size: 10px;
-      color: var(--primary, #104b7f);
+      color: var(--brand-text);
       font-weight: 500;
     }
 
@@ -2078,19 +2078,19 @@ interface VisibilityDimension {
     }
 
     .sync-result-success {
-      background: var(--success-bg, #edf5fb);
-      border: 1px solid var(--success-border, #d7e9f6);
-      color: var(--success, #114f83);
+      background: var(--success-bg);
+      border: 1px solid var(--success-border);
+      color: var(--success);
     }
 
     .sync-result-error {
-      background: var(--danger-light, #fbeeed);
-      border: 1px solid var(--danger-border, #f6caca);
-      color: var(--danger, #b91c1c);
+      background: var(--danger-light);
+      border: 1px solid var(--danger-border);
+      color: var(--danger);
     }
 
     .sync-history-section {
-      border-top: 1px solid var(--border-light, #edeff2);
+      border-top: 1px solid var(--border-light);
     }
 
     .sync-history-toggle {
@@ -2099,19 +2099,19 @@ interface VisibilityDimension {
       align-items: center;
       gap: 6px;
       padding: 8px 14px;
-      background: var(--bg-surface-subtle, #f8fafc);
+      background: var(--bg-surface-subtle);
       border: none;
       font-size: 10px;
       font-weight: 600;
-      color: var(--text-secondary, #475569);
+      color: var(--text-secondary);
       cursor: pointer;
       text-align: left;
       transition: background 0.15s ease, color 0.15s ease;
     }
 
     .sync-history-toggle:hover {
-      background: var(--green-50, #eef6fb);
-      color: var(--primary, #104b7f);
+      background: var(--primary-50);
+      color: var(--brand-text);
     }
 
     .sync-history-body {
@@ -2123,7 +2123,7 @@ interface VisibilityDimension {
 
     .sync-history-empty {
       font-size: 10px;
-      color: var(--text-muted, #94a3b8);
+      color: var(--text-muted);
       padding: 6px 0;
     }
 
@@ -2134,8 +2134,8 @@ interface VisibilityDimension {
       gap: 8px;
       padding: 5px 8px;
       border-radius: 6px;
-      border: 1px solid var(--border, #e2e5e8);
-      background: var(--bg-surface, #ffffff);
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
       font-size: 9.5px;
     }
 
@@ -2150,12 +2150,12 @@ interface VisibilityDimension {
       height: 6px;
       border-radius: 50%;
       flex-shrink: 0;
-      background: #94a3b8;
+      background: var(--viz-slate);
     }
 
-    .job-status-dot.dot-ok     { background: #1e7cb5; }
-    .job-status-dot.dot-running { background: #3b82f6; animation: pulse 1.2s infinite; }
-    .job-status-dot.dot-fail   { background: #ef4444; }
+    .job-status-dot.dot-ok     { background: var(--viz-blue); }
+    .job-status-dot.dot-running { background: var(--viz-blue); animation: pulse 1.2s infinite; }
+    .job-status-dot.dot-fail   { background: var(--danger); }
 
     @keyframes pulse {
       0%, 100% { opacity: 1; }
@@ -2165,14 +2165,14 @@ interface VisibilityDimension {
     .job-trigger {
       display: block;
       font-weight: 700;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       font-size: 10px;
     }
 
     .job-time {
       display: block;
       font-size: 9px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
     }
 
     .sync-job-right {
@@ -2181,29 +2181,29 @@ interface VisibilityDimension {
 
     .job-counts {
       font-size: 9.5px;
-      color: var(--text-secondary, #475569);
+      color: var(--text-secondary);
     }
 
     .job-error {
       font-size: 9.5px;
-      color: var(--danger, #b91c1c);
+      color: var(--danger);
     }
 
     /* ── Google connection (one card for Gmail + Calendar) ─────────────── */
     .gconn {
-      border: 1px solid var(--border, #e2e5e8);
+      border: 1px solid var(--border);
       border-radius: 8px;
-      background: var(--bg-surface, #ffffff);
+      background: var(--bg-surface);
       overflow: hidden;
     }
 
     .gconn--ok {
-      border-color: #c7d2de;
+      border-color: var(--border-dark);
     }
 
     .gconn--warn {
-      border-color: rgba(245, 158, 11, 0.4);
-      background: linear-gradient(180deg, rgba(245, 158, 11, 0.02) 0%, #fff 100%);
+      border-color: color-mix(in srgb, var(--warning) 40%, transparent);
+      background: linear-gradient(180deg, color-mix(in srgb, var(--warning) 2%, transparent) 0%, var(--bg-surface) 100%);
     }
 
     .gconn-main {
@@ -2226,19 +2226,19 @@ interface VisibilityDimension {
     .gconn-logo {
       width: 36px;
       height: 36px;
-      background: var(--green-50, #eef6fb);
-      color: var(--primary, #104b7f);
+      background: var(--primary-50);
+      color: var(--brand-text);
     }
 
     .gconn-email {
       margin: 3px 0 0;
       font-size: 11px;
       font-weight: 600;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
     }
 
     .gconn-error {
-      color: var(--danger, #b91c1c);
+      color: var(--danger);
     }
 
     .gconn-banner {
@@ -2246,7 +2246,7 @@ interface VisibilityDimension {
     }
 
     .gconn-features {
-      border-top: 1px solid var(--border-light, #edeff2);
+      border-top: 1px solid var(--border-light);
       display: flex;
       flex-direction: column;
     }
@@ -2259,7 +2259,7 @@ interface VisibilityDimension {
     }
 
     .gfeature + .gfeature {
-      border-top: 1px solid var(--border-light, #edeff2);
+      border-top: 1px solid var(--border-light);
     }
 
     .gfeature-body {
@@ -2269,13 +2269,13 @@ interface VisibilityDimension {
 
     .gfeature-meta {
       font-size: 9.5px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
     }
 
     .gfeature-error {
       margin: 4px 0 0;
       font-size: 9.5px;
-      color: var(--danger, #b91c1c);
+      color: var(--danger);
     }
 
     .feature-state {
@@ -2283,35 +2283,35 @@ interface VisibilityDimension {
       font-weight: 700;
       padding: 1px 6px;
       border-radius: 9999px;
-      background: #f1f5f9;
-      color: #64748b;
+      background: var(--bg-surface-subtle);
+      color: var(--text-muted);
     }
 
     .feature-state.feature-on {
-      background: var(--success-bg, #edf5fb);
-      color: var(--success, #114f83);
+      background: var(--success-bg);
+      color: var(--success);
     }
 
     .feature-state.feature-attention {
-      background: rgba(245, 158, 11, 0.1);
-      color: #b45309;
+      background: color-mix(in srgb, var(--warning) 10%, transparent);
+      color: var(--warning);
     }
 
     .status-pill.status-warning {
-      background: rgba(245, 158, 11, 0.1);
-      color: #b45309;
-      border: 1px solid rgba(245, 158, 11, 0.25);
+      background: color-mix(in srgb, var(--warning) 10%, transparent);
+      color: var(--warning);
+      border: 1px solid color-mix(in srgb, var(--warning) 25%, transparent);
     }
 
     .status-pill.status-neutral {
-      background: #f1f5f9;
-      color: #64748b;
-      border: 1px solid #e2e8f0;
+      background: var(--bg-surface-subtle);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
     }
 
     .tab-badge--warning {
-      background: rgba(245, 158, 11, 0.12);
-      color: #b45309;
+      background: color-mix(in srgb, var(--warning) 12%, transparent);
+      color: var(--warning);
     }
 
     .sync-details-heading {
@@ -2320,7 +2320,7 @@ interface VisibilityDimension {
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
     }
 
     /* ── Signatures Tab ─────────────────────────────────────────────────── */
@@ -2332,16 +2332,16 @@ interface VisibilityDimension {
     }
 
     .signature-card {
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e5e8);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-lg, 11px);
       padding: 10px 14px;
       transition: all 0.15s ease;
     }
 
     .signature-card.is-default-sig {
-      border-color: #cfe6f4;
-      background: #f0f7fb;
+      border-color: var(--primary-200);
+      background: var(--bg-surface-subtle);
     }
 
     .sig-card-header {
@@ -2362,7 +2362,7 @@ interface VisibilityDimension {
     .sig-name {
       font-size: 11.5px;
       font-weight: 700;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       margin: 0;
     }
 
@@ -2373,31 +2373,31 @@ interface VisibilityDimension {
     }
 
     .btn-danger-text {
-      color: var(--danger, #b91c1c) !important;
+      color: var(--danger) !important;
     }
 
     .btn-danger-text:hover {
-      background: var(--danger-light, #fbeeed) !important;
+      background: var(--danger-light) !important;
     }
 
     .sig-preview-box {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-lg, 11px);
       padding: 8px 10px;
       margin-bottom: 6px;
     }
 
     .sig-preview-modal-box {
-      background: #ffffff;
-      border: 1px solid var(--border, #e2e8f0);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: 10px;
       padding: 10px 14px 12px;
-      color: #1f2937;
+      color: var(--text-primary);
       max-height: 180px;
       overflow: auto;
     }
-    .sig-preview-modal-box .sig-rendered-html { color: #1f2937; font-size: 12px; }
+    .sig-preview-modal-box .sig-rendered-html { color: var(--text-primary); font-size: 12px; }
 
     /* Signature dialog: form column, scrollable body, footer with proper padding */
     .sig-modal { max-width: 544px; }
@@ -2414,7 +2414,7 @@ interface VisibilityDimension {
     }
     .sig-default:hover { border-color: var(--border-dark); }
     .sig-default.on { border-color: var(--primary); background: var(--primary-subtle, var(--bg-surface-subtle)); box-shadow: 0 0 0 1px var(--primary) inset; }
-    .sig-default input { width: 13px; height: 13px; accent-color: var(--primary, #104b7f); flex-shrink: 0; margin: 0; }
+    .sig-default input { width: 13px; height: 13px; accent-color: var(--primary); flex-shrink: 0; margin: 0; }
     .sig-default-text { display: flex; flex-direction: column; gap: 1px; }
     .sig-default-text strong { font-size: 10px; font-weight: 650; color: var(--text-primary); }
     .sig-default-text small { font-size: 9px; color: var(--text-muted); }
@@ -2425,7 +2425,7 @@ interface VisibilityDimension {
     .sig-preview-label {
       font-size: 8.5px;
       font-weight: 700;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       text-transform: uppercase;
       letter-spacing: 0.05em;
       margin-bottom: 4px;
@@ -2434,7 +2434,7 @@ interface VisibilityDimension {
     .sig-rendered-html {
       font-size: 10px;
       line-height: 1.45;
-      color: var(--text-secondary, #334155);
+      color: var(--text-secondary);
       word-break: break-word;
     }
 
@@ -2449,8 +2449,8 @@ interface VisibilityDimension {
     }
 
     .read-only-input {
-      background: var(--bg-surface-subtle, #f8fafc);
-      color: var(--text-secondary, #64748b);
+      background: var(--bg-surface-subtle);
+      color: var(--text-secondary);
       cursor: not-allowed;
     }
 

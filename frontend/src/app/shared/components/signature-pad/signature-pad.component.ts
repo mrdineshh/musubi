@@ -52,38 +52,38 @@ import { SignatureValue } from '../../../features/contracts/models/contract.mode
     .sp { display: flex; flex-direction: column; gap: 8px; }
     /* Where someone signs is always white with dark ink, in light and dark mode, in the CRM and on the customer's page: a signature
        is dark ink on paper, and the saved image has a transparent background. !important beats the dark theme's rules. */
-    .sp-canvas, .sp-preview, .sp-drop, .sp-drop.has, .sp-input { background: #ffffff !important; color: #0a2342 !important; color-scheme: light; }
-    .sp-canvas, .sp-preview, .sp-drop { border-color: #94a3b8 !important; }
-    .sp-input { border-color: #cbd5e1 !important; }
-    .sp-hint { color: #94a3b8 !important; }
-    .sp-drop-text, .sp-drop-text small { color: #475569 !important; }
-    .sp-preview.empty { color: #cbd5e1 !important; }
-    .sp-clear, .sp-clear-inline { background: #ffffff !important; color: #334155 !important; border: 1px solid #cbd5e1 !important; }
-    .sp-clear-inline:hover, .sp-clear:hover:not(:disabled) { background: #eef6fb !important; color: #0a2342 !important; }
-    .sp-ok { color: #15803d !important; }
-    .sp-tabs { display: inline-flex; border: 1px solid #d8dee6; border-radius: 9px; overflow: hidden; align-self: flex-start; }
-    .sp-tab { border: 0; background: #fff; padding: 6px 16px; font: inherit; font-weight: 700; font-size: 12.5px; color: #475569; cursor: pointer; }
-    .sp-tab.on { background: #eef6fb; color: #104b7f; }
+    .sp-canvas, .sp-preview, .sp-drop, .sp-drop.has, .sp-input { background: var(--bg-surface) !important; color: var(--text-primary) !important; color-scheme: light; }
+    .sp-canvas, .sp-preview, .sp-drop { border-color: var(--border-dark) !important; }
+    .sp-input { border-color: var(--border-dark) !important; }
+    .sp-hint { color: var(--text-muted) !important; }
+    .sp-drop-text, .sp-drop-text small { color: var(--text-secondary) !important; }
+    .sp-preview.empty { color: var(--brand-text) !important; }
+    .sp-clear, .sp-clear-inline { background: var(--bg-surface) !important; color: var(--text-secondary) !important; border: 1px solid var(--border-dark) !important; }
+    .sp-clear-inline:hover, .sp-clear:hover:not(:disabled) { background: var(--primary-50) !important; color: var(--text-primary) !important; }
+    .sp-ok { color: var(--success) !important; }
+    .sp-tabs { display: inline-flex; border: 1px solid var(--primary-200); border-radius: 9px; overflow: hidden; align-self: flex-start; }
+    .sp-tab { border: 0; background: var(--bg-surface); padding: 6px 16px; font: inherit; font-weight: 700; font-size: 12.5px; color: var(--text-secondary); cursor: pointer; }
+    .sp-tab.on { background: var(--primary-50); color: var(--brand-text); }
     .sp-draw { position: relative; }
-    .sp-canvas { width: 100%; height: 150px; display: block; background: #fff; border: 1px dashed #94a3b8; border-radius: 10px; touch-action: none; cursor: crosshair; }
-    .sp-hint { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; color: #94a3b8; font-size: 13px; }
-    .sp-clear { position: absolute; right: 8px; bottom: 8px; border: 1px solid #d8dee6; background: #fff; border-radius: 9px; padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+    .sp-canvas { width: 100%; height: 150px; display: block; background: var(--bg-surface); border: 1px dashed var(--border-dark); border-radius: 10px; touch-action: none; cursor: crosshair; }
+    .sp-hint { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; color: var(--text-muted); font-size: 13px; }
+    .sp-clear { position: absolute; right: 8px; bottom: 8px; border: 1px solid var(--primary-200); background: var(--bg-surface); border-radius: 9px; padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; }
     .sp-clear:disabled { opacity: .5; cursor: default; }
-    .sp-input { width: 100%; box-sizing: border-box; height: 38px; padding: 0 12px; border: 1px solid #d8dee6; border-radius: 9px; font: inherit; }
-    .sp-preview { margin-top: 8px; min-height: 64px; display: grid; place-items: center; border: 1px dashed #94a3b8; border-radius: 10px; background: #fff;
-      font-family: 'Brush Script MT', 'Segoe Script', 'Snell Roundhand', cursive; font-size: 34px; color: #0a2342; padding: 4px 12px; }
-    .sp-preview.empty { color: #cbd5e1; }
-    .sp-drop { display: grid; place-items: center; min-height: 150px; border: 1px dashed #94a3b8; border-radius: 10px; background: #fff; cursor: pointer;
+    .sp-input { width: 100%; box-sizing: border-box; height: 38px; padding: 0 12px; border: 1px solid var(--primary-200); border-radius: 9px; font: inherit; }
+    .sp-preview { margin-top: 8px; min-height: 64px; display: grid; place-items: center; border: 1px dashed var(--border-dark); border-radius: 10px; background: var(--bg-surface);
+      font-family: 'Brush Script MT', 'Segoe Script', 'Snell Roundhand', cursive; font-size: 34px; color: var(--text-primary); padding: 4px 12px; }
+    .sp-preview.empty { color: var(--brand-text); }
+    .sp-drop { display: grid; place-items: center; min-height: 150px; border: 1px dashed var(--border-dark); border-radius: 10px; background: var(--bg-surface); cursor: pointer;
       padding: 12px; text-align: center; transition: border-color .15s, background .15s; box-sizing: border-box; }
-    .sp-drop:hover { border-color: #1b8fc4; background: #f7fbfe; }
-    .sp-drop-text { display: flex; flex-direction: column; gap: 4px; color: #334155; font-size: 13px; }
-    .sp-drop-text small { color: #64748b; font-size: 12px; }
+    .sp-drop:hover { border-color: var(--primary); background: var(--bg-surface); }
+    .sp-drop-text { display: flex; flex-direction: column; gap: 4px; color: var(--text-secondary); font-size: 13px; }
+    .sp-drop-text small { color: var(--text-muted); font-size: 12px; }
     .sp-img { max-width: 100%; max-height: 130px; display: block; }
     .sp-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
     .sp-upload-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: 12.5px; }
-    .sp-ok { color: #15803d; font-weight: 700; flex: 1; }
-    .sp-clear-inline { border: 1px solid #d8dee6; background: #fff; border-radius: 9px; padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; }
-    .sp-err { margin: 6px 0 0; color: #b91c1c; font-size: 12.5px; }
+    .sp-ok { color: var(--success); font-weight: 700; flex: 1; }
+    .sp-clear-inline { border: 1px solid var(--primary-200); background: var(--bg-surface); border-radius: 9px; padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+    .sp-err { margin: 6px 0 0; color: var(--danger); font-size: 12.5px; }
   `]
 })
 export class SignaturePadComponent implements OnChanges {

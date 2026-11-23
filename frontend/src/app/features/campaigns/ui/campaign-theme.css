@@ -1,44 +1,13 @@
 /* ==========================================================================
    Campaigns design language
    Shared by every campaigns component (include with styleUrls). Tokens live on :host so they never leak.
-   Palette: the app's forest green, plus one accent per kind of journey step.
+   Palette: the Musubi tokens, plus one accent per kind of journey step (all defined in styles/tokens.css).
    ========================================================================== */
 
 :host {
-  --c-ink: #0a2342;
-  --c-ink-2: #334155;
-  --c-muted: #64748b;
-  --c-faint: #94a3b8;
-  --c-line: #e4e7eb;
-  --c-line-2: #eef0f3;
-  --c-surface: #ffffff;
-  --c-surface-2: #f1f8fc;
-  --c-brand: #104b7f;
-  --c-brand-2: #114f83;
-  --c-brand-3: #1a6fa7;
-  --c-brand-soft: #eef6fb;
-  --c-brand-ring: rgba(26, 109, 165, 0.22);
-
-  --c-send: #104d80;
-  --c-send-soft: #ecf5fb;
-  --c-wait: #b45309;
-  --c-wait-soft: #fff3df;
-  --c-cond: #4f46e5;
-  --c-cond-soft: #eceeff;
-  --c-end: #64748b;
-  --c-end-soft: #f1f5f9;
-
-  --c-danger: #dc2626;
-  --c-danger-soft: #fef2f2;
-  --c-warn: #b45309;
-  --c-warn-soft: #fffbeb;
-  --c-info: #2563eb;
-  --c-info-soft: #eff6ff;
-
+  /* Colours come from the global tokens (styles/tokens.css, section 11): this page family has none of its own. */
   --c-radius: 14px;
   --c-radius-sm: 9px;
-  --c-shadow: 0 1px 2px rgba(0, 32, 63, 0.05), 0 6px 18px -10px rgba(0, 32, 63, 0.18);
-  --c-shadow-hover: 0 2px 4px rgba(0, 32, 63, 0.06), 0 16px 32px -14px rgba(0, 32, 63, 0.32);
   --c-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --c-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
@@ -104,7 +73,7 @@
 .cmp-card--hover:hover {
   transform: translateY(-2px);
   box-shadow: var(--c-shadow-hover);
-  border-color: #ced7e1;
+  border-color: var(--primary-200);
 }
 
 .cmp-card-head {
@@ -151,9 +120,9 @@
 }
 .cmp-btn:hover:not(:disabled) {
   transform: translateY(-1px);
-  border-color: #c8d0da;
+  border-color: var(--primary-200);
   background: var(--c-surface-2);
-  box-shadow: 0 6px 14px -8px rgba(0, 32, 63, 0.35);
+  box-shadow: 0 6px 14px -8px rgba(10, 14, 35, 0.35);
 }
 .cmp-btn:active:not(:disabled) { transform: translateY(0); }
 .cmp-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--c-brand-ring); }
@@ -161,20 +130,20 @@
 .cmp-btn svg { flex-shrink: 0; }
 
 .cmp-btn--primary {
-  color: #fff;
+  color: var(--text-on-primary);
   border-color: transparent;
   background: linear-gradient(135deg, var(--c-brand) 0%, var(--c-brand-2) 100%);
-  box-shadow: 0 6px 16px -8px rgba(16, 75, 127, 0.7);
+  box-shadow: 0 6px 16px -8px rgba(10, 14, 35, 0.7);
 }
 .cmp-btn--primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #0b3a6b 0%, var(--c-brand) 100%);
+  background: linear-gradient(135deg, var(--primary) 0%, var(--c-brand) 100%);
   border-color: transparent;
-  box-shadow: 0 10px 22px -10px rgba(16, 75, 127, 0.8);
+  box-shadow: 0 10px 22px -10px rgba(10, 14, 35, 0.8);
 }
 .cmp-btn--ghost { background: transparent; border-color: transparent; color: var(--c-ink-2); }
 .cmp-btn--ghost:hover:not(:disabled) { background: var(--c-brand-soft); border-color: transparent; box-shadow: none; }
 .cmp-btn--danger { color: var(--c-danger); }
-.cmp-btn--danger:hover:not(:disabled) { background: var(--c-danger-soft); border-color: #fbcfd0; }
+.cmp-btn--danger:hover:not(:disabled) { background: var(--c-danger-soft); border-color: var(--danger-border); }
 .cmp-btn--sm { height: 28px; padding: 0 10px; font-size: 12px; border-radius: 8px; }
 .cmp-btn--icon { width: 30px; height: 30px; padding: 0; border-radius: 8px; }
 
@@ -192,7 +161,7 @@
   transition: border-color 0.18s, box-shadow 0.18s, background 0.18s;
 }
 .cmp-input::placeholder { color: var(--c-faint); }
-.cmp-input:hover, .cmp-select:hover { border-color: #c8d0da; }
+.cmp-input:hover, .cmp-select:hover { border-color: var(--primary-200); }
 .cmp-input:focus, .cmp-select:focus {
   outline: none;
   border-color: var(--c-brand-3);
@@ -224,7 +193,7 @@
 
 .cmp-skeleton {
   border-radius: 8px;
-  background: linear-gradient(90deg, #eef0f3 0%, #f7f8fa 40%, #eef0f3 80%);
+  background: linear-gradient(90deg, var(--bg-surface-subtle) 0%, var(--bg-surface) 40%, var(--bg-surface-subtle) 80%);
   background-size: 840px 100%;
   animation: cmpShimmer 1.3s linear infinite;
 }

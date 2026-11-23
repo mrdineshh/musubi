@@ -111,27 +111,27 @@ import { CampaignAudienceImportComponent } from '../campaign-audience-import/cam
   `,
   styles: [`
     .crm-modal-footer { padding: 10px 18px 14px; }
-    .mode { display: inline-flex; gap: 2px; padding: 3px; margin-bottom: 10px; background: var(--bg-body, #f1f5f9); border-radius: 8px; }
-    .mode button { border: 0; background: transparent; padding: 5px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; color: var(--text-muted, #64748b); cursor: pointer; }
-    .mode .mode--on { background: #fff; color: var(--text-primary, #0f172a); box-shadow: 0 1px 2px rgba(15, 23, 42, .12); }
+    .mode { display: inline-flex; gap: 2px; padding: 3px; margin-bottom: 10px; background: var(--bg-base); border-radius: 8px; }
+    .mode button { border: 0; background: transparent; padding: 5px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; color: var(--text-muted); cursor: pointer; }
+    .mode .mode--on { background: var(--bg-surface); color: var(--text-primary); box-shadow: 0 1px 2px rgba(10, 14, 35, .12); }
     .views { margin: 0 0 8px; overflow-x: auto; }
     .bar { display: flex; gap: 8px; align-items: center; }
     .bar-search { flex: 1; }
-    .btn--on { border-color: #33875a; color: #1d6b43; }
-    .badge { margin-left: 6px; min-width: 16px; padding: 0 5px; border-radius: 999px; background: #1a5d3a; color: #fff; font-size: 10px; line-height: 16px; display: inline-block; text-align: center; }
-    .found { display: flex; justify-content: space-between; align-items: center; margin: 10px 2px 4px; font-size: 11px; color: var(--text-muted, #64748b); }
-    .found b { color: var(--text-primary, #0f172a); }
+    .btn--on { border-color: var(--success); color: var(--success); }
+    .badge { margin-left: 6px; min-width: 16px; padding: 0 5px; border-radius: 999px; background: var(--viz-green); color: var(--text-on-primary); font-size: 10px; line-height: 16px; display: inline-block; text-align: center; }
+    .found { display: flex; justify-content: space-between; align-items: center; margin: 10px 2px 4px; font-size: 11px; color: var(--text-muted); }
+    .found b { color: var(--text-primary); }
     .found-tools { display: inline-flex; gap: 12px; }
-    .link { background: none; border: 0; padding: 0; color: #1d6b43; font-size: 11px; font-weight: 600; cursor: pointer; text-decoration: underline; }
-    .picker-list { margin-top: 4px; border: 1px solid var(--border, #e2e8f0); border-radius: 4px; max-height: 300px; overflow-y: auto; }
-    .picker-row { display: flex; align-items: center; gap: 8px; padding: 6px 10px; cursor: pointer; border-bottom: 1px solid var(--border-light, #f1f5f9); font-size: 11px; }
-    .picker-row:hover { background: var(--bg-body, #f8fafc); }
+    .link { background: none; border: 0; padding: 0; color: var(--success); font-size: 11px; font-weight: 600; cursor: pointer; text-decoration: underline; }
+    .picker-list { margin-top: 4px; border: 1px solid var(--border); border-radius: 4px; max-height: 300px; overflow-y: auto; }
+    .picker-row { display: flex; align-items: center; gap: 8px; padding: 6px 10px; cursor: pointer; border-bottom: 1px solid var(--border-light); font-size: 11px; }
+    .picker-row:hover { background: var(--bg-base); }
     .picker-row--disabled { opacity: 0.5; cursor: not-allowed; }
     .picker-name { font-weight: 600; }
-    .picker-sub { color: var(--text-muted, #64748b); font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .picker-empty { padding: 16px; text-align: center; color: var(--text-muted, #94a3b8); font-size: 11px; }
-    .picker-count { margin-right: auto; font-size: 11px; color: var(--text-muted, #64748b); }
-    .confirm-all { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; padding: 8px 12px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; font-size: 11px; color: #92400e; }
+    .picker-sub { color: var(--text-muted); font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .picker-empty { padding: 16px; text-align: center; color: var(--text-muted); font-size: 11px; }
+    .picker-count { margin-right: auto; font-size: 11px; color: var(--text-muted); }
+    .confirm-all { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; padding: 8px 12px; background: var(--warning-bg); border: 1px solid var(--warning-border); border-radius: 6px; font-size: 11px; color: var(--warning); }
     .confirm-btns { display: inline-flex; gap: 6px; flex-shrink: 0; }
   `]
 })

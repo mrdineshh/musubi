@@ -67,13 +67,13 @@ import { Campaign, CloneResult } from '../../models/campaign.model';
     .crm-modal-footer { padding: 10px 18px 14px; }
     .cl { display: flex; flex-direction: column; gap: 14px; }
     .field { display: flex; flex-direction: column; gap: 6px; }
-    .lab { font-size: 11px; font-weight: 600; color: var(--text-primary, #0f172a); }
-    .opt { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border: 1px solid var(--border, #e2e8f0); border-radius: 8px; cursor: pointer; font-size: 12px; }
-    .opt:hover { background: var(--bg-body, #f8fafc); }
+    .lab { font-size: 11px; font-weight: 600; color: var(--text-primary); }
+    .opt { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; font-size: 12px; }
+    .opt:hover { background: var(--bg-base); }
     .opt--off { opacity: .5; cursor: not-allowed; }
     .opt input { margin-top: 2px; }
-    .opt small { display: block; color: var(--text-muted, #64748b); font-size: 11px; margin-top: 1px; }
-    .note { margin: 0; font-size: 11px; color: var(--text-muted, #64748b); line-height: 1.5; }
+    .opt small { display: block; color: var(--text-muted); font-size: 11px; margin-top: 1px; }
+    .note { margin: 0; font-size: 11px; color: var(--text-muted); line-height: 1.5; }
   `]
 })
 export class CampaignCloneDialogComponent implements OnInit {

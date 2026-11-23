@@ -166,7 +166,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../../core/services/live-u
     }
     .btn-save-props {
       background: var(--primary);
-      color: #fff;
+      color: var(--text-on-primary);
       border: none;
       border-radius: var(--radius-sm, 3px);
       padding: 1.5px 6px;
@@ -202,7 +202,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../../core/services/live-u
       font-style: italic;
     }
     .props-admin-link {
-      color: var(--primary);
+      color: var(--brand-text);
       text-decoration: none;
       font-weight: 600;
       font-size: 9.5px;
@@ -227,7 +227,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../../core/services/live-u
     .prop-field-label {
       font-size: 10px;
       font-weight: 600;
-      color: var(--text-label, #14304f);
+      color: var(--text-label);
       display: flex;
       align-items: center;
       gap: 3px;
@@ -239,20 +239,20 @@ import { LiveUpdatesService, onLiveChanges } from '../../../core/services/live-u
       height: 26px;
       box-sizing: border-box;
       padding: 0 8px;
-      border: 1px solid #d4d8dc;
+      border: 1px solid var(--border-dark);
       border-radius: 8px;
-      background: #ffffff;
+      background: var(--bg-surface);
       font-size: 10px;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       outline: none;
       transition: border-color var(--transition, 0.15s ease), box-shadow var(--transition, 0.15s ease);
     }
     .prop-field-input:focus {
-      border-color: var(--primary, #104b7f);
-      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.12);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(10, 14, 35, 0.12);
     }
     .prop-field-input[readonly], .prop-field-input:disabled {
-      background: #fbfaf7;
+      background: var(--bg-surface-subtle);
       color: var(--text-secondary);
       cursor: default;
     }
@@ -272,14 +272,14 @@ import { LiveUpdatesService, onLiveChanges } from '../../../core/services/live-u
       justify-content: center;
       padding: 2px 4px;
       font-size: 9px;
-      background: #f1f5f9;
+      background: var(--bg-surface-subtle);
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
-      color: var(--primary);
+      color: var(--brand-text);
       text-decoration: none;
     }
     .url-open-btn:hover {
-      background: #e4f0fa;
+      background: var(--bg-surface-hover);
     }
 
     .boolean-toggle-row {
@@ -293,43 +293,43 @@ import { LiveUpdatesService, onLiveChanges } from '../../../core/services/live-u
       align-items: center;
       gap: 2.5px;
       padding: 1.5px 5px;
-      border: 1px solid var(--border, #e2e8f0);
-      background: var(--bg-surface, #fff);
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
       border-radius: var(--radius-sm, 3px);
       font-size: 8.5px;
       font-weight: 500;
-      color: var(--text-secondary, #64748b);
+      color: var(--text-secondary);
       cursor: pointer;
       transition: all 0.15s ease;
     }
     .bool-btn:hover:not(:disabled) {
-      border-color: #cbd5e1;
-      background: #f8fafc;
-      color: var(--text-primary, #14304f);
+      border-color: var(--border-dark);
+      background: var(--bg-surface-subtle);
+      color: var(--text-primary);
     }
     .bool-btn.active-yes {
-      background: #eff7fb;
-      border-color: #1e7cb5;
-      color: #0b3a6b;
+      background: var(--primary-50);
+      border-color: var(--primary);
+      color: var(--brand-text);
       font-weight: 600;
     }
     .bool-btn.active-yes .bool-dot {
-      background: #1e7cb5;
+      background: var(--viz-blue);
     }
     .bool-btn.active-no {
-      background: #fef2f2;
-      border-color: #ef4444;
-      color: #991b1b;
+      background: var(--danger-light);
+      border-color: var(--danger);
+      color: var(--danger-hover);
       font-weight: 600;
     }
     .bool-btn.active-no .bool-dot {
-      background: #ef4444;
+      background: var(--danger);
     }
     .bool-dot {
       width: 4px;
       height: 4px;
       border-radius: 50%;
-      background: #cbd5e1;
+      background: var(--primary-100);
     }
     .bool-clear-btn {
       display: inline-flex;
@@ -338,20 +338,20 @@ import { LiveUpdatesService, onLiveChanges } from '../../../core/services/live-u
       width: 14px;
       height: 14px;
       border-radius: 50%;
-      border: 1px solid var(--border, #e2e8f0);
-      background: #f8fafc;
-      color: var(--text-muted, #94a3b8);
+      border: 1px solid var(--border);
+      background: var(--bg-surface-subtle);
+      color: var(--text-muted);
       font-size: 8px;
       cursor: pointer;
       transition: all 0.15s ease;
     }
     .bool-clear-btn:hover {
-      background: #e4f0fa;
-      color: var(--text-primary, #14304f);
+      background: var(--bg-surface-hover);
+      color: var(--text-primary);
     }
     .bool-unset-label {
       font-size: 8.5px;
-      color: var(--text-muted, #94a3b8);
+      color: var(--text-muted);
       font-style: italic;
       margin-left: 2px;
     }

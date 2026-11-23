@@ -141,9 +141,9 @@ interface RecordCandidate {
       width: 100%;
       border-radius: 12px;
       padding: 0;
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      box-shadow: 0 20px 48px -12px rgba(15, 23, 42, 0.16), 0 0 1px 1px rgba(15, 23, 42, 0.05);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 48px -12px rgba(10, 14, 35, 0.16), 0 0 1px 1px rgba(10, 14, 35, 0.05);
       overflow: hidden;
     }
     .assoc-modal-header {
@@ -151,8 +151,8 @@ interface RecordCandidate {
       align-items: center;
       justify-content: space-between;
       padding: 12px 18px;
-      background: #ffffff;
-      border-bottom: 1px solid #f1f5f9;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-light);
     }
     .assoc-modal-title-wrap {
       display: flex;
@@ -163,8 +163,8 @@ interface RecordCandidate {
       width: 32px;
       height: 32px;
       border-radius: 10px;
-      background: #f0f7fb;
-      color: #114f83;
+      background: var(--bg-surface-subtle);
+      color: var(--brand-text);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -173,13 +173,13 @@ interface RecordCandidate {
     .assoc-modal-title {
       font-size: 14px;
       font-weight: 700;
-      color: #001f3e;
+      color: var(--text-heading);
       margin: 0;
       letter-spacing: -0.01em;
     }
     .assoc-modal-subtitle {
       font-size: 11px;
-      color: #64748b;
+      color: var(--text-muted);
       margin: 1px 0 0 0;
     }
     .btn-close-assoc {
@@ -189,7 +189,7 @@ interface RecordCandidate {
       background: none;
       border: none;
       font-size: 16px;
-      color: #64748b;
+      color: var(--text-muted);
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -197,8 +197,8 @@ interface RecordCandidate {
       transition: all 0.15s ease;
     }
     .btn-close-assoc:hover {
-      background: #f1f5f9;
-      color: #0a2342;
+      background: var(--bg-surface-subtle);
+      color: var(--text-primary);
     }
     .assoc-modal-body {
       padding: 14px 18px;
@@ -218,24 +218,24 @@ interface RecordCandidate {
       justify-content: center;
       gap: 5px;
       padding: 0 10px;
-      border: 1px solid var(--border-dark, #d4d8dc);
+      border: 1px solid var(--border-dark);
       border-radius: 8px;
-      background: #ffffff;
-      color: var(--text-secondary, #334155);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
       font-size: 11px;
       font-weight: 600;
       cursor: pointer;
       transition: all var(--transition, 0.15s ease);
     }
     .type-pill:hover {
-      border-color: #9ba6b3;
-      color: var(--primary, #104b7f);
-      background: var(--green-50, #eef6fb);
+      border-color: var(--border-dark);
+      color: var(--brand-text);
+      background: var(--primary-50);
     }
     .type-pill.active {
-      border-color: var(--primary, #104b7f);
-      background: var(--green-100, #e4f1f9);
-      color: var(--primary, #104b7f);
+      border-color: var(--primary);
+      background: var(--primary-100);
+      color: var(--brand-text);
     }
     .search-input-wrap {
       position: relative;
@@ -246,37 +246,37 @@ interface RecordCandidate {
       left: 9px;
       top: 50%;
       transform: translateY(-50%);
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
     }
     .search-field {
       height: 28px;
       padding-left: 28px;
       border-radius: 8px;
-      border: 1px solid var(--border-dark, #d4d8dc);
+      border: 1px solid var(--border-dark);
       font-size: 10.5px;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       transition: border-color var(--transition, 0.15s ease), box-shadow var(--transition, 0.15s ease);
     }
     .search-field:hover {
-      border-color: #9ba6b3;
+      border-color: var(--border-dark);
     }
     .search-field:focus {
-      border-color: var(--primary, #104b7f);
-      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.14);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(10, 14, 35, 0.14);
     }
     .candidates-container {
       max-height: 140px;
       overflow-y: auto;
-      border: 1px solid var(--border-dark, #d4d8dc);
+      border: 1px solid var(--border-dark);
       border-radius: var(--radius-lg, 11px);
-      background: #ffffff;
+      background: var(--bg-surface);
     }
     .candidate-row {
       display: flex;
       align-items: center;
       gap: 8px;
       padding: 6px 10px;
-      border-bottom: 1px solid #f1f5f9;
+      border-bottom: 1px solid var(--border-light);
       cursor: pointer;
       transition: background var(--transition, 0.12s ease);
     }
@@ -284,10 +284,10 @@ interface RecordCandidate {
       border-bottom: none;
     }
     .candidate-row:hover {
-      background: var(--green-50, #eef6fb);
+      background: var(--primary-50);
     }
     .candidate-row.selected {
-      background: var(--green-100, #e4f1f9);
+      background: var(--primary-100);
     }
     .candidate-info {
       flex: 1;
@@ -295,17 +295,17 @@ interface RecordCandidate {
     .candidate-name {
       font-size: 11px;
       font-weight: 600;
-      color: #0a2342;
+      color: var(--text-primary);
     }
     .candidate-sub {
       font-size: 9.5px;
-      color: #64748b;
+      color: var(--text-muted);
     }
     .candidates-loading, .candidates-empty {
       padding: 12px;
       text-align: center;
       font-size: 10.5px;
-      color: #64748b;
+      color: var(--text-muted);
     }
     .assoc-modal-footer {
       display: flex;
@@ -313,7 +313,7 @@ interface RecordCandidate {
       gap: 8px;
       margin-top: 6px;
       padding-top: 10px;
-      border-top: 1px solid #f1f5f9;
+      border-top: 1px solid var(--border-light);
     }
     .assoc-modal-footer .btn {
       height: 28px;
@@ -323,12 +323,12 @@ interface RecordCandidate {
       font-weight: 600;
     }
     .assoc-modal-footer .btn-primary {
-      background: #104b7f;
-      border: 1px solid #104b7f;
-      color: #ffffff;
+      background: var(--primary);
+      border: 1px solid var(--primary);
+      color: var(--text-on-primary);
     }
     .assoc-modal-footer .btn-primary:hover:not(:disabled) {
-      background: #0b3a6b;
+      background: var(--primary);
     }
   `]
 })

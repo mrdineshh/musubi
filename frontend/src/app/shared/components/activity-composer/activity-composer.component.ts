@@ -1968,14 +1968,14 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
 
   getAvatarColor(name: string): { bg: string; color: string } {
     const colors = [
-      { bg: '#fce7f3', color: '#be185d' },
-      { bg: '#f3e8ff', color: '#7e22ce' },
-      { bg: '#e0e7ff', color: '#4338ca' },
-      { bg: '#dbeafe', color: '#1d4ed8' },
-      { bg: '#e5f1f9', color: '#0e4577' },
-      { bg: '#ebf4fa', color: '#114f83' },
-      { bg: '#fef3c7', color: '#b45309' },
-      { bg: '#ffedd5', color: '#c2410c' }
+      { bg: 'var(--avatar-1-bg)', color: 'var(--avatar-1-fg)' },
+      { bg: 'var(--avatar-2-bg)', color: 'var(--avatar-2-fg)' },
+      { bg: 'var(--avatar-3-bg)', color: 'var(--avatar-3-fg)' },
+      { bg: 'var(--avatar-4-bg)', color: 'var(--avatar-4-fg)' },
+      { bg: 'var(--avatar-5-bg)', color: 'var(--avatar-5-fg)' },
+      { bg: 'var(--avatar-6-bg)', color: 'var(--avatar-6-fg)' },
+      { bg: 'var(--avatar-7-bg)', color: 'var(--avatar-7-fg)' },
+      { bg: 'var(--avatar-8-bg)', color: 'var(--avatar-8-fg)' }
     ];
     let hash = 0;
     const str = name || 'User';
@@ -3700,7 +3700,7 @@ export class ActivityComposerComponent implements OnInit, OnChanges, AfterViewIn
     html = html.replace(/(?:^|[^*])\*([^*]+)\*(?:[^*]|$)/g, (match, p1) => {
       return match.replace(`*${p1}*`, `<em>${p1}</em>`);
     });
-    html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" style="color:#2563eb;text-decoration:underline;">$1</a>');
+    html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" style="color:var(--brand-text);text-decoration:underline;">$1</a>');
 
     return html
       .split('\n\n')

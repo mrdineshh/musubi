@@ -128,7 +128,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../../core/services/live-u
     .ap-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-lg, 11px); padding: 6px 8px; box-shadow: var(--shadow-sm); width: 100%; box-sizing: border-box; }
     .ap-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; padding-bottom: 3.5px; border-bottom: 1px solid var(--border-light); }
     .ap-card-title { font-size: 10px; font-weight: 650; color: var(--text-primary); margin: 0; }
-    .ap-link { border: 0; background: none; padding: 0; color: var(--primary); font-weight: 600; font-size: 9.5px; cursor: pointer; font-family: inherit; }
+    .ap-link { border: 0; background: none; padding: 0; color: var(--brand-text); font-weight: 600; font-size: 9.5px; cursor: pointer; font-family: inherit; }
     .ap-link:hover { text-decoration: underline; }
     .ap-link--bad { color: var(--danger); }
     .ap-body { display: flex; flex-direction: column; gap: 6px; }
@@ -147,10 +147,10 @@ import { LiveUpdatesService, onLiveChanges } from '../../../core/services/live-u
     .ap-dom-act { margin-left: auto; display: flex; gap: 8px; }
     /* The domain switch: on = active, off = lost. */
     .ap-switch { position: relative; width: 28px; height: 16px; flex-shrink: 0; padding: 0; border-radius: 999px; cursor: pointer;
-                 border: 1px solid var(--border-dark, #9ba6b3); background: var(--bg-surface-subtle, #d7dde4); transition: background .2s ease, border-color .2s ease; }
+                 border: 1px solid var(--border-dark); background: var(--bg-surface-subtle); transition: background .2s ease, border-color .2s ease; }
     .ap-switch.on { background: var(--primary); border-color: var(--primary); }
     .ap-switch:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-    .ap-knob { position: absolute; top: 1px; left: 1px; width: 12px; height: 12px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: transform .2s ease; }
+    .ap-knob { position: absolute; top: 1px; left: 1px; width: 12px; height: 12px; border-radius: 50%; background: var(--bg-surface); box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: transform .2s ease; }
     .ap-switch.on .ap-knob { transform: translateX(12px); }
     .ap-sw-label { font-size: 9px; font-weight: 700; color: var(--text-secondary); min-width: 28px; }
     .ap-sw-label--lost { color: var(--danger); }
@@ -160,7 +160,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../../core/services/live-u
     .ap-lose-reason { width: 100%; box-sizing: border-box; resize: vertical; }
     .ap-lose-actions { display: flex; justify-content: flex-end; gap: 6px; }
     .ap-btn--plain { background: transparent; color: var(--text-secondary); border: 1px solid var(--border); }
-    .ap-btn--bad { background: var(--danger); border-color: var(--danger); color: #fff; }
+    .ap-btn--bad { background: var(--danger); border-color: var(--danger); color: var(--text-on-primary); }
     .ap-btn--bad:disabled { opacity: .6; cursor: not-allowed; }
     .ap-pill { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); border-radius: 999px; padding: 0 6px; font-size: 9px; font-weight: 700; }
     .ap-add { display: flex; gap: 6px; margin-top: 2px; }
@@ -173,7 +173,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../../core/services/live-u
     .ap-actions { display: flex; justify-content: flex-end; gap: 6px; }
     .ap-btn { border: 1px solid var(--border); background: transparent; color: var(--text-primary); border-radius: var(--radius-sm, 6px); padding: 0 8px; height: 20px; font-size: 9.5px; font-weight: 600; cursor: pointer; font-family: inherit; }
     .ap-btn:hover:not(:disabled) { border-color: var(--primary); }
-    .ap-btn--primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .ap-btn--primary { background: var(--primary); border-color: var(--primary); color: var(--text-on-primary); }
     .ap-btn--primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
     .ap-btn:disabled { opacity: .5; cursor: not-allowed; }
   `]

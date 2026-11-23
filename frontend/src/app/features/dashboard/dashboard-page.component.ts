@@ -456,65 +456,42 @@ interface Kpi { key: string; label: string; value: string; sub: string; icon: st
     </div>
   `,
   styles: [`
-    /* ─── Theme tokens ─────────────────────────────────────────────
-       Surfaces follow the app theme; the accent palette is tuned per theme for contrast. */
+    /* ─── Tokens ───────────────────────────────────────────────────
+       This page owns no colours: its --dx-* names are aliases of the global tokens (styles/tokens.css), so both themes
+       come from one place. Series colours come from the data palette (--viz-*), the stage ramp from --viz-ramp-*. */
     :host {
       display: block; box-sizing: border-box; padding: 2px 2px 18px; min-height: calc(100vh - 28px);
 
       --dx-surface: var(--bg-surface);
       --dx-surface-2: var(--bg-surface-subtle);
-      --dx-border: var(--border-light, var(--border));
+      --dx-border: var(--border-light);
       --dx-border-strong: var(--border);
       --dx-ink: var(--text-primary);
       --dx-ink-2: var(--text-secondary);
       --dx-muted: var(--text-muted);
-      --dx-track: #e8eef5;
-      --dx-grid: #e2e9f2;
-      --dx-hover: rgba(31, 111, 189, 0.08);
-      --dx-shadow: 0 1px 2px rgba(10, 35, 66, 0.05), 0 6.5px 17px -16px rgba(10, 35, 66, 0.22);
-      --dx-shadow-hover: 0 2px 3px rgba(10, 35, 66, 0.06), 0 10.5px 20.5px -16px rgba(10, 35, 66, 0.30);
-      --dx-link: #17619f;
-      --dx-link-bg: rgba(31, 111, 189, 0.09);
-      --dx-link-bg-hover: rgba(31, 111, 189, 0.16);
-      --dx-tip-bg: #0a2342;
-      --dx-tip-ink: #f2f7fc;
+      --dx-track: var(--bg-surface-subtle);
+      --dx-grid: var(--viz-grid);
+      --dx-hover: color-mix(in srgb, var(--primary) 8%, transparent);
+      --dx-shadow: var(--shadow-card);
+      --dx-shadow-hover: var(--shadow-card-hover);
+      --dx-link: var(--brand-text);
+      --dx-link-bg: color-mix(in srgb, var(--primary) 10%, transparent);
+      --dx-link-bg-hover: color-mix(in srgb, var(--primary) 18%, transparent);
+      --dx-tip-bg: var(--viz-tooltip-bg);
+      --dx-tip-ink: var(--text-on-primary);
       --dx-ease: cubic-bezier(0.16, 1, 0.3, 1);
 
-      --dx-blue: #1f6fbd;
-      --dx-teal: #0e9f87;
-      --dx-amber: #d98a14;
-      --dx-violet: #6f5bd6;
-      --dx-rose: #d9476f;
-      --dx-cyan: #0e8fb5;
-      --dx-green: #1f9d5b;
-      --dx-slate: #6b7f95;
+      --dx-blue: var(--viz-blue);
+      --dx-teal: var(--viz-cyan);
+      --dx-amber: var(--viz-amber);
+      --dx-violet: var(--viz-violet);
+      --dx-rose: var(--viz-rose);
+      --dx-cyan: var(--viz-sky);
+      --dx-green: var(--viz-green);
+      --dx-slate: var(--viz-slate);
 
-      --dx-st-1: #a3c8ea; --dx-st-2: #73acdd; --dx-st-3: #4a92d0;
-      --dx-st-4: #2f76bb; --dx-st-5: #1f5fa0; --dx-st-6: #174b82;
-    }
-    :host-context([data-theme='dark']) {
-      --dx-track: rgba(255, 255, 255, 0.08);
-      --dx-grid: rgba(255, 255, 255, 0.09);
-      --dx-hover: rgba(120, 180, 240, 0.12);
-      --dx-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 7.5px 18px -16px rgba(0, 0, 0, 0.6);
-      --dx-shadow-hover: 0 2px 3px rgba(0, 0, 0, 0.4), 0 11.5px 21.5px -16px rgba(0, 0, 0, 0.7);
-      --dx-link: #7cc4f5;
-      --dx-link-bg: rgba(124, 196, 245, 0.11);
-      --dx-link-bg-hover: rgba(124, 196, 245, 0.2);
-      --dx-tip-bg: #eaf3fb;
-      --dx-tip-ink: #0a2342;
-
-      --dx-blue: #5aaef0;
-      --dx-teal: #3fd6ae;
-      --dx-amber: #f5b94a;
-      --dx-violet: #a393f7;
-      --dx-rose: #f58aa6;
-      --dx-cyan: #4cc9ea;
-      --dx-green: #4cd68a;
-      --dx-slate: #9db3c9;
-
-      --dx-st-1: #4b78ab; --dx-st-2: #5a8fc8; --dx-st-3: #69a3dd;
-      --dx-st-4: #7bb6ee; --dx-st-5: #92c6f4; --dx-st-6: #acd7f9;
+      --dx-st-1: var(--viz-ramp-1); --dx-st-2: var(--viz-ramp-2); --dx-st-3: var(--viz-ramp-3);
+      --dx-st-4: var(--viz-ramp-4); --dx-st-5: var(--viz-ramp-5); --dx-st-6: var(--viz-ramp-6);
     }
 
     .dx { max-width: 1024px; margin: 0 auto; display: flex; flex-direction: column; gap: 9px; }
@@ -557,8 +534,7 @@ interface Kpi { key: string; label: string; value: string; sub: string; icon: st
     .btn-ghost { color: var(--dx-ink); background: var(--dx-surface-2); border: 1px solid var(--dx-border-strong); }
     .btn-ghost:hover:not(:disabled) { border-color: var(--dx-blue); transform: translateY(-1px); }
     .btn-ghost:disabled { opacity: .6; cursor: progress; }
-    .btn-solid { color: #fff; background: var(--dx-blue); border: 1px solid transparent; }
-    :host-context([data-theme='dark']) .btn-solid { color: #06223f; }
+    .btn-solid { color: var(--text-on-primary); background: var(--dx-blue); border: 1px solid transparent; }
     .btn-solid:hover { transform: translateY(-1px); box-shadow: 0 5px 11.5px -8px var(--dx-blue); }
     .btn-ghost:focus-visible, .btn-solid:focus-visible { outline: 2px solid var(--dx-blue); outline-offset: 2px; }
     .spin { animation: dx-spin .9s linear infinite; }
@@ -633,7 +609,7 @@ interface Kpi { key: string; label: string; value: string; sub: string; icon: st
     /* ─── Team switch ──────────────────────────────────────────── */
     .team-switch { display: inline-flex; align-items: center; gap: 3px; padding: 3px; border-radius: 7.5px; background: var(--dx-surface); border: 1px solid var(--dx-border-strong); }
     .team-switch button { width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; border-radius: 5.5px; border: 0; background: transparent; color: var(--dx-ink-2); cursor: pointer; transition: background .15s ease, color .15s ease; }
-    .team-switch button:hover:not(:disabled) { background: var(--dx-blue); color: #fff; }
+    .team-switch button:hover:not(:disabled) { background: var(--dx-blue); color: var(--text-on-primary); }
     .team-switch button:disabled { opacity: .35; cursor: not-allowed; }
     .team-switch button:focus-visible { outline: 2px solid var(--dx-blue); }
     .team-name { display: inline-flex; align-items: baseline; gap: 5px; padding: 0 5px; font-size: 9px; font-weight: 700; color: var(--dx-ink); }

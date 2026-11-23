@@ -118,7 +118,7 @@ const PAGE_SIZE = 20;
     .board-col.collapsed .board-col-head { flex-direction: column; border-bottom: 0; padding: 10px 0; gap: 8px; }
     .board-col.collapsed .board-col-title { writing-mode: vertical-rl; flex: 0 1 auto; }
     .board-col-title { font-size: 12px; font-weight: 600; color: var(--text-heading); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
-    .board-col-count { font-size: 11px; font-weight: 600; color: var(--primary); background: var(--primary-light); border-radius: var(--radius-pill); padding: 1px 7px; }
+    .board-col-count { font-size: 11px; font-weight: 600; color: var(--brand-text); background: var(--primary-light); border-radius: var(--radius-pill); padding: 1px 7px; }
     .board-col-chevron { color: var(--text-muted); transition: transform var(--transition); }
     .board-col.collapsed .board-col-chevron { transform: rotate(180deg); }
     .board-col-body { padding: 8px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; min-height: 60px; }
@@ -137,7 +137,7 @@ const PAGE_SIZE = 20;
     .board-move { font-size: 10.5px; max-width: 140px; border: 1px solid var(--border-light); border-radius: var(--radius-sm); background: var(--bg-surface-subtle); color: var(--text-secondary); padding: 1px 3px; }
     .board-card-actions { display: flex; gap: 2px; margin-left: auto; }
     .board-icon-btn { border: 0; background: transparent; color: var(--text-muted); padding: 3px; border-radius: var(--radius-sm); cursor: pointer; display: inline-flex; }
-    .board-icon-btn:hover { background: var(--bg-surface-hover); color: var(--primary); }
+    .board-icon-btn:hover { background: var(--bg-surface-hover); color: var(--brand-text); }
     .board-icon-btn.danger:hover { background: var(--danger-light); color: var(--danger); }
     .board-more { border: 1px dashed var(--border-dark); background: transparent; color: var(--text-secondary); font-size: 11px; padding: 6px; border-radius: var(--radius-md); cursor: pointer; }
     .board-more:hover:not(:disabled) { background: var(--bg-surface-hover); }

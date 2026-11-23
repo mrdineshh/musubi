@@ -110,7 +110,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
     .kpi-label { font-size: 12px; color: var(--c-muted); font-weight: 600; }
     .kpi-value { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
     .kpi-sub { font-size: 11px; color: var(--c-faint); }
-    .kpi-blue { color: var(--c-brand-3); } .kpi-warn { color: var(--c-warn); } .kpi-violet { color: #7c3aed; } .kpi-good { color: #15803d; }
+    .kpi-blue { color: var(--c-brand-3); } .kpi-warn { color: var(--c-warn); } .kpi-violet { color: var(--viz-violet); } .kpi-good { color: var(--success); }
     .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; align-items: stretch; }
     .span { grid-column: 1 / -1; }
     .block { padding: 16px 18px; display: flex; flex-direction: column; height: 340px; }

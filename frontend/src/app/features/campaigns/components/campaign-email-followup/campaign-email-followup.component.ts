@@ -85,22 +85,22 @@ import { EMAIL_SEGMENTS, EmailSegment, SEGMENT_TO_API, inEmailSegment } from '..
     .crm-modal-footer { padding: 10px 18px 14px; }
     .fu { display: flex; flex-direction: column; gap: 14px; }
     .field { display: flex; flex-direction: column; gap: 5px; }
-    .lab { font-size: 11px; font-weight: 600; color: var(--text-primary, #0f172a); }
-    .lab small { font-weight: 400; color: var(--text-muted, #64748b); margin-left: 4px; }
+    .lab { font-size: 11px; font-weight: 600; color: var(--text-primary); }
+    .lab small { font-weight: 400; color: var(--text-muted); margin-left: 4px; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-    .chip { padding: 4px 10px; border: 1px solid var(--border, #e2e8f0); background: #fff; border-radius: 999px; font-size: 11px; cursor: pointer; color: var(--text-muted, #475569); }
-    .chip b { margin-left: 3px; color: var(--text-primary, #0f172a); }
-    .chip.on { background: #1a5d3a; border-color: #1a5d3a; color: #fff; } .chip.on b { color: #fff; }
-    .people { border: 1px solid var(--border, #e2e8f0); border-radius: 6px; }
-    .pr { display: grid; grid-template-columns: 24px 1fr 1fr; gap: 8px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--border-light, #f1f5f9); font-size: 11px; cursor: pointer; }
+    .chip { padding: 4px 10px; border: 1px solid var(--border); background: var(--bg-surface); border-radius: 999px; font-size: 11px; cursor: pointer; color: var(--text-muted); }
+    .chip b { margin-left: 3px; color: var(--text-primary); }
+    .chip.on { background: var(--viz-green); border-color: var(--success); color: var(--text-on-primary); } .chip.on b { color: var(--text-on-primary); }
+    .people { border: 1px solid var(--border); border-radius: 6px; }
+    .pr { display: grid; grid-template-columns: 24px 1fr 1fr; gap: 8px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--border-light); font-size: 11px; cursor: pointer; }
     .pr--off { opacity: .5; }
-    .who { display: flex; flex-direction: column; min-width: 0; } .who small { color: var(--text-muted, #64748b); font-size: 10px; overflow: hidden; text-overflow: ellipsis; }
-    .what { color: var(--text-muted, #475569); } .gone { color: #b45309; font-weight: 600; }
-    .empty { padding: 14px; text-align: center; color: var(--text-muted, #94a3b8); font-size: 11px; border: 1px dashed var(--border, #e2e8f0); border-radius: 6px; }
+    .who { display: flex; flex-direction: column; min-width: 0; } .who small { color: var(--text-muted); font-size: 10px; overflow: hidden; text-overflow: ellipsis; }
+    .what { color: var(--text-muted); } .gone { color: var(--warning); font-weight: 600; }
+    .empty { padding: 14px; text-align: center; color: var(--text-muted); font-size: 11px; border: 1px dashed var(--border); border-radius: 6px; }
     .bulk { display: flex; gap: 14px; }
-    .link { background: none; border: 0; padding: 0; color: #1d6b43; font-size: 11px; font-weight: 600; cursor: pointer; text-decoration: underline; }
-    .note { margin: 0; font-size: 11px; color: var(--text-muted, #64748b); }
-    .total { margin-right: auto; font-size: 11px; color: var(--text-muted, #64748b); }
+    .link { background: none; border: 0; padding: 0; color: var(--success); font-size: 11px; font-weight: 600; cursor: pointer; text-decoration: underline; }
+    .note { margin: 0; font-size: 11px; color: var(--text-muted); }
+    .total { margin-right: auto; font-size: 11px; color: var(--text-muted); }
   `]
 })
 export class CampaignEmailFollowUpComponent implements OnInit {

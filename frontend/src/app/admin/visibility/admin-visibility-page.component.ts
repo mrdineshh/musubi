@@ -301,28 +301,28 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
       align-items: center;
       gap: 5px;
       font-size: 11px;
-      color: var(--text-muted, #8d99a7);
+      color: var(--text-muted);
       margin-bottom: 4px;
     }
 
     .breadcrumb-root {
-      color: var(--text-secondary, #5e6976);
+      color: var(--text-secondary);
       font-weight: 500;
     }
 
     .breadcrumb-sep {
-      color: var(--text-muted, #8d99a7);
+      color: var(--text-muted);
     }
 
     .breadcrumb-current {
-      color: var(--color-brand-primary, #104b7f);
+      color: var(--brand-text);
       font-weight: 600;
     }
 
     .page-title {
       font-size: 21px;
       font-weight: 800;
-      color: var(--text-primary, #001f3e);
+      color: var(--text-primary);
       margin: 0 0 2px 0;
       letter-spacing: -0.025em;
       line-height: 1.15;
@@ -330,7 +330,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
 
     .page-subtitle {
       font-size: 10.5px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       margin: 0;
       line-height: 1.4;
     }
@@ -355,8 +355,8 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
 
     /* ── Users Sidebar Card ── */
     .users-sidebar-card {
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e5e8);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-lg, 11px);
       box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.03);
       overflow: hidden;
@@ -371,21 +371,21 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
       display: flex;
       align-items: center;
       justify-content: space-between;
-      border-bottom: 1px solid var(--border, #e2e5e8);
+      border-bottom: 1px solid var(--border);
     }
 
     .sidebar-title {
       font-size: 11.5px;
       font-weight: 700;
-      color: var(--text-primary, #001f3e);
+      color: var(--text-primary);
       margin: 0;
     }
 
     .users-count {
       font-size: 10px;
       font-weight: 600;
-      color: var(--color-brand-primary, #104b7f);
-      background: var(--color-brand-mint, #e1e7ee);
+      color: var(--brand-text);
+      background: var(--primary-100);
       padding: 1px 6px;
       border-radius: 10px;
     }
@@ -393,8 +393,8 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
     .search-box {
       padding: 6px 8px;
       position: relative;
-      border-bottom: 1px solid var(--border, #e2e5e8);
-      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-surface);
     }
 
     .search-icon {
@@ -402,7 +402,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
       left: 16px;
       top: 50%;
       transform: translateY(-50%);
-      color: var(--text-muted, #8d99a7);
+      color: var(--text-muted);
       pointer-events: none;
     }
 
@@ -410,24 +410,24 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
       width: 100%;
       box-sizing: border-box;
       padding: 0 8px 0 26px;
-      background: #ffffff;
-      border: 1px solid var(--border, #d4d8dc);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-sm, 6px);
       font-size: 11px;
       height: 26px;
-      color: var(--text-primary, #001f3e);
+      color: var(--text-primary);
       outline: none;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
     .search-input:hover {
-      border-color: #9ba6b3;
+      border-color: var(--border-dark);
     }
 
     .search-input:focus {
-      border-color: var(--color-brand-primary, #104b7f);
-      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.14);
-      background: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(10, 14, 35, 0.14);
+      background: var(--bg-surface);
     }
 
     .users-list {
@@ -451,12 +451,12 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
     }
 
     .user-list-item:hover {
-      background: #e4f0fa;
+      background: var(--bg-surface-hover);
     }
 
     .user-list-item.selected {
-      background: var(--color-brand-mint, #e1e7ee);
-      border-color: #c7d2de;
+      background: var(--primary-100);
+      border-color: var(--border-dark);
     }
 
 
@@ -479,7 +479,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
     .user-name {
       font-size: 11px;
       font-weight: 600;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -487,7 +487,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
 
     .user-email {
       font-size: 9.5px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -503,26 +503,26 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
       white-space: nowrap;
     }
 
-    .badge-super-admin { background: #e1e7ee; color: #104b7f; border: 1px solid #c7d2de; }
-    .badge-admin       { background: #eef6fb; color: #062e57; border: 1px solid #c7d2de; }
-    .badge-manager     { background: #eaedf1; color: #0b3a6b; border: 1px solid #c7d2de; }
-    .badge-rep         { background: #f2f4f7; color: #114f83; border: 1px solid #c7d2de; }
-    .badge-viewer      { background: #f4f5f6; color: #5e6976; border: 1px solid #e2e5e8; }
+    .badge-super-admin { background: var(--border); color: var(--brand-text); border: 1px solid var(--border-dark); }
+    .badge-admin       { background: var(--primary-50); color: var(--text-heading); border: 1px solid var(--border-dark); }
+    .badge-manager     { background: var(--bg-surface-subtle); color: var(--brand-text); border: 1px solid var(--border-dark); }
+    .badge-rep         { background: var(--bg-surface-subtle); color: var(--brand-text); border: 1px solid var(--border-dark); }
+    .badge-viewer      { background: var(--bg-surface-subtle); color: var(--text-muted); border: 1px solid var(--border); }
 
     .team-badge {
       font-size: 9.5px;
       font-weight: 500;
-      color: var(--color-brand-primary, #104b7f);
-      background: var(--color-brand-mint, #e1e7ee);
+      color: var(--brand-text);
+      background: var(--primary-100);
       padding: 1.5px 6px;
       border-radius: 5px;
-      border: 1px solid #c7d2de;
+      border: 1px solid var(--border-dark);
     }
 
     .empty-users {
       padding: 14px 10px;
       text-align: center;
-      color: var(--text-muted, #94a3b8);
+      color: var(--text-muted);
       font-size: 10.5px;
     }
 
@@ -532,14 +532,14 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
       justify-content: center;
       gap: 6px;
       padding: 18px 10px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       font-size: 11px;
     }
 
     /* ── Main Configuration Card ── */
     .config-main-card {
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e8f0);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-lg, 11px);
       box-shadow: var(--shadow-sm, 0 1px 2px 0 rgba(0, 0, 0, 0.04));
       overflow: hidden;
@@ -550,8 +550,8 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
       display: flex;
       align-items: center;
       justify-content: space-between;
-      border-bottom: 1px solid var(--border, #e2e8f0);
-      background: var(--bg-surface, #ffffff);
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-surface);
     }
 
     .config-user-identity {
@@ -563,7 +563,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
     .config-user-name {
       font-size: 12px;
       font-weight: 700;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       margin: 0 0 1px 0;
     }
 
@@ -572,12 +572,12 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
       align-items: center;
       gap: 5px;
       font-size: 10.5px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       flex-wrap: wrap;
     }
 
     .meta-dot {
-      color: var(--border, #cbd5e1);
+      color: var(--border);
     }
 
     .admin-locked-pill {
@@ -586,9 +586,9 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
       gap: 4px;
       font-size: 10px;
       font-weight: 600;
-      color: #b45309;
-      background: #fef3c7;
-      border: 1px solid #fde68a;
+      color: var(--warning);
+      background: var(--warning-bg);
+      border: 1px solid var(--warning-border);
       padding: 2px 7px;
       border-radius: 10px;
     }
@@ -600,14 +600,14 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
       gap: 8px;
       margin: 10px 12px 0;
       padding: 6px 10px;
-      background: #fefce8;
-      border: 1px solid #fef08a;
+      background: var(--warning-bg);
+      border: 1px solid var(--warning-border);
       border-radius: var(--radius-sm, 4px);
-      color: #854d0e;
+      color: var(--warning);
     }
 
     .notice-icon {
-      color: #ca8a04;
+      color: var(--warning);
       flex-shrink: 0;
       margin-top: 1px;
     }
@@ -622,7 +622,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
       font-size: 10px;
       margin: 0;
       line-height: 1.35;
-      color: #a16207;
+      color: var(--warning);
     }
 
     /* Options Section */
@@ -637,13 +637,13 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
     .options-header h3 {
       font-size: 11.5px;
       font-weight: 600;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       margin: 0 0 1px 0;
     }
 
     .options-header p {
       font-size: 10.5px;
-      color: var(--text-secondary, #475569);
+      color: var(--text-secondary);
       margin: 0;
     }
 
@@ -658,24 +658,24 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
       align-items: center;
       gap: 8px;
       padding: 6px 10px;
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e8f0);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-lg, 11px);
       transition: all 0.15s ease;
     }
 
     .option-card:hover:not(.option-locked) {
-      border-color: var(--border-hover, #cbd5e1);
+      border-color: var(--border-dark);
       box-shadow: var(--shadow-sm, 0 1px 2px 0 rgba(0, 0, 0, 0.04));
     }
 
     .option-card.option-active {
-      background: #f8f9fa;
-      border-color: #b5d8ee;
+      background: var(--bg-surface-subtle);
+      border-color: var(--primary-200);
     }
 
     .option-card.option-locked {
-      background: #f1f8fc;
+      background: var(--bg-surface-subtle);
       opacity: 0.9;
     }
 
@@ -686,15 +686,15 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
       display: flex;
       align-items: center;
       justify-content: center;
-      background: #f1f3f6;
-      color: var(--text-secondary, #5e6976);
+      background: var(--bg-surface-subtle);
+      color: var(--text-secondary);
       flex-shrink: 0;
       transition: all 0.15s ease;
     }
 
     .option-active .option-icon-box {
-      background: var(--color-brand-mint, #e1e7ee);
-      color: var(--color-brand-primary, #104b7f);
+      background: var(--primary-100);
+      color: var(--brand-text);
     }
 
     .option-details {
@@ -712,22 +712,22 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
     .option-title {
       font-size: 11.5px;
       font-weight: 600;
-      color: var(--text-primary, #001f3e);
+      color: var(--text-primary);
     }
 
     .option-pill {
       font-size: 9px;
       font-weight: 600;
-      color: var(--color-brand-primary, #104b7f);
-      background: var(--color-brand-mint, #e1e7ee);
-      border: 1px solid #c7d2de;
+      color: var(--brand-text);
+      background: var(--primary-100);
+      border: 1px solid var(--border-dark);
       padding: 1px 5px;
       border-radius: 8px;
     }
 
     .option-description {
       font-size: 10px;
-      color: var(--text-secondary, #5e6976);
+      color: var(--text-secondary);
       margin: 0;
       line-height: 1.35;
     }
@@ -754,7 +754,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
     .toggle-slider {
       position: absolute;
       inset: 0;
-      background-color: #d0d7df;
+      background-color: var(--primary-100);
       border-radius: 20px;
       transition: 0.2s ease;
     }
@@ -766,18 +766,18 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
       width: 12px;
       left: 2px;
       bottom: 2px;
-      background-color: white;
+      background-color: var(--bg-surface);
       border-radius: 50%;
       transition: 0.2s ease;
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
     }
 
     .toggle-switch input:checked + .toggle-slider {
-      background-color: var(--color-brand-primary, #104b7f);
+      background-color: var(--primary);
     }
 
     .toggle-switch input:focus + .toggle-slider {
-      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.2);
+      box-shadow: 0 0 0 2px rgba(10, 14, 35, 0.2);
     }
 
     .toggle-switch input:checked + .toggle-slider:before {
@@ -793,7 +793,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
     .config-footer {
       margin-top: 8px;
       padding-top: 8px;
-      border-top: 1px solid var(--border, #e2e5e8);
+      border-top: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -802,7 +802,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
 
     .footer-status {
       font-size: 9.5px;
-      color: var(--text-muted, #8d99a7);
+      color: var(--text-muted);
     }
 
     .btn {
@@ -822,12 +822,12 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
     }
 
     .btn-primary {
-      background: var(--color-brand-primary, #104b7f);
-      color: #ffffff;
+      background: var(--primary);
+      color: var(--text-on-primary);
     }
 
     .btn-primary:hover:not(:disabled) {
-      background: var(--color-brand-hover, #0b3a6b);
+      background: var(--primary-hover);
     }
 
     .btn-primary:disabled {
@@ -843,31 +843,31 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
       flex-direction: column;
       align-items: center;
       gap: 6px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
     }
 
     .empty-icon {
       width: 32px;
       height: 32px;
       border-radius: 50%;
-      background: var(--bg-base, #f1f5f9);
+      background: var(--bg-base);
       display: flex;
       align-items: center;
       justify-content: center;
-      color: var(--text-muted, #94a3b8);
+      color: var(--text-muted);
       margin-bottom: 2px;
     }
 
     .empty-selection-card h3 {
       font-size: 13px;
       font-weight: 600;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       margin: 0;
     }
 
     .empty-selection-card p {
       font-size: 11px;
-      color: var(--text-secondary, #64748b);
+      color: var(--text-secondary);
       max-width: 300px;
       margin: 0;
       line-height: 1.4;
@@ -876,8 +876,8 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
     .spinner {
       width: 16px;
       height: 16px;
-      border: 2px solid var(--border, #cbd5e1);
-      border-top-color: var(--color-brand-primary, #104b7f);
+      border: 2px solid var(--border);
+      border-top-color: var(--primary);
       border-radius: 50%;
       animation: spin 0.6s linear infinite;
     }
@@ -886,7 +886,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
       width: 12px;
       height: 12px;
       border: 2px solid rgba(255,255,255,0.4);
-      border-top-color: #ffffff;
+      border-top-color: var(--bg-surface);
       border-radius: 50%;
       animation: spin 0.6s linear infinite;
       display: inline-block;

@@ -425,16 +425,16 @@ interface FamilyEdit { id: string | null; categoryId: string; name: string; acti
     /* dialogs use the app's modal system (styles.css); only what it lacks is here */
     .fs { border: 0; padding: 0; margin: 0; min-width: 0; }
     .crm-form-section + .crm-form-section { margin-top: 14px; }
-    .crm-modal-body .chk { font-size: 10.5px; gap: 6px; color: var(--text-primary, #0a2342); }
+    .crm-modal-body .chk { font-size: 10.5px; gap: 6px; color: var(--text-primary); }
     .crm-modal-body .chk input { margin: 0; }
     .checks { justify-content: flex-end; gap: 6px; padding-bottom: 4px; }
-    .grid-wrap { overflow-x: auto; border: 1px solid var(--border, #e4e7eb); border-radius: 10px; margin-top: 6px; }
+    .grid-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; margin-top: 6px; }
     .pgrid { width: 100%; border-collapse: collapse; }
-    .pgrid th { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted, #64748b);
-      text-align: left; padding: 6px 8px; background: var(--bg-surface-subtle, #f8fafc); }
-    .pgrid tbody th { font-size: 10.5px; text-transform: none; letter-spacing: 0; color: var(--text-primary, #0a2342); font-weight: 600;
-      white-space: nowrap; background: none; border-top: 1px solid var(--border, #e4e7eb); }
-    .pgrid td { padding: 4px 6px; border-top: 1px solid var(--border, #e4e7eb); }
+    .pgrid th { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted);
+      text-align: left; padding: 6px 8px; background: var(--bg-surface-subtle); }
+    .pgrid tbody th { font-size: 10.5px; text-transform: none; letter-spacing: 0; color: var(--text-primary); font-weight: 600;
+      white-space: nowrap; background: none; border-top: 1px solid var(--border); }
+    .pgrid td { padding: 4px 6px; border-top: 1px solid var(--border); }
     .pgrid .num { min-width: 78px; text-align: right; }
     .grid-tools { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
     .mono { height: auto; padding: 7px 9px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 10.5px; line-height: 1.5; resize: vertical; }

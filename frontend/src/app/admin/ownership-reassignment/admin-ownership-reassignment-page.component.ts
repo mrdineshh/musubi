@@ -319,7 +319,7 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
     .page-title {
       font-size: 21px;
       font-weight: 800;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       margin: 0 0 2px;
       letter-spacing: -0.025em;
       line-height: 1.15;
@@ -327,16 +327,16 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
 
     .page-subtitle {
       font-size: 10.5px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       margin: 0;
     }
 
     .tab-pill-group {
       display: flex;
-      background: #edeff2;
+      background: var(--border);
       padding: 2px;
       border-radius: var(--radius-sm, 4px);
-      border: 1px solid var(--border, #e2e5e8);
+      border: 1px solid var(--border);
       gap: 2px;
     }
 
@@ -346,7 +346,7 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
       background: transparent;
       font-size: 10px;
       font-weight: 550;
-      color: var(--text-secondary, #334155);
+      color: var(--text-secondary);
       border-radius: 5px;
       cursor: pointer;
       transition: all var(--transition, 0.15s ease);
@@ -354,15 +354,15 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
     }
 
     .tab-pill.active {
-      background: #ffffff;
-      color: var(--primary, #104b7f);
+      background: var(--bg-surface);
+      color: var(--brand-text);
       font-weight: 650;
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
     }
 
     .card {
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e5e8);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-lg, 11px);
       box-shadow: var(--shadow-sm);
     }
@@ -376,8 +376,8 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
 
     .form-card-header {
       padding: 10px 16px;
-      border-bottom: 1px solid var(--border-light, #edeff2);
-      background: #f8fafc;
+      border-bottom: 1px solid var(--border-light);
+      background: var(--bg-surface-subtle);
     }
 
     .form-header-left {
@@ -390,9 +390,9 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
       width: 30px;
       height: 30px;
       border-radius: var(--radius-sm, 4px);
-      background: #e1e7ee;
-      color: #062e57;
-      border: 1px solid #c6d1dd;
+      background: var(--border);
+      color: var(--text-heading);
+      border: 1px solid var(--border-dark);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -402,13 +402,13 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
     .form-card-title {
       font-size: 13px;
       font-weight: 700;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       margin: 0;
     }
 
     .form-card-subtitle {
       font-size: 9.5px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       margin: 1px 0 0;
     }
 
@@ -436,33 +436,33 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
     .form-label {
       font-size: 10px;
       font-weight: 600;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
     }
 
     .required {
-      color: #ef4444;
+      color: var(--danger);
     }
 
     .form-hint {
       font-size: 9.5px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       margin-top: 2px;
     }
 
     .form-hint-inline {
       font-size: 9px;
       font-weight: 400;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
     }
 
     .filter-select {
       width: 100%;
       height: 28px;
       padding: 2px 24px 2px 8px;
-      border: 1px solid var(--border-dark, #d4d8dc);
+      border: 1px solid var(--border-dark);
       border-radius: var(--radius-sm, 6px);
       font-size: 10.5px;
-      background-color: var(--bg-surface, #ffffff);
+      background-color: var(--bg-surface);
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23334155' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
       background-repeat: no-repeat;
       background-position: right 8px center;
@@ -470,42 +470,42 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
       appearance: none;
       -webkit-appearance: none;
       -moz-appearance: none;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       cursor: pointer;
       outline: none;
       transition: border-color 0.16s ease, box-shadow 0.16s ease;
     }
 
     .filter-select:hover {
-      border-color: #9ba6b3;
+      border-color: var(--border-dark);
     }
 
     .filter-select:focus {
-      border-color: var(--primary, #104b7f);
-      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.14);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(10, 14, 35, 0.14);
     }
 
     .form-control {
       width: 100%;
       height: 28px;
       padding: 2px 8px;
-      border: 1px solid var(--border-dark, #d4d8dc);
+      border: 1px solid var(--border-dark);
       border-radius: var(--radius-sm, 6px);
       font-size: 10.5px;
-      background: var(--bg-surface, #ffffff);
-      color: var(--text-primary, #0a2342);
+      background: var(--bg-surface);
+      color: var(--text-primary);
       outline: none;
       transition: border-color 0.16s ease, box-shadow 0.16s ease;
       box-sizing: border-box;
     }
 
     .form-control:hover {
-      border-color: #9ba6b3;
+      border-color: var(--border-dark);
     }
 
     .form-control:focus {
-      border-color: var(--primary, #104b7f);
-      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.14);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(10, 14, 35, 0.14);
     }
 
     .form-actions-row {
@@ -515,7 +515,7 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
       gap: 8px;
       margin-top: 14px;
       padding-top: 12px;
-      border-top: 1px solid var(--border-light, #edeff2);
+      border-top: 1px solid var(--border-light);
     }
 
     /* Result Card */
@@ -526,13 +526,13 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
     }
 
     .result-dryrun {
-      border-color: #9ba6b3;
-      background: #f8fafc;
+      border-color: var(--border-dark);
+      background: var(--bg-surface-subtle);
     }
 
     .result-success {
-      border-color: #bfddf0;
-      background: #f8fafc;
+      border-color: var(--primary-200);
+      background: var(--bg-surface-subtle);
     }
 
     .result-header {
@@ -554,39 +554,39 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
     }
 
     .status-info {
-      background: #dfe6ed;
-      color: #104b7f;
-      border: 1px solid #c6d1dd;
+      background: var(--primary-100);
+      color: var(--brand-text);
+      border: 1px solid var(--border-dark);
     }
 
     .status-success {
-      background: #ebf4fa;
-      color: #114f83;
-      border: 1px solid #ddecf7;
+      background: var(--primary-50);
+      color: var(--brand-text);
+      border: 1px solid var(--primary-200);
     }
 
     .result-metrics {
       font-size: 10.5px;
-      color: var(--text-secondary, #334155);
+      color: var(--text-secondary);
       display: flex;
       align-items: center;
       gap: 6px;
     }
 
     .metric-divider {
-      color: var(--border-dark, #c9cfd6);
+      color: var(--border-dark);
     }
 
     .affected-records-wrap {
       margin-top: 8px;
       padding-top: 8px;
-      border-top: 1px solid var(--border-light, #edeff2);
+      border-top: 1px solid var(--border-light);
     }
 
     .affected-title {
       font-size: 9.5px;
       font-weight: 650;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       text-transform: uppercase;
       letter-spacing: 0.04em;
       margin: 0 0 4px;
@@ -595,7 +595,7 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
     .affected-list {
       padding-left: 16px;
       font-size: 10px;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       display: flex;
       flex-direction: column;
       gap: 2px;
@@ -605,13 +605,13 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
     .result-errors-box {
       margin-top: 8px;
       padding: 8px 10px;
-      background: #fef2f2;
-      border: 1px solid #fecaca;
+      background: var(--danger-light);
+      border: 1px solid var(--danger-border);
       border-radius: var(--radius-lg, 11px);
     }
 
     .errors-title {
-      color: #b91c1c;
+      color: var(--danger);
       font-size: 10px;
       display: block;
       margin-bottom: 2px;
@@ -620,28 +620,28 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
     .errors-list {
       padding-left: 16px;
       font-size: 9.5px;
-      color: #b91c1c;
+      color: var(--danger);
       margin: 0;
     }
 
     .transfer-success-desc {
       font-size: 11px;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       margin: 0 0 6px;
     }
 
     .loading-state {
       text-align: center;
       padding: 28px 16px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       font-size: 11px;
     }
 
     .spinner {
       width: 20px;
       height: 20px;
-      border: 2px solid rgba(16, 75, 127, 0.15);
-      border-top-color: var(--primary, #104b7f);
+      border: 2px solid color-mix(in srgb, var(--primary) 15%, transparent);
+      border-top-color: var(--primary);
       border-radius: 50%;
       animation: spin 0.7s linear infinite;
       margin: 0 auto 8px;

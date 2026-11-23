@@ -428,7 +428,7 @@ export interface UnifiedTeamItem {
             </div>
 
             <div class="form-group crm-form-group" style="margin-top: 10px;">
-              <label class="form-label crm-form-label">Share Title / Role <span style="font-weight:400;color:#64748b;">(Optional)</span></label>
+              <label class="form-label crm-form-label">Share Title / Role <span style="font-weight:400;color:var(--text-muted);">(Optional)</span></label>
               <input
                 type="text"
                 class="input crm-form-input"
@@ -559,11 +559,11 @@ export interface UnifiedTeamItem {
     }
 
     .panel-section {
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e5e8);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-sm, 4px);
       padding: 6px 8px;
-      box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 31, 62, 0.04));
+      box-shadow: var(--shadow-sm, 0 1px 2px rgba(10, 14, 35, 0.04));
       transition: border-color var(--transition);
     }
 
@@ -580,18 +580,18 @@ export interface UnifiedTeamItem {
       gap: 4px;
       font-size: 10px;
       font-weight: 650;
-      color: var(--text-primary, #001f3e);
+      color: var(--text-primary);
     }
 
     .section-icon {
-      color: var(--green-700, #104b7f);
+      color: var(--primary-700);
       flex-shrink: 0;
       width: 12px;
       height: 12px;
     }
 
-    .icon-share { color: var(--green-600, #114f83); }
-    .icon-team { color: var(--green-600, #114f83); }
+    .icon-share { color: var(--primary-600); }
+    .icon-team { color: var(--primary-600); }
 
     /* ── Unified Teams Sub-sections ── */
     .teams-subsection {
@@ -602,7 +602,7 @@ export interface UnifiedTeamItem {
 
     .teams-divider {
       border: none;
-      border-top: 1px dashed var(--border, #e2e5e8);
+      border-top: 1px dashed var(--border);
       margin: 4px 0;
     }
 
@@ -616,7 +616,7 @@ export interface UnifiedTeamItem {
     .subsection-label {
       font-size: 8.5px;
       font-weight: 650;
-      color: var(--text-secondary, #47515d);
+      color: var(--text-secondary);
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
@@ -628,19 +628,19 @@ export interface UnifiedTeamItem {
     }
 
     .count-pill {
-      background: #eef6fb;
-      color: #104b7f;
+      background: var(--primary-50);
+      color: var(--brand-text);
       font-size: 8px;
       font-weight: 650;
       padding: 0.5px 4px;
       border-radius: 9999px;
-      border: 1px solid #dcecf7;
+      border: 1px solid var(--primary-200);
     }
 
     .btn-action-text {
       background: none;
       border: none;
-      color: var(--primary, #104b7f);
+      color: var(--brand-text);
       font-size: 9.5px;
       font-weight: 600;
       cursor: pointer;
@@ -650,7 +650,7 @@ export interface UnifiedTeamItem {
     }
 
     .btn-action-text:hover {
-      background: #eef6fb;
+      background: var(--primary-50);
       text-decoration: underline;
     }
 
@@ -660,8 +660,8 @@ export interface UnifiedTeamItem {
       align-items: center;
       gap: 6px;
       padding: 4px 6px;
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border-light, #edeff2);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
       border-radius: var(--radius-lg, 11px);
       box-shadow: 0 1px 2px rgba(0,0,0,0.02);
     }
@@ -673,9 +673,9 @@ export interface UnifiedTeamItem {
       width: 18px;
       height: 18px;
       border-radius: 50%;
-      background-color: #e1e7ee !important;
-      color: #062e57 !important;
-      border: 1px solid #c9d4e0;
+      background-color: var(--border) !important;
+      color: var(--text-heading) !important;
+      border: 1px solid var(--primary-200);
       font-size: 8px;
       font-weight: 700;
       flex-shrink: 0;
@@ -683,22 +683,22 @@ export interface UnifiedTeamItem {
     }
 
     .team-avatar {
-      background: #eef6fb !important;
-      color: #104b7f !important;
-      border: 1px solid #dcecf7;
+      background: var(--primary-50) !important;
+      color: var(--brand-text) !important;
+      border: 1px solid var(--primary-200);
     }
 
     .team-avatar-sm {
       width: 15px;
       height: 15px;
-      background: rgba(19, 84, 137, 0.15);
-      color: #135489;
+      background: color-mix(in srgb, var(--primary) 15%, transparent);
+      color: var(--brand-text);
       border-radius: 5px;
       font-size: 7.5px;
     }
 
     .team-link {
-      color: var(--color-brand-primary, #104b7f);
+      color: var(--brand-text);
       text-decoration: none;
       font-weight: 600;
     }
@@ -707,13 +707,13 @@ export interface UnifiedTeamItem {
       text-decoration: underline;
     }
 
-    .text-success { color: #135489; }
-    .text-danger { color: #ef4444; }
-    .text-optional { font-size: 8px; font-weight: normal; color: var(--text-muted, #94a3b8); }
+    .text-success { color: var(--brand-text); }
+    .text-danger { color: var(--danger); }
+    .text-optional { font-size: 8px; font-weight: normal; color: var(--text-muted); }
 
     .unassigned-avatar {
-      background: var(--border, #e2e8f0);
-      color: var(--text-muted, #94a3b8);
+      background: var(--border);
+      color: var(--text-muted);
     }
 
     .card-details {
@@ -726,7 +726,7 @@ export interface UnifiedTeamItem {
     .card-title {
       font-size: 9.5px;
       font-weight: 600;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -734,7 +734,7 @@ export interface UnifiedTeamItem {
 
     .card-subtitle {
       font-size: 8.5px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -752,14 +752,14 @@ export interface UnifiedTeamItem {
       align-items: flex-start;
       gap: 5px;
       padding: 3px 5px;
-      background: var(--bg-surface-subtle, #f8fafc);
-      border: 1px solid var(--border, #e2e8f0);
+      background: var(--bg-surface-subtle);
+      border: 1px solid var(--border);
       border-radius: var(--radius-sm, 4px);
       transition: border-color 0.15s ease;
     }
 
     .share-row:hover {
-      border-color: var(--border-hover, #cbd5e1);
+      border-color: var(--border-dark);
     }
 
     .share-content {
@@ -780,7 +780,7 @@ export interface UnifiedTeamItem {
     .share-name {
       font-size: 9.5px;
       font-weight: 600;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -789,8 +789,8 @@ export interface UnifiedTeamItem {
     .share-tag {
       font-size: 8px;
       font-weight: 600;
-      background: rgba(139, 92, 246, 0.1);
-      color: #7c3aed;
+      background: color-mix(in srgb, var(--viz-violet) 10%, transparent);
+      color: var(--viz-violet);
       padding: 0.5px 3.5px;
       border-radius: 8px;
     }
@@ -798,8 +798,8 @@ export interface UnifiedTeamItem {
     .status-pill {
       font-size: 8px;
       font-weight: 600;
-      background: #fee2e2;
-      color: #dc2626;
+      background: var(--danger-light);
+      color: var(--danger);
       padding: 0.5px 3.5px;
       border-radius: 8px;
     }
@@ -807,15 +807,15 @@ export interface UnifiedTeamItem {
     .primary-team-pill {
       font-size: 8px;
       font-weight: 700;
-      background: linear-gradient(135deg, #0b3a6b 0%, #104b7f 100%);
-      color: #ffffff;
+      background: var(--primary);
+      color: var(--text-on-primary);
       padding: 0.5px 4px;
       border-radius: 8px;
     }
 
     .primary-row {
-      border-color: var(--green-200, #c4e0f2);
-      background: var(--green-50, #eef6fb);
+      border-color: var(--primary-200);
+      background: var(--primary-50);
     }
 
     .primary-toggle-row {
@@ -823,21 +823,21 @@ export interface UnifiedTeamItem {
     }
 
     .set-primary-chip {
-      background: #f1f5f9;
-      color: #475569;
+      background: var(--bg-surface-subtle);
+      color: var(--text-secondary);
       font-size: 8px;
       padding: 0.5px 3.5px;
       border-radius: 5px;
     }
 
     .set-primary-chip:hover {
-      background: #e4f0fa;
-      color: #14304f;
+      background: var(--bg-surface-hover);
+      color: var(--text-label);
     }
 
     .share-subtitle {
       font-size: 8.5px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -860,31 +860,31 @@ export interface UnifiedTeamItem {
       font-weight: 550;
       padding: 1.5px 5px;
       border-radius: 6px;
-      border: 1px solid var(--border-dark, #d4d8dc);
-      background: #ffffff;
-      color: var(--text-secondary, #334155);
+      border: 1px solid var(--border-dark);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
       cursor: pointer;
       user-select: none;
       transition: all var(--transition, 0.15s ease);
     }
 
     .perm-checkbox:hover:not(.locked):not(.readonly-chip) {
-      border-color: #9ba6b3;
-      background: var(--green-50, #eef6fb);
+      border-color: var(--border-dark);
+      background: var(--primary-50);
     }
 
     .perm-checkbox input[type="checkbox"] {
       width: 11px;
       height: 11px;
-      accent-color: var(--primary, #104b7f);
+      accent-color: var(--primary);
       cursor: pointer;
       margin: 0;
     }
 
     .perm-checkbox.locked {
-      background: rgba(16, 75, 127, 0.08);
-      border-color: rgba(16, 75, 127, 0.25);
-      color: var(--primary, #104b7f);
+      background: color-mix(in srgb, var(--primary) 8%, transparent);
+      border-color: color-mix(in srgb, var(--primary) 25%, transparent);
+      color: var(--brand-text);
       cursor: default;
     }
 
@@ -904,7 +904,7 @@ export interface UnifiedTeamItem {
     .btn-remove {
       background: none;
       border: 1px solid transparent;
-      color: var(--text-muted, #94a3b8);
+      color: var(--text-muted);
       width: 15px;
       height: 15px;
       border-radius: 5px;
@@ -918,9 +918,9 @@ export interface UnifiedTeamItem {
     }
 
     .btn-remove:hover:not(:disabled) {
-      background: #fee2e2;
-      border-color: #fca5a5;
-      color: #ef4444;
+      background: var(--danger-light);
+      border-color: var(--danger-border);
+      color: var(--danger);
     }
 
     .btn-remove:disabled {
@@ -935,7 +935,7 @@ export interface UnifiedTeamItem {
 
     .empty-state-card p {
       font-size: 9px;
-      color: var(--text-muted, #94a3b8);
+      color: var(--text-muted);
       font-style: italic;
       margin: 0;
     }
@@ -945,15 +945,15 @@ export interface UnifiedTeamItem {
       align-items: center;
       gap: 4px;
       font-size: 9px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       padding: 2px 0;
     }
 
     .spinner-sm {
       width: 9px;
       height: 9px;
-      border: 1.5px solid var(--border, #cbd5e1);
-      border-top-color: var(--color-brand-primary, #104b7f);
+      border: 1.5px solid var(--border);
+      border-top-color: var(--primary);
       border-radius: 50%;
       animation: spin 0.6s linear infinite;
       display: inline-block;
@@ -968,7 +968,7 @@ export interface UnifiedTeamItem {
       justify-content: space-between;
       margin-top: 4px;
       padding-top: 4px;
-      border-top: 1px dashed var(--border, #e2e8f0);
+      border-top: 1px dashed var(--border);
       cursor: pointer;
       user-select: none;
     }
@@ -979,12 +979,12 @@ export interface UnifiedTeamItem {
       gap: 3px;
       font-size: 9px;
       font-weight: 500;
-      color: var(--text-secondary, #475569);
+      color: var(--text-secondary);
     }
 
-    .clock-icon { color: var(--text-muted, #94a3b8); }
+    .clock-icon { color: var(--text-muted); }
     .chevron-icon {
-      color: var(--text-muted, #94a3b8);
+      color: var(--text-muted);
       transition: transform 0.15s ease;
     }
     .chevron-icon.rotated { transform: rotate(180deg); }
@@ -1009,7 +1009,7 @@ export interface UnifiedTeamItem {
       width: 4px;
       height: 4px;
       border-radius: 50%;
-      background: var(--color-brand-primary, #104b7f);
+      background: var(--primary);
       margin-top: 3.5px;
       flex-shrink: 0;
     }
@@ -1025,20 +1025,20 @@ export interface UnifiedTeamItem {
       display: flex;
       justify-content: space-between;
       font-weight: 500;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
     }
 
-    .history-time { font-size: 8.5px; color: var(--text-muted, #94a3b8); }
-    .history-sub, .history-meta { font-size: 8.5px; color: var(--text-muted, #64748b); }
-    .history-reason { color: var(--text-secondary, #475569); }
-    .empty-state-sm { font-size: 8.5px; color: var(--text-muted, #94a3b8); font-style: italic; }
+    .history-time { font-size: 8.5px; color: var(--text-muted); }
+    .history-sub, .history-meta { font-size: 8.5px; color: var(--text-muted); }
+    .history-reason { color: var(--text-secondary); }
+    .empty-state-sm { font-size: 8.5px; color: var(--text-muted); font-style: italic; }
 
     /* ── Modals ── */
     .modal-backdrop {
       position: fixed;
       inset: 0;
       z-index: 9999;
-      background: rgba(8, 24, 48, 0.5);
+      background: var(--bg-overlay);
       backdrop-filter: blur(3px);
       display: flex;
       align-items: center;
@@ -1053,12 +1053,12 @@ export interface UnifiedTeamItem {
     }
 
     .crm-modal-container {
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e8f0);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: 12px;
       width: 100%;
       max-width: 400px;
-      box-shadow: 0 20px 48px -12px rgba(15, 23, 42, 0.22), 0 0 1px 1px rgba(15, 23, 42, 0.05);
+      box-shadow: 0 20px 48px -12px rgba(10, 14, 35, 0.22), 0 0 1px 1px rgba(10, 14, 35, 0.05);
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -1070,8 +1070,8 @@ export interface UnifiedTeamItem {
       align-items: center;
       justify-content: space-between;
       padding: 12px 16px;
-      border-bottom: 1px solid #f1f5f9;
-      background: #ffffff;
+      border-bottom: 1px solid var(--border-light);
+      background: var(--bg-surface);
       gap: 10px;
       flex-shrink: 0;
     }
@@ -1091,9 +1091,9 @@ export interface UnifiedTeamItem {
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      background-color: var(--green-50, #eef6fb);
-      color: var(--green-700, #104b7f);
-      border: 1px solid var(--green-200, #d7e9f6);
+      background-color: var(--primary-50);
+      color: var(--primary-700);
+      border: 1px solid var(--primary-200);
     }
 
     .crm-modal-header-text {
@@ -1106,7 +1106,7 @@ export interface UnifiedTeamItem {
     .crm-modal-title {
       font-size: 13px;
       font-weight: 700;
-      color: var(--text-heading, #001f3e);
+      color: var(--text-heading);
       margin: 0;
       line-height: 1.25;
     }
@@ -1114,7 +1114,7 @@ export interface UnifiedTeamItem {
     .crm-modal-subtitle {
       font-size: 10px;
       font-weight: 450;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       margin: 0;
       line-height: 1.35;
     }
@@ -1125,7 +1125,7 @@ export interface UnifiedTeamItem {
       border-radius: 8px;
       border: none;
       background: transparent;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1136,8 +1136,8 @@ export interface UnifiedTeamItem {
       font-size: 13px;
     }
     .crm-modal-close-btn:hover {
-      background: var(--bg-surface-hover, #f1f5f9);
-      color: var(--text-primary, #0a2342);
+      background: var(--bg-surface-hover);
+      color: var(--text-primary);
     }
 
     .crm-modal-body {
@@ -1158,25 +1158,25 @@ export interface UnifiedTeamItem {
     .form-label {
       font-size: 10.5px;
       font-weight: 600;
-      color: var(--text-label, #14304f);
+      color: var(--text-label);
       display: flex;
       align-items: center;
       gap: 3px;
     }
 
     .required-star {
-      color: var(--danger, #ef4444);
+      color: var(--danger);
       font-weight: 700;
     }
 
     .input {
       width: 100%;
       box-sizing: border-box;
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border-dark, #d4d8dc);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-dark);
       border-radius: 8px;
       padding: 0 10px;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       font-size: 11px;
       font-weight: 450;
       height: 32px;
@@ -1206,7 +1206,7 @@ export interface UnifiedTeamItem {
 
     .form-hint, .loading-hint {
       font-size: 11px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       margin: 2px 0 0;
       line-height: 1.35;
     }
@@ -1225,19 +1225,19 @@ export interface UnifiedTeamItem {
       min-height: 32px;
       padding: 0 10px;
       border-radius: 8px;
-      border: 1px solid var(--border-dark, #d4d8dc);
-      background: var(--bg-surface, #ffffff);
+      border: 1px solid var(--border-dark);
+      background: var(--bg-surface);
       cursor: pointer;
       font-size: 10.5px;
       font-weight: 550;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       user-select: none;
       transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
     }
     .modal-perm-chip span { line-height: 1.2; }
 
     .modal-perm-chip:hover:not(.locked) {
-      border-color: var(--primary, #104b7f);
+      border-color: var(--primary);
       background: var(--bg-surface-hover);
     }
     .modal-perm-chip:has(input:checked):not(.locked) {
@@ -1259,7 +1259,7 @@ export interface UnifiedTeamItem {
       height: 15px;
       margin: 0;
       flex-shrink: 0;
-      accent-color: var(--primary, #104b7f);
+      accent-color: var(--primary);
     }
 
     .chip-lock {
@@ -1274,14 +1274,14 @@ export interface UnifiedTeamItem {
       justify-content: flex-end;
       gap: 8px;
       padding: 10px 16px;
-      border-top: 1px solid var(--border-light, #edeff2);
-      background: var(--bg-surface-subtle, #f2f8fc);
+      border-top: 1px solid var(--border-light);
+      background: var(--bg-surface-subtle);
     }
 
     .btn-secondary {
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border-dark, #d4d8dc);
-      color: var(--text-secondary, #334155);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-dark);
+      color: var(--text-secondary);
       padding: 0 12px;
       border-radius: 8px;
       font-size: 10.5px;
@@ -1298,9 +1298,9 @@ export interface UnifiedTeamItem {
     }
 
     .btn-primary {
-      background: var(--color-brand-primary, #104b7f);
-      border: 1px solid var(--color-brand-primary, #104b7f);
-      color: #ffffff;
+      background: var(--primary);
+      border: 1px solid var(--primary);
+      color: var(--text-on-primary);
       padding: 0 14px;
       border-radius: 8px;
       font-size: 10.5px;
@@ -1312,8 +1312,8 @@ export interface UnifiedTeamItem {
     }
 
     .btn-primary:hover:not(:disabled) {
-      background: var(--color-brand-header, #0b3a6b);
-      border-color: var(--color-brand-header, #0b3a6b);
+      background: var(--shell-bg);
+      border-color: var(--shell-bg);
     }
 
     .btn-primary:disabled {
@@ -1323,7 +1323,6 @@ export interface UnifiedTeamItem {
 
     /* Dialog buttons are larger than the inline ones */
     .crm-modal-footer .btn { height: 30px; padding: 0 14px; border-radius: 9px; font-size: 11px; }
-    :host-context([data-theme='dark']) .crm-modal-footer .btn-primary { color: #06223f; }
   `]
 })
 export class OwnershipPanelComponent implements OnInit, OnChanges {
@@ -2005,9 +2004,8 @@ export class OwnershipPanelComponent implements OnInit, OnChanges {
 
   getAvatarBg(name: string): string {
     const colors = [
-      '#3b82f6', '#8b5cf6', '#ec4899', '#f97316', '#1e7cb5',
-      '#2080bb', '#6366f1', '#1d77b0', '#f59e0b', '#ef4444'
-    ];
+    'var(--avatar-solid-1)', 'var(--avatar-solid-2)', 'var(--avatar-solid-3)', 'var(--avatar-solid-4)', 'var(--avatar-solid-5)', 'var(--avatar-solid-6)', 'var(--avatar-solid-7)', 'var(--avatar-solid-8)'
+  ];
     let hash = 0;
     for (let i = 0; i < (name || '').length; i++) {
       hash = name.charCodeAt(i) + ((hash << 5) - hash);

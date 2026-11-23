@@ -29,7 +29,7 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
   styles: [`
     /* The host carries the caller's own classes (border, padding, height...); the inner field just fills it. */
     :host { display: flex; align-items: center; gap: 4px; position: relative; box-sizing: border-box; }
-    :host(:focus-within) { outline: 2px solid rgba(37, 99, 235, .35); outline-offset: -1px; }
+    :host(:focus-within) { outline: 2px solid color-mix(in srgb, var(--primary) 35%, transparent); outline-offset: -1px; }
     .di-text { flex: 1; min-width: 0; width: 100%; height: 100%; border: 0; outline: 0; background: transparent;
       padding: 0; margin: 0; font: inherit; color: inherit; }
     .di-btn { display: flex; align-items: center; justify-content: center; padding: 2px; border: 0; background: transparent;

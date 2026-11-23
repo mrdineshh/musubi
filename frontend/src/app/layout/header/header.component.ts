@@ -148,8 +148,8 @@ import { MusubiSymbolComponent, MusubiWordmarkComponent } from '../../shared/com
     }
 
     .header-action-icon-btn.active {
-      background: rgba(255, 255, 255, 0.2);
-      color: #ffffff;
+      background: color-mix(in srgb, var(--bg-surface) 20%, transparent);
+      color: var(--text-on-primary);
     }
 
     .header-notification-badge {
@@ -160,14 +160,14 @@ import { MusubiSymbolComponent, MusubiWordmarkComponent } from '../../shared/com
       height: 14px;
       padding: 0 3px;
       border-radius: 9999px;
-      background-color: #3696cd;
-      color: #00203f;
+      background-color: var(--viz-blue);
+      color: var(--brand-text);
       font-size: 7.5px;
       font-weight: 800;
       display: flex;
       align-items: center;
       justify-content: center;
-      border: 1.5px solid #0b3a6b;
+      border: 1.5px solid var(--primary);
       line-height: 1;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
       letter-spacing: -0.02em;
@@ -179,8 +179,8 @@ import { MusubiSymbolComponent, MusubiWordmarkComponent } from '../../shared/com
       font-weight: 650;
       padding: 1.5px 6px;
       border-radius: 9999px;
-      background: #edf5fb;
-      color: #0f4679;
+      background: var(--primary-50);
+      color: var(--brand-text);
       letter-spacing: 0.02em;
     }
   `]

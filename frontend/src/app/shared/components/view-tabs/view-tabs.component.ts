@@ -626,7 +626,7 @@ export interface FormGroup {
               <button class="btn btn-ghost" (click)="closeModals()">Cancel</button>
               <button class="btn btn-primary" [disabled]="saving() || !formName.trim()" (click)="saveView()">
                 @if (saving()) {
-                  <span class="view-tab-spinner" style="border-top-color:#fff;margin-right:6px;"></span>
+                  <span class="view-tab-spinner" style="border-top-color:var(--bg-surface);margin-right:6px;"></span>
                   <span>Saving\u2026</span>
                 } @else {
                   <span>{{ editingView() ? 'Save changes' : 'Create view' }}</span>
@@ -832,7 +832,7 @@ export interface FormGroup {
               </button>
             </div>
             <div class="pop-modal-body" style="padding-top: 12px;">
-              <p style="font-size: 0.9rem; color: var(--text-secondary, #4b5563); margin: 0; line-height: 1.5;">
+              <p style="font-size: 0.9rem; color: var(--text-secondary); margin: 0; line-height: 1.5;">
                 Are you sure you want to delete <strong>{{ deleteTargetView()!.name }}</strong>?
                 This action cannot be undone.
               </p>
@@ -852,7 +852,7 @@ export interface FormGroup {
     /* ── Tab Strip ── */
     .view-tabs-strip {
       display: flex; align-items: center; gap: 4px; padding: 0 4px;
-      border-bottom: 2px solid var(--border-light, #edeff2);
+      border-bottom: 2px solid var(--border-light);
       overflow-x: auto; scrollbar-width: none;
       position: relative;
     }
@@ -860,8 +860,8 @@ export interface FormGroup {
 
     .view-tab-spinner {
       width: 12px; height: 12px;
-      border: 2px solid rgba(16, 75, 127, 0.2);
-      border-top-color: var(--primary, #104b7f);
+      border: 2px solid color-mix(in srgb, var(--primary) 20%, transparent);
+      border-top-color: var(--primary);
       border-radius: 50%;
       display: inline-block;
       animation: tabSpin 0.7s linear infinite;
@@ -872,12 +872,12 @@ export interface FormGroup {
     .view-tabs-progress-bar {
       position: absolute;
       bottom: -2px; left: 0; right: 0; height: 2px;
-      background: rgba(16, 75, 127, 0.12);
+      background: color-mix(in srgb, var(--primary) 12%, transparent);
       overflow: hidden; z-index: 2;
     }
     .view-tabs-progress-indicator {
       width: 35%; height: 100%;
-      background: var(--primary, #104b7f);
+      background: var(--primary);
       border-radius: 2px;
       animation: tabsProgressIndeterminate 1.1s infinite ease-in-out;
     }
@@ -889,55 +889,55 @@ export interface FormGroup {
     .view-tab {
       display: inline-flex; align-items: center; gap: 4px;
       padding: 3px 7px; font-size: 9.5px; font-weight: 500;
-      color: var(--text-secondary, #47515d); background: transparent;
+      color: var(--text-secondary); background: transparent;
       border: none; border-bottom: 2px solid transparent; margin-bottom: -2px;
       cursor: pointer; transition: color .2s ease, background .25s ease, border-color .25s ease, transform .25s cubic-bezier(.16,1,.3,1);
       white-space: nowrap; border-radius: var(--radius-sm, 3px) var(--radius-sm, 3px) 0 0;
     }
     .view-tab:hover {
-      color: var(--primary, #104b7f);
-      background: var(--green-50, #eef6fb);
+      color: var(--brand-text);
+      background: var(--primary-50);
       transform: translateY(-1px);
     }
     .view-tab:active { transform: scale(.97); }
     .view-tab--active {
-      color: var(--green-900, #001f3e);
+      color: var(--primary-900);
       font-weight: 600;
-      border-bottom-color: var(--primary, #104b7f);
-      background: linear-gradient(180deg, rgba(238, 246, 251, 0.4) 0%, var(--green-50, #eef6fb) 100%);
+      border-bottom-color: var(--primary);
+      background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 40%, transparent) 0%, var(--primary-50) 100%);
     }
     .view-tab--add, .view-tab--manage {
-      color: var(--text-muted, #77828e);
+      color: var(--text-muted);
       font-size: 9px;
       border-radius: var(--radius-sm, 3px);
       margin-bottom: 0;
     }
     .view-tab--add:hover, .view-tab--manage:hover {
-      color: var(--primary, #104b7f);
-      background: var(--green-50, #eef6fb);
+      color: var(--brand-text);
+      background: var(--primary-50);
     }
     .view-tab-name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
 
     .view-tab-badge {
       font-size: 8px; padding: 1px 4px; border-radius: 999px; font-weight: 600;
     }
-    .view-tab-badge--system { background: #f0f2f4; color: #2b3745; border: 1px solid #d1d8df; }
-    .view-tab-badge--shared { background: #e4f1f9; color: #001f3e; border: 1px solid #bfddf0; }
-    .view-tab-badge--private { background: #f3f4f6; color: #4b5563; border: 1px solid #e5e7eb; }
+    .view-tab-badge--system { background: var(--bg-surface-subtle); color: var(--text-secondary); border: 1px solid var(--primary-200); }
+    .view-tab-badge--shared { background: var(--primary-100); color: var(--text-heading); border: 1px solid var(--primary-200); }
+    .view-tab-badge--private { background: var(--bg-surface-subtle); color: var(--text-secondary); border: 1px solid var(--border); }
 
     .view-tab-actions { display: flex; gap: 1.5px; margin-left: 2px; }
     .view-tab-action-btn {
       display: flex; align-items: center; justify-content: center;
       padding: 1.5px; border: none; background: transparent;
-      color: var(--text-muted, #77828e); cursor: pointer; border-radius: 2px;
+      color: var(--text-muted); cursor: pointer; border-radius: 2px;
     }
-    .view-tab-action-btn:hover { color: var(--primary, #104b7f); background: var(--green-100, #e4f1f9); }
-    .view-tab-action-btn--danger:hover { color: #dc2626; background: #fee2e2; }
+    .view-tab-action-btn:hover { color: var(--brand-text); background: var(--primary-100); }
+    .view-tab-action-btn--danger:hover { color: var(--danger); background: var(--danger-light); }
 
     /* ── Centered Modal Windows ── */
     .modal-overlay {
       position: fixed; inset: 0;
-      background: rgba(0, 24, 48, 0.45);
+      background: var(--bg-overlay);
       backdrop-filter: blur(3px);
       z-index: 9999;
       display: flex; align-items: center; justify-content: center;
@@ -950,9 +950,9 @@ export interface FormGroup {
     }
 
     .pop-modal {
-      background: var(--bg-surface, #ffffff);
+      background: var(--bg-surface);
       border-radius: var(--radius-sm, 4px);
-      box-shadow: 0 12px 24px -5px rgba(0, 31, 62, 0.18), 0 0 0 1px rgba(0, 31, 62, 0.05);
+      box-shadow: 0 12px 24px -5px rgba(10, 14, 35, 0.18), 0 0 0 1px rgba(10, 14, 35, 0.05);
       display: flex; flex-direction: column;
       max-height: 88vh;
       overflow: hidden;
@@ -969,7 +969,7 @@ export interface FormGroup {
     .ve-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 18px; border-bottom: 1px solid var(--border-light); flex-shrink: 0; }
     .ve-header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .ve-header-icon { width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-      background: var(--green-50); color: var(--green-700); border: 1px solid var(--green-100); }
+      background: var(--primary-50); color: var(--primary-700); border: 1px solid var(--primary-100); }
     .ve-title { font-size: 14px; font-weight: 800; color: var(--text-heading); margin: 0; letter-spacing: -0.015em; }
     .ve-subtitle { font-size: 10.5px; color: var(--text-muted); margin: 2px 0 0; }
     .ve-body { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 14px; padding: 14px 18px; overflow-y: auto; flex: 1; min-height: 0; background: var(--bg-surface-subtle); }
@@ -980,48 +980,48 @@ export interface FormGroup {
     @media (prefers-reduced-motion: reduce) { .ve-anim { animation: none; } }
     .ve-card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border-light); }
     .ve-step { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-      background: var(--primary); color: #fff; font-size: 10.5px; font-weight: 800; }
+      background: var(--primary); color: var(--text-on-primary); font-size: 10.5px; font-weight: 800; }
     .ve-card-title { font-size: 11.5px; font-weight: 700; color: var(--text-heading); margin: 0; }
     .ve-card-sub { font-size: 9.5px; color: var(--text-muted); margin: 2px 0 0; }
     .ve-card-sub strong { color: var(--text-secondary); }
-    .ve-count { margin-left: auto; font-size: 9.5px; font-weight: 700; color: var(--primary); background: var(--green-50); border: 1px solid var(--green-100); border-radius: var(--radius-pill); padding: 2px 9px; white-space: nowrap; }
+    .ve-count { margin-left: auto; font-size: 9.5px; font-weight: 700; color: var(--brand-text); background: var(--primary-50); border: 1px solid var(--primary-100); border-radius: var(--radius-pill); padding: 2px 9px; white-space: nowrap; }
     .ve-label { display: block; font-size: 10.5px; font-weight: 600; color: var(--text-label); margin-bottom: 4px; }
     .ve-name-input { width: 100%; height: 32px; font-size: 11.5px; }
     .ve-share { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
     .ve-share-opt { display: flex; align-items: center; gap: 9px; padding: 9px 10px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-surface);
       cursor: pointer; text-align: left; transition: border-color var(--transition), background var(--transition), box-shadow var(--transition); }
     .ve-share-opt:hover { border-color: var(--border-dark); background: var(--bg-surface-hover); }
-    .ve-share-opt.active { border-color: var(--green-600); background: var(--green-50); box-shadow: 0 0 0 1px var(--green-600) inset; }
+    .ve-share-opt.active { border-color: var(--primary-600); background: var(--primary-50); box-shadow: 0 0 0 1px var(--primary-600) inset; }
     .ve-share-icon { width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--bg-surface-subtle); color: var(--text-secondary); }
-    .ve-share-opt.active .ve-share-icon { background: var(--primary); color: #fff; }
+    .ve-share-opt.active .ve-share-icon { background: var(--primary); color: var(--text-on-primary); }
     .ve-share-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
     .ve-share-text strong { font-size: 11px; color: var(--text-primary); }
     .ve-share-text small { font-size: 9.5px; color: var(--text-muted); }
     .ve-radio { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--border-dark); flex-shrink: 0; position: relative; }
-    .ve-share-opt.active .ve-radio { border-color: var(--green-600); }
-    .ve-share-opt.active .ve-radio::after { content: ''; position: absolute; inset: 2.5px; border-radius: 50%; background: var(--green-600); }
+    .ve-share-opt.active .ve-radio { border-color: var(--primary-600); }
+    .ve-share-opt.active .ve-radio::after { content: ''; position: absolute; inset: 2.5px; border-radius: 50%; background: var(--primary-600); }
 
-    .ve-group { border: 1px solid var(--border); border-left: 3px solid var(--green-600); border-radius: var(--radius-md); padding: 10px 10px 8px; background: var(--bg-surface); }
+    .ve-group { border: 1px solid var(--border); border-left: 3px solid var(--primary-600); border-radius: var(--radius-md); padding: 10px 10px 8px; background: var(--bg-surface); }
     .ve-group-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-    .ve-group-badge { font-size: 9.5px; font-weight: 800; color: var(--green-700); background: var(--green-50); border-radius: var(--radius-pill); padding: 1px 8px; }
+    .ve-group-badge { font-size: 9.5px; font-weight: 800; color: var(--primary-700); background: var(--primary-50); border-radius: var(--radius-pill); padding: 1px 8px; }
     .ve-group-hint { font-size: 9.5px; color: var(--text-muted); flex: 1; }
     .ve-empty-group { font-size: 10px; color: var(--text-muted); margin: 0 0 6px; font-style: italic; }
     .ve-row { gap: 6px; }
     .ve-chip { flex-shrink: 0; width: 46px; text-align: center; font-size: 8.5px; font-weight: 800; letter-spacing: 0.04em; padding: 3px 0; border-radius: 5px;
-      background: var(--primary); color: #fff; }
+      background: var(--primary); color: var(--text-on-primary); }
     .ve-chip--and { background: var(--bg-surface-subtle); color: var(--text-secondary); border: 1px solid var(--border); }
     .ve-icon-btn { width: 26px; height: 26px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer;
       display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background var(--transition), color var(--transition); }
     .ve-icon-btn:hover { background: var(--danger-light); color: var(--danger); }
-    .ve-add-rule { margin-top: 6px; display: inline-flex; align-items: center; gap: 5px; border: none; background: transparent; color: var(--primary);
+    .ve-add-rule { margin-top: 6px; display: inline-flex; align-items: center; gap: 5px; border: none; background: transparent; color: var(--brand-text);
       font-size: 10px; font-weight: 700; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
-    .ve-add-rule:hover { background: var(--green-50); }
+    .ve-add-rule:hover { background: var(--primary-50); }
     .ve-or { display: flex; align-items: center; gap: 8px; margin: 8px 0; color: var(--text-muted); }
     .ve-or::before, .ve-or::after { content: ''; flex: 1; height: 1px; background: var(--border); }
     .ve-or span { font-size: 9px; font-weight: 800; letter-spacing: 0.06em; color: var(--warning); background: var(--warning-bg); border: 1px solid var(--warning-border); border-radius: var(--radius-pill); padding: 1px 9px; }
     .ve-add-group { margin-top: 10px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px; border: 1px dashed var(--border-dark);
       border-radius: var(--radius-md); background: transparent; color: var(--text-secondary); font-size: 10.5px; font-weight: 600; cursor: pointer; transition: all var(--transition); }
-    .ve-add-group:hover { border-color: var(--green-600); color: var(--primary); background: var(--green-50); }
+    .ve-add-group:hover { border-color: var(--primary-600); color: var(--brand-text); background: var(--primary-50); }
 
     .ve-side { position: sticky; top: 0; align-self: start; background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 12px 14px; box-shadow: var(--shadow-xs); }
     .ve-side-title { display: flex; align-items: center; gap: 6px; font-size: 9.5px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); }
@@ -1034,7 +1034,7 @@ export interface FormGroup {
     .ve-side-list { list-style: none; margin: 0; padding: 8px 10px; border-radius: var(--radius-md); background: var(--bg-surface-subtle); border: 1px solid var(--border-light);
       display: flex; flex-direction: column; gap: 4px; font-size: 10.5px; color: var(--text-secondary); line-height: 1.4; }
     .ve-side-list strong { color: var(--text-primary); font-weight: 650; }
-    .ve-side-list em { font-style: normal; color: var(--primary); font-weight: 650; }
+    .ve-side-list em { font-style: normal; color: var(--brand-text); font-weight: 650; }
     .ve-side-and { font-size: 8.5px; font-weight: 800; color: var(--text-muted); margin-right: 3px; text-transform: uppercase; }
     .ve-side-or { text-align: center; font-size: 9px; font-weight: 800; color: var(--warning); text-transform: uppercase; margin: 5px 0; letter-spacing: 0.06em; }
     .ve-side-warn { font-size: 9.5px; color: var(--warning); background: var(--warning-bg); border: 1px solid var(--warning-border); border-radius: 6px; padding: 5px 8px; margin: 10px 0 0; }
@@ -1061,21 +1061,21 @@ export interface FormGroup {
     .pop-modal-header {
       display: flex; align-items: center; justify-content: space-between;
       padding: 7px 11px;
-      border-bottom: 1px solid var(--border-light, #edeff2);
+      border-bottom: 1px solid var(--border-light);
     }
     .pop-modal-title-wrap { display: flex; align-items: center; gap: 6px; }
     .pop-modal-icon-badge {
       width: 22px; height: 22px; border-radius: var(--radius-sm, 3px);
-      background: #e1e7ee;
-      color: #062e57;
-      border: 1px solid #c6d1dd;
+      background: var(--border);
+      color: var(--text-heading);
+      border: 1px solid var(--border-dark);
       display: flex; align-items: center; justify-content: center;
       flex-shrink: 0;
     }
     .pop-modal-icon-badge--danger {
-      background: #fee2e2;
-      color: #dc2626;
-      border-color: #fca5a5;
+      background: var(--danger-light);
+      color: var(--danger);
+      border-color: var(--danger-border);
     }
     .pop-modal-title { font-size: 11px; font-weight: 700; color: var(--text-primary); margin: 0; }
     .pop-modal-subtitle { font-size: 9px; color: var(--text-muted); margin: 1px 0 0; }
@@ -1085,7 +1085,7 @@ export interface FormGroup {
       display: flex; align-items: center; justify-content: center;
       transition: all .15s ease;
     }
-    .pop-modal-close:hover { background: var(--green-50); color: var(--text-primary); }
+    .pop-modal-close:hover { background: var(--primary-50); color: var(--text-primary); }
 
     .pop-modal-body {
       flex: 1; overflow-y: auto; padding: 12px 16px; min-height: min(420px, 60vh);
@@ -1094,8 +1094,8 @@ export interface FormGroup {
     .pop-modal-footer {
       display: flex; align-items: center; justify-content: flex-end; gap: 6px;
       padding: 6px 11px;
-      border-top: 1px solid var(--border-light, #edeff2);
-      background: #fafaf8;
+      border-top: 1px solid var(--border-light);
+      background: var(--bg-surface-subtle);
     }
 
     /* ── Form elements in Modal ── */
@@ -1106,30 +1106,30 @@ export interface FormGroup {
     .form-label {
       font-size: 9.5px; font-weight: 600; color: var(--text-secondary);
     }
-    .required-star { color: #dc2626; }
+    .required-star { color: var(--danger); }
 
     .form-input, .form-select {
       width: 100%; padding: 0 8px; font-size: 10px;
-      border: 1px solid var(--border-dark, #d4d8dc); border-radius: 7px;
-      background: #ffffff; color: var(--text-primary);
+      border: 1px solid var(--border-dark); border-radius: 7px;
+      background: var(--bg-surface); color: var(--text-primary);
       outline: none; transition: border-color .15s ease, box-shadow .15s ease;
       box-sizing: border-box;
       height: 26px;
     }
     .form-input:hover, .form-select:hover {
-      border-color: #9ba6b3;
+      border-color: var(--border-dark);
     }
     .form-input:focus, .form-select:focus {
-      border-color: var(--primary, #104b7f);
-      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.14);
-      background: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(10, 14, 35, 0.14);
+      background: var(--bg-surface);
     }
 
     /* ── Filter Builder in Modal ── */
     .filter-section-header {
       display: flex; align-items: baseline; justify-content: space-between;
       margin-bottom: 7px; padding-bottom: 4px;
-      border-bottom: 1px solid var(--border-light, #edeff2);
+      border-bottom: 1px solid var(--border-light);
     }
     .filter-section-title {
       display: flex; align-items: center; gap: 6px;
@@ -1137,14 +1137,14 @@ export interface FormGroup {
     }
     .filter-count-pill {
       font-size: 8.5px; font-weight: 600; padding: 1px 5px; border-radius: 999px;
-      background: #e4f1f9; color: #001f3e;
+      background: var(--primary-100); color: var(--text-heading);
     }
     .filter-help-text { font-size: 9.5px; color: var(--text-muted); }
 
     .filter-groups-list { display: flex; flex-direction: column; gap: 8px; }
     .filter-group-card {
-      border: 1px solid var(--border, #e2e5e8); border-radius: var(--radius-lg, 11px);
-      background: #fafaf8; padding: 8px 10px;
+      border: 1px solid var(--border); border-radius: var(--radius-lg, 11px);
+      background: var(--bg-surface-subtle); padding: 8px 10px;
     }
     .filter-group-card-header {
       display: flex; align-items: center; justify-content: space-between;
@@ -1153,7 +1153,7 @@ export interface FormGroup {
     .group-header-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .group-or-pill {
       font-size: 8.5px; font-weight: 700; padding: 1.5px 5px; border-radius: 999px;
-      background: #fef3c7; color: #92400e; border: 1px solid #fde68a;
+      background: var(--warning-bg); color: var(--warning); border: 1px solid var(--warning-border);
     }
     .group-title { font-size: 10.5px; font-weight: 700; color: var(--text-primary); }
     .group-subtext { font-size: 9.5px; color: var(--text-muted); }
@@ -1161,37 +1161,37 @@ export interface FormGroup {
     .group-conditions-list { display: flex; flex-direction: column; gap: 5px; }
     .condition-row {
       display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-      background: #ffffff; padding: 5px 8px; border-radius: 7px;
-      border: 1px solid var(--border, #e2e5e8);
+      background: var(--bg-surface); padding: 5px 8px; border-radius: 7px;
+      border: 1px solid var(--border);
     }
     .condition-prefix { width: 40px; flex-shrink: 0; text-align: center; }
     .prefix-where { font-size: 8.5px; font-weight: 700; color: var(--text-muted); letter-spacing: 0.04em; }
-    .prefix-and   { font-size: 8.5px; font-weight: 800; color: var(--primary, #104b7f); letter-spacing: 0.04em; }
+    .prefix-and   { font-size: 8.5px; font-weight: 800; color: var(--brand-text); letter-spacing: 0.04em; }
 
     /* Property picker */
     .prop-selector-wrap { position: relative; }
     .prop-picker-btn {
       display: inline-flex; align-items: center; gap: 5px;
-      padding: 0 8px; border: 1px solid var(--border-dark, #d4d8dc); border-radius: 7px;
-      background: #ffffff; font-size: 10px; cursor: pointer;
+      padding: 0 8px; border: 1px solid var(--border-dark); border-radius: 7px;
+      background: var(--bg-surface); font-size: 10px; cursor: pointer;
       color: var(--text-secondary); min-width: 150px; max-width: 240px;
       transition: all .15s ease;
       height: 26px; box-sizing: border-box;
     }
     .prop-picker-btn--selected { color: var(--text-primary); font-weight: 600; }
-    .prop-picker-btn:hover { border-color: #9ba6b3; background: var(--green-50); color: var(--text-primary); }
+    .prop-picker-btn:hover { border-color: var(--border-dark); background: var(--primary-50); color: var(--text-primary); }
     .prop-picker-label { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .custom-badge-mini { font-size: 8px; padding: 0.5px 3px; border-radius: 2px; background: #e1e7ee; color: #062e57; }
+    .custom-badge-mini { font-size: 8px; padding: 0.5px 3px; border-radius: 2px; background: var(--border); color: var(--text-heading); }
 
     .prop-dropdown-menu {
       position: absolute; top: calc(100% + 3px); left: 0; z-index: 10000;
-      background: #ffffff; border: 1px solid var(--border-dark, #c9cfd6); border-radius: 8px;
-      box-shadow: 0 10px 25px -4px rgba(0, 31, 62, 0.14), 0 4px 10px -2px rgba(0, 31, 62, 0.06);
+      background: var(--bg-surface); border: 1px solid var(--border-dark); border-radius: 8px;
+      box-shadow: 0 10px 25px -4px rgba(10, 14, 35, 0.14), 0 4px 10px -2px rgba(10, 14, 35, 0.06);
       width: 300px; overflow: hidden;
     }
     .prop-search-box {
       display: flex; align-items: center; gap: 5px; padding: 5px 8px;
-      border-bottom: 1px solid var(--border-light, #edeff2); background: #fafaf8;
+      border-bottom: 1px solid var(--border-light); background: var(--bg-surface-subtle);
     }
     .prop-search-ctrl {
       flex: 1; border: none; outline: none; font-size: 10px; background: transparent;
@@ -1204,10 +1204,10 @@ export interface FormGroup {
       border: none; background: transparent; border-radius: 6px; font-size: 10px;
       cursor: pointer; text-align: left; color: var(--text-primary); transition: background .12s ease;
     }
-    .prop-option-row:hover { background: var(--green-50); }
-    .prop-option-row--active { background: #e4f1f9; color: #001f3e; font-weight: 600; }
+    .prop-option-row:hover { background: var(--primary-50); }
+    .prop-option-row--active { background: var(--primary-100); color: var(--text-heading); font-weight: 600; }
     .prop-name { flex: 1; }
-    .custom-pill { font-size: 8px; padding: 0.5px 4px; border-radius: 999px; background: #e1e7ee; color: #062e57; }
+    .custom-pill { font-size: 8px; padding: 0.5px 4px; border-radius: 999px; background: var(--border); color: var(--text-heading); }
     .prop-type-tag { font-size: 8.5px; color: var(--text-muted); }
 
     .operator-select {
@@ -1234,34 +1234,34 @@ export interface FormGroup {
       color: var(--text-muted); border-radius: 5px; display: flex; align-items: center; justify-content: center;
       transition: all .15s ease;
     }
-    .btn-icon-danger:hover { color: #dc2626; background: #fee2e2; }
+    .btn-icon-danger:hover { color: var(--danger); background: var(--danger-light); }
 
     .btn-add-condition {
       display: inline-flex; align-items: center; gap: 4px;
       margin-top: 6px; padding: 3px 8px; font-size: 9.5px; font-weight: 600;
-      color: var(--primary, #104b7f); background: transparent; border: 1px dashed rgba(16, 75, 127, 0.4);
+      color: var(--brand-text); background: transparent; border: 1px dashed color-mix(in srgb, var(--primary) 40%, transparent);
       border-radius: var(--radius-sm, 4px); cursor: pointer; transition: all .15s ease;
     }
-    .btn-add-condition:hover { background: var(--green-50); border-color: var(--primary); }
+    .btn-add-condition:hover { background: var(--primary-50); border-color: var(--primary); }
 
     .add-group-row { display: flex; justify-content: center; margin-top: 5px; }
     .btn-add-group {
       display: inline-flex; align-items: center; gap: 5px;
       padding: 4px 10px; font-size: 10px; font-weight: 600;
-      color: var(--text-secondary); background: #ffffff; border: 1px dashed var(--border);
+      color: var(--text-secondary); background: var(--bg-surface); border: 1px dashed var(--border);
       border-radius: var(--radius-sm, 4px); cursor: pointer; transition: all .15s ease;
     }
-    .btn-add-group:hover { color: var(--text-primary); border-color: var(--primary); background: var(--green-50); }
+    .btn-add-group:hover { color: var(--text-primary); border-color: var(--primary); background: var(--primary-50); }
 
     /* ── Manage Modal ── */
     .manage-toolbar {
       display: flex; align-items: center; justify-content: space-between;
       gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border-light);
-      background: #fafaf8; flex-wrap: wrap;
+      background: var(--bg-surface-subtle); flex-wrap: wrap;
     }
     .manage-search-wrap {
       display: flex; align-items: center; gap: 5px;
-      background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius-sm);
+      background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
       padding: 3px 7px; flex: 1; max-width: 180px;
     }
     .manage-search-input {
@@ -1271,18 +1271,18 @@ export interface FormGroup {
     .manage-filter-chip {
       padding: 2.5px 7px; font-size: 9.5px; font-weight: 600;
       border: 1px solid var(--border); border-radius: 999px;
-      background: #ffffff; color: var(--text-secondary); cursor: pointer; transition: all .15s ease;
+      background: var(--bg-surface); color: var(--text-secondary); cursor: pointer; transition: all .15s ease;
     }
-    .manage-filter-chip:hover { border-color: var(--primary); color: var(--primary); }
+    .manage-filter-chip:hover { border-color: var(--primary); color: var(--brand-text); }
     .manage-filter-chip--active {
-      background: var(--primary, #104b7f); color: #ffffff; border-color: var(--primary, #104b7f);
+      background: var(--primary); color: var(--text-on-primary); border-color: var(--primary);
     }
 
     .manage-list-container { display: flex; flex-direction: column; gap: 6px; }
     .manage-card-row {
       display: flex; align-items: center; justify-content: space-between;
       padding: 6px 9px; border: 1px solid var(--border); border-radius: var(--radius-sm, 4px);
-      background: #ffffff; transition: all .15s ease;
+      background: var(--bg-surface); transition: all .15s ease;
     }
     .manage-card-row:hover {
       border-color: var(--border-dark); box-shadow: var(--shadow-sm);
@@ -1294,9 +1294,9 @@ export interface FormGroup {
     .manage-card-actions { display: flex; align-items: center; gap: 6px; }
 
     .btn-pin-active {
-      background: #e4f1f9; color: #001f3e; border: 1px solid #bfddf0;
+      background: var(--primary-100); color: var(--text-heading); border: 1px solid var(--primary-200);
     }
-    .btn-pin-active:hover { background: #d8eaf6; }
+    .btn-pin-active:hover { background: var(--primary-100); }
     .system-view-badge {
       font-size: 8.5px; font-weight: 600; color: var(--text-muted); padding: 1.5px 5px;
     }
@@ -1316,15 +1316,15 @@ export interface FormGroup {
       border: none; text-decoration: none; box-sizing: border-box;
     }
     .btn-sm { padding: 1.5px 6px; font-size: 9.5px; height: 21px; border-radius: var(--radius-sm, 3px); gap: 4px; }
-    .btn-primary { background: var(--primary, #104b7f); color: #ffffff; }
-    .btn-primary:hover { background: var(--primary-hover, #0b3a6b); }
-    .btn-primary:disabled { background: #cbd5e1; cursor: not-allowed; }
-    .btn-secondary { background: #ffffff; color: var(--text-primary); border: 1px solid var(--border); }
-    .btn-secondary:hover { background: #e4f0fa; border-color: var(--border-dark); }
-    .btn-danger { background: #dc2626; color: #ffffff; }
-    .btn-danger:hover { background: #b91c1c; }
+    .btn-primary { background: var(--primary); color: var(--text-on-primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:disabled { background: var(--primary-100); cursor: not-allowed; }
+    .btn-secondary { background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border); }
+    .btn-secondary:hover { background: var(--bg-surface-hover); border-color: var(--border-dark); }
+    .btn-danger { background: var(--danger); color: var(--text-on-primary); }
+    .btn-danger:hover { background: var(--danger); }
     .btn-danger-ghost { background: transparent; color: var(--text-muted); border: 1px solid var(--border); }
-    .btn-danger-ghost:hover { color: #dc2626; border-color: #fca5a5; background: #fee2e2; }
+    .btn-danger-ghost:hover { color: var(--danger); border-color: var(--danger-border); background: var(--danger-light); }
   `]
 })
 export class ViewTabsComponent implements OnInit, OnChanges {

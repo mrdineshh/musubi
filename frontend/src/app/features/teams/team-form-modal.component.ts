@@ -83,7 +83,7 @@ import { RbacService } from '../../core/auth/rbac.service';
               <div class="field-error" *ngIf="managerModel.invalid && (managerModel.dirty || managerModel.touched)">
                 A Sales Manager must be assigned to the team.
               </div>
-              <small class="form-hint" *ngIf="eligibleManagers.length === 0 && !isLoadingUsers" style="color: #dc2626;">
+              <small class="form-hint" *ngIf="eligibleManagers.length === 0 && !isLoadingUsers" style="color: var(--danger);">
                 No active users with the Sales Manager role found. Please assign the Sales Manager role to a user in Admin &gt; Users first.
               </small>
             </div>
@@ -136,7 +136,7 @@ import { RbacService } from '../../core/auth/rbac.service';
       left: 0;
       width: 100vw;
       height: 100vh;
-      background: rgba(0, 24, 48, 0.45);
+      background: var(--bg-overlay);
       backdrop-filter: blur(4px);
       display: flex;
       align-items: center;
@@ -151,10 +151,10 @@ import { RbacService } from '../../core/auth/rbac.service';
     }
 
     .modal-dialog {
-      background: #ffffff;
+      background: var(--bg-surface);
       border-radius: var(--radius-md, 6px);
-      box-shadow: 0 20px 48px -12px rgba(15, 23, 42, 0.16), 0 0 1px 1px rgba(15, 23, 42, 0.05);
-      border: 1px solid var(--border, #e2e5e8);
+      box-shadow: 0 20px 48px -12px rgba(10, 14, 35, 0.16), 0 0 1px 1px rgba(10, 14, 35, 0.05);
+      border: 1px solid var(--border);
       width: 100%;
       max-width: 440px;
       overflow: hidden;
@@ -164,11 +164,11 @@ import { RbacService } from '../../core/auth/rbac.service';
 
     .modal-header {
       padding: 10px 14px;
-      border-bottom: 1px solid var(--border-light, #edeff2);
+      border-bottom: 1px solid var(--border-light);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: #f8fafc;
+      background: var(--bg-surface-subtle);
     }
 
     .header-left {
@@ -182,9 +182,9 @@ import { RbacService } from '../../core/auth/rbac.service';
       width: 30px;
       height: 30px;
       border-radius: var(--radius-sm, 4px);
-      background: #e1e7ee;
-      color: #062e57;
-      border: 1px solid #c6d1dd;
+      background: var(--border);
+      color: var(--text-heading);
+      border: 1px solid var(--border-dark);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -201,13 +201,13 @@ import { RbacService } from '../../core/auth/rbac.service';
       font-size: 13px;
       font-weight: 700;
       margin: 0;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       letter-spacing: -0.01em;
     }
 
     .modal-subtitle {
       font-size: 9.5px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
     }
 
     .btn-close {
@@ -216,7 +216,7 @@ import { RbacService } from '../../core/auth/rbac.service';
       border-radius: var(--radius-sm, 4px);
       border: none;
       background: transparent;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -227,8 +227,8 @@ import { RbacService } from '../../core/auth/rbac.service';
     }
 
     .btn-close:hover {
-      background: var(--green-50, #eef6fb);
-      color: var(--text-primary, #0a2342);
+      background: var(--primary-50);
+      color: var(--text-primary);
     }
 
     .modal-body {
@@ -249,29 +249,29 @@ import { RbacService } from '../../core/auth/rbac.service';
     .form-label {
       font-size: 10px;
       font-weight: 600;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
     }
 
     .required {
-      color: #ef4444;
+      color: var(--danger);
     }
 
     .form-control {
       width: 100%;
       height: 28px;
       padding: 0 9px;
-      border: 1px solid var(--border-dark, #c9cfd6);
+      border: 1px solid var(--border-dark);
       border-radius: 8px;
       font-size: 10.5px;
-      background: #ffffff;
-      color: var(--text-primary, #0a2342);
+      background: var(--bg-surface);
+      color: var(--text-primary);
       box-sizing: border-box;
       outline: none;
       transition: border-color var(--transition, 0.15s ease), box-shadow var(--transition, 0.15s ease);
     }
 
     .form-control:hover:not(:disabled) {
-      border-color: #9ba6b3;
+      border-color: var(--border-dark);
     }
 
     select.form-control {
@@ -297,19 +297,19 @@ import { RbacService } from '../../core/auth/rbac.service';
     }
 
     .form-control:focus {
-      border-color: var(--primary, #104b7f);
-      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.14);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(10, 14, 35, 0.14);
     }
 
     .field-error {
       font-size: 9.5px;
-      color: #ef4444;
+      color: var(--danger);
       margin-top: 2px;
     }
 
     .form-hint {
       font-size: 9px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       line-height: 1.3;
     }
 
@@ -320,15 +320,15 @@ import { RbacService } from '../../core/auth/rbac.service';
     }
 
     .alert-danger {
-      background: #fef2f2;
-      border: 1px solid #fecaca;
-      color: #991b1b;
+      background: var(--danger-light);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-hover);
     }
 
     .modal-footer {
       padding: 10px 16px;
-      border-top: 1px solid var(--border-light, #edeff2);
-      background: #fafaf8;
+      border-top: 1px solid var(--border-light);
+      background: var(--bg-surface-subtle);
       display: flex;
       align-items: center;
       justify-content: flex-end;
@@ -339,7 +339,7 @@ import { RbacService } from '../../core/auth/rbac.service';
       width: 12px;
       height: 12px;
       border: 2px solid rgba(255, 255, 255, 0.3);
-      border-top-color: #ffffff;
+      border-top-color: var(--bg-surface);
       border-radius: 50%;
       animation: spin 0.6s linear infinite;
     }

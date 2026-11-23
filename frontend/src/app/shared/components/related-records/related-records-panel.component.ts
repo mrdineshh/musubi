@@ -446,7 +446,7 @@ type RelatedSection = 'CONTACTS' | 'DEALS' | 'CONTRACTS' | 'TICKETS' | 'CAMPAIGN
       gap: 5px;
     }
     .section-icon {
-      color: var(--green-700);
+      color: var(--primary-700);
       flex-shrink: 0;
     }
 
@@ -479,8 +479,8 @@ type RelatedSection = 'CONTACTS' | 'DEALS' | 'CONTRACTS' | 'TICKETS' | 'CAMPAIGN
       transform: translateX(1px);
     }
     .record-restricted {
-      background: #fafaf9;
-      border-color: #e2e8f0;
+      background: var(--bg-surface);
+      border-color: var(--border);
     }
     .record-mini-avatar {
       width: 18px;
@@ -492,8 +492,8 @@ type RelatedSection = 'CONTACTS' | 'DEALS' | 'CONTRACTS' | 'TICKETS' | 'CAMPAIGN
       font-size: 8px;
       font-weight: 700;
       flex-shrink: 0;
-      background: var(--green-50);
-      color: var(--green-800);
+      background: var(--primary-50);
+      color: var(--primary-800);
       border: 1px solid var(--border-light);
     }
 
@@ -515,7 +515,7 @@ type RelatedSection = 'CONTACTS' | 'DEALS' | 'CONTRACTS' | 'TICKETS' | 'CAMPAIGN
       text-overflow: ellipsis;
     }
     .record-mini-card:hover .record-mini-name {
-      color: var(--primary);
+      color: var(--brand-text);
     }
     .chevron-right {
       color: var(--text-muted);
@@ -523,14 +523,14 @@ type RelatedSection = 'CONTACTS' | 'DEALS' | 'CONTRACTS' | 'TICKETS' | 'CAMPAIGN
       transition: color var(--transition);
     }
     .record-mini-card:hover .chevron-right {
-      color: var(--primary);
+      color: var(--brand-text);
     }
     .lock-indicator {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      color: #dc2626;
-      background: #fee2e2;
+      color: var(--danger);
+      background: var(--danger-light);
       border-radius: 2px;
       padding: 1px;
       flex-shrink: 0;
@@ -569,7 +569,7 @@ type RelatedSection = 'CONTACTS' | 'DEALS' | 'CONTRACTS' | 'TICKETS' | 'CAMPAIGN
     .view-all-link {
       font-size: 9px;
       font-weight: 600;
-      color: var(--primary);
+      color: var(--brand-text);
       text-decoration: none;
     }
     .view-all-link:hover {
@@ -578,7 +578,7 @@ type RelatedSection = 'CONTACTS' | 'DEALS' | 'CONTRACTS' | 'TICKETS' | 'CAMPAIGN
     .show-all-btn {
       border: 1px solid var(--border);
       background: var(--bg-surface);
-      color: var(--primary);
+      color: var(--brand-text);
       font-size: 8.5px;
       font-weight: 650;
       padding: 0 8px;
@@ -589,8 +589,8 @@ type RelatedSection = 'CONTACTS' | 'DEALS' | 'CONTRACTS' | 'TICKETS' | 'CAMPAIGN
       flex-shrink: 0;
       transition: background var(--transition), border-color var(--transition);
     }
-    .show-all-btn:hover { background: var(--green-50); border-color: var(--green-300); }
-    .show-all-btn:focus-visible { outline: 2px solid var(--green-700); outline-offset: 1px; }
+    .show-all-btn:hover { background: var(--primary-50); border-color: var(--primary-300); }
+    .show-all-btn:focus-visible { outline: 2px solid var(--primary-700); outline-offset: 1px; }
 
     .related-all-modal { max-width: 560px; }
     .all-search-bar {
@@ -600,7 +600,7 @@ type RelatedSection = 'CONTACTS' | 'DEALS' | 'CONTRACTS' | 'TICKETS' | 'CAMPAIGN
       background: var(--bg-surface); color: var(--text-muted);
       flex-shrink: 0;
     }
-    .all-search-bar:focus-within { border-color: var(--green-600); box-shadow: var(--shadow-glow); }
+    .all-search-bar:focus-within { border-color: var(--primary-600); box-shadow: var(--shadow-glow); }
     .all-search-input { flex: 1; border: none; outline: none; background: transparent; font-size: 11px; color: var(--text-primary); }
     .all-list-body { display: flex; flex-direction: column; gap: 6px; padding: 12px 18px 16px; }
     .all-row {
@@ -613,11 +613,11 @@ type RelatedSection = 'CONTACTS' | 'DEALS' | 'CONTRACTS' | 'TICKETS' | 'CAMPAIGN
       transition: background var(--transition), border-color var(--transition);
     }
     .all-row:hover, .all-row:focus-visible { background: var(--bg-surface-hover); border-color: var(--border-dark); outline: none; }
-    .all-row:hover .all-row-name { color: var(--primary); }
+    .all-row:hover .all-row-name { color: var(--brand-text); }
     .all-row-avatar {
       width: 28px; height: 28px; border-radius: var(--radius-md, 8px);
       display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-      background: var(--green-50); color: var(--green-800); border: 1px solid var(--border-light);
+      background: var(--primary-50); color: var(--primary-800); border: 1px solid var(--border-light);
       font-size: 10px; font-weight: 700;
     }
     .all-row-main { flex: 1; min-width: 0; }
@@ -629,8 +629,8 @@ type RelatedSection = 'CONTACTS' | 'DEALS' | 'CONTRACTS' | 'TICKETS' | 'CAMPAIGN
     .all-row-sub { font-size: 9.5px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .all-row .status-badge { flex-shrink: 0; font-size: 8.5px; }
     .all-empty { padding: 10px 2px; text-align: center; }
-    .badge-active { background: #f0f7fb; color: #114f83; }
-    .badge-gray { background: #f1f5f9; color: #475569; }
+    .badge-active { background: var(--bg-surface-subtle); color: var(--brand-text); }
+    .badge-gray { background: var(--bg-surface-subtle); color: var(--text-secondary); }
   `]
 })
 export class RelatedRecordsPanelComponent implements OnInit, OnChanges {

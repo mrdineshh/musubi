@@ -164,12 +164,12 @@ import { Ticket, TicketStatus, TicketPriority, TicketCategory, TicketSource } fr
     .section-title {
       font-size: 10.5px;
       font-weight: 700;
-      color: #0a2342;
+      color: var(--text-primary);
       text-transform: uppercase;
       letter-spacing: 0.03em;
       margin: 0;
       padding-bottom: 3px;
-      border-bottom: 1px solid #f1f5f9;
+      border-bottom: 1px solid var(--border-light);
     }
     .form-grid-2 {
       display: grid;
@@ -187,27 +187,27 @@ import { Ticket, TicketStatus, TicketPriority, TicketCategory, TicketSource } fr
     .crm-form-label {
       font-size: 10px;
       font-weight: 600;
-      color: #14304f;
+      color: var(--text-label);
       line-height: 1.2;
     }
     .required {
-      color: #dc2626;
+      color: var(--danger);
     }
     .crm-compact-input, .crm-compact-select, .crm-compact-textarea {
       height: 28px;
       font-size: 10.5px;
       padding: 0 9px;
-      border: 1px solid #d4d8dc;
+      border: 1px solid var(--border-dark);
       border-radius: 6px;
-      background: #ffffff;
-      color: var(--text-primary, #0a2342);
+      background: var(--bg-surface);
+      color: var(--text-primary);
       outline: none;
       transition: border-color var(--transition, 0.15s ease), box-shadow var(--transition, 0.15s ease);
       width: 100%;
       box-sizing: border-box;
     }
     .crm-compact-input:hover:not(:disabled), .crm-compact-select:hover:not(:disabled), .crm-compact-textarea:hover:not(:disabled) {
-      border-color: #9ba6b3;
+      border-color: var(--border-dark);
     }
     select.crm-compact-select {
       appearance: none;
@@ -230,16 +230,16 @@ import { Ticket, TicketStatus, TicketPriority, TicketCategory, TicketSource } fr
       line-height: 1.45;
     }
     .crm-compact-input:focus, .crm-compact-select:focus, .crm-compact-textarea:focus {
-      border-color: var(--primary, #104b7f);
-      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.14);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(10, 14, 35, 0.14);
     }
     .is-invalid {
-      border-color: var(--danger, #b91c1c) !important;
+      border-color: var(--danger) !important;
       box-shadow: 0 0 0 2px rgba(185, 28, 28, 0.12) !important;
     }
     .field-error {
       font-size: 9px;
-      color: var(--danger, #b91c1c);
+      color: var(--danger);
       font-weight: 500;
     }
     .form-actions {
@@ -247,7 +247,7 @@ import { Ticket, TicketStatus, TicketPriority, TicketCategory, TicketSource } fr
       justify-content: flex-end;
       gap: 8px;
       padding-top: 10px;
-      border-top: 1px solid #e2e8f0;
+      border-top: 1px solid var(--border);
       margin-top: 4px;
     }
     .btn {
@@ -264,19 +264,19 @@ import { Ticket, TicketStatus, TicketPriority, TicketCategory, TicketSource } fr
       transition: all 0.15s;
     }
     .btn-primary {
-      background: #104b7f;
-      color: #ffffff;
+      background: var(--primary);
+      color: var(--text-on-primary);
     }
     .btn-primary:hover:not(:disabled) {
-      background: #0b3a6b;
+      background: var(--primary);
     }
     .btn-secondary {
-      background: #ffffff;
-      border-color: #cbd5e1;
-      color: #0a2342;
+      background: var(--bg-surface);
+      border-color: var(--border-dark);
+      color: var(--text-primary);
     }
     .btn-secondary:hover:not(:disabled) {
-      background: #f8fafc;
+      background: var(--bg-surface-subtle);
     }
     .btn:disabled {
       opacity: 0.5;

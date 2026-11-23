@@ -501,8 +501,8 @@ export const REPORT_CATALOG: ReportDefinition[] = [
           <!-- Header -->
           <div class="modal-header">
             <div class="modal-title-wrap">
-              <div class="modal-icon-badge" style="background: var(--color-brand-mint, #e1e7ee);">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--color-brand-primary, #104b7f)" stroke-width="2">
+              <div class="modal-icon-badge" style="background: var(--primary-100);">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--brand-text)" stroke-width="2">
                   <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
                 </svg>
               </div>
@@ -618,7 +618,7 @@ export const REPORT_CATALOG: ReportDefinition[] = [
     .page-title {
       font-size: 21px;
       font-weight: 800;
-      color: var(--text-primary, #001f3e);
+      color: var(--text-primary);
       margin: 0;
       letter-spacing: -0.025em;
       line-height: 1.15;
@@ -626,14 +626,14 @@ export const REPORT_CATALOG: ReportDefinition[] = [
 
     .page-subtitle {
       font-size: 10.5px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       margin: 1px 0 0 0;
     }
 
     .tab-switcher {
       display: flex;
-      background: #edeff2;
-      border: 1px solid var(--border, #e2e5e8);
+      background: var(--border);
+      border: 1px solid var(--border);
       border-radius: var(--radius-sm, 4px);
       padding: 2px;
       gap: 3px;
@@ -643,7 +643,7 @@ export const REPORT_CATALOG: ReportDefinition[] = [
       padding: 2.5px 7px;
       font-size: 9.5px;
       font-weight: 500;
-      color: var(--text-secondary, #5e6976);
+      color: var(--text-secondary);
       background: transparent;
       border: none;
       border-radius: 5px;
@@ -655,12 +655,12 @@ export const REPORT_CATALOG: ReportDefinition[] = [
     }
 
     .tab-btn:hover {
-      color: var(--text-primary, #001f3e);
+      color: var(--text-primary);
     }
 
     .tab-btn.active {
-      background: #ffffff;
-      color: var(--color-brand-primary, #104b7f);
+      background: var(--bg-surface);
+      color: var(--brand-text);
       box-shadow: 0 1px 3px rgba(0,0,0,0.06);
       font-weight: 600;
     }
@@ -694,8 +694,8 @@ export const REPORT_CATALOG: ReportDefinition[] = [
 
     /* ─── Sidebar ──────────────────────────────────────────────────────── */
     .reports-sidebar {
-      background: #ffffff;
-      border: 1px solid var(--border, #e2e5e8);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-sm, 4px);
       box-shadow: 0 1px 3px rgba(0,0,0,0.03);
       padding: 6px;
@@ -721,13 +721,13 @@ export const REPORT_CATALOG: ReportDefinition[] = [
 
     .reports-sidebar::-webkit-scrollbar-thumb,
     .reports-content::-webkit-scrollbar-thumb {
-      background: #d0d7df;
+      background: var(--primary-100);
       border-radius: 6px;
     }
 
     .reports-sidebar::-webkit-scrollbar-thumb:hover,
     .reports-content::-webkit-scrollbar-thumb:hover {
-      background: #b4bdc8;
+      background: var(--viz-slate);
     }
 
     .sidebar-search-input {
@@ -735,14 +735,14 @@ export const REPORT_CATALOG: ReportDefinition[] = [
       height: 24px;
       font-size: 10px;
       border-radius: var(--radius-sm, 4px);
-      border: 1px solid var(--border, #e2e5e8);
+      border: 1px solid var(--border);
       padding: 0 6px;
     }
 
     .sidebar-search-input:focus {
       outline: none;
-      border-color: var(--color-brand-primary, #104b7f);
-      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.12);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(10, 14, 35, 0.12);
     }
 
     .catalog-categories {
@@ -756,16 +756,16 @@ export const REPORT_CATALOG: ReportDefinition[] = [
       justify-content: space-between;
       align-items: center;
       padding: 4px 6px;
-      background: #f8f9fa;
+      background: var(--bg-surface-subtle);
       border-radius: var(--radius-sm, 4px);
       cursor: pointer;
       user-select: none;
-      border: 1px solid var(--border-light, #edeff2);
+      border: 1px solid var(--border-light);
       transition: background 0.12s ease;
     }
 
     .category-header:hover {
-      background: #e4f0fa;
+      background: var(--bg-surface-hover);
     }
 
     .category-title-wrap {
@@ -777,21 +777,21 @@ export const REPORT_CATALOG: ReportDefinition[] = [
     .category-name {
       font-size: 9.5px;
       font-weight: 700;
-      color: var(--text-secondary, #5e6976);
+      color: var(--text-secondary);
       letter-spacing: 0.03em;
     }
 
     .category-count {
       font-size: 8.5px;
       font-weight: 600;
-      background: var(--color-brand-mint, #e1e7ee);
-      color: var(--color-brand-primary, #104b7f);
+      background: var(--primary-100);
+      color: var(--brand-text);
       padding: 1px 4px;
       border-radius: 10px;
     }
 
     .chevron-icon {
-      color: var(--text-muted, #8d99a7);
+      color: var(--text-muted);
       transition: transform 0.2s ease;
     }
 
@@ -816,7 +816,7 @@ export const REPORT_CATALOG: ReportDefinition[] = [
       border: none;
       border-radius: 5px;
       font-size: 9.5px;
-      color: var(--text-secondary, #5e6976);
+      color: var(--text-secondary);
       cursor: pointer;
       transition: all 0.12s ease;
       white-space: nowrap;
@@ -825,21 +825,21 @@ export const REPORT_CATALOG: ReportDefinition[] = [
     }
 
     .report-nav-item:hover {
-      background: #e4f0fa;
-      color: var(--color-brand-primary, #104b7f);
+      background: var(--bg-surface-hover);
+      color: var(--brand-text);
     }
 
     .report-nav-item.active {
-      background: var(--color-brand-mint, #e1e7ee);
-      color: var(--color-brand-dark, #062e57);
+      background: var(--primary-100);
+      color: var(--primary-800);
       font-weight: 600;
-      border-left: 2px solid var(--color-brand-primary, #104b7f);
+      border-left: 2px solid var(--primary);
     }
 
     .no-match-text {
       padding: 4px 8px;
       font-size: 9.5px;
-      color: var(--text-muted, #8d99a7);
+      color: var(--text-muted);
       font-style: italic;
     }
 
@@ -863,8 +863,8 @@ export const REPORT_CATALOG: ReportDefinition[] = [
 
     /* ─── Filter Bar ───────────────────────────────────────────────────── */
     .filter-card {
-      background: #ffffff;
-      border: 1px solid var(--border, #e2e5e8);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-lg, 11px);
       box-shadow: 0 1px 3px rgba(0,0,0,0.03);
       padding: 8px 12px;
@@ -888,7 +888,7 @@ export const REPORT_CATALOG: ReportDefinition[] = [
     .filter-label {
       font-size: 9px;
       font-weight: 600;
-      color: var(--text-secondary, #5e6976);
+      color: var(--text-secondary);
       text-transform: uppercase;
       letter-spacing: 0.03em;
     }
@@ -897,14 +897,14 @@ export const REPORT_CATALOG: ReportDefinition[] = [
       height: 24px;
       font-size: 10px;
       border-radius: var(--radius-sm, 4px);
-      border: 1px solid var(--border, #e2e5e8);
+      border: 1px solid var(--border);
       padding: 0 7px;
     }
 
     .filter-input:focus, .filter-select:focus {
       outline: none;
-      border-color: var(--color-brand-primary, #104b7f);
-      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.12);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(10, 14, 35, 0.12);
     }
 
     .filter-actions-group {
@@ -921,8 +921,8 @@ export const REPORT_CATALOG: ReportDefinition[] = [
     }
 
     .aggregate-pill {
-      background: #ffffff;
-      border: 1px solid var(--border, #e2e5e8);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-md, 8px);
       box-shadow: 0 1px 3px rgba(0,0,0,0.03);
       padding: 5px 10px;
@@ -935,19 +935,19 @@ export const REPORT_CATALOG: ReportDefinition[] = [
     .aggregate-label {
       font-size: 9px;
       font-weight: 500;
-      color: var(--text-secondary, #5e6976);
+      color: var(--text-secondary);
     }
 
     .aggregate-value {
       font-size: 13.5px;
       font-weight: 700;
-      color: var(--color-brand-dark, #062e57);
+      color: var(--primary-800);
     }
 
     /* ─── Results Card ─────────────────────────────────────────────────── */
     .results-card {
-      background: #ffffff;
-      border: 1px solid var(--border, #e2e5e8);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-lg, 11px);
       box-shadow: 0 1px 3px rgba(0,0,0,0.03);
       overflow: hidden;
@@ -967,7 +967,7 @@ export const REPORT_CATALOG: ReportDefinition[] = [
     }
 
     .crm-table thead {
-      background: #f1f8fc;
+      background: var(--bg-surface-subtle);
       position: sticky;
       top: 0;
       z-index: 2;
@@ -977,8 +977,8 @@ export const REPORT_CATALOG: ReportDefinition[] = [
       padding: 4px 8px;
       font-size: 8.5px;
       font-weight: 600;
-      color: var(--text-secondary, #5e6976);
-      border-bottom: 1px solid var(--border, #e2e5e8);
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border);
       white-space: nowrap;
       text-transform: uppercase;
       letter-spacing: 0.03em;
@@ -986,13 +986,13 @@ export const REPORT_CATALOG: ReportDefinition[] = [
 
     .crm-table td {
       padding: 4.5px 8px;
-      color: var(--text-primary, #001f3e);
-      border-bottom: 1px solid #f0f2f4;
+      color: var(--text-primary);
+      border-bottom: 1px solid var(--border);
       white-space: nowrap;
     }
 
     .crm-table tr:hover td {
-      background: #e4f0fa;
+      background: var(--bg-surface-hover);
     }
 
     /* ─── Badges ───────────────────────────────────────────────────────── */
@@ -1005,21 +1005,21 @@ export const REPORT_CATALOG: ReportDefinition[] = [
     }
 
     .badge-blue {
-      background: var(--color-brand-mint, #e1e7ee);
-      color: var(--color-brand-primary, #104b7f);
-      border: 1px solid #c7d2de;
+      background: var(--primary-100);
+      color: var(--brand-text);
+      border: 1px solid var(--border-dark);
     }
 
     .badge-green {
-      background: #eef6fb;
-      color: var(--color-brand-dark, #062e57);
-      border: 1px solid #c7d2de;
+      background: var(--primary-50);
+      color: var(--primary-800);
+      border: 1px solid var(--border-dark);
     }
 
     .badge-gray {
-      background: #f2f3f5;
-      color: #5e6976;
-      border: 1px solid #e2e5e8;
+      background: var(--bg-surface-subtle);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
     }
 
     /* ─── Pagination Toolbar ───────────────────────────────────────────── */
@@ -1028,15 +1028,15 @@ export const REPORT_CATALOG: ReportDefinition[] = [
       justify-content: space-between;
       align-items: center;
       padding: 4px 8px;
-      background: #f1f8fc;
-      border-top: 1px solid var(--border, #e2e5e8);
+      background: var(--bg-surface-subtle);
+      border-top: 1px solid var(--border);
       font-size: 9.5px;
       flex-wrap: wrap;
       gap: 6px;
     }
 
     .pagination-info {
-      color: var(--text-secondary, #5e6976);
+      color: var(--text-secondary);
       font-weight: 500;
     }
 
@@ -1053,7 +1053,7 @@ export const REPORT_CATALOG: ReportDefinition[] = [
     }
 
     .size-label {
-      color: var(--text-secondary, #5e6976);
+      color: var(--text-secondary);
       font-size: 9.5px;
     }
 
@@ -1062,17 +1062,17 @@ export const REPORT_CATALOG: ReportDefinition[] = [
       padding: 1px 20px 1px 6px;
       font-size: 9.5px;
       border-radius: 6px;
-      border: 1px solid var(--border, #d4d8dc);
+      border: 1px solid var(--border);
       background-position: right 5px center;
       transition: border-color 0.16s ease, box-shadow 0.16s ease;
     }
     .size-select:hover {
-      border-color: #9ba6b3;
+      border-color: var(--border-dark);
     }
     .size-select:focus {
       outline: none;
-      border-color: #104b7f;
-      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.14);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(10, 14, 35, 0.14);
     }
 
     .page-nav-btns {
@@ -1089,7 +1089,7 @@ export const REPORT_CATALOG: ReportDefinition[] = [
 
     .page-current {
       font-size: 9.5px;
-      color: var(--text-secondary, #5e6976);
+      color: var(--text-secondary);
       font-weight: 500;
       padding: 0 3px;
     }
@@ -1108,8 +1108,8 @@ export const REPORT_CATALOG: ReportDefinition[] = [
     .loading-spinner {
       width: 20px;
       height: 20px;
-      border: 2px solid #e1e7ee;
-      border-top-color: var(--color-brand-primary, #104b7f);
+      border: 2px solid var(--border);
+      border-top-color: var(--primary);
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
     }
@@ -1119,21 +1119,21 @@ export const REPORT_CATALOG: ReportDefinition[] = [
     }
 
     .error-icon-box {
-      color: var(--danger, #ef4444);
-      background: #fef2f2;
+      color: var(--danger);
+      background: var(--danger-light);
       padding: 6px;
       border-radius: 50%;
     }
 
     .error-msg {
-      color: var(--text-primary, #001f3e);
+      color: var(--text-primary);
       font-weight: 500;
       font-size: 10px;
     }
 
     .empty-icon-box {
-      color: var(--text-muted, #8d99a7);
-      background: #f4f5f7;
+      color: var(--text-muted);
+      background: var(--bg-surface-subtle);
       padding: 8px;
       border-radius: 50%;
     }
@@ -1141,12 +1141,12 @@ export const REPORT_CATALOG: ReportDefinition[] = [
     .empty-title {
       font-size: 11.5px;
       font-weight: 600;
-      color: var(--text-primary, #001f3e);
+      color: var(--text-primary);
     }
 
     .empty-desc {
       font-size: 9.5px;
-      color: var(--text-secondary, #5e6976);
+      color: var(--text-secondary);
     }
 
     /* ─── Modal Popup Styles ───────────────────────────────────────────── */
@@ -1156,7 +1156,7 @@ export const REPORT_CATALOG: ReportDefinition[] = [
       left: 0;
       right: 0;
       bottom: 0;
-      background: rgba(2, 37, 72, 0.45);
+      background: color-mix(in srgb, var(--primary) 45%, transparent);
       backdrop-filter: blur(2px);
       display: flex;
       align-items: center;
@@ -1176,7 +1176,7 @@ export const REPORT_CATALOG: ReportDefinition[] = [
       justify-content: space-between;
       align-items: flex-start;
       padding: 8px 12px;
-      border-bottom: 1px solid var(--border, #e2e5e8);
+      border-bottom: 1px solid var(--border);
     }
 
     .modal-title-wrap {
@@ -1186,25 +1186,25 @@ export const REPORT_CATALOG: ReportDefinition[] = [
     }
 
     .modal-icon-badge {
-      background: var(--color-brand-mint, #e1e7ee);
+      background: var(--primary-100);
       padding: 4px;
       border-radius: 6px;
-      border: 1px solid #c7d2de;
+      border: 1px solid var(--border-dark);
       display: flex;
       align-items: center;
       justify-content: center;
-      color: var(--color-brand-primary, #104b7f);
+      color: var(--brand-text);
     }
 
     .modal-title {
       font-size: 11.5px;
       font-weight: 700;
-      color: var(--text-primary, #001f3e);
+      color: var(--text-primary);
     }
 
     .modal-subtitle {
       font-size: 9.5px;
-      color: var(--text-secondary, #5e6976);
+      color: var(--text-secondary);
       margin-top: 1px;
     }
 
@@ -1212,7 +1212,7 @@ export const REPORT_CATALOG: ReportDefinition[] = [
       background: transparent;
       border: none;
       font-size: 13px;
-      color: var(--text-muted, #8d99a7);
+      color: var(--text-muted);
       cursor: pointer;
       padding: 2px 4px;
       border-radius: 5px;
@@ -1220,8 +1220,8 @@ export const REPORT_CATALOG: ReportDefinition[] = [
     }
 
     .modal-close-btn:hover {
-      background: #e4f0fa;
-      color: var(--text-primary, #001f3e);
+      background: var(--bg-surface-hover);
+      color: var(--text-primary);
     }
 
     .modal-body {
@@ -1234,7 +1234,7 @@ export const REPORT_CATALOG: ReportDefinition[] = [
 
 
     .summary-key {
-      color: var(--text-secondary, #5e6976);
+      color: var(--text-secondary);
       font-weight: 500;
     }
 
@@ -1249,8 +1249,8 @@ export const REPORT_CATALOG: ReportDefinition[] = [
       justify-content: flex-end;
       gap: 6px;
       padding: 8px 12px;
-      background: #f1f8fc;
-      border-top: 1px solid var(--border, #e2e5e8);
+      background: var(--bg-surface-subtle);
+      border-top: 1px solid var(--border);
     }
 
     /* ─── Drillable Table Rows ──────────────────────────────────────────────── */
@@ -1259,10 +1259,10 @@ export const REPORT_CATALOG: ReportDefinition[] = [
       transition: background 0.12s ease;
     }
     .drillable-row:hover {
-      background: #eef6fb !important;
+      background: var(--primary-50) !important;
     }
     .drillable-row:hover td {
-      color: var(--color-brand-primary, #104b7f);
+      color: var(--brand-text);
     }
 
     /* ─── Drill-Down Modal ──────────────────────────────────────────────────── */
@@ -1278,8 +1278,8 @@ export const REPORT_CATALOG: ReportDefinition[] = [
       flex-wrap: wrap;
       gap: 8px;
       padding: 8px 20px;
-      background: #eef6fb;
-      border-bottom: 1px solid #c7d2de;
+      background: var(--primary-50);
+      border-bottom: 1px solid var(--border-dark);
     }
 
     .dd-body {
@@ -1310,17 +1310,17 @@ export const REPORT_CATALOG: ReportDefinition[] = [
       display: inline-block;
       font-size: 11px;
       font-weight: 600;
-      color: var(--color-brand-primary, #104b7f);
+      color: var(--brand-text);
       text-decoration: none;
       padding: 3px 8px;
-      border: 1px solid #c7d2de;
+      border: 1px solid var(--border-dark);
       border-radius: 6px;
-      background: var(--color-brand-mint, #e1e7ee);
+      background: var(--primary-100);
       transition: all 0.12s ease;
     }
     .dd-nav-link:hover {
-      background: #e4f1f9;
-      border-color: #b5d8ee;
+      background: var(--primary-100);
+      border-color: var(--primary-200);
     }
   `]
 })

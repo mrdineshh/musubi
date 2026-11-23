@@ -394,7 +394,7 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       top: 19px;
       bottom: 0;
       width: 2px;
-      background: var(--border, #e2e5e8);
+      background: var(--border);
     }
     .timeline-entry:last-child::before {
       display: none;
@@ -410,39 +410,39 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       justify-content: center;
       flex-shrink: 0;
       z-index: 1;
-      border: 1.5px solid #ffffff;
-      box-shadow: 0 0 0 1px #e4f1f9, 0 1px 2px rgba(0,0,0,0.05);
+      border: 1.5px solid var(--bg-surface);
+      box-shadow: 0 0 0 1px var(--primary-200), 0 1px 2px rgba(0,0,0,0.05);
       margin-top: 1px;
       transition: all 0.15s ease;
     }
-    .node-note { background: #e1e7ee; color: #0c4b6d; box-shadow: 0 0 0 1px #deedf7, 0 1px 2px rgba(0,0,0,0.04); }
-    .node-call { background: #e7f2f9; color: #0a3766; box-shadow: 0 0 0 1px #d4e8f5, 0 1px 2px rgba(0,0,0,0.04); }
-    .node-task { background: #e9f3fa; color: #0d3f71; box-shadow: 0 0 0 1px #ddecf7, 0 1px 2px rgba(0,0,0,0.04); }
-    .node-meeting { background: #e2e7ed; color: #0c3d6f; box-shadow: 0 0 0 1px #ddecf7, 0 1px 2px rgba(0,0,0,0.04); }
-    .node-email { background: #e5f1f9; color: #0d4072; box-shadow: 0 0 0 1px #d4e8f5, 0 1px 2px rgba(0,0,0,0.04); }
+    .node-note { background: var(--border); color: var(--brand-text); box-shadow: 0 0 0 1px var(--primary-200), 0 1px 2px rgba(0,0,0,0.04); }
+    .node-call { background: var(--primary-50); color: var(--brand-text); box-shadow: 0 0 0 1px var(--primary-200), 0 1px 2px rgba(0,0,0,0.04); }
+    .node-task { background: var(--primary-50); color: var(--brand-text); box-shadow: 0 0 0 1px var(--primary-200), 0 1px 2px rgba(0,0,0,0.04); }
+    .node-meeting { background: var(--bg-surface-subtle); color: var(--brand-text); box-shadow: 0 0 0 1px var(--primary-200), 0 1px 2px rgba(0,0,0,0.04); }
+    .node-email { background: var(--primary-50); color: var(--brand-text); box-shadow: 0 0 0 1px var(--primary-200), 0 1px 2px rgba(0,0,0,0.04); }
 
     .activity-card-body {
       flex: 1;
       min-width: 0;
-      background: #ffffff;
-      border: 1px solid var(--border, #e2e5e8);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-sm, 4px);
       padding: 6px 9px;
-      box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 31, 62, 0.04));
+      box-shadow: var(--shadow-sm, 0 1px 2px rgba(10, 14, 35, 0.04));
       transition: all var(--transition, 0.16s ease);
       cursor: pointer;
     }
     .activity-card-body:hover {
-      border-color: var(--border-dark, #c9cfd6);
-      box-shadow: var(--shadow-md, 0 3px 8px -2px rgba(0, 31, 62, 0.06));
+      border-color: var(--border-dark);
+      box-shadow: var(--shadow-md, 0 3px 8px -2px rgba(10, 14, 35, 0.06));
     }
 
     /* Subtle left accent border for instant visual recognition */
-    .card-theme--note { border-left: 2.5px solid #166197; }
-    .card-theme--call { border-left: 2.5px solid #0e4577; }
-    .card-theme--task { border-left: 2.5px solid #104b7f; }
-    .card-theme--meeting { border-left: 2.5px solid #114f83; }
-    .card-theme--email { border-left: 2.5px solid #0369a1; }
+    .card-theme--note { border-left: 2.5px solid var(--primary); }
+    .card-theme--call { border-left: 2.5px solid var(--primary); }
+    .card-theme--task { border-left: 2.5px solid var(--primary); }
+    .card-theme--meeting { border-left: 2.5px solid var(--primary); }
+    .card-theme--email { border-left: 2.5px solid var(--primary); }
 
     .activity-header-row {
       display: flex;
@@ -473,17 +473,17 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       flex-shrink: 0;
       transition: all 0.15s ease;
     }
-    .icon-box--note { background: #eef6fb; color: #104b7f; border: 1px solid #e1eff8; }
-    .icon-box--call { background: #ecf5fb; color: #0b3a6c; border: 1px solid #d4e8f5; }
-    .icon-box--task { background: #ecf5fa; color: #104d80; border: 1px solid #ddecf7; }
-    .icon-box--meeting { background: #eef6fb; color: #0f4679; border: 1px solid #ddecf7; }
-    .icon-box--email { background: #edf6fb; color: #0f477a; border: 1px solid #d4e8f5; }
+    .icon-box--note { background: var(--primary-50); color: var(--brand-text); border: 1px solid var(--primary-200); }
+    .icon-box--call { background: var(--primary-50); color: var(--brand-text); border: 1px solid var(--primary-200); }
+    .icon-box--task { background: var(--primary-50); color: var(--brand-text); border: 1px solid var(--primary-200); }
+    .icon-box--meeting { background: var(--primary-50); color: var(--brand-text); border: 1px solid var(--primary-200); }
+    .icon-box--email { background: var(--primary-50); color: var(--brand-text); border: 1px solid var(--primary-200); }
 
     .activity-subject-text {
       margin: 0;
       font-size: 10.5px;
       font-weight: 650;
-      color: var(--text-primary, #001f3e);
+      color: var(--text-primary);
       line-height: 1.3;
       word-break: break-word;
     }
@@ -501,28 +501,28 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       padding: 1px 5px;
       border-radius: 9999px;
       white-space: nowrap;
-      background: #edf5fb;
-      color: #0f4679;
-      border: 1px solid #ddecf7;
+      background: var(--primary-50);
+      color: var(--brand-text);
+      border: 1px solid var(--primary-200);
     }
     .direction-sent {
-      background: #edf5fb;
-      color: #0f4679;
-      border-color: #ddecf7;
+      background: var(--primary-50);
+      color: var(--brand-text);
+      border-color: var(--primary-200);
     }
     .campaign-badge {
       display: inline-flex; align-items: center; gap: 3px;
       font-size: 9px; font-weight: 700; letter-spacing: 0.02em; padding: 1px 7px; border-radius: 999px; white-space: nowrap;
-      color: var(--info, #0369a1); background: var(--info-bg, #e8f4fb); border: 1px solid var(--info-border, #bfdff2);
+      color: var(--info); background: var(--info-bg); border: 1px solid var(--info-border);
     }
     .deleted-badge {
       font-size: 9px; font-weight: 700; letter-spacing: 0.02em; padding: 1px 7px; border-radius: 999px; white-space: nowrap;
-      color: var(--danger, #b91c1c); background: var(--danger-light, #fbeeed); border: 1px solid var(--danger-border, #f5c6c6);
+      color: var(--danger); background: var(--danger-light); border: 1px solid var(--danger-border);
     }
     .direction-received {
-      background: #edf5fa;
-      color: #1d658f;
-      border-color: #c8e1f0;
+      background: var(--primary-50);
+      color: var(--brand-text);
+      border-color: var(--primary-200);
     }
 
     .gmail-badge {
@@ -531,9 +531,9 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       gap: 2px;
       font-size: 8.5px;
       font-weight: 600;
-      color: #47515d;
-      background: #eef6fb;
-      border: 1px solid #e1eff8;
+      color: var(--text-secondary);
+      background: var(--primary-50);
+      border: 1px solid var(--primary-200);
       padding: 1px 4px;
       border-radius: 5px;
       white-space: nowrap;
@@ -541,11 +541,11 @@ import { ReplyContext } from '../email-thread/email-thread.component';
 
     .activity-timestamp {
       font-size: 9px;
-      color: var(--text-muted, #77828e);
+      color: var(--text-muted);
       white-space: nowrap;
     }
     .activity-author-by {
-      color: var(--text-secondary, #47515d);
+      color: var(--text-secondary);
       font-weight: 500;
       margin-left: 2px;
     }
@@ -556,7 +556,7 @@ import { ReplyContext } from '../email-thread/email-thread.component';
     .btn-menu-trigger {
       background: none;
       border: none;
-      color: var(--text-muted, #77828e);
+      color: var(--text-muted);
       cursor: pointer;
       font-size: 10px;
       letter-spacing: 1px;
@@ -566,15 +566,15 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       transition: all var(--transition);
     }
     .btn-menu-trigger:hover {
-      background: var(--bg-surface-hover, #f2f4f6);
-      color: var(--text-primary, #001f3e);
+      background: var(--bg-surface-hover);
+      color: var(--text-primary);
     }
     .activity-dropdown-menu {
       position: absolute;
       right: 0;
       top: 100%;
-      background: #ffffff;
-      border: 1px solid var(--border, #e2e5e8);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-sm, 4px);
       box-shadow: var(--shadow-md);
       z-index: 20;
@@ -592,20 +592,20 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       border: none;
       background: none;
       font-size: 9.5px;
-      color: var(--text-primary, #001f3e);
+      color: var(--text-primary);
       border-radius: 5px;
       cursor: pointer;
       text-align: left;
       transition: background var(--transition);
     }
     .menu-action-item:hover {
-      background: var(--bg-surface-hover, #f2f4f6);
+      background: var(--bg-surface-hover);
     }
     .menu-action-danger {
-      color: var(--danger, #b91c1c);
+      color: var(--danger);
     }
     .menu-action-danger:hover {
-      background: var(--danger-light, #fbeeed);
+      background: var(--danger-light);
     }
 
     /* Status & Meta Chips */
@@ -617,27 +617,27 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       white-space: nowrap;
       border: 1px solid transparent;
     }
-    .chip-call-duration { background: #ecf5fb; color: #0b3a6c; border-color: #d4e8f5; }
-    .chip-call-outcome { background: #eef6fb; color: #104b7f; border-color: #e1eff8; }
-    .chip-call-dir { background: #eff6fb; color: #0a3665; border-color: #dbecf7; }
-    .chip-task-due { background: #fdf7eb; color: #8a5806; border-color: #f5e1b2; }
-    .chip-task { background: #ecf5fa; color: #104d80; border-color: #deedf7; }
-    .chip-task-completed { background: #edf5fb; color: #0f4679; border-color: #ddecf7; }
-    .chip-priority-high { background: #fdf2f2; color: #9c2727; border-color: #f8d7d7; }
-    .chip-priority-low { background: #f0f2f4; color: #424d59; border-color: #d2d9e0; }
-    .chip-meeting-time { background: #edf5fa; color: #1d658f; border-color: #c8e1f0; }
-    .chip-neutral { background: #edeff2; color: #424c58; border-color: #d6dbe1; }
+    .chip-call-duration { background: var(--primary-50); color: var(--brand-text); border-color: var(--primary-200); }
+    .chip-call-outcome { background: var(--primary-50); color: var(--brand-text); border-color: var(--primary-200); }
+    .chip-call-dir { background: var(--bg-surface-subtle); color: var(--brand-text); border-color: var(--primary-200); }
+    .chip-task-due { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+    .chip-task { background: var(--primary-50); color: var(--brand-text); border-color: var(--primary-200); }
+    .chip-task-completed { background: var(--primary-50); color: var(--brand-text); border-color: var(--primary-200); }
+    .chip-priority-high { background: var(--danger-light); color: var(--danger); border-color: var(--danger-border); }
+    .chip-priority-low { background: var(--bg-surface-subtle); color: var(--text-secondary); border-color: var(--primary-200); }
+    .chip-meeting-time { background: var(--primary-50); color: var(--brand-text); border-color: var(--primary-200); }
+    .chip-neutral { background: var(--border); color: var(--text-secondary); border-color: var(--border-dark); }
 
-    .chip-outcome-scheduled { background: #edf5fa; color: #1d658f; border-color: #c8e1f0; }
-    .chip-outcome-completed { background: #edf5fb; color: #0f4679; border-color: #ddecf7; }
-    .chip-outcome-cancelled { background: #fdf2f2; color: #9c2727; border-color: #f8d7d7; }
-    .chip-outcome-noshow { background: #fdf7eb; color: #925d07; border-color: #f6e1b3; }
-    .chip-outcome-rescheduled { background: #edeff2; color: #424c58; border-color: #d6dbe1; }
+    .chip-outcome-scheduled { background: var(--primary-50); color: var(--brand-text); border-color: var(--primary-200); }
+    .chip-outcome-completed { background: var(--primary-50); color: var(--brand-text); border-color: var(--primary-200); }
+    .chip-outcome-cancelled { background: var(--danger-light); color: var(--danger); border-color: var(--danger-border); }
+    .chip-outcome-noshow { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+    .chip-outcome-rescheduled { background: var(--border); color: var(--text-secondary); border-color: var(--border-dark); }
 
     /* Call Detail Banner */
     .call-meta-banner {
-      background: #f0f7fb;
-      border: 1px solid #e3f0f9;
+      background: var(--bg-surface-subtle);
+      border: 1px solid var(--primary-200);
       border-radius: var(--radius-sm, 4px);
       padding: 3px 6px;
       margin: 3px 0 4px 0;
@@ -653,22 +653,22 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       gap: 3px;
     }
     .call-meta-icon {
-      color: #0b3a6c;
+      color: var(--brand-text);
       font-size: 9px;
     }
     .call-meta-label {
-      color: var(--text-muted, #77828e);
+      color: var(--text-muted);
       font-weight: 500;
     }
     .call-meta-val {
-      color: #0b3a6c;
+      color: var(--brand-text);
       font-weight: 600;
     }
 
     /* Task Detail Banner */
     .task-meta-banner {
-      background: #f8fafc;
-      border: 1px solid #e5f1f9;
+      background: var(--bg-surface-subtle);
+      border: 1px solid var(--primary-200);
       border-radius: var(--radius-sm, 4px);
       padding: 3px 6px;
       margin: 3px 0 4px 0;
@@ -684,25 +684,25 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       gap: 3px;
     }
     .task-meta-icon {
-      color: #104d80;
+      color: var(--brand-text);
       font-size: 9px;
     }
     .task-meta-label {
-      color: var(--text-muted, #77828e);
+      color: var(--text-muted);
       font-weight: 500;
     }
     .task-meta-val {
-      color: var(--text-primary, #001f3e);
+      color: var(--text-primary);
       font-weight: 600;
     }
     .task-meta-val.status-done {
-      color: #0f4679;
+      color: var(--brand-text);
     }
 
     /* Email Meta Block */
     .email-meta-block {
-      background: #f7fafc;
-      border: 1px solid #e2eff8;
+      background: var(--bg-surface);
+      border: 1px solid var(--primary-200);
       border-radius: var(--radius-sm, 4px);
       padding: 4px 7px;
       margin-bottom: 4px;
@@ -720,11 +720,11 @@ import { ReplyContext } from '../email-thread/email-thread.component';
     }
     .meta-label {
       font-weight: 600;
-      color: var(--text-muted, #77828e);
+      color: var(--text-muted);
       min-width: 30px;
     }
     .meta-value {
-      color: var(--text-primary, #001f3e);
+      color: var(--text-primary);
       font-weight: 500;
     }
 
@@ -739,17 +739,17 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       gap: 4px;
       margin-top: 5px;
       padding-top: 4px;
-      border-top: 1px solid var(--border-light, #edeff2);
+      border-top: 1px solid var(--border-light);
       flex-wrap: wrap;
     }
     .btn-email-action {
-      background: #ffffff;
-      border: 1px solid var(--border, #e2e5e8);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       padding: 2.5px 6px;
       border-radius: var(--radius-sm, 4px);
       font-size: 9.5px;
       font-weight: 550;
-      color: var(--text-primary, #001f3e);
+      color: var(--text-primary);
       cursor: pointer;
       transition: all var(--transition);
       display: inline-flex;
@@ -757,9 +757,9 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       gap: 3px;
     }
     .btn-email-action:hover {
-      background: var(--green-50, #eef6fb);
-      color: var(--green-800, #0b3a6b);
-      border-color: var(--green-300, #8ac2e4);
+      background: var(--primary-50);
+      color: var(--primary-800);
+      border-color: var(--primary-300);
     }
 
     /* Meeting Specific Styles */
@@ -767,8 +767,8 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       margin-top: 4px;
       margin-bottom: 4px;
       padding: 4px 7px;
-      background: #fbfaf7;
-      border: 1px solid var(--border-light, #edeff2);
+      background: var(--bg-surface-subtle);
+      border: 1px solid var(--border-light);
       border-radius: var(--radius-sm, 4px);
     }
     .meeting-actions-row {
@@ -784,8 +784,8 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       gap: 4px;
       padding: 2px 7px;
       height: 20px;
-      background: var(--green-800, #0b3a6b);
-      color: #ffffff;
+      background: var(--primary-800);
+      color: var(--text-on-primary);
       border-radius: var(--radius-sm, 4px);
       font-size: 9.5px;
       font-weight: 600;
@@ -794,12 +794,12 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       box-shadow: 0 1px 2px rgba(4, 40, 77, 0.12);
     }
     .btn-join-meet:hover {
-      background: var(--green-900, #001f3e);
-      color: #ffffff;
+      background: var(--primary-900);
+      color: var(--text-on-primary);
     }
     .meeting-location-text {
       font-size: 9.5px;
-      color: var(--text-secondary, #47515d);
+      color: var(--text-secondary);
       font-weight: 500;
     }
     .btn-meeting-sync, .btn-meeting-cancel {
@@ -809,14 +809,14 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       height: 20px;
       border-radius: var(--radius-sm, 4px);
       cursor: pointer;
-      border: 1px solid var(--border, #e2e5e8);
-      background: #ffffff;
-      color: var(--text-primary, #001f3e);
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-primary);
       transition: all var(--transition);
     }
-    .btn-meeting-cancel { color: var(--danger, #b91c1c); border-color: var(--danger-border, #f6caca); }
-    .btn-meeting-cancel:hover { background: var(--danger-light, #fbeeed); }
-    .btn-meeting-sync:hover { background: var(--bg-surface-hover, #f2f4f6); border-color: var(--border-dark); }
+    .btn-meeting-cancel { color: var(--danger); border-color: var(--danger-border); }
+    .btn-meeting-cancel:hover { background: var(--danger-light); }
+    .btn-meeting-sync:hover { background: var(--bg-surface-hover); border-color: var(--border-dark); }
     .btn-meeting-sync:disabled, .btn-meeting-cancel:disabled { opacity: 0.5; cursor: default; }
     .outcome-selector-wrap {
       margin-left: auto;
@@ -827,9 +827,9 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       padding: 1.5px 4px;
       height: 20px;
       border-radius: var(--radius-sm, 4px);
-      border: 1px solid var(--border, #e2e5e8);
-      background-color: #ffffff;
-      color: var(--text-primary, #001f3e);
+      border: 1px solid var(--border);
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
       cursor: pointer;
     }
 
@@ -840,12 +840,12 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       flex-wrap: wrap;
       margin-top: 3px;
       padding-top: 3px;
-      border-top: 1px dashed var(--border-light, #edeff2);
+      border-top: 1px dashed var(--border-light);
     }
     .attendees-label {
       font-size: 9px;
       font-weight: 600;
-      color: var(--text-muted, #77828e);
+      color: var(--text-muted);
     }
     .attendee-chips-wrap {
       display: flex;
@@ -857,24 +857,24 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       padding: 1px 4.5px;
       border-radius: 9999px;
       font-weight: 550;
-      background: #eef6fb;
-      color: #104b7f;
-      border: 1px solid #dcecf7;
+      background: var(--primary-50);
+      color: var(--brand-text);
+      border: 1px solid var(--primary-200);
     }
     .att-chip--contact {
-      background: #eef6fb;
-      color: #104b7f;
-      border: 1px solid #dcecf7;
+      background: var(--primary-50);
+      color: var(--brand-text);
+      border: 1px solid var(--primary-200);
     }
     .att-chip--user {
-      background: #edf5fb;
-      color: #0b3a6b;
-      border: 1px solid #d2e7f5;
+      background: var(--primary-50);
+      color: var(--brand-text);
+      border: 1px solid var(--primary-200);
     }
     .att-chip--external {
-      background: #f0f1f3;
-      color: #47515d;
-      border: 1px solid #d4d9df;
+      background: var(--bg-surface-subtle);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-dark);
     }
     .att-link {
       color: inherit;
@@ -892,7 +892,7 @@ import { ReplyContext } from '../email-thread/email-thread.component';
     .body-paragraph {
       margin: 0;
       font-size: 10px;
-      color: var(--text-secondary, #47515d);
+      color: var(--text-secondary);
       line-height: 1.4;
       white-space: pre-wrap;
     }
@@ -908,7 +908,7 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       padding: 0;
       margin-top: 2px;
       font-size: 9px;
-      color: var(--primary, #104b7f);
+      color: var(--brand-text);
       font-weight: 600;
       cursor: pointer;
     }
@@ -919,12 +919,12 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       gap: 4px;
       margin-top: 4px;
       padding-top: 4px;
-      border-top: 1px dashed var(--border-light, #edeff2);
+      border-top: 1px dashed var(--border-light);
       flex-wrap: wrap;
     }
     .assoc-footer-label {
       font-size: 9px;
-      color: var(--text-muted, #77828e);
+      color: var(--text-muted);
       font-weight: 500;
     }
     .assoc-badges-wrap {
@@ -940,17 +940,17 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       font-size: 8.5px;
       font-weight: 600;
       text-decoration: none;
-      background: #eef6fb;
-      color: #104b7f;
-      border: 1px solid #dcecf7;
+      background: var(--primary-50);
+      color: var(--brand-text);
+      border: 1px solid var(--primary-200);
       transition: opacity var(--transition);
     }
     .assoc-tag-badge:hover {
       opacity: 0.85;
     }
-    .assoc-tag--company { background: #eef6fb; color: #104b7f; }
-    .assoc-tag--contact { background: #edf5fb; color: #0b3a6b; }
-    .assoc-tag--deal { background: #fdf7eb; color: #925d07; }
+    .assoc-tag--company { background: var(--primary-50); color: var(--brand-text); }
+    .assoc-tag--contact { background: var(--primary-50); color: var(--brand-text); }
+    .assoc-tag--deal { background: var(--warning-bg); color: var(--warning); }
   `]
 })
 export class ActivityItemComponent implements OnInit {
@@ -1199,7 +1199,7 @@ export class ActivityItemComponent implements OnInit {
     if (mode === 'FORWARD') {
       bodyQuote = `<br><div class="gmail_quote">---------- Forwarded message ---------<br>From: ${fromStr}<br>Date: ${dateStr}<br>Subject: ${this.activity.subject || ''}<br>To: ${this.activity.emailTo || ''}<br><br>${content}</div>`;
     } else {
-      bodyQuote = `<br><div class="gmail_quote">On ${dateStr}, &lt;${fromStr}&gt; wrote:<br><blockquote style="margin: 0 0 0 0.8ex; border-left: 1px #ccc solid; padding-left: 1ex; color: #555;">${content}</blockquote></div>`;
+      bodyQuote = `<br><div class="gmail_quote">On ${dateStr}, &lt;${fromStr}&gt; wrote:<br><blockquote style="margin: 0 0 0 0.8ex; border-left: 1px var(--border-dark) solid; padding-left: 1ex; color: var(--text-secondary);">${content}</blockquote></div>`;
     }
 
     this.reply.emit({

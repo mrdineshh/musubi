@@ -111,7 +111,7 @@ const TYPE_LABELS: Record<TreeNode['type'], string> = {
     .card[data-type='WAIT'] { --accent: var(--c-wait); --accent-soft: var(--c-wait-soft); }
     .card[data-type='CONDITION'] { --accent: var(--c-cond); --accent-soft: var(--c-cond-soft); }
     .card:hover { box-shadow: var(--c-shadow-hover); border-color: color-mix(in srgb, var(--accent) 35%, var(--c-line)); }
-    .card--error { border-color: #f3b4b4; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.08), var(--c-shadow); }
+    .card--error { border-color: var(--danger); box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.08), var(--c-shadow); }
     .card--source { opacity: 0.4; transform: scale(0.98); }
 
     .head {
@@ -124,14 +124,14 @@ const TYPE_LABELS: Record<TreeNode['type'], string> = {
     .head:hover .grip { opacity: 0.9; }
     .ico {
       width: 26px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;
-      background: #fff; box-shadow: 0 1px 2px rgba(0, 32, 63, 0.12); flex-shrink: 0;
+      background: var(--bg-surface); box-shadow: 0 1px 2px rgba(10, 14, 35, 0.12); flex-shrink: 0;
     }
     .type { font-size: 11px; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; }
     .spacer { flex: 1; }
-    .lock { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(100, 116, 139, 0.14); color: var(--c-ink-2); }
+    .lock { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: color-mix(in srgb, var(--text-muted) 14%, transparent); color: var(--c-ink-2); }
     .reach {
-      font-size: 11px; font-weight: 600; color: var(--accent); background: #fff; border-radius: 999px; padding: 2px 8px;
-      white-space: nowrap; box-shadow: 0 1px 2px rgba(0, 32, 63, 0.1);
+      font-size: 11px; font-weight: 600; color: var(--accent); background: var(--bg-surface); border-radius: 999px; padding: 2px 8px;
+      white-space: nowrap; box-shadow: 0 1px 2px rgba(10, 14, 35, 0.1);
     }
     .reach b { font-weight: 800; }
     .live { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--c-send); margin-right: 3px; vertical-align: 1px; animation: cmpPulse 1.8s ease-out infinite; }
@@ -140,7 +140,7 @@ const TYPE_LABELS: Record<TreeNode['type'], string> = {
       background: transparent; color: inherit; cursor: pointer; opacity: 0; transition: opacity 0.15s, background 0.15s, color 0.15s;
     }
     .card:hover .x, .x:focus-visible { opacity: 0.8; }
-    .x:hover { opacity: 1; background: #fff; color: var(--c-danger); }
+    .x:hover { opacity: 1; background: var(--bg-surface); color: var(--c-danger); }
 
     .body { padding: 12px 14px 13px; display: flex; flex-direction: column; gap: 6px; }
     .field { width: 100%; }

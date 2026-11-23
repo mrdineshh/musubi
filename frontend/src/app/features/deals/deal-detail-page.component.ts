@@ -303,7 +303,7 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
       <div class="crm-modal-container rf-modal" (click)="$event.stopPropagation()">
         <div class="crm-modal-header">
           <div class="crm-header-left">
-            <div class="crm-type-badge-icon" style="background: #f0f7fb; color: #114f83;">
+            <div class="crm-type-badge-icon" style="background: var(--bg-surface-subtle); color: var(--brand-text);">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
             </div>
             <div class="crm-header-text-block">
@@ -344,7 +344,7 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
       text-decoration: none; color: inherit; transition: border-color .15s ease, background .15s ease;
     }
     .order-card .order-row:hover { border-color: var(--primary); background: var(--bg-surface-hover); }
-    .order-no { font-size: 10.5px; font-weight: 700; color: var(--primary); }
+    .order-no { font-size: 10.5px; font-weight: 700; color: var(--brand-text); }
     .order-value { margin-left: auto; font-size: 10.5px; font-weight: 650; color: var(--text-primary); }
     .order-note { font-size: 9.5px; line-height: 1.45; color: var(--text-secondary); margin: 2px 0 0; }
     .order-note strong { color: var(--text-primary); font-weight: 650; }
@@ -384,8 +384,8 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
       transition: background 0.15s, color 0.15s;
     }
     .breadcrumb-back-link:hover {
-      color: var(--primary);
-      background: var(--green-50);
+      color: var(--brand-text);
+      background: var(--primary-50);
     }
     .workspace-actions {
       display: flex;
@@ -393,11 +393,11 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
       gap: 5px;
     }
     .btn-delete-record {
-      color: #b91c1c;
+      color: var(--danger);
     }
     .btn-delete-record:hover {
-      background: #fee2e2;
-      color: #991b1b;
+      background: var(--danger-light);
+      color: var(--danger-hover);
     }
     .record-avatar {
       width: 28px;
@@ -409,17 +409,17 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
       flex-shrink: 0;
       font-weight: 700;
       font-size: 11px;
-      background: #e1e7ee;
-      color: #062e57;
-      border: 1px solid #c6d1dd;
+      background: var(--border);
+      color: var(--text-heading);
+      border: 1px solid var(--border-dark);
     }
     .avatar-deal {
-      background: #e1e7ee;
-      color: #062e57;
+      background: var(--border);
+      color: var(--text-heading);
       border-radius: 8px;
     }
     .link-muted {
-      color: var(--primary);
+      color: var(--brand-text);
       text-decoration: none;
       font-weight: 550;
     }

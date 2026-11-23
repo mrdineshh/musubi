@@ -171,7 +171,7 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
           <div class="conversation-container-card">
             <div class="convo-header">
               <div class="card-title-group">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--green-700);"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--primary-700);"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
                 <h3 class="center-card-title">Support Conversation Thread</h3>
               </div>
               <span class="status-badge badge-green">{{ ticket()?.messages?.length || 0 }} Activities</span>
@@ -379,7 +379,7 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
       <div class="crm-modal-container" style="max-width: 580px; max-height: 90vh; display: flex; flex-direction: column;" (click)="$event.stopPropagation()">
         <div class="crm-modal-header">
           <div class="crm-header-left">
-            <div class="crm-type-badge-icon" style="background: #eff6ff; color: #2563eb;">
+            <div class="crm-type-badge-icon" style="background: var(--info-bg); color: var(--brand-text);">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
             </div>
             <div class="crm-header-text-block">
@@ -444,8 +444,8 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
       width: 32px;
       height: 32px;
       border-radius: 6px;
-      background: #eff6ff;
-      color: #2563eb;
+      background: var(--info-bg);
+      color: var(--brand-text);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -455,26 +455,26 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
       font-family: monospace;
       font-size: 9.5px;
       font-weight: 700;
-      color: #2563eb;
+      color: var(--brand-text);
     }
     .profile-name {
       font-size: 13px;
       font-weight: 700;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       margin: 1px 0;
       line-height: 1.2;
     }
     .profile-tagline {
       font-size: 10px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       display: flex;
       align-items: center;
       gap: 4px;
     }
     .font-medium { font-weight: 600; }
     .conversation-container-card {
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e8f0);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-sm, 4px);
       padding: 10px 12px;
       display: flex;
@@ -486,7 +486,7 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
       align-items: center;
       justify-content: space-between;
       padding-bottom: 6px;
-      border-bottom: 1px solid var(--border-light, #f1f5f9);
+      border-bottom: 1px solid var(--border-light);
     }
     .messages-stream {
       display: flex;
@@ -496,16 +496,16 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
     .message-bubble-card {
       border-radius: 6px;
       padding: 8px 10px;
-      border: 1px solid #e2e8f0;
-      background: #f8fafc;
+      border: 1px solid var(--border);
+      background: var(--bg-surface-subtle);
     }
     .message-bubble-card.agent-msg {
-      background: #f0f7fb;
-      border-color: #ddecf7;
+      background: var(--bg-surface-subtle);
+      border-color: var(--primary-200);
     }
     .message-bubble-card.customer-msg {
-      background: #ffffff;
-      border-color: #e2e8f0;
+      background: var(--bg-surface);
+      border-color: var(--border);
     }
     .msg-header {
       display: flex;
@@ -528,8 +528,8 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
       align-items: center;
       justify-content: center;
     }
-    .avatar-agent { background: #114f83; color: #ffffff; }
-    .avatar-cust { background: #3b82f6; color: #ffffff; }
+    .avatar-agent { background: var(--primary); color: var(--text-on-primary); }
+    .avatar-cust { background: var(--viz-blue); color: var(--text-on-primary); }
     .msg-sender-names {
       display: flex;
       align-items: center;
@@ -538,27 +538,27 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
     .sender-name {
       font-size: 10px;
       font-weight: 700;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
     }
     .sender-role-tag {
       font-size: 8px;
-      color: #64748b;
-      background: #f1f5f9;
+      color: var(--text-muted);
+      background: var(--bg-surface-subtle);
       padding: 0 4px;
       border-radius: 3px;
     }
     .sender-role-tag.agent-tag {
-      background: #ebf4fa;
-      color: #0d4173;
+      background: var(--primary-50);
+      color: var(--brand-text);
     }
     .msg-time {
       font-size: 8.5px;
-      color: var(--text-muted, #94a3b8);
+      color: var(--text-muted);
     }
     .msg-body {
       font-size: 10.5px;
       line-height: 1.4;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
     }
     .system-event-row {
       display: flex;
@@ -570,31 +570,31 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
       align-items: center;
       gap: 4px;
       font-size: 9px;
-      color: #475569;
-      background: #f1f5f9;
+      color: var(--text-secondary);
+      background: var(--bg-surface-subtle);
       padding: 2px 8px;
       border-radius: 999px;
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--border);
     }
     .assignment-pill {
-      background: #eff6ff;
-      color: #1e40af;
-      border-color: #bfdbfe;
+      background: var(--info-bg);
+      color: var(--brand-text);
+      border-color: var(--info-border);
     }
     .sys-time {
-      color: #94a3b8;
+      color: var(--text-muted);
     }
     .reply-composer-wrap {
-      border: 1px solid var(--border, #cbd5e1);
+      border: 1px solid var(--border);
       border-radius: var(--radius-sm, 4px);
-      background: #ffffff;
+      background: var(--bg-surface);
       overflow: hidden;
       margin-top: 4px;
     }
     .composer-tabs {
       display: flex;
-      background: #f8fafc;
-      border-bottom: 1px solid #e2e8f0;
+      background: var(--bg-surface-subtle);
+      border-bottom: 1px solid var(--border);
     }
     .composer-tab-btn {
       display: flex;
@@ -602,16 +602,16 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
       gap: 4px;
       font-size: 10px;
       font-weight: 600;
-      color: #64748b;
+      color: var(--text-muted);
       padding: 6px 12px;
       background: none;
       border: none;
-      border-right: 1px solid #e2e8f0;
+      border-right: 1px solid var(--border);
       cursor: pointer;
     }
     .composer-tab-btn.active {
-      color: #104b7f;
-      background: #ffffff;
+      color: var(--brand-text);
+      background: var(--bg-surface);
       font-weight: 700;
     }
     .composer-body {
@@ -626,7 +626,7 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
       outline: none;
       font-size: 11px;
       font-family: inherit;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       resize: vertical;
       background: transparent;
     }
@@ -634,7 +634,7 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
       display: flex;
       align-items: center;
       justify-content: space-between;
-      border-top: 1px solid #f1f5f9;
+      border-top: 1px solid var(--border-light);
       padding-top: 6px;
     }
     .quick-status-picker {
@@ -644,7 +644,7 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
     }
     .quick-status-label {
       font-size: 9.5px;
-      color: #64748b;
+      color: var(--text-muted);
     }
     .quick-status-select {
       height: 24px;
@@ -670,19 +670,19 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
       padding: 1px 6px;
       border-radius: 999px;
     }
-    .p-urgent { background: #fff1f2; color: #e11d48; border: 1px solid #fecdd3; }
-    .p-high { background: #fff7ed; color: #ea580c; border: 1px solid #ffedd5; }
-    .p-medium { background: #eff6ff; color: #2563eb; border: 1px solid #dbeafe; }
-    .p-low { background: #f8fafc; color: #64748b; border: 1px solid #e2e8f0; }
-    .badge-open { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
-    .badge-new { background: #faf5ff; color: #7e22ce; border: 1px solid #e9d5ff; }
-    .badge-pending { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
-    .badge-waiting { background: #fff7ed; color: #c2410c; border: 1px solid #ffedd5; }
-    .badge-resolved { background: #f0f7fb; color: #114f83; border: 1px solid #ddecf7; }
-    .badge-closed { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
-    .badge-green { background: #f0f7fb; color: #114f83; border: 1px solid #ddecf7; }
-    .btn-primary:hover:not(:disabled) { background: #0b3a6b; }
-    .btn-secondary:hover:not(:disabled) { background: #f8fafc; }
+    .p-urgent { background: var(--danger-light); color: var(--danger); border: 1px solid var(--danger-border); }
+    .p-high { background: var(--warning-bg); color: var(--warning); border: 1px solid var(--warning-border); }
+    .p-medium { background: var(--info-bg); color: var(--brand-text); border: 1px solid var(--primary-200); }
+    .p-low { background: var(--bg-surface-subtle); color: var(--text-muted); border: 1px solid var(--border); }
+    .badge-open { background: var(--info-bg); color: var(--brand-text); border: 1px solid var(--info-border); }
+    .badge-new { background: var(--bg-surface); color: var(--viz-violet); border: 1px solid var(--border); }
+    .badge-pending { background: var(--warning-bg); color: var(--warning); border: 1px solid var(--warning-border); }
+    .badge-waiting { background: var(--warning-bg); color: var(--danger); border: 1px solid var(--warning-border); }
+    .badge-resolved { background: var(--bg-surface-subtle); color: var(--brand-text); border: 1px solid var(--primary-200); }
+    .badge-closed { background: var(--bg-surface-subtle); color: var(--text-secondary); border: 1px solid var(--border-dark); }
+    .badge-green { background: var(--bg-surface-subtle); color: var(--brand-text); border: 1px solid var(--primary-200); }
+    .btn-primary:hover:not(:disabled) { background: var(--primary); }
+    .btn-secondary:hover:not(:disabled) { background: var(--bg-surface-subtle); }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
   `],
   styleUrls: ['../../shared/styles/workitem-detail-workspace.css']

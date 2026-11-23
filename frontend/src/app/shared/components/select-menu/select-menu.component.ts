@@ -89,7 +89,7 @@ export interface SelectMenuOption {
     .sub { font-size: 9px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .placeholder { font-size: 9px; color: var(--text-muted); }
     .chev { flex-shrink: 0; color: var(--text-muted); transition: transform .2s ease; }
-    .open .chev { transform: rotate(180deg); color: var(--primary); }
+    .open .chev { transform: rotate(180deg); color: var(--brand-text); }
 
     .panel {
       position: fixed; z-index: 10000; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; padding: 4px;
@@ -108,9 +108,9 @@ export interface SelectMenuOption {
     .search input::placeholder { color: var(--text-muted); }
     /* Shows about five people, then scrolls. */
     .list { overflow-y: auto; min-height: 0; max-height: 160px; flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; padding-right: 2px;
-            scrollbar-width: thin; scrollbar-color: var(--border-dark, #9ba6b3) transparent; overscroll-behavior: contain; }
+            scrollbar-width: thin; scrollbar-color: var(--border-dark) transparent; overscroll-behavior: contain; }
     .list::-webkit-scrollbar { width: 5px; }
-    .list::-webkit-scrollbar-thumb { background: var(--border-dark, #9ba6b3); border-radius: 5px; }
+    .list::-webkit-scrollbar-thumb { background: var(--border-dark); border-radius: 5px; }
     .list::-webkit-scrollbar-track { background: transparent; }
     .opt {
       display: flex; align-items: center; gap: 6.5px; width: 100%; padding: 5px 6.5px; border: 0; border-radius: 5px; text-align: left; font: inherit;
@@ -118,8 +118,8 @@ export interface SelectMenuOption {
     }
     .opt:hover, .opt:focus-visible { background: var(--bg-surface-hover); outline: none; }
     .opt.sel { background: var(--primary-subtle, var(--bg-surface-subtle)); }
-    .opt.sel .label { color: var(--primary); }
-    .tick { color: var(--primary); flex-shrink: 0; }
+    .opt.sel .label { color: var(--brand-text); }
+    .tick { color: var(--brand-text); flex-shrink: 0; }
     .none { padding: 11.5px 6.5px; text-align: center; font-size: 9px; color: var(--text-muted); }
   `]
 })

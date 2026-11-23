@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { AiChart } from './models/ai-assistant.model';
 
-const PALETTE = ['#104b7f', '#2563eb', '#d97706', '#7c3aed', '#dc2626', '#14598e', '#db2777', '#64748b'];
+const PALETTE = ['var(--viz-blue)', 'var(--viz-cyan)', 'var(--viz-amber)', 'var(--viz-violet)', 'var(--viz-rose)', 'var(--viz-sky)', 'var(--viz-green)', 'var(--viz-slate)'];
 
 interface Bar { x: number; y: number; w: number; h: number; color: string; tip: string; }
 interface Tick { y: number; label: string; }
@@ -28,7 +28,7 @@ interface LegendItem { color: string; label: string; }
         <div class="pie-row">
           <svg [attr.viewBox]="'0 0 ' + SIZE + ' ' + SIZE" class="pie-svg" role="img" [attr.aria-label]="chart().title">
             @for (s of slices(); track $index) {
-              <path [attr.d]="s.path" [attr.fill]="s.color" stroke="#fff" stroke-width="1"><title>{{ s.tip }}</title></path>
+              <path [attr.d]="s.path" [attr.fill]="s.color" stroke="var(--bg-surface)" stroke-width="1"><title>{{ s.tip }}</title></path>
             }
           </svg>
           <ul class="legend">
@@ -40,7 +40,7 @@ interface LegendItem { color: string; label: string; }
       } @else {
         <svg [attr.viewBox]="'0 0 ' + W + ' ' + H" class="xy-svg" role="img" [attr.aria-label]="chart().title">
           @for (t of ticks(); track $index) {
-            <line [attr.x1]="ML" [attr.x2]="W - MR" [attr.y1]="t.y" [attr.y2]="t.y" stroke="#e2e8f0" stroke-width="1" />
+            <line [attr.x1]="ML" [attr.x2]="W - MR" [attr.y1]="t.y" [attr.y2]="t.y" stroke="var(--viz-grid)" stroke-width="1" />
             <text [attr.x]="ML - 5" [attr.y]="t.y + 3" text-anchor="end" class="axis-text">{{ t.label }}</text>
           }
           @if (chart().type === 'bar') {
@@ -71,15 +71,15 @@ interface LegendItem { color: string; label: string; }
     </div>
   `,
   styles: [`
-    .chart-card { background: #fff; border: 1px solid #e2e8f0; border-radius: var(--radius-lg, 11px); padding: 8px 8px 6px; }
-    .chart-title { font-size: 10.5px; font-weight: 700; color: #0a2342; margin: 0 0 4px 2px; }
+    .chart-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-lg, 11px); padding: 8px 8px 6px; }
+    .chart-title { font-size: 10.5px; font-weight: 700; color: var(--text-primary); margin: 0 0 4px 2px; }
     .xy-svg { width: 100%; height: auto; display: block; }
-    .axis-text { font-size: 8px; fill: #64748b; }
+    .axis-text { font-size: 8px; fill: var(--text-muted); }
     .pie-row { display: flex; align-items: center; gap: 10px; }
     .pie-svg { width: 120px; height: 120px; flex-shrink: 0; }
     .legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
     .legend-inline { flex-direction: row; flex-wrap: wrap; gap: 4px 10px; margin-top: 2px; }
-    .legend li { display: flex; align-items: center; gap: 5px; font-size: 9.5px; color: #334155; min-width: 0; }
+    .legend li { display: flex; align-items: center; gap: 5px; font-size: 9.5px; color: var(--text-secondary); min-width: 0; }
     .swatch { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
     .legend-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   `]

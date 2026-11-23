@@ -224,7 +224,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
 
         <table *ngIf="logs().length > 0" class="crm-table" style="width: 100%; border-collapse: collapse;">
           <thead>
-            <tr style="background: #f1f8fc;">
+            <tr style="background: var(--bg-surface-subtle);">
               <th style="width: 130px; padding: 4px 8px; font-size: 8.5px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border);">Timestamp (IST)</th>
               <th style="padding: 4px 8px; font-size: 8.5px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border);">Actor</th>
               <th style="padding: 4px 8px; font-size: 8.5px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border);">Action</th>
@@ -235,7 +235,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
           </thead>
           <tbody>
             <ng-container *ngFor="let log of logs()">
-              <tr class="clickable" (click)="toggleExpand(log.id)" style="border-bottom: 1px solid #f0f2f4; transition: background 0.12s ease;">
+              <tr class="clickable" (click)="toggleExpand(log.id)" style="border-bottom: 1px solid var(--border); transition: background 0.12s ease;">
                 <td style="padding: 4.5px 8px; font-size: 9.5px; color: var(--text-secondary); white-space: nowrap;">
                   <span [attr.title]="utcTitle(log.createdAt)">{{ ist(log.createdAt) }}</span>
                 </td>
@@ -439,22 +439,22 @@ export class AdminAuditLogsPageComponent implements OnInit {
   }
 
   getActionBadgeColor(action: string): string {
-    if (!action) return 'rgba(148,163,184,0.12)';
+    if (!action) return 'color-mix(in srgb, var(--text-muted) 14%, transparent)';
     const a = action.toUpperCase();
     if (a.endsWith('_CREATED') || a.endsWith('_ADDED') || a.endsWith('_GRANTED') || a.endsWith('_IMPORTED') || a.endsWith('_LINKED')
         || a.endsWith('_CONNECTED') || a.endsWith('_SET') || a === 'TEAM_ACTIVATED') {
-      return 'rgba(30, 124, 181,0.15)';
+      return 'color-mix(in srgb, var(--success) 16%, transparent)';
     }
     if (a.endsWith('_UPDATED') || a.endsWith('_CHANGED') || a.endsWith('_REASSIGNED') || a.endsWith('_TRANSFERRED') || a === 'TEAM_DEACTIVATED' || a === 'OWNERSHIP_CHANGED') {
-      return 'rgba(16, 75, 127,0.15)';
+      return 'color-mix(in srgb, var(--primary) 16%, transparent)';
     }
     if (a.endsWith('_DELETED') || a.endsWith('_REMOVED') || a.endsWith('_REVOKED') || a.endsWith('_UNLINKED') || a.endsWith('_DISCONNECTED')
         || a.endsWith('_CLEARED') || a.endsWith('_CANCELLED')) {
-      return 'rgba(239,68,68,0.15)';
+      return 'color-mix(in srgb, var(--danger) 16%, transparent)';
     }
     if (a.includes('PERMISSION') || a.includes('VISIBILITY') || a.includes('ROLE')) {
-      return 'rgba(245,158,11,0.15)';
+      return 'color-mix(in srgb, var(--warning) 16%, transparent)';
     }
-    return 'rgba(148,163,184,0.12)';
+    return 'color-mix(in srgb, var(--text-muted) 14%, transparent)';
   }
 }

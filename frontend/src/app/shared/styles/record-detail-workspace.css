@@ -67,12 +67,12 @@
     }
 
 .workspace-col::-webkit-scrollbar-thumb {
-      background: #cad0d7;
+      background: var(--primary-100);
       border-radius: 5px;
     }
 
 .workspace-col::-webkit-scrollbar-thumb:hover {
-      background: #99a4b1;
+      background: var(--viz-slate);
     }
 
 /* ─── Left Column Cards ─────────────────────────────────────────────── */
@@ -171,7 +171,7 @@
     }
 
 .prop-icon {
-      color: var(--green-600);
+      color: var(--primary-600);
       flex-shrink: 0;
       width: 11px;
       height: 11px;
@@ -196,7 +196,7 @@
     }
 
 .link-primary {
-      color: var(--primary);
+      color: var(--brand-text);
       text-decoration: none;
       font-weight: 550;
     }
@@ -209,7 +209,7 @@
       display: inline-flex;
       align-items: center;
       gap: 3px;
-      color: var(--primary);
+      color: var(--brand-text);
       text-decoration: none;
     }
 

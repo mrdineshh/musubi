@@ -70,7 +70,7 @@ import { CommonModule } from '@angular/common';
     .global-dialog-backdrop {
       position: fixed;
       top: 0; left: 0; right: 0; bottom: 0;
-      background: rgba(0, 24, 48, 0.45);
+      background: var(--bg-overlay);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -86,10 +86,10 @@ import { CommonModule } from '@angular/common';
     }
 
     .global-dialog-box {
-      background: #ffffff;
-      border: 1px solid var(--border, #e2e5e8);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-lg, 11px);
-      box-shadow: 0 20px 48px -12px rgba(15, 23, 42, 0.22);
+      box-shadow: 0 20px 48px -12px rgba(10, 14, 35, 0.22);
       width: 100%;
       max-width: 380px;
       padding: 18px 20px;
@@ -113,34 +113,34 @@ import { CommonModule } from '@angular/common';
     }
 
     .icon-danger {
-      background: #fef2f2;
-      color: #dc2626;
-      border: 1px solid #fee2e2;
+      background: var(--danger-light);
+      color: var(--danger);
+      border: 1px solid var(--danger-border);
     }
 
     .icon-warning {
-      background: #fffbeb;
-      color: #d97706;
-      border: 1px solid #fef3c7;
+      background: var(--warning-bg);
+      color: var(--warning);
+      border: 1px solid var(--warning-border);
     }
 
     .icon-primary {
-      background: #f0f7fb;
-      color: #114f83;
-      border: 1px solid #ebf4fa;
+      background: var(--bg-surface-subtle);
+      color: var(--brand-text);
+      border: 1px solid var(--primary-200);
     }
 
     .confirm-title {
       font-size: 13.5px;
       font-weight: 700;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       margin: 0 0 6px;
       letter-spacing: -0.01em;
     }
 
     .confirm-message {
       font-size: 11px;
-      color: var(--text-secondary, #334155);
+      color: var(--text-secondary);
       margin: 0 0 16px;
       line-height: 1.45;
       white-space: pre-line;
@@ -165,7 +165,7 @@ import { CommonModule } from '@angular/common';
       width: 12px;
       height: 12px;
       border: 2px solid rgba(255,255,255,0.3);
-      border-top-color: #ffffff;
+      border-top-color: var(--bg-surface);
       border-radius: 50%;
       animation: spin 0.6s linear infinite;
       margin-right: 6px;

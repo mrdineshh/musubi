@@ -224,7 +224,7 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
         <div class="info-card">
           <div class="info-card-header">
             <h3 class="info-card-title">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--green-600);"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--primary-600);"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
               <span>System Information</span>
             </h3>
           </div>
@@ -274,7 +274,7 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
       <div class="crm-modal-container rf-modal" (click)="$event.stopPropagation()">
         <div class="crm-modal-header">
           <div class="crm-header-left">
-            <div class="crm-type-badge-icon" style="background: #f0f7fb; color: #114f83;">
+            <div class="crm-type-badge-icon" style="background: var(--bg-surface-subtle); color: var(--brand-text);">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
             </div>
             <div class="crm-header-text-block">
@@ -340,7 +340,7 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
       font-weight: 550;
     }
     .breadcrumb-back-link:hover {
-      color: var(--primary);
+      color: var(--brand-text);
     }
     .workspace-actions {
       display: flex;
@@ -363,12 +363,12 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
       flex-shrink: 0;
       font-weight: 700;
       font-size: 11px;
-      background: #e1e7ee;
-      color: #062e57;
-      border: 1px solid #c6d1dd;
+      background: var(--border);
+      color: var(--text-heading);
+      border: 1px solid var(--border-dark);
     }
     .link-muted {
-      color: var(--primary);
+      color: var(--brand-text);
       text-decoration: none;
       font-weight: 550;
     }
@@ -376,7 +376,7 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
       text-decoration: underline;
     }
     .link-email {
-      color: var(--green-700);
+      color: var(--primary-700);
       text-decoration: none;
       font-weight: 550;
       background: none;

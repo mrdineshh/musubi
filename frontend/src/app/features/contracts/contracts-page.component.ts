@@ -189,7 +189,7 @@ type ViewMode = 'list' | 'board';
     .kpi { padding: 12px 16px; display: flex; flex-direction: column; gap: 4px; }
     .kpi-label { font-size: 12px; color: var(--c-muted); font-weight: 600; }
     .kpi-value { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
-    .kpi-warn { color: var(--c-warn); } .kpi-violet { color: #7c3aed; } .kpi-good { color: #15803d; }
+    .kpi-warn { color: var(--c-warn); } .kpi-violet { color: var(--viz-violet); } .kpi-good { color: var(--success); }
     .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
     .search { flex: 1 1 260px; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; background: var(--c-surface); border: 1px solid var(--c-line); border-radius: 9px; color: var(--c-muted); }
     .search:focus-within { border-color: var(--c-brand-3); box-shadow: 0 0 0 3px var(--c-brand-ring); }

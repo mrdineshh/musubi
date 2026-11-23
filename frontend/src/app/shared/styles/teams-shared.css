@@ -10,15 +10,15 @@
     }
 
 .status-active {
-      background: #e1e7ee;
-      color: #062e57;
-      border: 1px solid #c6d1dd;
+      background: var(--border);
+      color: var(--text-heading);
+      border: 1px solid var(--border-dark);
     }
 
 .status-inactive {
-      background: #f3f4f6;
-      color: #6b7280;
-      border: 1px solid #e5e7eb;
+      background: var(--bg-surface-subtle);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
     }
 
 .table-card {
@@ -42,20 +42,20 @@
       font-weight: 650;
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      color: var(--text-muted, #64748b);
-      background: #f9fafb;
-      border-bottom: 1px solid var(--border-light, #edeff2);
+      color: var(--text-muted);
+      background: var(--bg-surface-subtle);
+      border-bottom: 1px solid var(--border-light);
     }
 
 .data-table td {
       padding: 6px 10px;
-      border-bottom: 1px solid var(--border-light, #edeff2);
-      color: var(--text-primary, #0a2342);
+      border-bottom: 1px solid var(--border-light);
+      color: var(--text-primary);
       vertical-align: middle;
     }
 
 .data-table tr:hover td {
-      background: #e4f0fa;
+      background: var(--bg-surface-hover);
     }
 
 .avatar-sm {
@@ -65,9 +65,9 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #062e57;
-      background: #e1e7ee !important;
-      border: 1px solid #c6d1dd;
+      color: var(--text-heading);
+      background: var(--border) !important;
+      border: 1px solid var(--border-dark);
       font-size: 8.5px;
       font-weight: 700;
       flex-shrink: 0;
@@ -75,7 +75,7 @@
 
 .date-cell {
       font-size: 10px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
     }
 
 .text-right {
@@ -83,25 +83,25 @@
     }
 
 .btn-icon:hover {
-      background: var(--green-50, #eef6fb);
-      color: var(--primary, #104b7f);
-      border-color: #9ba6b3;
+      background: var(--primary-50);
+      color: var(--brand-text);
+      border-color: var(--border-dark);
     }
 
 .btn-delete:hover {
-      background: #fee2e2;
-      color: #dc2626;
-      border-color: #fca5a5;
+      background: var(--danger-light);
+      color: var(--danger);
+      border-color: var(--danger-border);
     }
 
 .btn-warning-action:hover {
-      background: #fef3c7;
-      color: #b45309;
-      border-color: #fde68a;
+      background: var(--warning-bg);
+      color: var(--warning);
+      border-color: var(--warning-border);
     }
 
 .btn-success-action:hover {
-      background: #e4f1f9;
-      color: #001f3e;
-      border-color: #bfddf0;
+      background: var(--primary-100);
+      color: var(--text-heading);
+      border-color: var(--primary-200);
     }

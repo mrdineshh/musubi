@@ -80,7 +80,7 @@ import { NodeType, TreeNode } from './journey-tree';
     </ng-template>
   `,
   styles: [`
-    :host { display: block; --line: #bec8d4; }
+    :host { display: block; --line: var(--border-dark); }
     .chain { display: flex; flex-direction: column; align-items: center; }
     .node { display: flex; flex-direction: column; align-items: center; transition: opacity 0.2s; }
     .node--source { opacity: 0.45; }
@@ -94,28 +94,28 @@ import { NodeType, TreeNode } from './journey-tree';
     .arrow { position: absolute; bottom: 0; left: 50%; margin-left: -6px; }
     .drop-pill {
       position: relative; z-index: 1; display: none; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 999px;
-      border: 2px dashed #9dcce8; color: var(--c-brand-2); background: #f0f7fb; font-size: 11.5px; font-weight: 700; white-space: nowrap;
+      border: 2px dashed var(--primary); color: var(--c-brand-2); background: var(--bg-surface-subtle); font-size: 11.5px; font-weight: 700; white-space: nowrap;
     }
     .slot--armed { height: 64px; }
     .slot--armed .drop-pill { display: inline-flex; animation: cmpPop 0.25s var(--c-spring) both; }
     .slot--armed .add, .slot--armed .add-label { display: none; }
-    .slot--over .drop-pill { border-style: solid; border-color: var(--c-brand-3); background: #e8f3fa; color: var(--c-brand); transform: scale(1.06); }
+    .slot--over .drop-pill { border-style: solid; border-color: var(--c-brand-3); background: var(--primary-50); color: var(--c-brand); transform: scale(1.06); }
     .slot--over .line { background: var(--c-brand-3); }
 
     .add {
       position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px;
-      border-radius: 50%; border: 2px solid var(--line); background: #fff; color: var(--c-brand-2); cursor: pointer; padding: 0;
+      border-radius: 50%; border: 2px solid var(--line); background: var(--bg-surface); color: var(--c-brand-2); cursor: pointer; padding: 0;
       opacity: 0; transform: scale(0.7); transition: opacity 0.18s, transform 0.2s var(--c-spring), background 0.15s, border-color 0.15s, color 0.15s;
     }
     .slot:hover .add, .add:focus-visible, .slot--empty .add { opacity: 1; transform: scale(1); }
-    .add:hover { background: var(--c-brand); border-color: var(--c-brand); color: #fff; }
+    .add:hover { background: var(--c-brand); border-color: var(--c-brand); color: var(--text-on-primary); }
     .slot--empty { height: 64px; }
-    .slot--empty .add { width: 30px; height: 30px; border-color: #9dcce8; }
-    .add-label { position: relative; z-index: 1; margin-top: 4px; font-size: 11.5px; font-weight: 600; color: var(--c-muted); background: #e9f3f6; padding: 0 6px; }
+    .slot--empty .add { width: 30px; height: 30px; border-color: var(--primary); }
+    .add-label { position: relative; z-index: 1; margin-top: 4px; font-size: 11.5px; font-weight: 600; color: var(--c-muted); background: var(--primary-50); padding: 0 6px; }
 
     .menu {
-      position: absolute; z-index: 20; top: 50%; left: calc(50% + 22px); margin-top: -8px; width: 228px; padding: 6px; background: #fff;
-      border: 1px solid var(--c-line); border-radius: 12px; box-shadow: var(--c-shadow-hover), 0 0 0 4px rgba(0, 32, 63, 0.03);
+      position: absolute; z-index: 20; top: 50%; left: calc(50% + 22px); margin-top: -8px; width: 228px; padding: 6px; background: var(--bg-surface);
+      border: 1px solid var(--c-line); border-radius: 12px; box-shadow: var(--c-shadow-hover), 0 0 0 4px rgba(10, 14, 35, 0.03);
       animation: cmpPop 0.2s var(--c-ease) both; transform-origin: left top; text-align: left;
     }
     .menu-item {
@@ -133,7 +133,7 @@ import { NodeType, TreeNode } from './journey-tree';
     /* Where the journey stops */
     .end-cap {
       display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 13px; border-radius: 999px; background: var(--c-end-soft);
-      color: var(--c-end); font-size: 11.5px; font-weight: 700; border: 1px solid #e2e8f0; animation: cmpFade 0.4s both;
+      color: var(--c-end); font-size: 11.5px; font-weight: 700; border: 1px solid var(--border); animation: cmpFade 0.4s both;
     }
     .end-dot { width: 7px; height: 7px; border-radius: 2px; background: currentColor; }
 
@@ -149,8 +149,8 @@ import { NodeType, TreeNode } from './journey-tree';
       position: relative; z-index: 1; display: inline-flex; align-items: center; height: 22px; padding: 0 11px; border-radius: 999px;
       font-size: 11px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; animation: cmpPop 0.3s var(--c-spring) both;
     }
-    .tag--yes { background: var(--c-send-soft); color: var(--c-send); box-shadow: 0 0 0 2px #fff; }
-    .tag--no { background: #fdecec; color: #be3b3b; box-shadow: 0 0 0 2px #fff; }
+    .tag--yes { background: var(--c-send-soft); color: var(--c-send); box-shadow: 0 0 0 2px var(--bg-surface); }
+    .tag--no { background: var(--danger-light); color: var(--danger); box-shadow: 0 0 0 2px var(--bg-surface); }
     .branch crm-journey-chain { margin-top: -2px; }
   `]
 })

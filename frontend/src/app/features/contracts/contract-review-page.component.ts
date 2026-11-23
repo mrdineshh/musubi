@@ -155,7 +155,7 @@ type Tab = 'comments' | 'wording';
     .warn-line { color: var(--c-warn); font-weight: 600; }
     .row-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
     .banner { padding: 10px 14px; margin-bottom: 12px; font-size: 13px; line-height: 1.5; }
-    .banner--review { background: #fff4ec; border-color: #f8cfae; color: #7c2d12; }
+    .banner--review { background: var(--warning-bg); border-color: var(--warning-border); color: var(--danger); }
     .inline-link { border: 0; background: none; padding: 0; font: inherit; color: var(--c-brand-3); text-decoration: underline; cursor: pointer; }
     .tabs { display: flex; gap: 4px; margin: 4px 0 14px; border-bottom: 1px solid var(--c-line); }
     .tabs button { font: inherit; font-weight: 700; font-size: 13.5px; color: var(--c-muted); background: none; border: 0; border-bottom: 2px solid transparent;

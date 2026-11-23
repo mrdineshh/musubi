@@ -128,7 +128,7 @@ export interface FormPropertyField {
       align-items: center;
       gap: 8px;
       padding-bottom: 4px;
-      border-bottom: 1px solid #edeff2;
+      border-bottom: 1px solid var(--border-light);
       margin-bottom: 6px;
     }
     .custom-fields-title {
@@ -136,14 +136,14 @@ export interface FormPropertyField {
       font-weight: 750;
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      color: var(--text-heading, #001f3e);
+      color: var(--text-heading);
       margin: 0;
       white-space: nowrap;
     }
     .custom-fields-line {
       flex: 1;
       height: 1px;
-      background: #edeff2;
+      background: var(--border);
     }
     .form-grid {
       display: grid;
@@ -163,7 +163,7 @@ export interface FormPropertyField {
     .form-label {
       font-size: 10px;
       font-weight: 600;
-      color: var(--text-label, #14304f);
+      color: var(--text-label);
       display: flex;
       align-items: center;
       gap: 3px;
@@ -173,10 +173,10 @@ export interface FormPropertyField {
       width: 100%;
       height: 28px;
       padding: 0 9px;
-      background-color: #ffffff;
-      border: 1px solid #d4d8dc;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-dark);
       border-radius: 8px;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       font-family: inherit;
       font-size: 10.5px;
       font-weight: 450;
@@ -184,16 +184,16 @@ export interface FormPropertyField {
       box-sizing: border-box;
     }
     .input:hover {
-      border-color: #9ba6b3;
+      border-color: var(--border-dark);
     }
     .input:focus {
       outline: none;
-      border-color: var(--primary, #104b7f);
-      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.14);
-      background-color: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(10, 14, 35, 0.14);
+      background-color: var(--bg-surface);
     }
     .input::placeholder {
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       font-weight: 400;
     }
     select.filter-select {
@@ -206,7 +206,7 @@ export interface FormPropertyField {
       cursor: pointer;
     }
     select.filter-select:hover:not(:disabled) {
-      border-color: #9ba6b3;
+      border-color: var(--border-dark);
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%230f172a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
     }
     .boolean-toggle-row {
@@ -221,43 +221,43 @@ export interface FormPropertyField {
       gap: 4px;
       height: 26px;
       padding: 0 8px;
-      border: 1px solid #d4d8dc;
-      background: #ffffff;
+      border: 1px solid var(--border-dark);
+      background: var(--bg-surface);
       border-radius: 8px;
       font-size: 9.5px;
       font-weight: 550;
-      color: var(--text-secondary, #334155);
+      color: var(--text-secondary);
       cursor: pointer;
       transition: all 0.15s ease;
     }
     .bool-btn:hover {
-      border-color: #9ba6b3;
-      background: var(--bg-surface-hover, #f2f4f6);
-      color: var(--text-primary, #0a2342);
+      border-color: var(--border-dark);
+      background: var(--bg-surface-hover);
+      color: var(--text-primary);
     }
     .bool-btn.active-yes {
-      background: var(--green-50, #eef6fb);
-      border-color: var(--green-300, #8ac2e4);
-      color: var(--primary, #104b7f);
+      background: var(--primary-50);
+      border-color: var(--primary-300);
+      color: var(--brand-text);
       font-weight: 600;
     }
     .bool-btn.active-yes .bool-dot {
-      background: var(--primary, #104b7f);
+      background: var(--primary);
     }
     .bool-btn.active-no {
-      background: #fef2f2;
-      border-color: #fca5a5;
-      color: #b91c1c;
+      background: var(--danger-light);
+      border-color: var(--danger-border);
+      color: var(--danger);
       font-weight: 600;
     }
     .bool-btn.active-no .bool-dot {
-      background: #b91c1c;
+      background: var(--danger);
     }
     .bool-dot {
       width: 5px;
       height: 5px;
       border-radius: 50%;
-      background: #cbd5e1;
+      background: var(--primary-100);
     }
     .bool-clear-btn {
       display: inline-flex;
@@ -266,20 +266,20 @@ export interface FormPropertyField {
       width: 18px;
       height: 18px;
       border-radius: 50%;
-      border: 1px solid var(--border, #e2e5e8);
-      background: var(--bg-surface-subtle, #f8fafc);
-      color: var(--text-muted, #64748b);
+      border: 1px solid var(--border);
+      background: var(--bg-surface-subtle);
+      color: var(--text-muted);
       font-size: 9px;
       cursor: pointer;
       transition: all 0.15s ease;
     }
     .bool-clear-btn:hover {
-      background: #e4f0fa;
-      color: var(--text-primary, #0a2342);
+      background: var(--bg-surface-hover);
+      color: var(--text-primary);
     }
     .bool-unset-label {
       font-size: 9px;
-      color: #94a3b8;
+      color: var(--text-muted);
       font-style: italic;
       margin-left: 2px;
     }

@@ -153,7 +153,7 @@ function escapeForHtml(s: string): string {
         <div *ngIf="!aiService.showHistory() && !aiService.loadingMessages() && aiService.messages().length === 0" class="ai-welcome-state">
           <div class="ai-welcome-hero">
             <div class="ai-hero-icon">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: #114f83;"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--brand-text);"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
             </div>
             <h4 class="ai-welcome-title">Hi! How can I help you?</h4>
             <p class="ai-welcome-desc">
@@ -271,7 +271,7 @@ function escapeForHtml(s: string): string {
       <!-- Bottom search bar (history view) -->
       <div class="ai-panel-composer" *ngIf="aiService.showHistory()">
         <div class="composer-container">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--text-disabled)" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
           <input
             type="text"
             class="ai-composer-input ai-search-input"
@@ -324,14 +324,14 @@ function escapeForHtml(s: string): string {
       align-items: center;
       gap: 4px;
       padding: 8px 5px 8px 6px;
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-dark);
       border-right: none;
       border-radius: 8px 0 0 8px;
       box-shadow: -2px 2px 8px rgba(0, 0, 0, 0.08);
       cursor: grab;
       touch-action: none;
-      color: #0a2342;
+      color: var(--text-primary);
       transition: background 0.2s cubic-bezier(0.16, 1, 0.3, 1),
                   color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
                   border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
@@ -341,38 +341,38 @@ function escapeForHtml(s: string): string {
       -webkit-user-select: none;
     }
     .ai-trigger-btn:hover:not(.dragging) {
-      background: #f0f7fb;
-      border-color: #104b7f;
-      color: #114f83;
+      background: var(--bg-surface-subtle);
+      border-color: var(--primary);
+      color: var(--brand-text);
       padding-left: 8px;
     }
     .ai-trigger-btn.dragging {
       cursor: grabbing;
       box-shadow: -4px 4px 16px rgba(0, 0, 0, 0.18);
       transition: none;
-      background: #f0f7fb;
-      border-color: #104b7f;
-      color: #114f83;
+      background: var(--bg-surface-subtle);
+      border-color: var(--primary);
+      color: var(--brand-text);
     }
     .ai-trigger-btn.active {
-      background: #104b7f;
-      color: #ffffff;
-      border-color: #0b3a6b;
+      background: var(--primary);
+      color: var(--text-on-primary);
+      border-color: var(--primary);
     }
     .ai-trigger-icon-wrap {
       width: 22px;
       height: 22px;
       border-radius: 6px;
-      background: #f0f7fb;
-      color: #114f83;
+      background: var(--bg-surface-subtle);
+      color: var(--brand-text);
       display: flex;
       align-items: center;
       justify-content: center;
       transition: all 0.15s;
     }
     .ai-trigger-btn.active .ai-trigger-icon-wrap {
-      background: #ffffff;
-      color: #104b7f;
+      background: var(--bg-surface);
+      color: var(--brand-text);
     }
     .ai-trigger-text {
       writing-mode: vertical-rl;
@@ -390,7 +390,7 @@ function escapeForHtml(s: string): string {
       left: 0;
       width: 100vw;
       height: 100vh;
-      background: rgba(15, 23, 42, 0.15);
+      background: color-mix(in srgb, var(--primary) 15%, transparent);
       backdrop-filter: blur(1px);
       z-index: 1050;
     }
@@ -402,8 +402,8 @@ function escapeForHtml(s: string): string {
       right: 0;
       width: min(460px, 94vw);
       height: 100vh;
-      background: #ffffff;
-      border-left: 1px solid #cbd5e1;
+      background: var(--bg-surface);
+      border-left: 1px solid var(--border-dark);
       box-shadow: -4px 0 20px rgba(0, 0, 0, 0.1);
       z-index: 1060;
       display: flex;
@@ -418,8 +418,8 @@ function escapeForHtml(s: string): string {
     /* ─── HEADER ──────────────────────────────────────────────────────────── */
     .ai-panel-header {
       padding: 10px 14px;
-      background: #ffffff;
-      border-bottom: 1px solid #e2e8f0;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -434,9 +434,9 @@ function escapeForHtml(s: string): string {
       width: 28px;
       height: 28px;
       border-radius: 8px;
-      background: #f0f7fb;
-      color: #114f83;
-      border: 1px solid #ddecf7;
+      background: var(--bg-surface-subtle);
+      color: var(--brand-text);
+      border: 1px solid var(--primary-200);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -453,15 +453,15 @@ function escapeForHtml(s: string): string {
     .ai-main-title {
       font-size: 12.5px;
       font-weight: 700;
-      color: #0a2342;
+      color: var(--text-primary);
       margin: 0;
       line-height: 1.2;
     }
     .ai-beta-pill {
       font-size: 8px;
       font-weight: 700;
-      color: #114f83;
-      background: #ebf4fa;
+      color: var(--brand-text);
+      background: var(--primary-50);
       padding: 1px 4px;
       border-radius: 5px;
       text-transform: uppercase;
@@ -469,12 +469,12 @@ function escapeForHtml(s: string): string {
     }
     .ai-subtitle {
       font-size: 9.5px;
-      color: #64748b;
+      color: var(--text-muted);
       margin: 1px 0 0 0;
     }
     .ai-context-indicator {
       font-weight: 600;
-      color: #104b7f;
+      color: var(--brand-text);
     }
     .ai-header-actions {
       display: flex;
@@ -487,7 +487,7 @@ function escapeForHtml(s: string): string {
       border-radius: 6px;
       background: transparent;
       border: 1px solid transparent;
-      color: #64748b;
+      color: var(--text-muted);
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -495,12 +495,12 @@ function escapeForHtml(s: string): string {
       transition: all 0.15s;
     }
     .ai-header-btn:hover {
-      background: #f1f5f9;
-      color: #0a2342;
+      background: var(--bg-surface-subtle);
+      color: var(--text-primary);
     }
     .ai-header-btn.btn-close:hover {
-      background: #fef2f2;
-      color: #dc2626;
+      background: var(--danger-light);
+      color: var(--danger);
     }
 
     /* ─── BODY / MESSAGES STREAM ──────────────────────────────────────────── */
@@ -508,7 +508,7 @@ function escapeForHtml(s: string): string {
       flex: 1;
       overflow-y: auto;
       padding: 12px 14px;
-      background: #f8fafc;
+      background: var(--bg-surface-subtle);
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -532,8 +532,8 @@ function escapeForHtml(s: string): string {
       width: 44px;
       height: 44px;
       border-radius: 12px;
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
       display: flex;
       align-items: center;
@@ -543,12 +543,12 @@ function escapeForHtml(s: string): string {
     .ai-welcome-title {
       font-size: 13.5px;
       font-weight: 700;
-      color: #0a2342;
+      color: var(--text-primary);
       margin: 0;
     }
     .ai-welcome-desc {
       font-size: 10.5px;
-      color: #64748b;
+      color: var(--text-muted);
       margin: 0;
       line-height: 1.4;
       max-width: 280px;
@@ -563,7 +563,7 @@ function escapeForHtml(s: string): string {
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      color: #64748b;
+      color: var(--text-muted);
     }
     .ai-prompts-grid {
       display: flex;
@@ -575,23 +575,23 @@ function escapeForHtml(s: string): string {
       align-items: center;
       gap: 6px;
       padding: 6px 10px;
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: 8px;
       font-size: 10.5px;
-      color: #0a2342;
+      color: var(--text-primary);
       text-align: left;
       cursor: pointer;
       transition: all 0.15s;
     }
     .ai-prompt-pill-btn:hover {
-      background: #f0f7fb;
-      border-color: #ddecf7;
-      color: #114f83;
+      background: var(--bg-surface-subtle);
+      border-color: var(--primary-200);
+      color: var(--brand-text);
       transform: translateX(2px);
     }
     .prompt-sparkle {
-      color: #114f83;
+      color: var(--brand-text);
       font-size: 11px;
     }
 
@@ -618,9 +618,9 @@ function escapeForHtml(s: string): string {
       width: 20px;
       height: 20px;
       border-radius: 50%;
-      background: #f0f7fb;
-      color: #114f83;
-      border: 1px solid #ddecf7;
+      background: var(--bg-surface-subtle);
+      color: var(--brand-text);
+      border: 1px solid var(--primary-200);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -637,14 +637,14 @@ function escapeForHtml(s: string): string {
       gap: 6px;
     }
     .user-message .ai-msg-bubble {
-      background: #104b7f;
-      color: #ffffff;
+      background: var(--primary);
+      color: var(--text-on-primary);
       border-radius: 10px 2px 10px 10px;
     }
     .assistant-message .ai-msg-bubble {
-      background: #ffffff;
-      color: #0a2342;
-      border: 1px solid #e2e8f0;
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
       border-radius: 2px 10px 10px 10px;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
     }
@@ -653,7 +653,7 @@ function escapeForHtml(s: string): string {
       word-break: break-word;
     }
     .user-message .ai-msg-text {
-      color: #ffffff;
+      color: var(--text-on-primary);
     }
     .ai-msg-time {
       font-size: 8px;
@@ -669,8 +669,8 @@ function escapeForHtml(s: string): string {
       margin-top: 2px;
     }
     .ai-metric-box {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
+      background: var(--bg-surface-subtle);
+      border: 1px solid var(--border);
       border-radius: var(--radius-lg, 11px);
       padding: 6px 8px;
       display: flex;
@@ -680,17 +680,17 @@ function escapeForHtml(s: string): string {
     .ai-metric-label {
       font-size: 8.5px;
       font-weight: 600;
-      color: #64748b;
+      color: var(--text-muted);
       text-transform: uppercase;
     }
     .ai-metric-value {
       font-size: 13px;
       font-weight: 700;
-      color: #114f83;
+      color: var(--brand-text);
     }
     .ai-metric-sub {
       font-size: 8px;
-      color: #94a3b8;
+      color: var(--text-muted);
     }
 
     /* ─── RECORD CARDS ────────────────────────────────────────────────────── */
@@ -705,15 +705,15 @@ function escapeForHtml(s: string): string {
       align-items: center;
       gap: 6px;
       padding: 5px 8px;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
+      background: var(--bg-surface-subtle);
+      border: 1px solid var(--border);
       border-radius: var(--radius-lg, 11px);
       cursor: pointer;
       transition: all 0.15s;
     }
     .ai-result-card:hover {
-      background: #f0f7fb;
-      border-color: #ddecf7;
+      background: var(--bg-surface-subtle);
+      border-color: var(--primary-200);
       transform: translateX(1px);
     }
     .ai-card-type-icon {
@@ -725,12 +725,12 @@ function escapeForHtml(s: string): string {
       justify-content: center;
       flex-shrink: 0;
     }
-    .type-campaign { background: #f0f7fb; color: #114f83; }
-    .type-contract { background: #fefce8; color: #a16207; }
-    .type-ticket { background: #eff6ff; color: #2563eb; }
-    .type-deal { background: #faf5ff; color: #7e22ce; }
-    .type-company { background: #f0f7fb; color: #1a6ca4; }
-    .type-contact { background: #eff6ff; color: #1d4ed8; }
+    .type-campaign { background: var(--bg-surface-subtle); color: var(--brand-text); }
+    .type-contract { background: var(--warning-bg); color: var(--warning); }
+    .type-ticket { background: var(--info-bg); color: var(--brand-text); }
+    .type-deal { background: var(--bg-surface); color: var(--viz-violet); }
+    .type-company { background: var(--bg-surface-subtle); color: var(--brand-text); }
+    .type-contact { background: var(--info-bg); color: var(--brand-text); }
 
     .ai-card-details {
       flex: 1;
@@ -745,13 +745,13 @@ function escapeForHtml(s: string): string {
     .ai-card-title {
       font-size: 10px;
       font-weight: 600;
-      color: #0a2342;
+      color: var(--text-primary);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .ai-result-card:hover .ai-card-title {
-      color: #114f83;
+      color: var(--brand-text);
     }
     .ai-card-badge {
       font-size: 8px;
@@ -760,23 +760,23 @@ function escapeForHtml(s: string): string {
       border-radius: 5px;
       flex-shrink: 0;
     }
-    .badge-green { background: #ebf4fa; color: #0d4173; }
-    .badge-amber { background: #fef3c7; color: #92400e; }
-    .badge-rose { background: #ffe4e6; color: #9f1239; }
-    .badge-blue { background: #dbeafe; color: #1e40af; }
-    .badge-gray { background: #f1f5f9; color: #475569; }
+    .badge-green { background: var(--primary-50); color: var(--brand-text); }
+    .badge-amber { background: var(--warning-bg); color: var(--warning); }
+    .badge-rose { background: var(--danger-light); color: var(--danger); }
+    .badge-blue { background: var(--info-bg); color: var(--brand-text); }
+    .badge-gray { background: var(--bg-surface-subtle); color: var(--text-secondary); }
 
     .ai-card-subtitle {
       font-size: 8.5px;
-      color: #64748b;
+      color: var(--text-muted);
       margin-top: 1px;
     }
     .ai-card-arrow {
-      color: #94a3b8;
+      color: var(--text-muted);
       flex-shrink: 0;
     }
     .ai-result-card:hover .ai-card-arrow {
-      color: #114f83;
+      color: var(--brand-text);
     }
 
     /* ─── THINKING / TYPING STATE ─────────────────────────────────────────── */
@@ -795,7 +795,7 @@ function escapeForHtml(s: string): string {
       width: 4px;
       height: 4px;
       border-radius: 50%;
-      background: #114f83;
+      background: var(--primary);
       animation: pulseDot 1.2s infinite ease-in-out;
     }
     .dot:nth-child(2) { animation-delay: 0.2s; }
@@ -806,15 +806,15 @@ function escapeForHtml(s: string): string {
     }
     .thinking-text {
       font-size: 10px;
-      color: #64748b;
+      color: var(--text-muted);
       font-style: italic;
     }
 
     /* ─── COMPOSER ────────────────────────────────────────────────────────── */
     .ai-panel-composer {
       padding: 10px 14px;
-      background: #ffffff;
-      border-top: 1px solid #e2e8f0;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border);
       flex-shrink: 0;
       display: flex;
       flex-direction: column;
@@ -824,15 +824,15 @@ function escapeForHtml(s: string): string {
       display: flex;
       align-items: center;
       gap: 6px;
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-dark);
       border-radius: var(--radius-lg, 11px);
       padding: 3px 6px 3px 10px;
       transition: border-color 0.15s;
     }
     .composer-container:focus-within {
-      border-color: #104b7f;
-      box-shadow: 0 0 0 2px rgba(16, 75, 127, 0.1);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(10, 14, 35, 0.1);
     }
     .ai-composer-input {
       flex: 1;
@@ -840,7 +840,7 @@ function escapeForHtml(s: string): string {
       outline: none;
       font-size: 11px;
       font-family: inherit;
-      color: #0a2342;
+      color: var(--text-primary);
       resize: none;
       background: transparent;
       padding: 3px 0;
@@ -850,8 +850,8 @@ function escapeForHtml(s: string): string {
       width: 24px;
       height: 24px;
       border-radius: 6px;
-      background: #104b7f;
-      color: #ffffff;
+      background: var(--primary);
+      color: var(--text-on-primary);
       border: none;
       display: flex;
       align-items: center;
@@ -861,67 +861,67 @@ function escapeForHtml(s: string): string {
       transition: all 0.15s;
     }
     .ai-send-btn:hover:not(:disabled) {
-      background: #0b3a6b;
+      background: var(--primary);
     }
     .ai-send-btn:disabled {
-      background: #e2e8f0;
-      color: #94a3b8;
+      background: var(--border);
+      color: var(--text-disabled);
       cursor: not-allowed;
     }
     .composer-hint-row {
       font-size: 8.5px;
-      color: #94a3b8;
+      color: var(--text-muted);
       text-align: right;
     }
 
     /* ─── HEADER TOGGLE STATE ─────────────────────────────────────────────── */
-    .ai-header-btn.btn-on { background: #f0f7fb; color: #114f83; border-color: #ddecf7; }
+    .ai-header-btn.btn-on { background: var(--bg-surface-subtle); color: var(--brand-text); border-color: var(--primary-200); }
 
     /* ─── HISTORY LIST ────────────────────────────────────────────────────── */
     .ai-history { display: flex; flex-direction: column; gap: 4px; }
     .ai-history-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; }
-    .ai-link-btn { background: none; border: none; color: #114f83; font-size: 10.5px; font-weight: 600; cursor: pointer; padding: 0; }
+    .ai-link-btn { background: none; border: none; color: var(--brand-text); font-size: 10.5px; font-weight: 600; cursor: pointer; padding: 0; }
     .ai-link-btn:hover { text-decoration: underline; }
-    .ai-history-empty { font-size: 10.5px; color: #64748b; padding: 14px 4px; text-align: center; }
+    .ai-history-empty { font-size: 10.5px; color: var(--text-muted); padding: 14px 4px; text-align: center; }
     .ai-history-item {
       display: flex; align-items: center; gap: 2px;
-      background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 2px;
+      background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; padding: 2px;
     }
-    .ai-history-item.current { border-color: #ddecf7; background: #f0f7fb; }
+    .ai-history-item.current { border-color: var(--primary-200); background: var(--bg-surface-subtle); }
     .ai-history-open {
       flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; text-align: left;
       background: none; border: none; cursor: pointer; padding: 6px 8px; border-radius: 6px;
     }
-    .ai-history-open:hover { background: #f8fafc; }
-    .ai-history-title { font-size: 11px; font-weight: 600; color: #0a2342; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .ai-history-time { font-size: 9px; color: #94a3b8; }
+    .ai-history-open:hover { background: var(--bg-surface-subtle); }
+    .ai-history-title { font-size: 11px; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ai-history-time { font-size: 9px; color: var(--text-muted); }
     .ai-history-act {
       width: 24px; height: 24px; flex-shrink: 0; background: none; border: none; border-radius: 6px;
-      color: #64748b; font-size: 11px; cursor: pointer;
+      color: var(--text-muted); font-size: 11px; cursor: pointer;
     }
-    .ai-history-act:hover { background: #f1f5f9; color: #0a2342; }
-    .ai-history-act.danger:hover { background: #fef2f2; color: #dc2626; }
+    .ai-history-act:hover { background: var(--bg-surface-subtle); color: var(--text-primary); }
+    .ai-history-act.danger:hover { background: var(--danger-light); color: var(--danger); }
     .ai-rename-input {
       flex: 1; min-width: 0; font-size: 11px; font-family: inherit; padding: 5px 8px;
-      border: 1px solid #cbd5e1; border-radius: 6px; outline: none;
+      border: 1px solid var(--border-dark); border-radius: 6px; outline: none;
     }
-    .ai-rename-input:focus { border-color: #104b7f; }
+    .ai-rename-input:focus { border-color: var(--primary); }
 
     /* ─── ERROR BUBBLE ────────────────────────────────────────────────────── */
-    .error-message .ai-msg-bubble { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
-    .error-message .ai-msg-avatar { background: #fee2e2; border-color: #fecaca; color: #dc2626; }
+    .error-message .ai-msg-bubble { background: var(--danger-light); border-color: var(--danger-border); color: var(--danger-hover); }
+    .error-message .ai-msg-avatar { background: var(--danger-light); border-color: var(--danger-border); color: var(--danger); }
 
     /* ─── CHARTS, ACTIONS, SOURCES ────────────────────────────────────────── */
     .ai-charts-list { display: flex; flex-direction: column; gap: 6px; }
     .ai-actions-row { display: flex; flex-wrap: wrap; gap: 5px; }
     .ai-action-btn {
-      font-size: 10.5px; font-weight: 600; font-family: inherit; color: #114f83; background: #f0f7fb;
-      border: 1px solid #ddecf7; border-radius: 7px; padding: 4px 9px; cursor: pointer; transition: all 0.15s;
+      font-size: 10.5px; font-weight: 600; font-family: inherit; color: var(--brand-text); background: var(--bg-surface-subtle);
+      border: 1px solid var(--primary-200); border-radius: 7px; padding: 4px 9px; cursor: pointer; transition: all 0.15s;
     }
-    .ai-action-btn:hover { background: #104b7f; color: #fff; border-color: #104b7f; }
+    .ai-action-btn:hover { background: var(--primary); color: var(--text-on-primary); border-color: var(--primary); }
     .ai-sources-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-    .ai-sources-label { font-size: 8.5px; color: #94a3b8; text-transform: uppercase; font-weight: 600; letter-spacing: 0.03em; }
-    .ai-source-chip { font-size: 8.5px; color: #475569; background: #f1f5f9; border-radius: 5px; padding: 1px 5px; }
+    .ai-sources-label { font-size: 8.5px; color: var(--text-muted); text-transform: uppercase; font-weight: 600; letter-spacing: 0.03em; }
+    .ai-source-chip { font-size: 8.5px; color: var(--text-secondary); background: var(--bg-surface-subtle); border-radius: 5px; padding: 1px 5px; }
 
     /* ─── MARKDOWN CONTENT (rendered through innerHTML, hence ::ng-deep) ──── */
     .ai-msg-text { white-space: normal; }
@@ -933,14 +933,14 @@ function escapeForHtml(s: string): string {
     :host ::ng-deep .ai-msg-text .md-h { font-weight: 700; margin: 4px 0 3px; }
     :host ::ng-deep .ai-msg-text .md-h1, :host ::ng-deep .ai-msg-text .md-h2 { font-size: 12.5px; }
     :host ::ng-deep .ai-msg-text .md-h3, :host ::ng-deep .ai-msg-text .md-h4 { font-size: 11.5px; }
-    :host ::ng-deep .ai-msg-text code { background: #f1f5f9; border-radius: 5px; padding: 0 3px; font-size: 10px; }
-    :host ::ng-deep .ai-msg-text pre { background: #0a2342; color: #e2e8f0; border-radius: 7px; padding: 6px 8px; overflow-x: auto; margin: 0 0 6px; }
+    :host ::ng-deep .ai-msg-text code { background: var(--bg-surface-subtle); border-radius: 5px; padding: 0 3px; font-size: 10px; }
+    :host ::ng-deep .ai-msg-text pre { background: var(--text-primary); color: var(--text-on-primary); border-radius: 7px; padding: 6px 8px; overflow-x: auto; margin: 0 0 6px; }
     :host ::ng-deep .ai-msg-text pre code { background: none; color: inherit; padding: 0; }
     :host ::ng-deep .ai-msg-text .md-table-wrap { overflow-x: auto; margin: 2px 0 6px; }
     :host ::ng-deep .ai-msg-text table { border-collapse: collapse; width: 100%; font-size: 10px; }
-    :host ::ng-deep .ai-msg-text th { background: #f1f5f9; text-align: left; font-weight: 700; color: #334155; }
-    :host ::ng-deep .ai-msg-text th, :host ::ng-deep .ai-msg-text td { border: 1px solid #e2e8f0; padding: 3px 6px; white-space: nowrap; }
-    :host ::ng-deep .ai-msg-text hr { border: none; border-top: 1px solid #e2e8f0; margin: 6px 0; }
+    :host ::ng-deep .ai-msg-text th { background: var(--bg-surface-subtle); text-align: left; font-weight: 700; color: var(--text-secondary); }
+    :host ::ng-deep .ai-msg-text th, :host ::ng-deep .ai-msg-text td { border: 1px solid var(--border); padding: 3px 6px; white-space: nowrap; }
+    :host ::ng-deep .ai-msg-text hr { border: none; border-top: 1px solid var(--border); margin: 6px 0; }
     .ai-message-item { max-width: 96%; }
     .ai-message-item.assistant-message .ai-msg-bubble { min-width: 0; }
   `]

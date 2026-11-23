@@ -218,7 +218,7 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
             <tr *ngIf="filteredTickets().length === 0">
               <td colspan="10" class="empty-table-cell">
                 <div class="empty-state-wrap">
-                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: #94a3b8;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: var(--text-muted);"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
                   <h4 class="empty-state-title">No tickets found</h4>
                   <p class="empty-state-text">Create customer service tickets to track resolutions.</p>
                   <button class="btn btn-primary btn-sm" (click)="openCreateModal()">+ Create Ticket</button>
@@ -236,7 +236,7 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
       <div class="crm-modal-container" style="max-width: 580px; max-height: 90vh; display: flex; flex-direction: column;" (click)="$event.stopPropagation()">
         <div class="crm-modal-header">
           <div class="crm-header-left">
-            <div class="crm-type-badge-icon" style="background: #eff6ff; color: #2563eb;">
+            <div class="crm-type-badge-icon" style="background: var(--info-bg); color: var(--brand-text);">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
             </div>
             <div class="crm-header-text-block">
@@ -275,7 +275,7 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
       flex-direction: column;
       gap: 10px;
       padding: 12px 16px;
-      background: var(--bg-body, #f8fafc);
+      background: var(--bg-base);
       min-height: calc(100vh - 48px);
     }
     .workspace-top-bar {
@@ -287,13 +287,13 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
     .page-main-title {
       font-size: 15px;
       font-weight: 700;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       margin: 0;
       line-height: 1.2;
     }
     .page-subtitle {
       font-size: 11px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       margin: 2px 0 0 0;
     }
     .kpi-cards-grid {
@@ -307,8 +307,8 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
       }
     }
     .kpi-card {
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e8f0);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-sm, 4px);
       padding: 8px 12px;
       display: flex;
@@ -323,7 +323,7 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
     .kpi-card-label {
       font-size: 9.5px;
       font-weight: 600;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       text-transform: uppercase;
       letter-spacing: 0.03em;
     }
@@ -335,23 +335,23 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
       align-items: center;
       justify-content: center;
     }
-    .icon-blue { background: #eff6ff; color: #2563eb; }
-    .icon-rose { background: #fff1f2; color: #e11d48; }
-    .icon-amber { background: #fffbeb; color: #b45309; }
-    .icon-green { background: #f0f7fb; color: #114f83; }
+    .icon-blue { background: var(--info-bg); color: var(--brand-text); }
+    .icon-rose { background: var(--danger-light); color: var(--danger); }
+    .icon-amber { background: var(--warning-bg); color: var(--warning); }
+    .icon-green { background: var(--bg-surface-subtle); color: var(--brand-text); }
     .kpi-card-value {
       font-size: 16px;
       font-weight: 700;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       line-height: 1.2;
     }
-    .text-blue { color: #2563eb; }
-    .text-rose { color: #e11d48; }
-    .text-amber { color: #b45309; }
-    .text-green { color: #114f83; }
+    .text-blue { color: var(--brand-text); }
+    .text-rose { color: var(--danger); }
+    .text-amber { color: var(--warning); }
+    .text-green { color: var(--brand-text); }
     .kpi-card-sub {
       font-size: 9px;
-      color: var(--text-muted, #94a3b8);
+      color: var(--text-muted);
     }
     .filter-toolbar-card {
       display: flex;
@@ -359,8 +359,8 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
       justify-content: space-between;
       gap: 10px;
       padding: 6px 10px;
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e8f0);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-sm, 4px);
       flex-wrap: wrap;
     }
@@ -375,7 +375,7 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
     .search-icon {
       position: absolute;
       left: 8px;
-      color: var(--text-muted, #94a3b8);
+      color: var(--text-muted);
       pointer-events: none;
     }
     .search-input {
@@ -388,8 +388,8 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
       flex-wrap: wrap;
     }
     .crm-table-container {
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e8f0);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-sm, 4px);
       overflow-x: auto;
     }
@@ -400,14 +400,14 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
       text-align: left;
     }
     .crm-compact-table th {
-      background: #f8fafc;
+      background: var(--bg-surface-subtle);
       padding: 6px 10px;
       font-size: 9.5px;
       font-weight: 650;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       text-transform: uppercase;
       letter-spacing: 0.03em;
-      border-bottom: 1px solid var(--border, #e2e8f0);
+      border-bottom: 1px solid var(--border);
       white-space: nowrap;
       user-select: none;
     }
@@ -415,7 +415,7 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
       cursor: pointer;
     }
     .sortable-th:hover {
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
     }
     .sort-indicator {
       font-size: 8px;
@@ -423,8 +423,8 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
     }
     .crm-compact-table td {
       padding: 6px 10px;
-      border-bottom: 1px solid var(--border-light, #f1f5f9);
-      color: var(--text-primary, #0a2342);
+      border-bottom: 1px solid var(--border-light);
+      color: var(--text-primary);
       vertical-align: middle;
       white-space: nowrap;
     }
@@ -433,7 +433,7 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
       transition: background 0.12s;
     }
     .clickable-row:hover {
-      background: #f8fafc;
+      background: var(--bg-surface-subtle);
     }
     .ticket-primary-cell {
       display: flex;
@@ -442,18 +442,18 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
     }
     .ticket-title-link {
       font-weight: 600;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .clickable-row:hover .ticket-title-link {
-      color: #114f83;
+      color: var(--brand-text);
     }
     .ticket-code-sub {
       font-size: 9px;
       font-family: monospace;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
     }
     .customer-cell {
       display: flex;
@@ -467,8 +467,8 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
     }
     .category-pill {
       font-size: 9px;
-      color: #475569;
-      background: #f1f5f9;
+      color: var(--text-secondary);
+      background: var(--bg-surface-subtle);
       padding: 1px 6px;
       border-radius: 4px;
     }
@@ -481,8 +481,8 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
       width: 16px;
       height: 16px;
       border-radius: 50%;
-      background: #e2e8f0;
-      color: #475569;
+      background: var(--border);
+      color: var(--text-secondary);
       font-size: 7.5px;
       font-weight: 700;
       display: flex;
@@ -497,10 +497,10 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
       padding: 1px 6px;
       border-radius: 999px;
     }
-    .p-urgent { background: #fff1f2; color: #e11d48; border: 1px solid #fecdd3; }
-    .p-high { background: #fff7ed; color: #ea580c; border: 1px solid #ffedd5; }
-    .p-medium { background: #eff6ff; color: #2563eb; border: 1px solid #dbeafe; }
-    .p-low { background: #f8fafc; color: #64748b; border: 1px solid #e2e8f0; }
+    .p-urgent { background: var(--danger-light); color: var(--danger); border: 1px solid var(--danger-border); }
+    .p-high { background: var(--warning-bg); color: var(--warning); border: 1px solid var(--warning-border); }
+    .p-medium { background: var(--info-bg); color: var(--brand-text); border: 1px solid var(--primary-200); }
+    .p-low { background: var(--bg-surface-subtle); color: var(--text-muted); border: 1px solid var(--border); }
 
     .status-badge {
       display: inline-flex;
@@ -510,13 +510,13 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
       padding: 1px 6px;
       border-radius: 999px;
     }
-    .badge-open { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
-    .badge-new { background: #faf5ff; color: #7e22ce; border: 1px solid #e9d5ff; }
-    .badge-pending { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
-    .badge-waiting { background: #fff7ed; color: #c2410c; border: 1px solid #ffedd5; }
-    .badge-resolved { background: #f0f7fb; color: #114f83; border: 1px solid #ddecf7; }
-    .badge-closed { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
-    .badge-gray { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+    .badge-open { background: var(--info-bg); color: var(--brand-text); border: 1px solid var(--info-border); }
+    .badge-new { background: var(--bg-surface); color: var(--viz-violet); border: 1px solid var(--border); }
+    .badge-pending { background: var(--warning-bg); color: var(--warning); border: 1px solid var(--warning-border); }
+    .badge-waiting { background: var(--warning-bg); color: var(--danger); border: 1px solid var(--warning-border); }
+    .badge-resolved { background: var(--bg-surface-subtle); color: var(--brand-text); border: 1px solid var(--primary-200); }
+    .badge-closed { background: var(--bg-surface-subtle); color: var(--text-secondary); border: 1px solid var(--border-dark); }
+    .badge-gray { background: var(--bg-surface-subtle); color: var(--text-secondary); border: 1px solid var(--border); }
 
     .row-actions-group {
       display: flex;
@@ -527,23 +527,23 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
     .btn-row-action {
       background: none;
       border: none;
-      color: var(--text-muted, #94a3b8);
+      color: var(--text-muted);
       cursor: pointer;
       padding: 3px;
       border-radius: 4px;
       transition: all 0.12s;
     }
     .btn-row-action:hover {
-      color: var(--text-primary, #0a2342);
-      background: #f1f5f9;
+      color: var(--text-primary);
+      background: var(--bg-surface-subtle);
     }
     .btn-delete-row:hover {
-      color: #dc2626;
-      background: #fef2f2;
+      color: var(--danger);
+      background: var(--danger-light);
     }
     .text-right { text-align: right; }
     .font-medium { font-weight: 600; }
-    .text-muted { color: var(--text-muted, #64748b); }
+    .text-muted { color: var(--text-muted); }
     .empty-table-cell {
       padding: 30px !important;
       text-align: center;
@@ -557,26 +557,26 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
     .empty-state-title {
       font-size: 13px;
       font-weight: 700;
-      color: var(--text-primary, #0a2342);
+      color: var(--text-primary);
       margin: 0;
     }
     .empty-state-text {
       font-size: 11px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       margin: 0 0 6px 0;
     }
     .crm-compact-input, .crm-compact-select {
       height: 28px;
       font-size: 11px;
       padding: 2px 8px;
-      border: 1px solid var(--border, #cbd5e1);
+      border: 1px solid var(--border);
       border-radius: var(--radius-sm, 4px);
-      color: var(--text-primary, #0a2342);
-      background: #ffffff;
+      color: var(--text-primary);
+      background: var(--bg-surface);
       outline: none;
     }
     .crm-compact-input:focus, .crm-compact-select:focus {
-      border-color: #104b7f;
+      border-color: var(--primary);
     }
     .modal-backdrop {
       position: fixed;
@@ -584,7 +584,7 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
       left: 0;
       width: 100vw;
       height: 100vh;
-      background: rgba(15, 23, 42, 0.45);
+      background: var(--bg-overlay);
       backdrop-filter: blur(2px);
       display: flex;
       align-items: center;
@@ -592,15 +592,15 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
       z-index: 1000;
     }
     .crm-modal-container {
-      background: #ffffff;
+      background: var(--bg-surface);
       border-radius: 8px;
       box-shadow: 0 10px 25px rgba(0,0,0,0.15);
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--border);
       width: 90%;
     }
     .crm-modal-header {
       padding: 10px 14px;
-      border-bottom: 1px solid #e2e8f0;
+      border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -621,18 +621,18 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
     .crm-modal-main-title {
       font-size: 12px;
       font-weight: 700;
-      color: #0a2342;
+      color: var(--text-primary);
     }
     .crm-modal-main-subtitle {
       font-size: 9.5px;
-      color: #64748b;
+      color: var(--text-muted);
     }
     .crm-modal-close-btn {
       background: none;
       border: none;
       font-size: 16px;
       cursor: pointer;
-      color: #64748b;
+      color: var(--text-muted);
     }
     .btn {
       display: inline-flex;
@@ -649,12 +649,12 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
     }
     .btn-sm { height: 26px; }
     .btn-xs { height: 20px; font-size: 9.5px; padding: 2px 6px; }
-    .btn-primary { background: #104b7f; color: #ffffff; }
-    .btn-primary:hover { background: #0b3a6b; }
-    .btn-secondary { background: #ffffff; border-color: #cbd5e1; color: #0a2342; }
-    .btn-secondary:hover { background: #f8fafc; }
-    .btn-ghost { background: transparent; color: #475569; }
-    .btn-ghost:hover { background: #f1f5f9; }
+    .btn-primary { background: var(--primary); color: var(--text-on-primary); }
+    .btn-primary:hover { background: var(--primary); }
+    .btn-secondary { background: var(--bg-surface); border-color: var(--border-dark); color: var(--text-primary); }
+    .btn-secondary:hover { background: var(--bg-surface-subtle); }
+    .btn-ghost { background: transparent; color: var(--text-secondary); }
+    .btn-ghost:hover { background: var(--bg-surface-subtle); }
   `]
 })
 export class TicketsPageComponent implements OnInit {

@@ -506,7 +506,7 @@ function meetingType(a: ActivityResponse): string {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      border-bottom: 1.5px solid var(--border, #e2e5e8);
+      border-bottom: 1.5px solid var(--border);
       padding-bottom: 0;
       margin-bottom: 5px;
       gap: 4px;
@@ -530,16 +530,16 @@ function meetingType(a: ActivityResponse): string {
     }
     .tl-chip:hover { border-color: var(--primary); color: var(--text-primary); }
     .tl-chip.open { border-color: var(--primary); }
-    .tl-chip.on { color: var(--primary); border-color: var(--primary); background: var(--primary-subtle, var(--bg-surface-subtle)); }
+    .tl-chip.on { color: var(--brand-text); border-color: var(--primary); background: var(--primary-subtle, var(--bg-surface-subtle)); }
     .tl-chip:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
     .tl-count {
       min-width: 13px; height: 13px; padding: 0 3px; box-sizing: border-box; border-radius: 999px;
       display: inline-flex; align-items: center; justify-content: center;
-      font-size: 8px; font-weight: 700; color: #fff; background: var(--primary);
+      font-size: 8px; font-weight: 700; color: var(--text-on-primary); background: var(--primary);
     }
     .tl-filters {
       display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 8px; padding: 7px 8px; margin: -2px 0 2px;
-      background: var(--bg-surface); border: 1px solid var(--border); border-radius: 6.5px; box-shadow: 0 1px 2px rgba(0, 31, 62, 0.03);
+      background: var(--bg-surface); border: 1px solid var(--border); border-radius: 6.5px; box-shadow: 0 1px 2px rgba(10, 14, 35, 0.03);
       animation: tl-in .14s ease;
     }
     @keyframes tl-in { from { opacity: 0; transform: translateY(-3px); } }
@@ -549,7 +549,7 @@ function meetingType(a: ActivityResponse): string {
     .tl-date { width: 118px; }
     .tl-clear {
       height: 25.5px; padding: 0 6px; border: 0; background: none; cursor: pointer; font: inherit; font-size: 9.5px; font-weight: 600;
-      color: var(--primary); border-radius: 5px;
+      color: var(--brand-text); border-radius: 5px;
     }
     .tl-clear:hover { background: var(--bg-surface-hover); }
     .timeline-empty-state .tl-clear { height: auto; padding: 3px 6px; margin-top: 2px; }
@@ -570,7 +570,7 @@ function meetingType(a: ActivityResponse): string {
       background: none;
       font-size: 10px;
       font-weight: 550;
-      color: var(--text-secondary, #47515d);
+      color: var(--text-secondary);
       cursor: pointer;
       border-bottom: 2px solid transparent;
       margin-bottom: -1.5px;
@@ -580,14 +580,14 @@ function meetingType(a: ActivityResponse): string {
     }
 
     .activity-tab-btn:hover {
-      color: var(--green-900, #001f3e);
-      background: var(--green-50, #eef6fb);
+      color: var(--primary-900);
+      background: var(--primary-50);
     }
 
     .activity-tab-btn.active {
-      color: var(--green-900, #001f3e);
+      color: var(--primary-900);
       font-weight: 650;
-      border-bottom-color: var(--green-700, #104b7f);
+      border-bottom-color: var(--primary-700);
     }
 
     .tab-icon {
@@ -599,13 +599,13 @@ function meetingType(a: ActivityResponse): string {
     }
 
     .tab-badge-count {
-      background: #eef6fb;
-      color: #104b7f;
+      background: var(--primary-50);
+      color: var(--brand-text);
       font-size: 8.5px;
       font-weight: 650;
       padding: 0 3px;
       border-radius: 9999px;
-      border: 1px solid #e1eff8;
+      border: 1px solid var(--primary-200);
     }
 
     /* ─── Top Activity Creation Bar (5 Buttons) ────────────────────────── */
@@ -625,32 +625,32 @@ function meetingType(a: ActivityResponse): string {
       gap: 6px;
       height: 30px;
       padding: 0 8px;
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border, #e2e5e8);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-sm, 4px);
       font-size: 10.5px;
       font-weight: 600;
-      color: var(--text-primary, #001f3e);
+      color: var(--text-primary);
       cursor: pointer;
-      box-shadow: 0 1px 2px rgba(0, 31, 62, 0.03);
+      box-shadow: 0 1px 2px rgba(10, 14, 35, 0.03);
       transition: all var(--transition, 0.16s ease);
       white-space: nowrap;
       user-select: none;
     }
 
     .btn-activity-create:hover {
-      background: var(--green-50, #eef6fb);
-      border-color: var(--green-700, #104b7f);
-      color: var(--green-900, #001f3e);
-      box-shadow: 0 1px 3px rgba(16, 75, 127, 0.08);
+      background: var(--primary-50);
+      border-color: var(--primary-700);
+      color: var(--primary-900);
+      box-shadow: 0 1px 3px rgba(10, 14, 35, 0.08);
       transform: translateY(-0.5px);
     }
 
-    .btn-activity-create--note:hover { background: #eef6fb; border-color: #104b7f; color: #001f3e; }
-    .btn-activity-create--call:hover { background: #ecf5fb; border-color: #0e4577; color: #032649; }
-    .btn-activity-create--task:hover { background: #ecf5fa; border-color: #104b7f; color: #0b3a6b; }
-    .btn-activity-create--meeting:hover { background: #eef6fb; border-color: #114f83; color: #052a51; }
-    .btn-activity-create--email:hover { background: #edf6fb; border-color: #0369a1; color: #0c354f; }
+    .btn-activity-create--note:hover { background: var(--primary-50); border-color: var(--primary); color: var(--text-heading); }
+    .btn-activity-create--call:hover { background: var(--primary-50); border-color: var(--primary); color: var(--brand-text); }
+    .btn-activity-create--task:hover { background: var(--primary-50); border-color: var(--primary); color: var(--brand-text); }
+    .btn-activity-create--meeting:hover { background: var(--primary-50); border-color: var(--primary); color: var(--brand-text); }
+    .btn-activity-create--email:hover { background: var(--primary-50); border-color: var(--primary); color: var(--brand-text); }
 
     .btn-activity-create:active {
       transform: translateY(0.5px);
@@ -658,20 +658,20 @@ function meetingType(a: ActivityResponse): string {
     }
 
     .btn-activity-create:focus-visible {
-      outline: 2px solid var(--green-700, #104b7f);
+      outline: 2px solid var(--primary-700);
       outline-offset: 1px;
     }
 
     .btn-activity-create .create-icon {
-      color: var(--green-700, #104b7f);
+      color: var(--primary-700);
       flex-shrink: 0;
       transition: color var(--transition, 0.16s ease);
     }
 
-    .btn-activity-create--call .create-icon { color: #0e4577; }
-    .btn-activity-create--task .create-icon { color: #104b7f; }
-    .btn-activity-create--meeting .create-icon { color: #114f83; }
-    .btn-activity-create--email .create-icon { color: #0369a1; }
+    .btn-activity-create--call .create-icon { color: var(--brand-text); }
+    .btn-activity-create--task .create-icon { color: var(--brand-text); }
+    .btn-activity-create--meeting .create-icon { color: var(--brand-text); }
+    .btn-activity-create--email .create-icon { color: var(--brand-text); }
 
     .btn-activity-create .create-label {
       font-size: 10.5px;
@@ -699,11 +699,11 @@ function meetingType(a: ActivityResponse): string {
     .timeline-end-line {
       width: 100%;
       height: 1px;
-      background: #e2e8f0;
+      background: var(--border);
       margin-bottom: -6px;
     }
     .timeline-end-content {
-      background: #f8fafc;
+      background: var(--bg-surface-subtle);
       padding: 0 6px;
       display: flex;
       flex-direction: column;
@@ -724,7 +724,7 @@ function meetingType(a: ActivityResponse): string {
     .timeline-empty-state {
       padding: 12px 10px;
       text-align: center;
-      background: #f8fafc;
+      background: var(--bg-surface-subtle);
       border: 1px dashed var(--border);
       border-radius: var(--radius-md);
       display: flex;
@@ -736,7 +736,7 @@ function meetingType(a: ActivityResponse): string {
       width: 22px;
       height: 22px;
       border-radius: 50%;
-      background: #e2e8f0;
+      background: var(--border);
       color: var(--text-muted);
       display: flex;
       align-items: center;
@@ -766,7 +766,7 @@ function meetingType(a: ActivityResponse): string {
       padding: 0;
       background: transparent;
       border: none;
-      box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.25);
+      box-shadow: 0 25px 60px -15px rgba(10, 14, 35, 0.25);
       display: flex;
       justify-content: center;
     }

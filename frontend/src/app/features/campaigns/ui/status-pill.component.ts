@@ -12,15 +12,15 @@ import { CAMPAIGN_STATUS_LABELS, CampaignStatus } from '../models/campaign.model
     .pill {
       display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 10px 0 8px;
       border-radius: 999px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.01em;
-      background: #f1f5f9; color: #475569; transition: background 0.25s, color 0.25s;
+      background: var(--bg-surface-subtle); color: var(--text-secondary); transition: background 0.25s, color 0.25s;
     }
     .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
-    .pill[data-status='ACTIVE'] { background: #ecf5fb; color: #104d80; }
+    .pill[data-status='ACTIVE'] { background: var(--primary-50); color: var(--brand-text); }
     .pill[data-status='ACTIVE'] .dot { animation: pulse 1.8s ease-out infinite; }
-    .pill[data-status='SCHEDULED'] { background: #eff6ff; color: #2563eb; }
-    .pill[data-status='PAUSED'] { background: #fff3df; color: #b45309; }
-    .pill[data-status='COMPLETED'] { background: #eceeff; color: #4f46e5; }
-    .pill[data-status='ARCHIVED'] { background: #f1f5f9; color: #94a3b8; }
+    .pill[data-status='SCHEDULED'] { background: var(--info-bg); color: var(--brand-text); }
+    .pill[data-status='PAUSED'] { background: var(--warning-bg); color: var(--warning); }
+    .pill[data-status='COMPLETED'] { background: var(--primary-50); color: var(--viz-violet); }
+    .pill[data-status='ARCHIVED'] { background: var(--bg-surface-subtle); color: var(--text-muted); }
     @keyframes pulse {
       0% { box-shadow: 0 0 0 0 rgba(16, 77, 128, 0.45); }
       70% { box-shadow: 0 0 0 6px rgba(16, 77, 128, 0); }

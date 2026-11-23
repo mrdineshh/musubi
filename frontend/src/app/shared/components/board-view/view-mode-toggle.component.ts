@@ -23,7 +23,7 @@ export type ViewMode = 'table' | 'board';
     button { display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; font-size: 11.5px; font-weight: 500; color: var(--text-secondary); padding: 5px 10px; cursor: pointer; transition: background var(--transition), color var(--transition); }
     button + button { border-left: 1px solid var(--border); }
     button:hover:not(.active) { background: var(--bg-surface-hover); }
-    button.active { background: var(--primary); color: #fff; }
+    button.active { background: var(--primary); color: var(--text-on-primary); }
   `]
 })
 export class ViewModeToggleComponent {
