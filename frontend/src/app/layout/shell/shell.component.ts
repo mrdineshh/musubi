@@ -187,13 +187,8 @@ export class ShellComponent implements OnInit, OnDestroy {
   onCardHeadingClick(event: MouseEvent) {
     const t = event.target as HTMLElement | null;
     if (!t || t.closest('button, a, input, select, textarea, label')) return;
-    const head = t.closest('.workspace-col--left .related-card-header, .workspace-col--left .info-card-header, .workspace-col--left .section-header, .workspace-col--left .custom-props-header, .workspace-col--left .ap-head, .workspace-col--right .related-card-header, .workspace-col--right .info-card-header, .workspace-col--right .section-header, .workspace-col--right .related-panel-header') as HTMLElement | null;
+    const head = t.closest('.workspace-col--left .related-card-header, .workspace-col--left .info-card-header, .workspace-col--left .section-header, .workspace-col--left .custom-props-header, .workspace-col--left .ap-head, .workspace-col--right .related-card-header, .workspace-col--right .info-card-header, .workspace-col--right .section-header') as HTMLElement | null;
     if (!head) return;
-    // The "Related Records" heading folds the whole right column away to a thin strip (and back).
-    if (head.classList.contains('related-panel-header')) {
-      head.closest('.workspace-grid')?.classList.toggle('right-collapsed');
-      return;
-    }
     head.parentElement?.classList.toggle('is-collapsed');
   }
 

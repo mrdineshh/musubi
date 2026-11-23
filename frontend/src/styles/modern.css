@@ -955,20 +955,12 @@ html.theme-fading * { transition: none !important; }
 
 /* ── Foldable cards on record pages (company / contact / deal): click a heading to fold the card ─────────── */
 .workspace-col--left .related-card-header, .workspace-col--left .info-card-header, .workspace-col--left .section-header, .workspace-col--left .custom-props-header, .workspace-col--left .ap-head,
-.workspace-col--right .related-card-header, .workspace-col--right .info-card-header, .workspace-col--right .section-header, .workspace-col--right .related-panel-header { cursor: pointer; user-select: none; }
+.workspace-col--right .related-card-header, .workspace-col--right .info-card-header, .workspace-col--right .section-header { cursor: pointer; user-select: none; }
 .workspace-col--left .related-card-header::after, .workspace-col--left .info-card-header::after, .workspace-col--left .section-header::after, .workspace-col--left .custom-props-header::after, .workspace-col--left .ap-head::after,
-.workspace-col--right .related-card-header::after, .workspace-col--right .info-card-header::after, .workspace-col--right .section-header::after, .workspace-col--right .related-panel-header::after {
+.workspace-col--right .related-card-header::after, .workspace-col--right .info-card-header::after, .workspace-col--right .section-header::after {
   content: '▾'; flex: none; margin-left: 6px; font-size: 10px; color: var(--text-muted); transition: transform var(--dur-fast);
 }
 .is-collapsed > .related-card-header::after, .is-collapsed > .info-card-header::after, .is-collapsed > .section-header::after, .is-collapsed > .custom-props-header::after, .is-collapsed > .ap-head::after { transform: rotate(-90deg); }
 /* folded: only the heading stays (its Show all / Change / Add buttons go with the body) */
 .workspace-col .is-collapsed > :not(.related-card-header):not(.info-card-header):not(.section-header):not(.custom-props-header):not(.ap-head) { display: none !important; }
 .workspace-col .is-collapsed > :is(.related-card-header, .info-card-header, .section-header, .custom-props-header, .ap-head) button { display: none !important; }
-
-/* ── Related Records column: the heading folds the whole right column to a thin strip, the middle column takes the space ── */
-.workspace-col--right .related-panel-header { display: flex; align-items: center; justify-content: space-between; }
-.app-content .workspace-grid.right-collapsed { grid-template-columns: minmax(210px, 240px) minmax(320px, 1fr) 34px !important; }
-.workspace-grid.right-collapsed .related-panel-container > :not(.related-panel-header) { display: none !important; }
-.workspace-grid.right-collapsed .related-panel-header { writing-mode: vertical-rl; flex-direction: row-reverse; justify-content: flex-end; gap: 8px; padding: 10px 4px; height: 100%; }
-.workspace-grid.right-collapsed .related-panel-header::after { transform: rotate(90deg); }
-.workspace-grid.right-collapsed .workspace-col--right { overflow: hidden; }
