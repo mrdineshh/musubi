@@ -80,16 +80,6 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
                   <span *ngIf="company()?.companyName && contact()?.jobTitle">·</span>
                   <span *ngIf="!company()?.companyName && contact()?.jobTitle">{{ contact()?.jobTitle }}</span>
                 </div>
-                <div class="profile-badges-row" style="margin-top: 4px;">
-                  <span class="status-badge badge-green" *ngIf="contact()?.leadStatus">
-                    <span class="status-dot"></span>
-                    {{ contact()?.leadStatus }}
-                  </span>
-                  <span class="status-badge badge-blue" *ngIf="!contact()?.leadStatus && contact()?.lifecycleStage">
-                    <span class="status-dot"></span>
-                    {{ contact()?.lifecycleStage }}
-                  </span>
-                </div>
               </div>
             </div>
           </div>

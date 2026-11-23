@@ -85,13 +85,6 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
             </div>
           </div>
 
-          <div class="profile-badges-row" *ngIf="company()?.lifecycleStage || company()?.companyType || company()?.industry">
-            <span class="status-badge" [ngClass]="getLifecycleBadgeClass(company()?.lifecycleStage)" *ngIf="company()?.lifecycleStage">
-              {{ company()?.lifecycleStage }}
-            </span>
-            <span class="status-badge badge-gray" *ngIf="company()?.companyType">{{ company()?.companyType }}</span>
-            <span class="status-badge badge-gray" *ngIf="company()?.industry">{{ company()?.industry }}</span>
-          </div>
         </div>
 
         <!-- About Section -->
@@ -141,6 +134,14 @@ import { CrmPhonePipe } from '../../shared/pipes/crm-phone.pipe';
                 </span>
                 <span *ngIf="!company()?.lifecycleStage">—</span>
               </span>
+            </div>
+
+            <div class="property-row" *ngIf="company()?.companyType">
+              <div class="prop-label-wrap">
+                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
+                <span class="prop-label">Company Type</span>
+              </div>
+              <span class="prop-value">{{ company()?.companyType }}</span>
             </div>
 
             <div class="property-row">

@@ -59,9 +59,9 @@ export interface ReplyContext {
               *ngIf="sortedMessages().length > 1"
               type="button"
               class="thread-count-pill"
-              (click)="toggleAllHistory($event)"
-              title="Toggle all earlier messages">
-              {{ sortedMessages().length }} messages {{ allHistoryExpanded() ? '▲' : '▼' }}
+              (click)="openConversation($event)"
+              title="See every message in this conversation">
+              Full conversation · {{ sortedMessages().length }}
             </button>
           </div>
 
@@ -112,134 +112,23 @@ export interface ReplyContext {
                   </svg>
                   Open in Gmail
                 </button>
-                <button type="button" class="menu-action-item" (click)="onMessageClick(latestMsg()); showMenu.set(false);">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <circle cx="12" cy="12" r="10"></circle>
-                    <line x1="12" y1="16" x2="12" y2="12"></line>
-                    <line x1="12" y1="8" x2="12.01" y2="8"></line>
-                  </svg>
-                  View details
-                </button>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- ─── THREAD MESSAGES LIST ──────────────────────────────────────── -->
-        <div class="thread-messages-list">
-          <div
-            *ngFor="let msg of sortedMessages(); let i = index; let last = last"
-            class="thread-message-card"
-            [class.thread-message-latest]="last"
-            [class.thread-message-earlier]="!last">
-
-            <!-- Earlier message collapsed preview row -->
-            <div
-              *ngIf="!last && !isMsgExpanded(msg.id)"
-              class="earlier-msg-collapsed-bar"
-              (click)="toggleMsgExpanded(msg.id, $event)">
-              <div class="earlier-msg-left">
-                <span class="earlier-sender-avatar">{{ getInitials(getSenderDisplay(msg)) }}</span>
-                <span class="earlier-sender-name">{{ getSenderDisplay(msg) }}</span>
-                <span
-                  class="direction-badge"
-                  [class.direction-sent]="msg.emailDirection === 'SENT'"
-                  [class.direction-received]="msg.emailDirection === 'RECEIVED'">
-                  {{ msg.emailDirection === 'SENT' ? 'Sent' : 'Received' }}
-                </span>
-                <span *ngIf="msg.campaignId" class="campaign-badge" [title]="'Sent by the campaign ' + (msg.campaignName || '')"><svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>Campaign</span>
-                <span *ngIf="msg.deletedInGmail" class="deleted-badge" title="Deleted in Gmail; the CRM keeps its copy.">Deleted in Gmail</span>
-                <span class="earlier-snippet">{{ truncate(msg.body || 'No content preview', 80) }}</span>
-              </div>
-              <div class="earlier-msg-right">
-                <span class="earlier-date">{{ formatDate(msg.activityDate || msg.createdAt) }}</span>
-                <span class="earlier-expand-btn">▼</span>
-              </div>
-            </div>
-
-            <!-- Full Message View (Shown if last message OR expanded earlier message) -->
-            <div *ngIf="last || isMsgExpanded(msg.id)" class="full-message-content">
-
-              <!-- Sub-header for earlier messages or multi-message threads -->
-              <div class="message-item-header" *ngIf="sortedMessages().length > 1">
-                <div class="msg-header-sender">
-                  <span class="earlier-sender-avatar">{{ getInitials(getSenderDisplay(msg)) }}</span>
-                  <div class="sender-info-text">
-                    <span class="sender-name-bold">{{ getSenderDisplay(msg) }}</span>
-                    <span class="message-date-sub">{{ formatDate(msg.activityDate || msg.createdAt) }}</span>
-                  </div>
-                  <span
-                    class="direction-badge"
-                    [class.direction-sent]="msg.emailDirection === 'SENT'"
-                    [class.direction-received]="msg.emailDirection === 'RECEIVED'">
-                    {{ msg.emailDirection === 'SENT' ? 'Sent' : 'Received' }}
-                  </span>
-                  <span *ngIf="msg.campaignId" class="campaign-badge" [title]="'Sent by the campaign ' + (msg.campaignName || '')"><svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>Campaign</span>
-                  <span *ngIf="msg.deletedInGmail" class="deleted-badge" title="The mailbox owner deleted this email in Gmail. The CRM keeps its copy.">Deleted in Gmail</span>
-                </div>
-                <button
-                  *ngIf="!last"
-                  type="button"
-                  class="btn-collapse-msg"
-                  (click)="toggleMsgExpanded(msg.id, $event)"
-                  title="Collapse message">
-                  ▲
-                </button>
-              </div>
-
-              <!-- Meta Block (From, To, Cc) -->
-              <div class="email-meta-block">
-                <div class="meta-row meta-from" *ngIf="msg.emailFrom">
-                  <span class="meta-label">From:</span>
-                  <span class="meta-value">{{ getSenderFullDisplay(msg) }}</span>
-                </div>
-                <div class="meta-row meta-to" *ngIf="msg.emailTo">
-                  <span class="meta-label">To:</span>
-                  <span class="meta-value">{{ getRecipientFullDisplay(msg) }}</span>
-                </div>
-                <div class="meta-row meta-cc" *ngIf="msg.emailCc">
-                  <span class="meta-label">Cc:</span>
-                  <span class="meta-value">{{ msg.emailCc }}</span>
-                </div>
-              </div>
-
-              <!-- Email HTML / Rich Body Content -->
-              <div class="email-body-content">
-                <crm-email-html-renderer
-                  [htmlContent]="msg.bodyHtml"
-                  [fallbackText]="msg.body"
-                  [attachmentMetadata]="msg.attachmentMetadata"
-                  [gmailMessageId]="msg.gmailMessageId">
-                </crm-email-html-renderer>
-              </div>
-
-              <!-- Action Buttons for this message -->
-              <div class="email-actions-footer" *ngIf="canReply">
-                <button type="button" class="btn-email-action" (click)="onReplyToMessage(msg, 'REPLY')" title="Reply to sender">
-                  ↩ Reply
-                </button>
-                <button type="button" class="btn-email-action" (click)="onReplyToMessage(msg, 'REPLY_ALL')" title="Reply to all">
-                  ⇇ Reply All
-                </button>
-                <button type="button" class="btn-email-action" (click)="onReplyToMessage(msg, 'FORWARD')" title="Forward email">
-                  ↪ Forward
-                </button>
-                <button type="button" class="btn-email-view-details" (click)="onMessageClick(msg)">
-                  View details
-                </button>
-              </div>
-
-            </div>
-
-            <div class="thread-divider" *ngIf="!last"></div>
-          </div>
+        <!-- Latest message of the thread -->
+        <div class="thread-messages-list" *ngIf="latestMsg() as msg">
+          <ng-container *ngTemplateOutlet="messageTpl; context: { $implicit: msg, modal: false }"></ng-container>
         </div>
 
-        <!-- Associated Records Footer Chips -->
+        <!-- Associated records: closed by default, one click to open -->
         <div class="associated-chips-footer"
              *ngIf="canReply || (latestMsg()?.associations && (latestMsg()?.associations)!.length > 0)">
-          <span class="assoc-footer-label">Associated with:</span>
-          <div class="assoc-badges-wrap">
+          <button type="button" class="assoc-toggle" (click)="assocOpen.set(!assocOpen()); $event.stopPropagation()">
+            Associated records ({{ latestMsg()?.associations?.length || 0 }}) <span class="assoc-caret">{{ assocOpen() ? '▲' : '▼' }}</span>
+          </button>
+          <div class="assoc-badges-wrap" *ngIf="assocOpen()">
             <span *ngFor="let assoc of latestMsg()?.associations" class="assoc-chip-wrap">
               <a
                 [routerLink]="getAssocLink(assoc)"
@@ -268,8 +157,77 @@ export interface ReplyContext {
 
       </div>
     </div>
+
+    <!-- One message: who, when, From / To / Cc / Bcc, the body, and reply buttons -->
+    <ng-template #messageTpl let-msg let-modal="modal">
+      <div class="thread-message-card" [class.in-modal]="modal">
+        <div class="message-item-header" *ngIf="modal">
+          <div class="msg-header-sender">
+            <span class="earlier-sender-avatar">{{ getInitials(getSenderDisplay(msg)) }}</span>
+            <div class="sender-info-text">
+              <span class="sender-name-bold">{{ getSenderDisplay(msg) }}</span>
+              <span class="message-date-sub">{{ formatDate(msg.activityDate || msg.createdAt) }}</span>
+            </div>
+            <span class="direction-badge" [class.direction-sent]="msg.emailDirection === 'SENT'" [class.direction-received]="msg.emailDirection === 'RECEIVED'">
+              {{ msg.emailDirection === 'SENT' ? 'Sent' : 'Received' }}
+            </span>
+          </div>
+        </div>
+        <div class="email-meta-block">
+          <div class="meta-row meta-from" *ngIf="msg.emailFrom"><span class="meta-label">From:</span><span class="meta-value">{{ getSenderFullDisplay(msg) }}</span></div>
+          <div class="meta-row meta-to" *ngIf="msg.emailTo"><span class="meta-label">To:</span><span class="meta-value">{{ getRecipientFullDisplay(msg) }}</span></div>
+          <div class="meta-row meta-cc" *ngIf="msg.emailCc"><span class="meta-label">Cc:</span><span class="meta-value">{{ msg.emailCc }}</span></div>
+          <div class="meta-row meta-bcc" *ngIf="msg.emailBcc"><span class="meta-label">Bcc:</span><span class="meta-value">{{ msg.emailBcc }}</span></div>
+        </div>
+        <div class="email-body-content" [class.body-scroll]="modal">
+          <crm-email-html-renderer
+            [htmlContent]="msg.bodyHtml"
+            [fallbackText]="msg.body"
+            [attachmentMetadata]="msg.attachmentMetadata"
+            [gmailMessageId]="msg.gmailMessageId">
+          </crm-email-html-renderer>
+        </div>
+        <div class="email-actions-footer" *ngIf="canReply">
+          <button type="button" class="btn-email-action" (click)="onReplyToMessage(msg, 'REPLY'); closeConversation()" title="Reply to sender">↩ Reply</button>
+          <button type="button" class="btn-email-action" (click)="onReplyToMessage(msg, 'REPLY_ALL'); closeConversation()" title="Reply to all">⇇ Reply All</button>
+          <button type="button" class="btn-email-action" (click)="onReplyToMessage(msg, 'FORWARD'); closeConversation()" title="Forward email">↪ Forward</button>
+        </div>
+      </div>
+    </ng-template>
+
+    <!-- Full conversation: every message from the first to the last, each with its own scroll -->
+    <div class="conv-overlay" *ngIf="showConversation()" (click)="closeConversation()">
+      <div class="conv-panel" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+        <div class="conv-head">
+          <div class="conv-title">
+            <h3>{{ subject() }}</h3>
+            <span class="conv-sub">{{ sortedMessages().length }} messages, oldest first</span>
+          </div>
+          <button type="button" class="conv-close" (click)="closeConversation()" title="Close">×</button>
+        </div>
+        <div class="conv-body">
+          <ng-container *ngFor="let m of sortedMessages()">
+            <ng-container *ngTemplateOutlet="messageTpl; context: { $implicit: m, modal: true }"></ng-container>
+          </ng-container>
+        </div>
+      </div>
+    </div>
   `,
   styles: [`
+    .assoc-toggle { background: none; border: 0; padding: 2px 0; font-size: 10px; font-weight: 600; color: var(--text-secondary); cursor: pointer; }
+    .assoc-toggle:hover { color: var(--brand-text); }
+    .assoc-caret { font-size: 8px; margin-left: 2px; }
+    .thread-message-card.in-modal { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; background: var(--bg-surface); }
+    .body-scroll { max-height: 260px; overflow: auto; border-top: 1px solid var(--border-light); margin-top: 4px; }
+    .conv-overlay { position: fixed; inset: 0; z-index: 1300; background: var(--bg-overlay); display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .conv-panel { width: min(860px, 100%); max-height: min(780px, 100%); display: flex; flex-direction: column; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-pop); overflow: hidden; }
+    .conv-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--bg-surface-subtle); }
+    .conv-title h3 { margin: 0; font-size: 13px; color: var(--text-heading); }
+    .conv-sub { font-size: 10px; color: var(--text-muted); }
+    .conv-close { background: none; border: 0; font-size: 20px; line-height: 1; color: var(--text-secondary); cursor: pointer; }
+    .conv-close:hover { color: var(--text-primary); }
+    .conv-body { padding: 12px 16px; overflow-y: auto; flex: 1; }
+
     .timeline-entry {
       display: flex;
       gap: 9px;
@@ -807,6 +765,11 @@ export class EmailThreadComponent {
   allHistoryExpanded = signal(false);
   syncing = signal(false);
   showLinkDialog = signal(false);
+  showConversation = signal(false);
+  assocOpen = signal(false);
+
+  openConversation(event: MouseEvent) { event.stopPropagation(); this.showConversation.set(true); }
+  closeConversation() { this.showConversation.set(false); }
 
   toggleMenu(event: MouseEvent) {
     event.stopPropagation();

@@ -134,11 +134,8 @@ import { ReplyContext } from '../email-thread/email-thread.component';
               <span *ngIf="m.startTime" class="meta-chip chip-meeting-time">
                 📅 {{ formatMeetingTime(m.startTime, m.endTime) }}
               </span>
-              <span class="meta-chip" [ngClass]="getOutcomeChipClass(m.outcome)">
+              <span *ngIf="isMeetingCancelled()" class="meta-chip" [ngClass]="getOutcomeChipClass(m.outcome)">
                 {{ m.outcome }}
-              </span>
-              <span *ngIf="m.source === 'GOOGLE_CALENDAR'" class="meta-chip chip-neutral" title="Synced from Google Calendar">
-                GCal Sync
               </span>
             </ng-container>
 
@@ -277,9 +274,6 @@ import { ReplyContext } from '../email-thread/email-thread.component';
 
             <!-- Outcome quick updater dropdown (only host can change) -->
             <div class="outcome-selector-wrap" (click)="$event.stopPropagation()">
-              <span *ngIf="isMeetingCancelled()" class="meta-chip chip-outcome-cancelled">
-                Cancelled
-              </span>
               <select
                 *ngIf="!isMeetingCancelled()"
                 class="outcome-select-compact"
@@ -292,34 +286,6 @@ import { ReplyContext } from '../email-thread/email-thread.component';
                 <option value="NO_SHOW">No Show</option>
                 <option value="RESCHEDULED">Rescheduled</option>
               </select>
-            </div>
-          </div>
-
-          <!-- Meeting Attendees List -->
-          <div class="meeting-attendees-row" *ngIf="hasAttendees(m)">
-            <span class="attendees-label">Attendees:</span>
-            <div class="attendee-chips-wrap">
-              <span
-                *ngFor="let att of m.crmContactAttendees"
-                class="att-chip att-chip--contact"
-                [title]="att.email">
-                <a *ngIf="att.contactId" [routerLink]="['/contacts', att.contactId]" class="att-link" (click)="$event.stopPropagation()">
-                  {{ att.contactName || att.displayName || att.email }}
-                </a>
-                <span *ngIf="!att.contactId">{{ att.contactName || att.displayName || att.email }}</span>
-              </span>
-              <span
-                *ngFor="let att of m.crmUserAttendees"
-                class="att-chip att-chip--user"
-                [title]="att.email">
-                {{ att.crmUserName || att.displayName || att.email }} (Team)
-              </span>
-              <span
-                *ngFor="let att of m.unknownAttendees"
-                class="att-chip att-chip--external"
-                [title]="att.email">
-                {{ att.displayName || att.email }}
-              </span>
             </div>
           </div>
         </div>
@@ -357,25 +323,64 @@ import { ReplyContext } from '../email-thread/email-thread.component';
           </button>
         </div>
 
-        <!-- Associated With Chips Footer -->
-        <div class="associated-chips-footer" *ngIf="activity.associations && activity.associations.length > 0">
-          <span class="assoc-footer-label">Associated with:</span>
-          <div class="assoc-badges-wrap">
-            <a 
-              *ngFor="let assoc of activity.associations" 
-              [routerLink]="getAssocLink(assoc)"
-              class="assoc-tag-badge"
-              [ngClass]="'assoc-tag--' + assoc.toObjectType.toLowerCase()"
-              (click)="$event.stopPropagation()">
-              {{ assoc.targetDisplayName || assoc.toObjectType }}
-            </a>
-          </div>
+        <!-- Attendees and associated records: closed by default -->
+        <div class="details-toggle-row" *ngIf="detailsCount() > 0">
+          <button type="button" class="details-toggle" (click)="detailsOpen.set(!detailsOpen()); $event.stopPropagation()">
+            {{ detailsLabel() }} <span class="details-caret">{{ detailsOpen() ? '▲' : '▼' }}</span>
+          </button>
         </div>
+        <ng-container *ngIf="detailsOpen()">
+          <!-- Meeting Attendees List -->
+          <div class="meeting-attendees-row" *ngIf="activity.meeting && hasAttendees(activity.meeting)">
+            <span class="attendees-label">Attendees:</span>
+            <div class="attendee-chips-wrap">
+              <span
+                *ngFor="let att of activity.meeting?.crmContactAttendees"
+                class="att-chip att-chip--contact"
+                [title]="att.email">
+                <a *ngIf="att.contactId" [routerLink]="['/contacts', att.contactId]" class="att-link" (click)="$event.stopPropagation()">
+                  {{ att.contactName || att.displayName || att.email }}
+                </a>
+                <span *ngIf="!att.contactId">{{ att.contactName || att.displayName || att.email }}</span>
+              </span>
+              <span
+                *ngFor="let att of activity.meeting?.crmUserAttendees"
+                class="att-chip att-chip--user"
+                [title]="att.email">
+                {{ att.crmUserName || att.displayName || att.email }} (Team)
+              </span>
+              <span
+                *ngFor="let att of activity.meeting?.unknownAttendees"
+                class="att-chip att-chip--external"
+                [title]="att.email">
+                {{ att.displayName || att.email }}
+              </span>
+            </div>
+          </div>
+
+          <div class="associated-chips-footer" *ngIf="activity.associations && activity.associations.length > 0">
+            <span class="assoc-footer-label">Associated with:</span>
+            <div class="assoc-badges-wrap">
+              <a
+                *ngFor="let assoc of activity.associations"
+                [routerLink]="getAssocLink(assoc)"
+                class="assoc-tag-badge"
+                [ngClass]="'assoc-tag--' + assoc.toObjectType.toLowerCase()"
+                (click)="$event.stopPropagation()">
+                {{ assoc.targetDisplayName || assoc.toObjectType }}
+              </a>
+            </div>
+          </div>
+        </ng-container>
 
       </div>
     </div>
   `,
   styles: [`
+    .details-toggle-row { margin-top: 4px; }
+    .details-toggle { background: none; border: 0; padding: 2px 0; font-size: 10px; font-weight: 600; color: var(--text-secondary); cursor: pointer; }
+    .details-toggle:hover { color: var(--brand-text); }
+    .details-caret { font-size: 8px; margin-left: 2px; }
     .timeline-entry {
       display: flex;
       gap: 9px;
@@ -954,6 +959,20 @@ import { ReplyContext } from '../email-thread/email-thread.component';
   `]
 })
 export class ActivityItemComponent implements OnInit {
+  detailsOpen = signal(false);
+  private attendeeCount(): number {
+    const m = this.activity?.meeting;
+    return m ? (m.crmContactAttendees?.length || 0) + (m.crmUserAttendees?.length || 0) + (m.unknownAttendees?.length || 0) : 0;
+  }
+  detailsCount(): number { return this.attendeeCount() + (this.activity?.associations?.length || 0); }
+  detailsLabel(): string {
+    const att = this.attendeeCount(), assoc = this.activity?.associations?.length || 0;
+    const parts: string[] = [];
+    if (att) parts.push('Attendees (' + att + ')');
+    if (assoc) parts.push('Associated (' + assoc + ')');
+    return parts.join(' · ');
+  }
+
   @Input({ required: true }) activity!: ActivityResponse;
   @Input() canEdit = true;
   @Input() canDelete = true;

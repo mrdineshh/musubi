@@ -22,7 +22,7 @@ import { CONTRACT_NAV, ContractNavItem } from '../contracts-nav';
     </nav>
   `,
   styles: [`
-    :host { display: block; }
+    :host { display: block; position: sticky; top: 0; z-index: 20; background: var(--bg-base); }
     .subnav { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
     .sn { padding: 6px 12px; border-radius: 9px; font-size: 12.5px; font-weight: 700; color: var(--text-secondary); text-decoration: none; transition: background .15s, color .15s; }
     .sn:hover { background: var(--primary-50); color: var(--brand-text); }

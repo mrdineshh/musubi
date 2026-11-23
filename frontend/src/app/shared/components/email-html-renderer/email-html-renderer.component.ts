@@ -119,6 +119,11 @@ export interface EmailAttachmentItem {
       margin: 4px 0;
     }
 
+    /* Signatures: shrink to match the body text instead of towering over it (logo and contact table scale together). */
+    .email-html-body ::ng-deep .gmail_signature,
+    .email-html-body ::ng-deep [data-smartmail='gmail_signature'] { zoom: 0.78; }
+    .email-html-body ::ng-deep table img { max-width: 130px; height: auto; }
+
     .email-html-body ::ng-deep a {
       color: var(--color-brand-primary, #104b7f);
       text-decoration: underline;

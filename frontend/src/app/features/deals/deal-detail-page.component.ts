@@ -87,12 +87,6 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
             </div>
           </div>
 
-          <div class="profile-badges-row" *ngIf="deal()?.dealStage || deal()?.dealType">
-            <span class="status-badge" [ngClass]="getStageBadgeClass(deal()?.dealStage)" *ngIf="deal()?.dealStage">
-              {{ deal()?.dealStage }}
-            </span>
-            <span class="status-badge badge-gray" *ngIf="deal()?.dealType">{{ deal()?.dealType }}</span>
-          </div>
         </div>
 
         <!-- About Section -->

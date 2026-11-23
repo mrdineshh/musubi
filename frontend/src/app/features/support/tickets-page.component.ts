@@ -276,7 +276,7 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
       gap: 10px;
       padding: 12px 16px;
       background: var(--bg-base);
-      min-height: calc(100vh - 48px);
+      min-height: 0;
     }
     .workspace-top-bar {
       display: flex;
