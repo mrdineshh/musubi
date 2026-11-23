@@ -97,8 +97,12 @@ export interface EmailAttachmentItem {
     }
 
     /* Email HTML Body Scoped Styles */
+    /* The white paper: roomy padding and rounded corners so the sender's content never touches or is cut by the edge
+       (it sits flush against the dark card otherwise). Wins over the global rule in modern.css. */
     .email-html-body {
-      padding: 2px 0;
+      padding: 16px 20px;
+      margin: 6px 0 2px;
+      border-radius: 10px;
       color: inherit;
     }
 

@@ -951,4 +951,4 @@ html.theme-fading * { transition: none !important; }
 
 /* Emails and the message editor are always white paper with dark text, in light and dark (readability of the sender's HTML). */
 .email-html-body, .rich-editor-content { background: var(--email-paper); color: var(--email-ink); border-radius: 6px; }
-.email-html-body { padding: 8px 10px; }
+.email-html-body { padding: 16px 20px; border-radius: 10px; }

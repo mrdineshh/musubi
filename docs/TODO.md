@@ -1,6 +1,6 @@
 # Musubi - to do
 
-The single to-do list. Last updated 2026-11-23, evening. **Live: backend 00164-n9r (rel-20261123-4), frontend 00173-rch (rel-20261123-7, adds the public /privacy page), schema V78; committed and pushed.**
+The single to-do list. Last updated 2026-11-23, evening. **Live (2026-11-23 evening): backend rel-20261123-5, frontend rel-20261123-9, schema V78; committed and pushed.** Latest round: Extension access page redesigned (fixed frame, only the list scrolls, search, All/Has it/Does not, 10 per page, bulk on/off for everyone matching); sidebar icons now describe their pages (Dashboard, Contacts, Companies, Deals=handshake, Campaigns=megaphone, Contracts=signed document, Support=life buoy, Reports, Users, Permissions=shield, Reassignment, Audit Logs, Properties=sliders); the assistant is now called "Musubi Assist" (drawer, prompt, tester guide); emails in dark mode have roomy padding and rounded corners on the white paper. Public /privacy page live.
 Rollback targets: backend 00163-4rt, frontend 00172-4mw (V78 only adds a permission, so rolling the code back is safe).
 Shipped in that deploy: the extension access switch (Admin > Extension access), the hard-coded super admin address removed, dead login CSS removed,
 compiler warnings fixed. Also live in Google Cloud: monitoring and alerts; the three unused API keys deleted. Still to hand out: extension 3.7.1
