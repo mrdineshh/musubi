@@ -253,6 +253,7 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 - Alert emails for now (see section 3).
 
 ## 10. Done recently (2026-11-22 and 23)
+- 2026-11-23, committed (to be deployed by Pardhesh): wide emails scroll sideways inside their white paper (activity cards and the Emails tab) instead of being cut off at the right edge.
 - 2026-11-23 evening (all deployed): per-person extension access (V78, Admin > Extension access, extension 3.7.1 with a navy launcher tab and no `activeTab`
   permission); the hard-coded super admin address removed (the last Super Admin cannot be deleted or demoted); monitoring and alerts to
   pardhesh.m@econz.net (2 uptime checks, 9 policies, `deploy/monitoring-setup.py`); all three unused API keys deleted (restorable 30 days); dead login CSS

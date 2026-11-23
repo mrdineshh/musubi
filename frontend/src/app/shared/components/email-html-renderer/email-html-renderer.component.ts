@@ -86,7 +86,11 @@ export interface EmailAttachmentItem {
   styles: [`
     /* Keep an email inside its own box: whatever its HTML positions (absolute, oversized, or classes borrowed from the
        app) is clipped here and cannot cover the rest of the CRM. */
-    .email-html-body { position: relative; overflow: hidden; contain: paint; isolation: isolate; }
+    .email-html-body { position: relative; overflow-x: auto; overflow-y: hidden; max-width: 100%; contain: paint; isolation: isolate; scrollbar-width: thin; }
+    /* A wide email (fixed-width layouts, big tables, long lines) scrolls sideways inside its own paper instead of being cut off. */
+    .email-html-body::-webkit-scrollbar { height: 8px; }
+    .email-html-body::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.55); border-radius: 8px; }
+    .email-html-body::-webkit-scrollbar-track { background: transparent; }
     .email-renderer-container {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       font-size: 10px;
