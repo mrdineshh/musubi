@@ -249,7 +249,7 @@ import { ReplyContext } from '../email-thread/email-thread.component';
               </select>
             </div>
             <a
-              *ngIf="m.googleMeetUrl"
+              *ngIf="m.googleMeetUrl && !isMeetingCancelled()"
               [href]="m.googleMeetUrl"
               target="_blank"
               rel="noopener noreferrer"
@@ -740,15 +740,8 @@ import { ReplyContext } from '../email-thread/email-thread.component';
     }
 
     /* Meeting Specific Styles */
-    .meeting-card-details {
-      margin-top: 4px;
-      margin-bottom: 4px;
-      padding: 4px 7px;
-      background: var(--bg-surface-subtle);
-      border: 1px solid var(--border-light);
-      border-radius: var(--radius-sm, 4px);
-    }
-    .meeting-description { margin: 2px 0 6px; font-size: 10.5px; line-height: 1.45; color: var(--text-secondary); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; }
+    .meeting-card-details { margin-top: 2px; margin-bottom: 2px; }
+    .meeting-description { margin: 2px 0 6px; font-size: 10.5px; line-height: 1.45; color: var(--text-primary); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; }
     .btn-join-right { margin-left: auto; }
     .meeting-actions-row {
       display: flex;
