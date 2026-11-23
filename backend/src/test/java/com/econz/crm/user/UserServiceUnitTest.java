@@ -114,10 +114,10 @@ public class UserServiceUnitTest {
     }
 
     @Test
-    @DisplayName("Bootstrap admin is elevated to SUPER_ADMIN on first login")
-    void testBootstrapAdminElevatedToSuperAdmin() {
+    @DisplayName("Signing in never changes a role: it comes from the database, whatever the address")
+    void testLoginDoesNotElevateByAddress() {
         String email = "pardhesh.m@econz.net";
-        String firebaseUid = "fb-uid-bootstrap";
+        String firebaseUid = "fb-uid-first";
         User preCreated = User.builder()
                 .id(UUID.randomUUID())
                 .email(email)
@@ -128,13 +128,13 @@ public class UserServiceUnitTest {
 
         when(userRepository.findByFirebaseUid(firebaseUid)).thenReturn(Optional.empty());
         when(userRepository.findByEmailIgnoreCase(email)).thenReturn(Optional.of(preCreated));
-        when(roleRepository.findByName("SUPER_ADMIN")).thenReturn(Optional.of(superAdminRole));
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         User authenticated = userService.authenticateOAuthUser(firebaseUid, email, "Pardhesh M", null);
 
         assertNotNull(authenticated);
-        assertEquals("SUPER_ADMIN", authenticated.getRole().getName());
+        assertNull(authenticated.getRole());
+        verify(roleRepository, never()).findByName("SUPER_ADMIN");
     }
 
     @Test

@@ -41,7 +41,7 @@ class AccountManagerAssignerTest {
         when(rbac.isMarketing(marketer)).thenReturn(true);
         when(users.findById(chosen.getId())).thenReturn(Optional.of(chosen));
         when(users.findById(marketer.getId())).thenReturn(Optional.of(marketer));
-        when(users.findByEmailIgnoreCase("pardhesh.m@econz.net")).thenReturn(Optional.of(superAdmin));
+        when(users.findByRole_NameOrderByCreatedAtAsc("SUPER_ADMIN")).thenReturn(java.util.List.of(superAdmin));
     }
 
     private User saved() {

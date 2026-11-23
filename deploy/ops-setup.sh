@@ -38,6 +38,9 @@ run() {
 }
 
 monitoring() {
+  # SUPERSEDED (2026-11-23): use `ALERT_EMAIL=you@example.com python deploy/monitoring-setup.py` instead. It needs only
+  # `gcloud auth` (no alpha/beta components), is safe to run again, and covers the web app, the certificate and the database too.
+  # This older function is kept for reference.
   : "${ALERT_EMAIL:?set ALERT_EMAIL}"
   CHANNEL=$(gcloud beta monitoring channels create --project "$PROJECT" \
     --display-name="Econz CRM alerts" --type=email --channel-labels=email_address="$ALERT_EMAIL" \

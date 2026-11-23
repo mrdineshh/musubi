@@ -40,6 +40,29 @@ chrome.runtime.onInstalled.addListener(async (details) => {
   }
 });
 
+const ACCESS_FRESH_MS = 5 * 60 * 1000;
+
+/**
+ * Whether an administrator has switched the extension on for this person (permission extension.use on the server).
+ * The answer is kept in storage as {enabled, at}: it is re-checked at most every few minutes, and when the sign-in
+ * has lapsed or the network is down the last known answer stands, so a brief outage never makes the panel vanish.
+ */
+async function refreshAccess(force) {
+  const { extensionAccess } = await chrome.storage.local.get('extensionAccess');
+  const known = extensionAccess && typeof extensionAccess.enabled === 'boolean' ? extensionAccess : null;
+  if (!force && known && Date.now() - (known.at || 0) < ACCESS_FRESH_MS) return known.enabled;
+
+  const { token } = await getConfig();
+  if (!token) return known ? known.enabled : false;
+
+  const res = await apiFetch('/api/v1/email/extension/access', 'GET');
+  if (res && res.success && res.data && typeof res.data.enabled === 'boolean') {
+    await chrome.storage.local.set({ extensionAccess: { enabled: res.data.enabled, at: Date.now() } });
+    return res.data.enabled;
+  }
+  return known ? known.enabled : false;
+}
+
 // Helper to get stored auth token and API URL
 async function getConfig() {
   return new Promise((resolve) => {
@@ -88,6 +111,10 @@ async function apiFetch(endpoint, method = 'GET', body = null) {
     const data = await response.json().catch(() => null);
 
     if (!response.ok) {
+      if (response.status === 403 && data && data.error && data.error.code === 'EXTENSION_NOT_ENABLED') {
+        // Switched off by an administrator: every panel hides itself (see EconzUi.gate).
+        chrome.storage.local.set({ extensionAccess: { enabled: false, at: Date.now() } });
+      }
       if (response.status === 401) {
         // The sign-in token lasts about an hour; an open Musubi tab holds the live session and can renew it.
         requestAuthSync();
@@ -127,6 +154,13 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           }
           await chrome.storage.local.set(allowed);
           sendResponse({ success: true });
+          // A new sign-in may be a different person: ask the server who is selected (fresh answer, not the cached one).
+          if (allowed.authToken) refreshAccess(true).catch(() => {});
+          break;
+        }
+
+        case 'GET_ACCESS': {
+          sendResponse({ success: true, data: { enabled: await refreshAccess(false) } });
           break;
         }
 

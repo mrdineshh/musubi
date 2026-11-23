@@ -208,5 +208,32 @@
     </svg>`;
   }
 
-  window.EconzUi = { initLauncher, initPanel, flashDone, skeleton, symbol };
+  /**
+   * The extension is switched on per person by an administrator (Admin > Extension access in Musubi). Runs `start`
+   * once, only when this person has been selected, and hides every Musubi element again if the access is taken away
+   * (the sidebar stylesheet hides anything marked by the data-musubi-off attribute on the page).
+   * Until the extension knows the person's access (not signed in to Musubi yet), nothing is shown.
+   */
+  function gate(start) {
+    let started = false;
+    const apply = (on) => {
+      document.documentElement.toggleAttribute('data-musubi-off', !on);
+      if (on && !started) {
+        started = true;
+        try { start(); } catch (e) { console.warn('[Musubi] start failed', e); }
+      }
+    };
+    try {
+      if (!chrome?.runtime?.id) return;
+      chrome.runtime.sendMessage({ type: 'GET_ACCESS' }, (res) => {
+        if (chrome.runtime.lastError) return;
+        apply(!!(res && res.success && res.data && res.data.enabled));
+      });
+      chrome.storage.onChanged.addListener((changes, area) => {
+        if (area === 'local' && changes.extensionAccess) apply(!!(changes.extensionAccess.newValue || {}).enabled);
+      });
+    } catch (e) { /* extension reloaded */ }
+  }
+
+  window.EconzUi = { initLauncher, initPanel, flashDone, skeleton, symbol, gate };
 })();

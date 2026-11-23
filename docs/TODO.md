@@ -1,6 +1,9 @@
 # Musubi - to do
 
-The single to-do list. Last updated 2026-11-23 (live: backend 00162-5mx, frontend 00167-vxp, both rel-20261123-1; schema V77; everything pushed). Tick an item off or delete it once it is done and checked.
+The single to-do list. Last updated 2026-11-23, evening. Live: backend 00162-5mx, frontend 00169-hrp (schema V77).
+**Built and tested but NOT yet deployed or committed (2026-11-23 evening): the extension access switch (V78, Admin > Extension access, extension 3.7.0),
+the hard-coded super admin address removed, dead login CSS removed, compiler warnings fixed.** Deploy order: backend (runs V78), then frontend,
+then give testers extension 3.7.0. Already live in Google Cloud: monitoring and alerts, and "API key 1" deleted. Tick an item off or delete it once it is done and checked.
 Decisions, how things work and deploy history live in the project memory notes, not here.
 
 Sections: 1 Go-live (do next) · 2 Security and access · 3 Operations · 4 Data and platform · 5 Product: Contracts ·
@@ -48,13 +51,31 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       panel asks to sign in (opens Musubi). Option for later: let the extension refresh quietly in a background tab, or hold a
       refresh token (a security trade-off; not done).
 - [ ] Open mail/calendar tabs need one reload after installing (Chrome does not inject into already-open Google pages).
-- [ ] Chrome Web Store: publish as Private (needs a privacy policy, permission justifications, screenshots). The Store assigns its own
-      key and ID, so then copy the key into the manifest and update `CORS_ALLOWED_EXTENSION_IDS`. Later: private to the domain or
-      Workspace force-install by group. Until then testers use Load unpacked with the zip.
-- [ ] Optional: a server-side switch so only approved users see the sidebar.
+- [x] **Who sees the extension is now chosen in Musubi (built 2026-11-23, not deployed).** Admin > **Extension access**: one switch per person,
+      search, "has it / does not" filter, bulk on/off for the people shown. Behind it is the permission `extension.use` (V78; only Super
+      Admins have it by default, and always; a role can be given it too under Permissions). The server enforces it: every endpoint that
+      exists only for the extension (`/api/v1/email/extension/**`, calendar `context` and `sync-event`) answers 403 `EXTENSION_NOT_ENABLED`
+      to anyone not switched on. The extension (3.7.0) asks `GET /api/v1/email/extension/access` and shows nothing at all (no logo tab, no
+      calls) unless the answer is yes; the answer is re-checked every few minutes and on every sign-in, so a change in Musubi shows up in
+      Gmail and Calendar within minutes, with nothing to update or reinstall. The popup says "not switched on" when that is the case.
+      A new person: install, open Musubi once and sign in, then the logo tab appears (the extension must know who they are first).
+      NOTE: testers who have an older version (3.5/3.6) will get errors once V78 is live until they are switched on and updated.
+- [ ] **Distribution plan (decide and do):** Chrome Web Store, visibility **Private**/domain-only, plus the Workspace admin **force-installing**
+      it for the whole organisation in the Admin console (Devices > Chrome > Apps & extensions > Users & browsers > add by extension ID).
+      Result: nobody installs anything by hand, updates reach everyone automatically (publish a new version; Chrome updates within hours),
+      and because who sees it is decided by the Extension access page, installing it for everyone is harmless (it stays invisible).
+      Steps: (1) register a Chrome Web Store developer account (one-time US$5; use a company Google account, not a personal one);
+      (2) write and host a privacy policy page (can be a page on musubi.econz.ai) and the permission justifications (storage, scripting,
+      activeTab, Gmail and Calendar and Musubi hosts); (3) screenshots; (4) upload `extension-dist/musubi-extension-<version>.zip`,
+      set visibility Private (or Unlisted), submit; review takes a few days and can be longer because of the Gmail host permission;
+      (5) keep the extension ID: upload the existing key (the manifest `key`) when the Store allows it, otherwise add the new ID to
+      `CORS_ALLOWED_EXTENSION_IDS` (comma-separated, so both can live side by side during the switch); (6) ask the Workspace admin to
+      force-install it by ID for the organisation (or an org unit). Fallback while waiting for review: the zip + Load unpacked, as today.
+      Self-hosted CRX force-install is possible but needs managed browsers and our own update server: not recommended.
 
 ## 2. Security and access
 - [ ] **Second project owner.** Only `pardhesh.m@econz.net` is owner, so the secrets cannot be recovered if that account is lost.
+      DECIDED 2026-11-23: do it before real production use, not before test users.
 - [ ] **Remove the legacy browser-supplied Google token path** (`GoogleTokenService.resolveForRequest` /
       `rememberClientToken`, the login-time `connectGoogleServices` popup that asks for Gmail/Calendar scopes and keeps the
       token in `sessionStorage`). Since 2026-11-17 the path is SAFE (Google must confirm the token belongs to the user's own
@@ -62,20 +83,25 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       server. Remove it once everyone has connected (check `user_oauth_tokens` for rows without a refresh token).
 - [ ] **Database user.** The backend connects as `postgres` (superuser). Create a dedicated user with only the rights the app
       needs (Flyway needs DDL rights, so either a separate migration user or a owner-level app user) and switch `DB_USERNAME`.
+      DECIDED 2026-11-23: kept as is for the test users; change before real production use.
 - [x] `localhost` removed from Firebase Authorized domains (2026-11-22). Re-add it only when you want local sign-in (see below).
-- [ ] Email/calendar hardening, smaller items from the 2026-11-17 review: make the OAuth `state` nonce single-use; stop hardcoding `pardhesh.m@econz.net` as bootstrap
-      admin and fallback owner (`UserService.isBootstrapAdminEmail`, `AdminService.deleteUser`); unit tests for the new access
-      checks on email send and meeting create.
-- [ ] **Campaign sending is ON in production** (`CAMPAIGN_SENDING_ENABLED=true`; Scheduler jobs `crm-campaign-send` and
-      `crm-campaign-journey-tick` run every minute and are ENABLED). What it means: the master switch that lets Campaigns actually email
-      people. With it off, campaigns can be built but not started and nothing is sent. With it on, a campaign owner who starts a campaign
-      (or approves a journey) makes the system send to the campaign's audience from THAT PERSON'S OWN Gmail (at most about 40 emails a
-      minute; Gmail's own cap and our 500 a day per sender apply), each email carrying an unsubscribe link that points at the backend
-      address (`CAMPAIGN_PUBLIC_BASE_URL`), with open/click tracking. Nothing goes out unless someone starts a campaign, so it is safe to
-      leave on while no one does. Decision pending: leave it on, or switch it off until real campaigns are planned (the footer's postal
-      address and bounce detection are still missing, see section 6).
-- [ ] **"API key 1"** (Vertex AI only, no app restriction): find what uses it, then delete or restrict it. Also the Gemini
-      keys `connecter_project` and `synthetic_data_project` if they are not used.
+- [x] The hard-coded super admin address is gone (2026-11-23, not deployed yet): the super admin is whoever holds the SUPER_ADMIN role
+      (`UserService`/`RbacService` no longer special-case an email; the "fallback owner" of auto-created companies is the oldest
+      Super Admin). Replaced the old protections with one rule: the last Super Admin cannot be deleted, demoted or have the role
+      removed (`AdminService.requireAnotherSuperAdmin`). V78 gives the role back to the original owner only if nobody holds it, so no
+      lockout is possible on deploy.
+- [ ] Email/calendar hardening, smaller items from the 2026-11-17 review: make the OAuth `state` nonce single-use; unit tests for the
+      new access checks on email send and meeting create.
+- [x] **Campaign sending stays ON in production (DECIDED 2026-11-23)** (`CAMPAIGN_SENDING_ENABLED=true`; Scheduler jobs `crm-campaign-send`
+      and `crm-campaign-journey-tick` run every minute). Nothing goes out unless a campaign owner starts a campaign or approves a
+      journey; mail is sent from that person's own Gmail (about 40 a minute, 500 a day per sender), with an unsubscribe link at
+      `CAMPAIGN_PUBLIC_BASE_URL` and open/click tracking. Still missing (section 6): the footer's postal address and bounce detection.
+- [x] **"API key 1" deleted 2026-11-23.** It was a Vertex AI key tied to the service account `vertex-express@`, restricted to the Vertex AI API
+      only. Nothing used it: the backend reaches Vertex with its own service account (Application Default Credentials, `GeminiClient`),
+      no key exists in the repo, the extension or the Cloud Run settings, and the web app uses a different key (the Firebase browser key).
+      A deleted key can be brought back for 30 days: `gcloud services api-keys undelete 3fe426fb-539e-48ba-937b-b0eeb93e5a5d`.
+- [ ] The two Gemini keys `connecter_project` and `synthetic_data_project` (Generative Language API, created in March, no app restriction)
+      are also not used by this app; delete them if nothing else of yours uses them.
 - [ ] Cloud Armor / edge rate limiting (optional now). Since 2026-11-18 the app itself limits per client address: 60/min for the
       signing page, unsubscribe and the OAuth callback, 1200/min for campaign open/click links (`PublicRateLimiter`,
       `API_RATE_LIMIT_*` settings), on top of the 600/min per signed-in user. Google's pushes are verified by token instead.
@@ -84,20 +110,25 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       Drive APIs if nothing else uses them (the app stopped asking for them on 2026-11-02).
 - [ ] **Know and tell users:** the app asks for `gmail.readonly` and `gmail.send` (whole mailbox, send as the user), so anyone
       who can run the backend or read the database and key can reach connected mailboxes. The tester guide says so.
-- [ ] The OAuth consent screen is **Internal** (only Workspace users can sign in). If testers are outside the Workspace,
-      publish as External with test users or go through verification.
+- [x] The OAuth consent screen is **Internal** and stays that way (DECIDED 2026-11-23: only Econz members use Musubi).
 - [ ] Add `http://localhost:4200/*` back to the Firebase API key referrers, and to CORS, **only** when real data goes into
       prod and you want local sign-in (removed on purpose for now).
 
 ## 3. Operations
-- [ ] Monitoring and alerts: **skipped on purpose for now.** When wanted, run `deploy/ops-setup.sh monitoring` from Cloud
-      Shell (needs the gcloud alpha/beta components, not installed locally) with `ALERT_EMAIL=pardhesh.m@econz.net`.
-- [ ] A Cloud Scheduler failure alert (part of the monitoring script).
+- [x] **Monitoring and alerts are ON (2026-11-23)**, emailing `pardhesh.m@econz.net` through the notification channel "Musubi alerts" (created with
+      `python deploy/monitoring-setup.py`, safe to run again; no Cloud Shell needed). Two uptime checks every 5 minutes (backend health,
+      https://musubi.econz.ai/) and nine alert policies: backend down, web app down, certificate under 14 days left, more than 5 server
+      errors in 5 minutes, p95 latency above 5 s for 10 minutes, backend crashed or failed a health probe, a Cloud Scheduler job
+      failed, database disk above 85 %, database CPU above 90 % for 15 minutes. Where to look: Google Cloud console > Monitoring >
+      Alerting. To add a second address or a phone/Chat channel: Alerting > Edit notification channels, then add it to the policies.
+- [ ] Alert follow-ups: send a test notification once (Monitoring > Alerting > Notification channels > Musubi alerts > Send test), and
+      tune the thresholds after a week of real use if they are too noisy or too quiet.
 - [ ] Re-check costs in the billing console once testers use the assistant (Vertex AI is the usage-based part).
 - Not wanted: auto deploy from GitHub (a Cloud Build trigger). Deploys stay manual.
 
 ## 4. Data and platform
-- [ ] **Clear the fake data** in `econz-crm-prod` just before real use. Needs the baseline migration below so an empty
+- [ ] **Clear the fake data** in `econz-crm-prod` just before real use (DECIDED 2026-11-23: the fake data stays for the test users;
+      real data is not here yet, so this waits). Needs the baseline migration below so an empty
       database can be rebuilt; take a manual backup first (`gcloud sql backups create --instance econz-crm-prod`).
 - [ ] A baseline migration (`V1`) generated with `pg_dump` from the real schema, so an EMPTY database can be built from
       scratch (the old SQL in `db/legacy` cannot).
@@ -128,7 +159,7 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       The contract numbering counter was not rewound, so the next order skips 0009's slot only if it was the latest.
 
 ## 5. Product: Contracts
-**Waiting on Pardhesh**
+**Waiting on Pardhesh** (2026-11-23: real data is not available yet, so these wait)
 - [ ] **Real list prices.** The 78 Orbit SKUs have SAMPLE prices (marked as sample). Replace them with Econz's real list price
       per plan and currency before go-live (Products & rates, open a SKU).
 - [ ] **Google Cloud SKUs.** Not in the catalogue yet (e.g. Compute Engine). Need the list and, if Google Cloud orders print
@@ -139,8 +170,7 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       as in the Orbit form. If there is also a separate sales incentive, give the rule.
 - [ ] Signer designation: confirm the Econz signer's designation (profile "Designation") is filled in.
 
-**Still to test in the browser** (built 2026-11-16, not exercised): "Send back unchanged", select-text comments (quote),
-customer decline, phone numbers.
+**Contract flows tested by Pardhesh 2026-11-23: good** (send back unchanged, select-text comments, customer decline, phone numbers).
 
 **Parked on purpose**
 - [ ] **Orbit data import.** The `import_refs` table is ready; needs a sample export from Orbit when the time comes.
@@ -165,13 +195,14 @@ customer decline, phone numbers.
       Checked after deploy: title and icons live, new login text in the live bundle, readiness UP, no errors, CORS accepts
       musubi.econz.ai and the extension ID and refuses a stranger origin. User tested it: good.
 - [x] User test pass of the rebrand, login, animation and extension: done 2026-11-23, results good. New findings go here, one line each.
+- [x] Dead login CSS removed 2026-11-23 (`.login-wrapper`, `.login-card`, orbs, `.btn-google` and friends: 110 lines in `styles.css` and
+      `styles/modern.css`; the generated dark file no longer exists). Nothing used them.
 - [ ] Rebrand leftovers, all optional: customer emails use a text header (MUSUBI), no logo image (mail clients strip
-      inline SVG; would need a hosted PNG); the old login styles (`.login-wrapper`, `.login-card`, orbs) are dead CSS in
-      `styles.css`, `modern.css` and the generated dark file; the old Econz logo files in `frontend/public` and
+      inline SVG; would need a hosted PNG); the old Econz logo files in `frontend/public` and
       `frontend/src/assets` are unused but kept on purpose (campaign emails may embed them by URL); the in-app colours now follow
       the Musubi design (see the theme redesign line above).
-- [ ] The frontend bundle budget warning is back (initial 905 kB vs 700 kB budget; the Musubi logo components and the
-      sign-in animation overlay are in the initial bundle). It is a warning, not a failure.
+- [x] Frontend bundle budget: **fixed.** Initial bundle is now 646 kB against the 700 kB budget (it was 905 kB before the theme rework
+      removed the generated dark-mode stylesheet). The build now has no warnings at all (four Angular template warnings fixed too).
 - [ ] No frontend unit-test runner is installed (`ng test` has nothing to run); only the backend (831 tests) is covered.
 
 ## 8. Documentation

@@ -1716,9 +1716,11 @@
   }
 
   // Start initialization
+  // Only for people an administrator has switched the extension on for (see EconzUi.gate).
+  const startGated = () => window.EconzUi.gate(init);
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
+    document.addEventListener('DOMContentLoaded', startGated);
   } else {
-    init();
+    startGated();
   }
 })();

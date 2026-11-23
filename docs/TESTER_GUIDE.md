@@ -31,6 +31,10 @@ Thank you for testing. This page tells you how to get started and how to report 
 
 If the panel says **Connect Google in CRM > Profile**, follow section 2 above.
 
+> **The extension is switched on person by person** (an administrator does it under **Extension access** in Musubi). If you installed it
+> but no Musubi logo tab appears in Gmail or Calendar after you have signed in at https://musubi.econz.ai, you have not been switched on
+> yet: ask the person who invited you. When you are switched on it appears within a few minutes, with nothing to reinstall.
+
 > **Your sign-in in the extension lasts about an hour.** It is renewed automatically while a Musubi tab is open. If the panel asks you to
 > sign in again, open https://musubi.econz.ai in any tab (or click the sign-in button in the panel) and it reconnects within seconds.
 > To update the extension, extract the new zip over the same folder, then click the reload arrow on its card in `chrome://extensions`.

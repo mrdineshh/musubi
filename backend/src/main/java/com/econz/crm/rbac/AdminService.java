@@ -9,7 +9,6 @@ import com.econz.crm.team.TeamRepository;
 import com.econz.crm.team.dto.TeamSummaryResponse;
 import com.econz.crm.user.User;
 import com.econz.crm.user.UserRepository;
-import com.econz.crm.user.UserService;
 import com.econz.crm.user.UserVisibilityService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -89,8 +88,7 @@ public class AdminService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userId));
 
-        boolean isBootstrapAdmin = UserService.isBootstrapAdminEmail(user.getEmail());
-        boolean targetIsSuperAdmin = isBootstrapAdmin || (user.getRole() != null && "SUPER_ADMIN".equalsIgnoreCase(user.getRole().getName()));
+        boolean targetIsSuperAdmin = user.getRole() != null && "SUPER_ADMIN".equalsIgnoreCase(user.getRole().getName());
 
         // Non-super-admins cannot modify super admins
         if (targetIsSuperAdmin && !rbacService.isSuperAdmin(actor)) {
@@ -102,9 +100,6 @@ public class AdminService {
         }
 
         if (req.email() != null && !req.email().isBlank() && !req.email().equalsIgnoreCase(user.getEmail())) {
-            if (isBootstrapAdmin) {
-                throw new IllegalArgumentException("Cannot change email of bootstrap administrator account (" + user.getEmail() + ").");
-            }
             String newEmail = req.email().trim().toLowerCase();
             if (userRepository.existsByEmailIgnoreCase(newEmail)) {
                 throw new IllegalArgumentException("Email '" + newEmail + "' is already in use by another user.");
@@ -121,8 +116,8 @@ public class AdminService {
                 throw new ForbiddenException("Only Super Admins can assign the SUPER_ADMIN role.");
             }
 
-            if (isBootstrapAdmin && !"SUPER_ADMIN".equalsIgnoreCase(role.getName())) {
-                throw new IllegalArgumentException("Primary administrator account (" + user.getEmail() + ") must retain the SUPER_ADMIN role.");
+            if (targetIsSuperAdmin && !"SUPER_ADMIN".equalsIgnoreCase(role.getName())) {
+                requireAnotherSuperAdmin(user, "change the role of");
             }
 
             // Block role change if user manages active teams and the new role is not SALES_MANAGER
@@ -153,8 +148,8 @@ public class AdminService {
 
             user.setRole(role);
         } else if (Boolean.TRUE.equals(req.unassignRole())) {
-            if (isBootstrapAdmin) {
-                throw new IllegalArgumentException("Cannot remove role from primary administrator account (" + user.getEmail() + ").");
+            if (targetIsSuperAdmin) {
+                requireAnotherSuperAdmin(user, "remove the role of");
             }
             // Block role removal if user manages active teams
             if (teamRepository.existsActiveByManagerId(user.getId())) {
@@ -172,16 +167,23 @@ public class AdminService {
         return result;
     }
 
+    /** The application must always keep at least one Super Admin: refuse any change that would remove the last one. */
+    private void requireAnotherSuperAdmin(User target, String action) {
+        if (userRepository.countByRole_Name("SUPER_ADMIN") <= 1) {
+            throw new IllegalArgumentException("Cannot " + action + " '" + target.getDisplayName()
+                    + "': they are the only Super Admin. Make someone else a Super Admin first.");
+        }
+    }
+
     @Transactional
     public void deleteUser(UUID userId, User actor) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userId));
 
-        if (UserService.isBootstrapAdminEmail(user.getEmail())) {
-            throw new IllegalArgumentException("Cannot delete primary administrator account (" + user.getEmail() + ").");
-        }
-
         boolean targetIsSuperAdmin = user.getRole() != null && "SUPER_ADMIN".equalsIgnoreCase(user.getRole().getName());
+        if (targetIsSuperAdmin) {
+            requireAnotherSuperAdmin(user, "delete");
+        }
         if (targetIsSuperAdmin && !rbacService.isSuperAdmin(actor)) {
             throw new ForbiddenException("Only Super Admins can delete Super Admin accounts.");
         }
@@ -386,6 +388,36 @@ public class AdminService {
                             null, null);
                     userPermissionRepository.delete(up);
                 });
+    }
+
+    // ─── Extension access ─────────────────────────────────────────────────────
+
+    private static final String EXTENSION_PERMISSION = "extension.use";
+
+    @Transactional(readOnly = true)
+    public List<ExtensionAccessResponse> getExtensionAccess() {
+        return userRepository.findAllByOrderByNameAsc().stream().map(this::toExtensionAccess).toList();
+    }
+
+    /** Switches the browser extension on or off for one user (an explicit per-user permission override). */
+    @Transactional
+    public ExtensionAccessResponse setExtensionAccess(UUID userId, boolean enabled, User actor) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userId));
+        if (rbacService.isSuperAdmin(user)) {
+            throw new IllegalArgumentException("Super Admins always have the extension; it cannot be switched off for them.");
+        }
+        Permission permission = permissionRepository.findByName(EXTENSION_PERMISSION)
+                .orElseThrow(() -> new ResourceNotFoundException("Permission not found: " + EXTENSION_PERMISSION));
+        setUserPermissionOverride(userId, new UserPermissionOverrideRequest(permission.getId(), enabled), actor);
+        return toExtensionAccess(user);
+    }
+
+    private ExtensionAccessResponse toExtensionAccess(User u) {
+        boolean locked = rbacService.isSuperAdmin(u);
+        return new ExtensionAccessResponse(u.getId(), u.getDisplayName(), u.getEmail(), u.getProfilePicture(),
+                u.getRole() != null ? u.getRole().getName() : null,
+                locked || rbacService.hasPermission(u, EXTENSION_PERMISSION), locked);
     }
 
     // ─── Mappers ──────────────────────────────────────────────────────────────

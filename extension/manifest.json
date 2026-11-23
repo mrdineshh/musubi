@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Musubi",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAoni1nrHqpedfCShMb931SlUukoANPPx00sUNmQf4FO5dqkxC/ZiWDlhP8zZgujwyxnmD/5CL9/9EuJBgNkRJTdJ3oGrcfiyzh+kV5Rgqo2ams74aT86PK4kWw+cLTw5fj/ucp2HehdYBznpc8EdFQN1pKcAjU3yZ8zXcMIF+nFyYbn7upyBQigZ0kVxd0uWPTD9RIfBgizokUu6uABpNsnlUt7JKaK0FenoF33aXl9a/xViGLSH16QpkKmJ6t6AATJd2dn93A2WGyyXpzjR+qr1NFqs00+kGCIJ7Z1mNahw/2OyDv0nlUg+4OJbx00faJ+Ddx0ofQ9s32CMysxpaVQIDAQAB",
-  "version": "3.6.0",
+  "version": "3.7.0",
   "description": "Connect your Gmail and Google Calendar to Musubi. Automatically log emails, store threads, manage contacts, and sync meetings without leaving Google.",
   "permissions": [
     "storage",

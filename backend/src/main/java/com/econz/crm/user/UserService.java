@@ -8,28 +8,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Set;
-
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class UserService {
 
-    /**
-     * Hard-coded bootstrap Super Admin email.
-     * Only pardhesh.m@econz.net is the platform Super Admin.
-     * This account will always be active and always hold the SUPER_ADMIN role.
-     */
-    public static final Set<String> BOOTSTRAP_ADMIN_EMAILS = Set.of(
-            "pardhesh.m@econz.net"
-    );
-
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
-
-    public static boolean isBootstrapAdminEmail(String email) {
-        return email != null && BOOTSTRAP_ADMIN_EMAILS.contains(email.toLowerCase().trim());
-    }
 
     /**
      * Authenticates a returning OAuth user against the CRM user registry.
@@ -41,8 +26,6 @@ public class UserService {
      */
     @Transactional
     public User authenticateOAuthUser(String firebaseUid, String email, String name, String photo) {
-        boolean isBootstrapAdmin = isBootstrapAdminEmail(email);
-
         // ── Step 1: Match by firebase_uid (returning user) ─────────────────────
         return userRepository.findByFirebaseUid(firebaseUid)
                 .map(user -> {
@@ -56,11 +39,6 @@ public class UserService {
                     }
                     if (photo != null && !photo.equals(user.getProfilePicture())) {
                         user.setProfilePicture(photo);
-                    }
-
-                    // Bootstrap super admin is always elevated
-                    if (isBootstrapAdmin || isBootstrapAdminEmail(user.getEmail())) {
-                        ensureSuperAdminRole(user);
                     }
 
                     return userRepository.save(user);
@@ -86,10 +64,6 @@ public class UserService {
                         }
                         if (photo != null) preCreated.setProfilePicture(photo);
 
-                        if (isBootstrapAdmin || isBootstrapAdminEmail(preCreated.getEmail())) {
-                            ensureSuperAdminRole(preCreated);
-                        }
-
                         return userRepository.save(preCreated);
                     }
 
@@ -100,18 +74,5 @@ public class UserService {
                             "Your email address (" + email + ") is not registered in the CRM. " +
                             "Please contact an administrator to request access.");
                 });
-    }
-
-    private void ensureSuperAdminRole(User user) {
-        if (user.getRole() == null || !"SUPER_ADMIN".equalsIgnoreCase(user.getRole().getName())) {
-            roleRepository.findByName("SUPER_ADMIN").ifPresentOrElse(
-                    user::setRole,
-                    () -> log.warn("SUPER_ADMIN role not found in DB for bootstrap admin {}.", user.getEmail())
-            );
-        }
-    }
-
-    public boolean isAdminEmail(String email) {
-        return isBootstrapAdminEmail(email);
     }
 }

@@ -223,65 +223,8 @@ tr:hover > td .status-badge, .card:hover .status-badge { transform: scale(1.04);
 .crm-loader-text { font-size: 10.5px; font-weight: 600; letter-spacing: 0.02em; color: var(--primary-700); margin: 0; animation: crm-loader-text 1.6s ease-in-out infinite; }
 @keyframes crm-loader-text { 0%, 100% { opacity: 0.65; } 50% { opacity: 1; } }
 
-/* ── Login page ──────────────────────────────────────────────────────────── */
-.login-wrapper { position: relative; overflow: hidden; isolation: isolate; }
-.login-wrapper::before {
-  content: ''; position: absolute; inset: 0; z-index: -2;
-  background:
-    radial-gradient(60% 50% at 20% 15%, color-mix(in srgb, var(--primary) 18%, transparent) 0%, transparent 70%),
-    radial-gradient(55% 45% at 85% 85%, color-mix(in srgb, var(--musubi-sky) 16%, transparent) 0%, transparent 70%),
-    var(--bg-base);
-}
-.login-orb {
-  position: absolute; z-index: -1; border-radius: 50%; filter: blur(40px); opacity: 0.55; pointer-events: none;
-  animation: login-drift 16s ease-in-out infinite alternate;
-}
-.login-orb--1 { width: 320px; height: 320px; left: -80px; top: -70px; background: radial-gradient(circle, var(--primary-200), transparent 70%); }
-.login-orb--2 { width: 380px; height: 380px; right: -110px; bottom: -120px; background: radial-gradient(circle, var(--viz-blue), transparent 70%); animation-duration: 20s; animation-delay: -6s; }
-.login-orb--3 { width: 220px; height: 220px; left: 55%; top: 8%; background: radial-gradient(circle, var(--primary-100), transparent 70%); animation-duration: 24s; animation-delay: -12s; }
-@keyframes login-drift {
-  from { transform: translate3d(0, 0, 0) scale(1); }
-  to   { transform: translate3d(40px, 30px, 0) scale(1.12); }
-}
-.login-card {
-  border-radius: 12px;
-  border-color: color-mix(in srgb, var(--primary) 14%, transparent);
-  background: color-mix(in srgb, var(--bg-surface) 82%, transparent);
-  backdrop-filter: blur(14px) saturate(1.2);
-  box-shadow: 0 24px 48px -16px rgba(10, 14, 35, 0.28), 0 6px 14px -6px rgba(10, 14, 35, 0.12);
-  animation: econz-pop 0.7s var(--ease-out) backwards;
-  overflow: hidden;
-  position: relative;
-}
-.login-card::before {
-  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px;
-  background: linear-gradient(90deg, var(--primary), var(--viz-blue), var(--primary));
-  background-size: 200% 100%; animation: login-bar 5s linear infinite;
-}
 @keyframes login-bar { to { background-position: -200% 0; } }
-.login-logo { animation: econz-rise 0.7s var(--ease-out) 0.1s backwards; }
-.login-logo img { animation: econz-float 4.5s ease-in-out infinite; }
 @keyframes econz-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
-.login-title    { animation: econz-rise 0.7s var(--ease-out) 0.18s backwards; }
-.login-subtitle { animation: econz-rise 0.7s var(--ease-out) 0.24s backwards; }
-.login-actions  { animation: econz-rise 0.7s var(--ease-out) 0.32s backwards; }
-.login-footnote { margin-top: 10px; font-size: 9px; color: var(--text-muted); animation: econz-fade-in 1s ease 0.6s backwards; }
-
-.btn-google { position: relative; overflow: hidden; transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base), border-color var(--dur-fast), background-color var(--dur-fast); }
-.btn-google::after {
-  content: ''; position: absolute; inset: 0;
-  background: linear-gradient(110deg, transparent 30%, color-mix(in srgb, var(--primary) 18%, transparent) 50%, transparent 70%);
-  transform: translateX(-120%);
-}
-.btn-google:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 8px 18px -8px rgba(9, 53, 99, 0.4); }
-.btn-google:hover:not(:disabled)::after { transform: translateX(120%); transition: transform 0.7s var(--ease-out); }
-.btn-google:active:not(:disabled) { transform: scale(0.97); }
-.btn-google-busy { display: inline-flex; align-items: center; gap: 6px; }
-.btn-google-spinner {
-  width: 10px; height: 10px; border-radius: 50%;
-  border: 2px solid color-mix(in srgb, var(--primary) 20%, transparent); border-top-color: var(--primary-700);
-  animation: spin 0.7s linear infinite;
-}
 
 /* ── List pages: header, toolbar, search, filters, empty state ───────────── */
 .page-header { animation: econz-rise var(--dur-slow) var(--ease-out) backwards; }

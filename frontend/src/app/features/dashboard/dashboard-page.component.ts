@@ -221,13 +221,13 @@ interface Kpi { key: string; label: string; value: string; sub: string; icon: st
           <section class="grid" [class.g3]="pipelineCols() === 3" [class.g2]="pipelineCols() === 2">
             @if (rbac.can('deal.view')) {
               <dx-card title="Deals by stage" subtitle="Distribution across the sales pipeline" report="deal-value-by-stage">
-                @if (d.dealsByStage?.length) {
+                @if (d.dealsByStage.length) {
                   <dx-bar-list [items]="d.dealsByStage" labelKey="stage" valueKey="count" [fmt]="fmtNum" [showShare]="true"/>
                 } @else { <div class="empty">No deal records in your visibility scope.</div> }
               </dx-card>
 
               <dx-card title="Deal value by stage" subtitle="Monetary volume per pipeline stage" report="deal-value-by-stage">
-                @if (d.dealValueByStage?.length) {
+                @if (d.dealValueByStage.length) {
                   <dx-bar-list [items]="d.dealValueByStage" labelKey="stage" valueKey="totalAmount" [fmt]="fmtCur"/>
                 } @else { <div class="empty">No deal value for the selected period.</div> }
               </dx-card>
@@ -270,7 +270,7 @@ interface Kpi { key: string; label: string; value: string; sub: string; icon: st
         <!-- ═══ Activities over time ═══ -->
         @if (d.userRole !== 'MARKETING') {
           <dx-card title="Activities over time" subtitle="Engagement and logged tasks within your visibility scope">
-            <dx-area-chart [points]="d.activitiesOverTime ?? []" color="var(--dx-blue)" unit="activities" [height]="120" emptyText="No activities logged in the selected period"/>
+            <dx-area-chart [points]="d.activitiesOverTime" color="var(--dx-blue)" unit="activities" [height]="120" emptyText="No activities logged in the selected period"/>
           </dx-card>
         }
 

@@ -15,4 +15,7 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     boolean existsByFirebaseUid(String firebaseUid);
     boolean existsByEmailIgnoreCase(String email);
     List<User> findAllByOrderByNameAsc();
+    /** Users holding the given role, oldest account first (used to find the super admin). */
+    List<User> findByRole_NameOrderByCreatedAtAsc(String roleName);
+    long countByRole_Name(String roleName);
 }

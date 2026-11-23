@@ -27,6 +27,19 @@ export interface UserAdminDto {
   primaryTeam?: TeamSummaryDto | null;
 }
 
+/** One row of Admin > Extension access. */
+export interface ExtensionAccessDto {
+  id: string;
+  name: string;
+  email: string;
+  profilePicture: string | null;
+  roleName: string | null;
+  /** The browser extension is visible to this person. */
+  enabled: boolean;
+  /** Super Admins always have it. */
+  locked: boolean;
+}
+
 export interface RoleDto {
   id: string;
   name: string;
@@ -153,6 +166,16 @@ export class UserApiService {
   /** Admin: list all users with role info */
   adminListUsers(): Observable<ApiResponse<UserAdminDto[]>> {
     return this.api.get<ApiResponse<UserAdminDto[]>>('/admin/users');
+  }
+
+  /** Admin: who the browser extension is switched on for */
+  adminExtensionAccess(): Observable<ApiResponse<ExtensionAccessDto[]>> {
+    return this.api.get<ApiResponse<ExtensionAccessDto[]>>('/admin/extension-access');
+  }
+
+  /** Admin: switch the browser extension on or off for one person */
+  adminSetExtensionAccess(userId: string, enabled: boolean): Observable<ApiResponse<ExtensionAccessDto>> {
+    return this.api.put<ApiResponse<ExtensionAccessDto>>(`/admin/extension-access/${userId}`, { enabled });
   }
 
   /** Admin: create/pre-register a new CRM user */

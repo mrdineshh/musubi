@@ -9,4 +9,5 @@ import java.util.UUID;
 @Repository
 public interface PermissionRepository extends JpaRepository<Permission, UUID> {
     List<Permission> findByModule(String module);
+    java.util.Optional<Permission> findByName(String name);
 }

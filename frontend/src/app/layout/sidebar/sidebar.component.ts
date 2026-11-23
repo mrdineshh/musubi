@@ -159,6 +159,13 @@ import { BugReportUiService } from '../../core/services/bug-report-ui.service';
             <span *ngIf="!collapsed">Visibility</span>
           </a>
 
+          <a *ngIf="rbac.can('user.manage_permissions') || rbac.isAdmin()" routerLink="/admin/extension-access" routerLinkActive="active" class="nav-item" id="nav-admin-extension" title="Extension access" (click)="onNavigate()">
+            <svg class="nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20.5 11H19V7a2 2 0 0 0-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4a2 2 0 0 0-2 2v3.8h1.5a2.7 2.7 0 0 1 0 5.4H2V20a2 2 0 0 0 2 2h3.8v-1.5a2.7 2.7 0 0 1 5.4 0V22H17a2 2 0 0 0 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/>
+            </svg>
+            <span *ngIf="!collapsed">Extension access</span>
+          </a>
+
           <a *ngIf="rbac.can('company.assign_owner') || rbac.isAdmin()" routerLink="/admin/ownership-reassignment" routerLinkActive="active" class="nav-item" id="nav-admin-ownership" title="Reassignment" (click)="onNavigate()">
             <svg class="nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="17 1 21 5 17 9"/>

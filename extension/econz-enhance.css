@@ -361,3 +361,8 @@
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ── Not switched on for this person (see EconzUi.gate): nothing of Musubi shows ─────────────────────── */
+html[data-musubi-off] [id^="econz-"] {
+  display: none !important;
+}

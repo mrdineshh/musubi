@@ -34,6 +34,19 @@ import org.springframework.web.bind.annotation.*;
 public class ExtensionController {
 
     private final ExtensionService extensionService;
+    private final com.econz.crm.rbac.RbacService rbacService;
+
+    // ─── GET /access ──────────────────────────────────────────────────────────
+
+    /**
+     * Whether the extension is switched on for the signed-in user (permission extension.use, set by an administrator).
+     * Never refused: the extension asks it to decide whether to show itself at all.
+     */
+    @GetMapping("/access")
+    public ResponseEntity<ApiResponse<java.util.Map<String, Object>>> access(@CurrentUser User currentUser) {
+        return ResponseEntity.ok(ApiResponse.of(java.util.Map.of(
+                "enabled", rbacService.hasPermission(currentUser, ExtensionAccessInterceptor.PERMISSION))));
+    }
 
     // ─── POST /auto-sync (V3.1 correction #1) ────────────────────────────────
 

@@ -5,7 +5,6 @@ import com.econz.crm.company.Company;
 import com.econz.crm.rbac.RbacService;
 import com.econz.crm.user.User;
 import com.econz.crm.user.UserRepository;
-import com.econz.crm.user.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -61,10 +60,7 @@ public class AccountManagerAssigner {
     }
 
     private User superAdmin() {
-        for (String email : UserService.BOOTSTRAP_ADMIN_EMAILS) {
-            var u = users.findByEmailIgnoreCase(email);
-            if (u.isPresent()) return u.get();
-        }
-        return null;
+        // The super admin is whoever holds the SUPER_ADMIN role (the oldest such account when there are several).
+        return users.findByRole_NameOrderByCreatedAtAsc("SUPER_ADMIN").stream().findFirst().orElse(null);
     }
 }

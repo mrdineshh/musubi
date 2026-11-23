@@ -152,7 +152,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
                     <div class="user-info-text">
                       <div class="user-name-line">
                         <span class="user-name">{{ user.name || 'Invited User' }}</span>
-                        <span *ngIf="isBootstrapAdmin(user)" class="super-admin-pill">Super Admin</span>
+                        <span *ngIf="user.roleName === 'SUPER_ADMIN'" class="super-admin-pill">Super Admin</span>
                       </div>
                       <div class="user-email">{{ user.email }}</div>
                     </div>
@@ -165,8 +165,8 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
                     [id]="'role-' + user.id"
                     [ngModel]="user.roleId || ''"
                     (ngModelChange)="onRoleSelect(user, $event)"
-                    [disabled]="savingUserId() === user.id || isBootstrapAdmin(user) || (!rbac.isSuperAdmin() && user.roleName === 'SUPER_ADMIN')"
-                    [title]="isBootstrapAdmin(user) ? 'Bootstrap Super Admin role is protected' : 'Select role'"
+                    [disabled]="savingUserId() === user.id || (!rbac.isSuperAdmin() && user.roleName === 'SUPER_ADMIN')"
+                    title="Select role"
                     class="crm-form-select table-role-select"
                   >
                     <option value="" disabled>— Select Role —</option>
@@ -826,8 +826,6 @@ export class AdminUsersPageComponent implements OnInit {
   rbac = inject(RbacService);
   private toast = inject(ToastService);
 
-  private readonly BOOTSTRAP_ADMIN_EMAILS = ['pardhesh.m@econz.net'];
-
   users = signal<UserAdminDto[]>([]);
   roles = signal<RoleDto[]>([]);
   isLoading = signal(true);
@@ -915,13 +913,8 @@ export class AdminUsersPageComponent implements OnInit {
     }
   }
 
-  isBootstrapAdmin(user: UserAdminDto): boolean {
-    return !!user.email && this.BOOTSTRAP_ADMIN_EMAILS.includes(user.email.toLowerCase().trim());
-  }
-
   canDeleteUser(user: UserAdminDto): boolean {
     if (!this.rbac.can('user.delete')) return false;
-    if (this.isBootstrapAdmin(user)) return false;
     if (user.roleName === 'SUPER_ADMIN' && !this.rbac.isSuperAdmin()) return false;
     if (this.rbac.profile()?.id === user.id) return false;
     return true;
@@ -1006,8 +999,6 @@ export class AdminUsersPageComponent implements OnInit {
   }
 
   onRoleSelect(user: UserAdminDto, newRoleId: string): void {
-    if (this.isBootstrapAdmin(user)) return;
-
     const currentRoleId = user.roleId || '';
     if (newRoleId === currentRoleId) return;
 
@@ -1017,10 +1008,6 @@ export class AdminUsersPageComponent implements OnInit {
   }
 
   confirmDeleteUser(user: UserAdminDto): void {
-    if (this.isBootstrapAdmin(user)) {
-      this.toast.error('Primary administrator accounts cannot be deleted');
-      return;
-    }
     this.userToDelete.set(user);
   }
 

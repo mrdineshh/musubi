@@ -88,6 +88,12 @@ document.addEventListener('DOMContentLoaded', () => {
       if (res && res.success) {
         statusDot.className = 'status-dot connected';
         statusText.textContent = 'Connected to CRM';
+        // The panels in Gmail and Calendar only show for people an administrator has selected.
+        chrome.runtime.sendMessage({ type: 'GET_ACCESS' }, (a) => {
+          if (a && a.success && a.data && a.data.enabled === false) {
+            statusText.textContent = 'Connected, but the extension is not switched on for your account. Ask an administrator.';
+          }
+        });
       } else {
         statusDot.className = 'status-dot error';
         statusText.textContent = res ? (res.error || 'Connection failed') : 'Connection failed';

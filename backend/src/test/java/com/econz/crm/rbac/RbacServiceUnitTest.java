@@ -97,8 +97,8 @@ public class RbacServiceUnitTest {
     }
 
     @Test
-    @DisplayName("Primary admin bootstrap email has implicit access even without role")
-    void testPrimaryAdminBootstrap() {
+    @DisplayName("An address alone grants nothing: with no role there is no access (no hard-coded super admin)")
+    void testNoHardcodedSuperAdmin() {
         User bootstrapUser = User.builder()
                 .id(UUID.randomUUID())
                 .name("Pardhesh")
@@ -106,8 +106,8 @@ public class RbacServiceUnitTest {
                 .role(null)
                 .build();
 
-        assertTrue(rbacService.hasPermission(bootstrapUser, "user.view"));
-        assertDoesNotThrow(() -> rbacService.requirePermission(bootstrapUser, "company.delete"));
+        assertFalse(rbacService.hasPermission(bootstrapUser, "user.view"));
+        assertFalse(rbacService.isSuperAdmin(bootstrapUser));
     }
 
     @Test

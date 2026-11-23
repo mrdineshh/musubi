@@ -103,7 +103,7 @@ export interface DealFormPayload extends DealCreateRequest {
               <option value="AED">AED (د.إ)</option>
               <option value="GBP">GBP (£)</option>
               <!-- older deals in euros keep their currency until it is changed -->
-              <option *ngIf="initialData?.currency === 'EUR'" value="EUR">EUR (€)</option>
+              <option *ngIf="initialData.currency === 'EUR'" value="EUR">EUR (€)</option>
             </select>
           </div>
 

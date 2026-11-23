@@ -185,6 +185,11 @@ export const routes: Routes = [
             loadComponent: () => import('./admin/visibility/admin-visibility-page.component').then(m => m.AdminVisibilityPageComponent)
           },
           {
+            path: 'extension-access',
+            canActivate: [anyPermissionGuard(['user.manage_permissions'], true)],
+            loadComponent: () => import('./admin/extension-access/admin-extension-access-page.component').then(m => m.AdminExtensionAccessPageComponent)
+          },
+          {
             path: 'properties',
             canActivate: [anyPermissionGuard(['property.view', 'property.manage'])],
             loadComponent: () => import('./admin/properties/admin-properties-page.component').then(m => m.AdminPropertiesPageComponent)

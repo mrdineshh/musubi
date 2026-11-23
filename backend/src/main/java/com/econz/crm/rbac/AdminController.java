@@ -131,4 +131,24 @@ public class AdminController {
         rbacService.requirePermission(currentUser, "permission.manage");
         return ResponseEntity.ok(ApiResponse.of(adminService.getAllPermissions()));
     }
+
+    // ─── Extension access ─────────────────────────────────────────────────────
+
+    /** GET /api/v1/admin/extension-access — every user and whether the browser extension is switched on for them */
+    @GetMapping("/extension-access")
+    public ResponseEntity<ApiResponse<List<ExtensionAccessResponse>>> getExtensionAccess(
+            @CurrentUser User currentUser) {
+        rbacService.requirePermission(currentUser, "user.manage_permissions");
+        return ResponseEntity.ok(ApiResponse.of(adminService.getExtensionAccess()));
+    }
+
+    /** PUT /api/v1/admin/extension-access/{id} — switch the browser extension on or off for one user */
+    @PutMapping("/extension-access/{id}")
+    public ResponseEntity<ApiResponse<ExtensionAccessResponse>> setExtensionAccess(
+            @PathVariable UUID id,
+            @RequestBody @Valid SetExtensionAccessRequest req,
+            @CurrentUser User currentUser) {
+        rbacService.requirePermission(currentUser, "user.manage_permissions");
+        return ResponseEntity.ok(ApiResponse.of(adminService.setExtensionAccess(id, req.enabled(), currentUser)));
+    }
 }

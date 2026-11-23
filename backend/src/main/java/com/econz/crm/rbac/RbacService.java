@@ -2,7 +2,6 @@ package com.econz.crm.rbac;
 
 import com.econz.crm.common.exception.ForbiddenException;
 import com.econz.crm.user.User;
-import com.econz.crm.user.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -16,7 +15,7 @@ import java.util.Set;
  * Core RBAC service.
  *
  * Precedence:
- * 1. SUPER_ADMIN check (bootstrap email or SUPER_ADMIN role) -> all permissions granted.
+ * 1. SUPER_ADMIN check (the SUPER_ADMIN role) -> all permissions granted.
  * 2. Explicit user-level DENY override (granted = false) -> denied.
  * 3. Explicit user-level GRANT override (granted = true) -> granted.
  * 4. Role-based permissions (from assigned role).
@@ -120,13 +119,10 @@ public class RbacService {
     }
 
     /**
-     * Checks whether the user is a Super Admin (either via bootstrap email or SUPER_ADMIN role).
+     * Checks whether the user is a Super Admin (holds the SUPER_ADMIN role).
      */
     public boolean isSuperAdmin(User user) {
         if (user == null) return false;
-        if (UserService.isBootstrapAdminEmail(user.getEmail())) {
-            return true;
-        }
         return user.getRole() != null && "SUPER_ADMIN".equalsIgnoreCase(user.getRole().getName());
     }
 
