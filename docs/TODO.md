@@ -153,6 +153,8 @@ customer decline, phone numbers.
 
 ## 7. Product: everything else
 - [ ] Support / Tickets shows sample data (kept on purpose, to be built).
+- [x] **Musubi theme redesign 2026-11-23** (in-app colours now follow the logo and login page, Light and Dark; one token file `frontend/src/styles/tokens.css`, dark override files deleted; 0 low-contrast text of 7,138 checked). Rules and rollback: `docs/DESIGN_SYSTEM.md`. Rollback tag `pre-musubi-theme`, frontend revision `00167-vxp`. Lint: `node frontend/scripts/check-colors.js`.
+      Awaiting user review; if disliked, roll back. Campaign sending stays ON (decided).
 - [x] **2026-11-23 round DEPLOYED**: frontend `econz-crm-frontend-00167-vxp`, backend `econz-crm-backend-00162-5mx` (both image
       rel-20261123-1; V77 applied; trigger proven on the live database). Rollback: frontend `00166-9mf`, backend `00161-hj4`
       (V77 only adds a trigger, so rolling back the code is safe; the trigger stays and is harmless).
@@ -165,8 +167,8 @@ customer decline, phone numbers.
 - [ ] Rebrand leftovers, all optional: customer emails use a text header (MUSUBI), no logo image (mail clients strip
       inline SVG; would need a hosted PNG); the old login styles (`.login-wrapper`, `.login-card`, orbs) are dead CSS in
       `styles.css`, `modern.css` and the generated dark file; the old Econz logo files in `frontend/public` and
-      `frontend/src/assets` are unused but kept on purpose (campaign emails may embed them by URL); the in-app colours are
-      unchanged by decision (only logo, login, favicon, extension and the sign-in animation follow the new design).
+      `frontend/src/assets` are unused but kept on purpose (campaign emails may embed them by URL); the in-app colours now follow
+      the Musubi design (see the theme redesign line above).
 - [ ] The frontend bundle budget warning is back (initial 905 kB vs 700 kB budget; the Musubi logo components and the
       sign-in animation overlay are in the initial bundle). It is a warning, not a failure.
 - [ ] No frontend unit-test runner is installed (`ng test` has nothing to run); only the backend (831 tests) is covered.
