@@ -1,14 +1,42 @@
 # Musubi - to do
 
-The single to-do list. Last updated 2026-11-23, evening. **Live (2026-11-23 evening): backend rel-20261123-5, frontend rel-20261123-9, schema V78; committed and pushed.** Latest round: Extension access page redesigned (fixed frame, only the list scrolls, search, All/Has it/Does not, 10 per page, bulk on/off for everyone matching); sidebar icons now describe their pages (Dashboard, Contacts, Companies, Deals=handshake, Campaigns=megaphone, Contracts=signed document, Support=life buoy, Reports, Users, Permissions=shield, Reassignment, Audit Logs, Properties=sliders); the assistant is now called "Musubi Assist" (drawer, prompt, tester guide); emails in dark mode have roomy padding and rounded corners on the white paper. Public /privacy page live.
-Rollback targets: backend 00163-4rt, frontend 00172-4mw (V78 only adds a permission, so rolling the code back is safe).
-Shipped in that deploy: the extension access switch (Admin > Extension access), the hard-coded super admin address removed, dead login CSS removed,
-compiler warnings fixed. Also live in Google Cloud: monitoring and alerts; the three unused API keys deleted. Still to hand out: extension 3.7.1
-(`extension-dist/musubi-extension-3.7.1.zip`), and to switch on the people who should see it. Tick an item off or delete it once it is done and checked.
+The single to-do list. Last updated 2026-11-23, late evening. **Live: backend 00165-ttm (rel-20261123-5), frontend 00175-tv4 (rel-20261123-9), schema V78;
+everything committed and pushed, git tree clean.** Rollback targets: backend 00164-n9r, frontend 00173-rch (the V78 migration only adds a permission, so rolling
+the code back is safe). Tick an item off or delete it once it is done and checked.
 Decisions, how things work and deploy history live in the project memory notes, not here.
 
 Sections: 1 Go-live (do next) · 2 Security and access · 3 Operations · 4 Data and platform · 5 Product: Contracts ·
 6 Product: Campaigns · 7 Product: everything else · 8 Documentation · 9 Not wanted / decided against · 10-11 Done recently
+
+---
+
+## 0. Remaining, in the order to do them
+**Next few days (small, in your hands)**
+1. [ ] **Switch on the testers** at Admin > Extension access (only Super Admins have it now), and give them extension **3.7.1**
+       (`extension-dist/musubi-extension-3.7.1.zip`; extract over the old folder and click reload on the card). Older versions (3.5, 3.6) show errors.
+2. [ ] **Look at what was deployed today** in both themes (nobody has seen it in a browser yet): the redesigned Extension access page (fixed frame,
+       scrolling list, search, 10 per page), the new sidebar icons, "Musubi Assist" naming, the roomy white email paper in dark mode, the navy
+       extension tab in Gmail and Calendar. Tell me what still looks wrong and I fix it.
+3. [ ] **Send one test alert** (Monitoring > Alerting > Notification channels > Musubi alerts > Send test) so you know the email arrives and is not in spam.
+4. [ ] **Privacy page contact details:** give me Econz's postal address and a privacy email if legal wants them on https://musubi.econz.ai/privacy.
+
+**Chrome Web Store and everyone-gets-it rollout** (details in section 1)
+5. [ ] Register the Web Store developer account (US$5, company Google account); create the reviewer test account (switched on, fake contacts); record a 2-minute
+       video; take 1 to 5 screenshots; a support email.
+6. [ ] Upload the zip as a Private item, submit, wait for review; then keep the extension ID (or add the new one to `CORS_ALLOWED_EXTENSION_IDS`).
+7. [ ] Ask the Workspace admin to force-install the extension for the organisation by ID. From then on updates are: bump the version, upload, review.
+
+**Before real production use** (not before test users, decided 2026-11-23)
+8. [ ] Second project owner. 9. [ ] A dedicated database user instead of `postgres`. 10. [ ] Baseline migration (`V1`) and then clear the fake data
+       (manual backup first). 11. [ ] Real list prices, Google Cloud SKUs, agreement wording check, sales incentive rule, signer designation (section 5).
+12. [ ] Remove the legacy browser Google token path once everyone has connected Google (section 2). 13. [ ] Re-add `localhost` to Firebase and CORS only if you want local sign-in.
+
+**When time allows**
+14. [ ] Spring Boot 3.5 upgrade: test on a clone of the production database, then merge (branch `chore/spring-boot-3.5`, section 4).
+15. [ ] Campaigns: footer postal address and bounce detection (section 6). 16. [ ] Support / Tickets is still sample data (section 7).
+17. [ ] Smaller security items: single-use OAuth `state`, tests for the email-send and meeting-create access checks, remove Sheets/Drive scopes from the
+       consent screen, Cloud Armor (section 2). 18. [ ] Frontend unit tests (none exist), tester guide screen names check, extension sign-in refresh, optional
+       backend behind the load balancer as `api.musubi.econz.ai`.
 
 ---
 
@@ -189,8 +217,7 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 ## 6. Product: Campaigns
 - [ ] Bounce detection (parse mailer-daemon mail in the sender's inbox, or move to a mail provider).
 - [ ] A postal address in the email footer (CAN-SPAM; needs the address from Pardhesh).
-- [ ] Turn sending on when ready: `CAMPAIGN_SENDING_ENABLED`, `CAMPAIGN_PUBLIC_BASE_URL`, scheduler jobs (see `deploy/README.md`).
-      Plan: `Econz_CRM_Campaigns_Email_Plan.docx`.
+- [x] Sending is ON in production (decided 2026-11-23, see section 2). Setup notes: `deploy/README.md`. Plan: `Econz_CRM_Campaigns_Email_Plan.docx`.
 
 ## 7. Product: everything else
 - [ ] Support / Tickets shows sample data (kept on purpose, to be built).
@@ -214,7 +241,7 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
       the Musubi design (see the theme redesign line above).
 - [x] Frontend bundle budget: **fixed.** Initial bundle is now 646 kB against the 700 kB budget (it was 905 kB before the theme rework
       removed the generated dark-mode stylesheet). The build now has no warnings at all (four Angular template warnings fixed too).
-- [ ] No frontend unit-test runner is installed (`ng test` has nothing to run); only the backend (831 tests) is covered.
+- [ ] No frontend unit-test runner is installed (`ng test` has nothing to run); only the backend (846 tests) is covered.
 
 ## 8. Documentation
 - [ ] Verify the tester guide's screen names against the real UI once more after the domain change.
@@ -226,8 +253,14 @@ Built and tested 2026-11-23, pushed; the zip is built on demand (`deploy/package
 - Alert emails for now (see section 3).
 
 ## 10. Done recently (2026-11-22 and 23)
+- 2026-11-23 evening (all deployed): per-person extension access (V78, Admin > Extension access, extension 3.7.1 with a navy launcher tab and no `activeTab`
+  permission); the hard-coded super admin address removed (the last Super Admin cannot be deleted or demoted); monitoring and alerts to
+  pardhesh.m@econz.net (2 uptime checks, 9 policies, `deploy/monitoring-setup.py`); all three unused API keys deleted (restorable 30 days); dead login CSS
+  removed and the bundle under budget (646 kB, no build warnings); public privacy page at /privacy and the Web Store listing text
+  (`docs/chrome-web-store/`); Extension access page redesigned; sidebar icons now describe their pages; assistant renamed "Musubi Assist"; dark-mode email
+  paper padding and rounded corners.
 - 2026-11-23 round: login page now fits any window with no scrolling (checked at 18 sizes in both themes, including 1279x643 and
-  phones); the assistant is called "Musubi Assistant" everywhere; the Gemini writing box can be dragged anywhere on the screen
+  phones); the assistant was called "Musubi Assistant" (renamed "Musubi Assist" later the same day); the Gemini writing box can be dragged anywhere on the screen
   (double-click the header to put it back, arrow keys move it) and its dark-theme text is no longer green; the ground rule above.
 - Domain live: `https://musubi.econz.ai` (load balancer, managed certificate, Firebase and CORS updated), end-to-end sign-in tested.
 - Signing page: a reload after signing no longer shows "link not valid" (deployed 2026-11-22).
