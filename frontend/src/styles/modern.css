@@ -2309,3 +2309,50 @@ crm-view-tabs .view-tab, .view-tab { padding: 3px 9px !important; min-height: 0 
 crm-view-mode-toggle .vm-toggle button { height: 22px !important; min-height: 22px !important; padding: 0 10px !important; font-size: 11px !important; }
 crm-view-tabs .view-tab, .view-tab { padding: 2px 8px !important; font-size: 10px !important; }
 crm-view-tabs .view-tab .view-tab-badge { padding: 0 5px !important; font-size: 8.5px !important; }
+
+/* ═══ Companies / Contacts / Deals: light-green buttons in light mode; aqua-mint gradient in dark mode (+New, Filters, Table/Board active, Columns ONLY) ═══ */
+/* Light mode: airy light-green tint + soft green border + deep green text/icons */
+:root:not([data-theme='dark']) :is(crm-companies-page, crm-contacts-page, crm-deals-page) :is(.page-actions .btn-primary.btn-primary, .crm-toolbar .btn-ghost.btn-ghost, crm-column-picker .cp-btn.cp-btn, crm-view-mode-toggle .vm-toggle button.active.active) {
+  background: #DDF8EE !important;
+  background-image: none !important;
+  border: 1px solid #9AE6C4 !important;
+  color: #075E45 !important;
+  box-shadow: none !important;
+}
+:root:not([data-theme='dark']) :is(crm-companies-page, crm-contacts-page, crm-deals-page) :is(.page-actions .btn-primary.btn-primary, .crm-toolbar .btn-ghost.btn-ghost, crm-column-picker .cp-btn.cp-btn):hover:not(:disabled) {
+  background: #C5F1DF !important;
+  background-image: none !important;
+  border-color: #6CD9A9 !important;
+  color: #064D39 !important;
+  box-shadow: none !important;
+}
+:root:not([data-theme='dark']) :is(crm-companies-page, crm-contacts-page, crm-deals-page) :is(.page-actions .btn-primary.btn-primary, .crm-toolbar .btn-ghost.btn-ghost, crm-column-picker .cp-btn.cp-btn, crm-view-mode-toggle .vm-toggle button.active.active) :is(svg, .btn-icon-svg) {
+  color: #0A7A5C !important;
+}
+:root:not([data-theme='dark']) :is(crm-companies-page, crm-contacts-page, crm-deals-page) :is(.crm-toolbar .btn-ghost .filter-count-badge, crm-column-picker .cp-btn .cp-count) {
+  background: #0A7A5C !important;
+  color: #FFFFFF !important;
+}
+
+/* Dark mode gets the light-mode aqua-mint gradient + dark ink/icon style */
+:root[data-theme='dark'] :is(crm-companies-page, crm-contacts-page, crm-deals-page) :is(.page-actions .btn-primary.btn-primary, .crm-toolbar .btn-ghost.btn-ghost, crm-column-picker .cp-btn.cp-btn, crm-view-mode-toggle .vm-toggle button.active.active) {
+  background: linear-gradient(135deg, #63C7CE 0%, #6FD2A6 100%) !important;
+  background-image: linear-gradient(135deg, #63C7CE 0%, #6FD2A6 100%) !important;
+  border: 1px solid transparent !important;
+  color: #06302A !important;
+  box-shadow: 0 1px 2px rgba(10, 90, 80, 0.18) !important;
+}
+:root[data-theme='dark'] :is(crm-companies-page, crm-contacts-page, crm-deals-page) :is(.page-actions .btn-primary.btn-primary, .crm-toolbar .btn-ghost.btn-ghost, crm-column-picker .cp-btn.cp-btn):hover:not(:disabled) {
+  background: linear-gradient(135deg, #58BDC5 0%, #63C899 100%) !important;
+  background-image: linear-gradient(135deg, #58BDC5 0%, #63C899 100%) !important;
+  border-color: transparent !important;
+  color: #06302A !important;
+  box-shadow: 0 3px 8px -4px rgba(10, 90, 80, 0.4) !important;
+}
+:root[data-theme='dark'] :is(crm-companies-page, crm-contacts-page, crm-deals-page) :is(.page-actions .btn-primary.btn-primary, .crm-toolbar .btn-ghost.btn-ghost, crm-column-picker .cp-btn.cp-btn, crm-view-mode-toggle .vm-toggle button.active.active) :is(svg, .btn-icon-svg) {
+  color: #06302A !important;
+}
+:root[data-theme='dark'] :is(crm-companies-page, crm-contacts-page, crm-deals-page) :is(.crm-toolbar .btn-ghost .filter-count-badge, crm-column-picker .cp-btn .cp-count) {
+  background: #06302A !important;
+  color: #6FD2A6 !important;
+}
