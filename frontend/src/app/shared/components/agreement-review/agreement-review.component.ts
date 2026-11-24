@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, Output, computed, inject, signal } from '@angular/core';
+import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AgreementPart, CommentAnchor, CommentSide, EditComment, NewComment, NewReply, ReviewComment, SignatureMark } from './agreement-review.model';
@@ -322,6 +323,7 @@ interface Floating extends CommentAnchor { x: number; y: number; }
   `]
 })
 export class AgreementReviewComponent implements OnChanges {
+  private readonly confirmDialog = inject(ConfirmDialogService);
   private host = inject(ElementRef<HTMLElement>);
   private cdr = inject(ChangeDetectorRef);
 
@@ -497,8 +499,8 @@ export class AgreementReviewComponent implements OnChanges {
     this.edit.emit({ id: m.id, body, done: ok => { if (ok) this.editing.set(null); this.cdr.markForCheck(); } });
   }
 
-  removeComment(m: ReviewComment): void {
-    if (!confirm('Delete this comment?')) return;
+  async removeComment(m: ReviewComment): Promise<void> {
+    if (!(await this.confirmDialog.confirm({ title: 'Delete comment', message: 'Delete this comment?', confirmText: 'Delete', confirmTheme: 'danger' }))) return;
     this.remove.emit({ id: m.id, done: () => this.cdr.markForCheck() });
   }
 

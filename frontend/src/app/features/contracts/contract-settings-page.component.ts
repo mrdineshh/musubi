@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -444,6 +445,7 @@ interface FamilyEdit { id: string | null; categoryId: string; name: string; acti
   `]
 })
 export class ContractSettingsPageComponent implements OnInit {
+  private readonly confirmDialog = inject(ConfirmDialogService);
   private api = inject(ContractApiService);
   private toast = inject(ToastService);
   private rbac = inject(RbacService);
@@ -644,8 +646,8 @@ export class ContractSettingsPageComponent implements OnInit {
     }), s.id ? 'SKU saved' : 'SKU added', () => { this.sku.set(null); this.load(); });
   }
 
-  deleteSku(s: SkuEdit): void {
-    if (!s.id || !confirm(`Delete "${s.name}"? Orders that already use it keep their own copy.`)) return;
+  async deleteSku(s: SkuEdit): Promise<void> {
+    if (!s.id || !(await this.confirmDialog.confirm({ title: 'Delete SKU', message: `Delete "${s.name}"? Orders that already use it keep their own copy.`, confirmText: 'Delete', confirmTheme: 'danger' }))) return;
     this.run(this.api.deleteSku(s.id), 'SKU deleted', () => { this.sku.set(null); this.load(); });
   }
 
@@ -659,8 +661,8 @@ export class ContractSettingsPageComponent implements OnInit {
     this.run(this.api.saveCategory(c.id, c.name.trim(), c.active, c.annexureText), c.id ? 'Category saved' : 'Category added', () => { this.cat.set(null); this.load(); });
   }
 
-  deleteCategory(c: CategoryEdit): void {
-    if (!c.id || !confirm(`Delete the category "${c.name}"? It must have no families.`)) return;
+  async deleteCategory(c: CategoryEdit): Promise<void> {
+    if (!c.id || !(await this.confirmDialog.confirm({ title: 'Delete category', message: `Delete the category "${c.name}"? It must have no families.`, confirmText: 'Delete', confirmTheme: 'danger' }))) return;
     this.run(this.api.deleteCategory(c.id), 'Category deleted', () => { this.cat.set(null); this.openCategory(null); this.load(); });
   }
 
@@ -672,8 +674,8 @@ export class ContractSettingsPageComponent implements OnInit {
     this.run(this.api.saveFamily(f.id, f.categoryId, f.name.trim(), f.active), f.id ? 'Family saved' : 'Family added', () => { this.fam.set(null); this.load(); });
   }
 
-  deleteFamily(f: FamilyEdit): void {
-    if (!f.id || !confirm(`Delete the family "${f.name}"? It must have no SKUs.`)) return;
+  async deleteFamily(f: FamilyEdit): Promise<void> {
+    if (!f.id || !(await this.confirmDialog.confirm({ title: 'Delete family', message: `Delete the family "${f.name}"? It must have no SKUs.`, confirmText: 'Delete', confirmTheme: 'danger' }))) return;
     this.run(this.api.deleteFamily(f.id), 'Family deleted', () => { this.fam.set(null); this.openFamily(null); this.load(); });
   }
 

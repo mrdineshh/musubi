@@ -38,7 +38,7 @@ import { MusubiSymbolComponent, MusubiWordmarkComponent } from '../musubi-logo/m
   styles: [`
     .st { position: fixed; inset: 0; z-index: 100000; font-family: 'Inter', system-ui, sans-serif; cursor: pointer;
           --st-bg: #F5F7FB; --st-ink: #0A0E23; --st-eyebrow: #0B7A5A; --st-hint: #5F6985; }
-    .st--dark { --st-bg: #07121C; --st-ink: #F2F7FB; --st-eyebrow: #3DDC84; --st-hint: #8DA2B0; }
+    .st--dark { --st-bg: #0B1F2E; --st-ink: #F2F7FB; --st-eyebrow: #3DDC84; --st-hint: #8DA2B0; }
     .st-cover { position: absolute; inset: 0; background: var(--st-bg); transition: opacity 0.7s ease; }
     .st-lock { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); display: flex; align-items: center; pointer-events: none; }
     .st-slot { flex: none; width: 120px; height: 120px; }

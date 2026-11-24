@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, Input, OnChanges, inject, signal } from '@angular/core';
+import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -179,6 +180,7 @@ import { LiveUpdatesService, onLiveChanges } from '../../../core/services/live-u
   `]
 })
 export class AccountProfilePanelComponent implements OnChanges {
+  private readonly confirmDialog = inject(ConfirmDialogService);
   private api = inject(ContractApiService);
   private userApi = inject(UserApiService);
   private toast = inject(ToastService);
@@ -264,8 +266,8 @@ export class AccountProfilePanelComponent implements OnChanges {
     return parts.length ? parts.join('; ') + '.' : 'No renewals are affected.';
   }
 
-  removeDomain(p: AccountProfile, d: CompanyDomain): void {
-    if (!window.confirm(`Remove ${d.domain} from this company?`)) return;
+  async removeDomain(p: AccountProfile, d: CompanyDomain): Promise<void> {
+    if (!(await this.confirmDialog.confirm({ title: 'Remove domain', message: `Remove ${d.domain} from this company?`, confirmText: 'Remove', confirmTheme: 'danger' }))) return;
     this.apiCall(this.api.removeDomain(p.companyId, d.id), 'Domain removed');
   }
 

@@ -1181,7 +1181,7 @@ crm-filter-panel .filter-select:hover, crm-filter-panel .input:hover { border-co
 
 /* Flowing wave backgrounds of the reference (static): page corners, header, profile banner */
 :root { --wave-page: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%201600%20900%22%20preserveAspectRatio=%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22m%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%239FEFCF%22%20stop-opacity=%22.55%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23BDEBFF%22%20stop-opacity=%22.25%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id=%22s%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%23BFDDFF%22%20stop-opacity=%22.5%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23DDF7EE%22%20stop-opacity=%22.2%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d=%22M0,0%20H980%20C760,130%20470,70%200,300%20Z%22%20fill=%22url(%23m)%22/%3E%3Cpath%20d=%22M0,0%20H1320%20C980,170%20560,210%200,470%20Z%22%20fill=%22url(%23s)%22/%3E%3Cpath%20d=%22M1600,900%20V500%20C1320,640%201010,770%20700,900%20Z%22%20fill=%22url(%23m)%22/%3E%3Cpath%20d=%22M1600,900%20V660%20C1360,760%201100,830%20880,900%20Z%22%20fill=%22url(%23s)%22/%3E%3Cpath%20d=%22M0,900%20V720%20C180,780%20340,840%20520,900%20Z%22%20fill=%22url(%23m)%22/%3E%3C/svg%3E"); --wave-header: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%201600%2060%22%20preserveAspectRatio=%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%220%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%239FEFCF%22%20stop-opacity=%22.9%22/%3E%3Cstop%20offset=%22.55%22%20stop-color=%22%23BFE3FF%22%20stop-opacity=%22.7%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23F0FBFA%22%20stop-opacity=%22.6%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%221600%22%20height=%2260%22%20fill=%22url(%23g)%22/%3E%3Cpath%20d=%22M0,60%20C260,14%20560,66%20860,28%20S1380,0%201600,34%20V60%20Z%22%20fill=%22%23fff%22%20fill-opacity=%22.38%22/%3E%3Cpath%20d=%22M0,0%20C300,52%20700,6%201000,42%20S1500,14%201600,2%20V0%20Z%22%20fill=%22%237FE3C4%22%20fill-opacity=%22.35%22/%3E%3C/svg%3E"); --wave-banner: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20400%20130%22%20preserveAspectRatio=%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%23A5F0D2%22/%3E%3Cstop%20offset=%22.6%22%20stop-color=%22%23BFE0FF%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23E4F8F1%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%22400%22%20height=%22130%22%20fill=%22url(%23g)%22/%3E%3Cpath%20d=%22M0,130%20C70,60%20150,120%20230,70%20S350,20%20400,60%20V130%20Z%22%20fill=%22%23fff%22%20fill-opacity=%22.45%22/%3E%3Cpath%20d=%22M0,0%20H400%20C330,50%20240,30%20150,70%20S40,60%200,90%20Z%22%20fill=%22%237FD8F5%22%20fill-opacity=%22.28%22/%3E%3Cpath%20d=%22M0,0%20H260%20C200,34%20110,24%200,56%20Z%22%20fill=%22%236FDDBA%22%20fill-opacity=%22.35%22/%3E%3C/svg%3E"); }
-:root[data-theme='dark'] { --wave-page: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%201600%20900%22%20preserveAspectRatio=%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22a%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%2314A3B8%22%20stop-opacity=%22.4%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%233DDC84%22%20stop-opacity=%22.12%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id=%22b%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%2338BDF8%22%20stop-opacity=%22.26%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%2314A3B8%22%20stop-opacity=%22.08%22/%3E%3C/linearGradient%3E%3Cfilter%20id=%22f%22%20x=%22-20%25%22%20y=%22-20%25%22%20width=%22140%25%22%20height=%22140%25%22%3E%3CfeGaussianBlur%20stdDeviation=%2222%22/%3E%3C/filter%3E%3C/defs%3E%3Cg%20filter=%22url(%23f)%22%3E%3Cpath%20d=%22M0,0%20H1000%20C780,140%20480,70%200,330%20Z%22%20fill=%22url(%23a)%22/%3E%3Cpath%20d=%22M0,0%20H640%20C500,110%20300,120%200,200%20Z%22%20fill=%22url(%23b)%22/%3E%3Cpath%20d=%22M1600,900%20V520%20C1320,650%201020,780%20700,900%20Z%22%20fill=%22url(%23b)%22/%3E%3Cpath%20d=%22M1600,900%20V700%20C1360,780%201100,850%20900,900%20Z%22%20fill=%22url(%23a)%22/%3E%3C/g%3E%3C/svg%3E"); --wave-header: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%201600%2060%22%20preserveAspectRatio=%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%220%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%230B5560%22%20stop-opacity=%22.95%22/%3E%3Cstop%20offset=%22.55%22%20stop-color=%22%2306121E%22%20stop-opacity=%22.9%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%230A4636%22%20stop-opacity=%22.85%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%221600%22%20height=%2260%22%20fill=%22url(%23g)%22/%3E%3Cpath%20d=%22M0,60%20C260,14%20560,66%20860,28%20S1380,0%201600,34%20V60%20Z%22%20fill=%22%2312B5C9%22%20fill-opacity=%22.22%22/%3E%3Cpath%20d=%22M0,0%20C300,52%20700,6%201000,42%20S1500,14%201600,2%20V0%20Z%22%20fill=%22%233DDC84%22%20fill-opacity=%22.2%22/%3E%3C/svg%3E"); --wave-banner: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20400%20130%22%20preserveAspectRatio=%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%230B5963%22/%3E%3Cstop%20offset=%22.55%22%20stop-color=%22%23092C44%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23093A3A%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%22400%22%20height=%22130%22%20fill=%22url(%23g)%22/%3E%3Cpath%20d=%22M0,130%20C70,60%20150,120%20230,70%20S350,20%20400,60%20V130%20Z%22%20fill=%22%2334D399%22%20fill-opacity=%22.12%22/%3E%3Cpath%20d=%22M0,0%20H400%20C330,50%20240,30%20150,70%20S40,60%200,90%20Z%22%20fill=%22%2338BDF8%22%20fill-opacity=%22.16%22/%3E%3C/svg%3E"); }
+:root[data-theme='dark'] { --wave-page: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%201600%20900%22%20preserveAspectRatio=%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22a%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%2314A3B8%22%20stop-opacity=%22.4%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%233DDC84%22%20stop-opacity=%22.12%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id=%22b%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%2338BDF8%22%20stop-opacity=%22.26%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%2314A3B8%22%20stop-opacity=%22.08%22/%3E%3C/linearGradient%3E%3Cfilter%20id=%22f%22%20x=%22-20%25%22%20y=%22-20%25%22%20width=%22140%25%22%20height=%22140%25%22%3E%3CfeGaussianBlur%20stdDeviation=%2222%22/%3E%3C/filter%3E%3C/defs%3E%3Cg%20filter=%22url(%23f)%22%3E%3Cpath%20d=%22M0,0%20H1000%20C780,140%20480,70%200,330%20Z%22%20fill=%22url(%23a)%22/%3E%3Cpath%20d=%22M0,0%20H640%20C500,110%20300,120%200,200%20Z%22%20fill=%22url(%23b)%22/%3E%3Cpath%20d=%22M1600,900%20V520%20C1320,650%201020,780%20700,900%20Z%22%20fill=%22url(%23b)%22/%3E%3Cpath%20d=%22M1600,900%20V700%20C1360,780%201100,850%20900,900%20Z%22%20fill=%22url(%23a)%22/%3E%3C/g%3E%3C/svg%3E"); --wave-header: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%201600%2060%22%20preserveAspectRatio=%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%220%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%230B5560%22%20stop-opacity=%22.95%22/%3E%3Cstop%20offset=%22.55%22%20stop-color=%22%23092333%22%20stop-opacity=%22.9%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%230A4636%22%20stop-opacity=%22.85%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%221600%22%20height=%2260%22%20fill=%22url(%23g)%22/%3E%3Cpath%20d=%22M0,60%20C260,14%20560,66%20860,28%20S1380,0%201600,34%20V60%20Z%22%20fill=%22%2312B5C9%22%20fill-opacity=%22.22%22/%3E%3Cpath%20d=%22M0,0%20C300,52%20700,6%201000,42%20S1500,14%201600,2%20V0%20Z%22%20fill=%22%233DDC84%22%20fill-opacity=%22.2%22/%3E%3C/svg%3E"); --wave-banner: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20400%20130%22%20preserveAspectRatio=%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%230B5963%22/%3E%3Cstop%20offset=%22.55%22%20stop-color=%22%23092C44%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23093A3A%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%22400%22%20height=%22130%22%20fill=%22url(%23g)%22/%3E%3Cpath%20d=%22M0,130%20C70,60%20150,120%20230,70%20S350,20%20400,60%20V130%20Z%22%20fill=%22%2334D399%22%20fill-opacity=%22.12%22/%3E%3Cpath%20d=%22M0,0%20H400%20C330,50%20240,30%20150,70%20S40,60%200,90%20Z%22%20fill=%22%2338BDF8%22%20fill-opacity=%22.16%22/%3E%3C/svg%3E"); }
 
 /* the side columns keep a little room so a card edge and shadow are never clipped by the scroll area */
 .workspace-col--left, .workspace-col--right { padding: 3px 6px 12px 3px; box-sizing: border-box; }
@@ -1212,7 +1212,7 @@ crm-filter-panel .filter-panel .btn { min-height: 28px; height: 28px; padding-in
 
 /* The profile card wears the wave over its whole surface, like the reference */
 :root { --wave-card: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20400%20260%22%20preserveAspectRatio=%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%220.35%22%20y2=%221%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%23A8F0D3%22/%3E%3Cstop%20offset=%22.42%22%20stop-color=%22%23C5E4FF%22/%3E%3Cstop%20offset=%22.78%22%20stop-color=%22%23EAF6FC%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23FAFEFE%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id=%22m%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%220%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%237FE3BE%22%20stop-opacity=%22.55%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%238FD0FF%22%20stop-opacity=%22.25%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%22400%22%20height=%22260%22%20fill=%22url(%23g)%22/%3E%3Cpath%20d=%22M0,0%20H400%20V70%20C330,110%20250,40%20170,84%20S50,100%200,70%20Z%22%20fill=%22url(%23m)%22/%3E%3Cpath%20d=%22M0,120%20C80,80%20160,150%20250,104%20S360,70%20400,100%20V260%20H0%20Z%22%20fill=%22%23fff%22%20fill-opacity=%22.42%22/%3E%3Cpath%20d=%22M0,170%20C90,130%20170,200%20270,150%20S370,128%20400,150%20V260%20H0%20Z%22%20fill=%22%23fff%22%20fill-opacity=%22.55%22/%3E%3C/svg%3E"); }
-:root[data-theme='dark'] { --wave-card: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20400%20260%22%20preserveAspectRatio=%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%220.35%22%20y2=%221%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%230A5B63%22/%3E%3Cstop%20offset=%22.42%22%20stop-color=%22%230A2F48%22/%3E%3Cstop%20offset=%22.8%22%20stop-color=%22%23091A2B%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%230B1724%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%22400%22%20height=%22260%22%20fill=%22url(%23g)%22/%3E%3Cpath%20d=%22M0,0%20H400%20V70%20C330,110%20250,40%20170,84%20S50,100%200,70%20Z%22%20fill=%22%2338BDF8%22%20fill-opacity=%22.14%22/%3E%3Cpath%20d=%22M0,130%20C80,90%20160,160%20250,114%20S360,80%20400,110%20V260%20H0%20Z%22%20fill=%22%2334D399%22%20fill-opacity=%22.08%22/%3E%3C/svg%3E"); }
+:root[data-theme='dark'] { --wave-card: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20400%20260%22%20preserveAspectRatio=%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%220.35%22%20y2=%221%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%230A5B63%22/%3E%3Cstop%20offset=%22.42%22%20stop-color=%22%23113A50%22/%3E%3Cstop%20offset=%22.8%22%20stop-color=%22%230F2B3C%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%230B1724%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%22400%22%20height=%22260%22%20fill=%22url(%23g)%22/%3E%3Cpath%20d=%22M0,0%20H400%20V70%20C330,110%20250,40%20170,84%20S50,100%200,70%20Z%22%20fill=%22%2338BDF8%22%20fill-opacity=%22.14%22/%3E%3Cpath%20d=%22M0,130%20C80,90%20160,160%20250,114%20S360,80%20400,110%20V260%20H0%20Z%22%20fill=%22%2334D399%22%20fill-opacity=%22.08%22/%3E%3C/svg%3E"); }
 .app-content .workspace-col--left .record-profile-card { background: var(--wave-card) center / 100% 100% no-repeat, var(--bg-surface) !important; padding: 20px 16px 16px; }
 .workspace-col--left .record-profile-card::before { display: none; }
 .workspace-col--left .record-profile-card .profile-card-top { margin-top: 0; }
@@ -1433,11 +1433,11 @@ crm-view-tabs .view-tab, .view-tab { line-height: 1.5 !important; padding: 5px 1
 .view-tab-name { line-height: 1.5; }
 
 :root[data-theme='dark'] {
-  --bg-raised: #182c42;         /* buttons and chips that sit on a dark surface: solid, never see-through */
-  --bg-raised-hover: #20374f;
-  --bg-dialog: #101f31;         /* dialogs: lighter than the page behind so they stand out */
-  --bg-dialog-body: #0c1828;
-  --bg-dialog-card: #15273b;
+  --bg-raised: #1D4A5F;         /* buttons and chips that sit on a dark surface: solid, never see-through */
+  --bg-raised-hover: #25586F;
+  --bg-dialog: #102B3B;         /* dialogs: lighter than the page behind so they stand out */
+  --bg-dialog-body: #0B1F2E;
+  --bg-dialog-card: #153647;
 }
 
 /* Dialogs: lighter body, a mint edge and glow, and a backdrop that lets the page show through a little */
@@ -1445,22 +1445,22 @@ crm-view-tabs .view-tab, .view-tab { line-height: 1.5 !important; padding: 5px 1
   background: rgba(3, 12, 22, 0.55) !important; backdrop-filter: blur(6px) !important; -webkit-backdrop-filter: blur(6px) !important;
 }
 :root[data-theme='dark'] .pop-modal, :root[data-theme='dark'] .crm-modal-container, :root[data-theme='dark'] .modal-box, :root[data-theme='dark'] .br-card, :root[data-theme='dark'] .modal-dialog {
-  background: var(--bg-dialog) !important; border: 1px solid color-mix(in srgb, var(--accent) 45%, #2a3f55) !important;
+  background: var(--bg-dialog) !important; border: 1px solid color-mix(in srgb, var(--accent) 45%, #3A6A80) !important;
   box-shadow: 0 0 0 1px rgba(61, 220, 132, 0.12), 0 0 48px -8px rgba(61, 220, 170, 0.28), 0 30px 70px -18px rgba(0, 0, 0, 0.75) !important;
 }
 :root[data-theme='dark'] .pop-modal .ve-header, :root[data-theme='dark'] .pop-modal .pop-modal-header { background: var(--wave-banner) center / 100% 100% no-repeat !important; border-bottom: 0 !important; }
 :root[data-theme='dark'] .ve-body, :root[data-theme='dark'] .rf-modal-body, :root[data-theme='dark'] .pop-modal-body { background: var(--bg-dialog-body) !important; }
-:root[data-theme='dark'] .ve-card, :root[data-theme='dark'] .rf-section { background: var(--bg-dialog-card) !important; border-color: #2b4560 !important; }
-:root[data-theme='dark'] .pop-modal-footer, :root[data-theme='dark'] .ve-footer, :root[data-theme='dark'] .modal-footer { background: var(--bg-dialog) !important; border-top: 1px solid #243b52 !important; }
-:root[data-theme='dark'] .ve-share-opt { background: #12233a !important; border-color: #2b4560 !important; }
-:root[data-theme='dark'] .ve-share-opt.active { background: color-mix(in srgb, var(--accent) 14%, #12233a) !important; border-color: var(--accent) !important; box-shadow: 0 0 0 1px var(--accent) inset !important; }
-:root[data-theme='dark'] .ve-name-input, :root[data-theme='dark'] .pop-modal input[type='text'], :root[data-theme='dark'] .pop-modal select { background: #0c1828 !important; border-color: #36516b !important; }
-:root[data-theme='dark'] .ve-group { background: #12233a !important; border-color: #2b4560 !important; border-left-color: var(--accent) !important; }
-:root[data-theme='dark'] .prop-options, :root[data-theme='dark'] .prop-picker-menu { background: #15273b !important; border-color: #36516b !important; box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.7) !important; }
+:root[data-theme='dark'] .ve-card, :root[data-theme='dark'] .rf-section { background: var(--bg-dialog-card) !important; border-color: #285265 !important; }
+:root[data-theme='dark'] .pop-modal-footer, :root[data-theme='dark'] .ve-footer, :root[data-theme='dark'] .modal-footer { background: var(--bg-dialog) !important; border-top: 1px solid #285265 !important; }
+:root[data-theme='dark'] .ve-share-opt { background: #153647 !important; border-color: #285265 !important; }
+:root[data-theme='dark'] .ve-share-opt.active { background: color-mix(in srgb, var(--accent) 14%, #153647) !important; border-color: var(--accent) !important; box-shadow: 0 0 0 1px var(--accent) inset !important; }
+:root[data-theme='dark'] .ve-name-input, :root[data-theme='dark'] .pop-modal input[type='text'], :root[data-theme='dark'] .pop-modal select { background: #0B1F2E !important; border-color: #3A6A80 !important; }
+:root[data-theme='dark'] .ve-group { background: #153647 !important; border-color: #285265 !important; border-left-color: var(--accent) !important; }
+:root[data-theme='dark'] .prop-options, :root[data-theme='dark'] .prop-picker-menu { background: #153647 !important; border-color: #3A6A80 !important; box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.7) !important; }
 
 /* Close crosses are red; so is removing a rule */
 :root[data-theme='dark'] .pop-modal-close, :root[data-theme='dark'] .crm-modal-close-btn, :root[data-theme='dark'] .br-x, :root[data-theme='dark'] .btn-icon-danger, :root[data-theme='dark'] .modal-dialog .btn-close {
-  color: var(--danger) !important; background: color-mix(in srgb, var(--danger) 14%, #12233a) !important; border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent) !important;
+  color: var(--danger) !important; background: color-mix(in srgb, var(--danger) 14%, #153647) !important; border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent) !important;
 }
 :root[data-theme='dark'] .pop-modal-close:hover, :root[data-theme='dark'] .crm-modal-close-btn:hover, :root[data-theme='dark'] .br-x:hover:not(:disabled), :root[data-theme='dark'] .btn-icon-danger:hover, :root[data-theme='dark'] .modal-dialog .btn-close:hover {
   color: #fff !important; background: var(--danger) !important; border-color: var(--danger) !important;
@@ -1469,7 +1469,7 @@ crm-view-tabs .view-tab, .view-tab { line-height: 1.5 !important; padding: 5px 1
 /* Buttons that were see-through black: solid raised surface, clear border, readable text */
 :root[data-theme='dark'] .btn-secondary, :root[data-theme='dark'] .btn-ghost, :root[data-theme='dark'] .btn-default, :root[data-theme='dark'] .cmp-btn:not(.cmp-btn--primary), :root[data-theme='dark'] .br-btn:not(.br-btn--primary),
 :root[data-theme='dark'] crm-pagination button, :root[data-theme='dark'] .chips .fchip:not(.fchip--on), :root[data-theme='dark'] .cmp-select {
-  background: var(--bg-raised) !important; border: 1px solid #36516b !important; color: var(--text-primary) !important; box-shadow: none !important;
+  background: var(--bg-raised) !important; border: 1px solid #3A6A80 !important; color: var(--text-primary) !important; box-shadow: none !important;
 }
 :root[data-theme='dark'] .btn-secondary:hover:not(:disabled), :root[data-theme='dark'] .btn-ghost:hover:not(:disabled), :root[data-theme='dark'] .cmp-btn:not(.cmp-btn--primary):hover:not(:disabled), :root[data-theme='dark'] .br-btn:not(.br-btn--primary):hover:not(:disabled),
 :root[data-theme='dark'] crm-pagination button:hover:not(:disabled) { background: var(--bg-raised-hover) !important; border-color: var(--accent) !important; }
@@ -1490,22 +1490,22 @@ crm-view-tabs .view-tab, .view-tab { line-height: 1.5 !important; padding: 5px 1
   /* the mint gradient, a touch calmer so it does not pop off the black */
   --gradient-primary: linear-gradient(135deg, #14A3B5 0%, #35C47A 100%);
   --gradient-primary-hover: linear-gradient(135deg, #1AB4C7 0%, #45D28A 100%);
-  --bg-raised: #1a3047;
-  --bg-raised-hover: #223a54;
+  --bg-raised: #1D4A5F;
+  --bg-raised-hover: #25586F;
 }
 /* the profile card keeps its wave from the token; the avatar ring stays visible against it */
-:root[data-theme='dark'] .workspace-col--left .record-profile-card { background-color: #0A1B2A; }
+:root[data-theme='dark'] .workspace-col--left .record-profile-card { background-color: #102B3B; }
 
 /* Buttons: a lifted slate with a faint mint edge (not flat black), clear white text */
 :root[data-theme='dark'] .btn-secondary, :root[data-theme='dark'] .btn-ghost, :root[data-theme='dark'] .btn-default, :root[data-theme='dark'] .cmp-btn:not(.cmp-btn--primary), :root[data-theme='dark'] .br-btn:not(.br-btn--primary),
 :root[data-theme='dark'] crm-pagination button, :root[data-theme='dark'] .chips .fchip:not(.fchip--on), :root[data-theme='dark'] .cmp-select, :root[data-theme='dark'] .crm-toolbar .btn-ghost,
 :root[data-theme='dark'] .page-actions .btn-ghost, :root[data-theme='dark'] .page-actions .btn-secondary {
-  background: linear-gradient(180deg, #21405a 0%, #17304a 100%) !important; border: 1px solid color-mix(in srgb, var(--accent) 32%, #36516b) !important;
+  background: linear-gradient(180deg, #21495F 0%, #183C50 100%) !important; border: 1px solid color-mix(in srgb, var(--accent) 32%, #3A6A80) !important;
   color: #F3F9FD !important; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 6px 14px -10px rgba(0, 0, 0, 0.6) !important;
 }
 :root[data-theme='dark'] .btn-secondary:hover:not(:disabled), :root[data-theme='dark'] .btn-ghost:hover:not(:disabled), :root[data-theme='dark'] .cmp-btn:not(.cmp-btn--primary):hover:not(:disabled),
 :root[data-theme='dark'] .br-btn:not(.br-btn--primary):hover:not(:disabled), :root[data-theme='dark'] crm-pagination button:hover:not(:disabled), :root[data-theme='dark'] .crm-toolbar .btn-ghost:hover:not(:disabled) {
-  background: linear-gradient(180deg, #2a4e6c 0%, #1d3a56 100%) !important; border-color: var(--accent) !important; color: #fff !important;
+  background: linear-gradient(180deg, #285870 0%, #1E4A60 100%) !important; border-color: var(--accent) !important; color: #fff !important;
 }
 :root[data-theme='dark'] .btn-ghost svg, :root[data-theme='dark'] .btn-secondary svg, :root[data-theme='dark'] .cmp-btn:not(.cmp-btn--primary) svg { color: var(--accent-text); }
 
@@ -1618,7 +1618,7 @@ crm-ai-draft-chat .send:disabled { opacity: 0.45 !important; background: var(--b
 :root[data-theme='dark'] crm-ai-draft-chat .ico:hover { background: color-mix(in srgb, var(--accent) 24%, rgba(7, 28, 38, 0.8)) !important; color: #fff !important; }
 :root[data-theme='dark'] crm-campaign-email-studio .panel { background: var(--bg-dialog, var(--bg-surface)) !important; box-shadow: 0 0 0 1px rgba(61, 220, 132, 0.12), 0 0 48px -8px rgba(61, 220, 170, 0.25), 0 30px 70px -18px rgba(0, 0, 0, 0.75) !important; }
 :root[data-theme='dark'] crm-ai-draft-chat .bubble { background: var(--bg-dialog, var(--bg-surface)) !important; }
-:root[data-theme='dark'] crm-ai-draft-chat .b { background: var(--bg-dialog-card, #15273b) !important; border-color: #2b4560; }
+:root[data-theme='dark'] crm-ai-draft-chat .b { background: var(--bg-dialog-card, #153647) !important; border-color: #285265; }
 :root[data-theme='dark'] crm-ai-draft-chat .intro p::selection { background: transparent; }
 
 /* Campaign "By email": the chosen email (the first one until you pick another) is marked clearly as selected, and hover is a different, lighter state */
@@ -1738,10 +1738,10 @@ crm-admin-properties-page .panel-body input:focus, crm-admin-properties-page .pa
 crm-admin-properties-page .btn-save { height: 36px !important; border-radius: 999px !important; background: var(--gradient-primary) !important; color: var(--text-on-primary) !important; font-weight: 800 !important; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.2) inset, 0 8px 16px -10px var(--accent) !important; }
 crm-admin-properties-page .btn-save:hover:not(:disabled) { background: var(--gradient-primary-hover) !important; }
 crm-admin-properties-page .btn-cancel { height: 36px !important; padding: 0 20px !important; border-radius: 999px !important; background: var(--bg-surface) !important; border: 1px solid var(--border-dark) !important; color: var(--text-primary) !important; }
-:root[data-theme='dark'] crm-admin-properties-page .slide-panel { background: var(--bg-dialog, var(--bg-surface)) !important; border-color: color-mix(in srgb, var(--accent) 45%, #2a3f55); box-shadow: 0 0 0 1px rgba(61, 220, 132, 0.12), 0 0 48px -8px rgba(61, 220, 170, 0.25), 0 30px 70px -18px rgba(0, 0, 0, 0.75) !important; }
-:root[data-theme='dark'] crm-admin-properties-page .panel-close { background: color-mix(in srgb, var(--danger) 14%, #12233a) !important; color: var(--danger) !important; border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent) !important; }
-:root[data-theme='dark'] crm-admin-properties-page .btn-cancel { background: linear-gradient(180deg, #21405a, #17304a) !important; border-color: color-mix(in srgb, var(--accent) 32%, #36516b) !important; color: #F3F9FD !important; }
-:root[data-theme='dark'] crm-admin-properties-page .action-btn:not(.deactivate):not(.delete-btn) { background: linear-gradient(180deg, #21405a, #17304a) !important; border-color: color-mix(in srgb, var(--accent) 32%, #36516b) !important; color: #F3F9FD !important; }
+:root[data-theme='dark'] crm-admin-properties-page .slide-panel { background: var(--bg-dialog, var(--bg-surface)) !important; border-color: color-mix(in srgb, var(--accent) 45%, #3A6A80); box-shadow: 0 0 0 1px rgba(61, 220, 132, 0.12), 0 0 48px -8px rgba(61, 220, 170, 0.25), 0 30px 70px -18px rgba(0, 0, 0, 0.75) !important; }
+:root[data-theme='dark'] crm-admin-properties-page .panel-close { background: color-mix(in srgb, var(--danger) 14%, #153647) !important; color: var(--danger) !important; border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent) !important; }
+:root[data-theme='dark'] crm-admin-properties-page .btn-cancel { background: linear-gradient(180deg, #21495F, #183C50) !important; border-color: color-mix(in srgb, var(--accent) 32%, #3A6A80) !important; color: #F3F9FD !important; }
+:root[data-theme='dark'] crm-admin-properties-page .action-btn:not(.deactivate):not(.delete-btn) { background: linear-gradient(180deg, #21495F, #183C50) !important; border-color: color-mix(in srgb, var(--accent) 32%, #3A6A80) !important; color: #F3F9FD !important; }
 
 /* Dark mode keeps the same light-yellow figure boxes as light mode, with dark text so they stay readable */
 :root[data-theme='dark'] crm-contract-form-page .ro:not(.ro--plain), :root[data-theme='dark'] crm-contract-form-page .ro--profit, :root[data-theme='dark'] crm-contract-form-page .calc {
@@ -1905,4 +1905,169 @@ crm-contract-form-page .calc > .fld > .ro.ro.ro.ro--profit.loss { color: #A31616
 .conv-body .thread-message-card { border-radius: 18px !important; border: 1px solid var(--border) !important; background: var(--bg-surface) !important; box-shadow: var(--shadow-xs) !important; margin-bottom: 10px; transition: box-shadow 0.2s, border-color 0.2s; }
 .conv-body .thread-message-card:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--border)) !important; box-shadow: var(--shadow-card) !important; }
 :root[data-theme='dark'] .conv-panel.conv-panel { background: var(--bg-dialog, var(--bg-surface)) !important; box-shadow: 0 0 0 1px rgba(61, 220, 132, 0.12), 0 0 48px -8px rgba(61, 220, 170, 0.25), 0 30px 70px -18px rgba(0, 0, 0, 0.75) !important; }
-:root[data-theme='dark'] .conv-body .thread-message-card { background: var(--bg-dialog-card, #15273b) !important; border-color: #2b4560 !important; }
+:root[data-theme='dark'] .conv-body .thread-message-card { background: var(--bg-dialog-card, #153647) !important; border-color: #285265 !important; }
+
+/* ═══ Round: contract flow, signature pad (dark), pop-ups, Manage views, Add team member, campaign preview ═════════ */
+
+/* Contract progress flow: thin soft lines, a mint bubble for the current step, calm tints for the finished ones */
+crm-contract-detail-page .flow li { color: var(--text-muted) !important; font-weight: 600 !important; }
+crm-contract-detail-page .flow li::before { height: 2px !important; background: var(--border-dark) !important; top: 12px; }
+crm-contract-detail-page .flow .dot { background: var(--bg-surface-subtle) !important; color: var(--text-secondary) !important; border: 1px solid var(--border-dark); font-weight: 700; }
+crm-contract-detail-page .flow li.done { color: var(--text-primary) !important; }
+crm-contract-detail-page .flow li.done::before, crm-contract-detail-page .flow li.now::before { background: color-mix(in srgb, var(--accent) 60%, var(--border-dark)) !important; }
+crm-contract-detail-page .flow li.done .dot { background: color-mix(in srgb, var(--accent) 16%, var(--bg-surface)) !important; color: var(--accent-text) !important; border-color: color-mix(in srgb, var(--accent) 45%, var(--border-dark)); }
+crm-contract-detail-page .flow li.now { color: var(--text-heading) !important; font-weight: 800 !important; }
+crm-contract-detail-page .flow li.now .dot { background: var(--gradient-primary) !important; color: var(--text-on-primary) !important; border-color: transparent; font-weight: 800; box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent) !important; }
+
+/* Signature pad, dark theme: what you draw shows in white like the typed name (the saved image keeps its dark ink) */
+:root[data-theme='dark'] crm-signature-pad .sp-draw { background: var(--bg-surface-subtle); border: 1px dashed var(--border-dark); border-radius: 10px; overflow: hidden; }
+:root[data-theme='dark'] crm-signature-pad .sp-canvas { background: transparent !important; border: 0 !important; filter: invert(1); }
+:root[data-theme='dark'] crm-signature-pad .sp-preview { background: var(--bg-surface-subtle) !important; }
+:root[data-theme='dark'] crm-signature-pad .sp-clear { background: var(--bg-raised, var(--bg-surface)) !important; color: var(--text-primary) !important; }
+
+/* Full conversation / Read full mail pop-ups, dark: the body is darker than the cards, like the other forms */
+:root[data-theme='dark'] .conv-panel.conv-panel { background: var(--bg-dialog) !important; }
+:root[data-theme='dark'] .conv-body.conv-body { background: var(--bg-dialog-body) !important; }
+:root[data-theme='dark'] .conv-body .thread-message-card { background: var(--bg-dialog-card) !important; border-color: #285265 !important; }
+
+/* Manage views */
+:is(:root, :root[data-theme='dark']) .pop-modal--lg .manage-card-row { border-radius: 16px !important; padding: 10px 14px !important; background: var(--bg-surface-subtle) !important; border: 1px solid var(--border) !important; }
+:is(:root, :root[data-theme='dark']) .pop-modal--lg .manage-card-name { font-size: 12.5px !important; font-weight: 700 !important; color: var(--text-heading) !important; }
+:is(:root, :root[data-theme='dark']) .pop-modal--lg .manage-card-meta { font-size: 10.5px !important; color: var(--text-secondary) !important; }
+:is(:root, :root[data-theme='dark']) .pop-modal--lg .manage-card-actions .btn.btn-sm { height: 28px !important; min-height: 0 !important; padding: 0 12px !important; font-size: 11.5px !important; font-weight: 700 !important; border-radius: 999px !important; gap: 5px; box-shadow: none !important; background-image: none !important; }
+:is(:root, :root[data-theme='dark']) .pop-modal--lg .manage-card-actions .btn.btn-sm svg { width: 12px; height: 12px; }
+/* Pin, Edit: neutral-blue; Clone: mint; Pinned: filled mint tint; Delete: red */
+:is(:root, :root[data-theme='dark']) .pop-modal--lg .manage-card-actions .btn.btn-secondary { background: color-mix(in srgb, var(--info) 12%, var(--bg-surface)) !important; color: var(--info) !important; border: 1px solid color-mix(in srgb, var(--info) 45%, transparent) !important; }
+:is(:root, :root[data-theme='dark']) .pop-modal--lg .manage-card-actions .btn.btn-secondary:hover { background: var(--info) !important; color: #fff !important; }
+:is(:root, :root[data-theme='dark']) .pop-modal--lg .manage-card-actions .btn.btn-secondary[title^='Clone'], :is(:root, :root[data-theme='dark']) .pop-modal--lg .manage-card-actions .btn.btn-secondary[title^='Create an editable'] { background: color-mix(in srgb, var(--accent) 12%, var(--bg-surface)) !important; color: var(--accent-text) !important; border-color: color-mix(in srgb, var(--accent) 50%, transparent) !important; }
+:is(:root, :root[data-theme='dark']) .pop-modal--lg .manage-card-actions .btn.btn-secondary[title^='Clone']:hover, :is(:root, :root[data-theme='dark']) .pop-modal--lg .manage-card-actions .btn.btn-secondary[title^='Create an editable']:hover { background: var(--gradient-primary) !important; color: var(--text-on-primary) !important; border-color: transparent !important; }
+:is(:root, :root[data-theme='dark']) .pop-modal--lg .manage-card-actions .btn.btn-pin-active { background: color-mix(in srgb, var(--accent) 22%, var(--bg-surface)) !important; color: var(--accent-text) !important; border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent) !important; }
+:is(:root, :root[data-theme='dark']) .pop-modal--lg .manage-card-actions .btn.btn-danger-ghost { width: 28px; padding: 0 !important; justify-content: center; background: color-mix(in srgb, var(--danger) 9%, var(--bg-surface)) !important; color: var(--danger) !important; border: 1px solid color-mix(in srgb, var(--danger) 60%, transparent) !important; }
+:is(:root, :root[data-theme='dark']) .pop-modal--lg .manage-card-actions .btn.btn-danger-ghost:hover { background: var(--danger) !important; color: #fff !important; }
+.system-view-badge { font-size: 10.5px !important; font-weight: 700; color: var(--text-secondary) !important; background: var(--bg-surface) !important; border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px !important; }
+.pop-modal--lg .manage-search-input { border-radius: 999px !important; padding-left: 34px !important; background: var(--bg-surface) !important; }
+.pop-modal--lg .manage-filter-chip { border-radius: 999px !important; }
+
+/* Add team member: a compact dialog with the same wave header as the other forms */
+.am-dialog.am-dialog { width: min(400px, 100%) !important; height: auto !important; max-height: min(520px, 92vh); border-radius: 26px !important; border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border)) !important; box-shadow: var(--shadow-pop) !important; animation: dlg-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.am-backdrop.am-backdrop { background: var(--bg-overlay) !important; backdrop-filter: blur(5px); animation: dlg-fade 0.22s ease; }
+.am-head.am-head { background: var(--wave-banner) center / 100% 100% no-repeat !important; border-bottom: 0 !important; padding: 14px 18px !important; }
+.am-icon.am-icon { width: 38px !important; height: 38px !important; border-radius: 50% !important; background: var(--gradient-primary) !important; color: var(--text-on-primary) !important; box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.25); }
+.am-head-text p { color: var(--text-secondary) !important; }
+.am-close.am-close { width: 30px !important; height: 30px !important; border-radius: 50% !important; }
+.am-search.am-search { height: 34px; margin: 12px 18px 6px; border-radius: 999px !important; padding: 0 14px; }
+.am-list.am-list { flex: none !important; max-height: 260px; padding: 4px 12px 8px; }
+.am-row.am-row { border-radius: 14px !important; padding: 7px 10px; }
+.am-foot.am-foot { padding: 10px 18px 14px; background: var(--bg-surface) !important; border-top: 1px solid var(--border) !important; }
+:root[data-theme='dark'] .am-dialog.am-dialog { background: var(--bg-dialog) !important; }
+:root[data-theme='dark'] .am-list.am-list { background: var(--bg-dialog-body); }
+
+/* Campaign email preview pop-up: themed header, body and footer in both modes */
+crm-campaign-email-preview .overlay { background: var(--bg-overlay) !important; }
+crm-campaign-email-preview .panel { background: var(--bg-surface) !important; border-radius: 26px !important; border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border)); box-shadow: var(--shadow-pop) !important; animation: dlg-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both !important; }
+crm-campaign-email-preview .head { background: var(--wave-banner) center / 100% 100% no-repeat !important; border-bottom: 0 !important; padding: 14px 22px !important; }
+crm-campaign-email-preview .subj { color: var(--text-heading) !important; font-weight: 800; }
+crm-campaign-email-preview .who-text span { color: var(--text-secondary) !important; }
+crm-campaign-email-preview .who-text i { color: var(--text-heading) !important; }
+crm-campaign-email-preview .seg { background: var(--bg-surface-subtle) !important; border: 1px solid var(--border-dark); border-radius: 999px !important; }
+crm-campaign-email-preview .seg-ink { background: color-mix(in srgb, var(--accent) 20%, var(--bg-surface)) !important; border-radius: 999px !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent) !important; }
+crm-campaign-email-preview .seg-btn { border-radius: 999px !important; color: var(--text-secondary) !important; }
+crm-campaign-email-preview .seg-btn.on { color: var(--accent-text) !important; }
+crm-campaign-email-preview .x { width: 32px !important; height: 32px !important; border-radius: 50% !important; }
+crm-campaign-email-preview .body { background: var(--bg-surface-subtle); }
+crm-campaign-email-preview .foot { background: var(--bg-surface) !important; border-top: 1px solid var(--border) !important; padding: 12px 22px !important; }
+crm-campaign-email-preview .note { color: var(--text-secondary) !important; }
+:root[data-theme='dark'] crm-campaign-email-preview .panel { background: var(--bg-dialog) !important; box-shadow: 0 0 0 1px rgba(61, 220, 132, 0.12), 0 0 48px -8px rgba(61, 220, 170, 0.25), 0 30px 70px -18px rgba(0, 0, 0, 0.75) !important; }
+:root[data-theme='dark'] crm-campaign-email-preview .body { background: var(--bg-dialog-body); }
+
+/* ═══ Round: white signature ink (dark), curved Manage views / view editor, Add member states, smaller preview ═════ */
+/* Dark: drawn strokes read as white (neutral), not the peach an inverted navy gives; the saved image is untouched */
+:root[data-theme='dark'] crm-signature-pad .sp-canvas { filter: invert(1) grayscale(1) brightness(8) !important; }
+
+/* Pop-ups made with .pop-modal (Manage views, view editor, delete view): curved like the create forms, with the spring-in */
+.pop-modal.pop-modal, .pop-modal.ve-modal { border-radius: 26px !important; border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border)) !important; box-shadow: var(--shadow-pop) !important; animation: dlg-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) !important; }
+.modal-overlay.modal-overlay { backdrop-filter: blur(5px) !important; -webkit-backdrop-filter: blur(5px); }
+.pop-modal .pop-modal-close, .ve-modal .pop-modal-close { width: 32px !important; height: 32px !important; border-radius: 50% !important; display: inline-flex !important; align-items: center; justify-content: center; padding: 0 !important; transition: transform 0.25s var(--ease-spring), background 0.2s, color 0.2s !important; }
+.pop-modal .pop-modal-close:hover, .ve-modal .pop-modal-close:hover { transform: rotate(90deg) scale(1.06); }
+.pop-modal .ve-header, .pop-modal .pop-modal-header { padding: 16px 22px !important; }
+.pop-modal .pop-modal-title, .pop-modal .ve-title { font-size: 16px !important; font-weight: 800 !important; }
+.pop-modal .pop-modal-subtitle, .pop-modal .ve-subtitle { color: var(--text-secondary) !important; font-size: 11px !important; }
+.pop-modal .pop-modal-icon-badge, .pop-modal .ve-header-icon { width: 38px !important; height: 38px !important; border-radius: 50% !important; background: var(--gradient-primary) !important; color: var(--text-on-primary) !important; border: 0 !important; }
+.pop-modal .pop-modal-icon-badge--danger { background: color-mix(in srgb, var(--danger) 18%, var(--bg-surface)) !important; color: var(--danger) !important; }
+.pop-modal .pop-modal-footer { padding: 14px 22px !important; }
+.pop-modal .pop-modal-footer .btn, .pop-modal .ve-footer .btn { border-radius: 999px !important; height: 34px; padding: 0 20px; }
+
+/* Manage views: roomier curved rows, a clear search bar */
+.pop-modal--lg .manage-toolbar { padding: 12px 22px !important; }
+.pop-modal--lg .manage-list-container { gap: 8px !important; }
+:is(:root, :root[data-theme='dark']) .pop-modal--lg .manage-card-row { border-radius: 22px !important; padding: 12px 18px !important; transition: transform 0.2s var(--ease-spring), border-color 0.2s, box-shadow 0.2s; }
+:is(:root, :root[data-theme='dark']) .pop-modal--lg .manage-card-row:hover { transform: translateY(-2px) !important; border-color: color-mix(in srgb, var(--accent) 45%, var(--border)) !important; box-shadow: var(--shadow-card) !important; }
+.pop-modal--lg .manage-search-wrap { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 999px !important; background: var(--bg-surface) !important; border: 1px solid var(--border-dark) !important; box-shadow: var(--shadow-xs); transition: border-color 0.2s, box-shadow 0.2s; }
+.pop-modal--lg .manage-search-wrap:focus-within { border-color: var(--accent) !important; box-shadow: var(--ring-focus) !important; }
+.pop-modal--lg .manage-search-wrap svg { color: var(--accent-text) !important; flex: none; }
+.pop-modal--lg .manage-search-input { border: 0 !important; background: transparent !important; box-shadow: none !important; outline: none !important; padding: 0 !important; color: var(--text-primary) !important; height: 100%; }
+.pop-modal--lg .manage-search-input::placeholder { color: var(--text-secondary) !important; opacity: 1; }
+.pop-modal--lg .manage-filter-chip { padding: 5px 14px !important; font-weight: 700 !important; border: 1px solid var(--border-dark) !important; background: var(--bg-surface) !important; color: var(--text-secondary) !important; }
+.pop-modal--lg .manage-filter-chip.manage-filter-chip--active { background: var(--gradient-primary) !important; color: var(--text-on-primary) !important; border-color: transparent !important; }
+
+/* View editor (create / edit a saved view): the same curved cards and fields */
+.ve-modal .ve-card { border-radius: 22px !important; padding: 14px 18px 16px !important; }
+.ve-modal .ve-share-opt { border-radius: 18px !important; }
+.ve-modal .ve-group { border-radius: 20px !important; }
+.ve-modal .ve-name-input, .ve-modal input[type='text'] { border-radius: 999px !important; height: 36px !important; padding: 0 16px !important; background: color-mix(in srgb, var(--accent) 4%, var(--bg-surface)) !important; border: 1px solid var(--border-dark) !important; color: var(--text-primary) !important; }
+.ve-modal .ve-name-input:focus, .ve-modal input[type='text']:focus { border-color: var(--accent) !important; box-shadow: var(--ring-focus) !important; outline: none; }
+.ve-modal .ve-name-input::placeholder, .ve-modal input::placeholder { color: var(--text-secondary) !important; opacity: 1; }
+.ve-modal .ve-step { background: var(--gradient-primary) !important; color: var(--text-on-primary) !important; }
+.ve-modal .ve-count { border-radius: 999px !important; }
+.ve-modal .prop-picker-btn, .ve-modal .prop-picker-btn--selected { border-radius: 999px !important; }
+.ve-modal .prop-options, .ve-modal .prop-picker-menu { border-radius: 18px !important; overflow: hidden; }
+.ve-modal .prop-options input, .ve-modal .prop-options-search input { border: 0 !important; background: transparent !important; box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; height: auto !important; }
+.ve-modal .btn-add-condition, .ve-modal .btn-add-group { border-radius: 999px !important; }
+
+/* Add team member: people who cannot be picked are greyed, with the reason */
+.am-row.am-row.dis { opacity: 0.5; cursor: not-allowed; filter: grayscale(1); }
+.am-row.am-row.dis:hover { background: transparent !important; transform: none !important; }
+.am-why { flex: none; font-size: 10px; font-weight: 700; color: var(--text-secondary); background: var(--bg-surface-subtle); border: 1px solid var(--border); border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+
+/* Campaign email preview: a smaller window */
+crm-campaign-email-preview .panel { width: min(780px, 100%) !important; height: min(640px, 100%) !important; }
+
+/* Drill-down pop-up (reports): the same look as the other pop-ups, same size */
+.modal-backdrop .drilldown-modal { border-radius: 26px !important; overflow: hidden; border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border)) !important; box-shadow: var(--shadow-pop) !important; animation: dlg-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.drilldown-modal .modal-header { background: var(--wave-banner) center / 100% 100% no-repeat !important; border-bottom: 0 !important; padding: 14px 20px !important; align-items: flex-start; }
+.drilldown-modal .modal-icon-badge { width: 38px !important; height: 38px !important; border-radius: 50% !important; background: var(--gradient-primary) !important; border: 0 !important; flex: none; }
+.drilldown-modal .modal-icon-badge svg { stroke: var(--text-on-primary) !important; }
+.drilldown-modal .modal-title { font-size: 16px !important; font-weight: 800 !important; letter-spacing: -0.02em; color: var(--text-heading) !important; }
+.drilldown-modal .modal-subtitle { color: var(--text-secondary) !important; font-size: 10.5px !important; line-height: 1.45; }
+.drilldown-modal .modal-close-btn { width: 30px !important; height: 30px !important; border-radius: 50% !important; display: inline-flex !important; align-items: center; justify-content: center; padding: 0 !important; flex: none; transition: transform 0.25s var(--ease-spring), background 0.2s, color 0.2s; }
+.drilldown-modal .modal-close-btn:hover { transform: rotate(90deg) scale(1.06); }
+.drilldown-modal .dd-aggregates { background: var(--bg-surface) !important; border-bottom: 1px solid var(--border) !important; gap: 10px !important; padding: 10px 20px !important; }
+.drilldown-modal .aggregate-pill { border-radius: 16px !important; background: var(--bg-surface-subtle) !important; border: 1px solid var(--border) !important; }
+.drilldown-modal .aggregate-label { color: var(--text-secondary) !important; }
+.drilldown-modal .aggregate-value { color: var(--accent-text) !important; font-weight: 800 !important; }
+.drilldown-modal .dd-body { background: var(--bg-surface); }
+:root[data-theme='dark'] .drilldown-modal .dd-body { background: var(--bg-dialog-body); }
+.drilldown-modal .modal-footer { background: var(--bg-surface) !important; border-top: 1px solid var(--border) !important; padding: 12px 20px !important; }
+.drilldown-modal .modal-footer .btn { border-radius: 999px !important; }
+:root[data-theme='dark'] .modal-backdrop .drilldown-modal { background: var(--bg-dialog) !important; }
+
+/* Notifications (toasts): rounded, with an outline in the colour of what they say; green for success, red for errors, amber for warnings, blue for info */
+.toast-item.toast-item { border-radius: 18px !important; padding: 12px 16px !important; background: var(--bg-surface) !important; border: 1.5px solid var(--border-dark) !important; box-shadow: var(--shadow-pop) !important; }
+.toast-item.toast-success { --tone: var(--success); border-color: color-mix(in srgb, var(--success) 70%, transparent) !important; background: color-mix(in srgb, var(--success) 8%, var(--bg-surface)) !important; }
+.toast-item.toast-error { --tone: var(--danger); border-color: color-mix(in srgb, var(--danger) 75%, transparent) !important; background: color-mix(in srgb, var(--danger) 8%, var(--bg-surface)) !important; }
+.toast-item.toast-warning { --tone: var(--warning); border-color: color-mix(in srgb, var(--warning) 70%, transparent) !important; background: color-mix(in srgb, var(--warning) 9%, var(--bg-surface)) !important; }
+.toast-item.toast-info { --tone: var(--info); border-color: color-mix(in srgb, var(--info) 65%, transparent) !important; background: color-mix(in srgb, var(--info) 8%, var(--bg-surface)) !important; }
+.toast-item .toast-icon-wrap { width: 30px !important; height: 30px !important; border-radius: 50% !important; background: color-mix(in srgb, var(--tone, var(--accent)) 20%, transparent) !important; color: var(--tone, var(--accent-text)) !important; border: 1px solid color-mix(in srgb, var(--tone, var(--accent)) 55%, transparent); flex: none; display: inline-flex; align-items: center; justify-content: center; }
+.toast-item .toast-title { color: var(--text-heading) !important; font-weight: 800 !important; }
+.toast-item .toast-message { color: var(--text-secondary) !important; }
+.toast-item .toast-progress { background: var(--tone, var(--accent)) !important; opacity: 0.85; height: 3px; }
+.toast-item .toast-close-btn { width: 24px !important; height: 24px !important; border-radius: 50% !important; display: inline-flex; align-items: center; justify-content: center; padding: 0; flex: none; }
+
+/* Manage views and the view editor: smaller, with the footer buttons never clipped */
+.pop-modal.pop-modal--lg { max-width: 560px !important; height: auto !important; max-height: min(520px, 86vh) !important; }
+.pop-modal.ve-modal { max-width: 800px !important; height: auto !important; max-height: min(580px, 88vh) !important; }
+.pop-modal .pop-modal-header, .pop-modal .ve-header, .pop-modal .manage-toolbar, .pop-modal .pop-modal-footer, .pop-modal .ve-footer { flex: none; }
+.pop-modal .pop-modal-body, .pop-modal .ve-body { min-height: 0 !important; overflow-y: auto; flex: 1 1 auto; }
+.pop-modal .pop-modal-footer { padding: 12px 22px 14px !important; min-height: 0; }
+.pop-modal .pop-modal-footer .btn { height: 34px; line-height: 1; overflow: visible; }
+.pop-modal--lg .manage-card-row { padding: 9px 16px !important; }

@@ -9,6 +9,8 @@ import { RbacService } from '../../core/auth/rbac.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
 import { TeamFormModalComponent } from './team-form-modal.component';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
 import { LoadingStateComponent } from '../../shared/components/states/states.component';
 import { UserAvatarComponent } from '../../shared/components/user-avatar/user-avatar.component';
@@ -307,14 +309,16 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
             <input type="text" placeholder="Search by name or email" [(ngModel)]="addMemberQuery" name="addMemberQuery" autocomplete="off" />
           </div>
           <div class="am-list">
-            <button type="button" class="am-row" *ngFor="let u of filteredNonMembers(); let i = index" [style.--i]="i"
-                    [class.sel]="selectedAddUserId === u.id" (click)="selectedAddUserId = u.id" (dblclick)="selectedAddUserId = u.id; submitAddMember()">
-              <crm-user-avatar [name]="u.name" [email]="u.email" [size]="32"></crm-user-avatar>
-              <span class="am-meta"><b>{{ u.name }}</b><i>{{ u.email }}</i></span>
-              <span class="am-check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+            <button type="button" class="am-row" *ngFor="let r of filteredNonMembers(); let i = index" [style.--i]="i"
+                    [class.sel]="selectedAddUserId === r.u.id" [class.dis]="!!r.reason" [disabled]="!!r.reason" [attr.title]="r.reason || null"
+                    (click)="selectedAddUserId = r.u.id" (dblclick)="selectedAddUserId = r.u.id; submitAddMember()">
+              <crm-user-avatar [name]="r.u.name" [email]="r.u.email" [size]="32"></crm-user-avatar>
+              <span class="am-meta"><b>{{ r.u.name }}</b><i>{{ r.u.email }}</i></span>
+              <span class="am-why" *ngIf="r.reason">{{ r.reason }}</span>
+              <span class="am-check" *ngIf="!r.reason"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
             </button>
             <div class="am-empty" *ngIf="filteredNonMembers().length === 0">
-              {{ nonMembers.length === 0 ? 'Everyone active is already on this team.' : 'No one matches that search.' }}
+              {{ addRows.length === 0 ? 'No users to show.' : 'No one matches that search.' }}
             </div>
           </div>
           <div class="am-foot">
@@ -902,9 +906,11 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
 })
 export class TeamDetailPageComponent implements OnInit {
   addMemberQuery = '';
+  /** Every user, with the reason when they cannot be added (already on the team, or not eligible for a team). Pickable people come first. */
+  addRows: { u: UserDto; reason: string }[] = [];
   filteredNonMembers() {
     const q = this.addMemberQuery.trim().toLowerCase();
-    return q ? this.nonMembers.filter(u => (u.name || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q)) : this.nonMembers;
+    return q ? this.addRows.filter(r => (r.u.name || '').toLowerCase().includes(q) || (r.u.email || '').toLowerCase().includes(q)) : this.addRows;
   }
   recordLabel(): string { return ({ COMPANY: 'companies', CONTACT: 'contacts', DEAL: 'deals' } as Record<string, string>)[this.recordType] || 'records'; }
 
@@ -1053,11 +1059,24 @@ export class TeamDetailPageComponent implements OnInit {
   openAddMemberModal(): void {
     this.addMemberQuery = '';
     this.selectedAddUserId = '';
-    this.userApi.listAssignable().subscribe({
-      next: (res) => {
-        this.allUsers = res.data || [];
+    forkJoin([
+      this.userApi.listAssignable(),
+      this.userApi.list().pipe(catchError(() => of(null)))
+    ]).subscribe({
+      next: ([assignable, everyone]) => {
+        const eligible = assignable.data || [];
+        this.allUsers = eligible;
+        const eligibleIds = new Set(eligible.map((u) => u.id));
         const existingMemberIds = new Set((this.team?.members || []).map((m) => m.userId));
-        this.nonMembers = this.allUsers.filter((u) => !existingMemberIds.has(u.id));
+        this.nonMembers = eligible.filter((u) => !existingMemberIds.has(u.id));
+        // Show everyone; whoever cannot be picked is greyed with the reason
+        const all = (everyone?.data && everyone.data.length ? everyone.data : eligible);
+        const rows = all.map((u) => ({
+          u,
+          reason: existingMemberIds.has(u.id) ? 'Already on the team' : (eligibleIds.has(u.id) ? '' : 'Not eligible')
+        }));
+        rows.sort((a, b) => (a.reason ? 1 : 0) - (b.reason ? 1 : 0) || (a.u.name || '').localeCompare(b.u.name || ''));
+        this.addRows = rows;
         this.isAddMemberModalOpen = true;
         this.cdr.markForCheck();
       },

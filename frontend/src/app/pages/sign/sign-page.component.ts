@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { GlobalConfirmDialogComponent } from '../../shared/components/confirmation-dialog/global-confirm-dialog.component';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -22,7 +23,7 @@ type Panel = 'read' | 'sign' | 'send';
 @Component({
   selector: 'crm-sign-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, SignaturePadComponent, AgreementReviewComponent, MusubiSymbolComponent, MusubiWordmarkComponent],
+  imports: [CommonModule, FormsModule, GlobalConfirmDialogComponent, SignaturePadComponent, AgreementReviewComponent, MusubiSymbolComponent, MusubiWordmarkComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap" [class.wrap--wide]="stage() === 'sign'">

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule } from '@angular/router';
@@ -192,6 +193,7 @@ type Tab = 'comments' | 'wording';
   `]
 })
 export class ContractReviewPageComponent implements OnInit {
+  private readonly confirmDialog = inject(ConfirmDialogService);
   private api = inject(ContractApiService);
   private toast = inject(ToastService);
   private route = inject(ActivatedRoute);
@@ -295,8 +297,8 @@ export class ContractReviewPageComponent implements OnInit {
     this.call(this.api.saveWording(r.contractId, this.text, this.note.trim() || null), ok => { if (ok) { this.note = ''; this.viewing.set(null); } }, 'Wording saved');
   }
 
-  resetWording(r: ContractReview): void {
-    if (!confirm('Go back to the template\'s wording? This contract\'s own wording stays in its versions.')) return;
+  async resetWording(r: ContractReview): Promise<void> {
+    if (!(await this.confirmDialog.confirm({ title: 'Use the template wording', message: 'Go back to the template\'s wording? This contract\'s own wording stays in its versions.', confirmText: 'Go back', confirmTheme: 'warning', icon: 'warning' }))) return;
     this.call(this.api.resetWording(r.contractId), ok => { if (ok) { this.textSig.set(''); this.review.set({ ...r, wordingText: '' }); } }, 'Back to the template\'s wording');
   }
 

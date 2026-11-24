@@ -1,4 +1,5 @@
 import { Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, OnInit, Output, ViewChild, computed, inject, signal } from '@angular/core';
+import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -320,6 +321,7 @@ interface AttachedRow {
   `]
 })
 export class CampaignEmailStudioComponent implements OnInit, OnDestroy {
+  private readonly confirmDialog = inject(ConfirmDialogService);
   private api = inject(CampaignApiService);
   private toast = inject(ToastService);
   private rbac = inject(RbacService);
@@ -630,8 +632,8 @@ export class CampaignEmailStudioComponent implements OnInit, OnDestroy {
       this.chosenFiles().length, [...this.removedIds()]]);
   }
 
-  requestClose(): void {
-    if (this.snapshot() !== this.initialJson && !confirm('Close without saving your changes?')) return;
+  async requestClose(): Promise<void> {
+    if (this.snapshot() !== this.initialJson && !(await this.confirmDialog.confirm({ title: 'Unsaved changes', message: 'Close without saving your changes?', confirmText: 'Close without saving', confirmTheme: 'warning', icon: 'warning' }))) return;
     this.cancel.emit();
   }
 

@@ -27,7 +27,7 @@ import { buildPreviewDoc, fillMergeFields } from '../../ui/email-preview';
             </div>
           </div>
           <div class="right">
-            <span class="cmp-chip" [class.cmp-chip--indigo]="email.contentType === 'HTML'">{{ email.contentType === 'HTML' ? 'HTML design' : 'Written' }}</span>
+
             <div class="seg" role="group" aria-label="Preview size">
               <button type="button" class="seg-btn" [class.on]="device() === 'desktop'" (click)="device.set('desktop')">Desktop</button>
               <button type="button" class="seg-btn" [class.on]="device() === 'mobile'" (click)="device.set('mobile')">Phone</button>

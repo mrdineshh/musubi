@@ -213,11 +213,11 @@
   color-scheme: dark;
 
   /* 2 ─ Surfaces */
-  --bg-base: #050C16;
-  --bg-surface: #0B1724;
-  --bg-surface-subtle: #08121E;
-  --bg-surface-hover: #10243A;
-  --bg-selected: #0F3037;
+  --bg-base: #0B1F2E;
+  --bg-surface: #102B3B;
+  --bg-surface-subtle: #153647;
+  --bg-surface-hover: #1B4156;
+  --bg-selected: #17484F;
   --bg-overlay: rgba(1, 6, 12, 0.72);
 
   --wash: radial-gradient(60% 55% at 0% 0%, rgba(18, 181, 201, 0.34) 0%, transparent 70%), radial-gradient(45% 40% at 18% 4%, rgba(61, 220, 132, 0.22) 0%, transparent 70%), radial-gradient(55% 45% at 100% 100%, rgba(61, 220, 132, 0.24) 0%, transparent 70%), radial-gradient(50% 40% at 0% 100%, rgba(18, 181, 201, 0.20) 0%, transparent 72%);
@@ -236,9 +236,9 @@
   --accent-line: #1A5A47;
 
   /* 4 ─ Borders and focus */
-  --border: #1A2B3C;
-  --border-light: #132131;
-  --border-dark: #2A3F55;
+  --border: #285265;
+  --border-light: #1F4155;
+  --border-dark: #3A6A80;
   --ring-focus: 0 0 0 3px rgba(61, 220, 170, 0.36);
   --shadow-glow: 0 0 0 2px rgba(61, 220, 170, 0.30);
 
@@ -323,8 +323,8 @@
   --avatar-8-bg: #10301F; --avatar-8-fg: #6FE0A0;
 
   /* 10 ─ Shell */
-  --shell-bg: rgba(6, 16, 27, 0.60);
-  --shell-line: rgba(70, 120, 150, 0.30);
+  --shell-bg: rgba(9, 35, 51, 0.92);
+  --shell-line: rgba(80, 140, 170, 0.34);
   --nav-ink: #A9BDCA;
   --nav-ink-strong: #F1F7FB;
   --nav-muted: #8CA3B3;

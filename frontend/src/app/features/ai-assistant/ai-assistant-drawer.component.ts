@@ -189,6 +189,7 @@ function escapeForHtml(s: string): string {
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
             </div>
 
+            <div class="ai-msg-col">
             <div class="ai-msg-bubble">
               <div class="ai-msg-text" [class.plain]="msg.sender === 'user'" [innerHTML]="formatMessage(msg)"></div>
 
@@ -246,7 +247,8 @@ function escapeForHtml(s: string): string {
                 <span class="ai-source-chip" *ngFor="let s of msg.sources">{{ s.label }}</span>
               </div>
 
-              <div class="ai-msg-time">{{ msg.timestamp | date:'shortTime' }}</div>
+            </div>
+            <div class="ai-msg-time">{{ msg.timestamp | date:'shortTime' }}</div>
             </div>
           </div>
 
@@ -655,11 +657,15 @@ function escapeForHtml(s: string): string {
     .user-message .ai-msg-text {
       color: var(--text-on-primary);
     }
+    .ai-msg-col { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 auto; }
+    .user-message .ai-msg-col { align-items: flex-end; }
+    /* The time sits under the bubble, outside it */
     .ai-msg-time {
-      font-size: 8px;
-      align-self: flex-end;
-      opacity: 0.6;
+      font-size: 9.5px;
+      color: var(--text-muted);
+      padding: 0 6px;
     }
+    .user-message .ai-msg-time { text-align: right; }
 
     /* ─── METRIC BOXES ────────────────────────────────────────────────────── */
     .ai-msg-metrics-row {

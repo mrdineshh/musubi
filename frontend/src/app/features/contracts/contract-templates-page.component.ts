@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -392,6 +393,7 @@ interface NewTemplate { kind: ContractKind; name: string; description: string; c
   `]
 })
 export class ContractTemplatesPageComponent implements OnInit {
+  private readonly confirmDialog = inject(ConfirmDialogService);
   private api = inject(ContractApiService);
   private toast = inject(ToastService);
   private destroyRef = inject(DestroyRef);
@@ -481,9 +483,9 @@ export class ContractTemplatesPageComponent implements OnInit {
 
   // ─── Selecting and loading a template ──────────────────────────────────────
 
-  select(d: TemplateDoc): void {
+  async select(d: TemplateDoc): Promise<void> {
     if (d.id === this.selected()?.id) return;
-    if (this.dirty() && !confirm('Discard the unsaved changes to this template?')) return;
+    if (this.dirty() && !(await this.confirmDialog.confirm({ title: 'Unsaved changes', message: 'Discard the unsaved changes to this template?', confirmText: 'Discard', confirmTheme: 'warning', icon: 'warning' }))) return;
     this.load(d);
   }
 
@@ -525,8 +527,8 @@ export class ContractTemplatesPageComponent implements OnInit {
     });
   }
 
-  restore(v: TemplateVersion): void {
-    if (this.dirty() && !confirm('Replace the unsaved changes in the editor with version ' + v.version + '?')) return;
+  async restore(v: TemplateVersion): Promise<void> {
+    if (this.dirty() && !(await this.confirmDialog.confirm({ title: 'Unsaved changes', message: 'Replace the unsaved changes in the editor with version ' + v.version + '?', confirmText: 'Replace', confirmTheme: 'warning', icon: 'warning' }))) return;
     this.text = v.body ?? '';
     this.restoredFrom.set(v.version);
     this.dirty.set(this.text !== this.savedText);
@@ -635,8 +637,8 @@ export class ContractTemplatesPageComponent implements OnInit {
 
   sameKind(kind: ContractKind): TemplateDoc[] { return this.docs().filter(d => d.kind === kind); }
 
-  create(n: NewTemplate): void {
-    if (this.dirty() && !confirm('Discard the unsaved changes to the current template?')) return;
+  async create(n: NewTemplate): Promise<void> {
+    if (this.dirty() && !(await this.confirmDialog.confirm({ title: 'Unsaved changes', message: 'Discard the unsaved changes to the current template?', confirmText: 'Discard', confirmTheme: 'warning', icon: 'warning' }))) return;
     this.run(this.api.createTemplate(n.kind, n.name.trim(), n.description.trim() || null, n.copyFrom || null), r => {
       const d = (r as { data: TemplateDoc }).data;
       this.toast.success(`"${d.name}" created`);
@@ -661,8 +663,8 @@ export class ContractTemplatesPageComponent implements OnInit {
     this.run(this.api.makeTemplateDefault(d.id), () => { this.toast.success(`"${d.name}" is now the default`); this.refreshSelected(d.id); });
   }
 
-  archive(d: TemplateDoc, archived: boolean): void {
-    if (archived && !confirm(`Archive "${d.name}"? It will no longer be offered for new contracts; contracts that used it keep it.`)) return;
+  async archive(d: TemplateDoc, archived: boolean): Promise<void> {
+    if (archived && !(await this.confirmDialog.confirm({ title: 'Archive template', message: `Archive "${d.name}"? It will no longer be offered for new contracts; contracts that used it keep it.`, confirmText: 'Archive', confirmTheme: 'warning', icon: 'warning' }))) return;
     this.run(this.api.archiveTemplate(d.id, archived), () => {
       this.toast.success(archived ? 'Template archived' : 'Template restored');
       if (archived) this.showArchived.set(true);

@@ -360,10 +360,6 @@ interface FunnelRow {
         <div *ngIf="tab() === 'emails'" class="panel">
           <div class="p-head p-head--bare">
             <div class="p-title"><h3 class="cmp-card-title">Emails</h3><span class="cmp-chip cmp-chip--green">{{ emails().length }}</span></div>
-            <button class="cmp-btn cmp-btn--primary cmp-btn--sm" *ngIf="c.canEdit && editable(c) && emails().length" (click)="openEmailForm(null)">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-              New email
-            </button>
           </div>
 
           <div class="egrid">
