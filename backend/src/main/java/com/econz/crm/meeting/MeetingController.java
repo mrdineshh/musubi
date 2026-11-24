@@ -4,6 +4,7 @@ import com.econz.crm.auth.CurrentUser;
 import com.econz.crm.common.response.ApiResponse;
 import com.econz.crm.contact.dto.ContactCreateRequest;
 import com.econz.crm.meeting.dto.*;
+import com.econz.crm.rbac.RbacService;
 import com.econz.crm.user.User;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +36,7 @@ public class MeetingController {
 
     private final MeetingService meetingService;
     private final CalendarSyncService calendarSyncService;
+    private final RbacService rbacService;
 
     // ─── Create Meeting ───────────────────────────────────────────────────────
 
@@ -62,6 +64,8 @@ public class MeetingController {
     public ResponseEntity<ApiResponse<MeetingResponse>> getById(
             @PathVariable UUID id,
             @CurrentUser User user) {
+        // A meeting is an activity: reading it needs the same permission as reading any other activity
+        rbacService.requirePermission(user, "activity.view");
         return ResponseEntity.ok(ApiResponse.of(meetingService.getById(id, user)));
     }
 
@@ -164,6 +168,8 @@ public class MeetingController {
     public ResponseEntity<ApiResponse<List<MeetingResponse>>> getMeetingsForContact(
             @PathVariable UUID contactId,
             @CurrentUser User user) {
+        // Same permission as every other activity list: without activity.view no meeting is shown either
+        rbacService.requirePermission(user, "activity.view");
         return ResponseEntity.ok(ApiResponse.of(meetingService.getMeetingsForContact(contactId, user)));
     }
 
