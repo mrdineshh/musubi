@@ -134,10 +134,6 @@ import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-re
               <span class="detail-value address-tag">{{ activity.emailBcc }}</span>
             </div>
 
-            <div class="detail-row tech-id-row" *ngIf="activity.gmailThreadId">
-              <span class="detail-label">Thread ID:</span>
-              <span class="detail-value mono-text">{{ activity.gmailThreadId }}</span>
-            </div>
           </div>
 
           <!-- CALL Specific Fields -->

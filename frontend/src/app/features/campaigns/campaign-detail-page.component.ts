@@ -779,7 +779,7 @@ interface FunnelRow {
     .step { display: flex; align-items: center; gap: 12px; padding: 10px 8px; border-radius: 12px; transition: background 0.2s; }
     .step:hover { background: var(--c-surface-2); }
     .tick { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--border-dark); color: transparent; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.35s var(--c-spring); }
-    .step--done .tick { background: var(--c-brand-3); border-color: var(--c-brand-3); color: var(--text-on-primary); animation: cmpPop 0.4s var(--c-spring) both; }
+    .step--done .tick { background: var(--primary); border-color: var(--primary); color: var(--text-on-primary); animation: cmpPop 0.4s var(--c-spring) both; }
     .step-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
     .step-text b { font-size: 13.5px; }
     .step-text small { font-size: 12px; color: var(--c-muted); }
@@ -863,8 +863,8 @@ interface FunnelRow {
     .frow-top b { font-weight: 800; }
     .frow-top small { font-weight: 600; color: var(--c-muted); }
     .fbar { height: 12px; border-radius: 99px; background: var(--bg-surface-subtle); overflow: hidden; }
-    .fbar i { display: block; height: 100%; border-radius: 99px; transform-origin: left; animation: grow 1s var(--c-ease) both; background: linear-gradient(90deg, var(--viz-blue), var(--primary)); }
-    .fbar i[data-tone='blue'] { background: linear-gradient(90deg, var(--viz-blue), var(--primary)); }
+    .fbar i { display: block; height: 100%; border-radius: 99px; transform-origin: left; animation: grow 1s var(--c-ease) both; background: linear-gradient(90deg, var(--primary), var(--musubi-cyan)); }
+    .fbar i[data-tone='blue'] { background: linear-gradient(90deg, var(--primary), var(--musubi-cyan)); }
     .fbar i[data-tone='indigo'] { background: linear-gradient(90deg, var(--viz-blue), var(--viz-violet)); }
     .fbar i[data-tone='amber'] { background: linear-gradient(90deg, var(--viz-amber), var(--warning)); }
     @keyframes grow { from { transform: scaleX(0); } }
@@ -903,7 +903,7 @@ interface FunnelRow {
     .echip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 99px; border: 1px solid var(--c-line); background: var(--bg-surface); font: inherit; font-size: 12.5px; font-weight: 600; color: var(--c-ink-2); cursor: pointer; transition: all 0.18s var(--c-ease); }
     .echip:hover { border-color: var(--c-brand-3); transform: translateY(-1px); }
     .echip-n { width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--c-surface-2); font-size: 11px; font-weight: 800; }
-    .echip.on { background: var(--c-brand); color: var(--text-on-primary); border-color: var(--c-brand); }
+    .echip.on { background: var(--gradient-primary); color: var(--text-on-primary); border-color: transparent; }
     .echip.on .echip-n { background: color-mix(in srgb, var(--bg-surface) 22%, transparent); }
     .eattach { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--c-muted); }
     .esub-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
@@ -923,7 +923,7 @@ interface FunnelRow {
     .jp-nums b { color: var(--c-ink); font-weight: 800; font-variant-numeric: tabular-nums; }
     .jp-nums em { font-style: normal; font-weight: 800; color: var(--c-brand-2); margin-left: 10px; }
     .jp-bar { height: 10px; border-radius: 99px; background: var(--bg-surface-subtle); overflow: hidden; }
-    .jp-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--viz-blue), var(--primary)); transition: width 0.9s var(--c-ease); position: relative; overflow: hidden; }
+    .jp-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--primary), var(--musubi-cyan)); transition: width 0.9s var(--c-ease); position: relative; overflow: hidden; }
     .jp[data-live='true'] .jp-bar i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--bg-surface) 55%, transparent) 50%, transparent 80%); transform: translateX(-100%); animation: jpShine 2.2s ease-in-out infinite; }
     @keyframes jpShine { to { transform: translateX(100%); } }
     @media (prefers-reduced-motion: reduce) { .jp[data-live='true'] .jp-bar i::after { animation: none; } }
@@ -932,7 +932,7 @@ interface FunnelRow {
     .seg { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--c-line); background: var(--bg-surface); font: inherit; font-size: 12.5px; font-weight: 600; color: var(--c-ink-2); cursor: pointer; transition: all 0.18s var(--c-ease); }
     .seg b { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--c-muted); }
     .seg:hover { border-color: var(--c-brand-3); transform: translateY(-1px); }
-    .seg.on { background: var(--c-brand); color: var(--text-on-primary); border-color: var(--c-brand); }
+    .seg.on { background: var(--gradient-primary); color: var(--text-on-primary); border-color: transparent; }
     .seg.on b { color: var(--text-on-primary); }
     .seg-hint { margin: 10px 2px 0; font-size: 12.5px; color: var(--c-muted); min-height: 18px; }
     .ptable { margin-top: 8px; }

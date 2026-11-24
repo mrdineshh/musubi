@@ -1,8 +1,8 @@
-import { Component, Input, Output, EventEmitter, OnInit, signal, inject } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, signal, inject, HostListener } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
-import { ActivityResponse, ActivityType } from '../../../core/services/api/activity-api.service';
+import { ActivityResponse, ActivityType, ActivityApiService } from '../../../core/services/api/activity-api.service';
 import { MeetingApiService, MeetingResponse } from '../../../core/services/api/meeting-api.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
@@ -14,11 +14,13 @@ import { Observable, of } from 'rxjs';
 import { catchError, shareReplay, switchMap } from 'rxjs/operators';
 import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-renderer.component';
 import { ReplyContext } from '../email-thread/email-thread.component';
+import { FavoritesService } from '../../../core/services/favorites.service';
+import { UserAvatarComponent } from '../user-avatar/user-avatar.component';
 
 @Component({
   selector: 'crm-activity-item',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, EmailHtmlRendererComponent],
+  imports: [CommonModule, FormsModule, RouterModule, EmailHtmlRendererComponent, UserAvatarComponent],
   template: `
     <div class="timeline-entry">
       <!-- Connected Timeline Node (Differentiated per activity type) -->
@@ -61,48 +63,129 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       <div 
         class="activity-card-body" 
         [ngClass]="'card-theme--' + activity.activityType.toLowerCase()"
+        [class.ac-card]="activity.activityType !== 'EMAIL'"
         (click)="onCardClick($event)">
         
+        <!-- Notes, calls, tasks and meetings: avatar, title, one quiet line of facts; time, star and menu on the right -->
+        <ng-container *ngIf="activity.activityType !== 'EMAIL'">
+          <div class="ac-head">
+            <crm-user-avatar class="ac-avatar" [name]="activity.createdByName" [userId]="activity.createdById" [email]="activity.meeting?.organizerEmail" [size]="28"></crm-user-avatar>
+            <div class="ac-who">
+              <div class="ac-title">{{ activityTitle() }}</div>
+              <div class="ac-meta" *ngIf="metaLine()">{{ metaLine() }}</div>
+            </div>
+            <div class="ac-right">
+              <div class="ac-pop-wrap" *ngIf="attendeeCount() > 0">
+                <button type="button" class="ac-pop-btn" [class.open]="openPop() === 'att'" (click)="togglePop('att', $event)">Attendees <span class="ac-caret">▾</span></button>
+                <div class="ac-pop" *ngIf="openPop() === 'att'" (click)="$event.stopPropagation()">
+                  <div class="ac-pop-title">Attendees</div>
+                  <div class="attendee-chips-wrap">
+                    <span *ngFor="let att of activity.meeting?.crmContactAttendees" class="att-chip att-chip--contact" [title]="att.email">
+                      <a *ngIf="att.contactId" [routerLink]="['/contacts', att.contactId]" class="att-link" (click)="$event.stopPropagation()">{{ att.contactName || att.displayName || att.email }}</a>
+                      <span *ngIf="!att.contactId">{{ att.contactName || att.displayName || att.email }}</span>
+                    </span>
+                    <span *ngFor="let att of activity.meeting?.crmUserAttendees" class="att-chip att-chip--user" [title]="att.email">{{ att.crmUserName || att.displayName || att.email }} (Team)</span>
+                    <span *ngFor="let att of activity.meeting?.unknownAttendees" class="att-chip att-chip--external" [title]="att.email">{{ att.displayName || att.email }}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="ac-pop-wrap" *ngIf="(activity.associations?.length || 0) > 0">
+                <button type="button" class="ac-pop-btn" [class.open]="openPop() === 'assoc'" (click)="togglePop('assoc', $event)">Associated <span class="ac-caret">▾</span></button>
+                <div class="ac-pop" *ngIf="openPop() === 'assoc'" (click)="$event.stopPropagation()">
+                  <div class="ac-pop-title">Associated with</div>
+                  <div class="assoc-badges-wrap">
+                    <a *ngFor="let assoc of activity.associations" [routerLink]="getAssocLink(assoc)" class="assoc-tag-badge" [ngClass]="'assoc-tag--' + assoc.toObjectType.toLowerCase()" (click)="$event.stopPropagation()">{{ assoc.targetDisplayName || assoc.toObjectType }}</a>
+                  </div>
+                </div>
+              </div>
+              <span class="ac-time" *ngIf="activity.activityType !== 'MEETING'">{{ formatActivityDate(activity.activityDate || activity.createdAt) }}</span>
+              <button
+                *ngIf="activity.activityType === 'MEETING' && activity.meeting?.googleEventId"
+                type="button"
+                class="btn-meeting-sync"
+                title="Pull latest changes from Google Calendar"
+                [disabled]="meetingBusy()"
+                (click)="onSyncMeeting(activity.meeting!.id); $event.stopPropagation()">
+                {{ meetingBusy() ? 'Working…' : 'Sync' }}
+              </button>
+              <button type="button" class="act-star" [class.on]="fav.isFav(activity.id)" (click)="fav.toggle(activity.id); $event.stopPropagation()" title="Favourite">{{ fav.isFav(activity.id) ? '★' : '☆' }}</button>
+              <div class="activity-menu-wrapper" *ngIf="(canEdit || canDelete) && (!isMeeting() || isMeetingHost())">
+                <button type="button" class="btn-menu-trigger" (click)="toggleMenu($event)" title="Options">•••</button>
+                <div class="activity-dropdown-menu" *ngIf="showMenu()" (click)="$event.stopPropagation()">
+                  <button *ngIf="canEdit && (!isMeeting() || (isMeetingHost() && !isMeetingCancelled()))" type="button" class="menu-action-item" (click)="onEdit()">Edit</button>
+                  <button *ngIf="canDelete && (!isMeeting() || isMeetingHost())" type="button" class="menu-action-item menu-action-danger" (click)="onDelete()">Delete</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <ng-container *ngIf="activity.activityType === 'MEETING' && activity.meeting as m">
+            <p class="meeting-description" *ngIf="meetingDescription(m) as d">{{ d }}</p>
+            <div class="ac-foot" *ngIf="!isMeetingCancelled() || m.location || m.googleMeetUrl">
+              <div class="ac-foot-left">
+                <a
+                  *ngIf="m.googleMeetUrl && !isMeetingCancelled() && m.outcome !== 'COMPLETED'"
+                  [href]="m.googleMeetUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn-join-meet"
+                  (click)="$event.stopPropagation()">
+                  Join Google Meet
+                </a>
+                <a
+                  *ngIf="m.googleMeetUrl && m.outcome === 'COMPLETED'"
+                  [href]="m.googleMeetUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="meeting-link"
+                  (click)="$event.stopPropagation()">
+                  Meeting link
+                </a>
+                <span *ngIf="!m.googleMeetUrl && m.location" class="meeting-location-text">{{ m.location }}</span>
+                <div class="outcome-selector-wrap" *ngIf="!isMeetingCancelled()" (click)="$event.stopPropagation()">
+                  <select
+                    class="outcome-select-compact"
+                    [disabled]="!isMeetingHost()"
+                    [title]="!isMeetingHost() ? 'Only the meeting host (' + (m.organizerEmail || 'host') + ') can change the outcome' : 'Change outcome'"
+                    [ngModel]="m.outcome"
+                    (ngModelChange)="onOutcomeChange(m.id, $event)">
+                    <option value="SCHEDULED">Scheduled</option>
+                    <option value="COMPLETED">Completed</option>
+                    <option value="NO_SHOW">No show</option>
+                    <option value="RESCHEDULED">Rescheduled</option>
+                  </select>
+                </div>
+              </div>
+              <button
+                *ngIf="m.status !== 'CANCELLED' && isMeetingHost() && !isMeetingCancelled()"
+                type="button"
+                class="btn-meeting-cancel"
+                title="Cancel this meeting in CRM and Google Calendar"
+                [disabled]="meetingBusy()"
+                (click)="onCancelMeeting(m.id); $event.stopPropagation()">
+                Cancel meeting
+              </button>
+            </div>
+          </ng-container>
+          <div class="ac-foot" *ngIf="activity.activityType === 'TASK' || activity.activityType === 'CALL'">
+            <div class="ac-foot-left" (click)="$event.stopPropagation()">
+              <select *ngIf="activity.activityType === 'TASK'" class="outcome-select-compact" [disabled]="!canEdit || busy()" title="Change status"
+                      [ngModel]="activity.status" (ngModelChange)="onStatusChange($event)">
+                <option *ngFor="let o of taskStatusOptions()" [value]="o.value">{{ o.label }}</option>
+              </select>
+              <select *ngIf="activity.activityType === 'CALL'" class="outcome-select-compact" [disabled]="!canEdit || busy()" title="Change outcome"
+                      [ngModel]="activity.outcome" (ngModelChange)="onCallOutcomeChange($event)">
+                <option *ngFor="let o of callOutcomeOptions()" [value]="o">{{ o }}</option>
+              </select>
+            </div>
+            <span class="ac-foot-facts">{{ footFacts() }}</span>
+          </div>
+        </ng-container>
+
         <!-- Header Row -->
-        <div class="activity-header-row">
+        <div class="activity-header-row" *ngIf="activity.activityType === 'EMAIL'">
           <div class="activity-title-group">
             <div class="title-with-icon">
-              <!-- Type icon box with dedicated theme color -->
-              <div class="card-type-icon" [ngClass]="'icon-box--' + activity.activityType.toLowerCase()">
-                <!-- NOTE -->
-                <svg *ngIf="activity.activityType === 'NOTE'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                  <polyline points="14 2 14 8 20 8"></polyline>
-                  <line x1="16" y1="13" x2="8" y2="13"></line>
-                  <line x1="16" y1="17" x2="8" y2="17"></line>
-                </svg>
-
-                <!-- CALL -->
-                <svg *ngIf="activity.activityType === 'CALL'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
-                </svg>
-
-                <!-- TASK -->
-                <svg *ngIf="activity.activityType === 'TASK'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <polyline points="9 11 12 14 22 4"></polyline>
-                  <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-                </svg>
-
-                <!-- MEETING -->
-                <svg *ngIf="activity.activityType === 'MEETING'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                  <line x1="16" y1="2" x2="16" y2="6"></line>
-                  <line x1="8" y1="2" x2="8" y2="6"></line>
-                  <line x1="3" y1="10" x2="21" y2="10"></line>
-                </svg>
-
-                <!-- EMAIL -->
-                <svg *ngIf="activity.activityType === 'EMAIL'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-                  <polyline points="22,6 12,13 2,6"></polyline>
-                </svg>
-              </div>
-
               <h4 class="activity-subject-text">
                 {{ (activity.meeting?.title || activity.subject) || ('Logged ' + (activity.activityType | titlecase)) }}
               </h4>
@@ -122,33 +205,24 @@ import { ReplyContext } from '../email-thread/email-thread.component';
               Gmail
             </span>
 
-            <!-- Meeting Status / Outcome Pill in header -->
-            <ng-container *ngIf="activity.activityType === 'MEETING' && activity.meeting as m">
-              <span *ngIf="m.startTime" class="meta-chip chip-meeting-time">
-                📅 {{ formatMeetingTime(m.startTime, m.endTime) }}
-              </span>
-              <span *ngIf="isMeetingCancelled()" class="meta-chip" [ngClass]="getOutcomeChipClass(m.outcome)">
-                {{ m.outcome }}
-              </span>
-            </ng-container>
 
 
 
-            <span class="activity-timestamp" *ngIf="activity.activityType !== 'MEETING'">
+            <div class="ac-pop-wrap" *ngIf="(activity.associations?.length || 0) > 0">
+              <button type="button" class="ac-pop-btn" [class.open]="openPop() === 'assoc'" (click)="togglePop('assoc', $event)">Associated <span class="ac-caret">▾</span></button>
+              <div class="ac-pop" *ngIf="openPop() === 'assoc'" (click)="$event.stopPropagation()">
+                <div class="ac-pop-title">Associated with</div>
+                <div class="assoc-badges-wrap">
+                  <a *ngFor="let assoc of activity.associations" [routerLink]="getAssocLink(assoc)" class="assoc-tag-badge" [ngClass]="'assoc-tag--' + assoc.toObjectType.toLowerCase()" (click)="$event.stopPropagation()">{{ assoc.targetDisplayName || assoc.toObjectType }}</a>
+                </div>
+              </div>
+            </div>
+            <span class="activity-timestamp">
               {{ formatActivityDate(activity.activityDate || activity.createdAt) }}
-              <span *ngIf="activity.createdByName && activity.activityType !== 'EMAIL'" class="activity-author-by">by {{ activity.createdByName }}</span>
             </span>
 
-            <button
-              *ngIf="activity.activityType === 'MEETING' && activity.meeting?.googleEventId"
-              type="button"
-              class="btn-meeting-sync"
-              title="Pull latest changes from Google Calendar"
-              [disabled]="meetingBusy()"
-              (click)="onSyncMeeting(activity.meeting!.id); $event.stopPropagation()">
-              {{ meetingBusy() ? 'Working…' : '↻ Sync' }}
-            </button>
 
+            <button type="button" class="act-star" [class.on]="fav.isFav(activity.id)" (click)="fav.toggle(activity.id); $event.stopPropagation()" title="Favourite">{{ fav.isFav(activity.id) ? '★' : '☆' }}</button>
             <div class="activity-menu-wrapper" *ngIf="(canEdit || canDelete) && (!isMeeting() || isMeetingHost())">
               <button type="button" class="btn-menu-trigger" (click)="toggleMenu($event)" title="Options">•••</button>
               
@@ -166,39 +240,6 @@ import { ReplyContext } from '../email-thread/email-thread.component';
           </div>
         </div>
 
-        <!-- CALL SPECIFIC DETAIL BANNER -->
-        <div *ngIf="activity.activityType === 'CALL' && (activity.durationSeconds || activity.outcome || activity.direction)" class="call-meta-banner">
-          <div class="call-meta-item" *ngIf="activity.durationSeconds != null && activity.durationSeconds > 0">
-            <span class="call-meta-icon">☎</span>
-            <span class="call-meta-val"><strong>{{ formatCallDuration(activity.durationSeconds) }}</strong></span>
-          </div>
-          <div class="call-meta-item" *ngIf="activity.outcome">
-            <span class="call-meta-label">Outcome:</span>
-            <span class="call-meta-val">{{ activity.outcome }}</span>
-          </div>
-          <div class="call-meta-item" *ngIf="activity.direction">
-            <span class="call-meta-label">Direction:</span>
-            <span class="call-meta-val">{{ activity.direction === 'OUTBOUND' ? 'Outbound Call' : 'Inbound Call' }}</span>
-          </div>
-        </div>
-
-        <!-- TASK SPECIFIC DETAIL BANNER -->
-        <div *ngIf="activity.activityType === 'TASK' && (getTaskDueDateDisplay() || activity.status || activity.priority)" class="task-meta-banner">
-          <div class="task-meta-item" *ngIf="getTaskDueDateDisplay()">
-            <span class="task-meta-icon">📅</span>
-            <span class="task-meta-label">Due:</span>
-            <span class="task-meta-val"><strong>{{ getTaskDueDateDisplay() }}</strong></span>
-          </div>
-          <div class="task-meta-item" *ngIf="activity.status">
-            <span class="task-meta-label">Status:</span>
-            <span class="task-meta-val" [class.status-done]="isTaskCompleted()">{{ activity.status }}</span>
-          </div>
-          <div class="task-meta-item" *ngIf="activity.priority">
-            <span class="task-meta-label">Priority:</span>
-            <span class="task-meta-val">{{ activity.priority }}</span>
-          </div>
-        </div>
-
         <!-- EMAIL Meta Block (From, To, Cc) -->
         <div class="email-meta-block" *ngIf="activity.activityType === 'EMAIL'">
           <div class="meta-row" *ngIf="activity.emailFrom">
@@ -212,52 +253,6 @@ import { ReplyContext } from '../email-thread/email-thread.component';
           <div class="meta-row" *ngIf="activity.emailCc">
             <span class="meta-label">Cc:</span>
             <span class="meta-value">{{ activity.emailCc }}</span>
-          </div>
-        </div>
-
-        <!-- MEETING DETAILS & JOIN MEET ROW -->
-        <div *ngIf="activity.activityType === 'MEETING' && activity.meeting as m" class="meeting-card-details">
-          <p class="meeting-description" *ngIf="meetingDescription(m) as d">{{ d }}</p>
-          <div class="meeting-actions-row">
-            <span *ngIf="!m.googleMeetUrl && m.location" class="meeting-location-text">
-              📍 {{ m.location }}
-            </span>
-
-            <button
-              *ngIf="m.status !== 'CANCELLED' && isMeetingHost()"
-              type="button"
-              class="btn-meeting-cancel"
-              title="Cancel this meeting in CRM and Google Calendar"
-              [disabled]="meetingBusy()"
-              (click)="onCancelMeeting(m.id); $event.stopPropagation()">
-              Cancel Meeting
-            </button>
-
-            <!-- Outcome quick updater dropdown (only host can change) -->
-            <div class="outcome-selector-wrap" (click)="$event.stopPropagation()">
-              <select
-                *ngIf="!isMeetingCancelled()"
-                class="outcome-select-compact"
-                [disabled]="!isMeetingHost()"
-                [title]="!isMeetingHost() ? 'Only the meeting host (' + (m.organizerEmail || 'host') + ') can change the outcome' : 'Change outcome'"
-                [ngModel]="m.outcome"
-                (ngModelChange)="onOutcomeChange(m.id, $event)">
-                <option value="SCHEDULED">Scheduled</option>
-                <option value="COMPLETED">Completed</option>
-                <option value="NO_SHOW">No Show</option>
-                <option value="RESCHEDULED">Rescheduled</option>
-              </select>
-            </div>
-            <a
-              *ngIf="m.googleMeetUrl && !isMeetingCancelled()"
-              [href]="m.googleMeetUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="btn-join-meet btn-join-right"
-              (click)="$event.stopPropagation()">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
-              Join Google Meet
-            </a>
           </div>
         </div>
 
@@ -294,61 +289,39 @@ import { ReplyContext } from '../email-thread/email-thread.component';
           </button>
         </div>
 
-        <!-- Attendees and associated records: two separate dropdowns, both closed by default -->
-        <div class="details-toggle-row" *ngIf="attendeeCount() > 0 || (activity.associations?.length || 0) > 0">
-          <button *ngIf="attendeeCount() > 0" type="button" class="details-toggle" (click)="attendeesOpen.set(!attendeesOpen()); $event.stopPropagation()">
-            Attendees <span class="details-caret">{{ attendeesOpen() ? '▲' : '▼' }}</span>
-          </button>
-          <button *ngIf="(activity.associations?.length || 0) > 0" type="button" class="details-toggle" (click)="assocOpen.set(!assocOpen()); $event.stopPropagation()">
-            Associated <span class="details-caret">{{ assocOpen() ? '▲' : '▼' }}</span>
-          </button>
-        </div>
-
-        <div class="meeting-attendees-row" *ngIf="attendeesOpen() && activity.meeting && hasAttendees(activity.meeting)">
-          <span class="attendees-label">Attendees:</span>
-          <div class="attendee-chips-wrap">
-            <span
-              *ngFor="let att of activity.meeting?.crmContactAttendees"
-              class="att-chip att-chip--contact"
-              [title]="att.email">
-              <a *ngIf="att.contactId" [routerLink]="['/contacts', att.contactId]" class="att-link" (click)="$event.stopPropagation()">
-                {{ att.contactName || att.displayName || att.email }}
-              </a>
-              <span *ngIf="!att.contactId">{{ att.contactName || att.displayName || att.email }}</span>
-            </span>
-            <span
-              *ngFor="let att of activity.meeting?.crmUserAttendees"
-              class="att-chip att-chip--user"
-              [title]="att.email">
-              {{ att.crmUserName || att.displayName || att.email }} (Team)
-            </span>
-            <span
-              *ngFor="let att of activity.meeting?.unknownAttendees"
-              class="att-chip att-chip--external"
-              [title]="att.email">
-              {{ att.displayName || att.email }}
-            </span>
-          </div>
-        </div>
-
-        <div class="associated-chips-footer" *ngIf="assocOpen() && activity.associations && activity.associations.length > 0">
-          <span class="assoc-footer-label">Associated with:</span>
-          <div class="assoc-badges-wrap">
-            <a
-              *ngFor="let assoc of activity.associations"
-              [routerLink]="getAssocLink(assoc)"
-              class="assoc-tag-badge"
-              [ngClass]="'assoc-tag--' + assoc.toObjectType.toLowerCase()"
-              (click)="$event.stopPropagation()">
-              {{ assoc.targetDisplayName || assoc.toObjectType }}
-            </a>
-          </div>
-        </div>
-
       </div>
     </div>
   `,
   styles: [`
+    .ac-head { display: flex; align-items: flex-start; gap: 8px; }
+    .ac-avatar { flex: none; }
+    .ac-who { flex: 1; min-width: 0; }
+    .ac-title { font-size: 12px; font-weight: 700; color: var(--text-heading); line-height: 1.3; overflow-wrap: anywhere; }
+    .ac-meta { margin-top: 1px; font-size: 10px; color: var(--text-secondary); }
+    .ac-right { flex: none; display: flex; align-items: center; gap: 4px; }
+    .ac-time { font-size: 10px; color: var(--text-muted); white-space: nowrap; }
+    .ac-card .activity-text-content, .ac-card .meeting-description, .ac-card .meeting-actions-row, .ac-card .details-toggle-row,
+    .ac-card .meeting-attendees-row, .ac-card .associated-chips-footer { margin-left: 36px; }
+    .ac-card .activity-text-content { margin-top: 4px; }
+    /* meeting buttons: one row, one height, one rhythm: outcome and Cancel on the left, Join at the right end */
+    .ac-pop-wrap { position: relative; }
+    .ac-pop-btn { background: var(--bg-surface-subtle); border: 1px solid var(--border); border-radius: 6px; height: 24px; padding: 0 9px; font-size: 10px; font-weight: 600; color: var(--text-secondary); cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+    .ac-pop-btn:hover, .ac-pop-btn.open { color: var(--brand-text); border-color: var(--border-dark); }
+    .ac-caret { font-size: 9px; }
+    .ac-pop { position: absolute; right: 0; top: calc(100% + 4px); z-index: 40; min-width: 220px; max-width: 320px; padding: 8px 10px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow-pop); cursor: default; }
+    .ac-pop-title { font-size: 9px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; }
+    .ac-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 2px 36px; }
+    .ac-foot-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .ac-foot-facts { font-size: 10px; color: var(--text-secondary); white-space: nowrap; }
+    .meeting-link { font-size: 10.5px; font-weight: 600; color: var(--brand-text); text-decoration: underline; }
+    .ac-foot .outcome-select-compact, .ac-foot .btn-meeting-cancel, .ac-foot .btn-join-meet { height: 24px; box-sizing: border-box; font-size: 10px; font-weight: 600; padding: 0 12px; display: inline-flex; align-items: center; }
+    .ac-foot .outcome-select-compact { padding: 0 6px; }
+    .ac-card .meeting-actions-row { margin-top: 6px; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+    .ac-card .meeting-actions-row .outcome-select-compact, .ac-card .meeting-actions-row .btn-meeting-cancel, .ac-card .meeting-actions-row .btn-join-meet,
+    .ac-card .ac-right .btn-meeting-sync { height: 24px; box-sizing: border-box; font-size: 10px; font-weight: 600; padding: 0 10px; display: inline-flex; align-items: center; }
+    .ac-card .meeting-actions-row .outcome-select-compact { padding: 0 6px; }
+    .act-star { background: none; border: 0; padding: 0 3px; font-size: 14px; line-height: 1; color: var(--text-muted); cursor: pointer; }
+    .act-star:hover, .act-star.on { color: var(--viz-amber); }
     .details-toggle-row { margin-top: 4px; display: flex; gap: 14px; flex-wrap: wrap; }
     .details-toggle { background: var(--bg-surface-subtle); border: 1px solid var(--border); border-radius: 6px; padding: 2px 8px; font-size: 10px; font-weight: 600; color: var(--text-secondary); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; line-height: 1.5; }
     .details-toggle:hover { color: var(--brand-text); border-color: var(--border-dark); }
@@ -357,10 +330,7 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       display: flex;
       gap: 9px;
       position: relative;
-      padding-bottom: 10px;
-    }
-    .timeline-entry:last-child {
-      padding-bottom: 2px;
+      padding-bottom: 12px;
     }
 
     /* Vertical line connecting nodes */
@@ -415,11 +385,6 @@ import { ReplyContext } from '../email-thread/email-thread.component';
     }
 
     /* Subtle left accent border for instant visual recognition */
-    .card-theme--note { border-left: 2.5px solid var(--primary); }
-    .card-theme--call { border-left: 2.5px solid var(--primary); }
-    .card-theme--task { border-left: 2.5px solid var(--primary); }
-    .card-theme--meeting { border-left: 2.5px solid var(--primary); }
-    .card-theme--email { border-left: 2.5px solid var(--primary); }
 
     .activity-header-row {
       display: flex;
@@ -707,6 +672,8 @@ import { ReplyContext } from '../email-thread/email-thread.component';
 
     /* Email Body & Actions */
     .email-body-area {
+      max-height: 380px;
+      overflow: auto;
       margin-top: 3px;
       margin-bottom: 4px;
     }
@@ -756,7 +723,7 @@ import { ReplyContext } from '../email-thread/email-thread.component';
       gap: 4px;
       padding: 2px 7px;
       height: 20px;
-      background: var(--primary-800);
+      background: var(--gradient-primary);
       color: var(--text-on-primary);
       border-radius: var(--radius-sm, 4px);
       font-size: 9.5px;
@@ -791,7 +758,7 @@ import { ReplyContext } from '../email-thread/email-thread.component';
     .btn-meeting-sync:hover { background: var(--bg-surface-hover); border-color: var(--border-dark); }
     .btn-meeting-sync:disabled, .btn-meeting-cancel:disabled { opacity: 0.5; cursor: default; }
     .outcome-selector-wrap {
-      margin-left: auto;
+      margin-left: 0;
     }
     .outcome-select-compact {
       font-size: 9px;
@@ -926,6 +893,81 @@ import { ReplyContext } from '../email-thread/email-thread.component';
   `]
 })
 export class ActivityItemComponent implements OnInit {
+  private activityApi = inject(ActivityApiService);
+  busy = signal(false);
+  taskStatusOptions(): { value: string; label: string }[] {
+    const base = [{ value: 'OPEN', label: 'Open' }, { value: 'IN_PROGRESS', label: 'In progress' }, { value: 'COMPLETED', label: 'Completed' }, { value: 'DEFERRED', label: 'Deferred' }];
+    const cur = this.activity.status;
+    return cur && !base.some(o => o.value === cur) ? [{ value: cur, label: this.cap(cur) }, ...base] : base;
+  }
+  callOutcomeOptions(): string[] {
+    const base = ['Connected', 'Left voicemail', 'No answer', 'Busy', 'Wrong number'];
+    const cur = this.activity.outcome;
+    return cur && !base.includes(cur) ? [cur, ...base] : base;
+  }
+  /** Plain facts at the right end of the footer. */
+  footFacts(): string {
+    const a = this.activity;
+    const parts: string[] = [];
+    if (a.activityType === 'TASK') {
+      const due = this.getTaskDueDateDisplay();
+      if (due) parts.push('Due ' + due);
+      if (a.priority && a.priority !== 'NORMAL') parts.push(this.cap(a.priority) + ' priority');
+    } else if (a.activityType === 'CALL') {
+      if (a.direction) parts.push(a.direction === 'OUTBOUND' ? 'Outbound' : 'Inbound');
+      if (a.durationSeconds != null && a.durationSeconds > 0) parts.push(this.formatCallDuration(a.durationSeconds));
+    }
+    return parts.join(' · ');
+  }
+  private patch(req: { status?: string; outcome?: string }, apply: () => void) {
+    this.busy.set(true);
+    this.activityApi.update(this.activity.id, req).subscribe({
+      next: () => { apply(); this.busy.set(false); },
+      error: (err) => { this.busy.set(false); this.toast.error(err?.error?.error?.message || err?.error?.message || 'Could not update.'); }
+    });
+  }
+  onStatusChange(v: string) { this.patch({ status: v }, () => { this.activity.status = v; }); }
+  onCallOutcomeChange(v: string) { this.patch({ outcome: v }, () => { this.activity.outcome = v; }); }
+
+  openPop = signal<'att' | 'assoc' | null>(null);
+  togglePop(which: 'att' | 'assoc', event: MouseEvent) { event.stopPropagation(); this.openPop.update(v => (v === which ? null : which)); }
+  @HostListener('document:click') closePop() { if (this.openPop()) this.openPop.set(null); }
+
+  initials(name?: string): string {
+    const clean = (name || '').replace(/<[^>]+>/g, '').replace(/@.*/, '').trim();
+    if (!clean) return '?';
+    const parts = clean.split(/[\s._-]+/).filter(Boolean);
+    return (parts.length === 1 ? parts[0].charAt(0) : parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+  }
+  activityTitle(): string {
+    const a = this.activity;
+    return (a.meeting?.title || a.subject) || ('Logged ' + a.activityType.charAt(0) + a.activityType.slice(1).toLowerCase());
+  }
+  private cap(v?: string): string { return v ? v.charAt(0).toUpperCase() + v.slice(1).toLowerCase().replace(/_/g, ' ') : ''; }
+  /** One quiet line of facts under the title, plain text. */
+  metaLine(): string {
+    const a = this.activity;
+    const parts: string[] = [];
+    switch (a.activityType) {
+      case 'NOTE':
+        if (a.createdByName) parts.push(a.createdByName);
+        break;
+      case 'CALL':
+      case 'TASK':
+        if (a.createdByName) parts.push(a.createdByName);
+        break;
+      case 'MEETING': {
+        const m = a.meeting;
+        if (m?.startTime) parts.push(this.formatMeetingTime(m.startTime, m.endTime));
+        if (this.isMeetingCancelled()) parts.push('Cancelled');
+        break;
+      }
+    }
+    return parts.join(' · ');
+  }
+
+  readonly fav = inject(FavoritesService);
+
   /** The meeting's description as plain text (Google Calendar sends HTML), or nothing. */
   meetingDescription(m: { description?: string } | undefined): string {
     const raw = m?.description || '';

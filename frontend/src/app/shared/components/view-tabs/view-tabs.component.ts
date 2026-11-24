@@ -375,7 +375,7 @@ export interface FormGroup {
             <div class="ve-header">
               <div class="ve-header-left">
                 <div class="ve-header-icon">
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
                 </div>
                 <div>
                   <h3 class="ve-title">{{ editingView() ? 'Edit saved view' : 'Create a saved view' }}</h3>
@@ -647,14 +647,7 @@ export interface FormGroup {
             <div class="pop-modal-header">
               <div class="pop-modal-title-wrap">
                 <div class="pop-modal-icon-badge">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <line x1="8" y1="6" x2="21" y2="6"/>
-                    <line x1="8" y1="12" x2="21" y2="12"/>
-                    <line x1="8" y1="18" x2="21" y2="18"/>
-                    <line x1="3" y1="6" x2="3.01" y2="6"/>
-                    <line x1="3" y1="12" x2="3.01" y2="12"/>
-                    <line x1="3" y1="18" x2="3.01" y2="18"/>
-                  </svg>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/><path d="M14 4h7M14 9h7M14 15h7M14 20h7"/></svg>
                 </div>
                 <div>
                   <h3 class="pop-modal-title">Manage Views</h3>
@@ -712,8 +705,8 @@ export interface FormGroup {
                   </div>
                 }
 
-                @for (view of filteredManageViews(); track view.id) {
-                  <div class="manage-card-row">
+                @for (view of filteredManageViews(); track view.id; let mi = $index) {
+                  <div class="manage-card-row" [style.--i]="mi">
                     <!-- Left: View Info -->
                     <div class="manage-card-info">
                       <div class="manage-card-title-line">
@@ -962,10 +955,10 @@ export interface FormGroup {
       from { opacity: 0; transform: scale(0.97) translateY(4px); }
       to { opacity: 1; transform: scale(1) translateY(0); }
     }
-    .pop-modal--lg { width: 100%; max-width: 640px; }
+    .pop-modal--lg { width: 100%; max-width: 640px; height: min(560px, 88vh); }
 
     /* ── Saved view editor ─────────────────────────────────────────── */
-    .ve-modal { width: 100%; max-width: 940px; border-radius: 14px; max-height: 90vh; }
+    .ve-modal { width: 100%; max-width: 940px; border-radius: 14px; height: min(640px, 90vh); max-height: 90vh; }
     .ve-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 18px; border-bottom: 1px solid var(--border-light); flex-shrink: 0; }
     .ve-header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .ve-header-icon { width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
@@ -1278,6 +1271,20 @@ export interface FormGroup {
       background: var(--primary); color: var(--text-on-primary); border-color: var(--primary);
     }
 
+    /* Manage Views: the dialog springs in, rows follow one after another, controls react to the pointer */
+    .modal-overlay { animation: mvFade 0.22s ease; backdrop-filter: blur(2px); }
+    @keyframes mvFade { from { opacity: 0; } to { opacity: 1; } }
+    .pop-modal { animation: modalPopIn 0.34s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes modalPopIn { from { opacity: 0; transform: translateY(18px) scale(0.94); } to { opacity: 1; transform: none; } }
+    .pop-modal-icon-badge { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--musubi-cyan) 18%, transparent)); color: var(--accent-text); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+    .manage-card-row { animation: mvRow 0.34s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) backwards; animation-delay: calc(var(--i, 0) * 45ms);
+      transition: transform 0.2s var(--ease-spring, ease), box-shadow 0.2s, border-color 0.2s, background 0.2s; }
+    @keyframes mvRow { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
+    .manage-card-row:hover { transform: translateX(3px); border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); background: color-mix(in srgb, var(--accent) 6%, var(--bg-surface)); box-shadow: 0 8px 18px -12px color-mix(in srgb, var(--accent) 60%, transparent); }
+    .manage-filter-chip { transition: background 0.18s, color 0.18s, transform 0.18s var(--ease-spring, ease), box-shadow 0.18s; }
+    .manage-filter-chip:hover { transform: translateY(-1px); }
+    .manage-filter-chip.manage-filter-chip--active { background: var(--accent); color: #06301c; border-color: var(--accent); box-shadow: 0 4px 10px -6px color-mix(in srgb, var(--accent) 90%, transparent); }
+    @media (prefers-reduced-motion: reduce) { .pop-modal, .modal-overlay, .manage-card-row { animation: none; } }
     .manage-list-container { display: flex; flex-direction: column; gap: 6px; }
     .manage-card-row {
       display: flex; align-items: center; justify-content: space-between;

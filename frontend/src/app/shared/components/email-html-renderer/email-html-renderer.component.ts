@@ -32,7 +32,7 @@ export interface EmailAttachmentItem {
   template: `
     <div class="email-renderer-container">
       <!-- Rich HTML / Plain Text Render Area -->
-      <div class="email-html-body" [innerHTML]="renderedContent()"></div>
+      <div class="email-html-body" [innerHTML]="renderedContent()" (click)="onBodyClick($event)"></div>
 
       <!-- Attachments Section (if present) -->
       <div class="email-attachments-section" *ngIf="parsedAttachments().length > 0">
@@ -104,8 +104,8 @@ export interface EmailAttachmentItem {
     /* The white paper: roomy padding and rounded corners so the sender's content never touches or is cut by the edge
        (it sits flush against the dark card otherwise). Wins over the global rule in modern.css. */
     .email-html-body {
-      padding: 16px 20px;
-      margin: 6px 0 2px;
+      padding: 4px 8px;
+      margin: 0;
       border-radius: 10px;
       color: inherit;
     }
@@ -124,6 +124,9 @@ export interface EmailAttachmentItem {
     .email-html-body ::ng-deep .gmail_signature,
     .email-html-body ::ng-deep [data-smartmail='gmail_signature'],
     .email-html-body ::ng-deep table:has(img):not(table table) { zoom: 0.68; }
+    .email-html-body ::ng-deep .trim-dots { display: inline-block; margin: 2px 0; padding: 0 7px; height: 14px; line-height: 9px; border: 0; border-radius: 7px; background: #e8eaed; color: #444746; font-size: 10px; font-weight: 700; letter-spacing: 1px; cursor: pointer; }
+    .email-html-body ::ng-deep .trim-dots:hover { background: #dadce0; }
+    .email-html-body ::ng-deep .trimmed-quote[hidden] { display: none; }
     .email-html-body ::ng-deep table img { max-width: 120px; height: auto; }
 
     .email-html-body ::ng-deep a {
@@ -201,8 +204,8 @@ export interface EmailAttachmentItem {
 
     /* Attachments Area */
     .email-attachments-section {
-      margin-top: 6px;
-      padding-top: 6px;
+      margin-top: 2px;
+      padding-top: 4px;
       border-top: 1px solid #f1f5f9;
     }
 
@@ -333,6 +336,8 @@ export class EmailHtmlRendererComponent implements OnInit, OnChanges, AfterViewI
   @Input() fallbackText?: string;
   @Input() attachmentMetadata?: string;
   @Input() gmailMessageId?: string;
+  /** Hide the quoted earlier messages behind a "•••" button, like Gmail. */
+  @Input() trimQuote = true;
 
   private _htmlContentSignal = signal<string>('');
   private _fallbackTextSignal = signal<string>('');
@@ -509,8 +514,46 @@ export class EmailHtmlRendererComponent implements OnInit, OnChanges, AfterViewI
 
   renderedContent = computed<SafeHtml>(() => {
     const content = this._resolvedContentSignal() || this._htmlContentSignal() || this._fallbackTextSignal() || '';
-    return this.sanitizer.bypassSecurityTrustHtml(content);
+    return this.sanitizer.bypassSecurityTrustHtml(this.trimQuoted(content));
   });
+
+  /** Wraps the quoted history (and what follows it) in a hidden block with a "•••" button in front of it. */
+  private trimQuoted(content: string): string {
+    if (!this.trimQuote || !content || typeof DOMParser === 'undefined' || !/<[a-z][\s\S]*>/i.test(content)) return content;
+    try {
+      const doc = new DOMParser().parseFromString('<div id="r">' + content + '</div>', 'text/html');
+      const root = doc.getElementById('r');
+      const q = root?.querySelector('.gmail_quote, blockquote[type="cite"], #divRplyFwdMsg, #appendonsend, .moz-cite-prefix, blockquote');
+      if (!root || !q || !q.parentElement) return content;
+      const parent = q.parentElement;
+      let start: Element = q;
+      const prev = start.previousElementSibling;
+      if (prev && prev.parentElement === parent && /wrote:\s*$/i.test((prev.textContent || '').trim()) && (prev.textContent || '').length < 300) start = prev;
+      const moved: Node[] = [];
+      for (let n: Node | null = start; n; n = n.nextSibling) moved.push(n);
+      const hidden = doc.createElement('div');
+      hidden.className = 'trimmed-quote';
+      hidden.setAttribute('hidden', '');
+      const movedText = moved.map(n => n.textContent || '').join('');
+      const remaining = (root.textContent || '').length - movedText.length;
+      const hasImgBefore = !!root.querySelector('img') && moved.every(n => !(n as Element).querySelector || !(n as Element).querySelector('img'));
+      if (remaining < 2 && !hasImgBefore) return content;
+      const btn = doc.createElement('button');
+      btn.type = 'button'; btn.className = 'trim-dots'; btn.title = 'Show trimmed content'; btn.textContent = '•••';
+      parent.insertBefore(btn, start);
+      parent.insertBefore(hidden, start);
+      moved.forEach(n => hidden.appendChild(n));
+      return root.innerHTML;
+    } catch { return content; }
+  }
+
+  onBodyClick(event: MouseEvent) {
+    const btn = (event.target as HTMLElement).closest('.trim-dots');
+    if (!btn) return;
+    event.stopPropagation();
+    const hidden = btn.nextElementSibling;
+    if (hidden && hidden.classList.contains('trimmed-quote')) hidden.toggleAttribute('hidden');
+  }
 
   parsedAttachments = computed<EmailAttachmentItem[]>(() => {
     const meta = this._attachmentMetadataSignal();

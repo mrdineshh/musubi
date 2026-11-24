@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, signal, computed, inject } from '@angular/core';
+import { Component, Directive, ElementRef, AfterViewInit, OnDestroy, Input, Output, EventEmitter, signal, computed, inject, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
@@ -11,6 +11,28 @@ import { ToastService } from '../../../core/services/toast.service';
 import { formatCrmDateTime, parseUtcDate } from '../../utils/date.utils';
 import { AddAssociationDialogComponent } from '../associations/add-association-dialog.component';
 import { EmailHtmlRendererComponent } from '../email-html-renderer/email-html-renderer.component';
+import { FavoritesService } from '../../../core/services/favorites.service';
+import { UserAvatarComponent } from '../user-avatar/user-avatar.component';
+
+/** Marks its element with the class "is-clipped" while its content is taller than the box (so the card can offer "Read full mail"). */
+@Directive({ selector: '[crmClipFlag]', standalone: true })
+export class ClipFlagDirective implements AfterViewInit, OnDestroy {
+  private el = inject(ElementRef<HTMLElement>);
+  private ro?: ResizeObserver;
+  private mo?: MutationObserver;
+  private check = () => {
+    const e = this.el.nativeElement as HTMLElement;
+    e.classList.toggle('is-clipped', e.scrollHeight > e.clientHeight + 2);
+  };
+  ngAfterViewInit() {
+    this.check();
+    if (typeof ResizeObserver !== 'undefined') { this.ro = new ResizeObserver(this.check); this.ro.observe(this.el.nativeElement); }
+    if (typeof MutationObserver !== 'undefined') { this.mo = new MutationObserver(this.check); this.mo.observe(this.el.nativeElement, { childList: true, subtree: true, attributes: true }); }
+    // images load after the first check
+    this.el.nativeElement.addEventListener('load', this.check, true);
+  }
+  ngOnDestroy() { this.ro?.disconnect(); this.mo?.disconnect(); this.el.nativeElement.removeEventListener('load', this.check, true); }
+}
 
 export interface ReplyContext {
   gmailThreadId: string;
@@ -31,7 +53,7 @@ export interface ReplyContext {
 @Component({
   selector: 'crm-email-thread',
   standalone: true,
-  imports: [CommonModule, RouterModule, EmailHtmlRendererComponent, AddAssociationDialogComponent],
+  imports: [CommonModule, RouterModule, EmailHtmlRendererComponent, AddAssociationDialogComponent, ClipFlagDirective, UserAvatarComponent],
   template: `
     <div class="timeline-entry">
       <!-- Connected Timeline Node (Purple Circle on vertical spine) -->
@@ -68,12 +90,59 @@ export interface ReplyContext {
             </button>
             <span *ngIf="campaignMsg() as cm" class="campaign-badge" [title]="'Sent by the campaign ' + (cm.campaignName || '')"><svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>Campaign</span>
             <span *ngIf="latestMsg()?.deletedInGmail" class="deleted-badge" title="The mailbox owner deleted this email in Gmail. The CRM keeps its copy.">Deleted in Gmail</span>
+          </div>
+        </div>
 
+        <!-- Latest message of the thread -->
+        <div class="thread-messages-list" *ngIf="latestMsg() as msg">
+          <ng-container *ngTemplateOutlet="messageTpl; context: { $implicit: msg, modal: false }"></ng-container>
+        </div>
 
-            <!-- Timestamp -->
-            <span class="email-time-text">{{ formatDate(latestMsg()?.activityDate || latestMsg()?.createdAt) }}</span>
+        <crm-add-association-dialog
+          *ngIf="showLinkDialog()"
+          fromObjectType="ACTIVITY"
+          [fromRecordId]="latestMsg()?.id || ''"
+          [emailThreadId]="gmailThreadId()"
+          [fromDisplayName]="subject()"
+          (saved)="onLinked()"
+          (cancel)="showLinkDialog.set(false)">
+        </crm-add-association-dialog>
 
-            <!-- Three Dots Action Menu -->
+      </div>
+    </div>
+
+    <!-- One message, laid out like Gmail: avatar, name and address, "to ..." with a details drop-down, time, star, menu -->
+    <ng-template #messageTpl let-msg let-modal="modal">
+      <div class="thread-message-card gm" [class.in-modal]="modal">
+        <div class="gm-head" [class.gm-clickable]="modal" (click)="modal && toggleMsg(msg.id, $event)">
+          <crm-user-avatar class="gm-avatar" [name]="senderName(msg)" [email]="senderAddr(msg)" [size]="28"></crm-user-avatar>
+          <div class="gm-who">
+            <div class="gm-l1"><span class="gm-name">{{ senderName(msg) }}</span><span class="gm-addr" *ngIf="senderAddr(msg)">&lt;{{ senderAddr(msg) }}&gt;</span></div>
+            <div class="gm-l2" *ngIf="!modal || isOpen(msg.id); else snippetTpl">
+              <span class="gm-to">to {{ recipientsShort(msg) }}</span>
+              <button type="button" class="gm-more" title="Show details" (click)="toggleRecipients(msg.id, $event)">{{ recipientsOpen(msg.id) ? '▴' : '▾' }}</button>
+            </div>
+            <ng-template #snippetTpl><div class="gm-l2 gm-snippet">{{ truncate(msg.body || '', 110) }}</div></ng-template>
+          </div>
+          <div class="gm-right">
+            <ng-container *ngIf="!modal">
+            <div class="ac-pop-wrap" *ngIf="canReply || (latestMsg()?.associations?.length || 0) > 0">
+                  <button type="button" class="ac-pop-btn" [class.open]="assocOpen()" (click)="assocOpen.set(!assocOpen()); $event.stopPropagation()">Associated <span class="ac-caret">▾</span></button>
+                  <div class="ac-pop" *ngIf="assocOpen()" (click)="$event.stopPropagation()">
+                    <div class="ac-pop-title">Associated with</div>
+                    <div class="assoc-badges-wrap">
+                      <span *ngFor="let assoc of latestMsg()?.associations" class="assoc-chip-wrap">
+                        <a [routerLink]="getAssocLink(assoc)" class="assoc-tag-badge" [ngClass]="'assoc-tag--' + assoc.toObjectType.toLowerCase()" (click)="$event.stopPropagation()">{{ assoc.targetDisplayName || assoc.toObjectType }}</a>
+                        <button *ngIf="canReply" type="button" class="assoc-remove" title="Unlink from this record" (click)="unlink(assoc, $event)">×</button>
+                      </span>
+                      <button *ngIf="canReply && gmailThreadId()" type="button" class="assoc-add-btn" (click)="openLinkDialog($event)">+ Link record</button>
+                    </div>
+                  </div>
+                </div>
+            </ng-container>
+            <span class="gm-time">{{ formatDate(msg.activityDate || msg.createdAt) }}</span>
+            <button type="button" class="gm-star" [class.on]="fav.isFav(msg.id)" (click)="fav.toggle(msg.id); $event.stopPropagation()" title="Favourite">{{ fav.isFav(msg.id) ? '★' : '☆' }}</button>
+            <ng-container *ngIf="!modal">
             <div class="email-menu-wrapper">
               <button type="button" class="btn-menu-trigger" (click)="toggleMenu($event)" title="More options">•••</button>
               
@@ -94,77 +163,44 @@ export interface ReplyContext {
                 </button>
               </div>
             </div>
+            </ng-container>
           </div>
         </div>
-
-        <!-- Latest message of the thread -->
-        <div class="thread-messages-list" *ngIf="latestMsg() as msg">
-          <ng-container *ngTemplateOutlet="messageTpl; context: { $implicit: msg, modal: false }"></ng-container>
-        </div>
-
-        <!-- Associated records: closed by default, one click to open -->
-        <div class="associated-chips-footer"
-             *ngIf="canReply || (latestMsg()?.associations && (latestMsg()?.associations)!.length > 0)">
-          <button type="button" class="assoc-toggle" (click)="assocOpen.set(!assocOpen()); $event.stopPropagation()">
-            Associated <span class="assoc-caret">{{ assocOpen() ? '▲' : '▼' }}</span>
-          </button>
-          <div class="assoc-badges-wrap" *ngIf="assocOpen()">
-            <span *ngFor="let assoc of latestMsg()?.associations" class="assoc-chip-wrap">
-              <a
-                [routerLink]="getAssocLink(assoc)"
-                class="assoc-tag-badge"
-                [ngClass]="'assoc-tag--' + assoc.toObjectType.toLowerCase()"
-                (click)="$event.stopPropagation()">
-                {{ assoc.targetDisplayName || assoc.toObjectType }}
-              </a>
-              <button *ngIf="canReply" type="button" class="assoc-remove" title="Unlink from this record"
-                      (click)="unlink(assoc, $event)">×</button>
-            </span>
-            <button *ngIf="canReply && gmailThreadId()" type="button" class="assoc-add-btn"
-                    (click)="openLinkDialog($event)">+ Link record</button>
+        <ng-container *ngIf="!modal || isOpen(msg.id)">
+          <div class="gm-details" *ngIf="recipientsOpen(msg.id)">
+            <div class="meta-row" *ngIf="msg.emailFrom"><span class="meta-label">From:</span><span class="meta-value">{{ getSenderFullDisplay(msg) }}</span></div>
+            <div class="meta-row" *ngIf="msg.emailTo"><span class="meta-label">To:</span><span class="meta-value">{{ msg.emailTo }}</span></div>
+            <div class="meta-row" *ngIf="msg.emailCc"><span class="meta-label">Cc:</span><span class="meta-value">{{ msg.emailCc }}</span></div>
+            <div class="meta-row" *ngIf="msg.emailBcc"><span class="meta-label">Bcc:</span><span class="meta-value">{{ msg.emailBcc }}</span></div>
+            <div class="meta-row"><span class="meta-label">Date:</span><span class="meta-value">{{ formatDate(msg.activityDate || msg.createdAt) }}</span></div>
           </div>
-        </div>
-
-        <crm-add-association-dialog
-          *ngIf="showLinkDialog()"
-          fromObjectType="ACTIVITY"
-          [fromRecordId]="latestMsg()?.id || ''"
-          [emailThreadId]="gmailThreadId()"
-          [fromDisplayName]="subject()"
-          (saved)="onLinked()"
-          (cancel)="showLinkDialog.set(false)">
-        </crm-add-association-dialog>
-
-      </div>
-    </div>
-
-    <!-- One message: who, when, From / To / Cc / Bcc, the body, and reply buttons -->
-    <ng-template #messageTpl let-msg let-modal="modal">
-      <div class="thread-message-card" [class.in-modal]="modal">
-        <div class="message-item-header" *ngIf="modal">
-          <div class="msg-header-sender">
-            <span class="message-date-sub">{{ formatDate(msg.activityDate || msg.createdAt) }}</span>
+          <!-- In the timeline every mail has the same box: the mail as it was written (formatting, signature), clipped
+               at the bottom with a fade; "Read full mail" opens all of it. -->
+          <div class="gm-card-body" crmClipFlag *ngIf="!modal">
+            <crm-email-html-renderer
+              [htmlContent]="msg.bodyHtml"
+              [fallbackText]="msg.body"
+              [attachmentMetadata]="msg.attachmentMetadata"
+              [gmailMessageId]="msg.gmailMessageId">
+            </crm-email-html-renderer>
           </div>
-        </div>
-        <div class="email-meta-block">
-          <div class="meta-row meta-from" *ngIf="msg.emailFrom"><span class="meta-label">From:</span><span class="meta-value">{{ getSenderFullDisplay(msg) }}</span></div>
-          <div class="meta-row meta-to" *ngIf="msg.emailTo"><span class="meta-label">To:</span><span class="meta-value">{{ getRecipientFullDisplay(msg) }}</span></div>
-          <div class="meta-row meta-cc" *ngIf="msg.emailCc"><span class="meta-label">Cc:</span><span class="meta-value">{{ msg.emailCc }}</span></div>
-          <div class="meta-row meta-bcc" *ngIf="msg.emailBcc"><span class="meta-label">Bcc:</span><span class="meta-value">{{ msg.emailBcc }}</span></div>
-        </div>
-        <div class="email-body-content" [class.body-scroll]="modal">
-          <crm-email-html-renderer
-            [htmlContent]="msg.bodyHtml"
-            [fallbackText]="msg.body"
-            [attachmentMetadata]="msg.attachmentMetadata"
-            [gmailMessageId]="msg.gmailMessageId">
-          </crm-email-html-renderer>
-        </div>
-        <div class="email-actions-footer" *ngIf="canReply">
-          <button type="button" class="btn-email-action" (click)="onReplyToMessage(msg, 'REPLY'); closeConversation()" title="Reply to sender">↩ Reply</button>
-          <button type="button" class="btn-email-action" (click)="onReplyToMessage(msg, 'REPLY_ALL'); closeConversation()" title="Reply to all">⇇ Reply All</button>
-          <button type="button" class="btn-email-action" (click)="onReplyToMessage(msg, 'FORWARD'); closeConversation()" title="Forward email">↪ Forward</button>
-        </div>
+          <div class="email-body-content body-scroll" *ngIf="modal">
+            <crm-email-html-renderer
+              [htmlContent]="msg.bodyHtml"
+              [fallbackText]="msg.body"
+              [attachmentMetadata]="msg.attachmentMetadata"
+              [gmailMessageId]="msg.gmailMessageId">
+            </crm-email-html-renderer>
+          </div>
+          <div class="email-actions-footer" *ngIf="canReply || !modal">
+            <ng-container *ngIf="canReply">
+              <button type="button" class="btn-email-action" (click)="onReplyToMessage(msg, 'REPLY'); closeConversation()" title="Reply to sender">↩ Reply</button>
+              <button type="button" class="btn-email-action" (click)="onReplyToMessage(msg, 'REPLY_ALL'); closeConversation()" title="Reply to all">⇇ Reply All</button>
+              <button type="button" class="btn-email-action" (click)="onReplyToMessage(msg, 'FORWARD'); closeConversation()" title="Forward email">↪ Forward</button>
+            </ng-container>
+            <button *ngIf="!modal" type="button" class="btn-read-full" (click)="openFullMail(msg, $event)" title="Open this mail in full">Read full mail</button>
+          </div>
+        </ng-container>
       </div>
     </ng-template>
 
@@ -174,12 +210,12 @@ export interface ReplyContext {
         <div class="conv-head">
           <div class="conv-title">
             <h3>{{ subject() }}</h3>
-            <span class="conv-sub">{{ sortedMessages().length }} messages, oldest first</span>
+            <span class="conv-sub">{{ popupMsgs().length > 1 ? popupMsgs().length + ' messages, oldest first' : 'Full mail' }}</span>
           </div>
           <button type="button" class="conv-close" (click)="closeConversation()" title="Close">×</button>
         </div>
         <div class="conv-body">
-          <ng-container *ngFor="let m of sortedMessages()">
+          <ng-container *ngFor="let m of popupMsgs()">
             <ng-container *ngTemplateOutlet="messageTpl; context: { $implicit: m, modal: true }"></ng-container>
           </ng-container>
         </div>
@@ -187,28 +223,65 @@ export interface ReplyContext {
     </div>
   `,
   styles: [`
+    .gm-head { display: flex; align-items: flex-start; gap: 8px; padding: 2px 0 4px; }
+    .gm-clickable { cursor: pointer; }
+    .gm-avatar { flex: none; }
+    .gm-who { flex: 1; min-width: 0; }
+    .gm-l1 { display: flex; align-items: baseline; gap: 5px; min-width: 0; }
+    .gm-name { font-size: 11px; font-weight: 700; color: var(--text-heading); white-space: nowrap; }
+    .gm-addr { font-size: 10px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gm-l2 { display: flex; align-items: center; gap: 2px; font-size: 10px; color: var(--text-secondary); min-width: 0; }
+    .gm-to { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gm-snippet { color: var(--text-muted); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gm-more { background: none; border: 0; padding: 0 3px; font-size: 10px; color: var(--text-secondary); cursor: pointer; border-radius: 3px; }
+    .gm-more:hover { background: var(--bg-surface-hover); color: var(--text-primary); }
+    .gm-right { flex: none; display: flex; align-items: center; gap: 4px; }
+    .gm-time { font-size: 10px; color: var(--text-muted); white-space: nowrap; }
+    .gm-card-body { position: relative; max-height: 190px; overflow: hidden; margin: 2px 0 6px 36px; }
+    .gm-card-body.is-clipped::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 40px; pointer-events: none; background: linear-gradient(to bottom, transparent, var(--bg-surface)); }
+    /* the button exists in every card but shows only when the mail does not fit */
+    .btn-read-full { display: none; }
+    .gm-card-body.is-clipped ~ .email-actions-footer .btn-read-full { display: inline-block; }
+    .gm-preview { margin: 2px 0 6px 36px; font-size: 11px; line-height: 1.5; color: var(--text-primary); }
+    .gm-preview-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; min-height: 4.5em; }
+    .gm-preview-att { display: block; margin-top: 2px; font-size: 10px; color: var(--text-muted); }
+    .btn-read-full { margin-left: auto; background: var(--bg-surface-subtle); border: 1px solid var(--border); border-radius: 6px; padding: 2px 9px; font-size: 10px; font-weight: 700; color: var(--brand-text); cursor: pointer; }
+    .btn-read-full:hover { border-color: var(--primary); background: var(--primary-50); }
+    .gm-star { background: none; border: 0; padding: 0 3px; font-size: 14px; line-height: 1; color: var(--text-muted); cursor: pointer; }
+    .gm-star:hover { color: var(--viz-amber); }
+    .gm-star.on { color: var(--viz-amber); }
+    .gm-details { margin: 2px 0 6px 36px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-surface); box-shadow: var(--shadow-sm); }
+    .gm .email-body-content, .gm .email-actions-footer { margin-left: 36px; }
+    .thread-message-card.in-modal .gm-head { padding: 0; }
+    .ac-pop-wrap { position: relative; }
+    .ac-pop-btn { background: var(--bg-surface-subtle); border: 1px solid var(--border); border-radius: 6px; height: 24px; padding: 0 9px; font-size: 10px; font-weight: 600; color: var(--text-secondary); cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+    .ac-pop-btn:hover, .ac-pop-btn.open { color: var(--brand-text); border-color: var(--border-dark); }
+    .ac-caret { font-size: 9px; }
+    .ac-pop { position: absolute; right: 0; top: calc(100% + 4px); z-index: 40; min-width: 220px; max-width: 340px; padding: 8px 10px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow-pop); cursor: default; }
+    .ac-pop-title { font-size: 9px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; }
     .assoc-toggle { background: var(--bg-surface-subtle); border: 1px solid var(--border); border-radius: 6px; padding: 2px 8px; font-size: 10px; font-weight: 600; color: var(--text-secondary); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; line-height: 1.5; }
     .assoc-toggle:hover { color: var(--brand-text); border-color: var(--border-dark); }
     .assoc-caret { font-size: 8px; margin-left: 2px; }
+    /* the Associated dropdown sits on its own line; its records open underneath, not beside it */
+    .associated-chips-footer { flex-direction: column !important; align-items: flex-start !important; gap: 6px; }
     .thread-message-card.in-modal { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; background: var(--bg-surface); }
-    .body-scroll { max-height: 260px; overflow: auto; border-top: 1px solid var(--border-light); margin-top: 4px; }
+    .body-scroll { max-height: calc(min(780px, 100vh - 40px) - 230px); overflow: auto; border-top: 1px solid var(--border-light); margin-top: 4px; }
+    .thread-message-card.in-modal { scroll-snap-align: start; }
+    /* in the timeline a long email keeps a fixed height and scrolls inside, so one mail never pushes the page down */
     .conv-overlay { position: fixed; inset: 0; z-index: 1300; background: var(--bg-overlay); display: flex; align-items: center; justify-content: center; padding: 20px; }
-    .conv-panel { width: min(860px, 100%); max-height: min(780px, 100%); display: flex; flex-direction: column; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-pop); overflow: hidden; }
+    .conv-panel { width: min(860px, 100%); height: min(720px, 100%); display: flex; flex-direction: column; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-pop); overflow: hidden; }
     .conv-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--bg-surface-subtle); }
     .conv-title h3 { margin: 0; font-size: 13px; color: var(--text-heading); }
     .conv-sub { font-size: 10px; color: var(--text-muted); }
     .conv-close { background: none; border: 0; font-size: 20px; line-height: 1; color: var(--text-secondary); cursor: pointer; }
     .conv-close:hover { color: var(--text-primary); }
-    .conv-body { padding: 12px 16px; overflow-y: auto; flex: 1; }
+    .conv-body { padding: 12px 16px; overflow-y: auto; flex: 1; scroll-snap-type: y proximity; scroll-padding-top: 12px; }
 
     .timeline-entry {
       display: flex;
       gap: 9px;
       position: relative;
-      padding-bottom: 10px;
-    }
-    .timeline-entry:last-child {
-      padding-bottom: 2px;
+      padding-bottom: 12px;
     }
 
     /* Vertical line connecting nodes */
@@ -667,48 +740,34 @@ export interface ReplyContext {
       align-items: center;
       gap: 6px;
     }
-    /* Chip = [label link][x] sharing one pill border */
-    .assoc-chip-wrap {
-      display: inline-flex;
-      align-items: stretch;
-      border-radius: 999px;
-      overflow: hidden;
-      border: 1px solid transparent;
-    }
+    /* Same chips as the other activity cards (see activity-item): small blue pills, deals in amber. */
+    .assoc-chip-wrap { display: inline-flex; align-items: center; gap: 2px; }
     .assoc-tag-badge {
       display: inline-flex;
       align-items: center;
-      padding: 3px 10px;
-      font-size: 10.5px;
-      line-height: 1.4;
+      padding: 1px 4.5px;
+      border-radius: 9999px;
+      font-size: 8.5px;
       font-weight: 600;
       text-decoration: none;
+      background: var(--primary-50);
+      color: var(--brand-text);
+      border: 1px solid var(--primary-200);
       white-space: nowrap;
-      max-width: 200px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      transition: filter 0.15s ease;
     }
-    .assoc-tag-badge:hover { filter: brightness(0.96); text-decoration: underline; }
+    .assoc-tag--company, .assoc-tag--contact { background: var(--primary-50); color: var(--brand-text); }
+    .assoc-tag--deal { background: var(--warning-bg); color: var(--warning); }
     .assoc-remove {
       display: inline-flex; align-items: center; justify-content: center;
-      width: 20px; border: none; background: transparent; color: inherit;
-      opacity: 0.55; font-size: 13px; line-height: 1; cursor: pointer; padding: 0;
-      transition: opacity 0.15s ease, background 0.15s ease;
+      width: 14px; height: 14px; border: none; border-radius: 50%; background: transparent; color: var(--text-muted);
+      font-size: 11px; line-height: 1; cursor: pointer; padding: 0;
     }
-    .assoc-remove:hover { opacity: 1; background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
+    .assoc-remove:hover { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
     .assoc-add-btn {
-      border: 1px dashed var(--border); background: transparent; color: var(--text-muted);
-      font-size: 10.5px; font-weight: 600; border-radius: 999px; padding: 3px 10px; cursor: pointer;
-      transition: all 0.15s ease;
+      border: 1px dashed var(--border-dark); background: transparent; color: var(--text-muted);
+      font-size: 8.5px; font-weight: 600; border-radius: 9999px; padding: 1px 6px; cursor: pointer;
     }
     .assoc-add-btn:hover { background: var(--primary-50); color: var(--brand-text); border-color: var(--primary); }
-    .assoc-chip-wrap:has(.assoc-tag--company) { background: var(--primary-50); color: var(--brand-text); border-color: var(--primary-200); }
-    .assoc-chip-wrap:has(.assoc-tag--contact) { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
-    .assoc-chip-wrap:has(.assoc-tag--deal) { background: var(--primary-50); color: var(--brand-text); border-color: var(--primary-200); }
-    .assoc-tag--company { color: var(--brand-text); }
-    .assoc-tag--contact { color: var(--warning); }
-    .assoc-tag--deal { color: var(--brand-text); }
   `]
 })
 export class EmailThreadComponent {
@@ -716,6 +775,7 @@ export class EmailThreadComponent {
   private communicationApi = inject(CommunicationApiService);
   private toast = inject(ToastService);
   private authService = inject(AuthService);
+  readonly fav = inject(FavoritesService);
 
   /**
    * All EMAIL activities that share the same gmailThreadId.
@@ -739,9 +799,63 @@ export class EmailThreadComponent {
   syncing = signal(false);
   showLinkDialog = signal(false);
   showConversation = signal(false);
-  assocOpen = signal(false);
 
-  openConversation(event: MouseEvent) { event.stopPropagation(); this.showConversation.set(true); }
+  // ── Gmail-style message header ──
+  private toggledMsgs = signal<ReadonlySet<string>>(new Set());
+  private openRecipients = signal<ReadonlySet<string>>(new Set());
+  /** In the conversation popup the newest message starts open and the older ones closed; a click flips each one. */
+  isOpen(id: string): boolean { return this.popupMsgs().length === 1 || ((this.latestMsg()?.id === id) !== this.toggledMsgs().has(id)); }
+  toggleMsg(id: string, event: MouseEvent) {
+    if ((event.target as HTMLElement).closest('button, a')) return;
+    this.toggledMsgs.update(set => { const n = new Set(set); if (!n.delete(id)) n.add(id); return n; });
+  }
+  recipientsOpen(id: string): boolean { return this.openRecipients().has(id); }
+  toggleRecipients(id: string, event: MouseEvent) {
+    event.stopPropagation();
+    this.openRecipients.update(set => { const n = new Set(set); if (!n.delete(id)) n.add(id); return n; });
+  }
+
+  private parseAddrs(list?: string): { name: string; email: string }[] {
+    if (!list) return [];
+    return (list.match(/("[^"]*"|[^,])+/g) || []).map(p => p.trim()).filter(Boolean).map(p => {
+      const m = /^"?([^"<]*?)"?\s*<([^>]+)>$/.exec(p);
+      if (m) return { name: m[1].trim(), email: m[2].trim() };
+      return { name: '', email: p.replace(/[<>]/g, '').trim() };
+    });
+  }
+  senderName(msg?: ActivityResponse): string {
+    const a = this.parseAddrs(msg?.emailFrom)[0];
+    if (a) return a.name || a.email.split('@')[0];
+    return msg?.createdByName || (msg?.emailDirection === 'SENT' ? 'You' : 'Sender');
+  }
+  senderAddr(msg?: ActivityResponse): string { return this.parseAddrs(msg?.emailFrom)[0]?.email || ''; }
+  /** "Ankit, Adhish, Rajesh, …": the first few people; the arrow next to it shows everyone. */
+  recipientsShort(msg?: ActivityResponse): string {
+    const me = (this.authService.user()?.email || '').toLowerCase();
+    const all = [...this.parseAddrs(msg?.emailTo), ...this.parseAddrs(msg?.emailCc), ...this.parseAddrs(msg?.emailBcc)];
+    const names = all.map(a => (a.email.toLowerCase() === me ? 'me' : (a.name || a.email.split('@')[0]).split(/\s+/)[0]));
+    if (!names.length) return msg?.emailDirection === 'SENT' ? 'recipient' : 'me';
+    return names.slice(0, 3).join(', ') + (names.length > 3 ? ', …' : '');
+  }
+  assocOpen = signal(false);
+  @HostListener('document:click') closeAssoc() { if (this.assocOpen()) this.assocOpen.set(false); }
+
+  /** What the popup lists: the whole thread (Full conversation) or just one mail (Read full mail). */
+  popupMsgs = signal<ActivityResponse[]>([]);
+  openConversation(event: MouseEvent) { event.stopPropagation(); this.toggledMsgs.set(new Set()); this.popupMsgs.set(this.sortedMessages()); this.showConversation.set(true); }
+  openFullMail(msg: ActivityResponse, event: MouseEvent) { event.stopPropagation(); this.toggledMsgs.set(new Set()); this.popupMsgs.set([msg]); this.showConversation.set(true); }
+
+  /** The first sentences of a mail as plain text, without the quoted earlier messages. */
+  previewText(msg?: ActivityResponse): string {
+    let t = (msg?.body || '').trim();
+    if (!t && msg?.bodyHtml) t = msg.bodyHtml.replace(/<(style|script)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
+    t = t.split(/\n?\s*On .{8,200}? wrote:/)[0].replace(/\s+/g, ' ').trim();
+    if (t.length > 260) t = t.slice(0, 260).trim() + '…';
+    return t || '(no text: open the full mail)';
+  }
+  attachCount(msg?: ActivityResponse): number {
+    try { const a = JSON.parse(msg?.attachmentMetadata || '[]'); return Array.isArray(a) ? a.length : 0; } catch { return 0; }
+  }
   closeConversation() { this.showConversation.set(false); }
 
   toggleMenu(event: MouseEvent) {

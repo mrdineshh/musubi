@@ -1,3 +1,4 @@
+import { DestroyRef as __DestroyRef, inject as __inject } from '@angular/core';
 import {
   Component,
   Input,
@@ -356,6 +357,9 @@ import { TeamApiService, TeamSummaryDto } from '../../../core/services/api/team-
   `]
 })
 export class TeamPickerComponent implements OnInit, ControlValueAccessor {
+  /** Closes on a click anywhere else: capture phase, so a dialog that stops click propagation cannot swallow it. */
+  private readonly _outsideClick = (() => { const fn = (e: MouseEvent) => (this as any).onClickOutside(e); document.addEventListener('click', fn, true); __inject(__DestroyRef).onDestroy(() => document.removeEventListener('click', fn, true)); return fn; })();
+
   private teamApi = inject(TeamApiService);
   private elRef = inject(ElementRef);
   private cdr = inject(ChangeDetectorRef);
@@ -457,7 +461,6 @@ export class TeamPickerComponent implements OnInit, ControlValueAccessor {
     this.cdr.markForCheck();
   }
 
-  @HostListener('document:click', ['$event'])
   onClickOutside(event: Event): void {
     if (!this.elRef.nativeElement.contains(event.target)) {
       if (this.isOpen) {

@@ -92,6 +92,7 @@ interface Kpi { key: string; label: string; value: string; sub: string; icon: st
             : 'Role-aware overview of your sales pipeline, activities and CRM analytics.' }}</p>
         </div>
 
+        <div class="controls-col">
         <div class="controls">
           <label class="select">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
@@ -120,19 +121,11 @@ interface Kpi { key: string; label: string; value: string; sub: string; icon: st
             Refresh
           </button>
         </div>
-      </header>
-
-      @if (!error()) {
-        <div class="scope">
-          <span class="scope-text">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
-            {{ data()?.dataScopeNotice || 'Dashboard data is based on the records you have access to.' }}
-          </span>
-          @if (data()?.dateFrom && data()?.dateTo) {
-            <span class="period">{{ formatDateDisplay(data()!.dateFrom) }} – {{ formatDateDisplay(data()!.dateTo) }}</span>
-          }
+        @if (!error() && data()?.dateFrom && data()?.dateTo) {
+          <span class="hero-period">{{ formatDateDisplay(data()!.dateFrom) }} – {{ formatDateDisplay(data()!.dateTo) }}</span>
+        }
         </div>
-      }
+      </header>
 
       <!-- ─── Error ───────────────────────────────────────────────── -->
       @if (!loading() && error()) {
@@ -369,11 +362,6 @@ interface Kpi { key: string; label: string; value: string; sub: string; icon: st
                     <dx-bar-list [items]="d.contactsCreatedByRole!" accent="var(--dx-teal)" [fmt]="fmtNum"/>
                   </dx-card>
                 }
-                @if (d.dealsCreatedByRole?.length) {
-                  <dx-card title="Deals created by role" subtitle="Deal additions by creator role">
-                    <dx-bar-list [items]="d.dealsCreatedByRole!" accent="var(--dx-amber)" [fmt]="fmtNum"/>
-                  </dx-card>
-                }
               </div>
             }
           </section>
@@ -456,6 +444,9 @@ interface Kpi { key: string; label: string; value: string; sub: string; icon: st
     </div>
   `,
   styles: [`
+    .controls-col { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+    .hero-period { font-size: 11.5px; font-weight: 700; color: var(--text-secondary); font-variant-numeric: tabular-nums; padding-right: 4px; }
+
     /* ─── Tokens ───────────────────────────────────────────────────
        This page owns no colours: its --dx-* names are aliases of the global tokens (styles/tokens.css), so both themes
        come from one place. Series colours come from the data palette (--viz-*), the stage ramp from --viz-ramp-*. */
@@ -478,7 +469,7 @@ interface Kpi { key: string; label: string; value: string; sub: string; icon: st
       --dx-link-bg: color-mix(in srgb, var(--primary) 10%, transparent);
       --dx-link-bg-hover: color-mix(in srgb, var(--primary) 18%, transparent);
       --dx-tip-bg: var(--viz-tooltip-bg);
-      --dx-tip-ink: var(--text-on-primary);
+      --dx-tip-ink: var(--viz-tooltip-ink);
       --dx-ease: cubic-bezier(0.16, 1, 0.3, 1);
 
       --dx-blue: var(--viz-blue);
@@ -697,9 +688,10 @@ export class DashboardPageComponent implements OnInit {
     this.applyPreset('last30');
   }
 
+  /** "Welcome, Asha": the signed-in person's first name. */
   title(): string {
-    const r = this.data()?.userRole;
-    return r === 'MARKETING' ? 'Marketing Dashboard' : (r === 'REVOPS' || r === 'REVOPS_ADMIN' ? 'RevOps Dashboard' : 'CRM Dashboard');
+    const first = (this.rbac.profile()?.name ?? '').trim().split(/\s+/)[0];
+    return first ? 'Welcome, ' + first : 'Welcome';
   }
 
   /** Number of pipeline cards on the row, so the grid fills the width. */

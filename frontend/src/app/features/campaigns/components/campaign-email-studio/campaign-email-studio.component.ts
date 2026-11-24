@@ -122,13 +122,6 @@ interface AttachedRow {
                 </button>
                 <input #fileInput type="file" accept=".html,.htm,text/html" hidden (change)="onFile($event)" />
                 <button type="button" class="cmp-btn cmp-btn--sm cmp-btn--ghost" *ngIf="htmlBody()" (click)="clearHtml()">Clear</button>
-                <span class="spacer"></span>
-                <span class="size" *ngIf="htmlBody()" [class.size--warn]="report()?.clipped">{{ sizeLabel() }}</span>
-              </div>
-
-              <div class="fields" aria-label="Merge fields">
-                <span class="fields-l">Insert:</span>
-                <button type="button" *ngFor="let f of fields" class="field" (click)="insertField(f.tag)" [title]="'Inserts ' + f.tag">{{ f.label }}</button>
               </div>
 
               <div class="code-wrap" [class.code-wrap--hot]="dropHot()" (dragover)="onDragOver($event)" (dragleave)="dropHot.set(false)" (drop)="onDrop($event)">
@@ -190,22 +183,17 @@ interface AttachedRow {
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
             </button>
           </span>
-          <span class="attach-note" *ngIf="!files().length">Every recipient gets these files. Up to {{ maxFiles }} files, {{ size(maxFile) }} each, {{ size(maxTotal) }} in all. Test emails do not include them.</span>
-          <span class="attach-note" *ngIf="files().length">{{ files().length }} of {{ maxFiles }} files · {{ size(filesBytes()) }} of {{ size(maxTotal) }}</span>
+          <span class="attach-note" *ngIf="!files().length">Every recipient gets these files. Up to {{ maxFiles }} files, {{ size(maxTotal) }} in total.</span>
+          <span class="attach-note" *ngIf="files().length">{{ files().length }} of {{ maxFiles }} files · {{ size(filesBytes()) }} of {{ size(maxTotal) }} total</span>
         </section>
 
         <section class="checks" *ngIf="mode() === 'HTML' && report() as r" aria-live="polite">
-          <span class="chk" [class.chk--ok]="!r.clipped" [class.chk--warn]="r.clipped">
-            {{ r.clipped ? 'Larger than 102 KB: Gmail will clip it (' + size(r.bytes) + ')' : 'Size ' + size(r.bytes) + ' (under the 102 KB Gmail limit)' }}
-          </span>
           <span class="chk chk--ok" *ngIf="r.images && !r.embeddedImages && !r.relativeImages">{{ r.images }} {{ r.images === 1 ? 'image' : 'images' }}, all hosted online</span>
           <span class="chk chk--warn" *ngIf="r.embeddedImages">{{ r.embeddedImages }} embedded {{ r.embeddedImages === 1 ? 'image' : 'images' }}: many mail apps will not show them. Host them online instead.</span>
           <span class="chk chk--bad" *ngIf="r.relativeImages">{{ r.relativeImages }} {{ r.relativeImages === 1 ? 'image has' : 'images have' }} a local address (like images/logo.png) and will not load. Use full https:// addresses.</span>
           <span class="chk chk--ok" *ngIf="r.links">{{ r.links }} {{ r.links === 1 ? 'link' : 'links' }}, click-tracked</span>
           <span class="chk chk--ok" *ngIf="r.responsive">Responsive (adapts to phones)</span>
           <span class="chk chk--warn" *ngIf="r.removable">Contains scripts or forms: they are removed when you save.</span>
-          <span class="chk chk--ok" *ngIf="r.hasUnsubscribeTag">Your unsubscribe link is used</span>
-          <span class="chk" *ngIf="!r.hasUnsubscribeTag">A small unsubscribe line is added at the bottom. Or place {{ tagUnsubscribe }} in your design.</span>
           <span class="chk chk--warn" *ngIf="r.foreignTags.length">Tags from another tool ({{ r.foreignTags.slice(0, 3).join(', ') }}) will not be filled in. Use {{ tagFirstName }} and the other fields above.</span>
           <span class="chk chk--warn" *ngIf="r.unknownFields.length">Unknown fields {{ r.unknownFields.join(', ') }} will be left empty.</span>
           <span class="chk chk--bad" *ngIf="htmlBody().trim() && !r.visible">There is nothing to show: add some text or an image.</span>
@@ -267,17 +255,17 @@ interface AttachedRow {
     .pane--edit { padding: 14px 16px 14px 24px; gap: 10px; overflow: auto; border-right: 1px solid var(--c-line-2); }
     .pane--preview { background: var(--bg-surface-subtle); }
 
-    /* The bubble takes the room there is: at most 500px, and never taller than the editing area, so a short window
+    /* The bubble takes the room there is: at most 680px, and never taller than the editing area, so a short window
        does not cut its top off. */
-    .ai-dock { position: absolute; left: 24px; bottom: 14px; z-index: 6; height: min(500px, calc(100% - 28px)); display: flex; align-items: flex-end; --ai-bubble-h: 100%; pointer-events: none; }
+    .ai-dock { position: absolute; left: 24px; bottom: 14px; z-index: 6; width: min(600px, calc(100% - 48px)); height: min(680px, calc(100% - 28px)); display: flex; align-items: flex-end; --ai-bubble-h: 100%; --ai-bubble-w: 100%; pointer-events: none; }
     .ai-dock > * { pointer-events: auto; }
     .ai-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .ai-hint { font-size: 12px; color: var(--c-muted); }
-    .ai-btn { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 14px; border: 0; border-radius: 999px; color: var(--text-on-primary); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+    .ai-btn { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 14px; border: 0; border-radius: 999px; color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
               background: linear-gradient(135deg, var(--viz-blue), var(--viz-violet) 60%, var(--viz-blue)); box-shadow: 0 6px 16px -8px rgba(76, 90, 240, .8); transition: transform .15s, box-shadow .15s, filter .15s; }
     .ai-btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
     .ai-btn--on { box-shadow: 0 0 0 3px rgba(124, 77, 255, .28); }
-    .ai-btn--sm { height: 28px; padding: 0 12px; font-size: 12px; }
+    .ai-btn--sm { height: 30px; padding: 0 14px; font-size: 12.5px; }
     .code-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .spacer { flex: 1; }
     .size { font-size: 12px; font-weight: 700; color: var(--c-muted); font-variant-numeric: tabular-nums; }

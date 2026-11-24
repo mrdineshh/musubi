@@ -1,4 +1,6 @@
-import { Component, Input, Output, EventEmitter, OnInit, inject, ViewChild, ChangeDetectionStrategy, signal } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, inject, ViewChild, ChangeDetectionStrategy, signal, computed } from '@angular/core';
+import { SelectMenuComponent, SelectMenuOption } from '../../../../shared/components/select-menu/select-menu.component';
+import { MultiSelectComponent } from '../../../../shared/components/multi-select/multi-select.component';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Deal, DealCreateRequest, LinkedOrder } from '../../../../core/services/api/deal-api.service';
@@ -21,7 +23,7 @@ export interface DealFormPayload extends DealCreateRequest {
 @Component({
   selector: 'crm-deal-form',
   standalone: true,
-  imports: [DateInputComponent, CommonModule, ReactiveFormsModule, CompanyFormComponent, ContactFormComponent, CustomPropertyFormFieldsComponent, OwnerPickerComponent, TeamPickerComponent],
+  imports: [DateInputComponent, CommonModule, ReactiveFormsModule, CompanyFormComponent, ContactFormComponent, CustomPropertyFormFieldsComponent, OwnerPickerComponent, TeamPickerComponent, SelectMenuComponent, MultiSelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form [formGroup]="form" (ngSubmit)="onSubmit()" class="crm-form rf-form" *ngIf="!showCompanyForm() && !showContactForm()">
@@ -130,12 +132,7 @@ export interface DealFormPayload extends DealCreateRequest {
           <div class="form-group">
             <label class="form-label" for="companyId">Company <span class="required-star">*</span></label>
             <div class="rf-inline">
-              <select id="companyId" formControlName="companyId" class="filter-select" (change)="onCompanyChange()">
-                <option value="">Select Company...</option>
-                <option *ngFor="let company of companies()" [value]="company.id">
-                  {{ company.companyName }}
-                </option>
-              </select>
+              <app-select-menu class="rf-company-pick" formControlName="companyId" [options]="companyOptions()" placeholder="Select Company..." searchPlaceholder="Type to find a company…" emptyText="No company matches" (picked)="onCompanyChange()"></app-select-menu>
               <button type="button" class="btn btn-ghost" (click)="openCompanyForm()">+ New</button>
             </div>
             <div *ngIf="form.get('companyId')?.invalid && form.get('companyId')?.touched" class="form-error">
@@ -146,15 +143,10 @@ export interface DealFormPayload extends DealCreateRequest {
           <div class="form-group">
             <label class="form-label" for="contactIds">Contacts <span class="required-star">*</span></label>
             <div class="rf-inline">
-              <select id="contactIds" formControlName="contactIds" class="filter-select rf-multi" multiple>
-                <option *ngIf="!form.get('companyId')?.value" value="" disabled>Select a company first</option>
-                <option *ngFor="let contact of availableContacts()" [value]="contact.id">
-                  {{ contact.firstName }} {{ contact.lastName }}
-                </option>
-              </select>
+              <app-multi-select class="rf-contacts-pick" formControlName="contactIds" [options]="contactOptions()" placeholder="Select contacts…" disabledText="Select a company first" searchPlaceholder="Type to find a contact…" emptyText="This company has no contacts yet"></app-multi-select>
               <button type="button" class="btn btn-ghost" (click)="openContactForm()" [disabled]="!form.get('companyId')?.value">+ New</button>
             </div>
-            <div class="form-hint">Hold Ctrl (Cmd on a Mac) to select more than one.</div>
+            <div class="form-hint">Tick as many contacts as you need.</div>
             <div *ngIf="form.get('contactIds')?.invalid && form.get('contactIds')?.touched" class="form-error">
               At least one contact is required.
             </div>
@@ -275,6 +267,10 @@ export class DealFormComponent implements OnInit {
   readonly dealStages = STANDARD_DEAL_STAGES;
 
   companies = signal<Company[]>([]);
+  /** The companies as options for the searchable picker: typing narrows the list. */
+  /** The chosen company's contacts as options for the multi-picker. */
+  contactOptions = computed<SelectMenuOption[]>(() => this.availableContacts().map(c => ({ value: c.id, label: `${c.firstName} ${c.lastName}`.trim(), sub: c.email || c.jobTitle || undefined })));
+  companyOptions = computed<SelectMenuOption[]>(() => this.companies().map(c => ({ value: c.id, label: c.companyName, sub: c.domain || c.industry || undefined })));
   availableContacts = signal<Contact[]>([]);
   
   showCompanyForm = signal(false);

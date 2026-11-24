@@ -1,4 +1,5 @@
-import { Component, Input, Output, EventEmitter, OnInit, inject, ViewChild, ChangeDetectionStrategy, signal } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, inject, ViewChild, ChangeDetectionStrategy, signal, computed } from '@angular/core';
+import { SelectMenuComponent, SelectMenuOption } from '../../../../shared/components/select-menu/select-menu.component';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Contact, ContactCreateRequest } from '../../../../core/services/api/contact-api.service';
@@ -18,7 +19,7 @@ export interface ContactFormPayload extends ContactCreateRequest {
 @Component({
   selector: 'crm-contact-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, CompanyFormComponent, CustomPropertyFormFieldsComponent, OwnerPickerComponent, TeamPickerComponent, PhoneInputComponent],
+  imports: [CommonModule, ReactiveFormsModule, CompanyFormComponent, CustomPropertyFormFieldsComponent, OwnerPickerComponent, TeamPickerComponent, PhoneInputComponent, SelectMenuComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form [formGroup]="form" (ngSubmit)="onSubmit()" class="crm-form rf-form" *ngIf="!showCompanyForm()">
@@ -55,12 +56,7 @@ export interface ContactFormPayload extends ContactCreateRequest {
           <div class="form-group">
             <label class="form-label" for="companyId">Company</label>
             <div class="rf-inline">
-              <select id="companyId" formControlName="companyId" class="filter-select">
-                <option value="">Select Company...</option>
-                <option *ngFor="let company of companies()" [value]="company.id">
-                  {{ company.companyName }}
-                </option>
-              </select>
+              <app-select-menu class="rf-company-pick" formControlName="companyId" [options]="companyOptions()" placeholder="Select Company..." searchPlaceholder="Type to find a company…" emptyText="No company matches"></app-select-menu>
               <button type="button" class="btn btn-ghost" (click)="openCompanyForm()">+ New</button>
             </div>
           </div>
@@ -244,6 +240,8 @@ export class ContactFormComponent implements OnInit {
   rbac = inject(RbacService);
 
   companies = signal<Company[]>([]);
+  /** The companies as options for the searchable picker: typing narrows the list. */
+  companyOptions = computed<SelectMenuOption[]>(() => this.companies().map(c => ({ value: c.id, label: c.companyName, sub: c.domain || c.industry || undefined })));
   showCompanyForm = signal(false);
   submittingCompany = signal(false);
 

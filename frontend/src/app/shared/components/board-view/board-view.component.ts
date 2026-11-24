@@ -1,8 +1,9 @@
 import {
   ChangeDetectionStrategy, Component, ContentChild, EventEmitter, Input, OnChanges,
-  Output, SimpleChanges, TemplateRef, inject, signal
+  Output, SimpleChanges, TemplateRef, computed, inject, signal
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { LoadingStateComponent } from '../states/states.component';
 import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { Observable } from 'rxjs';
 import { finalize } from 'rxjs/operators';
@@ -44,12 +45,23 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'crm-board-view',
   standalone: true,
-  imports: [CommonModule, CdkDropListGroup, CdkDropList, CdkDrag],
+  imports: [CommonModule, CdkDropListGroup, CdkDropList, CdkDrag, LoadingStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="board" cdkDropListGroup>
-      <section *ngFor="let col of columns(); trackBy: trackCol" class="board-col" [class.collapsed]="col.collapsed">
+    <crm-loading-state *ngIf="!ready()" message="Loading the board..."></crm-loading-state>
+    <div class="board" cdkDropListGroup *ngIf="ready()">
+      <section *ngFor="let col of columns(); trackBy: trackCol; let ci = index" class="board-col" [style.--c]="ci" [class.collapsed]="col.collapsed">
         <header class="board-col-head" (click)="toggle(col.value)" [title]="col.collapsed ? 'Expand column' : 'Collapse column'">
+          <span class="board-col-ic" [ngSwitch]="iconFor(col.label)" aria-hidden="true">
+            <svg *ngSwitchCase="'spark'" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></svg>
+            <svg *ngSwitchCase="'horn'" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v3a1 1 0 0 0 1 1h2l5 4V7L6 11H4a1 1 0 0 0-1 0z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a9 9 0 0 1 0 12"/></svg>
+            <svg *ngSwitchCase="'chart'" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>
+            <svg *ngSwitchCase="'target'" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>
+            <svg *ngSwitchCase="'users'" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <svg *ngSwitchCase="'lost'" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg>
+            <svg *ngSwitchCase="'star'" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 8.9 8.3"/></svg>
+            <svg *ngSwitchDefault viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+          </span>
           <span class="board-col-title">{{ col.label }}</span>
           <span class="board-col-count">{{ col.loading && !col.cards.length ? '…' : col.total }}</span>
           <svg class="board-col-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
@@ -69,8 +81,8 @@ const PAGE_SIZE = 20;
           </div>
           <div *ngIf="!col.loading && !col.error && !col.cards.length" class="board-note">No records</div>
 
-          <article *ngFor="let card of col.cards; trackBy: trackCard"
-                   class="board-card"
+          <article *ngFor="let card of col.cards; trackBy: trackCard; let ri = index"
+                   class="board-card" [style.--r]="ri"
                    cdkDrag
                    [cdkDragData]="card"
                    [cdkDragDisabled]="!canMove(card)"
@@ -118,6 +130,8 @@ const PAGE_SIZE = 20;
     .board-col.collapsed .board-col-head { flex-direction: column; border-bottom: 0; padding: 10px 0; gap: 8px; }
     .board-col.collapsed .board-col-title { writing-mode: vertical-rl; flex: 0 1 auto; }
     .board-col-title { font-size: 12px; font-weight: 600; color: var(--text-heading); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+    .board-col-ic { flex: none; width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--accent-text); background: color-mix(in srgb, var(--accent) 20%, transparent); }
+    .board-col.collapsed .board-col-ic { margin: 0 auto; }
     .board-col-count { font-size: 11px; font-weight: 600; color: var(--brand-text); background: var(--primary-light); border-radius: var(--radius-pill); padding: 1px 7px; }
     .board-col-chevron { color: var(--text-muted); transition: transform var(--transition); }
     .board-col.collapsed .board-col-chevron { transform: rotate(180deg); }
@@ -126,6 +140,11 @@ const PAGE_SIZE = 20;
     .board-note { font-size: 11px; color: var(--text-muted); text-align: center; padding: 10px 4px; }
     .board-note-error { color: var(--danger); }
     .board-note a { text-decoration: underline; cursor: pointer; }
+    /* the wave: columns first, then the cards of each column one after another */
+    .board-col { animation: bvWave 0.55s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) backwards; animation-delay: calc(var(--c, 0) * 70ms); }
+    .board-card { animation: bvWave 0.5s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) backwards; animation-delay: calc(var(--c, 0) * 70ms + min(var(--r, 0), 9) * 45ms + 120ms); }
+    @keyframes bvWave { from { opacity: 0; transform: translateY(18px) scale(0.97); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .board-col, .board-card { animation: none; } }
     .board-card {
       background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-lg, 11px);
       padding: 8px 9px 6px; box-shadow: var(--shadow-xs); cursor: pointer;
@@ -151,6 +170,19 @@ export class BoardViewComponent implements OnChanges {
   private toast = inject(ToastService);
 
   /** Every column the grouping property can take. */
+  /** One small icon per column, picked from the column's name. */
+  iconFor(label: string): string {
+    const t = (label || '').toLowerCase();
+    if (/lost|cancel|dead|reject/.test(t)) return 'lost';
+    if (/market/.test(t)) return 'horn';
+    if (/sales|qualif/.test(t)) return 'chart';
+    if (/opportun|proposal|negoti|present|appoint/.test(t)) return 'target';
+    if (/customer|won|partner/.test(t)) return 'users';
+    if (/evangel|reseller|other|vip/.test(t)) return 'star';
+    if (/new|lead|open|prospect/.test(t)) return 'spark';
+    return 'dot';
+  }
+
   @Input({ required: true }) allColumns: BoardColumnDef[] = [];
   /** Columns shown right now (a filter on the grouping property narrows this). */
   @Input({ required: true }) visibleColumns: BoardColumnDef[] = [];
@@ -176,6 +208,8 @@ export class BoardViewComponent implements OnChanges {
   @ContentChild('card', { read: TemplateRef }) cardTpl!: TemplateRef<unknown>;
 
   columns = signal<ColumnState[]>([]);
+  /** True once every column has its first records (or failed): only then is the board shown, all at once, as a wave. */
+  ready = computed(() => this.columns().length > 0 && this.columns().every(c => !c.loading));
   dragging = false;
   private generation = 0;
   private collapsed = new Set<string>();

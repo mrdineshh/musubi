@@ -31,12 +31,12 @@ export interface FormPropertyField {
       <header *ngIf="card" class="rf-section-head">
         <span class="rf-section-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg></span>
         <div class="rf-section-text">
-          <h4 class="rf-section-title">Custom Properties</h4>
-          <p class="rf-section-sub">Extra fields your admin has added</p>
+          <h4 class="rf-section-title">Additional information</h4>
+          <p class="rf-section-sub">More details about this record</p>
         </div>
       </header>
       <div *ngIf="!card" class="custom-fields-header crm-section-header">
-        <h4 class="custom-fields-title crm-section-title">Custom Properties</h4>
+        <h4 class="custom-fields-title crm-section-title">Additional information</h4>
         <div class="custom-fields-line crm-section-line"></div>
       </div>
 

@@ -55,8 +55,8 @@ const FOLLOW_UPS: Record<DraftPurpose, string[]> = {
   template: `
     <section #bubbleEl class="bubble" *ngIf="open" role="dialog" [attr.aria-label]="title" (mousedown)="$event.stopPropagation()" (click)="$event.stopPropagation()"
              [class.bubble--moved]="!!pos()" [class.bubble--dragging]="dragging()"
-             [style.position]="pos() ? 'fixed' : null" [style.left.px]="pos()?.left" [style.top.px]="pos()?.top"
-             [style.width.px]="pos()?.width" [style.height.px]="pos()?.height" [style.z-index]="pos() ? 1200 : null">
+             [style.position]="pos() ? 'fixed' : null" [style.left.px]="css(pos()?.left)" [style.top.px]="css(pos()?.top)"
+             [style.width.px]="css(pos()?.width)" [style.height.px]="css(pos()?.height)" [style.z-index]="pos() ? 1200 : null">
       <header class="head" tabindex="0" title="Drag to move, double-click to put it back. With the keyboard, use the arrow keys."
               (pointerdown)="startDrag($event)" (pointermove)="moveDrag($event)" (pointerup)="endDrag($event)" (pointercancel)="endDrag($event)"
               (dblclick)="resetPos()" (keydown)="onHeadKey($event)">
@@ -225,11 +225,21 @@ export class AiDraftChatComponent {
     if (p) this.pos.set(this.clamp(p));
   }
 
+  /** Screen pixels per CSS pixel here: below 1 when an ancestor (the email editor) is zoomed out. Positions are kept in screen pixels. */
+  private zoomFactor = 1;
+  css(v: number | undefined): number | null {
+    if (v == null) return null;
+    const el = this.bubbleEl?.nativeElement;
+    if (el && el.offsetWidth) this.zoomFactor = el.getBoundingClientRect().width / el.offsetWidth || 1;
+    return v / this.zoomFactor;
+  }
+
   startDrag(e: PointerEvent): void {
     if (e.button !== 0 || (e.target as HTMLElement).closest('button')) return;   // the header's own buttons still click
     const el = this.bubbleEl?.nativeElement;
     if (!el) return;
     const r = el.getBoundingClientRect();
+    if (el.offsetWidth) this.zoomFactor = r.width / el.offsetWidth || 1;
     if (!this.pos()) this.pos.set({ left: r.left, top: r.top, width: r.width, height: r.height });
     this.grab = { x: e.clientX - r.left, y: e.clientY - r.top };
     this.dragging.set(true);

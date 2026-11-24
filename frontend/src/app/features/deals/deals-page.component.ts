@@ -28,6 +28,7 @@ import { DealFormComponent } from './components/deal-form/deal-form.component';
 import { STANDARD_DEAL_STAGES, getDealStageBadgeClass } from '../../shared/constants/deal-stage-options';
 
 import { BoardViewComponent } from '../../shared/components/board-view/board-view.component';
+import { ColumnPickerComponent } from '../../shared/components/column-picker/column-picker.component';
 import { ViewModeToggleComponent, ViewMode } from '../../shared/components/board-view/view-mode-toggle.component';
 import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
 import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
@@ -43,7 +44,7 @@ type ViewState = 'list' | 'create' | 'edit';
     DataTableComponent, SearchBarComponent, PaginationComponent, ConfirmationDialogComponent,
     LoadingStateComponent, EmptyStateComponent, ErrorStateComponent, FilterPanelComponent,
     DealFormComponent, ViewTabsComponent,
-    BoardViewComponent, ViewModeToggleComponent, CrmDatePipe
+    BoardViewComponent, ViewModeToggleComponent, CrmDatePipe, ColumnPickerComponent
   ],
   providers: [CurrencyPipe],
   template: `
@@ -70,7 +71,7 @@ type ViewState = 'list' | 'create' | 'edit';
     </div>
 
     <!-- Toolbar -->
-    <div class="toolbar-container" *ngIf="viewState() === 'list'">
+    <div class="toolbar-container">
       <div class="crm-toolbar">
         <crm-search-bar [value]="search()" (search)="onSearch($event)"></crm-search-bar>
         
@@ -83,6 +84,7 @@ type ViewState = 'list' | 'create' | 'edit';
         <crm-view-mode-toggle [mode]="viewMode()" (modeChange)="onViewMode($event)"></crm-view-mode-toggle>
 
         <div style="margin-left: auto; display: flex; align-items: center; gap: 6px;">
+          <crm-column-picker *ngIf="viewMode() === 'table'" storageKey="deals" [columns]="columns" (hiddenChange)="hiddenCols.set($event)"></crm-column-picker>
           <span style="font-size: 11px; color: var(--text-secondary); font-weight: 500;">Sort by:</span>
           <select class="filter-select" style="min-width: 140px;" [ngModel]="sortColumn() + ',' + sortDirection()" (ngModelChange)="onSortChange($event)">
             <option value="createdAt,desc">Created Date (Newest)</option>
@@ -106,7 +108,7 @@ type ViewState = 'list' | 'create' | 'edit';
     <div class="page-content" [ngSwitch]="viewState()">
       
       <!-- List View -->
-      <ng-container *ngSwitchCase="'list'">
+      <ng-container *ngIf="true">
       <ng-container *ngIf="viewMode() === 'table'">
         <crm-loading-state *ngIf="loading()" message="Loading deals..."></crm-loading-state>
         
@@ -124,7 +126,7 @@ type ViewState = 'list' | 'create' | 'edit';
         <ng-container *ngIf="!loading() && !error() && deals().length > 0">
           <crm-data-table
             [rows]="tableData()"
-            [columns]="columns"
+            [columns]="shownColumns()"
             [sortKey]="sortColumn()"
             [sortDir]="sortDirection()"
             (sortChange)="onTableSort($event.key, $event.dir)"
@@ -169,7 +171,7 @@ type ViewState = 'list' | 'create' | 'edit';
       </crm-board-view>
 
       <!-- Create/Edit View -->
-      <div *ngSwitchCase="'create'" class="modal-backdrop">
+      <div *ngIf="viewState() === 'create'" class="modal-backdrop">
         <div class="crm-modal-container rf-modal">
           <div class="crm-modal-header">
             <div class="crm-header-left">
@@ -193,7 +195,7 @@ type ViewState = 'list' | 'create' | 'edit';
         </div>
       </div>
 
-      <div *ngSwitchCase="'edit'" class="modal-backdrop">
+      <div *ngIf="viewState() === 'edit'" class="modal-backdrop">
         <div class="crm-modal-container rf-modal">
           <div class="crm-modal-header">
             <div class="crm-header-left">
@@ -334,6 +336,17 @@ export class DealsPageComponent implements OnInit {
   ];
 
   columns: TableColumn[] = [...this.baseColumns];
+
+  /** Column keys the user switched off with the Columns picker. */
+  hiddenCols = signal<ReadonlySet<string>>(new Set());
+  private shownCache: { cols: TableColumn[]; hidden: ReadonlySet<string>; out: TableColumn[] } | null = null;
+  shownColumns(): TableColumn[] {
+    const hidden = this.hiddenCols();
+    if (!this.shownCache || this.shownCache.cols !== this.columns || this.shownCache.hidden !== hidden) {
+      this.shownCache = { cols: this.columns, hidden, out: this.columns.filter(c => !hidden.has(c.key)) };
+    }
+    return this.shownCache.out;
+  }
 
   private loadOwnerOptions() {
     this.userApi.listActive().subscribe({

@@ -1,5 +1,6 @@
+import { DestroyRef as __DestroyRef, inject as __inject } from '@angular/core';
 import {
-  ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, HostListener, Input, ViewChild, forwardRef, inject
+  ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, EventEmitter, HostListener, Input, Output, ViewChild, forwardRef, inject
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { UserAvatarComponent } from '../user-avatar/user-avatar.component';
@@ -124,6 +125,9 @@ export interface SelectMenuOption {
   `]
 })
 export class SelectMenuComponent implements ControlValueAccessor {
+  /** Closes on a click anywhere else: capture phase, so a dialog that stops click propagation cannot swallow it. */
+  private readonly _outsideClick = (() => { const fn = (e: MouseEvent) => (this as any).onDocClick(e); document.addEventListener('click', fn, true); __inject(__DestroyRef).onDestroy(() => document.removeEventListener('click', fn, true)); return fn; })();
+
   private cdr = inject(ChangeDetectorRef);
   private host = inject(ElementRef<HTMLElement>);
 
@@ -131,6 +135,8 @@ export class SelectMenuComponent implements ControlValueAccessor {
   @Input() placeholder = 'Select…';
   @Input() searchPlaceholder = 'Search…';
   @Input() emptyText = 'Nothing to choose from';
+  /** Emits the chosen value when the user picks an option. */
+  @Output() picked = new EventEmitter<string>();
   @Input() searchable = true;
   @Input() avatars = false;
   @Input() loading = false;
@@ -186,6 +192,7 @@ export class SelectMenuComponent implements ControlValueAccessor {
   pick(o: SelectMenuOption): void {
     this.value = o.value;
     this.onChange(o.value);
+    this.picked.emit(o.value);
     this.close();
   }
 
@@ -206,7 +213,6 @@ export class SelectMenuComponent implements ControlValueAccessor {
 
   @HostListener('window:resize') onResize(): void { if (this.open) { this.place(); this.cdr.markForCheck(); } }
 
-  @HostListener('document:click', ['$event'])
   onDocClick(e: MouseEvent): void {
     if (this.open && !this.host.nativeElement.contains(e.target)) this.close();
   }

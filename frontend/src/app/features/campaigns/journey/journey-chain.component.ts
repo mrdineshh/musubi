@@ -108,7 +108,7 @@ import { NodeType, TreeNode } from './journey-tree';
       opacity: 0; transform: scale(0.7); transition: opacity 0.18s, transform 0.2s var(--c-spring), background 0.15s, border-color 0.15s, color 0.15s;
     }
     .slot:hover .add, .add:focus-visible, .slot--empty .add { opacity: 1; transform: scale(1); }
-    .add:hover { background: var(--c-brand); border-color: var(--c-brand); color: var(--text-on-primary); }
+    .add:hover { background: var(--gradient-primary); border-color: transparent; color: var(--text-on-primary); }
     .slot--empty { height: 64px; }
     .slot--empty .add { width: 30px; height: 30px; border-color: var(--primary); }
     .add-label { position: relative; z-index: 1; margin-top: 4px; font-size: 11.5px; font-weight: 600; color: var(--c-muted); background: var(--primary-50); padding: 0 6px; }

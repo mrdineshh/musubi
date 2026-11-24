@@ -9,7 +9,7 @@ import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
 import { ContractStatusPillComponent } from './components/contract-status-pill.component';
 import { ContractsSubnavComponent } from './components/contracts-subnav.component';
 import { ContractsDashboardComponent } from './components/contracts-dashboard.component';
-import { ContractKind, ContractStatus, ContractSummary, StatusCount, formatMoney } from './models/contract.model';
+import { ContractKind, ContractStatus, ContractSummary, ContractsDashboard, StatusCount, formatMoney } from './models/contract.model';
 import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
 
 /** Landing page of Contracts: where everything stands and what needs the reader's attention. */
@@ -85,17 +85,21 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
           </div>
         </section>
 
-        <section class="cmp-card block span">
-          <h2 class="sec">By stage</h2>
-          <div class="stages scroll">
-            <div class="stage" *ngFor="let s of stages()">
-              <ctr-status-pill [status]="s.status" />
-              <span class="stage-n">{{ s.count }}</span>
-            </div>
+        <section class="cmp-card block" id="ov-renewals">
+          <h2 class="sec">Renewals due <span class="sec-n" *ngIf="dash()?.expiring?.length">{{ dash()!.expiring.length }}</span></h2>
+          <div class="scroll">
+            <a *ngFor="let e of dash()?.expiring ?? []" class="item" [routerLink]="['/contracts', e.id]">
+              <span class="it-main"><span class="num">{{ e.contractNumber }}</span> {{ e.customerName }}</span>
+              <span class="it-sub">{{ e.product }} · ends {{ e.endDate | crmDate }}</span>
+              <span class="it-amt">{{ inr(e.acv) }}</span>
+              <span class="it-flag" *ngIf="e.nonRenewing">Will not renew</span>
+            </a>
+            <p class="muted" *ngIf="dash() && !dash()!.expiring.length">Nothing ends in the next 60 days.</p>
+            <p class="muted" *ngIf="!dash()">Loading renewals…</p>
           </div>
         </section>
 
-        <ctr-dashboard />
+        <ctr-dashboard [stages]="stages()" (loaded)="dash.set($event)" />
       </div>
     </div>
   `,
@@ -111,20 +115,34 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
     .kpi-value { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
     .kpi-sub { font-size: 11px; color: var(--c-faint); }
     .kpi-blue { color: var(--c-brand-3); } .kpi-warn { color: var(--c-warn); } .kpi-violet { color: var(--viz-violet); } .kpi-good { color: var(--success); }
-    .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; align-items: stretch; }
+    .cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
+    @media (max-width: 1150px) { .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 800px) { .cols { grid-template-columns: 1fr; } }
     .span { grid-column: 1 / -1; }
-    .block { padding: 16px 18px; display: flex; flex-direction: column; height: 340px; }
+    .block { padding: 16px 14px 14px 18px; display: flex; flex-direction: column; height: 340px; animation: ovRise 0.5s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) backwards; }
+    .cols > .block:nth-child(2) { animation-delay: 60ms; } .cols > .block:nth-child(3) { animation-delay: 120ms; } .cols > .block:nth-child(4) { animation-delay: 180ms; }
+    @keyframes ovRise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+    .kpi { animation: ovRise 0.45s var(--ease-out, ease) backwards; } .kpi:nth-child(2) { animation-delay: 50ms; } .kpi:nth-child(3) { animation-delay: 100ms; } .kpi:nth-child(4) { animation-delay: 150ms; } .kpi:nth-child(5) { animation-delay: 200ms; }
+    .kpi, .block { transition: box-shadow 0.25s, transform 0.25s; } .kpi:hover, .block:hover { box-shadow: var(--shadow-card-hover); }
     .scroll { flex: 1; min-height: 0; overflow-y: auto; margin-right: -6px; padding-right: 6px; }
     .block.span { height: auto; max-height: 200px; }
-    .sec { margin: 0 0 10px; font-size: 14px; font-weight: 800; }
-    .item { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 9px 4px; border-top: 1px solid var(--c-line-2); text-decoration: none; color: inherit; }
+    .sec { margin: 0 0 8px; font-size: 14px; font-weight: 800; line-height: 1.2; flex: none; }
+    .item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px; padding: 10px 8px; border-top: 1px solid var(--c-line-2); text-decoration: none; color: inherit; }
     .item:first-of-type { border-top: 0; }
-    .item:hover { background: var(--c-brand-soft); border-radius: 8px; }
+    .item { border-radius: 12px; transition: background 0.15s; }
+    .item:hover { background: var(--bg-surface-hover); }
+    .item:hover + .item, .item:hover { border-top-color: transparent; }
+    .block.cmp-card:hover, .kpi.cmp-card:hover { transform: none; border-color: var(--border); }
+    .it-main { min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
+    .it-sub { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .item ctr-status-pill { white-space: nowrap; }
+    .scroll { scrollbar-width: thin; scrollbar-color: var(--border-dark) transparent; }
     .it-main { font-weight: 700; } .num { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; color: var(--c-muted); margin-right: 4px; }
     .it-sub { grid-column: 1; font-size: 12px; color: var(--c-muted); }
     .it-turn { grid-column: 1; font-size: 11.5px; font-weight: 700; color: var(--c-warn); }
     .sec-n { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 99px; background: var(--c-surface-2); color: var(--c-muted); margin-left: 4px; }
     .it-amt { grid-row: 1; grid-column: 2; font-weight: 800; }
+    .it-flag { grid-column: 2; grid-row: 2; justify-self: end; font-size: 10.5px; font-weight: 700; padding: 1px 8px; border-radius: 99px; background: var(--danger-light); color: var(--danger-hover); }
     .item ctr-status-pill { grid-row: 1 / span 2; grid-column: 2; align-self: center; }
     .stages { display: flex; flex-wrap: wrap; gap: 12px 22px; }
     .stage { display: flex; align-items: center; gap: 8px; } .stage-n { font-weight: 800; font-size: 16px; }
@@ -143,6 +161,9 @@ export class ContractsOverviewPageComponent implements OnInit {
   readonly recentOrders = signal<ContractSummary[]>([]);
   readonly recentNdas = signal<ContractSummary[]>([]);
   readonly loading = signal(true);
+  /** What the analytics loaded (the renewals box reads it). */
+  readonly dash = signal<ContractsDashboard | null>(null);
+  inr(v: number): string { return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(v); }
 
   private live = inject(LiveUpdatesService);
 

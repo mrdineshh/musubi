@@ -5,11 +5,12 @@ import { TeamApiService, TeamDetailDto } from '../../core/services/api/team-api.
 import { UserApiService, UserAdminDto, UserDto } from '../../core/services/api/user-api.service';
 import { ToastService } from '../../core/services/toast.service';
 import { RbacService } from '../../core/auth/rbac.service';
+import { SelectMenuComponent, SelectMenuOption } from '../../shared/components/select-menu/select-menu.component';
 
 @Component({
   selector: 'app-team-form-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, SelectMenuComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="modal-backdrop" *ngIf="isOpen" (click)="onBackdropClick($event)">
@@ -64,22 +65,10 @@ import { RbacService } from '../../core/auth/rbac.service';
             <!-- Team Manager Selection (Create Mode OR Edit Mode if authorized) -->
             <div class="form-group" *ngIf="!isEditMode">
               <label class="form-label" for="team-manager">Team Manager <span class="required">*</span></label>
-              <select
-                id="team-manager"
-                name="managerUserId"
-                class="form-control"
-                [(ngModel)]="managerUserId"
-                required
-                #managerModel="ngModel"
-                [disabled]="eligibleManagers.length === 0"
-              >
-                <option value="" disabled selected>
-                  {{ eligibleManagers.length > 0 ? 'Select a Sales Manager...' : (isLoadingUsers ? 'Loading Sales Managers...' : 'No Sales Managers available') }}
-                </option>
-                <option *ngFor="let u of eligibleManagers" [value]="u.id">
-                  {{ u.name }} ({{ u.email }})
-                </option>
-              </select>
+              <app-select-menu id="team-manager" name="managerUserId" [(ngModel)]="managerUserId" required #managerModel="ngModel"
+                [options]="managerOptions()" [avatars]="true" [disabled]="eligibleManagers.length === 0" [loading]="isLoadingUsers"
+                [placeholder]="eligibleManagers.length > 0 ? 'Select a Sales Manager...' : 'No Sales Managers available'"
+                searchPlaceholder="Type to find a manager…" emptyText="No Sales Managers found"></app-select-menu>
               <div class="field-error" *ngIf="managerModel.invalid && (managerModel.dirty || managerModel.touched)">
                 A Sales Manager must be assigned to the team.
               </div>
@@ -91,18 +80,9 @@ import { RbacService } from '../../core/auth/rbac.service';
             <!-- Change Manager (Edit Mode) -->
             <div class="form-group" *ngIf="isEditMode && rbac.can('team.assign_manager')">
               <label class="form-label" for="edit-team-manager">Reassign Manager</label>
-              <select
-                id="edit-team-manager"
-                name="editManagerUserId"
-                class="form-control"
-                [(ngModel)]="managerUserId"
-                [disabled]="eligibleManagers.length === 0"
-              >
-                <option value="" disabled>Select a Sales Manager...</option>
-                <option *ngFor="let u of eligibleManagers" [value]="u.id">
-                  {{ u.name }} ({{ u.email }})
-                </option>
-              </select>
+              <app-select-menu id="edit-team-manager" name="editManagerUserId" [(ngModel)]="managerUserId"
+                [options]="managerOptions()" [avatars]="true" [disabled]="eligibleManagers.length === 0"
+                placeholder="Select a Sales Manager..." searchPlaceholder="Type to find a manager…" emptyText="No Sales Managers found"></app-select-menu>
               <small class="form-hint">
                 Current manager: {{ team?.manager?.name }} ({{ team?.manager?.email }}). The previous manager will retain ordinary membership.
               </small>
@@ -130,6 +110,31 @@ import { RbacService } from '../../core/auth/rbac.service';
     </div>
   `,
   styles: [`
+    .modal-backdrop { background: var(--bg-overlay) !important; backdrop-filter: blur(4px); animation: tm-fade 0.22s ease; }
+    @keyframes tm-fade { from { opacity: 0; } to { opacity: 1; } }
+    .modal-dialog { border-radius: 26px !important; overflow: hidden; border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border)) !important; box-shadow: var(--shadow-pop) !important; background: var(--bg-surface) !important;
+      animation: tm-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes tm-pop { from { opacity: 0; transform: translateY(22px) scale(0.93); } to { opacity: 1; transform: none; } }
+    .modal-header { background: var(--wave-banner) center / 100% 100% no-repeat !important; border-bottom: 0 !important; padding: 18px 22px !important; }
+    .type-badge-icon { width: 42px !important; height: 42px !important; border-radius: 50% !important; color: var(--text-on-primary) !important; background: var(--gradient-primary) !important; border: 0 !important;
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2), 0 10px 20px -10px var(--accent); animation: tm-pulse 3s ease-in-out infinite; }
+    @keyframes tm-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+    .modal-title { font-size: 17px !important; font-weight: 800 !important; letter-spacing: -0.02em; color: var(--text-heading) !important; }
+    .modal-subtitle { color: var(--text-secondary) !important; }
+    .btn-close { width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.55); color: var(--text-primary); font-size: 18px; line-height: 1; cursor: pointer; transition: transform 0.25s var(--ease-spring, ease), background 0.2s; }
+    .btn-close:hover { transform: rotate(90deg) scale(1.08); background: var(--bg-surface); }
+    .modal-body { padding: 8px 22px 6px !important; background: var(--bg-surface) !important; }
+    .form-group { animation: tm-rise 0.45s var(--ease-out, ease) backwards; }
+    .form-group:nth-of-type(1) { animation-delay: 80ms; } .form-group:nth-of-type(2) { animation-delay: 150ms; } .form-group:nth-of-type(3) { animation-delay: 220ms; }
+    @keyframes tm-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+    .form-label { font-size: 10px !important; font-weight: 800 !important; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary) !important; }
+    .form-control { border-radius: 16px !important; padding: 9px 14px !important; background: color-mix(in srgb, var(--accent) 4%, var(--bg-surface)) !important; border: 1px solid var(--border-dark) !important; transition: border-color 0.2s, box-shadow 0.2s, background 0.2s; }
+    .form-control:hover { border-color: var(--accent) !important; }
+    .form-control:focus { outline: none; border-color: var(--accent) !important; box-shadow: var(--ring-focus) !important; background: var(--bg-surface) !important; }
+    textarea.form-control { border-radius: 18px !important; resize: vertical; }
+    .modal-footer { border-top: 0 !important; padding: 14px 22px 20px !important; background: var(--bg-surface) !important; gap: 10px; }
+    @media (prefers-reduced-motion: reduce) { .modal-dialog, .modal-backdrop, .form-group, .type-badge-icon { animation: none !important; } }
+
     .modal-backdrop {
       position: fixed;
       top: 0;
@@ -350,6 +355,17 @@ import { RbacService } from '../../core/auth/rbac.service';
   `]
 })
 export class TeamFormModalComponent implements OnInit, OnChanges {
+  private managerOptionsFor: unknown = null;
+  private managerOptionsCache: SelectMenuOption[] = [];
+  /** The eligible managers as options (same array until the list changes, so the picker is not rebuilt on every check). */
+  managerOptions(): SelectMenuOption[] {
+    if (this.managerOptionsFor !== this.eligibleManagers) {
+      this.managerOptionsFor = this.eligibleManagers;
+      this.managerOptionsCache = this.eligibleManagers.map(u => ({ value: u.id, label: u.name, sub: u.email }));
+    }
+    return this.managerOptionsCache;
+  }
+
   private teamApi = inject(TeamApiService);
   private userApi = inject(UserApiService);
   private toast = inject(ToastService);

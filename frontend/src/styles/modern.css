@@ -524,7 +524,7 @@ tr:hover > td .member-cell { transform: translateX(2px); }
 .connected-timeline-list > .timeline-entry:nth-child(5) { animation-delay: 0.20s; }
 .connected-timeline-list > .timeline-entry:nth-child(n+6) { animation-delay: 0.25s; }
 .timeline-node { animation: econz-avatar-in 0.6s var(--ease-spring) 0.1s backwards; transition: transform var(--dur-base) var(--ease-spring), box-shadow var(--dur-base); }
-.timeline-entry:hover .timeline-node { transform: scale(1.15); box-shadow: 0 0 0 4px rgba(10, 14, 35, 0.12); }
+.timeline-entry:hover .timeline-node { transform: none; box-shadow: none; }
 .activity-card-body, .email-card-body { transition: box-shadow var(--dur-base), border-color var(--dur-fast), transform var(--dur-base) var(--ease-out); }
 .activity-card-body:hover, .email-card-body:hover { box-shadow: var(--shadow-card-hover); }
 .card-type-icon, .email-icon-badge { transition: transform var(--dur-base) var(--ease-spring); }
@@ -964,3 +964,945 @@ html.theme-fading * { transition: none !important; }
 /* folded: only the heading stays (its Show all / Change / Add buttons go with the body) */
 .workspace-col .is-collapsed > :not(.related-card-header):not(.info-card-header):not(.section-header):not(.custom-props-header):not(.ap-head) { display: none !important; }
 .workspace-col .is-collapsed > :is(.related-card-header, .info-card-header, .section-header, .custom-props-header, .ap-head) button { display: none !important; }
+
+/* ══ List pages (Companies, Contacts, Deals): the page stays put, only the table scrolls ══════════════════════ */
+.app-content > :is(crm-contacts-page, crm-companies-page, crm-deals-page) { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+:is(crm-contacts-page, crm-companies-page, crm-deals-page) .page-content { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+:is(crm-contacts-page, crm-companies-page, crm-deals-page) crm-data-table { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+:is(crm-contacts-page, crm-companies-page, crm-deals-page) .table-wrapper { flex: 1 1 auto; min-height: 0; overflow: auto; }
+:is(crm-contacts-page, crm-companies-page, crm-deals-page) .crm-table thead th { position: sticky; top: 0; z-index: 3; }
+:is(crm-contacts-page, crm-companies-page, crm-deals-page) crm-board-view { flex: 1 1 auto; min-height: 0; display: block; }
+
+/* ══ Livelier controls: buttons, table rows and the menu icon move a little ══════════════════════════════════ */
+.btn { position: relative; transition: transform 0.18s var(--ease-spring), box-shadow 0.2s, background-color 0.18s, border-color 0.18s, color 0.18s; }
+.btn:hover:not(:disabled) { transform: translateY(-1px); }
+.btn:active:not(:disabled) { transform: translateY(0) scale(0.97); }
+.btn-primary { overflow: hidden; }
+.btn-primary::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%); transform: translateX(-120%); transition: transform 0.55s ease; pointer-events: none; }
+.btn-primary:hover:not(:disabled)::after { transform: translateX(120%); }
+
+.crm-table tbody tr { transition: background-color 0.16s, box-shadow 0.2s; animation: econz-rise 0.38s var(--ease-out) backwards; }
+.crm-table tbody tr:nth-child(2) { animation-delay: 0.02s; } .crm-table tbody tr:nth-child(3) { animation-delay: 0.04s; } .crm-table tbody tr:nth-child(4) { animation-delay: 0.06s; }
+.crm-table tbody tr:nth-child(5) { animation-delay: 0.08s; } .crm-table tbody tr:nth-child(6) { animation-delay: 0.10s; } .crm-table tbody tr:nth-child(n+7) { animation-delay: 0.12s; }
+.crm-table tbody tr.clickable:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); box-shadow: none; }
+.crm-table tbody tr td:first-child { transition: padding-left 0.18s var(--ease-out); }
+.crm-table tbody tr.clickable:hover td:first-child { padding-left: calc(var(--td-pad-left, 8px) + 3px); }
+
+#header-sidebar-toggle-btn svg line { transform-box: fill-box; transition: transform 0.28s var(--ease-spring); }
+#header-sidebar-toggle-btn svg line:nth-child(1) { transform-origin: left center; }
+#header-sidebar-toggle-btn svg line:nth-child(3) { transform-origin: left center; }
+#header-sidebar-toggle-btn:hover svg line:nth-child(1) { transform: scaleX(0.62); }
+#header-sidebar-toggle-btn:hover svg line:nth-child(3) { transform: scaleX(0.82); }
+#header-sidebar-toggle-btn:active svg line:nth-child(2) { transform: scaleX(0.5); }
+
+/* ══ Green controls on the list pages, in the language of the Campaigns page ═════════════════════════════════
+   Campaigns: a solid brand pill for the main action and the selected filter, soft tinted fills for the rest, rounded
+   corners, a small lift on hover. Here the brand colour of those controls is the logo green: solid green, or
+   translucent green. (Blue stays for everything else.) */
+.page-actions .btn-primary {
+  height: 34px; padding: 0 16px; border-radius: 10px; border: 1px solid transparent; font-size: 12.5px; font-weight: 700;
+  color: #06301c; background: linear-gradient(135deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 72%, var(--musubi-cyan)) 100%);
+  box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--accent) 80%, transparent);
+}
+.page-actions .btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 88%, #fff) 0%, var(--accent) 100%); box-shadow: 0 12px 24px -10px color-mix(in srgb, var(--accent) 90%, transparent); }
+.page-actions .btn-primary .btn-icon-svg { color: #06301c; stroke-width: 2.6; }
+.page-actions .btn-primary::after { background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%); }
+
+.crm-toolbar .btn-ghost {
+  height: 34px; padding: 0 13px; border-radius: 10px; font-size: 12px; font-weight: 600;
+  color: var(--accent-text); background: color-mix(in srgb, var(--accent) 12%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
+}
+.crm-toolbar .btn-ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 22%, transparent); border-color: var(--accent); color: var(--accent-text); }
+.crm-toolbar .btn-ghost .btn-icon-svg { color: var(--accent-text); }
+.crm-toolbar .btn-ghost .filter-count-badge { background: var(--accent); color: #06301c; }
+
+crm-view-mode-toggle .vm-toggle { border-radius: 10px; border-color: color-mix(in srgb, var(--accent) 38%, transparent); background: color-mix(in srgb, var(--accent) 6%, var(--bg-surface)); padding: 2px; gap: 2px; }
+crm-view-mode-toggle .vm-toggle button { border-radius: 8px; border: 0; color: var(--text-secondary); }
+crm-view-mode-toggle .vm-toggle button + button { border-left: 0; }
+crm-view-mode-toggle .vm-toggle button.active { background: var(--accent); color: #06301c; box-shadow: 0 4px 10px -6px color-mix(in srgb, var(--accent) 90%, transparent); font-weight: 700; }
+crm-view-mode-toggle .vm-toggle button.active svg { color: #06301c; }
+crm-view-mode-toggle .vm-toggle button:hover:not(.active) { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent-text); }
+
+crm-view-tabs .view-tabs-strip .view-tab.view-tab--active {
+  background: color-mix(in srgb, var(--accent) 16%, transparent); border-bottom-color: transparent; box-shadow: none; border-radius: 8px 8px 0 0;
+}
+crm-view-tabs .view-tabs-strip .view-tab.view-tab--active .view-tab-name { color: var(--accent-text); font-weight: 700; }
+crm-view-tabs .view-tabs-strip .view-tab:not(.view-tab--active):hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+
+/* ══ One loader everywhere: the Musubi rings (two links drawing themselves into the knot, 0.5 s a cycle) ═══════
+   Every spinner in the app, whatever its own size and class, shows the logo animation instead of a turning ring. */
+:root { --musubi-loader: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20120%20120%22%3E%3Cstyle%3E.r%7Bfill:none;stroke-width:14;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1%7D.ra%7Banimation:a%20.5s%20cubic-bezier(.45,0,.25,1)%20infinite%7D.rb%7Banimation:b%20.5s%20cubic-bezier(.45,0,.25,1)%20infinite%7D%40keyframes%20a%7B0%25%7Bstroke-dashoffset:1%7D42%25%7Bstroke-dashoffset:0%7D82%25%7Bstroke-dashoffset:0%7D100%25%7Bstroke-dashoffset:-1%7D%7D%40keyframes%20b%7B0%25,14%25%7Bstroke-dashoffset:1%7D56%25%7Bstroke-dashoffset:0%7D84%25%7Bstroke-dashoffset:0%7D100%25%7Bstroke-dashoffset:-1%7D%7D%3C/style%3E%3Cdefs%3E%3ClinearGradient%20id=%22a%22%20gradientUnits=%22userSpaceOnUse%22%20x1=%2214%22%20y1=%2260%22%20x2=%22106%22%20y2=%2260%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%232F6BFF%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%231A9BE0%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id=%22b%22%20gradientUnits=%22userSpaceOnUse%22%20x1=%2260%22%20y1=%2214%22%20x2=%2260%22%20y2=%22106%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%2312B5C9%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%233DDC84%22/%3E%3C/linearGradient%3E%3CclipPath%20id=%22c0%22%3E%3Ccircle%20cx=%2240%22%20cy=%2240%22%20r=%2214%22/%3E%3C/clipPath%3E%3CclipPath%20id=%22c1%22%3E%3Ccircle%20cx=%2280%22%20cy=%2240%22%20r=%2214%22/%3E%3C/clipPath%3E%3CclipPath%20id=%22c2%22%3E%3Ccircle%20cx=%2280%22%20cy=%2280%22%20r=%2214%22/%3E%3C/clipPath%3E%3CclipPath%20id=%22c3%22%3E%3Ccircle%20cx=%2240%22%20cy=%2280%22%20r=%2214%22/%3E%3C/clipPath%3E%3Cmask%20id=%22ma%22%20maskUnits=%22userSpaceOnUse%22%20x=%22-20%22%20y=%22-20%22%20width=%22160%22%20height=%22160%22%3E%3Crect%20x=%22-20%22%20y=%22-20%22%20width=%22160%22%20height=%22160%22%20fill=%22%23fff%22/%3E%3Cg%20clip-path=%22url(%23c1)%22%3E%3Crect%20x=%2240%22%20y=%2214%22%20width=%2240%22%20height=%2292%22%20rx=%2220%22%20fill=%22none%22%20stroke=%22%23000%22%20stroke-width=%2222%22/%3E%3C/g%3E%3Cg%20clip-path=%22url(%23c3)%22%3E%3Crect%20x=%2240%22%20y=%2214%22%20width=%2240%22%20height=%2292%22%20rx=%2220%22%20fill=%22none%22%20stroke=%22%23000%22%20stroke-width=%2222%22/%3E%3C/g%3E%3C/mask%3E%3Cmask%20id=%22mb%22%20maskUnits=%22userSpaceOnUse%22%20x=%22-20%22%20y=%22-20%22%20width=%22160%22%20height=%22160%22%3E%3Crect%20x=%22-20%22%20y=%22-20%22%20width=%22160%22%20height=%22160%22%20fill=%22%23fff%22/%3E%3Cg%20clip-path=%22url(%23c0)%22%3E%3Crect%20x=%2214%22%20y=%2240%22%20width=%2292%22%20height=%2240%22%20rx=%2220%22%20fill=%22none%22%20stroke=%22%23000%22%20stroke-width=%2222%22/%3E%3C/g%3E%3Cg%20clip-path=%22url(%23c2)%22%3E%3Crect%20x=%2214%22%20y=%2240%22%20width=%2292%22%20height=%2240%22%20rx=%2220%22%20fill=%22none%22%20stroke=%22%23000%22%20stroke-width=%2222%22/%3E%3C/g%3E%3C/mask%3E%3C/defs%3E%3Cg%20transform=%22rotate(45%2060%2060)%22%3E%3Crect%20class=%22r%20ra%22%20pathLength=%221%22%20x=%2214%22%20y=%2240%22%20width=%2292%22%20height=%2240%22%20rx=%2220%22%20stroke=%22url(%23a)%22%20mask=%22url(%23ma)%22/%3E%3Crect%20class=%22r%20rb%22%20pathLength=%221%22%20x=%2240%22%20y=%2214%22%20width=%2240%22%20height=%2292%22%20rx=%2220%22%20stroke=%22url(%23b)%22%20mask=%22url(%23mb)%22/%3E%3C/g%3E%3C/svg%3E"); }
+.spinner, .spinner-sm, .spinner-inline, .btn-spinner, .loading-spinner, .rb-spinner, .view-tab-spinner, .ml-spin, .br-spin, .attachment-spinner {
+  border: 0 !important; border-radius: 0 !important; box-shadow: none !important; animation: none !important;
+  background: var(--musubi-loader) center / contain no-repeat !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════════════════════════════════
+   Aurora theme (from the reference designs)
+   Light: a mint and sky wash, white glass cards, mint-to-aqua pill actions, floating glass bubbles.
+   Dark:  deep ink, a teal-green aurora, dark glass cards, teal-to-green pill actions.
+   Everything below reads tokens (styles/tokens.css) so both themes share one set of rules.
+   ═══════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/* ── The page: a slowly drifting colour wash with glass bubbles floating over it ─────────────────────────── */
+html { background: var(--bg-base); }
+html::before { content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none; background: var(--wave-page) center / 100% 100% no-repeat, var(--wash); }
+body { background: transparent !important; position: relative; }
+.app-shell { position: relative; z-index: 1; background: transparent !important; }
+.app-content, .app-main, .app-body { background: transparent !important; background-image: none !important; }
+
+/* ── Header and sidebar: frosted glass ────────────────────────────────────────────────────────────────────── */
+.crm-header { background: var(--shell-bg); backdrop-filter: blur(16px) saturate(1.35); -webkit-backdrop-filter: blur(16px) saturate(1.35); border-bottom: 1px solid var(--shell-line); }
+.crm-header::after { background: linear-gradient(90deg, transparent, var(--accent), var(--musubi-cyan), transparent); height: 2px; opacity: 0.7; }
+.sidebar { background: var(--shell-bg); backdrop-filter: blur(16px) saturate(1.35); -webkit-backdrop-filter: blur(16px) saturate(1.35); border-right: 1px solid var(--shell-line); }
+.nav-item { border-radius: 12px; }
+.nav-item:hover:not(.active) { background: var(--nav-hover); }
+.nav-item.active { background: var(--gradient-primary); color: var(--text-on-primary); box-shadow: 0 8px 18px -10px var(--accent); }
+.nav-item.active::before { display: none; }
+.nav-item.active .nav-icon { color: var(--text-on-primary); }
+
+/* ── Actions are pills; the main one is the mint-to-aqua gradient (teal-to-green in dark), text on it is dark ── */
+.btn { border-radius: var(--radius-pill); }
+.btn-primary, .page-actions .btn-primary, .cmp-btn--primary {
+  background: var(--gradient-primary); color: var(--text-on-primary); border: 0; font-weight: 700;
+  box-shadow: 0 10px 22px -12px var(--accent), 0 1px 0 rgba(255, 255, 255, 0.5) inset;
+}
+.btn-primary:hover:not(:disabled), .page-actions .btn-primary:hover:not(:disabled), .cmp-btn--primary:hover:not(:disabled) { background: var(--gradient-primary-hover); box-shadow: 0 14px 28px -12px var(--accent), 0 1px 0 rgba(255, 255, 255, 0.5) inset; }
+.btn-primary .btn-icon-svg, .page-actions .btn-primary .btn-icon-svg { color: var(--text-on-primary); }
+.btn-secondary, .btn-ghost, .cmp-btn { background: var(--bg-surface); border: 1px solid var(--border); box-shadow: var(--shadow-xs); }
+.cmp-btn { border-radius: var(--radius-pill); }
+.cmp-btn--ghost { background: transparent; box-shadow: none; border-color: transparent; }
+.btn-secondary:hover:not(:disabled), .btn-ghost:hover:not(:disabled), .cmp-btn:hover:not(:disabled) { background: var(--bg-surface-hover); border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); box-shadow: var(--shadow-sm); }
+.crm-toolbar .btn-ghost { background: var(--gradient-primary); color: var(--text-on-primary); border: 0; box-shadow: 0 8px 18px -12px var(--accent); }
+.crm-toolbar .btn-ghost .btn-icon-svg { color: var(--text-on-primary); }
+.crm-toolbar .btn-ghost:hover:not(:disabled) { background: var(--gradient-primary-hover); color: var(--text-on-primary); border: 0; }
+.crm-toolbar .btn-ghost .filter-count-badge { background: var(--text-on-primary); color: var(--accent); }
+crm-view-mode-toggle .vm-toggle { background: transparent; border: 0; padding: 0; gap: 8px; }
+crm-view-mode-toggle .vm-toggle button { border-radius: var(--radius-pill); background: var(--bg-surface); border: 1px solid var(--border); box-shadow: var(--shadow-xs); padding: 7px 14px; }
+crm-view-mode-toggle .vm-toggle button.active { background: var(--gradient-primary); color: var(--text-on-primary); border-color: transparent; box-shadow: 0 8px 18px -12px var(--accent); }
+
+/* ── Glass cards and tables ───────────────────────────────────────────────────────────────────────────────── */
+.card, .info-card, .related-section-card, .section-card, .cmp-card, .record-profile-card, .catalog-card, .form-container-card, .props-card, .kpi-card, .table-wrapper {
+  border-radius: 18px; border: 1px solid color-mix(in srgb, var(--border) 80%, transparent); box-shadow: var(--shadow-card);
+  background: color-mix(in srgb, var(--bg-surface) 92%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.card:hover, .info-card:hover, .cmp-card:hover, .kpi-card:hover { box-shadow: var(--shadow-card-hover); }
+.crm-table thead th { background: color-mix(in srgb, var(--accent) 7%, var(--bg-surface-subtle)); }
+.crm-table tbody tr.clickable:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.page-title, .page-header h1 { letter-spacing: -0.02em; }
+
+/* ── Inputs: soft, rounded; search is a pill ──────────────────────────────────────────────────────────────── */
+.form-control, select.form-control, .filter-select { border-radius: 12px; background: var(--bg-surface); border-color: var(--border); }
+.form-control:focus, .filter-select:focus { border-color: var(--accent); box-shadow: var(--ring-focus); }
+crm-search-bar, .search-box { border-radius: var(--radius-pill); }
+crm-search-bar input, .search-box input { border-radius: var(--radius-pill); }
+
+/* ── Tabs, chips and selected states: mint ────────────────────────────────────────────────────────────────── */
+crm-view-tabs .view-tabs-strip .view-tab.view-tab--active { background: var(--gradient-primary); border-radius: var(--radius-pill); box-shadow: 0 8px 18px -12px var(--accent); }
+crm-view-tabs .view-tabs-strip .view-tab.view-tab--active .view-tab-name { color: var(--text-on-primary); }
+crm-view-tabs .view-tabs-strip .view-tab { border-radius: var(--radius-pill); }
+.tl-chip, .tab-pill, .entity-tab { border-radius: var(--radius-pill); }
+
+/* ── Motion, everywhere: things rise in, glow and lift ────────────────────────────────────────────────────── */
+.app-content > router-outlet + * { animation: theme-page-in 0.55s var(--ease-out) backwards; }
+@keyframes theme-page-in { from { opacity: 0; transform: translateY(14px) scale(0.995); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+.card, .info-card, .related-section-card, .cmp-card, .record-profile-card, .kpi-card { animation: theme-rise 0.5s var(--ease-out) backwards; transition: box-shadow 0.3s, transform 0.3s var(--ease-spring), border-color 0.3s; }
+.card:hover, .info-card:hover, .related-section-card:hover, .cmp-card:hover, .kpi-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+@keyframes theme-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.workspace-col > * { animation: theme-rise 0.5s var(--ease-out) backwards; }
+.workspace-col > *:nth-child(2) { animation-delay: 50ms; } .workspace-col > *:nth-child(3) { animation-delay: 100ms; } .workspace-col > *:nth-child(4) { animation-delay: 150ms; } .workspace-col > *:nth-child(5) { animation-delay: 200ms; } .workspace-col > *:nth-child(n+6) { animation-delay: 250ms; }
+.btn, .cmp-btn, .nav-item, .view-tab, .tl-chip, .tab-pill, .entity-tab { transition: transform 0.2s var(--ease-spring), box-shadow 0.25s, background 0.2s, color 0.2s, border-color 0.2s; }
+.status-badge, .badge { transition: transform 0.2s var(--ease-spring); } .status-badge:hover, .badge:hover { transform: scale(1.06); }
+crm-user-avatar { transition: transform 0.25s var(--ease-spring); } crm-user-avatar:hover { transform: scale(1.1); }
+@media (prefers-reduced-motion: reduce) {
+  html::before, .btn-primary, .card, .info-card, .related-section-card, .cmp-card, .kpi-card, .workspace-col > *, .app-content > router-outlet + * { animation: none !important; }
+}
+
+/* ═══ Reference layout, round two: header design, curved controls, filters, contact page ══════════════════════ */
+
+/* Header: the flowing wave of the reference (static) */
+.crm-header { background: var(--wave-header) center / 100% 100% no-repeat, rgba(255, 255, 255, 0.5); }
+
+/* Saved-view tabs: black text, not grey */
+crm-view-tabs .view-tabs-strip .view-tab, crm-view-tabs .view-tabs-strip .view-tab-name, crm-view-tabs .view-tab--add, crm-view-tabs .view-tab--manage { color: var(--text-primary); font-weight: 600; }
+crm-view-tabs .view-tabs-strip .view-tab.view-tab--active .view-tab-name { color: var(--text-on-primary); }
+
+/* More curve on every control */
+.btn, .cmp-btn { padding-inline: 16px; }
+.filter-select, select.filter-select, .crm-toolbar select { border-radius: 999px; padding-left: 14px; background-color: var(--bg-surface); border: 1px solid var(--border); box-shadow: var(--shadow-xs); }
+.btn-activity-create { border-radius: 18px; }
+.modal-content, .crm-modal, .pop-modal, .pop-modal-content { border-radius: 24px; }
+.form-control, input.input, textarea.form-control { border-radius: 14px; }
+
+/* Filters: a curved glass panel */
+crm-filter-panel .filter-panel {
+  border-radius: 22px; padding: 16px 20px; gap: 14px 18px; align-items: flex-end;
+  background: color-mix(in srgb, var(--bg-surface) 90%, transparent); backdrop-filter: blur(14px);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border)); box-shadow: var(--shadow-lg);
+  animation: fp-open 0.34s var(--ease-spring);
+}
+@keyframes fp-open { from { opacity: 0; transform: translateY(-10px) scale(0.97); } to { opacity: 1; transform: none; } }
+crm-filter-panel .filter-label { font-size: 9.5px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-secondary); }
+crm-filter-panel .filter-select, crm-filter-panel .input { height: 34px; border-radius: 999px; padding: 0 14px; background: color-mix(in srgb, var(--accent) 6%, var(--bg-surface)); border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border)); }
+crm-filter-panel .filter-select:hover, crm-filter-panel .input:hover { border-color: var(--accent); }
+@supports (appearance: base-select) {
+  select::picker(select) { border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border)); border-radius: 18px; padding: 6px; background: var(--bg-surface); box-shadow: var(--shadow-pop); }
+  select option { border-radius: 12px; padding: 7px 12px; transition: background 0.15s; }
+  select option:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  select option:checked { background: var(--gradient-primary); color: var(--text-on-primary); font-weight: 700; }
+}
+
+/* Sidebar: the active item carries a glowing bubble, like the reference */
+.sidebar:not(.collapsed) .nav-item.active::after { content: ''; margin-left: auto; width: 14px; height: 14px; border-radius: 50%; flex: none; background: radial-gradient(circle at 32% 28%, #fff 0 12%, rgba(70, 190, 235, 0.95) 55%, rgba(60, 214, 170, 0.9)); box-shadow: 0 0 10px rgba(60, 214, 170, 0.6); }
+.sidebar:not(.collapsed) .nav-section-title { font-size: 9px; font-weight: 800; letter-spacing: 0.1em; color: var(--text-secondary); }
+
+/* ── Contact / company / deal record page ── */
+.workspace-col--left .record-profile-card { position: relative; overflow: hidden; padding: 0 14px 14px; border-radius: 20px; }
+.workspace-col--left .record-profile-card::before { content: ''; display: block; height: 66px; margin: 0 -14px; background: var(--wave-banner) center / 100% 100% no-repeat; }
+.workspace-col--left .record-profile-card .profile-card-top { margin-top: -30px; position: relative; display: block; padding-bottom: 0; }
+.workspace-col--left .record-profile-card .profile-avatar-row { flex-direction: column; align-items: flex-start; gap: 8px; }
+.workspace-col--left .record-profile-card .record-avatar { width: 56px; height: 56px; font-size: 18px; font-weight: 800; border: 3px solid var(--bg-surface); box-shadow: var(--shadow-md); background: var(--bg-surface-subtle); color: var(--text-heading); }
+.workspace-col--left .record-profile-card .profile-name { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; color: var(--text-heading); }
+.workspace-col--left .record-profile-card .profile-tagline, .workspace-col--left .record-profile-card .link-muted { font-size: 12px; font-weight: 600; color: var(--brand-text); }
+.workspace-col--left .record-profile-card .profile-menu-wrap { position: absolute; top: -58px; right: -2px; }
+
+.workspace-col .info-card, .workspace-col .related-section-card, .workspace-col .related-panel-container { border-radius: 20px; }
+.workspace-col .info-card-title, .workspace-col .related-card-heading { font-size: 12.5px; font-weight: 800; color: var(--text-heading); }
+.workspace-col .prop-icon, .workspace-col--left .section-header svg, .workspace-col--right .related-card-header svg { color: var(--accent-text); }
+.workspace-col--right .related-panel-title { font-size: 16px; font-weight: 800; color: var(--text-heading); }
+.btn-activity-create .create-icon { color: var(--accent-text) !important; }
+.btn-activity-create { background: var(--bg-surface); border: 1px solid var(--border); box-shadow: var(--shadow-sm); font-weight: 700; color: var(--text-heading); }
+.btn-activity-create:hover { background: color-mix(in srgb, var(--accent) 12%, var(--bg-surface)); transform: translateY(-2px); }
+.btn-activity-create--email { background: var(--gradient-primary); color: var(--text-on-primary); border-color: transparent; }
+.btn-activity-create--email .create-icon { color: var(--text-on-primary) !important; }
+.activity-tab-btn { color: var(--text-primary); }
+.activity-tab-btn.active { color: var(--text-heading); font-weight: 800; border-bottom: 3px solid var(--accent); }
+.workspace-col--left > *, .workspace-col--right > * { flex-shrink: 0; }
+
+/* Flowing wave backgrounds of the reference (static): page corners, header, profile banner */
+:root { --wave-page: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%201600%20900%22%20preserveAspectRatio=%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22m%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%239FEFCF%22%20stop-opacity=%22.55%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23BDEBFF%22%20stop-opacity=%22.25%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id=%22s%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%23BFDDFF%22%20stop-opacity=%22.5%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23DDF7EE%22%20stop-opacity=%22.2%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d=%22M0,0%20H980%20C760,130%20470,70%200,300%20Z%22%20fill=%22url(%23m)%22/%3E%3Cpath%20d=%22M0,0%20H1320%20C980,170%20560,210%200,470%20Z%22%20fill=%22url(%23s)%22/%3E%3Cpath%20d=%22M1600,900%20V500%20C1320,640%201010,770%20700,900%20Z%22%20fill=%22url(%23m)%22/%3E%3Cpath%20d=%22M1600,900%20V660%20C1360,760%201100,830%20880,900%20Z%22%20fill=%22url(%23s)%22/%3E%3Cpath%20d=%22M0,900%20V720%20C180,780%20340,840%20520,900%20Z%22%20fill=%22url(%23m)%22/%3E%3C/svg%3E"); --wave-header: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%201600%2060%22%20preserveAspectRatio=%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%220%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%239FEFCF%22%20stop-opacity=%22.9%22/%3E%3Cstop%20offset=%22.55%22%20stop-color=%22%23BFE3FF%22%20stop-opacity=%22.7%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23F0FBFA%22%20stop-opacity=%22.6%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%221600%22%20height=%2260%22%20fill=%22url(%23g)%22/%3E%3Cpath%20d=%22M0,60%20C260,14%20560,66%20860,28%20S1380,0%201600,34%20V60%20Z%22%20fill=%22%23fff%22%20fill-opacity=%22.38%22/%3E%3Cpath%20d=%22M0,0%20C300,52%20700,6%201000,42%20S1500,14%201600,2%20V0%20Z%22%20fill=%22%237FE3C4%22%20fill-opacity=%22.35%22/%3E%3C/svg%3E"); --wave-banner: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20400%20130%22%20preserveAspectRatio=%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%23A5F0D2%22/%3E%3Cstop%20offset=%22.6%22%20stop-color=%22%23BFE0FF%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23E4F8F1%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%22400%22%20height=%22130%22%20fill=%22url(%23g)%22/%3E%3Cpath%20d=%22M0,130%20C70,60%20150,120%20230,70%20S350,20%20400,60%20V130%20Z%22%20fill=%22%23fff%22%20fill-opacity=%22.45%22/%3E%3Cpath%20d=%22M0,0%20H400%20C330,50%20240,30%20150,70%20S40,60%200,90%20Z%22%20fill=%22%237FD8F5%22%20fill-opacity=%22.28%22/%3E%3Cpath%20d=%22M0,0%20H260%20C200,34%20110,24%200,56%20Z%22%20fill=%22%236FDDBA%22%20fill-opacity=%22.35%22/%3E%3C/svg%3E"); }
+:root[data-theme='dark'] { --wave-page: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%201600%20900%22%20preserveAspectRatio=%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22a%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%2314A3B8%22%20stop-opacity=%22.4%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%233DDC84%22%20stop-opacity=%22.12%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id=%22b%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%2338BDF8%22%20stop-opacity=%22.26%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%2314A3B8%22%20stop-opacity=%22.08%22/%3E%3C/linearGradient%3E%3Cfilter%20id=%22f%22%20x=%22-20%25%22%20y=%22-20%25%22%20width=%22140%25%22%20height=%22140%25%22%3E%3CfeGaussianBlur%20stdDeviation=%2222%22/%3E%3C/filter%3E%3C/defs%3E%3Cg%20filter=%22url(%23f)%22%3E%3Cpath%20d=%22M0,0%20H1000%20C780,140%20480,70%200,330%20Z%22%20fill=%22url(%23a)%22/%3E%3Cpath%20d=%22M0,0%20H640%20C500,110%20300,120%200,200%20Z%22%20fill=%22url(%23b)%22/%3E%3Cpath%20d=%22M1600,900%20V520%20C1320,650%201020,780%20700,900%20Z%22%20fill=%22url(%23b)%22/%3E%3Cpath%20d=%22M1600,900%20V700%20C1360,780%201100,850%20900,900%20Z%22%20fill=%22url(%23a)%22/%3E%3C/g%3E%3C/svg%3E"); --wave-header: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%201600%2060%22%20preserveAspectRatio=%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%220%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%230B5560%22%20stop-opacity=%22.95%22/%3E%3Cstop%20offset=%22.55%22%20stop-color=%22%2306121E%22%20stop-opacity=%22.9%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%230A4636%22%20stop-opacity=%22.85%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%221600%22%20height=%2260%22%20fill=%22url(%23g)%22/%3E%3Cpath%20d=%22M0,60%20C260,14%20560,66%20860,28%20S1380,0%201600,34%20V60%20Z%22%20fill=%22%2312B5C9%22%20fill-opacity=%22.22%22/%3E%3Cpath%20d=%22M0,0%20C300,52%20700,6%201000,42%20S1500,14%201600,2%20V0%20Z%22%20fill=%22%233DDC84%22%20fill-opacity=%22.2%22/%3E%3C/svg%3E"); --wave-banner: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20400%20130%22%20preserveAspectRatio=%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%230B5963%22/%3E%3Cstop%20offset=%22.55%22%20stop-color=%22%23092C44%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23093A3A%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%22400%22%20height=%22130%22%20fill=%22url(%23g)%22/%3E%3Cpath%20d=%22M0,130%20C70,60%20150,120%20230,70%20S350,20%20400,60%20V130%20Z%22%20fill=%22%2334D399%22%20fill-opacity=%22.12%22/%3E%3Cpath%20d=%22M0,0%20H400%20C330,50%20240,30%20150,70%20S40,60%200,90%20Z%22%20fill=%22%2338BDF8%22%20fill-opacity=%22.16%22/%3E%3C/svg%3E"); }
+
+/* the side columns keep a little room so a card edge and shadow are never clipped by the scroll area */
+.workspace-col--left, .workspace-col--right { padding: 3px 6px 12px 3px; box-sizing: border-box; }
+.workspace-col--left .record-profile-card { flex: none; overflow: hidden; }
+.workspace-col--left .record-profile-card .profile-avatar-row { gap: 6px; }
+
+/* ═══ Bubble buttons: full pills with a glossy highlight; the filter panel is compact ═══════════════════════ */
+.btn, .cmp-btn, .page-actions .btn-primary, .crm-toolbar .btn-ghost, crm-column-picker .cp-btn, crm-view-mode-toggle .vm-toggle button,
+crm-view-tabs .view-tabs-strip .view-tab, .btn-activity-create, .tl-chip { border-radius: 999px !important; }
+.btn, .cmp-btn, .page-actions .btn-primary, .crm-toolbar .btn-ghost, crm-column-picker .cp-btn, crm-view-mode-toggle .vm-toggle button { min-height: 34px; padding-inline: 20px; }
+.btn-primary, .page-actions .btn-primary, .cmp-btn--primary, .crm-toolbar .btn-ghost, crm-view-mode-toggle .vm-toggle button.active, crm-column-picker .cp-btn {
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2), inset 0 -3px 6px color-mix(in srgb, var(--accent) 14%, transparent), 0 10px 20px -10px var(--accent) !important;
+}
+.btn-secondary, .btn-ghost:not(.crm-toolbar .btn-ghost), crm-view-mode-toggle .vm-toggle button:not(.active) {
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2), inset 0 -2px 4px rgba(120, 170, 190, 0.06), 0 6px 14px -10px rgba(20, 90, 110, 0.35);
+}
+crm-column-picker .cp-btn { background: var(--gradient-primary); color: var(--text-on-primary); border: 0; }
+crm-column-picker .cp-btn .btn-icon-svg { color: var(--text-on-primary); }
+crm-column-picker .cp-count { background: var(--text-on-primary); color: var(--accent); }
+.crm-toolbar select, .filter-select { border-radius: 999px !important; }
+
+/* Filters: a compact curved strip */
+crm-filter-panel .filter-panel { padding: 8px 16px !important; gap: 8px 14px !important; align-items: center !important; border-radius: 28px !important; flex-wrap: wrap; }
+crm-filter-panel .filter-group { display: flex; align-items: center; gap: 6px; }
+crm-filter-panel .filter-label { font-size: 8.5px; margin: 0; white-space: nowrap; }
+crm-filter-panel .filter-select, crm-filter-panel .input { height: 28px !important; width: 116px !important; padding: 0 10px !important; font-size: 11px; }
+crm-filter-panel .filter-panel .btn { min-height: 28px; height: 28px; padding-inline: 14px; font-size: 11px; }
+
+/* The profile card wears the wave over its whole surface, like the reference */
+:root { --wave-card: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20400%20260%22%20preserveAspectRatio=%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%220.35%22%20y2=%221%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%23A8F0D3%22/%3E%3Cstop%20offset=%22.42%22%20stop-color=%22%23C5E4FF%22/%3E%3Cstop%20offset=%22.78%22%20stop-color=%22%23EAF6FC%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23FAFEFE%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id=%22m%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%220%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%237FE3BE%22%20stop-opacity=%22.55%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%238FD0FF%22%20stop-opacity=%22.25%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%22400%22%20height=%22260%22%20fill=%22url(%23g)%22/%3E%3Cpath%20d=%22M0,0%20H400%20V70%20C330,110%20250,40%20170,84%20S50,100%200,70%20Z%22%20fill=%22url(%23m)%22/%3E%3Cpath%20d=%22M0,120%20C80,80%20160,150%20250,104%20S360,70%20400,100%20V260%20H0%20Z%22%20fill=%22%23fff%22%20fill-opacity=%22.42%22/%3E%3Cpath%20d=%22M0,170%20C90,130%20170,200%20270,150%20S370,128%20400,150%20V260%20H0%20Z%22%20fill=%22%23fff%22%20fill-opacity=%22.55%22/%3E%3C/svg%3E"); }
+:root[data-theme='dark'] { --wave-card: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20400%20260%22%20preserveAspectRatio=%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%220.35%22%20y2=%221%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%230A5B63%22/%3E%3Cstop%20offset=%22.42%22%20stop-color=%22%230A2F48%22/%3E%3Cstop%20offset=%22.8%22%20stop-color=%22%23091A2B%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%230B1724%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%22400%22%20height=%22260%22%20fill=%22url(%23g)%22/%3E%3Cpath%20d=%22M0,0%20H400%20V70%20C330,110%20250,40%20170,84%20S50,100%200,70%20Z%22%20fill=%22%2338BDF8%22%20fill-opacity=%22.14%22/%3E%3Cpath%20d=%22M0,130%20C80,90%20160,160%20250,114%20S360,80%20400,110%20V260%20H0%20Z%22%20fill=%22%2334D399%22%20fill-opacity=%22.08%22/%3E%3C/svg%3E"); }
+.app-content .workspace-col--left .record-profile-card { background: var(--wave-card) center / 100% 100% no-repeat, var(--bg-surface) !important; padding: 20px 16px 16px; }
+.workspace-col--left .record-profile-card::before { display: none; }
+.workspace-col--left .record-profile-card .profile-card-top { margin-top: 0; }
+.workspace-col--left .record-profile-card .record-avatar { width: 58px; height: 58px; background: rgba(255, 255, 255, 0.9); color: #0B1B2B; border: 3px solid rgba(255, 255, 255, 0.95); }
+:root[data-theme='dark'] .workspace-col--left .record-profile-card .record-avatar { background: rgba(8, 24, 40, 0.85); color: #F1F7FB; border-color: rgba(120, 230, 200, 0.55); }
+.workspace-col--left .record-profile-card .profile-menu-wrap { top: 0; right: 0; }
+
+/* Card headings: the action (Show all, Change, + Add User, + Assign Team) sits right beside the fold arrow, not in the middle */
+:is(.workspace-col--left, .workspace-col--right) :is(.related-card-header, .info-card-header, .section-header, .custom-props-header, .ap-head) { justify-content: flex-start !important; gap: 8px; }
+:is(.workspace-col--left, .workspace-col--right) :is(.related-card-header, .info-card-header, .section-header, .custom-props-header, .ap-head) > :first-child { flex: 1 1 auto; min-width: 0; }
+:is(.workspace-col--left, .workspace-col--right) :is(.related-card-header, .info-card-header, .section-header, .custom-props-header, .ap-head)::after { margin-left: 2px; }
+.rf-inline > .rf-company-pick { flex: 1 1 auto; min-width: 0; display: block; }
+select[multiple], select.rf-multi { border-radius: 14px !important; padding: 6px !important; background-image: none !important; }
+select[multiple] option, select.rf-multi option { border-radius: 8px; padding: 6px 10px; background-image: none; }
+select[multiple] option:checked, select.rf-multi option:checked { background: color-mix(in srgb, var(--accent) 22%, transparent) !important; color: var(--text-primary) !important; }
+.rf-inline > .rf-contacts-pick { flex: 1 1 auto; min-width: 0; display: block; }
+
+/* Record pages: the breadcrumb row with Edit / Delete never scrolls away. On a normal screen the three columns scroll
+   inside a fixed frame; on a narrow screen (the page stacks and scrolls) the row sticks to the top instead. */
+.workspace-top-bar { position: sticky; top: 0; z-index: 30; padding-top: 2px; padding-bottom: 6px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+
+/* Record pages: in the middle column the five buttons, the tabs and the filters stay put; only the activities scroll */
+@media (min-width: 941px) {
+  .workspace-col--center { overflow: hidden !important; padding-bottom: 0 !important; }
+  .workspace-col--center > crm-activity-timeline { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+  .workspace-col--center .workspace-timeline-container { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+  .workspace-col--center .workspace-timeline-container > * { flex: none; }
+  .workspace-col--center .workspace-timeline-container > .connected-timeline-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding-bottom: 18px; margin-top: 0; }
+  .workspace-col--center .workspace-timeline-container > crm-loading-state, .workspace-col--center .workspace-timeline-container > .empty-state { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+}
+
+/* Table / Board: one segmented pill, both halves the same size, the selected one inside it */
+crm-view-mode-toggle .vm-toggle { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--border) !important; border-radius: 999px; background: var(--bg-surface); box-shadow: var(--shadow-xs); }
+crm-view-mode-toggle .vm-toggle button { height: 28px !important; min-height: 28px !important; padding: 0 16px !important; margin: 0; border: 0 !important; border-radius: 999px !important; background: transparent; box-shadow: none !important; display: inline-flex; align-items: center; gap: 6px; line-height: 1; }
+crm-view-mode-toggle .vm-toggle button.active { background: var(--gradient-primary) !important; color: var(--text-on-primary); box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2), 0 6px 14px -8px var(--accent) !important; }
+crm-view-mode-toggle .vm-toggle button:hover:not(.active) { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+
+/* ═══ Dialogs of the app (campaign form, company / contact / deal create and edit): the theme's look ═════════════ */
+.modal-backdrop, .crm-modal-backdrop { background: var(--bg-overlay) !important; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); animation: dlg-fade 0.22s ease; }
+@keyframes dlg-fade { from { opacity: 0; } to { opacity: 1; } }
+.crm-modal-container, .modal-box {
+  border-radius: 26px !important; overflow: hidden; background: var(--bg-surface) !important;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border)) !important; box-shadow: var(--shadow-pop) !important;
+  animation: dlg-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes dlg-pop { from { opacity: 0; transform: translateY(22px) scale(0.93); } to { opacity: 1; transform: none; } }
+.crm-modal-header { background: var(--wave-banner) center / 100% 100% no-repeat !important; border-bottom: 0 !important; padding: 18px 22px !important; }
+.crm-type-badge-icon {
+  width: 42px !important; height: 42px !important; border-radius: 50% !important; border: 0 !important;
+  background: var(--gradient-primary) !important; color: var(--text-on-primary) !important;
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2), 0 10px 20px -10px var(--accent);
+}
+.crm-modal-main-title, .crm-modal-title { font-size: 17px !important; font-weight: 800 !important; letter-spacing: -0.02em; color: var(--text-heading) !important; }
+.crm-modal-main-subtitle, .crm-modal-subtitle { color: var(--text-secondary) !important; }
+.crm-modal-close-btn { width: 30px !important; height: 30px !important; border-radius: 50% !important; border: 0 !important; background: rgba(255, 255, 255, 0.55) !important; color: var(--text-primary) !important; cursor: pointer; transition: transform 0.25s var(--ease-spring), background 0.2s; }
+.crm-modal-close-btn:hover { transform: rotate(90deg) scale(1.08); background: var(--bg-surface) !important; }
+.rf-modal-body { background: color-mix(in srgb, var(--accent) 3%, var(--bg-surface-subtle)); }
+.rf-section { border-radius: 22px !important; animation: dlg-rise 0.45s var(--ease-out) backwards; }
+.rf-section:nth-of-type(1) { animation-delay: 70ms; } .rf-section:nth-of-type(2) { animation-delay: 130ms; } .rf-section:nth-of-type(3) { animation-delay: 190ms; } .rf-section:nth-of-type(n+4) { animation-delay: 240ms; }
+@keyframes dlg-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.rf-section-icon { border-radius: 50% !important; background: color-mix(in srgb, var(--accent) 20%, transparent) !important; color: var(--accent-text) !important; }
+.rf-section-title { font-weight: 800; color: var(--text-heading); }
+.rf-form .form-control, .rf-form input:not([type='checkbox']):not([type='radio']), .rf-form textarea, .rf-form select.filter-select, .cf-input, .rf-modal input[type='text'], .rf-modal textarea {
+  border-radius: 16px !important; background-color: color-mix(in srgb, var(--accent) 4%, var(--bg-surface)); border: 1px solid var(--border-dark); transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+}
+.rf-form .form-control:hover, .rf-form input:hover, .rf-form textarea:hover, .rf-modal input[type='text']:hover, .rf-modal textarea:hover { border-color: var(--accent); }
+.rf-form .form-control:focus, .rf-form input:focus, .rf-form textarea:focus, .rf-modal input[type='text']:focus, .rf-modal textarea:focus { outline: none; border-color: var(--accent); box-shadow: var(--ring-focus); background-color: var(--bg-surface); }
+.rf-form textarea, .rf-modal textarea { border-radius: 18px !important; }
+.cf-chip { border-radius: 999px !important; background: color-mix(in srgb, var(--accent) 12%, var(--bg-surface)) !important; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border)) !important; color: var(--text-primary) !important; font-weight: 600; transition: transform 0.2s var(--ease-spring), background 0.2s; }
+.cf-chip:hover { transform: translateY(-1px); background: var(--gradient-primary) !important; color: var(--text-on-primary) !important; border-color: transparent !important; }
+
+/* Campaigns page: the New campaign button, the status filter and the owner filter in the theme */
+.cmp-btn.cmp-btn--primary { background: var(--gradient-primary) !important; color: var(--text-on-primary) !important; border: 0 !important; border-radius: 999px !important; font-weight: 700; padding-inline: 20px;
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2), inset 0 -3px 6px color-mix(in srgb, var(--accent) 14%, transparent), 0 10px 20px -10px var(--accent) !important; }
+.cmp-btn.cmp-btn--primary:hover:not(:disabled) { background: var(--gradient-primary-hover) !important; }
+.chips .fchip { border-radius: 999px !important; background: var(--bg-surface) !important; color: var(--text-primary) !important; border: 1px solid var(--border) !important; font-weight: 600;
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2), inset 0 -2px 4px rgba(120, 170, 190, 0.06), 0 6px 14px -10px rgba(20, 90, 110, 0.35); transition: transform 0.2s var(--ease-spring), background 0.2s, box-shadow 0.2s; }
+.chips .fchip:hover { transform: translateY(-1px); background: color-mix(in srgb, var(--accent) 14%, var(--bg-surface)) !important; }
+.chips .fchip.fchip--on { background: var(--gradient-primary) !important; color: var(--text-on-primary) !important; border-color: transparent !important; font-weight: 700;
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2), inset 0 -3px 6px color-mix(in srgb, var(--accent) 14%, transparent), 0 8px 18px -10px var(--accent) !important; }
+.cmp-select { border-radius: 999px !important; background-color: var(--bg-surface); border: 1px solid var(--border) !important; box-shadow: var(--shadow-xs); }
+@media (prefers-reduced-motion: reduce) { .modal-backdrop, .crm-modal-backdrop, .crm-modal-container, .modal-box, .rf-section { animation: none !important; } }
+
+/* Phone field: the group is the pill; the inner input is plain (no second border) */
+.phone-input-group { border-radius: 16px !important; height: 30px !important; }
+.phone-input-group:focus-within { border-color: var(--accent) !important; box-shadow: var(--ring-focus) !important; }
+.rf-form .phone-input-group input, .phone-input-group .national-phone-input { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: transparent !important; }
+/* Campaign buttons: all of them are bubbles */
+.cmp-btn, .cmp-btn--sm, .cmp-btn--icon, .campaigns-page .btn, crm-campaign-form .btn, .crm-modal-container .cmp-btn { border-radius: 999px !important; }
+.cmp-btn { min-height: 34px; padding-inline: 20px; box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2), inset 0 -2px 4px rgba(120, 170, 190, 0.06), 0 6px 14px -10px rgba(20, 90, 110, 0.35); }
+.cmp-btn--ghost { box-shadow: none; }
+.cmp-btn--icon { padding-inline: 0; width: 34px; height: 34px; }
+.cmp-btn--sm { min-height: 28px; padding-inline: 14px; }
+
+
+/* Date fields in forms: one soft pill (the inner text box must not draw its own border) */
+.rf-form crm-date-input, .rf-modal crm-date-input {
+  display: flex !important; align-items: center; min-height: 36px; padding: 0 12px !important; border-radius: 16px !important;
+  background: color-mix(in srgb, var(--accent) 4%, var(--bg-surface)) !important; border: 1px solid var(--border-dark) !important;
+  transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+}
+.rf-form crm-date-input:hover, .rf-modal crm-date-input:hover { border-color: var(--accent) !important; }
+.rf-form crm-date-input:focus-within, .rf-modal crm-date-input:focus-within { outline: none !important; border-color: var(--accent) !important; box-shadow: var(--ring-focus); background: var(--bg-surface) !important; }
+.rf-form crm-date-input .di-text, .rf-modal crm-date-input .di-text { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; }
+.rf-form crm-date-input .di-btn, .rf-modal crm-date-input .di-btn { color: var(--accent-text); opacity: 0.8; }
+
+/* ═══ Musubi Assist (the side panel and its edge tab) in the theme ═══════════════════════════════════════════════ */
+.ai-drawer-panel, button.ai-trigger-btn { --brand-text: var(--accent-text); --info-bg: color-mix(in srgb, var(--accent) 12%, var(--bg-surface)); }
+button.ai-trigger-btn {
+  border-radius: 20px 0 0 20px !important; border-color: color-mix(in srgb, var(--accent) 35%, var(--border)) !important; padding: 12px 7px 12px 8px !important;
+  background: color-mix(in srgb, var(--bg-surface) 88%, transparent) !important; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: -8px 8px 22px -12px rgba(20, 90, 110, 0.4) !important; color: var(--text-primary) !important;
+}
+button.ai-trigger-btn:hover:not(.dragging) { background: var(--bg-surface) !important; border-color: var(--accent) !important; color: var(--accent-text) !important; }
+button.ai-trigger-btn.active { background: var(--gradient-primary) !important; border-color: transparent !important; color: var(--text-on-primary) !important; }
+button.ai-trigger-btn .ai-trigger-icon-wrap { width: 26px !important; height: 26px !important; border-radius: 50% !important; background: var(--gradient-primary) !important; color: var(--text-on-primary) !important; box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2); }
+button.ai-trigger-btn .ai-trigger-text { font-weight: 800 !important; }
+
+.ai-drawer-panel { width: min(480px, 94vw) !important; border-left: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border)) !important; border-radius: 26px 0 0 26px; overflow: hidden; background: var(--bg-surface) !important; box-shadow: -24px 0 60px -20px rgba(10, 14, 35, 0.35) !important; }
+.ai-drawer-panel .ai-panel-header { background: var(--wave-banner) center / 100% 100% no-repeat !important; border-bottom: 0 !important; padding: 14px 16px !important; }
+.ai-drawer-panel .ai-avatar-badge { width: 34px !important; height: 34px !important; border-radius: 50% !important; border: 0 !important; background: var(--gradient-primary) !important; color: var(--text-on-primary) !important; box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2), 0 8px 16px -10px var(--accent); }
+.ai-drawer-panel .ai-main-title { font-size: 14px !important; font-weight: 800 !important; letter-spacing: -0.02em; color: var(--text-heading) !important; }
+.ai-drawer-panel .ai-beta-pill { border-radius: 999px !important; padding: 2px 8px !important; background: color-mix(in srgb, var(--accent) 18%, transparent) !important; color: var(--accent-text) !important; }
+.ai-drawer-panel .ai-subtitle { color: var(--text-secondary) !important; }
+.ai-drawer-panel .ai-header-btn { width: 30px !important; height: 30px !important; border-radius: 50% !important; background: rgba(255, 255, 255, 0.55) !important; border: 0 !important; color: var(--text-primary) !important; transition: transform 0.25s var(--ease-spring), background 0.2s, color 0.2s; }
+.ai-drawer-panel .ai-header-btn:hover { background: var(--bg-surface) !important; transform: scale(1.08); }
+.ai-drawer-panel .ai-header-btn.btn-close:hover { transform: rotate(90deg) scale(1.08); background: var(--danger-light) !important; color: var(--danger) !important; }
+.ai-drawer-panel .ai-header-btn.btn-on { background: var(--gradient-primary) !important; color: var(--text-on-primary) !important; }
+
+.ai-drawer-panel .ai-panel-body { background: color-mix(in srgb, var(--accent) 3%, var(--bg-surface-subtle)) !important; padding: 14px 16px !important; gap: 12px !important; }
+.ai-drawer-panel .ai-hero-icon { border-radius: 50% !important; width: 52px !important; height: 52px !important; border: 0 !important; background: var(--gradient-primary) !important; color: var(--text-on-primary) !important; box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2), 0 12px 24px -12px var(--accent) !important; }
+.ai-drawer-panel .ai-prompt-pill-btn { border-radius: 999px !important; padding: 8px 14px !important; transition: transform 0.2s var(--ease-spring), background 0.2s, border-color 0.2s !important; }
+.ai-drawer-panel .ai-prompt-pill-btn:hover { background: color-mix(in srgb, var(--accent) 12%, var(--bg-surface)) !important; border-color: var(--accent) !important; color: var(--text-primary) !important; transform: translateX(3px) !important; }
+.ai-drawer-panel .prompt-sparkle { color: var(--accent-text) !important; }
+
+.ai-drawer-panel .ai-msg-avatar { width: 24px !important; height: 24px !important; border: 0 !important; background: var(--gradient-primary) !important; color: var(--text-on-primary) !important; }
+.ai-drawer-panel .ai-msg-bubble { border-radius: 18px !important; padding: 10px 14px !important; }
+.ai-drawer-panel .user-message .ai-msg-bubble { background: var(--gradient-primary) !important; color: var(--text-on-primary) !important; border-radius: 18px 18px 4px 18px !important; box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2), 0 10px 20px -12px var(--accent); }
+.ai-drawer-panel .assistant-message .ai-msg-bubble { border-radius: 18px 18px 18px 4px !important; border-color: color-mix(in srgb, var(--accent) 22%, var(--border)) !important; box-shadow: var(--shadow-xs) !important; }
+.ai-drawer-panel .ai-msg-text hr { border: 0; border-top: 1px solid var(--border); }
+.ai-drawer-panel .ai-msg-text code { background: color-mix(in srgb, var(--accent) 12%, var(--bg-surface-subtle)); color: var(--accent-text); border-radius: 8px; padding: 1px 6px; }
+.ai-drawer-panel .ai-msg-text a { color: var(--accent-text); }
+
+.ai-drawer-panel .ai-metric-box { border-radius: 16px !important; background: color-mix(in srgb, var(--accent) 6%, var(--bg-surface)) !important; border-color: color-mix(in srgb, var(--accent) 25%, var(--border)) !important; padding: 9px 12px !important; }
+.ai-drawer-panel .ai-metric-value { color: var(--accent-text) !important; font-weight: 800 !important; }
+.ai-drawer-panel .ai-result-card { border-radius: 14px !important; background: var(--bg-surface) !important; transition: transform 0.2s var(--ease-spring), border-color 0.2s, box-shadow 0.2s !important; }
+.ai-drawer-panel .ai-result-card:hover { background: color-mix(in srgb, var(--accent) 8%, var(--bg-surface)) !important; border-color: var(--accent) !important; transform: translateY(-1px) !important; box-shadow: var(--shadow-card); }
+.ai-drawer-panel .ai-card-type-icon { border-radius: 50% !important; }
+.ai-drawer-panel .ai-action-btn { border-radius: 999px !important; padding: 5px 12px !important; background: var(--bg-surface) !important; color: var(--accent-text) !important; border-color: color-mix(in srgb, var(--accent) 40%, var(--border)) !important; }
+.ai-drawer-panel .ai-action-btn:hover { background: var(--gradient-primary) !important; color: var(--text-on-primary) !important; border-color: transparent !important; }
+.ai-drawer-panel .ai-source-chip { border-radius: 999px !important; padding: 1px 8px !important; }
+.ai-drawer-panel .ai-history-item { border-radius: 16px !important; }
+.ai-drawer-panel .ai-history-item.current { border-color: var(--accent) !important; background: color-mix(in srgb, var(--accent) 8%, var(--bg-surface)) !important; }
+.ai-drawer-panel .ai-rename-input { border-radius: 12px !important; }
+.ai-drawer-panel .dot { background: var(--accent) !important; }
+
+.ai-drawer-panel .ai-panel-composer { background: var(--bg-surface) !important; border-top: 0 !important; padding: 12px 16px 14px !important; }
+.ai-drawer-panel .composer-container { border-radius: 999px !important; padding: 5px 6px 5px 16px !important; background: color-mix(in srgb, var(--accent) 4%, var(--bg-surface)) !important; border-color: var(--border-dark) !important; box-shadow: var(--shadow-xs); }
+.ai-drawer-panel .composer-container:focus-within { border-color: var(--accent) !important; box-shadow: var(--ring-focus) !important; background: var(--bg-surface) !important; }
+.ai-drawer-panel .ai-send-btn { width: 30px !important; height: 30px !important; border-radius: 50% !important; background: var(--gradient-primary) !important; color: var(--text-on-primary) !important; box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2), 0 8px 16px -10px var(--accent); transition: transform 0.2s var(--ease-spring), filter 0.2s; }
+.ai-drawer-panel .ai-send-btn:hover:not(:disabled) { background: var(--gradient-primary-hover) !important; transform: scale(1.08); }
+.ai-drawer-panel .ai-send-btn:disabled { background: var(--bg-surface-subtle) !important; box-shadow: none; color: var(--text-disabled) !important; }
+
+/* ═══ Reported bugs page and the Report a bug dialog in the theme ════════════════════════════════════════════════ */
+crm-bugs-page, .br-backdrop { --brand-text: var(--accent-text); }
+crm-bugs-page .tile { border-radius: 22px !important; background: var(--bg-surface) !important; border: 1px solid var(--border) !important; box-shadow: var(--shadow-card) !important; transition: transform 0.25s var(--ease-spring), box-shadow 0.25s, border-color 0.2s !important; }
+crm-bugs-page .tile::before { display: none !important; }
+crm-bugs-page .tile:hover { transform: translateY(-3px) !important; border-color: color-mix(in srgb, var(--accent) 45%, var(--border)) !important; box-shadow: var(--shadow-card-hover) !important; }
+crm-bugs-page .tile--on { border-color: var(--accent) !important; box-shadow: var(--ring-focus), var(--shadow-card) !important; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 9%, var(--bg-surface)), var(--bg-surface)) !important; }
+crm-bugs-page .tile:focus-visible { outline: none !important; box-shadow: var(--ring-focus) !important; }
+crm-bugs-page .t-n { color: var(--text-heading) !important; font-weight: 800 !important; }
+crm-bugs-page .tile[style*='wait'] .t-n, crm-bugs-page .tile:nth-child(1) .t-n { color: var(--warning) !important; }
+crm-bugs-page .tile:nth-child(2) .t-n { color: var(--success) !important; }
+crm-bugs-page .seg { background: var(--bg-surface) !important; border: 1px solid var(--border); box-shadow: var(--shadow-xs); }
+crm-bugs-page .seg-btn.on { background: var(--gradient-primary) !important; color: var(--text-on-primary) !important; box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2), 0 6px 14px -8px var(--accent) !important; }
+crm-bugs-page .seg-btn:not(.on):hover { background: var(--bg-surface-hover); color: var(--text-primary); }
+crm-bugs-page .search { border-radius: 999px !important; padding: 8px 16px !important; background: var(--bg-surface) !important; box-shadow: var(--shadow-xs); }
+crm-bugs-page .search:focus { border-color: var(--accent) !important; box-shadow: var(--ring-focus) !important; }
+crm-bugs-page .bug { border-radius: 22px !important; padding-left: 20px !important; }
+crm-bugs-page .stripe { display: none !important; }
+crm-bugs-page .pill { background: color-mix(in srgb, var(--warning) 14%, var(--bg-surface)) !important; color: var(--warning) !important; }
+crm-bugs-page .pill--done { background: color-mix(in srgb, var(--accent) 16%, var(--bg-surface)) !important; color: var(--accent-text) !important; }
+crm-bugs-page .fact { border-radius: 999px !important; background: var(--bg-surface-subtle) !important; }
+crm-bugs-page .fact--link { color: var(--accent-text) !important; background: color-mix(in srgb, var(--accent) 10%, var(--bg-surface)) !important; border-color: color-mix(in srgb, var(--accent) 28%, var(--border)) !important; }
+crm-bugs-page .fact--link:hover:not(:disabled) { background: var(--gradient-primary) !important; color: var(--text-on-primary) !important; border-color: transparent !important; }
+crm-bugs-page .resolved { border-radius: 16px !important; background: color-mix(in srgb, var(--accent) 10%, var(--bg-surface)) !important; color: var(--text-primary) !important; }
+crm-bugs-page .resolved b, crm-bugs-page .resolved strong { color: var(--accent-text) !important; }
+crm-bugs-page .resolved svg { color: var(--accent-text); }
+crm-bugs-page .note textarea { border-radius: 18px !important; }
+crm-bugs-page .note textarea:focus { border-color: var(--accent) !important; box-shadow: var(--ring-focus) !important; }
+crm-bugs-page .lightbox img { border-radius: 22px; }
+
+.br-backdrop { backdrop-filter: blur(4px); }
+.br-card { border-radius: 26px !important; padding: 0 0 22px !important; border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border)); box-shadow: var(--shadow-pop) !important; animation: dlg-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both !important; }
+.br-card > .br-head { background: var(--wave-banner) center / 100% 100% no-repeat; padding: 20px 64px 16px 26px !important; margin-bottom: 4px !important; }
+.br-card > :not(.br-head):not(.br-x) { margin-left: 26px; margin-right: 26px; }
+.br-card > form, .br-card > div:not(.br-head) { }
+.br-x { top: 16px !important; right: 18px !important; border: 0 !important; background: rgba(255, 255, 255, 0.6) !important; color: var(--text-primary) !important; transition: transform 0.25s var(--ease-spring), background 0.2s !important; }
+.br-x:hover:not(:disabled) { background: var(--bg-surface) !important; transform: rotate(90deg) scale(1.08) !important; }
+.br-ico { width: 46px !important; height: 46px !important; border-radius: 50% !important; background: var(--gradient-primary) !important; color: var(--text-on-primary) !important; box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2), 0 10px 20px -10px var(--accent); }
+.br-sub { color: var(--text-secondary) !important; }
+.br-label { color: var(--text-secondary) !important; }
+.br-text { border-radius: 20px !important; background: color-mix(in srgb, var(--accent) 4%, var(--bg-surface)) !important; border-color: var(--border-dark) !important; }
+.br-text:hover { border-color: var(--accent) !important; }
+.br-text:focus { border-color: var(--accent) !important; box-shadow: var(--ring-focus) !important; background: var(--bg-surface) !important; }
+.br-drop { border-radius: 22px !important; background: color-mix(in srgb, var(--accent) 7%, var(--bg-surface)) !important; border-color: color-mix(in srgb, var(--accent) 45%, var(--border-dark)) !important; color: var(--accent-text) !important; }
+.br-drop:hover, .br-drop--over, .br-drop:focus-visible { background: color-mix(in srgb, var(--accent) 14%, var(--bg-surface)) !important; border-color: var(--accent) !important; }
+.br-preview { border-radius: 18px !important; }
+.br-btn { border-radius: 999px !important; }
+.br-btn--primary { background: var(--gradient-primary) !important; color: var(--text-on-primary) !important; box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2), inset 0 -3px 6px color-mix(in srgb, var(--accent) 14%, transparent), 0 10px 20px -10px var(--accent) !important; }
+.br-btn--primary:hover:not(:disabled) { background: var(--gradient-primary-hover) !important; transform: translateY(-1px); }
+.br-btn:disabled { opacity: 0.55; }
+
+/* ═══ Dark mode, round 1: view tabs, dialogs that stand out, readable buttons ═══════════════════════════════════ */
+/* The view tabs were clipped at the bottom (the strip scrolls sideways, so it clips vertically too) */
+crm-view-tabs .view-tabs-strip, .view-tabs-strip { padding: 4px 4px 7px !important; align-items: flex-end; }
+crm-view-tabs .view-tab, .view-tab { line-height: 1.5 !important; padding: 5px 10px !important; }
+.view-tab-name { line-height: 1.5; }
+
+:root[data-theme='dark'] {
+  --bg-raised: #182c42;         /* buttons and chips that sit on a dark surface: solid, never see-through */
+  --bg-raised-hover: #20374f;
+  --bg-dialog: #101f31;         /* dialogs: lighter than the page behind so they stand out */
+  --bg-dialog-body: #0c1828;
+  --bg-dialog-card: #15273b;
+}
+
+/* Dialogs: lighter body, a mint edge and glow, and a backdrop that lets the page show through a little */
+:root[data-theme='dark'] .modal-overlay, :root[data-theme='dark'] .modal-backdrop, :root[data-theme='dark'] .crm-modal-backdrop, :root[data-theme='dark'] .br-backdrop {
+  background: rgba(3, 12, 22, 0.55) !important; backdrop-filter: blur(6px) !important; -webkit-backdrop-filter: blur(6px) !important;
+}
+:root[data-theme='dark'] .pop-modal, :root[data-theme='dark'] .crm-modal-container, :root[data-theme='dark'] .modal-box, :root[data-theme='dark'] .br-card, :root[data-theme='dark'] .modal-dialog {
+  background: var(--bg-dialog) !important; border: 1px solid color-mix(in srgb, var(--accent) 45%, #2a3f55) !important;
+  box-shadow: 0 0 0 1px rgba(61, 220, 132, 0.12), 0 0 48px -8px rgba(61, 220, 170, 0.28), 0 30px 70px -18px rgba(0, 0, 0, 0.75) !important;
+}
+:root[data-theme='dark'] .pop-modal .ve-header, :root[data-theme='dark'] .pop-modal .pop-modal-header { background: var(--wave-banner) center / 100% 100% no-repeat !important; border-bottom: 0 !important; }
+:root[data-theme='dark'] .ve-body, :root[data-theme='dark'] .rf-modal-body, :root[data-theme='dark'] .pop-modal-body { background: var(--bg-dialog-body) !important; }
+:root[data-theme='dark'] .ve-card, :root[data-theme='dark'] .rf-section { background: var(--bg-dialog-card) !important; border-color: #2b4560 !important; }
+:root[data-theme='dark'] .pop-modal-footer, :root[data-theme='dark'] .ve-footer, :root[data-theme='dark'] .modal-footer { background: var(--bg-dialog) !important; border-top: 1px solid #243b52 !important; }
+:root[data-theme='dark'] .ve-share-opt { background: #12233a !important; border-color: #2b4560 !important; }
+:root[data-theme='dark'] .ve-share-opt.active { background: color-mix(in srgb, var(--accent) 14%, #12233a) !important; border-color: var(--accent) !important; box-shadow: 0 0 0 1px var(--accent) inset !important; }
+:root[data-theme='dark'] .ve-name-input, :root[data-theme='dark'] .pop-modal input[type='text'], :root[data-theme='dark'] .pop-modal select { background: #0c1828 !important; border-color: #36516b !important; }
+:root[data-theme='dark'] .ve-group { background: #12233a !important; border-color: #2b4560 !important; border-left-color: var(--accent) !important; }
+:root[data-theme='dark'] .prop-options, :root[data-theme='dark'] .prop-picker-menu { background: #15273b !important; border-color: #36516b !important; box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.7) !important; }
+
+/* Close crosses are red; so is removing a rule */
+:root[data-theme='dark'] .pop-modal-close, :root[data-theme='dark'] .crm-modal-close-btn, :root[data-theme='dark'] .br-x, :root[data-theme='dark'] .btn-icon-danger, :root[data-theme='dark'] .modal-dialog .btn-close {
+  color: var(--danger) !important; background: color-mix(in srgb, var(--danger) 14%, #12233a) !important; border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent) !important;
+}
+:root[data-theme='dark'] .pop-modal-close:hover, :root[data-theme='dark'] .crm-modal-close-btn:hover, :root[data-theme='dark'] .br-x:hover:not(:disabled), :root[data-theme='dark'] .btn-icon-danger:hover, :root[data-theme='dark'] .modal-dialog .btn-close:hover {
+  color: #fff !important; background: var(--danger) !important; border-color: var(--danger) !important;
+}
+
+/* Buttons that were see-through black: solid raised surface, clear border, readable text */
+:root[data-theme='dark'] .btn-secondary, :root[data-theme='dark'] .btn-ghost, :root[data-theme='dark'] .btn-default, :root[data-theme='dark'] .cmp-btn:not(.cmp-btn--primary), :root[data-theme='dark'] .br-btn:not(.br-btn--primary),
+:root[data-theme='dark'] crm-pagination button, :root[data-theme='dark'] .chips .fchip:not(.fchip--on), :root[data-theme='dark'] .cmp-select {
+  background: var(--bg-raised) !important; border: 1px solid #36516b !important; color: var(--text-primary) !important; box-shadow: none !important;
+}
+:root[data-theme='dark'] .btn-secondary:hover:not(:disabled), :root[data-theme='dark'] .btn-ghost:hover:not(:disabled), :root[data-theme='dark'] .cmp-btn:not(.cmp-btn--primary):hover:not(:disabled), :root[data-theme='dark'] .br-btn:not(.br-btn--primary):hover:not(:disabled),
+:root[data-theme='dark'] crm-pagination button:hover:not(:disabled) { background: var(--bg-raised-hover) !important; border-color: var(--accent) !important; }
+:root[data-theme='dark'] crm-pagination button:disabled { opacity: 0.55; }
+/* A primary button that cannot be pressed yet: its text must still be readable */
+:root[data-theme='dark'] .btn-primary:disabled, :root[data-theme='dark'] .cmp-btn--primary:disabled, :root[data-theme='dark'] .br-btn--primary:disabled, :root[data-theme='dark'] .btn:disabled.btn-primary {
+  opacity: 1 !important; background: color-mix(in srgb, var(--accent) 22%, #16293f) !important; border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent) !important;
+  color: #cfeee0 !important; box-shadow: none !important; cursor: not-allowed;
+}
+:root[data-theme='dark'] .btn-primary:disabled::after { display: none; }
+
+/* ═══ Dark mode, round 2: crisper waves, brighter text, calmer buttons ═════════════════════════════════════════ */
+:root[data-theme='dark'] {
+  /* greys that read as white-ish on the dark surfaces */
+  --text-label: #E4EEF5;
+  --text-secondary: #D0DFEA;
+  --text-muted: #B2C6D4;
+  /* the mint gradient, a touch calmer so it does not pop off the black */
+  --gradient-primary: linear-gradient(135deg, #14A3B5 0%, #35C47A 100%);
+  --gradient-primary-hover: linear-gradient(135deg, #1AB4C7 0%, #45D28A 100%);
+  --bg-raised: #1a3047;
+  --bg-raised-hover: #223a54;
+}
+/* the profile card keeps its wave from the token; the avatar ring stays visible against it */
+:root[data-theme='dark'] .workspace-col--left .record-profile-card { background-color: #0A1B2A; }
+
+/* Buttons: a lifted slate with a faint mint edge (not flat black), clear white text */
+:root[data-theme='dark'] .btn-secondary, :root[data-theme='dark'] .btn-ghost, :root[data-theme='dark'] .btn-default, :root[data-theme='dark'] .cmp-btn:not(.cmp-btn--primary), :root[data-theme='dark'] .br-btn:not(.br-btn--primary),
+:root[data-theme='dark'] crm-pagination button, :root[data-theme='dark'] .chips .fchip:not(.fchip--on), :root[data-theme='dark'] .cmp-select, :root[data-theme='dark'] .crm-toolbar .btn-ghost,
+:root[data-theme='dark'] .page-actions .btn-ghost, :root[data-theme='dark'] .page-actions .btn-secondary {
+  background: linear-gradient(180deg, #21405a 0%, #17304a 100%) !important; border: 1px solid color-mix(in srgb, var(--accent) 32%, #36516b) !important;
+  color: #F3F9FD !important; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 6px 14px -10px rgba(0, 0, 0, 0.6) !important;
+}
+:root[data-theme='dark'] .btn-secondary:hover:not(:disabled), :root[data-theme='dark'] .btn-ghost:hover:not(:disabled), :root[data-theme='dark'] .cmp-btn:not(.cmp-btn--primary):hover:not(:disabled),
+:root[data-theme='dark'] .br-btn:not(.br-btn--primary):hover:not(:disabled), :root[data-theme='dark'] crm-pagination button:hover:not(:disabled), :root[data-theme='dark'] .crm-toolbar .btn-ghost:hover:not(:disabled) {
+  background: linear-gradient(180deg, #2a4e6c 0%, #1d3a56 100%) !important; border-color: var(--accent) !important; color: #fff !important;
+}
+:root[data-theme='dark'] .btn-ghost svg, :root[data-theme='dark'] .btn-secondary svg, :root[data-theme='dark'] .cmp-btn:not(.cmp-btn--primary) svg { color: var(--accent-text); }
+
+/* Less glow on the mint buttons */
+:root[data-theme='dark'] .btn-primary, :root[data-theme='dark'] .cmp-btn--primary, :root[data-theme='dark'] .br-btn--primary, :root[data-theme='dark'] .page-actions .btn-primary,
+:root[data-theme='dark'] .chips .fchip.fchip--on, :root[data-theme='dark'] .stf-btn--on, :root[data-theme='dark'] button.ai-trigger-btn.active {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.14) inset, 0 4px 10px -8px rgba(61, 220, 132, 0.45) !important;
+}
+:root[data-theme='dark'] .btn-primary::after { opacity: 0.4; }
+
+/* The Email button in the activity bar: only its icon changes. It was the same mint as the bubble behind it. */
+.btn-activity-create--email .create-icon { color: var(--text-on-primary) !important; }
+.btn-activity-create--email:hover .create-icon { color: var(--accent-text) !important; }
+
+/* The search box inside the drop-downs: one clean field, no ring inside the ring */
+app-select-menu .search, app-multi-select .search { border-radius: 999px !important; padding: 0 12px !important; height: 30px !important; }
+app-select-menu .search input, app-multi-select .search input, .panel .search input { border: 0 !important; box-shadow: none !important; background: transparent !important; border-radius: 0 !important; outline: none !important; padding: 0 !important; height: 100% !important; }
+app-select-menu .search:focus-within, app-multi-select .search:focus-within { border-color: var(--accent) !important; box-shadow: var(--ring-focus) !important; }
+
+/* Musubi Assist, dark: the round header buttons are mint-edged glass, not grey */
+:root[data-theme='dark'] .ai-drawer-panel .ai-header-btn { background: rgba(7, 28, 38, 0.55) !important; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent) !important; color: var(--accent-text) !important; }
+:root[data-theme='dark'] .ai-drawer-panel .ai-header-btn:hover { background: color-mix(in srgb, var(--accent) 24%, rgba(7, 28, 38, 0.8)) !important; color: #fff !important; border-color: var(--accent) !important; }
+:root[data-theme='dark'] .ai-drawer-panel .ai-header-btn.btn-close { color: var(--danger) !important; border-color: color-mix(in srgb, var(--danger) 50%, transparent) !important; }
+:root[data-theme='dark'] .ai-drawer-panel .ai-header-btn.btn-close:hover { background: var(--danger) !important; color: #fff !important; border-color: var(--danger) !important; }
+:root[data-theme='dark'] .ai-drawer-panel .ai-header-btn.btn-on { background: var(--gradient-primary) !important; color: var(--text-on-primary) !important; border-color: transparent !important; }
+
+/* Two-way choices such as Outbound / Inbound: a clear track, and the chosen one is a mint pill */
+.crm-segmented-pill-group { padding: 3px !important; border-radius: 999px !important; background: var(--bg-surface-subtle) !important; border: 1px solid var(--border-dark) !important; gap: 3px; }
+.crm-segmented-pill-group .crm-seg-btn { border-radius: 999px !important; color: var(--text-secondary) !important; font-weight: 600 !important; background: transparent !important; box-shadow: none !important; transition: background 0.2s, color 0.2s; }
+.crm-segmented-pill-group .crm-seg-btn:hover:not(.active) { background: color-mix(in srgb, var(--accent) 14%, transparent) !important; color: var(--text-heading) !important; }
+.crm-segmented-pill-group .crm-seg-btn.active { background: var(--gradient-primary) !important; color: var(--text-on-primary) !important; font-weight: 800 !important; }
+
+/* Dark: the Email button is a dark bubble like the others, so its icon is mint like theirs (the dark-ink icon is for the mint light-theme bubble) */
+:root[data-theme='dark'] .btn-activity-create--email .create-icon, :root[data-theme='dark'] .btn-activity-create--email:hover .create-icon { color: var(--accent-text) !important; }
+
+/* Two-way choices, calmer: a snug track (no empty space) and a soft mint tint for the chosen one */
+.crm-segmented-pill-group { width: fit-content !important; justify-self: start; align-self: flex-start; max-width: 100%; }
+.crm-segmented-pill-group .crm-seg-btn { padding: 4px 12px !important; }
+.crm-segmented-pill-group .crm-seg-btn.active {
+  background: color-mix(in srgb, var(--accent) 18%, var(--bg-surface)) !important; color: var(--accent-text) !important; font-weight: 700 !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent) !important;
+}
+
+/* ═══ Campaign email editor and the Gemini helper, in the theme ═════════════════════════════════════════════════ */
+/* Editor window */
+crm-campaign-email-studio .overlay { background: color-mix(in srgb, var(--bg-overlay) 100%, transparent); backdrop-filter: blur(6px); }
+crm-campaign-email-studio .panel { border-radius: 26px !important; border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border)); box-shadow: var(--shadow-pop) !important; animation: dlg-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both !important; }
+crm-campaign-email-studio .head { background: var(--wave-banner) center / 100% 100% no-repeat; padding: 18px 26px 14px !important; }
+crm-campaign-email-studio .title { color: var(--text-heading); }
+crm-campaign-email-studio .sub { color: var(--text-secondary); }
+crm-campaign-email-studio .x { width: 32px !important; height: 32px !important; border-radius: 50% !important; background: rgba(255, 255, 255, 0.55) !important; color: var(--text-primary) !important; }
+crm-campaign-email-studio .x:hover { background: var(--danger-light) !important; color: var(--danger) !important; }
+crm-campaign-email-studio .meta { padding-top: 12px !important; }
+crm-campaign-email-studio .f > span { font-size: 10.5px !important; font-weight: 800 !important; letter-spacing: 0.05em !important; text-transform: uppercase; color: var(--text-secondary) !important; }
+crm-campaign-email-studio .cmp-input { border-radius: 999px !important; padding-inline: 16px !important; background: color-mix(in srgb, var(--accent) 4%, var(--bg-surface)) !important; border: 1px solid var(--border-dark) !important; transition: border-color 0.2s, box-shadow 0.2s; }
+crm-campaign-email-studio .cmp-input:hover { border-color: var(--accent) !important; }
+crm-campaign-email-studio .cmp-input:focus { outline: none; border-color: var(--accent) !important; box-shadow: var(--ring-focus) !important; }
+crm-campaign-email-studio .seg { background: var(--bg-surface-subtle) !important; border: 1px solid var(--border-dark); border-radius: 999px !important; }
+crm-campaign-email-studio .seg-ink { border-radius: 999px !important; background: color-mix(in srgb, var(--accent) 18%, var(--bg-surface)) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent) !important; }
+crm-campaign-email-studio .seg-btn { border-radius: 999px !important; }
+crm-campaign-email-studio .seg-btn.on { color: var(--accent-text) !important; }
+crm-campaign-email-studio .mode-hint { color: var(--text-secondary) !important; }
+crm-campaign-email-studio .work { border-top: 1px solid var(--border-dark) !important; }
+crm-campaign-email-studio .pane--edit { background: color-mix(in srgb, var(--accent) 2%, var(--bg-surface)); border-right: 1px solid var(--border-dark) !important; }
+crm-campaign-email-studio .pane--preview { background: color-mix(in srgb, var(--accent) 4%, var(--bg-surface-subtle)) !important; }
+crm-campaign-email-studio .code { border-radius: 18px !important; border: 1px solid var(--border-dark) !important; background: color-mix(in srgb, var(--accent) 3%, var(--bg-base)) !important; color: var(--text-primary); }
+crm-campaign-email-studio .code:focus { border-color: var(--accent) !important; box-shadow: var(--ring-focus) !important; }
+crm-campaign-email-studio .code::placeholder { color: var(--text-muted) !important; }
+crm-campaign-email-studio .pv-bar { background: var(--bg-surface) !important; border-bottom: 1px solid var(--border-dark) !important; }
+crm-campaign-email-studio .pv-title { color: var(--accent-text) !important; }
+crm-campaign-email-studio .pv-as { color: var(--text-secondary) !important; }
+crm-campaign-email-studio .pv-as b { color: var(--text-heading) !important; }
+crm-campaign-email-studio .pv-empty { background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 60%), var(--bg-surface-subtle) !important; color: var(--text-secondary) !important; }
+crm-campaign-email-studio .pv-empty b { color: var(--text-heading) !important; }
+crm-campaign-email-studio .attach, crm-campaign-email-studio .checks, crm-campaign-email-studio .foot { background: var(--bg-surface) !important; border-top: 1px solid var(--border-dark) !important; }
+crm-campaign-email-studio .attach-note, crm-campaign-email-studio .test-note { color: var(--text-secondary) !important; }
+crm-campaign-email-studio .achip { background: color-mix(in srgb, var(--accent) 10%, var(--bg-surface)) !important; border-color: color-mix(in srgb, var(--accent) 35%, var(--border)) !important; }
+crm-campaign-email-studio .achip-n { color: var(--text-primary) !important; }
+crm-campaign-email-studio .problem { color: var(--danger) !important; }
+crm-campaign-email-studio .ai-btn { color: #fff !important; background: linear-gradient(135deg, #5B8CFF, #8B5CF6) !important; box-shadow: 0 6px 14px -8px rgba(124, 92, 246, 0.7) !important; }
+
+/* Gemini helper */
+crm-ai-draft-chat .bubble { border-radius: 24px !important; border: 1px solid color-mix(in srgb, var(--accent) 38%, var(--border)) !important; background: var(--bg-surface) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 10%, transparent), 0 24px 60px -16px rgba(0, 0, 0, 0.55) !important; }
+crm-ai-draft-chat .head { background: var(--wave-banner) center / 100% 100% no-repeat !important; border-bottom: 0 !important; padding: 14px 14px 12px 16px !important; }
+crm-ai-draft-chat .head-t b { color: var(--text-heading) !important; font-weight: 800 !important; letter-spacing: -0.01em; }
+crm-ai-draft-chat .head-t small { color: var(--text-secondary) !important; }
+crm-ai-draft-chat .spark { width: 34px !important; height: 34px !important; border-radius: 50% !important; background: linear-gradient(135deg, #5B8CFF, #8B5CF6) !important; color: #fff !important; box-shadow: 0 8px 16px -8px rgba(124, 92, 246, 0.8); }
+crm-ai-draft-chat .ico { width: 30px !important; height: 30px !important; border-radius: 50% !important; background: rgba(255, 255, 255, 0.5) !important; color: var(--text-primary) !important; transition: transform 0.2s var(--ease-spring), background 0.2s; }
+crm-ai-draft-chat .ico:hover { background: var(--bg-surface) !important; transform: scale(1.08); }
+crm-ai-draft-chat .scroll { background: color-mix(in srgb, var(--accent) 2%, var(--bg-surface-subtle)); padding: 16px !important; }
+crm-ai-draft-chat .intro p { color: var(--text-secondary) !important; line-height: 1.55; }
+crm-ai-draft-chat .idea { border-radius: 999px !important; padding: 9px 16px !important; background: var(--bg-surface) !important; border-color: color-mix(in srgb, var(--accent) 25%, var(--border)) !important; color: var(--text-primary) !important; transition: transform 0.2s var(--ease-spring), background 0.2s, border-color 0.2s !important; }
+crm-ai-draft-chat .idea:hover { background: color-mix(in srgb, var(--accent) 12%, var(--bg-surface)) !important; border-color: var(--accent) !important; transform: translateX(3px) !important; }
+crm-ai-draft-chat .b { border-radius: 18px 18px 18px 4px !important; background: var(--bg-surface) !important; border: 1px solid var(--border); color: var(--text-primary) !important; }
+crm-ai-draft-chat .msg--user .b { border-radius: 18px 18px 4px 18px !important; background: linear-gradient(135deg, #5B8CFF, #8B5CF6) !important; border-color: transparent; color: #fff !important; }
+crm-ai-draft-chat .act { border-radius: 999px !important; background: var(--bg-surface) !important; color: var(--accent-text) !important; border-color: color-mix(in srgb, var(--accent) 40%, var(--border)) !important; }
+crm-ai-draft-chat .act:hover { background: color-mix(in srgb, var(--accent) 16%, var(--bg-surface)) !important; border-color: var(--accent) !important; }
+crm-ai-draft-chat .tag { color: var(--accent-text) !important; }
+crm-ai-draft-chat .chip { background: var(--bg-surface) !important; color: var(--text-primary) !important; border-color: color-mix(in srgb, var(--accent) 30%, var(--border)) !important; }
+crm-ai-draft-chat .chip:hover { background: color-mix(in srgb, var(--accent) 14%, var(--bg-surface)) !important; border-color: var(--accent) !important; }
+crm-ai-draft-chat .composer { background: var(--bg-surface) !important; border-top: 1px solid var(--border-dark) !important; padding: 12px 14px 14px !important; }
+crm-ai-draft-chat .composer textarea { border-radius: 999px !important; padding: 10px 16px !important; background: color-mix(in srgb, var(--accent) 4%, var(--bg-surface)) !important; border-color: var(--border-dark) !important; color: var(--text-primary) !important; }
+crm-ai-draft-chat .composer textarea:focus { border-color: var(--accent) !important; box-shadow: var(--ring-focus) !important; }
+crm-ai-draft-chat .send { border-radius: 50% !important; background: linear-gradient(135deg, #5B8CFF, #8B5CF6) !important; color: #fff !important; box-shadow: 0 8px 16px -10px rgba(124, 92, 246, 0.9); }
+crm-ai-draft-chat .send:disabled { opacity: 0.45 !important; background: var(--bg-raised, var(--bg-surface-subtle)) !important; color: var(--text-secondary) !important; box-shadow: none; }
+:root[data-theme='dark'] crm-campaign-email-studio .x, :root[data-theme='dark'] crm-ai-draft-chat .ico { background: rgba(7, 28, 38, 0.55) !important; border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); color: var(--accent-text) !important; }
+:root[data-theme='dark'] crm-campaign-email-studio .x { color: var(--danger) !important; border-color: color-mix(in srgb, var(--danger) 50%, transparent); }
+:root[data-theme='dark'] crm-campaign-email-studio .x:hover { background: var(--danger) !important; color: #fff !important; }
+:root[data-theme='dark'] crm-ai-draft-chat .ico:hover { background: color-mix(in srgb, var(--accent) 24%, rgba(7, 28, 38, 0.8)) !important; color: #fff !important; }
+:root[data-theme='dark'] crm-campaign-email-studio .panel { background: var(--bg-dialog, var(--bg-surface)) !important; box-shadow: 0 0 0 1px rgba(61, 220, 132, 0.12), 0 0 48px -8px rgba(61, 220, 170, 0.25), 0 30px 70px -18px rgba(0, 0, 0, 0.75) !important; }
+:root[data-theme='dark'] crm-ai-draft-chat .bubble { background: var(--bg-dialog, var(--bg-surface)) !important; }
+:root[data-theme='dark'] crm-ai-draft-chat .b { background: var(--bg-dialog-card, #15273b) !important; border-color: #2b4560; }
+:root[data-theme='dark'] crm-ai-draft-chat .intro p::selection { background: transparent; }
+
+/* Campaign "By email": the chosen email (the first one until you pick another) is marked clearly as selected, and hover is a different, lighter state */
+crm-campaign-detail-page .erow--click { border-radius: 14px !important; }
+crm-campaign-detail-page .erow--click:hover { background: var(--bg-surface-hover) !important; }
+crm-campaign-detail-page .erow--on, crm-campaign-detail-page .erow--on:hover { background: color-mix(in srgb, var(--accent) 9%, var(--bg-surface)) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent); }
+crm-campaign-detail-page .erow--on .en b::after { content: 'Details shown below'; margin-left: 10px; font-size: 9.5px; font-weight: 700; letter-spacing: 0.03em; color: var(--accent-text); background: color-mix(in srgb, var(--accent) 14%, transparent); border-radius: 999px; padding: 2px 8px; vertical-align: middle; }
+
+/* "Create a campaign from these people": the people filter and the tick boxes use the theme */
+crm-campaign-email-followup .chip { border-radius: 999px !important; padding: 5px 13px !important; background: var(--bg-surface) !important; color: var(--text-secondary) !important; border: 1px solid var(--border-dark) !important; font-weight: 600; transition: transform 0.2s var(--ease-spring), background 0.2s, border-color 0.2s; }
+crm-campaign-email-followup .chip b { color: var(--text-primary) !important; }
+crm-campaign-email-followup .chip:hover:not(.on) { background: color-mix(in srgb, var(--accent) 12%, var(--bg-surface)) !important; border-color: var(--accent) !important; transform: translateY(-1px); }
+crm-campaign-email-followup .chip.on { background: var(--gradient-primary) !important; border-color: transparent !important; color: var(--text-on-primary) !important; font-weight: 800; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.2) inset, 0 4px 10px -8px var(--accent); }
+crm-campaign-email-followup .chip.on b { color: var(--text-on-primary) !important; }
+crm-campaign-email-followup input[type='checkbox'] { accent-color: var(--accent); width: 16px; height: 16px; }
+
+/* ═══ Order form: ordinary drop-downs, and a calm commercials section ═══════════════════════════════════════════ */
+crm-contract-form-page select, crm-contract-form-page .cmp-select {
+  border-radius: 10px !important; background-color: var(--bg-surface) !important; background-image: none; border: 1px solid var(--border-dark) !important; color: var(--text-primary) !important;
+  box-shadow: none !important; transform: none !important; transition: border-color 0.15s; appearance: auto; padding-inline: 10px;
+}
+crm-contract-form-page select:hover, crm-contract-form-page .cmp-select:hover:not(:disabled) { border-color: var(--accent) !important; }
+crm-contract-form-page select:focus, crm-contract-form-page .cmp-select:focus { outline: none; border-color: var(--accent) !important; box-shadow: var(--ring-focus) !important; }
+crm-contract-form-page select:disabled { opacity: 0.6; }
+crm-contract-form-page .cmp-input { border-radius: 10px !important; box-shadow: none !important; }
+/* read-only figures: a neutral panel instead of a block of green */
+crm-contract-form-page .ro { background: var(--bg-surface-subtle) !important; border: 1px solid var(--border); color: var(--text-primary) !important; }
+crm-contract-form-page .ro--plain { background: transparent !important; border: 0; }
+crm-contract-form-page .ro--profit { color: var(--success) !important; background: var(--bg-surface-subtle) !important; }
+crm-contract-form-page .ro--profit.loss { color: var(--danger) !important; }
+crm-contract-form-page .calc { background: var(--bg-surface-subtle) !important; border: 1px solid var(--border); }
+crm-contract-form-page .lbl--sell { color: var(--accent-text) !important; }
+crm-contract-form-page .lbl--profit { color: var(--text-secondary) !important; }
+crm-contract-form-page .stepper-qty { border-color: var(--border-dark) !important; background: var(--bg-surface) !important; }
+crm-contract-form-page .stepper-qty button { background: var(--bg-surface-subtle) !important; color: var(--text-primary) !important; }
+crm-contract-form-page .stepper-qty button:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 14%, var(--bg-surface-subtle)) !important; color: var(--accent-text) !important; }
+crm-contract-form-page .chip.on { background: color-mix(in srgb, var(--accent) 12%, var(--bg-surface)) !important; color: var(--accent-text) !important; box-shadow: none !important; }
+crm-contract-form-page .phone .cmp-select { border-radius: 10px !important; }
+
+/* In-app signing: the review and signature panels use the theme colour for links and highlights */
+crm-agreement-review, crm-signature-pad, crm-contract-review-page { --brand-text: var(--accent-text); }
+
+/* Delete buttons stay red (red text and outline) in both themes */
+.delete-btn, :root[data-theme='dark'] .delete-btn, :root[data-theme='dark'] .btn-danger-ghost, :root[data-theme='dark'] .btn-secondary.delete-btn {
+  background: color-mix(in srgb, var(--danger) 8%, var(--bg-surface)) !important; color: var(--danger) !important; border: 1px solid color-mix(in srgb, var(--danger) 55%, transparent) !important; box-shadow: none !important;
+}
+.delete-btn svg, .btn-danger-ghost svg { color: var(--danger) !important; }
+.delete-btn:hover:not(:disabled), :root[data-theme='dark'] .delete-btn:hover:not(:disabled), :root[data-theme='dark'] .btn-danger-ghost:hover:not(:disabled) {
+  background: var(--danger) !important; color: #fff !important; border-color: var(--danger) !important;
+}
+.delete-btn:hover:not(:disabled) svg, .btn-danger-ghost:hover:not(:disabled) svg { color: #fff !important; }
+
+/* Role / Allow / Block: the chosen one is clearly filled */
+.pm-tri { background: var(--bg-surface-subtle) !important; border: 1px solid var(--border-dark) !important; }
+.pm-tri button { color: var(--text-secondary) !important; }
+.pm-tri button:hover:not(.active) { color: var(--text-heading) !important; background: color-mix(in srgb, var(--accent) 10%, transparent) !important; }
+.pm-tri button.active { background: color-mix(in srgb, var(--accent) 22%, var(--bg-surface)) !important; color: var(--accent-text) !important; font-weight: 800 !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent) !important; }
+.pm-tri button.allow.active { background: color-mix(in srgb, var(--success) 28%, var(--bg-surface)) !important; color: var(--success) !important; box-shadow: inset 0 0 0 1px var(--success) !important; }
+.pm-tri button.deny.active { background: color-mix(in srgb, var(--danger) 26%, var(--bg-surface)) !important; color: var(--danger) !important; box-shadow: inset 0 0 0 1px var(--danger) !important; }
+:root[data-theme='dark'] .pm-tri button.active { color: #fff !important; }
+:root[data-theme='dark'] .pm-tri button.allow.active { color: #7CF0AE !important; }
+:root[data-theme='dark'] .pm-tri button.deny.active { color: #FFA3A3 !important; }
+
+/* Order form drop-downs look exactly like the text fields beside them (this wins over the dark-theme raised-button rule) */
+:root[data-theme='dark'] crm-contract-form-page select, :root[data-theme='dark'] crm-contract-form-page .cmp-select, :root[data-theme='dark'] crm-contract-form-page .phone .cmp-select {
+  background: var(--bg-surface) !important; background-image: none !important; border: 1px solid var(--border-dark) !important; color: var(--text-primary) !important;
+  box-shadow: none !important; border-radius: 10px !important; font-weight: 400;
+}
+:root[data-theme='dark'] crm-contract-form-page select:hover:not(:disabled), :root[data-theme='dark'] crm-contract-form-page .cmp-select:hover:not(:disabled) { border-color: var(--accent) !important; background: var(--bg-surface) !important; }
+:root[data-theme='dark'] crm-contract-form-page select option { background: var(--bg-surface); color: var(--text-primary); }
+crm-contract-form-page select, crm-contract-form-page .cmp-select { font-weight: 400 !important; }
+
+/* ═══ Order form: the read-only figures share one soft-yellow tone (like the Deactivate button) ═════════════════ */
+crm-contract-form-page .ro:not(.ro--plain), crm-contract-form-page .ro--profit, crm-contract-form-page .calc {
+  background: var(--warning-bg) !important; border: 1px solid var(--warning-border) !important; color: var(--text-primary) !important;
+}
+crm-contract-form-page .ro--profit { color: var(--success) !important; }
+crm-contract-form-page .ro--profit.loss { color: var(--danger) !important; }
+crm-contract-form-page .calc .ro:not(.ro--plain) { background: color-mix(in srgb, var(--warning-bg) 55%, var(--bg-surface)) !important; }
+
+/* ═══ Custom Properties page and its form, in the theme ═══════════════════════════════════════════════════════ */
+crm-admin-properties-page .btn-new { height: 36px !important; padding: 0 20px !important; border-radius: 999px !important; border: 0 !important; background: var(--gradient-primary) !important; color: var(--text-on-primary) !important; font-weight: 700 !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.2) inset, 0 8px 16px -10px var(--accent) !important; transition: transform 0.2s var(--ease-spring), filter 0.2s; }
+crm-admin-properties-page .btn-new:hover { background: var(--gradient-primary-hover) !important; transform: translateY(-2px); }
+crm-admin-properties-page .entity-tabs { border-bottom: 0 !important; display: inline-flex !important; padding: 4px; gap: 4px !important; border-radius: 999px; background: var(--bg-surface); border: 1px solid var(--border-dark) !important; box-shadow: var(--shadow-xs); }
+crm-admin-properties-page .entity-tab { border-radius: 999px !important; border-bottom: 0 !important; padding: 6px 16px !important; font-weight: 700 !important; color: var(--text-secondary) !important; margin: 0 !important; transition: background 0.2s, color 0.2s; }
+crm-admin-properties-page .entity-tab:hover:not(.active) { background: color-mix(in srgb, var(--accent) 12%, transparent) !important; color: var(--text-heading) !important; }
+crm-admin-properties-page .entity-tab.active { background: color-mix(in srgb, var(--accent) 20%, var(--bg-surface)) !important; color: var(--accent-text) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent); }
+crm-admin-properties-page .entity-tab.active .tab-count { background: var(--accent) !important; color: var(--text-on-primary) !important; }
+crm-admin-properties-page .action-btn { border-radius: 999px !important; padding: 4px 12px !important; height: auto !important; background: var(--bg-surface) !important; border: 1px solid var(--border-dark) !important; color: var(--text-primary) !important; font-weight: 600; transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.2s var(--ease-spring); }
+crm-admin-properties-page .action-btn:hover { background: var(--bg-surface-hover) !important; border-color: var(--accent) !important; transform: translateY(-1px); }
+crm-admin-properties-page .action-btn.deactivate { background: var(--warning-bg) !important; color: var(--warning) !important; border-color: var(--warning-border) !important; }
+crm-admin-properties-page .action-btn.deactivate:hover { border-color: var(--warning) !important; }
+crm-admin-properties-page .action-btn.delete-btn { background: color-mix(in srgb, var(--danger) 8%, var(--bg-surface)) !important; color: var(--danger) !important; border-color: color-mix(in srgb, var(--danger) 55%, transparent) !important; }
+crm-admin-properties-page .action-btn.delete-btn:hover { background: var(--danger) !important; color: #fff !important; border-color: var(--danger) !important; }
+crm-admin-properties-page .action-btn.delete-btn:hover svg { color: #fff !important; }
+
+/* The form opens in the middle of the page */
+crm-admin-properties-page .panel-overlay { z-index: 1190 !important; background: var(--bg-overlay) !important; backdrop-filter: blur(5px) !important; }
+crm-admin-properties-page .slide-panel {
+  top: 50% !important; left: 50% !important; right: auto !important; bottom: auto !important; width: min(560px, 94vw) !important; max-width: 94vw; max-height: min(86vh, 760px);
+  border-radius: 26px !important; overflow: hidden; z-index: 1200 !important; background: var(--bg-surface) !important; border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border));
+  box-shadow: var(--shadow-pop) !important; opacity: 0; pointer-events: none; transform: translate(-50%, -46%) scale(0.95) !important;
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s !important;
+}
+crm-admin-properties-page .slide-panel.open { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%) scale(1) !important; }
+crm-admin-properties-page .panel-header { background: var(--wave-banner) center / 100% 100% no-repeat !important; border-bottom: 0 !important; padding: 16px 20px !important; }
+crm-admin-properties-page .panel-icon { width: 40px !important; height: 40px !important; border-radius: 50% !important; background: var(--gradient-primary) !important; color: var(--text-on-primary) !important; border: 0 !important; }
+crm-admin-properties-page .panel-title { font-size: 16px !important; font-weight: 800 !important; }
+crm-admin-properties-page .panel-subtitle { color: var(--text-secondary) !important; }
+crm-admin-properties-page .panel-close { width: 30px !important; height: 30px !important; border-radius: 50% !important; background: rgba(255, 255, 255, 0.55) !important; border: 0 !important; color: var(--text-primary) !important; transition: transform 0.25s var(--ease-spring), background 0.2s, color 0.2s; }
+crm-admin-properties-page .panel-close:hover { background: var(--danger-light) !important; color: var(--danger) !important; transform: rotate(90deg); }
+crm-admin-properties-page .panel-body { padding: 16px 22px 20px !important; gap: 14px !important; }
+crm-admin-properties-page .panel-body input[type='text'], crm-admin-properties-page .panel-body input:not([type='checkbox']):not([type='radio']), crm-admin-properties-page .panel-body textarea, crm-admin-properties-page .panel-body select {
+  border-radius: 14px !important; background-color: color-mix(in srgb, var(--accent) 4%, var(--bg-surface)) !important; border: 1px solid var(--border-dark) !important; }
+crm-admin-properties-page .panel-body input:focus, crm-admin-properties-page .panel-body textarea:focus, crm-admin-properties-page .panel-body select:focus { border-color: var(--accent) !important; box-shadow: var(--ring-focus) !important; outline: none; }
+crm-admin-properties-page .btn-save { height: 36px !important; border-radius: 999px !important; background: var(--gradient-primary) !important; color: var(--text-on-primary) !important; font-weight: 800 !important; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.2) inset, 0 8px 16px -10px var(--accent) !important; }
+crm-admin-properties-page .btn-save:hover:not(:disabled) { background: var(--gradient-primary-hover) !important; }
+crm-admin-properties-page .btn-cancel { height: 36px !important; padding: 0 20px !important; border-radius: 999px !important; background: var(--bg-surface) !important; border: 1px solid var(--border-dark) !important; color: var(--text-primary) !important; }
+:root[data-theme='dark'] crm-admin-properties-page .slide-panel { background: var(--bg-dialog, var(--bg-surface)) !important; border-color: color-mix(in srgb, var(--accent) 45%, #2a3f55); box-shadow: 0 0 0 1px rgba(61, 220, 132, 0.12), 0 0 48px -8px rgba(61, 220, 170, 0.25), 0 30px 70px -18px rgba(0, 0, 0, 0.75) !important; }
+:root[data-theme='dark'] crm-admin-properties-page .panel-close { background: color-mix(in srgb, var(--danger) 14%, #12233a) !important; color: var(--danger) !important; border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent) !important; }
+:root[data-theme='dark'] crm-admin-properties-page .btn-cancel { background: linear-gradient(180deg, #21405a, #17304a) !important; border-color: color-mix(in srgb, var(--accent) 32%, #36516b) !important; color: #F3F9FD !important; }
+:root[data-theme='dark'] crm-admin-properties-page .action-btn:not(.deactivate):not(.delete-btn) { background: linear-gradient(180deg, #21405a, #17304a) !important; border-color: color-mix(in srgb, var(--accent) 32%, #36516b) !important; color: #F3F9FD !important; }
+
+/* Dark mode keeps the same light-yellow figure boxes as light mode, with dark text so they stay readable */
+:root[data-theme='dark'] crm-contract-form-page .ro:not(.ro--plain), :root[data-theme='dark'] crm-contract-form-page .ro--profit, :root[data-theme='dark'] crm-contract-form-page .calc {
+  background: #CDB873 !important; border: 1px solid #AE9650 !important; color: #1C1504 !important;
+}
+:root[data-theme='dark'] crm-contract-form-page .calc .ro:not(.ro--plain) { background: #D9C78A !important; }
+:root[data-theme='dark'] crm-contract-form-page .ro em, :root[data-theme='dark'] crm-contract-form-page .ro--split em { color: #43360F !important; }
+:root[data-theme='dark'] crm-contract-form-page .calc .lbl { color: #5C4B14 !important; }
+:root[data-theme='dark'] crm-contract-form-page .calc .lbl--sell { color: #0A6A4D !important; }
+:root[data-theme='dark'] crm-contract-form-page .ro--profit { color: #0A7A44 !important; }
+:root[data-theme='dark'] crm-contract-form-page .ro--profit.loss { color: #B42323 !important; }
+
+/* Order form, dark: everything inside the yellow panels is dark on yellow, and profit / loss read clearly */
+:root[data-theme='dark'] crm-contract-form-page .calc, :root[data-theme='dark'] crm-contract-form-page .calc .ro--plain, :root[data-theme='dark'] crm-contract-form-page .calc .hint, :root[data-theme='dark'] crm-contract-form-page .calc small, :root[data-theme='dark'] crm-contract-form-page .calc .fld > span:not(.lbl):not(.ro) { color: #1C1504 !important; }
+:root[data-theme='dark'] crm-contract-form-page .calc .ro--plain { font-weight: 800; }
+:root[data-theme='dark'] crm-contract-form-page .calc .hint, :root[data-theme='dark'] crm-contract-form-page .calc small { color: #43360F !important; }
+:root[data-theme='dark'] crm-contract-form-page .calc .lbl { color: #43360F !important; }
+:root[data-theme='dark'] crm-contract-form-page .calc .lbl--sell { color: #0B5E3A !important; }
+:root[data-theme='dark'] crm-contract-form-page .calc input.cmp-input, :root[data-theme='dark'] crm-contract-form-page .calc input { background: #F7F0D2 !important; color: #1C1504 !important; border: 1px solid #AE9650 !important; }
+:root[data-theme='dark'] crm-contract-form-page .calc input::placeholder { color: #7A6A32 !important; }
+:root[data-theme='dark'] crm-contract-form-page .ro.ro--profit { color: #0B6B3A !important; font-weight: 800; }
+:root[data-theme='dark'] crm-contract-form-page .ro.ro--profit.loss { color: #A31616 !important; font-weight: 800; }
+/* the same clarity in light mode: a gain is a strong green, a loss a strong red */
+crm-contract-form-page .ro.ro--profit { color: #0B6B3A !important; font-weight: 800; }
+crm-contract-form-page .ro.ro--profit.loss { color: #A31616 !important; font-weight: 800; }
+
+/* Order form steps: the current step is a clean mint bubble with dark number, not a dark-green dot with green text */
+crm-contract-form-page .st-btn { border-radius: 999px !important; border-color: var(--border) !important; color: var(--text-secondary) !important; }
+crm-contract-form-page .stepper .on .st-btn { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)) !important; color: var(--text-heading) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent) !important; background: color-mix(in srgb, var(--accent) 7%, var(--bg-surface)) !important; }
+crm-contract-form-page .stepper .on .st-dot { background: var(--gradient-primary) !important; color: var(--text-on-primary) !important; font-weight: 800; }
+crm-contract-form-page .stepper .done .st-dot { background: color-mix(in srgb, var(--accent) 18%, var(--bg-surface)) !important; color: var(--accent-text) !important; }
+crm-contract-form-page .stepper .done .st-btn { color: var(--text-primary) !important; }
+
+/* Order form: Buy price / Selling price / Total profit each sit in their own box */
+crm-contract-form-page .calc { background: transparent !important; border: 0 !important; padding: 0 !important; gap: 12px !important; margin-top: 14px; }
+crm-contract-form-page .calc > .fld { background: var(--warning-bg); border: 1px solid var(--warning-border); border-radius: 16px; padding: 10px 14px 12px; gap: 6px; }
+crm-contract-form-page .calc > .fld .ro.ro { background: transparent !important; border: 0 !important; padding: 0 !important; min-height: 0; height: 32px; }
+crm-contract-form-page .calc > .fld .cmp-input { background: var(--bg-surface) !important; }
+:root[data-theme='dark'] crm-contract-form-page .calc > .fld { background: #CDB873; border-color: #AE9650; }
+:root[data-theme='dark'] crm-contract-form-page .calc > .fld .ro.ro { background: transparent !important; border: 0 !important; }
+
+/* Order form: Buy price and Total profit look like List price and Partner discount: the word above, the figure in a yellow box */
+crm-contract-form-page .calc > .fld { background: transparent !important; border: 0 !important; padding: 0 !important; border-radius: 0; gap: 5px; }
+crm-contract-form-page .calc > .fld > .ro.ro.ro { min-height: 38px; height: auto; padding: 0 12px !important; border-radius: 10px !important; background: var(--warning-bg) !important; border: 1px solid var(--warning-border) !important; color: var(--text-primary) !important; font-weight: 700; }
+crm-contract-form-page .calc > .fld .lbl { color: var(--text-secondary) !important; }
+crm-contract-form-page .calc > .fld .lbl--sell { color: var(--accent-text) !important; }
+crm-contract-form-page .calc > .fld .hint, crm-contract-form-page .calc > .fld small { color: var(--text-muted) !important; }
+:root[data-theme='dark'] crm-contract-form-page .calc > .fld > .ro.ro.ro { background: #CDB873 !important; border-color: #AE9650 !important; color: #1C1504 !important; }
+:root[data-theme='dark'] crm-contract-form-page .calc > .fld .lbl { color: var(--text-secondary) !important; }
+:root[data-theme='dark'] crm-contract-form-page .calc > .fld .lbl--sell { color: var(--accent-text) !important; }
+:root[data-theme='dark'] crm-contract-form-page .calc > .fld .hint, :root[data-theme='dark'] crm-contract-form-page .calc > .fld small { color: var(--text-muted) !important; }
+:root[data-theme='dark'] crm-contract-form-page .calc > .fld input { background: var(--bg-surface) !important; color: var(--text-primary) !important; border: 1px solid var(--border-dark) !important; }
+:root[data-theme='dark'] crm-contract-form-page .calc > .fld input::placeholder { color: var(--text-muted) !important; }
+crm-contract-form-page .calc > .fld > .ro.ro.ro.ro--profit { color: #0B6B3A !important; font-weight: 800; }
+crm-contract-form-page .calc > .fld > .ro.ro.ro.ro--profit.loss { color: #A31616 !important; }
+
+/* Dark: no yellow panel behind Buy price / Selling price / Total profit (only the figure boxes are yellow) */
+:root[data-theme='dark'] crm-contract-form-page .calc { background: transparent !important; border: 0 !important; padding: 0 !important; color: var(--text-primary) !important; }
+:root[data-theme='dark'] crm-contract-form-page .calc > .fld { background: transparent !important; border: 0 !important; }
+:root[data-theme='dark'] crm-contract-form-page .calc .lbl, :root[data-theme='dark'] crm-contract-form-page .calc .fld > .lbl { color: var(--text-secondary) !important; }
+:root[data-theme='dark'] crm-contract-form-page .calc .lbl--sell { color: var(--accent-text) !important; }
+
+/* ═══ Close (X) buttons, everywhere: red cross, red outline ═══════════════════════════════════════════════════ */
+.crm-modal-close-btn, .pop-modal-close, .panel-close, .modal-close-btn, .br-x, .modal-dialog .btn-close, .btn-close, .crm-btn-close-sm, .crm-btn-close-circle, .conv-close, .am-close, .fe-x, .btn-close-mini, .btn-close-assoc,
+.ai-drawer-panel .ai-header-btn.btn-close, button.x, crm-campaign-email-studio .x, crm-ai-draft-chat .ico[aria-label='Close'], .lb-x, .toast-close-btn,
+:root[data-theme='dark'] .crm-modal-close-btn, :root[data-theme='dark'] .pop-modal-close, :root[data-theme='dark'] .panel-close, :root[data-theme='dark'] .br-x, :root[data-theme='dark'] .btn-close, :root[data-theme='dark'] button.x,
+:root[data-theme='dark'] crm-campaign-email-studio .x, :root[data-theme='dark'] crm-ai-draft-chat .ico[aria-label='Close'], :root[data-theme='dark'] .ai-drawer-panel .ai-header-btn.btn-close {
+  color: var(--danger) !important; border: 1px solid color-mix(in srgb, var(--danger) 65%, transparent) !important; background: color-mix(in srgb, var(--danger) 9%, var(--bg-surface)) !important; box-shadow: none !important;
+}
+.crm-modal-close-btn:hover, .pop-modal-close:hover, .panel-close:hover, .modal-close-btn:hover, .br-x:hover:not(:disabled), .btn-close:hover, .crm-btn-close-sm:hover, .crm-btn-close-circle:hover, .conv-close:hover, .am-close:hover, .fe-x:hover, .btn-close-mini:hover, .btn-close-assoc:hover,
+.ai-drawer-panel .ai-header-btn.btn-close:hover, button.x:hover, crm-campaign-email-studio .x:hover, crm-ai-draft-chat .ico[aria-label='Close']:hover, .lb-x:hover, .toast-close-btn:hover,
+:root[data-theme='dark'] .crm-modal-close-btn:hover, :root[data-theme='dark'] .pop-modal-close:hover, :root[data-theme='dark'] .panel-close:hover, :root[data-theme='dark'] .br-x:hover:not(:disabled), :root[data-theme='dark'] .btn-close:hover, :root[data-theme='dark'] button.x:hover,
+:root[data-theme='dark'] crm-campaign-email-studio .x:hover, :root[data-theme='dark'] crm-ai-draft-chat .ico[aria-label='Close']:hover, :root[data-theme='dark'] .ai-drawer-panel .ai-header-btn.btn-close:hover {
+  background: var(--danger) !important; color: #fff !important; border-color: var(--danger) !important;
+}
+.crm-modal-close-btn svg, .pop-modal-close svg, .panel-close svg, .br-x svg, .btn-close svg, button.x svg, .conv-close svg, .am-close svg, .lb-x svg { color: inherit; stroke: currentColor; }
+
+/* Record pages: smaller Edit / Delete buttons (the page itself stays where it was) */
+.workspace-top-bar .workspace-actions { gap: 5px; }
+.workspace-top-bar .workspace-actions .btn { min-height: 0 !important; height: 24px !important; padding: 0 11px !important; font-size: 10.5px !important; gap: 4px; }
+.workspace-top-bar .workspace-actions .btn svg { width: 11px !important; height: 11px !important; }
+
+/* ═══ Profile page: buttons carry a meaning colour; signature previews sit on white like a real email ═════════ */
+:is(:root, :root[data-theme='dark']) crm-profile-page .btn.btn-sm, :is(:root, :root[data-theme='dark']) crm-profile-page .page-actions .btn:not(.btn-primary) { box-shadow: none !important; font-weight: 700; }
+
+/* Disconnect and Delete: red text, red outline */
+:is(:root, :root[data-theme='dark']) crm-profile-page .btn.btn-danger-text, :is(:root, :root[data-theme='dark']) crm-profile-page #google-disconnect-btn {
+  background: color-mix(in srgb, var(--danger) 9%, var(--bg-surface)) !important; color: var(--danger) !important; border: 1px solid color-mix(in srgb, var(--danger) 65%, transparent) !important;
+}
+:is(:root, :root[data-theme='dark']) crm-profile-page .btn.btn-danger-text:hover:not(:disabled), :is(:root, :root[data-theme='dark']) crm-profile-page #google-disconnect-btn:hover:not(:disabled) {
+  background: var(--danger) !important; color: #fff !important; border-color: var(--danger) !important;
+}
+/* Set Default and Sync now: mint */
+:is(:root, :root[data-theme='dark']) crm-profile-page .sig-actions-row .btn-ghost:not(.btn-danger-text), :is(:root, :root[data-theme='dark']) crm-profile-page #calendar-sync-now-btn {
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg-surface)) !important; color: var(--accent-text) !important; border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent) !important;
+}
+:is(:root, :root[data-theme='dark']) crm-profile-page .sig-actions-row .btn-ghost:not(.btn-danger-text):hover:not(:disabled), :is(:root, :root[data-theme='dark']) crm-profile-page #calendar-sync-now-btn:hover:not(:disabled) {
+  background: var(--gradient-primary) !important; color: var(--text-on-primary) !important; border-color: transparent !important;
+}
+/* Edit and Refresh: sky blue */
+:is(:root, :root[data-theme='dark']) crm-profile-page .sig-actions-row .btn-secondary, :is(:root, :root[data-theme='dark']) crm-profile-page .page-actions .btn-secondary {
+  background: color-mix(in srgb, var(--info) 12%, var(--bg-surface)) !important; color: var(--info) !important; border: 1px solid color-mix(in srgb, var(--info) 55%, transparent) !important;
+}
+:is(:root, :root[data-theme='dark']) crm-profile-page .sig-actions-row .btn-secondary:hover:not(:disabled), :is(:root, :root[data-theme='dark']) crm-profile-page .page-actions .btn-secondary:hover:not(:disabled) {
+  background: var(--info) !important; color: #fff !important; border-color: var(--info) !important;
+}
+:is(:root, :root[data-theme='dark']) crm-profile-page :is(.sig-actions-row .btn, .page-actions .btn-secondary, #google-disconnect-btn, #calendar-sync-now-btn) svg { color: currentColor; }
+
+/* A signature is shown on white, the way a recipient sees it, so its dark text can always be read */
+:is(:root, :root[data-theme='dark']) crm-profile-page .sig-preview-box, :is(:root, :root[data-theme='dark']) crm-profile-page .sig-preview-modal-box {
+  background: var(--email-paper) !important; color: var(--email-ink) !important; border-color: color-mix(in srgb, var(--accent) 25%, var(--border)) !important; border-radius: 16px !important; padding: 12px 16px !important;
+}
+:is(:root, :root[data-theme='dark']) crm-profile-page .sig-preview-box .sig-preview-label, :is(:root, :root[data-theme='dark']) crm-profile-page .sig-preview-modal-box .sig-preview-label { color: var(--email-muted) !important; }
+:is(:root, :root[data-theme='dark']) crm-profile-page .sig-rendered-html { color: var(--email-ink) !important; }
+
+/* ═══ Record page activity controls: one calm family (soft blue surfaces, restrained green, muted mint-to-blue) ═════ */
+/* Attendees / Associated, and the meeting actions: soft blue pills */
+.ac-pop-btn.ac-pop-btn, .btn-meeting-sync.btn-meeting-sync, .btn-join-meet.btn-join-meet {
+  background: color-mix(in srgb, var(--info) 11%, var(--bg-surface)) !important; color: var(--text-primary) !important; border: 1px solid color-mix(in srgb, var(--info) 28%, var(--border)) !important;
+  border-radius: 999px !important; box-shadow: none !important; font-weight: 600 !important; transition: background 0.18s, border-color 0.18s, transform 0.18s var(--ease-spring);
+}
+.ac-pop-btn.ac-pop-btn:hover, .ac-pop-btn.ac-pop-btn.open, .btn-meeting-sync.btn-meeting-sync:hover:not(:disabled), .btn-join-meet.btn-join-meet:hover {
+  background: color-mix(in srgb, var(--info) 19%, var(--bg-surface)) !important; border-color: color-mix(in srgb, var(--info) 50%, var(--border)) !important; transform: translateY(-1px);
+}
+.btn-meeting-cancel.btn-meeting-cancel { border-radius: 999px !important; box-shadow: none !important; background: color-mix(in srgb, var(--danger) 7%, var(--bg-surface)) !important; color: var(--danger) !important; border: 1px solid color-mix(in srgb, var(--danger) 40%, var(--border)) !important; }
+
+/* Tabs: muted, with a thin green marker under the active one */
+.activity-tab-btn.activity-tab-btn { color: var(--text-secondary) !important; font-weight: 600 !important; border-bottom: 2px solid transparent !important; }
+.activity-tab-btn.activity-tab-btn:hover { color: var(--text-heading) !important; }
+.activity-tab-btn.activity-tab-btn.active { color: var(--text-heading) !important; font-weight: 700 !important; border-bottom: 2px solid var(--accent) !important; }
+.activity-tab-btn .tab-badge-count { background: var(--bg-surface-subtle) !important; color: var(--text-secondary) !important; border: 1px solid var(--border) !important; }
+.activity-tab-btn.active .tab-badge-count { background: color-mix(in srgb, var(--accent) 14%, var(--bg-surface)) !important; color: var(--accent-text) !important; border-color: color-mix(in srgb, var(--accent) 35%, var(--border)) !important; }
+
+/* Favourites / Mine / Filter: soft rounded controls with blue icons */
+.tl-chip.tl-chip { border-radius: 999px !important; background: var(--bg-surface) !important; border: 1px solid var(--border) !important; color: var(--text-secondary) !important; box-shadow: none !important; font-weight: 600 !important; }
+.tl-chip.tl-chip svg { color: var(--info); }
+.tl-chip.tl-chip:hover { background: color-mix(in srgb, var(--info) 10%, var(--bg-surface)) !important; border-color: color-mix(in srgb, var(--info) 40%, var(--border)) !important; color: var(--text-heading) !important; }
+.tl-chip.tl-chip.on, .tl-chip.tl-chip.open { background: color-mix(in srgb, var(--info) 15%, var(--bg-surface)) !important; border-color: color-mix(in srgb, var(--info) 45%, var(--border)) !important; color: var(--text-heading) !important; }
+
+/* Read full mail / Full conversation: a muted mint-to-blue wash, not a bright button */
+.btn-read-full.btn-read-full, .thread-count-pill.thread-count-pill {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 20%, var(--bg-surface)), color-mix(in srgb, var(--info) 22%, var(--bg-surface))) !important;
+  color: var(--text-heading) !important; border: 1px solid color-mix(in srgb, var(--info) 28%, var(--border)) !important; border-radius: 999px !important; box-shadow: none !important; font-weight: 700 !important;
+}
+.btn-read-full.btn-read-full:hover, .thread-count-pill.thread-count-pill:hover { filter: brightness(1.04); border-color: color-mix(in srgb, var(--info) 50%, var(--border)) !important; }
+
+/* Reply / Reply all / Forward: white surface, subtle border, blue accent */
+.btn-email-action.btn-email-action { background: var(--bg-surface) !important; color: var(--info) !important; border: 1px solid color-mix(in srgb, var(--info) 25%, var(--border)) !important; border-radius: 999px !important; box-shadow: none !important; font-weight: 600 !important; }
+.btn-email-action.btn-email-action svg { color: var(--info); }
+.btn-email-action.btn-email-action:hover { background: color-mix(in srgb, var(--info) 10%, var(--bg-surface)) !important; border-color: color-mix(in srgb, var(--info) 50%, var(--border)) !important; }
+
+/* ═══ Full conversation pop-up ═══════════════════════════════════════════════════════════════════════════════ */
+.conv-overlay { background: var(--bg-overlay) !important; backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); animation: dlg-fade 0.22s ease; }
+.conv-panel.conv-panel { border-radius: 26px !important; border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border)) !important; box-shadow: var(--shadow-pop) !important; overflow: hidden; animation: dlg-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.conv-head.conv-head { background: var(--wave-banner) center / 100% 100% no-repeat !important; border-bottom: 0 !important; padding: 16px 22px !important; align-items: center; }
+.conv-title h3 { font-size: 16px !important; font-weight: 800 !important; letter-spacing: -0.02em; color: var(--text-heading) !important; }
+.conv-sub { color: var(--text-secondary) !important; font-size: 11px !important; }
+.conv-close.conv-close { width: 32px; height: 32px; border-radius: 50% !important; display: inline-flex; align-items: center; justify-content: center; font-size: 20px; padding: 0; flex: none; transition: transform 0.25s var(--ease-spring), background 0.2s, color 0.2s; }
+.conv-close.conv-close:hover { transform: rotate(90deg) scale(1.06); }
+.conv-body.conv-body { background: color-mix(in srgb, var(--accent) 3%, var(--bg-surface-subtle)); padding: 16px 20px !important; }
+.conv-body .thread-message-card { border-radius: 18px !important; border: 1px solid var(--border) !important; background: var(--bg-surface) !important; box-shadow: var(--shadow-xs) !important; margin-bottom: 10px; transition: box-shadow 0.2s, border-color 0.2s; }
+.conv-body .thread-message-card:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--border)) !important; box-shadow: var(--shadow-card) !important; }
+:root[data-theme='dark'] .conv-panel.conv-panel { background: var(--bg-dialog, var(--bg-surface)) !important; box-shadow: 0 0 0 1px rgba(61, 220, 132, 0.12), 0 0 48px -8px rgba(61, 220, 170, 0.25), 0 30px 70px -18px rgba(0, 0, 0, 0.75) !important; }
+:root[data-theme='dark'] .conv-body .thread-message-card { background: var(--bg-dialog-card, #15273b) !important; border-color: #2b4560 !important; }

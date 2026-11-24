@@ -71,8 +71,8 @@
     .ai-compose-dock > * { pointer-events: auto; }
 
     .docked-header {
-      height: 25px;
-      background: var(--shell-bg);
+      height: 30px;
+      background: var(--gradient-primary);
       color: var(--text-on-primary);
       padding: 0 8px;
       display: flex;
@@ -96,7 +96,7 @@
     .docked-email-icon {
       display: flex;
       align-items: center;
-      color: rgba(255, 255, 255, 0.85);
+      color: var(--text-on-primary);
     }
     .docked-title {
       font-size: 11px;
@@ -117,8 +117,8 @@
       height: 18px;
       background: transparent;
       border: none;
-      color: rgba(255, 255, 255, 0.82);
-      border-radius: 2px;
+      color: var(--text-on-primary);
+      border-radius: 6px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -126,7 +126,7 @@
       transition: all 0.15s ease;
     }
     .win-btn:hover {
-      background: color-mix(in srgb, var(--bg-surface) 18%, transparent);
+      background: rgba(255, 255, 255, 0.45);
       color: var(--text-on-primary);
     }
     .win-btn-close:hover {

@@ -9,11 +9,12 @@ import { NotificationCenterComponent } from './notification-center.component';
 import { ThemeService } from '../../core/services/theme.service';
 import { SignInTransitionService } from '../../core/services/signin-transition.service';
 import { MusubiSymbolComponent, MusubiWordmarkComponent } from '../../shared/components/musubi-logo/musubi-logo.component';
+import { GlobalSearchComponent } from './global-search.component';
 
 @Component({
   selector: 'crm-header',
   standalone: true,
-  imports: [CommonModule, RouterModule, NotificationCenterComponent, MusubiSymbolComponent, MusubiWordmarkComponent],
+  imports: [CommonModule, RouterModule, NotificationCenterComponent, MusubiSymbolComponent, MusubiWordmarkComponent, GlobalSearchComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="crm-header" role="banner">
@@ -39,6 +40,9 @@ import { MusubiSymbolComponent, MusubiWordmarkComponent } from '../../shared/com
           <crm-musubi-wordmark [height]="17" class="header-brand-word"></crm-musubi-wordmark>
         </a>
       </div>
+
+      <!-- Middle: search -->
+      <crm-global-search></crm-global-search>
 
       <!-- Right: Theme, Notifications, User Avatar Pill -->
       <div class="header-actions">

@@ -152,7 +152,7 @@ export class ShellComponent implements OnInit, OnDestroy {
     });
   }
 
-  // Sidebar state — ALWAYS start collapsed
+  // Sidebar state: always starts collapsed and closes again after a menu choice.
   isSidebarCollapsed = signal(true);
   isMobile = signal(window.innerWidth < 992);
 
@@ -208,7 +208,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   }
 
   onNavigate() {
-    // When user selects any navigation item, automatically collapse sidebar again
+    // After any menu choice the sidebar collapses again.
     this.isSidebarCollapsed.set(true);
   }
 

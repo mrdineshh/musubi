@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal, computed } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Location } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, combineLatest, debounceTime, forkJoin } from 'rxjs';
@@ -9,6 +10,7 @@ import { UserApiService, UserDto } from '../../core/services/api/user-api.servic
 import { RbacService } from '../../core/auth/rbac.service';
 import { ToastService } from '../../core/services/toast.service';
 import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
+import { LoadingStateComponent } from '../../shared/components/states/states.component';
 import { CrmDatePipe } from '../../shared/pipes/crm-date.pipe';
 import { AvatarComponent } from '../campaigns/ui/avatar.component';
 import { ContractStatusPillComponent } from './components/contract-status-pill.component';
@@ -34,7 +36,7 @@ type ViewMode = 'list' | 'board';
 @Component({
   selector: 'crm-contracts-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, PaginationComponent, CrmDatePipe, AvatarComponent, ContractStatusPillComponent, ContractsSubnavComponent],
+  imports: [CommonModule, FormsModule, RouterModule, PaginationComponent, CrmDatePipe, AvatarComponent, ContractStatusPillComponent, ContractsSubnavComponent, LoadingStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../campaigns/ui/campaign-theme.css'],
   template: `
@@ -93,23 +95,34 @@ type ViewMode = 'list' | 'board';
         </div>
       </section>
 
-      <div class="chips fade-up" style="--i: 7" role="group" aria-label="Filter by status" *ngIf="view() === 'list'">
-        <button type="button" class="fchip" [class.fchip--on]="!statusFilter && !autoOnly" (click)="autoOnly = false; setStatus('')">All</button>
-        <button type="button" *ngFor="let s of statuses" class="fchip" [class.fchip--on]="statusFilter === s" (click)="setStatus(s)">
-          {{ statusLabels[s] }} <span class="fchip-n">{{ count(s) }}</span>
+      <div class="stf fade-up" style="--i: 7" *ngIf="view() === 'list'">
+        <button type="button" class="stf-btn" [class.stf-btn--on]="selected.size > 0 || autoOnly" (click)="stfOpen.set(!stfOpen())" aria-haspopup="listbox" [attr.aria-expanded]="stfOpen()" id="filter-status">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+          <span>{{ stfSummary() }}</span>
+          <svg class="stf-chev" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
         </button>
-        <button *ngIf="kind() === 'ORDER'" type="button" class="fchip" [class.fchip--on]="autoOnly" (click)="toggleAuto()" id="filter-auto-created"
-                title="Drafts the system made for deals, not yet started by anyone">Auto-created</button>
+        <button type="button" class="stf-clear" *ngIf="selected.size > 0 || autoOnly" (click)="clearStatuses()">Clear</button>
+        <div class="stf-pop" *ngIf="stfOpen()" role="listbox" aria-multiselectable="true">
+          <label class="stf-opt" *ngFor="let s of statuses">
+            <input type="checkbox" [checked]="selected.has(s)" (change)="toggleStatus(s)" />
+            <span class="stf-box"></span>
+            <span class="stf-name">{{ statusLabels[s] }}</span>
+            <span class="stf-n">{{ count(s) }}</span>
+          </label>
+          <ng-container *ngIf="kind() === 'ORDER'">
+            <div class="stf-sep"></div>
+            <label class="stf-opt" title="Drafts the system made for deals, not yet started by anyone">
+              <input type="checkbox" [checked]="autoOnly" (change)="toggleAuto()" id="filter-auto-created" />
+              <span class="stf-box"></span>
+              <span class="stf-name">Auto-created</span>
+            </label>
+          </ng-container>
+        </div>
       </div>
 
       <!-- List -->
       <section class="list" *ngIf="view() === 'list'" aria-live="polite">
-        <ng-container *ngIf="loading() && rows().length === 0">
-          <div *ngFor="let n of [1, 2, 3]" class="row cmp-card" aria-hidden="true">
-            <div class="cmp-skeleton" style="height: 16px; width: 34%"></div>
-            <div class="cmp-skeleton" style="height: 12px; width: 22%; margin-top: 10px"></div>
-          </div>
-        </ng-container>
+        <crm-loading-state *ngIf="loading() && rows().length === 0" message="Loading contracts…"></crm-loading-state>
 
         <a *ngFor="let c of rows(); let i = index; trackBy: trackById" class="row cmp-card cmp-card--hover fade-up" [style.--i]="i"
            [routerLink]="['/contracts', c.id]" [attr.data-status]="c.status">
@@ -151,7 +164,8 @@ type ViewMode = 'list' | 'board';
       <crm-pagination *ngIf="view() === 'list'" [page]="page()" [size]="size" [totalElements]="totalElements()" [totalPages]="totalPages()" (pageChange)="onPageChange($event)" />
 
       <!-- Board -->
-      <section class="board" *ngIf="view() === 'board'" aria-live="polite">
+      <crm-loading-state *ngIf="view() === 'board' && loading() && !hasColumns()" message="Loading the board…"></crm-loading-state>
+      <section class="board" *ngIf="view() === 'board' && (!loading() || hasColumns())" aria-live="polite">
         <div class="col" *ngFor="let s of boardStatuses" [attr.data-status]="s">
           <header class="col-head">
             <ctr-status-pill [status]="s" />
@@ -201,6 +215,24 @@ type ViewMode = 'list' | 'board';
     .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
     .fchip { border: 1px solid var(--c-line); background: var(--c-surface); border-radius: 999px; padding: 4px 11px; font: inherit; font-size: 12px; font-weight: 600; color: var(--c-ink-2); cursor: pointer; }
     .fchip--on { background: var(--c-brand-soft); border-color: var(--c-brand-3); color: var(--c-brand); }
+    .stf { position: relative; display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .stf-btn { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-primary); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; box-shadow: var(--shadow-xs); transition: border-color .2s, box-shadow .2s; }
+    .stf-btn:hover { border-color: var(--accent); }
+    .stf-btn--on { background: var(--gradient-primary); color: var(--text-on-primary); border-color: transparent; font-weight: 700; }
+    .stf-chev { opacity: .7; }
+    .stf-clear { border: 0; background: none; color: var(--accent-text); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .stf-pop { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; min-width: 270px; max-height: 360px; overflow-y: auto; padding: 8px; border-radius: 18px; background: var(--bg-surface); border: 1px solid var(--border); box-shadow: var(--shadow-pop); animation: stfIn .16s var(--ease-out, ease); }
+    @keyframes stfIn { from { opacity: 0; transform: translateY(-6px) scale(.98); } }
+    .stf-opt { position: relative; display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 12px; cursor: pointer; font-size: 13px; transition: background .12s; }
+    .stf-opt:hover { background: var(--bg-surface-hover); }
+    .stf-opt input { position: absolute; opacity: 0; pointer-events: none; }
+    .stf-box { width: 16px; height: 16px; border-radius: 6px; border: 1.5px solid var(--border-dark); background: var(--bg-surface); flex: none; display: inline-flex; align-items: center; justify-content: center; transition: background .15s, border-color .15s; }
+    .stf-opt input:checked + .stf-box { background: var(--gradient-primary); border-color: var(--accent); }
+    .stf-opt input:checked + .stf-box::after { content: ''; width: 8px; height: 4px; border-left: 2px solid var(--text-on-primary); border-bottom: 2px solid var(--text-on-primary); transform: rotate(-45deg) translate(1px, -1px); }
+    .stf-opt input:focus-visible + .stf-box { box-shadow: var(--ring-focus); }
+    .stf-name { flex: 1; font-weight: 600; }
+    .stf-n { color: var(--text-muted); font-weight: 700; font-size: 12px; }
+    .stf-sep { height: 1px; background: var(--border); margin: 6px 4px; }
     .fchip-n { margin-left: 3px; color: var(--c-faint); font-weight: 700; }
     .list { display: flex; flex-direction: column; gap: 8px; max-height: 620px; overflow-y: auto; padding: 2px 4px 2px 2px; }
     .row { display: flex; align-items: center; gap: 16px; padding: 12px 16px; text-decoration: none; color: inherit; }
@@ -235,6 +267,8 @@ export class ContractsPageComponent implements OnInit {
   private router = inject(Router);
   private toast = inject(ToastService);
   private destroyRef = inject(DestroyRef);
+  private location = inject(Location);
+  private host = inject(ElementRef);
   readonly rbac = inject(RbacService);
 
   readonly regions = REGIONS;
@@ -260,7 +294,9 @@ export class ContractsPageComponent implements OnInit {
   readonly kindPlural = computed(() => CONTRACT_KIND_PLURALS[this.kind()]);
 
   searchQuery = '';
-  statusFilter: ContractStatus | '' = '';
+  /** The statuses ticked in the filter (none = all). */
+  selected = new Set<ContractStatus>();
+  readonly stfOpen = signal(false);
   regionFilter: ContractRegion | '' = '';
   ownerFilter = '';
   readonly search$ = new Subject<string>();
@@ -269,6 +305,8 @@ export class ContractsPageComponent implements OnInit {
   private live = inject(LiveUpdatesService);
 
   constructor() {
+    document.addEventListener('click', this.outside, true);
+    this.destroyRef.onDestroy(() => document.removeEventListener('click', this.outside, true));
     // Board columns and list rows follow status changes made by others.
     onLiveChanges(this.live.watchTypes('CONTRACT'), () => {
       this.loadOverview();
@@ -316,19 +354,48 @@ export class ContractsPageComponent implements OnInit {
     this.applyFilters();
   }
 
-  hasFilters(): boolean { return !!(this.searchQuery || this.statusFilter || this.regionFilter || this.ownerFilter || this.autoOnly); }
+  toggleStatus(s: ContractStatus): void {
+    const next = new Set(this.selected);
+    if (next.has(s)) next.delete(s); else next.add(s);
+    this.selected = next;
+    this.applyFilters();
+  }
+
+  clearStatuses(): void { this.selected = new Set(); this.autoOnly = false; this.applyFilters(); }
+
+  stfSummary(): string {
+    const names = [...this.selected].map(s => this.statusLabels[s]);
+    if (this.autoOnly) names.push('Auto-created');
+    if (!names.length) return 'All statuses';
+    return names.length <= 2 ? names.join(', ') : names[0] + ', ' + names[1] + ' +' + (names.length - 2) + ' more';
+  }
+
+  hasColumns(): boolean { return Object.keys(this.columns()).length > 0; }
+
+  /** Closes the status list on a click anywhere else (capture phase, so nothing can swallow it). */
+  private readonly outside = (e: MouseEvent) => { if (this.stfOpen() && !this.host.nativeElement.querySelector('.stf')?.contains(e.target as Node)) this.stfOpen.set(false); };
+
+  hasFilters(): boolean { return !!(this.searchQuery || this.selected.size || this.regionFilter || this.ownerFilter || this.autoOnly); }
 
   setKind(k: ContractKind): void { this.go(k, this.view()); }
 
   setView(v: ViewMode): void { this.go(this.kind(), v); }
 
+  /** Switching between list and board happens on this page (no navigation); the address bar is updated to match. */
   private go(kind: ContractKind, view: ViewMode): void {
-    if (view === 'board') this.router.navigate(['/contracts', 'board'], { queryParams: { kind } });
-    else this.router.navigate(['/contracts', kind === 'ORDER' ? 'orders' : 'ndas']);
+    if (kind === this.kind() && view === this.view()) return;
+    if (kind !== this.kind()) {
+      if (view === 'board') this.router.navigate(['/contracts', 'board'], { queryParams: { kind } });
+      else this.router.navigate(['/contracts', kind === 'ORDER' ? 'orders' : 'ndas']);
+      return;
+    }
+    this.view.set(view);
+    this.location.replaceState(view === 'board' ? '/contracts/board?kind=' + kind : '/contracts/' + (kind === 'ORDER' ? 'orders' : 'ndas'));
+    this.load();
   }
 
   setStatus(s: ContractStatus | ''): void {
-    this.statusFilter = s;
+    this.selected = s ? new Set([s]) : new Set();
     this.applyFilters();
   }
 
@@ -339,7 +406,7 @@ export class ContractsPageComponent implements OnInit {
 
   clearFilters(): void {
     this.searchQuery = '';
-    this.statusFilter = '';
+    this.selected = new Set();
     this.regionFilter = '';
     this.ownerFilter = '';
     this.autoOnly = false;
@@ -397,7 +464,21 @@ export class ContractsPageComponent implements OnInit {
       });
       return;
     }
-    this.api.list({ ...base, status: this.statusFilter || undefined, page: this.page(), size: this.size })
+    if (this.selected.size > 1) {
+      // Several statuses ticked: one request each, merged newest first
+      forkJoin([...this.selected].map(st => this.api.list({ ...base, status: st, page: 0, size: 100 }))).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: results => {
+          const all = results.flatMap(r => r.data.content).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+          this.rows.set(all);
+          this.totalElements.set(all.length);
+          this.totalPages.set(1);
+          this.loading.set(false);
+        },
+        error: err => { this.loading.set(false); if (quiet) return; this.loadError.set(true); this.toast.error(err, 'Could not load contracts'); }
+      });
+      return;
+    }
+    this.api.list({ ...base, status: this.selected.size === 1 ? [...this.selected][0] : undefined, page: this.page(), size: this.size })
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: r => {
           this.rows.set(r.data.content);

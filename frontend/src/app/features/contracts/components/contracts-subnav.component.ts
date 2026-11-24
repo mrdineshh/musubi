@@ -22,12 +22,16 @@ import { CONTRACT_NAV, ContractNavItem } from '../contracts-nav';
     </nav>
   `,
   styles: [`
-    :host { display: block; position: sticky; top: 0; z-index: 20; background: var(--bg-base); }
-    .subnav { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
-    .sn { padding: 6px 12px; border-radius: 9px; font-size: 12.5px; font-weight: 700; color: var(--text-secondary); text-decoration: none; transition: background .15s, color .15s; }
-    .sn:hover { background: var(--primary-50); color: var(--brand-text); }
-    .sn--on { background: var(--primary-50); color: var(--brand-text); box-shadow: inset 0 -2px 0 var(--primary); }
-    .sep { width: 1px; height: 18px; background: var(--border); margin: 0 6px; }
+    :host { display: block; position: sticky; top: 0; z-index: 20; margin-bottom: 14px; }
+    .subnav { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; padding: 4px; max-width: 100%; border-radius: 999px;
+      background: color-mix(in srgb, var(--bg-surface) 82%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
+    .sn { padding: 7px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 700; color: var(--text-secondary); text-decoration: none; white-space: nowrap;
+      transition: background .2s, color .2s, transform .2s var(--ease-spring, ease), box-shadow .2s; }
+    .sn:hover { background: var(--bg-surface-hover); color: var(--text-primary); }
+    .sn--on, .sn--on:hover { background: var(--gradient-primary); color: var(--text-on-primary); font-weight: 800;
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2), inset 0 -3px 6px color-mix(in srgb, var(--accent) 12%, transparent), 0 8px 16px -10px var(--accent); }
+    .sep { width: 1px; height: 18px; background: var(--border-dark); margin: 0 6px; }
   `]
 })
 export class ContractsSubnavComponent {

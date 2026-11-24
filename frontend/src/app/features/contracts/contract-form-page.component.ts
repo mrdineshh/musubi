@@ -251,8 +251,13 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
         <section class="cmp-card block" *ngIf="f.kind === 'ORDER'" [hidden]="step() !== 1 || !accountChosen()" id="ctr-deal-section">
           <h2 class="sec">Deal</h2>
           <ng-container *ngIf="f.dealId; else newDeal">
-            <a class="deal-link" [routerLink]="['/deals', f.dealId]" id="ctr-deal-link">{{ linkedDealName() || 'Open the deal' }}</a>
-            <span class="hint tight">Every order has a deal. Its stage and amounts follow this order.</span>
+            <div class="deal-box">
+              <a class="deal-link" [routerLink]="['/deals', f.dealId]" id="ctr-deal-link">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                {{ linkedDealName() || 'Open the deal' }}
+              </a>
+              <span class="hint tight">This order is linked to the deal above. The deal's stage and amounts update automatically from this order.</span>
+            </div>
           </ng-container>
           <ng-template #newDeal>
             <p class="hint tight">A deal is created with this order. You are its owner, and its stage and amounts follow the contract.</p>
@@ -596,8 +601,9 @@ const REGION_CURRENCY: Record<ContractRegion, ContractCurrency> = { IND: 'INR', 
     .miss, .show-errors .miss { border-color: var(--danger) !important; box-shadow: 0 0 0 2px rgba(185, 28, 28, .16) !important; }
     .miss-box { outline: 2px solid color-mix(in srgb, var(--danger) 45%, transparent); outline-offset: 3px; border-radius: 10px; }
     .banner--err { background: var(--danger-light); border-color: var(--danger); color: var(--danger-hover); font-weight: 600; margin: 4px 0 10px; }
-    .deal-link { font-size: 13px; font-weight: 700; color: var(--c-brand-3); text-decoration: none; }
-    .deal-link:hover { text-decoration: underline; }
+    .deal-box { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+    .deal-link { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--accent-text); background: color-mix(in srgb, var(--accent) 10%, var(--bg-surface)); border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border)); text-decoration: none; transition: background .2s, border-color .2s; }
+    .deal-link:hover { background: color-mix(in srgb, var(--accent) 18%, var(--bg-surface)); border-color: var(--accent); text-decoration: none; }
     .deal-error { font-size: 12px; font-weight: 600; color: var(--danger); }
     .chip { border: 1px solid var(--c-line); background: var(--c-surface); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--c-ink-2); cursor: pointer; transition: background .12s, border-color .12s; }
     .chip:hover { border-color: var(--c-brand-3); }

@@ -25,6 +25,7 @@ import { FilterPanelComponent, FilterConfig } from '../../shared/components/filt
 import { CompanyFormComponent } from './components/company-form/company-form.component';
 
 import { BoardViewComponent } from '../../shared/components/board-view/board-view.component';
+import { ColumnPickerComponent } from '../../shared/components/column-picker/column-picker.component';
 import { ViewModeToggleComponent, ViewMode } from '../../shared/components/board-view/view-mode-toggle.component';
 import { LIFECYCLE_STAGES } from '../../shared/constants/lifecycle-stage-options';
 import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
@@ -60,7 +61,7 @@ function getLifecycleBadgeClass(stage?: string): string {
     DataTableComponent, SearchBarComponent, PaginationComponent, ConfirmationDialogComponent,
     LoadingStateComponent, EmptyStateComponent, ErrorStateComponent, FilterPanelComponent,
     CompanyFormComponent, ViewTabsComponent,
-    BoardViewComponent, ViewModeToggleComponent
+    BoardViewComponent, ViewModeToggleComponent, ColumnPickerComponent
   ],
   template: `
 
@@ -86,7 +87,7 @@ function getLifecycleBadgeClass(stage?: string): string {
     </div>
 
     <!-- Toolbar -->
-    <div class="toolbar-container" *ngIf="viewState() === 'list'">
+    <div class="toolbar-container">
       <div class="crm-toolbar">
         <crm-search-bar [value]="search()" (search)="onSearch($event)"></crm-search-bar>
         
@@ -99,6 +100,7 @@ function getLifecycleBadgeClass(stage?: string): string {
         <crm-view-mode-toggle [mode]="viewMode()" (modeChange)="onViewMode($event)"></crm-view-mode-toggle>
 
         <div style="margin-left: auto; display: flex; align-items: center; gap: 6px;">
+          <crm-column-picker *ngIf="viewMode() === 'table'" storageKey="companies" [columns]="columns" (hiddenChange)="hiddenCols.set($event)"></crm-column-picker>
           <span style="font-size: 11px; color: var(--text-secondary); font-weight: 500;">Sort by:</span>
           <select class="filter-select" style="min-width: 140px;" [ngModel]="sortColumn() + ',' + sortDirection()" (ngModelChange)="onSortChange($event)">
             <option value="createdAt,desc">Created Date (Newest)</option>
@@ -122,7 +124,7 @@ function getLifecycleBadgeClass(stage?: string): string {
     <div class="page-content" [ngSwitch]="viewState()">
       
       <!-- List View -->
-      <ng-container *ngSwitchCase="'list'">
+      <ng-container *ngIf="true">
       <ng-container *ngIf="viewMode() === 'table'">
         <crm-loading-state *ngIf="loading()" message="Loading companies..."></crm-loading-state>
         
@@ -140,7 +142,7 @@ function getLifecycleBadgeClass(stage?: string): string {
         <ng-container *ngIf="!loading() && !error() && companies().length > 0">
           <crm-data-table
             [rows]="companies()"
-            [columns]="columns"
+            [columns]="shownColumns()"
             [sortKey]="sortColumn()"
             [sortDir]="sortDirection()"
             (sortChange)="onTableSort($event.key, $event.dir)"
@@ -185,7 +187,7 @@ function getLifecycleBadgeClass(stage?: string): string {
       </crm-board-view>
 
       <!-- Create/Edit View (Rendered as inline or pseudo-modal) -->
-      <div *ngSwitchCase="'create'" class="modal-backdrop">
+      <div *ngIf="viewState() === 'create'" class="modal-backdrop">
         <div class="crm-modal-container rf-modal">
           <div class="crm-modal-header">
             <div class="crm-header-left">
@@ -209,7 +211,7 @@ function getLifecycleBadgeClass(stage?: string): string {
         </div>
       </div>
 
-      <div *ngSwitchCase="'edit'" class="modal-backdrop">
+      <div *ngIf="viewState() === 'edit'" class="modal-backdrop">
         <div class="crm-modal-container rf-modal">
           <div class="crm-modal-header">
             <div class="crm-header-left">
@@ -368,6 +370,17 @@ export class CompaniesPageComponent implements OnInit {
 
   /** Rendered columns = base + dynamic custom-property columns */
   columns: TableColumn[] = [...this.baseColumns];
+
+  /** Column keys the user switched off with the Columns picker. */
+  hiddenCols = signal<ReadonlySet<string>>(new Set());
+  private shownCache: { cols: TableColumn[]; hidden: ReadonlySet<string>; out: TableColumn[] } | null = null;
+  shownColumns(): TableColumn[] {
+    const hidden = this.hiddenCols();
+    if (!this.shownCache || this.shownCache.cols !== this.columns || this.shownCache.hidden !== hidden) {
+      this.shownCache = { cols: this.columns, hidden, out: this.columns.filter(c => !hidden.has(c.key)) };
+    }
+    return this.shownCache.out;
+  }
 
   private loadOwnerOptions() {
     this.userApi.listActive().subscribe({

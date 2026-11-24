@@ -3,7 +3,7 @@ import { Injectable, signal } from '@angular/core';
 export type TransitionStage = 0 | 1 | 2 | 3 | 4;
 
 /**
- * The animation played once after a fresh sign-in: the Musubi symbol appears, opens up, and the workspace is revealed
+ * The animation played once after a fresh sign-in: the Musubi logo appears with its name and tagline, turns as the text rolls back into it, and the workspace is revealed
  * as the symbol settles into the header. The overlay itself lives in SignInTransitionComponent; this holds its state.
  * Nothing plays when the person prefers reduced motion, or when a session is simply restored.
  */
@@ -30,10 +30,10 @@ export class SignInTransitionService {
     this.stage.set(0);
     this.running.set(true);
     const at = (ms: number, fn: () => void) => this.timers.push(setTimeout(fn, ms));
-    at(120, () => this.stage.set(1));
-    at(1500, () => this.stage.set(2));
-    at(2700, () => { this.measureTarget(); this.stage.set(3); });
-    at(4300, () => { this.stage.set(4); this.finish(); });
+    at(100, () => this.stage.set(1));    // the logo, "Musubi" and "Everything connected" appear, level with each other
+    at(1150, () => this.stage.set(2));   // the logo turns while the two lines roll back into it
+    at(1950, () => { this.measureTarget(); this.stage.set(3); });   // the logo moves to the top-left of the app
+    at(3000, () => { this.stage.set(4); this.finish(); });
     return true;
   }
 

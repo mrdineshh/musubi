@@ -81,10 +81,7 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
                   </a>
                 </div>
               </div>
-            </div>
-            <div class="profile-menu-wrap">
-              <button class="btn btn-icon btn-sm" (click)="openEdit()" title="Options">•••</button>
-            </div>
+            </div>
           </div>
 
         </div>
@@ -98,7 +95,7 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
           <div class="property-rows-list">
             <div class="property-row">
               <div class="prop-label-wrap">
-                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                 <span class="prop-label">Deal Name</span>
               </div>
               <span class="prop-value font-medium">{{ deal()?.dealName }}</span>
@@ -106,7 +103,7 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
 
             <div class="property-row">
               <div class="prop-label-wrap">
-                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
                 <span class="prop-label">Amount</span>
               </div>
               <span class="prop-value font-medium">
@@ -116,7 +113,7 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
 
             <div class="property-row">
               <div class="prop-label-wrap">
-                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>
+                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
                 <span class="prop-label">Top Line (Revenue)</span>
               </div>
               <span class="prop-value font-medium">
@@ -126,7 +123,7 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
 
             <div class="property-row">
               <div class="prop-label-wrap">
-                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"></polyline><polyline points="17 18 23 18 23 12"></polyline></svg>
+                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
                 <span class="prop-label">Bottom Line (Profit)</span>
               </div>
               <span class="prop-value font-medium">
@@ -136,7 +133,7 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
 
             <div class="property-row">
               <div class="prop-label-wrap">
-                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
                 <span class="prop-label">Deal Stage</span>
               </div>
               <span class="prop-value">
@@ -149,7 +146,7 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
 
             <div class="property-row">
               <div class="prop-label-wrap">
-                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
                 <span class="prop-label">Pipeline</span>
               </div>
               <span class="prop-value">{{ deal()?.pipeline || '—' }}</span>
@@ -157,7 +154,7 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
 
             <div class="property-row">
               <div class="prop-label-wrap">
-                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
+                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg>
                 <span class="prop-label">Deal Type</span>
               </div>
               <span class="prop-value">{{ deal()?.dealType || '—' }}</span>
@@ -165,7 +162,7 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
 
             <div class="property-row">
               <div class="prop-label-wrap">
-                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                 <span class="prop-label">Assigned Team</span>
               </div>
               <span class="prop-value">
@@ -178,7 +175,7 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
 
             <div class="property-row" *ngIf="deal()?.closeDate">
               <div class="prop-label-wrap">
-                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
                 <span class="prop-label">Close Date</span>
               </div>
               <span class="prop-value">{{ deal()?.closeDate | crmDate }}</span>
@@ -186,7 +183,7 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
 
             <div class="property-row" *ngIf="company()?.companyName">
               <div class="prop-label-wrap">
-                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"></path><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"></path></svg>
+                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4M10 10h4M10 14h4M10 18h4"/></svg>
                 <span class="prop-label">Company</span>
               </div>
               <span class="prop-value">
@@ -198,7 +195,7 @@ import { CrmCurrencyPipe } from '../../shared/pipes/crm-currency.pipe';
 
             <div class="property-row" *ngIf="deal()?.description">
               <div class="prop-label-wrap">
-                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                <svg class="prop-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="21" y1="6" x2="3" y2="6"/><line x1="15" y1="12" x2="3" y2="12"/><line x1="17" y1="18" x2="3" y2="18"/></svg>
                 <span class="prop-label">Description</span>
               </div>
               <span class="prop-value" style="white-space: pre-wrap;">{{ deal()?.description }}</span>

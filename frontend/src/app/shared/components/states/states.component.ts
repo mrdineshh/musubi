@@ -1,18 +1,15 @@
 import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { MusubiLoaderComponent } from '../musubi-logo/musubi-logo.component';
 
 @Component({
   selector: 'crm-loading-state',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, MusubiLoaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="crm-loader" role="status" [attr.aria-label]="message">
-      <div class="crm-loader-orbit" aria-hidden="true">
-        <span class="crm-loader-ring"></span>
-        <span class="crm-loader-ring crm-loader-ring--inner"></span>
-        <span class="crm-loader-dot"></span>
-      </div>
+      <crm-musubi-loader [size]="56"></crm-musubi-loader>
       <p class="crm-loader-text">{{ message }}</p>
     </div>
   `,

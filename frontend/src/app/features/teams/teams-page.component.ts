@@ -2,19 +2,20 @@ import { Component, OnInit, inject, ChangeDetectorRef, ChangeDetectionStrategy }
 import { CommonModule } from '@angular/common';
 import { formatCrmDate } from '../../shared/utils/date.utils';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { TeamApiService, TeamDetailDto } from '../../core/services/api/team-api.service';
 import { RbacService } from '../../core/auth/rbac.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
 import { TeamFormModalComponent } from './team-form-modal.component';
 import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
+import { LoadingStateComponent } from '../../shared/components/states/states.component';
 import { UserAvatarComponent } from '../../shared/components/user-avatar/user-avatar.component';
 
 @Component({
   selector: 'app-teams-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, TeamFormModalComponent, UserAvatarComponent],
+  imports: [CommonModule, FormsModule, RouterModule, TeamFormModalComponent, UserAvatarComponent, LoadingStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page-container">
@@ -68,10 +69,7 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
       </div>
 
       <!-- Loading State -->
-      <div class="state-container" *ngIf="isLoading">
-        <div class="spinner"></div>
-        <p class="state-text">Loading teams...</p>
-      </div>
+      <crm-loading-state *ngIf="isLoading" message="Loading teams..."></crm-loading-state>
 
       <!-- Error State -->
       <div class="state-container error-state" *ngIf="!isLoading && errorMessage">
@@ -98,116 +96,37 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
         </button>
       </div>
 
-      <!-- Teams Grid / Table -->
-      <div class="card table-card" *ngIf="!isLoading && !errorMessage && filteredTeams.length > 0">
-        <div class="table-responsive">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Team</th>
-                <th>Manager</th>
-                <th>Members</th>
-                <th>Status</th>
-                <th>Created</th>
-                <th class="text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let team of filteredTeams" [class.is-inactive]="!team.isActive">
-                <td>
-                  <div class="team-primary-cell">
-                    <a [routerLink]="['/teams', team.id]" class="team-name-link">{{ team.name }}</a>
-                    <span class="team-desc" *ngIf="team.description">{{ team.description }}</span>
-                  </div>
-                </td>
-                <td>
-                  <div class="manager-cell" *ngIf="team.manager">
-                    <crm-user-avatar [name]="team.manager.name" [email]="team.manager.email" [picture]="team.manager.profilePicture" [size]="28"></crm-user-avatar>
-                    <div class="manager-meta">
-                      <span class="manager-name">{{ team.manager.name }}</span>
-                      <span class="manager-email">{{ team.manager.email }}</span>
-                    </div>
-                  </div>
-                  <span class="text-muted" *ngIf="!team.manager">Unassigned</span>
-                </td>
-                <td>
-                  <span class="badge badge-subtle">
-                    {{ team.memberCount }} {{ team.memberCount === 1 ? 'member' : 'members' }}
-                  </span>
-                </td>
-                <td>
-                  <span class="status-badge" [class.status-active]="team.isActive" [class.status-inactive]="!team.isActive">
-                    {{ team.isActive ? 'Active' : 'Inactive' }}
-                  </span>
-                </td>
-                <td>
-                  <span class="date-cell">{{ formatDate(team.createdAt) }}</span>
-                </td>
-                <td class="text-right">
-                  <div class="action-buttons">
-                    <a [routerLink]="['/teams', team.id]" class="btn-icon" title="View Team Details" aria-label="View Team Details">
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                        <circle cx="12" cy="12" r="3"></circle>
-                      </svg>
-                    </a>
-
-                    <button
-                      *ngIf="rbac.can('team.edit')"
-                      class="btn-icon btn-edit"
-                      (click)="openEditModal(team)"
-                      title="Edit Team"
-                      aria-label="Edit Team"
-                    >
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                      </svg>
-                    </button>
-
-                    <button
-                      *ngIf="team.isActive && rbac.can('team.deactivate')"
-                      class="btn-icon btn-warning-action"
-                      (click)="toggleTeamStatus(team)"
-                      title="Deactivate Team"
-                      aria-label="Deactivate Team"
-                    >
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="12" cy="12" r="10"></circle>
-                        <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
-                      </svg>
-                    </button>
-
-                    <button
-                      *ngIf="!team.isActive && rbac.can('team.activate')"
-                      class="btn-icon btn-success-action"
-                      (click)="toggleTeamStatus(team)"
-                      title="Activate Team"
-                      aria-label="Activate Team"
-                    >
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
-                      </svg>
-                    </button>
-
-                    <button
-                      *ngIf="isAdmin || rbac.can('team.delete')"
-                      class="btn-icon btn-delete"
-                      (click)="deleteTeam(team)"
-                      title="Delete Team Permanently"
-                      aria-label="Delete Team"
-                    >
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <polyline points="3 6 5 6 21 6"></polyline>
-                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                      </svg>
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+      <!-- Teams: cards that rise in one after another; only this area scrolls -->
+      <div class="teams-scroll" *ngIf="!isLoading && !errorMessage && filteredTeams.length > 0">
+        <div class="teams-grid">
+          <article class="team-card" *ngFor="let team of filteredTeams; let i = index" [style.--i]="i" [class.is-inactive]="!team.isActive"
+                   [routerLink]="['/teams', team.id]" tabindex="0" (keydown.enter)="goTo(team)">
+            <div class="tc-top">
+              <span class="tc-badge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+              <div class="tc-title">
+                <h3>{{ team.name }}</h3>
+                <span class="tc-status" [class.off]="!team.isActive"><i></i>{{ team.isActive ? 'Active' : 'Inactive' }}</span>
+              </div>
+              <div class="tc-actions" (click)="$event.stopPropagation()">
+                <button *ngIf="rbac.can('team.edit')" type="button" class="tc-act" (click)="openEditModal(team)" title="Edit team" aria-label="Edit team"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                <button *ngIf="team.isActive && rbac.can('team.deactivate')" type="button" class="tc-act warn" (click)="toggleTeamStatus(team)" title="Deactivate team" aria-label="Deactivate team"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg></button>
+                <button *ngIf="!team.isActive && rbac.can('team.activate')" type="button" class="tc-act ok" (click)="toggleTeamStatus(team)" title="Activate team" aria-label="Activate team"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></button>
+                <button *ngIf="isAdmin || rbac.can('team.delete')" type="button" class="tc-act danger" (click)="deleteTeam(team)" title="Delete team" aria-label="Delete team"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+              </div>
+            </div>
+            <p class="tc-desc">{{ team.description || 'No description yet.' }}</p>
+            <div class="tc-foot">
+              <div class="tc-manager" *ngIf="team.manager">
+                <crm-user-avatar [name]="team.manager.name" [email]="team.manager.email" [picture]="team.manager.profilePicture" [size]="26"></crm-user-avatar>
+                <div class="tc-manager-meta"><span class="tc-manager-name">{{ team.manager.name }}</span><span class="tc-manager-role">Manager</span></div>
+              </div>
+              <div class="tc-manager" *ngIf="!team.manager"><span class="tc-manager-role">No manager yet</span></div>
+              <div class="tc-meta">
+                <span class="tc-count"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> {{ team.memberCount }}</span>
+                <span class="tc-date">{{ formatDate(team.createdAt) }}</span>
+              </div>
+            </div>
+          </article>
         </div>
       </div>
 
@@ -222,6 +141,49 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
     </div>
   `,
   styles: [`
+    :host { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+    .page-container { display: flex; flex-direction: column; height: 100%; min-height: 0; gap: 10px; }
+    .teams-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 2px 4px 16px 2px; }
+    .teams-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 14px; }
+    .team-card { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 14px 14px 12px; cursor: pointer; overflow: hidden;
+      background: var(--bg-surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-card);
+      animation: tc-in 0.5s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) backwards; animation-delay: calc(var(--i, 0) * 55ms);
+      transition: transform 0.25s var(--ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)), box-shadow 0.25s, border-color 0.25s; }
+    .team-card::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--gradient-brand); transform: scaleX(0); transform-origin: left; transition: transform 0.35s var(--ease-out, ease); }
+    .team-card::after { content: ''; position: absolute; right: -40px; top: -40px; width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%); opacity: 0; transition: opacity 0.35s; pointer-events: none; }
+    .team-card:hover, .team-card:focus-visible { transform: translateY(-4px); box-shadow: var(--shadow-card-hover); border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); outline: none; }
+    .team-card:hover::before, .team-card:focus-visible::before { transform: scaleX(1); }
+    .team-card:hover::after { opacity: 1; }
+    .team-card.is-inactive { opacity: 0.72; }
+    @keyframes tc-in { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: none; } }
+    .tc-top { display: flex; align-items: center; gap: 10px; }
+    .tc-badge { flex: none; width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; color: #fff;
+      background: linear-gradient(135deg, var(--musubi-blue), var(--musubi-cyan) 60%, var(--musubi-green)); box-shadow: 0 6px 14px -8px var(--musubi-blue); transition: transform 0.3s var(--ease-spring, ease); }
+    .team-card:hover .tc-badge { transform: rotate(-6deg) scale(1.08); }
+    .tc-title { flex: 1; min-width: 0; }
+    .tc-title h3 { margin: 0; font-size: 13px; font-weight: 800; letter-spacing: -0.01em; color: var(--text-heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tc-status { display: inline-flex; align-items: center; gap: 5px; font-size: 9.5px; font-weight: 700; color: var(--accent-text); }
+    .tc-status i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); animation: tc-pulse 2s ease-out infinite; }
+    .tc-status.off { color: var(--text-muted); } .tc-status.off i { background: var(--text-muted); animation: none; }
+    @keyframes tc-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); } 70%, 100% { box-shadow: 0 0 0 6px transparent; } }
+    .tc-actions { display: flex; gap: 4px; opacity: 0; transform: translateX(6px); transition: opacity 0.2s, transform 0.25s var(--ease-out, ease); }
+    .team-card:hover .tc-actions, .team-card:focus-within .tc-actions { opacity: 1; transform: none; }
+    .tc-act { width: 24px; height: 24px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-secondary); cursor: pointer; transition: all 0.15s; }
+    .tc-act:hover { color: var(--brand-text); border-color: var(--primary); background: var(--primary-50); transform: translateY(-1px); }
+    .tc-act.warn:hover { color: var(--warning); border-color: var(--warning-border); background: var(--warning-bg); }
+    .tc-act.ok:hover { color: var(--success); border-color: var(--success-border); background: var(--success-bg); }
+    .tc-act.danger:hover { color: var(--danger); border-color: var(--danger-border); background: var(--danger-light); }
+    .tc-desc { margin: 0; font-size: 10.5px; line-height: 1.5; color: var(--text-secondary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 3em; }
+    .tc-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 10px; border-top: 1px dashed var(--border); margin-top: auto; }
+    .tc-manager { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .tc-manager-meta { display: flex; flex-direction: column; min-width: 0; }
+    .tc-manager-name { font-size: 10.5px; font-weight: 700; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tc-manager-role { font-size: 9px; color: var(--text-muted); }
+    .tc-meta { display: flex; align-items: center; gap: 8px; flex: none; }
+    .tc-count { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; color: var(--brand-text); background: var(--primary-50); border: 1px solid var(--primary-200); }
+    .tc-date { font-size: 9.5px; color: var(--text-muted); }
+    @media (prefers-reduced-motion: reduce) { .team-card, .tc-badge, .tc-actions { animation: none; transition: none; } .tc-status i { animation: none; } }
+
     .page-container {
       padding: 0;
       
@@ -504,6 +466,8 @@ export class TeamsPageComponent implements OnInit {
   private toast = inject(ToastService);
   private confirmDialog = inject(ConfirmDialogService);
   private cdr = inject(ChangeDetectorRef);
+  private router = inject(Router);
+  goTo(team: TeamDetailDto) { this.router.navigate(['/teams', team.id]); }
 
   teams: TeamDetailDto[] = [];
   filteredTeams: TeamDetailDto[] = [];

@@ -1,6 +1,7 @@
 import { Component, Input, OnInit, OnChanges, SimpleChanges, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { FavoritesService } from '../../../core/services/favorites.service';
 import { ActivityApiService, ActivityResponse, ActivityType } from '../../../core/services/api/activity-api.service';
 import { MeetingResponse } from '../../../core/services/api/meeting-api.service';
 import { parseUtcDate } from '../../utils/date.utils';
@@ -264,6 +265,11 @@ function meetingType(a: ActivityResponse): string {
         </div>
 
         <div class="tl-tools">
+          <button type="button" class="tl-chip" [class.on]="favOnly()" (click)="favOnly.set(!favOnly())"
+                  [attr.aria-pressed]="favOnly()" title="Only the activities you starred">
+            <span>{{ favOnly() ? '★' : '☆' }}</span>
+            <span>Favourites</span>
+          </button>
           <button type="button" class="tl-chip" [class.on]="mineOnly()" (click)="mineOnly.set(!mineOnly())"
                   [attr.aria-pressed]="mineOnly()" title="Only activities you created or take part in (attendee, sender or recipient)">
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
@@ -410,8 +416,8 @@ function meetingType(a: ActivityResponse): string {
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
         </div>
         @if (isFiltering()) {
-          <p class="empty-title">No {{ selectedTab() === 'ALL' ? 'activities' : selectedTab().toLowerCase() + 's' }} match {{ activeFilterCount() === 0 ? 'Mine' : 'these filters' }}</p>
-          <button type="button" class="tl-clear" (click)="clearFilters(); mineOnly.set(false)">Show everything</button>
+          <p class="empty-title">No {{ selectedTab() === 'ALL' ? 'activities' : selectedTab().toLowerCase() + 's' }} match {{ activeFilterCount() === 0 ? (favOnly() ? 'Favourites' : 'Mine') : 'these filters' }}</p>
+          <button type="button" class="tl-clear" (click)="clearFilters(); mineOnly.set(false); favOnly.set(false)">Show everything</button>
         } @else {
           <p class="empty-title">No {{ selectedTab() === 'ALL' ? 'activities' : selectedTab().toLowerCase() + 's' }} logged yet</p>
           <p class="empty-subtitle">Use the buttons above to log notes, record calls, create tasks, schedule meetings, or send emails.</p>
@@ -829,6 +835,9 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
   // ─── Filters ───────────────────────────────────────────────────────────
   /** Only what the signed-in user created or takes part in. */
   mineOnly = signal(false);
+  /** Only starred activities (a thread counts when any of its messages is starred). */
+  favOnly = signal(false);
+  private favs = inject(FavoritesService);
   showFilters = signal(false);
   /** Each tab keeps its own filters. */
   private filters = signal<Record<string, TimelineFilter>>({});
@@ -837,7 +846,7 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
     const f = this.currentFilter();
     return (f.range !== 'ANY' ? 1 : 0) + [f.direction, f.outcome, f.status, f.priority, f.meetType, f.campaign, f.deleted].filter(Boolean).length;
   });
-  isFiltering = computed(() => this.mineOnly() || this.activeFilterCount() > 0);
+  isFiltering = computed(() => this.mineOnly() || this.favOnly() || this.activeFilterCount() > 0);
 
   readonly rangeOptions: SelectMenuOption[] = [
     { value: 'ANY', label: 'Any time' }, { value: 'TODAY', label: 'Today' }, { value: '7', label: 'Last 7 days' },
@@ -873,8 +882,11 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
     const list = this.allActivities();
     const f = this.filters()[tab] ?? EMPTY_FILTER;
     const mine = this.mineOnly();
+    const onlyFav = this.favOnly();
+    const starred = this.favs.all();
+    const starredThreads = new Set(list.filter(a => a.gmailThreadId && starred.has(a.id)).map(a => a.gmailThreadId!));
     const byType = tab === 'ALL' ? list : list.filter(a => a.activityType === tab);
-    if (!mine && f === EMPTY_FILTER) return byType;
+    if (!mine && !onlyFav && f === EMPTY_FILTER) return byType;
 
     const me = this.rbac.profile();
     const myId = me?.id ?? '';
@@ -886,6 +898,7 @@ export class ActivityTimelineComponent implements OnInit, OnChanges {
 
     return byType.filter(a => {
       if (mine && !involves(a, myId, myEmail)) return false;
+      if (onlyFav && !starred.has(a.id) && !(a.gmailThreadId && starredThreads.has(a.gmailThreadId))) return false;
       if (from !== null || to !== null) {
         const t = parseUtcDate(a.meeting?.startTime || a.activityDate || a.createdAt)?.getTime() ?? 0;
         if (from !== null && t < from) return false;

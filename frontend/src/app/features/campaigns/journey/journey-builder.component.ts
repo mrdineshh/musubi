@@ -184,13 +184,13 @@ const ZOOMS = [0.6, 0.75, 0.9, 1, 1.15, 1.3];
     .canvas {
       flex: 1; min-width: 0; overflow: auto; padding: 28px 24px 40px;
       background-color: var(--bg-surface-subtle);
-      background-image: radial-gradient(circle, var(--bg-surface-subtle) 1.2px, transparent 1.4px);
+      background-image: radial-gradient(circle, color-mix(in srgb, var(--text-muted) 42%, transparent) 1.3px, transparent 1.7px);
       background-size: 22px 22px;
     }
     .tree { width: max-content; min-width: 100%; margin: 0 auto; display: flex; flex-direction: column; align-items: center; }
     .designer--view .canvas { min-height: 420px; }
 
-    .start { display: inline-flex; align-items: center; gap: 10px; padding: 8px 18px 8px 8px; border-radius: 999px; color: var(--text-on-primary); background: linear-gradient(135deg, var(--c-brand) 0%, var(--c-brand-2) 100%); box-shadow: 0 8px 20px -10px rgba(10, 14, 35, 0.8); animation: cmpPop 0.4s var(--c-spring) both; }
+    .start { display: inline-flex; align-items: center; gap: 10px; padding: 8px 18px 8px 8px; border-radius: 999px; color: var(--text-on-primary); background: var(--gradient-primary); box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2), 0 10px 22px -10px var(--accent); animation: cmpPop 0.4s var(--c-spring) both; }
     .start-ico { width: 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, var(--bg-surface) 18%, transparent); display: inline-flex; align-items: center; justify-content: center; }
     .start-text b { display: block; font-size: 13px; }
     .start-text small { display: block; font-size: 11.5px; opacity: 0.85; }

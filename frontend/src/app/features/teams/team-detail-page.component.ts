@@ -10,129 +10,57 @@ import { ToastService } from '../../core/services/toast.service';
 import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
 import { TeamFormModalComponent } from './team-form-modal.component';
 import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
+import { LoadingStateComponent } from '../../shared/components/states/states.component';
 import { UserAvatarComponent } from '../../shared/components/user-avatar/user-avatar.component';
 
 @Component({
   selector: 'app-team-detail-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, TeamFormModalComponent, UserAvatarComponent],
+  imports: [CommonModule, FormsModule, RouterModule, TeamFormModalComponent, UserAvatarComponent, LoadingStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="page-container" *ngIf="team">
-      <!-- Breadcrumbs & Back Nav -->
-      <div class="breadcrumb-bar">
-        <a routerLink="/teams" class="back-link">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polyline points="15 18 9 12 15 6"></polyline>
-          </svg>
-          Back to Teams
-        </a>
-      </div>
-
-      <!-- Overview Header Card -->
-      <div class="card overview-card">
-        <div class="overview-header">
-          <div class="team-title-wrap">
-            <div class="team-badge-large">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                <circle cx="9" cy="7" r="4"></circle>
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-              </svg>
-            </div>
-            <div class="team-title-meta">
-              <div class="team-name-row">
-                <h1 class="team-title">{{ team.name }}</h1>
-                <span class="status-badge" [class.status-active]="team.isActive" [class.status-inactive]="!team.isActive">
-                  {{ team.isActive ? 'Active' : 'Inactive' }}
-                </span>
-              </div>
-              <p class="team-description" *ngIf="team.description">{{ team.description }}</p>
-            </div>
+    <div class="page-container td-layout" *ngIf="team">
+      <!-- Left: who this team is, at a glance; actions underneath -->
+      <aside class="td-side">
+        <a routerLink="/teams" class="back-link"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg> Back to Teams</a>
+        <div class="td-card td-id">
+          <div class="td-icons">
+            <button *ngIf="rbac.can('team.edit')" type="button" class="td-ic" (click)="openEditModal()" title="Edit details" aria-label="Edit details">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            </button>
+            <button *ngIf="team.isActive && rbac.can('team.deactivate')" type="button" class="td-ic warn" (click)="toggleStatus()" title="Deactivate team" aria-label="Deactivate team">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+            </button>
+            <button *ngIf="!team.isActive && rbac.can('team.activate')" type="button" class="td-ic ok" (click)="toggleStatus()" title="Reactivate team" aria-label="Reactivate team">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </button>
+            <button *ngIf="isAdmin || rbac.can('team.delete')" type="button" class="td-ic danger" (click)="deleteTeam()" title="Delete team permanently" aria-label="Delete team">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            </button>
           </div>
-
-          <!-- Header Actions Group -->
-          <div class="overview-actions">
-            <button
-              *ngIf="rbac.can('team.edit')"
-              class="btn btn-secondary"
-              (click)="openEditModal()"
-            >
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-              </svg>
-              Edit Details
-            </button>
-
-            <button
-              *ngIf="team.isActive && rbac.can('team.deactivate')"
-              class="btn btn-secondary btn-warning-action"
-              (click)="toggleStatus()"
-            >
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="10"></circle>
-                <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
-              </svg>
-              Deactivate
-            </button>
-
-            <button
-              *ngIf="!team.isActive && rbac.can('team.activate')"
-              class="btn btn-secondary btn-success-action"
-              (click)="toggleStatus()"
-            >
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-                <polyline points="22 4 12 14.01 9 11.01"></polyline>
-              </svg>
-              Reactivate
-            </button>
-
-            <button
-              *ngIf="isAdmin || rbac.can('team.delete')"
-              class="btn btn-danger"
-              (click)="deleteTeam()"
-              title="Delete Team Permanently"
-            >
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <polyline points="3 6 5 6 21 6"></polyline>
-                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-              </svg>
-              Delete Team
-            </button>
+          <span class="td-badge"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+          <h1 class="td-name">{{ team.name }}</h1>
+          <span class="td-status" [class.off]="!team.isActive"><i></i>{{ team.isActive ? 'Active' : 'Inactive' }}</span>
+          <p class="td-desc" *ngIf="team.description">{{ team.description }}</p>
+        </div>
+        <div class="td-card td-facts">
+          <div class="td-fact">
+            <span class="td-fact-label">Team manager</span>
+            <div class="td-manager" *ngIf="team.manager">
+              <crm-user-avatar [name]="team.manager.name" [email]="team.manager.email" [picture]="team.manager.profilePicture" [size]="34"></crm-user-avatar>
+              <div class="td-manager-meta"><span class="td-manager-name">{{ team.manager.name }}</span><span class="td-manager-email">{{ team.manager.email }}</span></div>
+            </div>
+            <span class="td-fact-value text-muted" *ngIf="!team.manager">Unassigned</span>
+          </div>
+          <div class="td-fact-row">
+            <div class="td-fact"><span class="td-fact-label">Members</span><span class="td-fact-big">{{ team.members.length || team.memberCount || 0 }}</span></div>
+            <div class="td-fact"><span class="td-fact-label">Created</span><span class="td-fact-value">{{ formatDate(team.createdAt) }}</span></div>
           </div>
         </div>
+      </aside>
 
-        <div class="overview-grid">
-          <!-- Manager Info Box -->
-          <div class="info-box">
-            <span class="info-label">Team Manager</span>
-            <div class="manager-display" *ngIf="team.manager">
-              <crm-user-avatar [name]="team.manager.name" [email]="team.manager.email" [picture]="team.manager.profilePicture" [size]="36"></crm-user-avatar>
-              <div class="manager-details">
-                <span class="manager-name">{{ team.manager.name }}</span>
-                <span class="manager-email">{{ team.manager.email }}</span>
-              </div>
-            </div>
-            <span class="info-value text-muted" *ngIf="!team.manager">Unassigned</span>
-          </div>
-
-          <!-- Member Count Box -->
-          <div class="info-box">
-            <span class="info-label">Members</span>
-            <span class="info-value">{{ team.members.length || team.memberCount || 0 }}</span>
-          </div>
-
-          <!-- Created Date Box -->
-          <div class="info-box">
-            <span class="info-label">Created On</span>
-            <span class="info-value">{{ formatDate(team.createdAt) }}</span>
-          </div>
-        </div>
-      </div>
-
+      <!-- Right: members and assigned records; only this area scrolls -->
+      <section class="td-main">
       <!-- Navigation Tabs -->
       <div class="tabs-nav">
         <button
@@ -151,6 +79,7 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
         </button>
       </div>
 
+      <div class="td-scroll">
       <!-- Tab 1: Members -->
       <div class="tab-content" *ngIf="activeTab === 'members'">
         <div class="card table-card">
@@ -275,10 +204,7 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
           </div>
 
           <!-- Loading records -->
-          <div class="state-container" *ngIf="isLoadingRecords">
-            <div class="spinner"></div>
-            <p class="state-text">Loading assigned {{ recordType.toLowerCase() }}s...</p>
-          </div>
+          <crm-loading-state *ngIf="isLoadingRecords" [message]="'Loading assigned ' + recordLabel() + '...'"></crm-loading-state>
 
           <!-- Empty records state -->
           <div class="empty-records" *ngIf="!isLoadingRecords && records.length === 0">
@@ -365,37 +291,38 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
         </div>
       </div>
 
-      <!-- Add Member Modal -->
-      <div class="modal-backdrop" *ngIf="isAddMemberModalOpen" (click)="isAddMemberModalOpen = false">
-        <div class="modal-dialog" (click)="$event.stopPropagation()">
-          <div class="modal-header">
-            <h3 class="modal-title">Add Team Member</h3>
-            <button type="button" class="btn-close" (click)="isAddMemberModalOpen = false" aria-label="Close">✕</button>
+      </div>
+      </section>
+
+      <!-- Add Member: search, pick a person from the list, confirm -->
+      <div class="am-backdrop" *ngIf="isAddMemberModalOpen" (click)="isAddMemberModalOpen = false">
+        <div class="am-dialog" role="dialog" aria-modal="true" aria-label="Add team member" (click)="$event.stopPropagation()">
+          <div class="am-head">
+            <span class="am-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg></span>
+            <div class="am-head-text"><h3>Add team member</h3><p>Pick someone from the active CRM users</p></div>
+            <button type="button" class="am-close" (click)="isAddMemberModalOpen = false" aria-label="Close">✕</button>
           </div>
-          <div class="modal-body">
-            <div class="form-group">
-              <label class="form-label" for="add-user-select">Select Active User</label>
-              <select id="add-user-select" class="form-control" [(ngModel)]="selectedAddUserId">
-                <option [ngValue]="''" disabled selected>Choose a user to add...</option>
-                <option *ngFor="let u of nonMembers" [value]="u.id">
-                  {{ u.name }} ({{ u.email }})
-                </option>
-              </select>
-            </div>
-            <div class="field-error" *ngIf="nonMembers.length === 0">
-              All active CRM users are already members of this team.
-            </div>
+          <div class="am-search">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" placeholder="Search by name or email" [(ngModel)]="addMemberQuery" name="addMemberQuery" autocomplete="off" />
           </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" (click)="isAddMemberModalOpen = false">Cancel</button>
-            <button
-              type="button"
-              class="btn btn-primary"
-              [disabled]="!selectedAddUserId || isAddingMember"
-              (click)="submitAddMember()"
-            >
-              {{ isAddingMember ? 'Adding...' : 'Add Member' }}
+          <div class="am-list">
+            <button type="button" class="am-row" *ngFor="let u of filteredNonMembers(); let i = index" [style.--i]="i"
+                    [class.sel]="selectedAddUserId === u.id" (click)="selectedAddUserId = u.id" (dblclick)="selectedAddUserId = u.id; submitAddMember()">
+              <crm-user-avatar [name]="u.name" [email]="u.email" [size]="32"></crm-user-avatar>
+              <span class="am-meta"><b>{{ u.name }}</b><i>{{ u.email }}</i></span>
+              <span class="am-check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
             </button>
+            <div class="am-empty" *ngIf="filteredNonMembers().length === 0">
+              {{ nonMembers.length === 0 ? 'Everyone active is already on this team.' : 'No one matches that search.' }}
+            </div>
+          </div>
+          <div class="am-foot">
+            <span class="am-hint">{{ selectedAddUserId ? '1 person selected' : 'Select a person' }}</span>
+            <div class="am-foot-btns">
+              <button type="button" class="btn btn-secondary" (click)="isAddMemberModalOpen = false">Cancel</button>
+              <button type="button" class="btn btn-primary" [disabled]="!selectedAddUserId || isAddingMember" (click)="submitAddMember()">{{ isAddingMember ? 'Adding...' : 'Add member' }}</button>
+            </div>
           </div>
         </div>
       </div>
@@ -411,10 +338,78 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
     </div>
   `,
   styles: [`
+    .td-id { position: relative; }
+    .td-icons { position: absolute; top: 12px; right: 12px; display: flex; gap: 6px; }
+    .td-ic { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-secondary); cursor: pointer;
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2), 0 6px 12px -8px rgba(20, 90, 110, 0.4); transition: transform 0.2s var(--ease-spring, ease), background 0.2s, color 0.2s, border-color 0.2s; }
+    .td-ic:hover { transform: translateY(-2px) scale(1.06); color: var(--text-on-primary); background: var(--gradient-primary); border-color: transparent; }
+    .td-ic.warn:hover { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+    .td-ic.ok:hover { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+    .td-ic.danger:hover { background: var(--danger-light); color: var(--danger); border-color: var(--danger-border); }
+
+    .am-backdrop { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center; padding: 20px; background: var(--bg-overlay); animation: am-fade 0.2s ease; }
+    .am-dialog { width: min(440px, 100%); height: min(520px, 100%); display: flex; flex-direction: column; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-pop); overflow: hidden; animation: am-pop 0.32s var(--ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)); }
+    @keyframes am-fade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes am-pop { from { opacity: 0; transform: translateY(16px) scale(0.95); } to { opacity: 1; transform: none; } }
+    .am-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--border-light); background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 9%, var(--bg-surface)), var(--bg-surface)); }
+    .am-icon { flex: none; width: 36px; height: 36px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; color: var(--accent-text); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+    .am-head-text { flex: 1; min-width: 0; } .am-head-text h3 { margin: 0; font-size: 14px; font-weight: 800; color: var(--text-heading); } .am-head-text p { margin: 2px 0 0; font-size: 10.5px; color: var(--text-muted); }
+    .am-close { flex: none; width: 26px; height: 26px; border: 0; border-radius: 8px; background: transparent; color: var(--text-muted); cursor: pointer; font-size: 12px; transition: background 0.15s, color 0.15s, transform 0.2s; }
+    .am-close:hover { background: var(--bg-surface-hover); color: var(--text-primary); transform: rotate(90deg); }
+    .am-search { display: flex; align-items: center; gap: 8px; margin: 12px 16px 6px; padding: 0 12px; height: 36px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-surface-subtle); color: var(--text-muted); transition: border-color 0.15s, box-shadow 0.15s, background 0.15s; }
+    .am-search:focus-within { border-color: var(--accent); background: var(--bg-surface); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+    .am-search input { flex: 1; border: 0; outline: 0; background: transparent; font: inherit; font-size: 12px; color: var(--text-primary); }
+    .am-list { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 10px 8px; display: flex; flex-direction: column; gap: 4px; }
+    .am-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; text-align: left; border: 1px solid transparent; border-radius: 10px; background: transparent; cursor: pointer; font: inherit;
+      animation: am-row-in 0.3s var(--ease-out, ease) backwards; animation-delay: calc(var(--i, 0) * 25ms); transition: background 0.15s, border-color 0.15s, transform 0.18s; }
+    @keyframes am-row-in { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+    .am-row:hover { background: var(--bg-surface-hover); transform: translateX(2px); }
+    .am-row.sel { background: color-mix(in srgb, var(--accent) 12%, transparent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+    .am-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .am-meta b { font-size: 12px; font-weight: 700; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .am-meta i { font-style: normal; font-size: 10.5px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .am-check { flex: none; width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: transparent; border: 1.5px solid var(--border-dark); transition: all 0.2s var(--ease-spring, ease); }
+    .am-row.sel .am-check { color: #062e1a; background: var(--accent); border-color: var(--accent); transform: scale(1.1); }
+    .am-empty { padding: 28px 12px; text-align: center; font-size: 11.5px; color: var(--text-muted); }
+    .am-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--border-light); background: var(--bg-surface-subtle); }
+    .am-hint { font-size: 10.5px; color: var(--text-muted); } .am-foot-btns { display: flex; gap: 8px; }
+    @media (prefers-reduced-motion: reduce) { .am-dialog, .am-backdrop, .am-row { animation: none; } }
+
+    :host { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+    .td-layout { display: grid; grid-template-columns: 276px minmax(0, 1fr); gap: 14px; height: 100%; min-height: 0; align-items: stretch; }
+    .td-side { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; padding-right: 2px; animation: td-in 0.45s var(--ease-out, ease) backwards; }
+    .td-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; animation: td-in 0.45s var(--ease-out, ease) 0.08s backwards; }
+    .td-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 2px 2px 14px; }
+    @keyframes td-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    .td-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; box-shadow: var(--shadow-card); }
+    .td-id { position: relative; overflow: hidden; }
+    .td-id::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--gradient-brand); }
+    .td-badge { display: inline-flex; width: 40px; height: 40px; border-radius: 12px; align-items: center; justify-content: center; color: #fff; margin-bottom: 8px;
+      background: linear-gradient(135deg, var(--musubi-blue), var(--musubi-cyan) 60%, var(--musubi-green)); box-shadow: 0 8px 16px -10px var(--musubi-blue); }
+    .td-name { margin: 0 0 4px; font-size: 16px; font-weight: 800; letter-spacing: -0.015em; color: var(--text-heading); overflow-wrap: anywhere; }
+    .td-status { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 700; color: var(--accent-text); }
+    .td-status i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: td-pulse 2s ease-out infinite; }
+    .td-status.off { color: var(--text-muted); } .td-status.off i { background: var(--text-muted); animation: none; }
+    @keyframes td-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); } 70%, 100% { box-shadow: 0 0 0 6px transparent; } }
+    .td-desc { margin: 8px 0 0; font-size: 11px; line-height: 1.5; color: var(--text-secondary); }
+    .td-facts { display: flex; flex-direction: column; gap: 12px; }
+    .td-fact { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .td-fact-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
+    .td-fact-label { font-size: 9px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); }
+    .td-fact-value { font-size: 11.5px; font-weight: 700; color: var(--text-primary); }
+    .td-fact-big { font-size: 20px; font-weight: 800; line-height: 1.1; color: var(--brand-text); }
+    .td-manager { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .td-manager-meta { display: flex; flex-direction: column; min-width: 0; }
+    .td-manager-name { font-size: 11.5px; font-weight: 700; color: var(--text-primary); }
+    .td-manager-email { font-size: 9.5px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; }
+    .td-actions { display: flex; flex-direction: column; gap: 6px; }
+    .td-actions .btn { width: 100%; justify-content: flex-start; }
+    .tabs-nav { flex: none; }
+    @media (max-width: 900px) { .td-layout { grid-template-columns: 1fr; height: auto; } .td-side, .td-main { overflow: visible; } }
+    @media (prefers-reduced-motion: reduce) { .td-side, .td-main { animation: none; } .td-status i { animation: none; } }
+
     .page-container {
-      padding: 8px 12px 14px;
-      max-width: 1400px;
-      margin: 0 auto;
+      padding: 0;
     }
 
     .breadcrumb-bar {
@@ -906,6 +901,13 @@ import { UserAvatarComponent } from '../../shared/components/user-avatar/user-av
   styleUrls: ['../../shared/styles/teams-shared.css']
 })
 export class TeamDetailPageComponent implements OnInit {
+  addMemberQuery = '';
+  filteredNonMembers() {
+    const q = this.addMemberQuery.trim().toLowerCase();
+    return q ? this.nonMembers.filter(u => (u.name || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q)) : this.nonMembers;
+  }
+  recordLabel(): string { return ({ COMPANY: 'companies', CONTACT: 'contacts', DEAL: 'deals' } as Record<string, string>)[this.recordType] || 'records'; }
+
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private teamApi = inject(TeamApiService);
@@ -974,17 +976,18 @@ export class TeamDetailPageComponent implements OnInit {
     this.recordType = type;
     this.isLoadingRecords = true;
     this.records = [];
+    this.cdr.markForCheck();
 
     this.teamApi.getTeamRecords(this.teamId, type).subscribe({
       next: (res) => {
         this.isLoadingRecords = false;
-        this.records = res.data || [];
-        this.cdr.markForCheck();
+        this.records = Array.isArray(res?.data) ? res.data : [];
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.isLoadingRecords = false;
         this.toast.error('Failed to load assigned records: ' + (err.error?.message || err.message));
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       }
     });
   }
@@ -1048,6 +1051,7 @@ export class TeamDetailPageComponent implements OnInit {
   }
 
   openAddMemberModal(): void {
+    this.addMemberQuery = '';
     this.selectedAddUserId = '';
     this.userApi.listAssignable().subscribe({
       next: (res) => {
