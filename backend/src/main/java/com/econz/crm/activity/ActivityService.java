@@ -434,8 +434,12 @@ public class ActivityService {
         String typeStr = activityType != null ? activityType.name() : null;
         List<Activity> activities = activityRepository.findActivitiesForEntity(entityType.name(), entityId, typeStr);
 
+        // An activity is visible through the record whose timeline this is, and only through it: the actor needs the activity
+        // right on THIS record. The activity right on another record the same activity is linked to does not show it here.
+        if (actor != null && !recordAccessService.canActivityOnRecord(actor, entityType, entityId)) {
+            return List.of();
+        }
         List<ActivityResponse> responses = activities.stream()
-                .filter(a -> actor == null || recordAccessService.canAccessActivity(actor, a))
                 .map(a -> {
                     List<AssociationResponse> associations = associationRepository
                             .findByFromObjectTypeAndFromRecordId(ObjectType.ACTIVITY, a.getId())

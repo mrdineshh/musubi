@@ -201,6 +201,23 @@ public class RecordAccessService {
         return false;
     }
 
+    /**
+     * Activity access through ONE record: the record whose timeline is being read. The actor needs the activity right on that
+     * record itself (owner / creator / team / share with the activity flag, or the role's scope). Having the activity right on
+     * some other record the activity is linked to does not count here.
+     */
+    @Transactional(readOnly = true)
+    public boolean canActivityOnRecord(User actor, ObjectType type, UUID recordId) {
+        if (actor == null) return false;
+        if (rbacService.isAdmin(actor)) return true;
+        return switch (type) {
+            case COMPANY -> companyRepository.findById(recordId).map(c -> canActivityOnCompany(actor, c)).orElse(false);
+            case CONTACT -> contactRepository.findById(recordId).map(c -> canActivityOnContact(actor, c)).orElse(false);
+            case DEAL -> dealRepository.findById(recordId).map(d -> canActivityOnDeal(actor, d)).orElse(false);
+            default -> false;
+        };
+    }
+
     /** Convenience: canAccessActivity by activity ID. */
     @Transactional(readOnly = true)
     public boolean canAccessActivityById(User actor, UUID activityId) {

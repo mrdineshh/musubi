@@ -104,7 +104,7 @@ public class MeetingService {
         // the Google invitations cannot be taken back.
         if (req.getAssociations() != null) {
             for (AssociationRef ref : req.getAssociations()) {
-                if (ref.getObjectType() == com.econz.crm.association.ObjectType.CONTACT
+                if (ref.getObjectType() == ObjectType.CONTACT
                         || ref.getObjectType() == com.econz.crm.association.ObjectType.COMPANY
                         || ref.getObjectType() == com.econz.crm.association.ObjectType.DEAL) {
                     recordGate.requireRecord(currentUser, ref.getObjectType().name(), ref.getRecordId());
@@ -296,9 +296,12 @@ public class MeetingService {
                 && !recordAccessService.canActivityOnContact(currentUser, contact)) {
             throw new ForbiddenException("You do not have access to this contact.");
         }
+        // The contact's meetings are part of the contact's timeline: visible only with the activity right on THIS contact
+        if (currentUser != null && !recordAccessService.canActivityOnRecord(currentUser, ObjectType.CONTACT, contactId)) {
+            return List.of();
+        }
         return meetingRepository.findByContactId(contactId)
                 .stream()
-                .filter(m -> currentUser == null || recordAccessService.canAccessActivity(currentUser, m.getActivity()))
                 .map(m -> buildResponse(m, currentUser))
                 .collect(Collectors.toList());
     }
