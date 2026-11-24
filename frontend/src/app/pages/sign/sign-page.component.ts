@@ -284,39 +284,39 @@ type Panel = 'read' | 'sign' | 'send';
     @media (prefers-color-scheme: dark) {
       :host { color: #F2F7FB;
         background: radial-gradient(1100px 520px at 12% -8%, rgba(18,181,201,.20) 0%, rgba(18,181,201,0) 60%),
-                    radial-gradient(900px 480px at 100% 0%, rgba(52,211,153,.10) 0%, rgba(52,211,153,0) 55%), #07121C;
-        --c-surface: #0C1A28; --c-surface-2: #0A1A24; --c-ink: #F2F5FC; --c-muted: #B8CAD6; --c-line: #24465A;
-        --ar-desk: #0A1A24; --ar-desk-line: #1B3345; }
-      .card { background: #0C1A28; border-color: #1B3345; box-shadow: 0 1px 2px rgba(0,0,0,.4), 0 18px 40px -18px rgba(0,0,0,.7); }
+                    radial-gradient(900px 480px at 100% 0%, rgba(52,211,153,.10) 0%, rgba(52,211,153,0) 55%), #0B1F2E;
+        --c-surface: #102B3B; --c-surface-2: #153647; --c-ink: #F2F5FC; --c-muted: #B8CAD6; --c-line: #285265;
+        --ar-desk: #153647; --ar-desk-line: #285265; }
+      .card { background: #102B3B; border-color: #285265; box-shadow: 0 1px 2px rgba(0,0,0,.4), 0 18px 40px -18px rgba(0,0,0,.7); }
       h1, h2 { color: #F1FBF8; }
       .sub, .how, .bar-info, .resend, .msg p { color: #B8CAD6; }
       .logo { color: #F2F5FC; }
-      .tag { background: rgba(12,32,46,.8); border-color: #24465A; color: #CDEFF3; }
-      .facts { background: #0A1A24; border-color: #1B3345; } .facts dt { color: #B8CAD6; }
-      .notice { background: #11283A; border-color: #24465A; color: #CFEFE2; }
-      .pdf-link, .docfile { background: #0A1A24; border-color: #24465A; color: #F2F5FC; }
+      .tag { background: rgba(16,43,59,.8); border-color: #285265; color: #CDEFF3; }
+      .facts { background: #153647; border-color: #285265; } .facts dt { color: #B8CAD6; }
+      .notice { background: #153647; border-color: #285265; color: #CFEFE2; }
+      .pdf-link, .docfile { background: #153647; border-color: #285265; color: #F2F5FC; }
       .pdf-link small, .docfile-main small { color: #B8CAD6; }
-      .pdf-link:hover, .docfile:hover { background: #11283A; }
+      .pdf-link:hover, .docfile:hover { background: #153647; }
       .docfile-ic { background: #fff; }
-      .btn { background: #11283A; border-color: #24465A; color: #F2F5FC; }
+      .btn { background: #153647; border-color: #285265; color: #F2F5FC; }
       .btn.primary { background: linear-gradient(135deg, #14A3B5 0%, #35C47A 100%); border-color: transparent; color: #03241D; box-shadow: 0 4px 10px -8px rgba(61,220,132,.45); }
       .btn.link { background: none; color: #55E6A0; }
       .btn.danger { background: #c53030; border-color: #c53030; }
-      .code { background: #0A1A24; border-color: #24465A; color: #F2F5FC; } .code:focus { background: #0C1A28; border-color: #12B5C9; }
+      .code { background: #153647; border-color: #285265; color: #F2F5FC; } .code:focus { background: #102B3B; border-color: #12B5C9; }
       .code::placeholder, .decline-box textarea::placeholder { color: #8DA2B0; }
-      .area, .decline-box textarea { background: #0A1A24; border-color: #24465A; color: #F2F5FC; }
-      .panel-box { background: #0A1A24; border-color: #1B3345; }
-      .consent { background: #0A1A24; border-color: #1B3345; color: #CFEFE2; }
+      .area, .decline-box textarea { background: #153647; border-color: #285265; color: #F2F5FC; }
+      .panel-box { background: #153647; border-color: #285265; }
+      .consent { background: #153647; border-color: #285265; color: #CFEFE2; }
       .warn-box { background: #3a2a0c; border-color: #6b4d12; color: #f5d9a8; }
       .decline-box { background: #2a1416; border-color: #5b2a2e; } .decline-box label { color: #f1cfcf; }
-      .bar { background: rgba(12,26,40,.96); border-top-color: #1B3345; }
+      .bar { background: rgba(16,43,59,.96); border-top-color: #285265; }
       .error { background: #3a1517; border-color: #6b2a2e; color: #fca5a5; }
       .badge.ok { background: #0f3a2a; color: #3DDC84; box-shadow: 0 0 0 8px rgba(74,222,128,.08); }
       .badge.bad { background: #3a1517; color: #f87171; box-shadow: 0 0 0 8px rgba(248,113,113,.08); }
       .badge.warn { background: #3a2a0c; color: #fbbf24; box-shadow: 0 0 0 8px rgba(251,191,36,.08); }
-      .badge.info { background: #11283A; color: #55E6A0; box-shadow: 0 0 0 8px rgba(85,230,160,.08); }
+      .badge.info { background: #153647; color: #55E6A0; box-shadow: 0 0 0 8px rgba(85,230,160,.08); }
       .foot { color: #8DA2B0; }
-      .spin { border-color: #1B3345; border-top-color: #12B5C9; }
+      .spin { border-color: #285265; border-top-color: #12B5C9; }
     }
   `]
 })
@@ -365,7 +365,11 @@ export class SignPageComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     // The page has its own light and dark design (following the device); the CRM's theme switch never applies here.
-    document.documentElement.removeAttribute('data-theme');
+    // It follows the device's light or dark setting, and uses the app's own theme (so the signature area looks as it does in Musubi).
+    const mq = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
+    const apply = () => document.documentElement.setAttribute('data-theme', mq?.matches ? 'dark' : 'light');
+    apply();
+    mq?.addEventListener?.('change', apply);
     document.documentElement.style.colorScheme = 'light dark';
     document.documentElement.classList.add('public-sign');
     // New links: /sign#<token> (the fragment never leaves the browser). Links emailed before: /sign/<token>.

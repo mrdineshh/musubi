@@ -1,28 +1,28 @@
 /* ── Musubi Gmail Extension - Unified Sidebar & Modal Styles ── */
-/* Design Language: Musubi Enterprise Navy & Blue Palette */
+/* Design Language: Musubi aurora palette (teal, mint, soft blue) */
 
 :root {
-  --crm-primary: #1F56E8;
-  --crm-primary-hover: #1F56E8;
-  --crm-primary-light: #E4ECFE;
-  --crm-primary-subtle: #F5F7FB;
+  --crm-primary: #0B8A74;
+  --crm-primary-hover: #0B8A74;
+  --crm-primary-light: #E6F7F1;
+  --crm-primary-subtle: #F2F8FB;
   --crm-success: #0B7A5A;
   --crm-success-light: #E3F8EC;
   --crm-warning: #925d07;
   --crm-warning-light: #fdf7eb;
   --crm-danger: #b91c1c;
   --crm-danger-light: #fbeeed;
-  --crm-team: #1F56E8;
-  --crm-team-light: #E4ECFE;
+  --crm-team: #0B8A74;
+  --crm-team-light: #E6F7F1;
   --crm-bg: #ffffff;
-  --crm-bg-subtle: #F5F7FB;
-  --crm-border: #E2E7F1;
-  --crm-border-dark: #C3CCE0;
-  --crm-text: #0A0E23;
-  --crm-text-secondary: #2B3350;
-  --crm-text-muted: #5F6985;
+  --crm-bg-subtle: #F2F8FB;
+  --crm-border: #D4E8EE;
+  --crm-border-dark: #B9D3DC;
+  --crm-text: #0F2A35;
+  --crm-text-secondary: #2A4150;
+  --crm-text-muted: #4F6470;
   --crm-shadow: 0 10px 25px -5px rgba(10, 14, 35, 0.15), 0 8px 10px -6px rgba(10, 14, 35, 0.10);
-  --crm-radius: 8px;
+  --crm-radius: 14px;
 }
 
 /* Floating Launcher Toggle Button */
@@ -32,7 +32,7 @@
   top: 50%;
   transform: translateY(-50%);
   /* Dark navy so the blue/green logo stands out (it used to melt into a blue tab). */
-  background: linear-gradient(135deg, #0A0E23 0%, #18214A 100%);
+  background: linear-gradient(135deg, #0B5560 0%, #0A3A33 100%);
   border-left: 3px solid #3DDC84;
   color: #ffffff;
   padding: 10px 12px 10px 14px;
@@ -56,7 +56,7 @@
 #econz-crm-floating-btn:hover {
   padding-left: 18px;
   box-shadow: -4px 6px 20px rgba(10, 14, 35, 0.45);
-  background: linear-gradient(135deg, #131B3F 0%, #22306B 100%);
+  background: linear-gradient(135deg, #0E6B6E 0%, #0B4F45 100%);
 }
 
 
@@ -92,7 +92,7 @@
 /* Sidebar Header */
 .crm-header {
   padding: 14px 18px;
-  background: linear-gradient(135deg, #0A0E23 0%, #1F56E8 100%);
+  background: linear-gradient(135deg, #0B5560 0%, #1AA58D 100%);
   border-bottom: 3px solid #3DDC84;
   color: #ffffff;
   display: flex;
@@ -228,9 +228,9 @@
 }
 
 .econz-cal-status-synced {
-  background: #E4ECFE;
-  color: #1F56E8;
-  border: 1px solid #C9D8FD;
+  background: #E6F7F1;
+  color: #0B8A74;
+  border: 1px solid #B4EBD6;
 }
 
 .econz-cal-status-draft {
@@ -240,29 +240,29 @@
 }
 
 .econz-cal-status-new {
-  background: #F5F7FB;
-  color: #1F56E8;
-  border: 1px solid #E4ECFE;
+  background: #F2F8FB;
+  color: #0B8A74;
+  border: 1px solid #E6F7F1;
 }
 
 .econz-btn-open-crm {
   font-size: 12px;
-  color: #1F56E8;
+  color: #0B8A74;
   text-decoration: none;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  background: #E4ECFE;
-  border: 1px solid #C3CCE0;
+  background: #E6F7F1;
+  border: 1px solid #B9D3DC;
   padding: 4px 10px;
   border-radius: 6px;
   transition: background 0.15s, border-color 0.15s;
 }
 
 .econz-btn-open-crm:hover {
-  background: #E2E7F1;
-  border-color: #1F56E8;
+  background: #D4E8EE;
+  border-color: #0B8A74;
 }
 
 /* Sender / Organizer Box */
@@ -281,15 +281,15 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: #E4ECFE;
-  color: #1F56E8;
+  background: #E6F7F1;
+  color: #0B8A74;
   font-weight: 700;
   font-size: 13px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  border: 1px solid #C9D8FD;
+  border: 1px solid #B4EBD6;
 }
 
 .econz-organizer-info {
@@ -325,17 +325,17 @@
 
 .econz-category-external {
   border-color: #f6e1b3;
-  background: #F5F7FB;
+  background: #F2F8FB;
 }
 
 .econz-category-contact {
-  border-color: #C9D8FD;
-  background: #F5F7FB;
+  border-color: #B4EBD6;
+  background: #F2F8FB;
 }
 
 .econz-category-team {
-  border-color: #C3CCE0;
-  background: #F5F7FB;
+  border-color: #B9D3DC;
+  background: #F2F8FB;
 }
 
 .econz-category-header {
@@ -364,8 +364,8 @@
 }
 
 .econz-dot-external { background: #925d07; }
-.econz-dot-contact { background: #1F56E8; }
-.econz-dot-team { background: #1F56E8; }
+.econz-dot-contact { background: #0B8A74; }
+.econz-dot-team { background: #0B8A74; }
 
 .econz-cat-count {
   font-size: 11px;
@@ -375,8 +375,8 @@
 }
 
 .econz-count-external { background: #fdf7eb; color: #925d07; }
-.econz-count-contact { background: #E4ECFE; color: #1F56E8; }
-.econz-count-team { background: #E4ECFE; color: #0A0E23; }
+.econz-count-contact { background: #E6F7F1; color: #0B8A74; }
+.econz-count-team { background: #E6F7F1; color: #0F2A35; }
 
 .econz-category-subtitle {
   font-size: 11.5px;
@@ -420,8 +420,8 @@
 }
 
 .econz-avatar-external { background: #fdf7eb; color: #925d07; border: 1px solid #f6e1b3; }
-.econz-avatar-contact { background: #E4ECFE; color: #1F56E8; border: 1px solid #C9D8FD; }
-.econz-avatar-team { background: #1F56E8; color: #E4ECFE; }
+.econz-avatar-contact { background: #E6F7F1; color: #0B8A74; border: 1px solid #B4EBD6; }
+.econz-avatar-team { background: #0B8A74; color: #E6F7F1; }
 
 .econz-attendee-info {
   display: flex;
@@ -448,7 +448,7 @@
 }
 
 .econz-btn-add-contact {
-  background: linear-gradient(135deg, #1F56E8, #1F56E8);
+  background: linear-gradient(135deg, #12B5C9, #3DDC84);
   color: #fff;
   border: none;
   padding: 5px 10px;
@@ -467,7 +467,7 @@
 .econz-btn-add-contact:hover {
   transform: translateY(-1px);
   box-shadow: 0 2px 6px rgba(4, 40, 77, 0.35);
-  background: linear-gradient(135deg, #1F56E8, #1F56E8);
+  background: linear-gradient(135deg, #12B5C9, #3DDC84);
 }
 
 .econz-attendee-tag {
@@ -478,8 +478,8 @@
   white-space: nowrap;
 }
 
-.econz-badge-contact { background: #E4ECFE; color: #1F56E8; border: 1px solid #C9D8FD; }
-.econz-badge-team { background: #E4ECFE; color: #0A0E23; border: 1px solid #C9D8FD; }
+.econz-badge-contact { background: #E6F7F1; color: #0B8A74; border: 1px solid #B4EBD6; }
+.econz-badge-team { background: #E6F7F1; color: #0F2A35; border: 1px solid #B4EBD6; }
 .econz-badge-external { background: #fdf7eb; color: #925d07; border: 1px solid #f6e1b3; }
 
 /* Notice Banners */
@@ -501,13 +501,13 @@
 
 .crm-banner-info {
   background: var(--crm-primary-light);
-  border: 1px solid #C9D8FD;
-  color: #1F56E8;
+  border: 1px solid #B4EBD6;
+  color: #0B8A74;
 }
 
 .crm-banner-success {
   background: var(--crm-success-light);
-  border: 1px solid #C9D8FD;
+  border: 1px solid #B4EBD6;
   color: #0B7A5A;
 }
 
@@ -546,7 +546,7 @@
 
 .econz-modal-header {
   padding: 14px 18px;
-  background: #F5F7FB;
+  background: #F2F8FB;
   border-bottom: 1px solid var(--crm-border);
   display: flex;
   justify-content: space-between;
@@ -575,7 +575,7 @@
 .econz-form-input {
   height: 34px;
   padding: 0 10px;
-  border: 1px solid #D6DDEC;
+  border: 1px solid #C6DDE4;
   border-radius: 6px;
   font-size: 12.5px;
   color: var(--crm-text);
@@ -608,7 +608,7 @@
 
 .econz-modal-footer {
   padding: 12px 18px;
-  background: #F5F7FB;
+  background: #F2F8FB;
   border-top: 1px solid var(--crm-border);
   display: flex;
   justify-content: flex-end;
@@ -628,12 +628,12 @@
 }
 
 .econz-btn-modal-cancel:hover {
-  background: #E4ECFE;
+  background: #E6F7F1;
   color: var(--crm-primary);
 }
 
 .econz-btn-modal-save {
-  background: linear-gradient(135deg, #1F56E8, #1F56E8);
+  background: linear-gradient(135deg, #12B5C9, #3DDC84);
   color: #fff;
   border: none;
   padding: 6px 16px;
@@ -646,7 +646,7 @@
 }
 
 .econz-btn-modal-save:hover {
-  background: linear-gradient(135deg, #0A0E23, #1F56E8);
+  background: linear-gradient(135deg, #0B5560, #1AA58D);
   box-shadow: 0 2px 6px rgba(4, 40, 77, 0.4);
 }
 
@@ -656,16 +656,16 @@
   justify-content: space-between;
   gap: 8px;
   padding: 5px 8px;
-  background: #E4ECFE;
-  border: 1px solid #C9D8FD;
+  background: #E6F7F1;
+  border: 1px solid #B4EBD6;
   border-radius: 6px;
   font-size: 11.5px;
-  color: #1F56E8;
+  color: #0B8A74;
   margin-top: 4px;
 }
 
 .econz-btn-use-company {
-  background: #1F56E8;
+  background: #0B8A74;
   color: #fff;
   border: none;
   border-radius: 4px;
@@ -676,19 +676,19 @@
 }
 
 .econz-btn-use-company:hover {
-  background: #1F56E8;
+  background: #0B8A74;
 }
 
 .econz-company-create-opt {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #E4ECFE !important;
-  border-top: 1px solid #C9D8FD !important;
+  background: #E6F7F1 !important;
+  border-top: 1px solid #B4EBD6 !important;
 }
 
 .econz-company-create-opt:hover {
-  background: #E2E7F1 !important;
+  background: #D4E8EE !important;
 }
 
 /* Loading & Empty States */
@@ -812,4 +812,4 @@
   color: #475569;
   vertical-align: middle;
 }
-.econz-who-tag.econz-who-you { background: #E4ECFE; color: #1F56E8; }
+.econz-who-tag.econz-who-you { background: #E6F7F1; color: #0B8A74; }

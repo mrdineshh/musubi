@@ -272,8 +272,32 @@ public class ContractService {
         if (c.getStatus() != ContractStatus.DRAFT && c.getStatus() != ContractStatus.CANCELLED) {
             throw new IllegalArgumentException("Only a draft or cancelled contract can be deleted. Cancel it first.");
         }
+        Deal autoDeal = c.getDeal();
         contracts.delete(c);
+        contracts.flush();
         audit.log(actor, "CONTRACT_DELETED", "CONTRACT", id, "Contract deleted: " + c.getContractNumber(), null, null, null);
+        removeAutoCreatedDeal(autoDeal, c, actor);
+    }
+
+    /**
+     * An order made on the Contracts page brings its own deal ({@link OrderDealCreator}). When that order is deleted, the deal the
+     * system made for it goes too, so no empty deal is left behind (and a new order does not leave two deals with one name). It only
+     * goes when it was made by the system for this order, it is still at Lead or Negotiation, and no other contract uses it. A deal
+     * someone made themselves, or one that has moved on, is never touched.
+     */
+    private void removeAutoCreatedDeal(Deal deal, Contract deleted, User actor) {
+        if (deal == null || deleted.getKind() != ContractKind.ORDER) return;
+        String description = deal.getDescription();
+        if (description == null || !description.startsWith("Created automatically with the order ")) return;
+        String stage = deal.getDealStage() == null ? "" : deal.getDealStage().trim();
+        if (!ContractDealSync.LEAD.equalsIgnoreCase(stage) && !ContractDealSync.NEGOTIATION.equalsIgnoreCase(stage)) return;
+        if (!contracts.findByDealIdOrderByCreatedAtDesc(deal.getId()).isEmpty()) return;
+        UUID dealId = deal.getId();
+        String dealName = deal.getDealName();
+        dealRepository.delete(deal);
+        audit.log(actor, "DEAL_DELETED", "DEAL", dealId,
+                "Deal deleted with its order " + deleted.getContractNumber() + ": " + dealName,
+                Map.of("id", dealId.toString(), "name", String.valueOf(dealName)), null, null);
     }
 
     // ─── Workflow ──────────────────────────────────────────────────────────────

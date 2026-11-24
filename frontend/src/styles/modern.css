@@ -2248,3 +2248,49 @@ button.ai-trigger-btn { padding: 8px 6px 8px 8px !important; gap: 0 !important; 
 .notification-popover .btn-footer-link:last-child { background: color-mix(in srgb, var(--danger) 9%, var(--bg-surface)) !important; color: var(--danger) !important; border-color: color-mix(in srgb, var(--danger) 60%, transparent) !important; }
 .notification-popover .btn-footer-link:last-child:hover { background: var(--danger) !important; color: #fff !important; border-color: var(--danger) !important; }
 .notification-popover .btn-action-icon { border-radius: 50% !important; }
+
+/* ═══ Calmer green buttons (light mode) and smaller main buttons (both modes) ═══════════════════════════════════ */
+/* Light mode: a softer, flatter mint-to-aqua; no gloss, no highlight, a whisper of shadow */
+:root:not([data-theme='dark']) {
+  --gradient-primary-soft: linear-gradient(135deg, #63C7CE 0%, #6FD2A6 100%);
+  --gradient-primary-soft-hover: linear-gradient(135deg, #58BDC5 0%, #63C899 100%);
+}
+:root:not([data-theme='dark']) :is(.btn-primary, .page-actions .btn-primary, .cmp-btn.cmp-btn--primary, .crm-toolbar .btn-ghost, crm-view-mode-toggle .vm-toggle button.active, .btn-save, .btn-new, .br-btn--primary,
+  .chips .fchip.fchip--on, .stf-btn--on, .stf-btn--on:hover, .dp-done, .tl-count) {
+  background: var(--gradient-primary-soft) !important; background-image: var(--gradient-primary-soft) !important; color: #06302A !important; border-color: transparent !important;
+  box-shadow: 0 1px 2px rgba(10, 90, 80, 0.18) !important; text-shadow: none !important;
+}
+:root:not([data-theme='dark']) :is(.btn-primary, .page-actions .btn-primary, .cmp-btn.cmp-btn--primary, .crm-toolbar .btn-ghost, .btn-save, .btn-new, .br-btn--primary):hover:not(:disabled) { background: var(--gradient-primary-soft-hover) !important; background-image: var(--gradient-primary-soft-hover) !important; box-shadow: 0 3px 8px -4px rgba(10, 90, 80, 0.4) !important; }
+:root:not([data-theme='dark']) :is(.btn-primary, .page-actions .btn-primary)::after { display: none !important; }
+:root:not([data-theme='dark']) crm-view-tabs .view-tabs-strip .view-tab.view-tab--active { background: color-mix(in srgb, #63C7CE 55%, #ffffff) !important; box-shadow: none !important; }
+:root:not([data-theme='dark']) .page-actions .btn-primary .btn-icon-svg, :root:not([data-theme='dark']) .crm-toolbar .btn-ghost .btn-icon-svg { color: #06302A !important; }
+
+/* Both modes: the main buttons are smaller */
+.page-actions .btn-primary { height: 30px !important; min-height: 0 !important; padding: 0 14px !important; font-size: 12px !important; border-radius: 999px !important; gap: 6px; }
+.page-actions .btn-primary .btn-icon-svg, .page-actions .btn-primary svg { width: 13px !important; height: 13px !important; }
+.crm-toolbar .btn-ghost { height: 30px !important; min-height: 0 !important; padding: 0 14px !important; font-size: 12px !important; border-radius: 999px !important; gap: 6px; }
+.crm-toolbar .btn-ghost svg, .crm-toolbar .btn-ghost .btn-icon-svg { width: 13px !important; height: 13px !important; }
+crm-view-mode-toggle .vm-toggle button { height: 24px !important; min-height: 24px !important; padding: 0 12px !important; font-size: 11.5px !important; }
+crm-view-mode-toggle .vm-toggle { padding: 2px !important; }
+crm-view-tabs .view-tab, .view-tab { padding: 3px 9px !important; min-height: 0 !important; }
+.cmp-btn.cmp-btn--primary, .cmp-btn { min-height: 30px !important; padding-top: 0 !important; padding-bottom: 0 !important; font-size: 12px !important; }
+.btn-new, crm-admin-properties-page .btn-new { height: 30px !important; padding: 0 16px !important; font-size: 12px !important; }
+
+/* ═══ Swap: the list-page buttons (New, Filters, Table / Board) take the soft tint the view tabs had; the selected view tab takes the stronger gradient ═══ */
+:root:not([data-theme='dark']) :is(.page-actions .btn-primary, .crm-toolbar .btn-ghost, crm-view-mode-toggle .vm-toggle button.active) {
+  background: color-mix(in srgb, #63C7CE 48%, #ffffff) !important; background-image: none !important; color: #06302A !important;
+  border: 1px solid color-mix(in srgb, #63C7CE 70%, #ffffff) !important; box-shadow: none !important;
+}
+:root:not([data-theme='dark']) :is(.page-actions .btn-primary, .crm-toolbar .btn-ghost):hover:not(:disabled) { background: color-mix(in srgb, #63C7CE 62%, #ffffff) !important; background-image: none !important; box-shadow: none !important; }
+:root:not([data-theme='dark']) crm-view-tabs .view-tabs-strip .view-tab.view-tab--active { background: var(--gradient-primary-soft) !important; background-image: var(--gradient-primary-soft) !important; border-radius: 999px !important; box-shadow: none !important; }
+:root:not([data-theme='dark']) crm-view-tabs .view-tabs-strip .view-tab.view-tab--active, :root:not([data-theme='dark']) crm-view-tabs .view-tabs-strip .view-tab.view-tab--active .view-tab-name { color: #06302A !important; font-weight: 800 !important; }
+
+:root[data-theme='dark'] :is(.page-actions .btn-primary, .crm-toolbar .btn-ghost, crm-view-mode-toggle .vm-toggle button.active) {
+  background: color-mix(in srgb, var(--accent) 20%, var(--bg-surface)) !important; background-image: none !important; color: var(--accent-text) !important;
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent) !important; box-shadow: none !important;
+}
+:root[data-theme='dark'] :is(.page-actions .btn-primary, .crm-toolbar .btn-ghost):hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 30%, var(--bg-surface)) !important; background-image: none !important; }
+:root[data-theme='dark'] :is(.page-actions .btn-primary, .crm-toolbar .btn-ghost) svg, :root[data-theme='dark'] :is(.page-actions .btn-primary, .crm-toolbar .btn-ghost) .btn-icon-svg { color: var(--accent-text) !important; }
+:root[data-theme='dark'] crm-view-tabs .view-tabs-strip .view-tab.view-tab--active { background: var(--gradient-primary) !important; background-image: var(--gradient-primary) !important; border-radius: 999px !important; box-shadow: none !important; }
+:root[data-theme='dark'] crm-view-tabs .view-tabs-strip .view-tab.view-tab--active, :root[data-theme='dark'] crm-view-tabs .view-tabs-strip .view-tab.view-tab--active .view-tab-name { color: var(--text-on-primary) !important; font-weight: 800 !important; }
+:is(:root, :root[data-theme='dark']) .page-actions .btn-primary::after { display: none !important; }
