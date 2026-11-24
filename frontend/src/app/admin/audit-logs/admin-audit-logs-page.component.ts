@@ -263,8 +263,9 @@ import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-upda
                   {{ log.description }}
                 </td>
                 <td style="padding: 4.5px 8px; text-align: right;">
-                  <button class="btn btn-ghost btn-sm" style="font-size: 9px; height: 20px; padding: 0 5px;">
-                    {{ expandedLogId() === log.id ? 'Hide ▲' : 'Inspect ▼' }}
+                  <button type="button" class="al-inspect" [class.open]="expandedLogId() === log.id">
+                    {{ expandedLogId() === log.id ? 'Hide' : 'Inspect' }}
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
                   </button>
                 </td>
               </tr>

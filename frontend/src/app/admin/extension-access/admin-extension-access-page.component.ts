@@ -68,12 +68,6 @@ type Filter = 'all' | 'on' | 'off';
             <button type="button" [class.on]="filter() === 'off'" (click)="filter.set('off')">Does not</button>
           </div>
 
-          <div class="bulk">
-            <button type="button" class="btn btn-secondary btn-sm" [disabled]="bulkBusy() || !bulkTargets(false).length"
-                    (click)="setMany(true)">Switch on all {{ bulkTargets(false).length }} matching</button>
-            <button type="button" class="btn btn-secondary btn-sm" [disabled]="bulkBusy() || !bulkTargets(true).length"
-                    (click)="setMany(false)">Switch off all {{ bulkTargets(true).length }} matching</button>
-          </div>
         </div>
       </div>
 

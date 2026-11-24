@@ -11,11 +11,12 @@ import { UserApiService, UserDto } from '../../core/services/api/user-api.servic
 import { ToastService } from '../../core/services/toast.service';
 import { LiveUpdatesService, onLiveChanges } from '../../core/services/live-updates.service';
 import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
+import { SelectMenuComponent, SelectMenuOption } from '../../shared/components/select-menu/select-menu.component';
 
 @Component({
   selector: 'crm-admin-bulk-ownership-page',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, SelectMenuComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page-container">
@@ -76,33 +77,19 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
                 <!-- Row 1: Object Type (50%) -->
                 <div class="form-group">
                   <label class="form-label" for="bulk-obj-type">Object Type <span class="required">*</span></label>
-                  <select id="bulk-obj-type" class="filter-select" [(ngModel)]="bulkObjectType" (ngModelChange)="bulkTargetOwnerId = ''">
-                    <option value="COMPANY">Companies</option>
-                    <option value="CONTACT">Contacts</option>
-                    <option value="DEAL">Deals</option>
-                    <option value="CAMPAIGN">Campaigns</option>
-                    <option value="CONTRACT">Contracts (orders and NDAs)</option>
-                  </select>
+                  <app-select-menu id="bulk-obj-type" [(ngModel)]="bulkObjectType" (ngModelChange)="bulkTargetOwnerId = ''" [options]="objectTypeOptions" [searchable]="false" placeholder="Choose what to reassign"></app-select-menu>
                 </div>
 
                 <!-- Row 1: Source Owner (50%) -->
                 <div class="form-group">
                   <label class="form-label" for="bulk-source-owner">Current Owner (Source) <span class="required">*</span></label>
-                  <select id="bulk-source-owner" class="filter-select" [(ngModel)]="bulkSourceOwnerId">
-                    <option value="">— Select Current Owner —</option>
-                    <option *ngFor="let u of users()" [value]="u.id">{{ u.name }} ({{ u.email }})</option>
-                  </select>
+                  <app-select-menu id="bulk-source-owner" [(ngModel)]="bulkSourceOwnerId" [options]="userOptions('src', users())" placeholder="Select current owner" searchPlaceholder="Type to find a person…" emptyText="No one found"></app-select-menu>
                 </div>
 
                 <!-- Row 2: Target Owner (Full Width) -->
                 <div class="form-group form-group-full">
                   <label class="form-label" for="bulk-target-owner">New Owner (Destination)</label>
-                  <select id="bulk-target-owner" class="filter-select" [(ngModel)]="bulkTargetOwnerId">
-                    <option value="">{{ ownerRequired() ? '— Choose the new owner —' : '— Unassign (Remove Owner) —' }}</option>
-                    <option *ngFor="let u of destinationUsers()" [value]="u.id">
-                      👤 {{ u.name }} ({{ u.email }})
-                    </option>
-                  </select>
+                  <app-select-menu id="bulk-target-owner" [(ngModel)]="bulkTargetOwnerId" [options]="userOptions('dst', destinationUsers(), ownerRequired() ? null : 'Unassign (remove the owner)')" [placeholder]="ownerRequired() ? 'Choose the new owner' : 'Unassign (remove the owner)'" searchPlaceholder="Type to find a person…" emptyText="No one found"></app-select-menu>
                   <span class="form-hint" *ngIf="bulkObjectType === 'CAMPAIGN'">
                     Campaigns can only go to admins and Marketing users, and always need an owner.
                   </span>
@@ -216,19 +203,13 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
                 <!-- Source User -->
                 <div class="form-group">
                   <label class="form-label" for="transfer-source-user">Offboarding User <span class="required">*</span></label>
-                  <select id="transfer-source-user" class="filter-select" [(ngModel)]="transferSourceUserId" (ngModelChange)="transferTargetUserId = ''; transferRecordsUserId = ''">
-                    <option value="">— Select User —</option>
-                    <option *ngFor="let u of users()" [value]="u.id">{{ u.name }} ({{ u.email }})</option>
-                  </select>
+                  <app-select-menu id="transfer-source-user" [(ngModel)]="transferSourceUserId" (ngModelChange)="transferTargetUserId = ''; transferRecordsUserId = ''" [options]="userOptions('tsrc', users())" placeholder="Select user" searchPlaceholder="Type to find a person…" emptyText="No one found"></app-select-menu>
                 </div>
 
                 <!-- Target Successor -->
                 <div class="form-group">
                   <label class="form-label" for="transfer-target-user">Successor (Recipient) <span class="required">*</span></label>
-                  <select id="transfer-target-user" class="filter-select" [(ngModel)]="transferTargetUserId">
-                    <option value="">— Select Successor —</option>
-                    <option *ngFor="let u of successorUsers()" [value]="u.id">👤 {{ u.name }} ({{ u.email }})</option>
-                  </select>
+                  <app-select-menu id="transfer-target-user" [(ngModel)]="transferTargetUserId" [options]="userOptions('tdst', successorUsers())" placeholder="Select successor" searchPlaceholder="Type to find a person…" emptyText="No one found"></app-select-menu>
                   <span class="form-hint" *ngIf="transferSourceIsMarketing()">
                     Campaigns can only go to another Marketing user or an admin.
                   </span>
@@ -240,10 +221,7 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
                 <!-- A Marketing user's companies, contacts and deals cannot go to Marketing -->
                 <div class="form-group" *ngIf="transferSourceIsMarketing()">
                   <label class="form-label" for="transfer-records-user">Companies, Contacts, Deals &amp; Contracts go to</label>
-                  <select id="transfer-records-user" class="filter-select" [(ngModel)]="transferRecordsUserId">
-                    <option value="">— Same as successor (admins only) —</option>
-                    <option *ngFor="let u of salesOwners()" [value]="u.id">👤 {{ u.name }} ({{ u.email }})</option>
-                  </select>
+                  <app-select-menu id="transfer-records-user" [(ngModel)]="transferRecordsUserId" [options]="userOptions('trec', salesOwners(), 'Same as the successor (admins only)')" placeholder="Same as the successor (admins only)" searchPlaceholder="Type to find a person…" emptyText="No one found"></app-select-menu>
                   <span class="form-hint">Marketing users cannot own companies, contacts or deals: choose a sales user or an admin.</span>
                 </div>
 
@@ -658,6 +636,22 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
   `]
 })
 export class AdminBulkOwnershipPageComponent implements OnInit {
+  readonly objectTypeOptions: SelectMenuOption[] = [
+    { value: 'COMPANY', label: 'Companies' }, { value: 'CONTACT', label: 'Contacts' }, { value: 'DEAL', label: 'Deals' },
+    { value: 'CAMPAIGN', label: 'Campaigns' }, { value: 'CONTRACT', label: 'Contracts (orders and NDAs)' }
+  ];
+  private readonly menuCache = new Map<string, { sig: string; first: string | null; out: SelectMenuOption[] }>();
+  /** People as drop-down options (name, with the email under it). The same array until the list of people changes. */
+  userOptions(key: string, src: UserDto[], firstLabel: string | null = null): SelectMenuOption[] {
+    const sig = src.map(u => u.id).join(',');
+    const hit = this.menuCache.get(key);
+    if (hit && hit.sig === sig && hit.first === firstLabel) return hit.out;
+    const out: SelectMenuOption[] = src.map(u => ({ value: u.id, label: u.name, sub: u.email }));
+    if (firstLabel) out.unshift({ value: '', label: firstLabel });
+    this.menuCache.set(key, { sig, first: firstLabel, out });
+    return out;
+  }
+
   private ownershipApi = inject(OwnershipApiService);
   private userApi = inject(UserApiService);
   private toast = inject(ToastService);

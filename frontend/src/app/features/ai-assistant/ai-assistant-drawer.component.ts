@@ -37,7 +37,6 @@ function escapeForHtml(s: string): string {
           <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
         </svg>
       </div>
-      <span class="ai-trigger-text">Musubi Assist</span>
     </button>
 
     <!-- ─── BACKDROP (Mobile / Tablet) ────────────────────────────────────── -->
@@ -60,7 +59,7 @@ function escapeForHtml(s: string): string {
         <div class="ai-header-left">
           <div class="ai-avatar-badge">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+              <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
             </svg>
           </div>
           <div class="ai-header-titles">
@@ -153,7 +152,7 @@ function escapeForHtml(s: string): string {
         <div *ngIf="!aiService.showHistory() && !aiService.loadingMessages() && aiService.messages().length === 0" class="ai-welcome-state">
           <div class="ai-welcome-hero">
             <div class="ai-hero-icon">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--brand-text);"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--brand-text);"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
             </div>
             <h4 class="ai-welcome-title">Hi! How can I help you?</h4>
             <p class="ai-welcome-desc">
@@ -186,7 +185,7 @@ function escapeForHtml(s: string): string {
             [class.error-message]="msg.isError">
             
             <div class="ai-msg-avatar" *ngIf="msg.sender === 'assistant'">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
             </div>
 
             <div class="ai-msg-col">
@@ -255,7 +254,7 @@ function escapeForHtml(s: string): string {
           <!-- Thinking / Typing Indicator -->
           <div *ngIf="!aiService.showHistory() && aiService.isThinking()" class="ai-message-item assistant-message thinking-item">
             <div class="ai-msg-avatar">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
             </div>
             <div class="ai-msg-bubble thinking-bubble">
               <div class="typing-dots">
